@@ -63,7 +63,7 @@ set -e
 for p in picom lxpolkit; do
     d=/etc/xdg/autostart/$p.desktop
     # Bleibt das Programm installiert, soll es nach dem Entfernen von Kniff nicht plötzlich neben Cinnamon starten.
-    if [ "$1" = purge ] || { [ "$1" = remove ] && ! [ -e /usr/bin/$p ]; }; then
+    if { [ "$1" = purge ] || [ "$1" = remove ]; } && ! [ -e /usr/bin/$p ]; then
         if dpkg-divert --list $d | grep -q "kniff$"; then
             dpkg-divert --package kniff --remove --rename --divert $d.von-kniff-abgeschaltet $d >/dev/null
         fi
