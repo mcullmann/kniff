@@ -1,0 +1,157 @@
+"""Installierte Programme: finden, starten und offenen Fenstern zuordnen."""
+import os
+import re
+import unicodedata
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+# Was zuerst an der Leiste hängt: je Zeile das erste, das es gibt.
+WUNSCH = (("text/html", "x-scheme-handler/https"), ("inode/directory",), ("x-scheme-handler/mailto",))
+WUNSCH_NAMEN = (("org.gnome.Terminal", "mint-terminal", "xfce4-terminal", "org.kde.konsole", "kitty", "xterm", "debian-xterm"),
+                ("org.x.editor", "xed", "org.gnome.TextEditor", "org.gnome.gedit", "org.kde.kate", "org.xfce.mousepad"),
+                ("mintinstall", "org.gnome.Software", "org.kde.discover"), ("libreoffice-writer",), ("org.gnome.Calculator",))
+# Einstellungen von Cinnamon laufen nur dort; Werkzeuge mit diesem Vermerk zeigt Kniff trotzdem.
+UMGEBUNGEN = {"X-Cinnamon", "GNOME", "XFCE", "MATE"}
+
+
+def einfach(text):
+    """Kleinschreibung ohne Akzente, damit „Über“ auch bei „uber“ gefunden wird."""
+    return "".join(c for c in unicodedata.normalize("NFD", text.casefold()) if not unicodedata.combining(c))
+
+
+class Programme:
+    def __init__(self):
+        self.alle = {}
+        self.zuordnung = {}
+        self.lies()
+
+    def lies(self):
+        self.alle, self.zuordnung = {}, {}
+        for i in Gio.AppInfo.get_all():
+            if not isinstance(i, Gio.DesktopAppInfo if hasattr(Gio, "DesktopAppInfo") else object) or i.get_nodisplay() or i.get_is_hidden():
+                continue
+            nur = {x for x in (i.get_string("OnlyShowIn") or "").split(";") if x}
+            nicht = {x for x in (i.get_string("NotShowIn") or "").split(";") if x}
+            if nur and not nur & (UMGEBUNGEN - {"X-Cinnamon"} | {"Kniff"}) or "Kniff" in nicht:
+                continue
+            if i.get_id() in ("picom.desktop", "compton.desktop"):    # Teil der Oberfläche, kein Programm zum Öffnen
+                continue
+            k = i.get_id()[:-8] if i.get_id().endswith(".desktop") else i.get_id()
+            self.alle[k] = i
+        for k, i in self.alle.items():
+            for n in (i.get_startup_wm_class(), k, k.split(".")[-1], Path((i.get_executable() or "").split(" ")[0]).name):
+                if n and n not in ("env", "sh", "bash", "python3", "flatpak", "snap"):
+                    self.zuordnung.setdefault(n.casefold(), k)
+        # Eindeutige Angaben schlagen erratene.
+        for k, i in self.alle.items():
+            if i.get_startup_wm_class():
+                self.zuordnung[i.get_startup_wm_class().casefold()] = k
+
+    def zu_fenster(self, f):
+        """Kennung des Programms zu einem Fenster, sonst seine Fensterklasse."""
+        for n in (f["gtk"], f["klasse"], f["instanz"]):
+            if n and n in self.alle:
+                return n
+            if n and n.casefold() in self.zuordnung:
+                return self.zuordnung[n.casefold()]
+        return "klasse:" + (f["klasse"] or f["instanz"] or str(f["nr"]))
+
+    def zeile(self, k):
+        i = self.alle[k]
+        bild = i.get_icon()
+        return {"id": k, "name": i.get_display_name(), "text": i.get_description() or i.get_generic_name() or "",
+                "bild": bild.to_string() if bild else "application-x-executable"}
+
+    def liste(self):
+        zeilen = [self.zeile(k) for k in self.alle]
+        namen = {}
+        for z in zeilen:        # zwei Einträge mit gleichem Namen sind meist dasselbe Programm in zwei Paketen
+            namen.setdefault((z["name"], z["bild"]), z)
+        return sorted(namen.values(), key=lambda z: einfach(z["name"]))
+
+    def suche(self, text):
+        worte = einfach(text).split()
+        if not worte:
+            return []
+        treffer = []
+        for z in self.liste():
+            i = self.alle[z["id"]]
+            name = einfach(z["name"])
+            mehr = einfach(" ".join([z["text"], i.get_generic_name() or "", " ".join(i.get_keywords() or []), z["id"]]))
+            if not all(w in name or w in mehr for w in worte):
+                continue
+            rang = 0 if name.startswith(worte[0]) else 1 if re.search(r"\b" + re.escape(worte[0]), name) else 2 if worte[0] in name else 3
+            treffer.append((rang, name, z))
+        return [z for _, _, z in sorted(treffer, key=lambda t: t[:2])]
+
+    def vorschlag(self):
+        aus = []
+        for arten in WUNSCH:
+            for a in arten:
+                i = Gio.AppInfo.get_default_for_type(a, False)
+                k = i.get_id()[:-8] if i and i.get_id() else None
+                if k in self.alle:
+                    aus.append(k)
+                    break
+        for namen in WUNSCH_NAMEN:
+            aus += [n for n in namen if n in self.alle][:1]
+        return list(dict.fromkeys(aus))
+
+    def starte(self, k, dateien=()):
+        if k not in self.alle:
+            return False
+        os.chdir(Path.home())
+        try:
+            self.alle[k].launch([Gio.File.new_for_path(d) for d in dateien], None)
+            return True
+        except GLib.Error as e:
+            print(f"kniff: {k} startet nicht: {e.message}")
+            return False
+
+
+def starter(pfad):
+    """Liest eine .desktop-Datei; None, wenn sie unbrauchbar ist oder ihr Programm (TryExec) fehlt."""
+    try:
+        return Gio.DesktopAppInfo.new_from_filename(str(pfad))
+    except TypeError:
+        return None
+
+
+def oeffne(pfad):
+    try:
+        Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(str(pfad)).get_uri(), None)
+        return True
+    except GLib.Error as e:
+        print(f"kniff: {pfad} lässt sich nicht öffnen: {e.message}")
+        return False
+
+
+def autostart():
+    """Startet, was sich beim Anmelden selbst starten soll, wie es der freedesktop-Standard beschreibt."""
+    orte = [Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")]
+    orte += [Path(p) for p in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if p]
+    gesehen, namen = set(), []
+    for o in orte:
+        for p in sorted((o / "autostart").glob("*.desktop")):
+            if p.name in gesehen:
+                continue
+            gesehen.add(p.name)
+            i = starter(p)
+            if i is None or i.get_is_hidden():
+                continue
+            nur = {x for x in (i.get_string("OnlyShowIn") or "").split(";") if x}
+            nicht = {x for x in (i.get_string("NotShowIn") or "").split(";") if x}
+            if nur and "Kniff" not in nur or "Kniff" in nicht or (i.get_string("X-GNOME-Autostart-enabled") or "").lower() == "false":
+                continue
+            if p.name in ("picom.desktop", "compton.desktop"):   # den startet die Sitzung selbst
+                continue
+            try:
+                i.launch([], None)
+                namen.append(p.name)
+            except GLib.Error as e:
+                print(f"kniff: Autostart {p.name}: {e.message}")
+    return namen

@@ -1,0 +1,84 @@
+import QtQuick
+import QtQuick.Layouts
+
+// Ein nummerierter Platz der Zwischenablage. Klick legt den Inhalt zum Einfügen bereit.
+Item {
+    id: feld
+    required property var model
+    required property int index
+    property var skin: null
+    property bool hochkant: false
+    property int dicke: 44
+    property bool eng: false
+    signal einsetzen()
+
+    readonly property var a: skin ? skin.ablage : null
+    readonly property bool bild: model.bild !== ""
+    readonly property bool breit: a !== null && (a.form === "karte" || a.form === "chip" || a.form === "tasche") && !hochkant
+    readonly property int textbreite: a === null || !breit ? 0 : a.form === "karte" && !eng ? 130 : 56
+
+    Layout.preferredWidth: hochkant ? dicke : (breit ? textbreite + 44 : 34)
+    Layout.preferredHeight: hochkant ? 34 : dicke
+    Layout.alignment: Qt.AlignCenter
+
+    Accessible.role: Accessible.Button
+    Accessible.name: "Zwischenablage " + (index + 1)
+    Accessible.onPressAction: feld.einsetzen()
+
+    Rectangle {
+        id: kasten
+        anchors.centerIn: parent
+        width: parent.width - (feld.hochkant ? 24 : 4)
+        height: feld.hochkant ? 30 : Math.min(feld.dicke - 10, feld.a && feld.a.form === "tasche" ? 50 : 38)
+        radius: feld.a && feld.a.form === "tasche" ? 14 : feld.skin ? Math.min(feld.skin.symbole.radius, 9) : 0
+        color: feld.a ? (feld.a.farben ? feld.a.farben[Math.max(0, feld.index) % feld.a.farben.length] : feld.a.flaeche) : "white"
+        border.width: feld.a && feld.a.form === "tasche" ? 2 : 1
+        border.color: feld.a && feld.skin ? (feld.index === 0 && !feld.a.farben ? feld.skin.leiste.akzent : feld.a.rand) : "gray"
+        opacity: zeiger.pressed ? .8 : 1
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 7
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: feld.index + 1
+                color: feld.a ? feld.a.text : "black"
+                font.family: Thema.schriftart
+                font.pixelSize: feld.a && feld.a.form === "tasche" ? 18 : 14
+                font.weight: Font.Bold
+            }
+            Text {
+                visible: feld.breit && !feld.bild
+                anchors.verticalCenter: parent.verticalCenter
+                width: feld.textbreite
+                text: visible ? feld.model.text.slice(0, 80).trim().replace(/\s+/g, " ") : ""
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                color: feld.a ? feld.a.text : "black"
+                font.family: Thema.schriftart
+                font.pixelSize: 12
+            }
+            Image {
+                visible: feld.breit && feld.bild
+                anchors.verticalCenter: parent.verticalCenter
+                width: feld.textbreite
+                height: kasten.height - 10
+                source: visible ? K.ganz(feld.model.bild) : ""
+                fillMode: Image.PreserveAspectCrop
+                cache: false
+            }
+        }
+    }
+    MouseArea {
+        id: zeiger
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: feld.einsetzen()
+    }
+    Hinweis {
+        wo: feld
+        zeigen: zeiger.containsMouse
+        text: "Zwischenablage " + (feld.index + 1) + "\n" + (feld.bild ? "Bild" : feld.model.text.trim().slice(0, 200))
+    }
+}

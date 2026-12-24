@@ -1,0 +1,50 @@
+import QtQuick
+import QtQuick.Window
+
+// Neue Benachrichtigungen, rechts über der Leiste. Alle zusammen stehen bei der Uhr.
+Window {
+    id: fenster
+    required property var lage
+    property var liste: []
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.BypassWindowManagerHint | Qt.WindowDoesNotAcceptFocus
+    color: "transparent"
+    width: 408
+    height: Math.max(1, spalte.implicitHeight + 48)
+    x: lage.frei.x + lage.frei.width - width + 10
+    y: lage.seite === "oben" ? lage.frei.y - 14 : lage.frei.y + lage.frei.height - height + 14
+    visible: liste.length > 0
+    Connections {
+        target: K
+        function onNeueMeldung(m) {
+            if (K.modus !== "zeit") {
+                fenster.liste = [m].concat(fenster.liste.filter(x => x.id !== m.id)).slice(0, 4);
+            }
+        }
+        function onMeldungWeg(id) { fenster.liste = fenster.liste.filter(x => x.id !== id); }
+    }
+    Column {
+        id: spalte
+        x: 24; y: 24
+        width: parent.width - 48
+        spacing: 10
+        Repeater {
+            model: fenster.liste
+            Kasten {
+                id: karte
+                required property var modelData
+                width: spalte.width
+                height: innen.implicitHeight + 24
+                Timer {
+                    interval: 7000
+                    running: !karte.modelData.wichtig && !darauf.hovered
+                    onTriggered: fenster.liste = fenster.liste.filter(x => x.id !== karte.modelData.id)
+                }
+                HoverHandler { id: darauf }
+                TapHandler {
+                    onTapped: karte.modelData.tun.some(t => t.id === "default") ? K.meldungTun(karte.modelData.id, "default") : K.meldungSchliessen(karte.modelData.id)
+                }
+                Meldung { id: innen; x: 14; y: 12; width: parent.width - 28; m: karte.modelData }
+            }
+        }
+    }
+}

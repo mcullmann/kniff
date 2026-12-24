@@ -1,0 +1,91 @@
+import QtQuick
+import QtQuick.Window
+
+// Hintergrundbild auf jedem Bildschirm und die Dateien vom Schreibtisch.
+Window {
+    id: grund
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnBottomHint
+    title: "Schreibtisch"
+    color: "#1a232b"
+    Repeater {
+        model: Qt.application.screens
+        Image {
+            required property var modelData
+            x: modelData.virtualX - grund.x
+            y: modelData.virtualY - grund.y
+            width: modelData.width
+            height: modelData.height
+            source: "image://kniff/grund/" + K.lage.stand
+            fillMode: Image.PreserveAspectCrop
+            clip: true
+        }
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onPressed: { K.klappe_zu(); gitter.currentIndex = -1; }
+        onClicked: e => {
+            if (e.button === Qt.RightButton) {
+                K.menueGezeigt({ zeilen: [
+                    { name: "Skin wählen …", tun: "skins", bild: "pinsel" },
+                    { name: "Hintergrundbild wählen …", tun: "hintergrundbild", bild: "bild" },
+                    { trenner: true },
+                    { name: "Alle Tricks", tun: "tricks", bild: "stern" },
+                    { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }] }, e.x + grund.x, e.y + grund.y);
+            }
+        }
+    }
+    GridView {
+        id: gitter
+        x: K.lage.frei.x - grund.x + 10
+        y: K.lage.frei.y - grund.y + 10
+        height: K.lage.frei.height - 20
+        width: Math.min(K.lage.frei.width - 20, Math.ceil(count / Math.max(1, Math.floor(height / cellHeight))) * cellWidth)
+        flow: GridView.FlowTopToBottom
+        interactive: false
+        cellWidth: 104
+        cellHeight: 104
+        currentIndex: -1
+        model: K.schreibtisch
+        delegate: Item {
+            id: datei
+            required property var modelData
+            required property int index
+            width: gitter.cellWidth
+            height: gitter.cellHeight
+            Accessible.role: Accessible.Button
+            Accessible.name: modelData.name
+            Accessible.onPressAction: K.oeffneDatei(modelData.pfad)
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 3
+                radius: 7
+                color: Qt.alpha(K.hellerGrund ? "#14202a" : "white", gitter.currentIndex === datei.index ? .26 : zeiger.containsMouse ? .13 : 0)
+            }
+            Bild { anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 48; height: 48; symbol: datei.modelData.bild }
+            Text {
+                y: 62
+                width: parent.width - 10
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: datei.modelData.name
+                textFormat: Text.PlainText
+                color: K.hellerGrund ? "#14202a" : "white"
+                style: K.hellerGrund ? Text.Normal : Text.Outline
+                styleColor: Qt.rgba(0, 0, 0, .55)
+                font.family: Thema.schriftart
+                font.pixelSize: 13
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+            MouseArea {
+                id: zeiger
+                anchors.fill: parent
+                hoverEnabled: true
+                onPressed: { K.klappe_zu(); gitter.currentIndex = datei.index; }
+                onDoubleClicked: K.oeffneDatei(datei.modelData.pfad)
+            }
+        }
+    }
+}

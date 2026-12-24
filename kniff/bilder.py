@@ -1,0 +1,310 @@
+"""Alle Bilder der Oberfläche: Programmsymbole, Zeichen, Hintergrund, Schatten und die Fläche der Leiste."""
+import colorsys
+import os
+from pathlib import Path
+
+from PyQt6.QtCore import QRectF, QSize, Qt
+from PyQt6.QtGui import QBrush, QColor, QIcon, QImage, QImageReader, QLinearGradient, QPainter, QPainterPath, QPen
+from PyQt6.QtQuick import QQuickImageProvider
+
+from .skins import DATEN
+
+# Eigene Strichzeichen, 24 x 24, damit die Leiste auf jedem System gleich aussieht.
+ZEICHEN = {
+    "lupe": '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
+    "ton": '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/>',
+    "leise": '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6"/>',
+    "stumm": '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
+    "wlan": '<path d="M2.500 9.500a14 14 0 0119 0M5.500 13a9.500 9.500 0 0113 0M8.700 16.300a5 5 0 016.600 0"/><circle cx="12" cy="19.200" r=".8"/>',
+    "kabel": '<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v4M8 20h8"/>',
+    "keinnetz": '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
+    "akku": '<rect x="2" y="7.500" width="17" height="9" rx="2"/><path d="M22 10.500v3"/>',
+    "blitz": '<path d="M13 3L6 13.500h5L10 21l8-11h-5.500z"/>',
+    "sonne": '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
+    "glocke": '<path d="M6 16.500V11a6 6 0 0112 0v5.500l1.500 1.500h-15zM10 20.500h4"/>',
+    "aus": '<path d="M12 3v9M7 6.500a7.500 7.500 0 1010 0"/>',
+    "neustart": '<path d="M19 12a7 7 0 11-2.300-5.200M17.500 3v4.200h-4.200"/>',
+    "schlaf": '<path d="M19.500 14.500A8 8 0 119.500 4.500a6.500 6.500 0 0010 10z"/>',
+    "schloss": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+    "abmelden": '<path d="M14 4H5.500v16H14M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>',
+    "person": '<circle cx="12" cy="8.500" r="4"/><path d="M4.500 20a7.500 7.500 0 0115 0"/>',
+    "zu": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "hoch": '<path d="M5.500 15l6.500-6.500 6.500 6.500"/>', "runter": '<path d="M5.500 9l6.500 6.500L18.500 9"/>',
+    "zurueck": '<path d="M15 5.500L8.500 12l6.500 6.500"/>', "vor": '<path d="M9 5.500l6.500 6.500L9 18.500"/>',
+    "widerruf": '<path d="M8.500 5L4.500 9l4 4M4.500 9H14a5 5 0 010 10H8"/>',
+    "regler": '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    "haken": '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+    "stern": '<path d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/>',
+    "sternvoll": '<path fill="FARBE" d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/>',
+    "tipp": '<path d="M9 17.500h6M10 20.500h4M8.500 14.500a6 6 0 117 0V15h-7z"/>',
+    "tastatur": '<rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.500 10h.01M13 10h.01M17 10h.01M8 14.500h8"/>',
+    "pinsel": '<path d="M20 4L11 13M8.500 13.500c2 0 3 1.300 3 3 0 2.500-2.500 3.500-7.500 3.500 1.500-1.500 1-6.500 4.500-6.500z"/>',
+    "fenster": '<rect x="3.500" y="5" width="17" height="14" rx="1.500"/><path d="M3.500 9h17"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
+    "nadel": '<path d="M9 3.500h6M10 3.500v6L7 13h10l-3-3.500v-6M12 13v7.500"/>',
+    "mikrofon": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',
+    "ordner": '<path d="M3 18.500v-13h6l2 2.500h10v10.500z"/>',
+    "bild": '<rect x="3" y="4.500" width="18" height="15" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5.500"/><circle cx="15.500" cy="9" r="1.500"/>',
+    "text": '<path d="M5 6.500V5h14v1.500M12 5v14M9.500 19h5"/>',
+}
+
+
+def lies_bild(pfad, breite=0, hoehe=0):
+    """Lädt ein Bild so, dass es die gewünschte Fläche ganz füllt."""
+    l = QImageReader(str(pfad))
+    l.setAutoTransform(True)
+    g = l.size()
+    if breite and g.isValid():
+        l.setScaledSize(g.scaled(QSize(breite, hoehe), Qt.AspectRatioMode.KeepAspectRatioByExpanding))
+    bild = l.read()
+    if breite and not bild.isNull():
+        bild = bild.copy((bild.width() - breite) // 2, (bild.height() - hoehe) // 2, breite, hoehe)
+    return bild
+
+
+def aus_svg(inhalt, breite, hoehe, kasten="0 0 24 24"):
+    """Zeichnet SVG-Text. Kein QBuffer aus Python: Zwei Bilder zur gleichen Zeit warten sonst ewig aufeinander."""
+    return QImage.fromData(f'<svg xmlns="http://www.w3.org/2000/svg" width="{breite}" height="{hoehe}" viewBox="{kasten}">{inhalt}</svg>'.encode(), "SVG")
+
+
+def weich(bild, stufe=28):
+    """Weichzeichnen durch starkes Verkleinern und Vergrößern."""
+    glatt = Qt.TransformationMode.SmoothTransformation
+    ignor = Qt.AspectRatioMode.IgnoreAspectRatio
+    b, h = max(bild.width() // stufe, 2), max(bild.height() // stufe, 2)
+    neu = bild.scaled(b, h, ignor, glatt)
+    while b * 2 < bild.width():     # in kleinen Schritten vergrößern, sonst entsteht ein Gitter
+        b, h = b * 2, h * 2
+        neu = neu.scaled(b, h, ignor, glatt).scaled(b * 3 // 4, h * 3 // 4, ignor, glatt).scaled(b, h, ignor, glatt)
+    return neu.scaled(bild.size(), ignor, glatt)
+
+
+def male_schatten(p, r, ecke, deck, weite, tief):
+    """Weicher Schatten um ein Rechteck, aus vielen fast durchsichtigen Lagen."""
+    p.setPen(Qt.PenStyle.NoPen)
+    n = weite // 2
+    for i in range(n):
+        d = weite * (1 - i / n)
+        p.setBrush(QColor(0, 0, 0, max(1, round(255 * deck * .09 * (i + 1) / n * 14 / n * 1.6))))
+        p.drawRoundedRect(r.adjusted(-d, -d + tief, d, d + tief), ecke + d, ecke + d)
+
+
+def verlauf(farben, y0, y1):
+    g = QLinearGradient(0, y0, 0, y1)
+    n = max(len(farben) - 1, 1)
+    for i, c in enumerate(farben if len(farben) > 1 else farben * 2):
+        g.setColorAt(i / n, QColor(c))
+    return g
+
+
+def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
+    """Die Leiste als fertiges Bild: Schatten, Milchglas, Farbe, Lichtkante."""
+    bild = QImage(breite, hoehe, QImage.Format.Format_ARGB32_Premultiplied)
+    bild.fill(0)
+    p = QPainter(bild)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    r = QRectF(*kasten)
+    ecke = min(leiste["radius"], r.height() / 2, r.width() / 2)
+    form = QPainterPath()
+    form.addRoundedRect(r, ecke, ecke)
+    if leiste["schatten"] > 0:
+        aussen = QPainterPath()
+        aussen.addRect(QRectF(0, 0, breite, hoehe))
+        p.save()
+        p.setClipPath(aussen.subtracted(form))
+        male_schatten(p, r, ecke, leiste["schatten"], 22, 3)
+        p.restore()
+    if hinten is not None:
+        p.save()
+        p.setClipPath(form)
+        p.drawImage(0, 0, hinten)
+        p.restore()
+    p.fillPath(form, QBrush(verlauf(leiste["fuellung"], r.top(), r.bottom())))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    if leiste["rand"]:
+        p.setPen(QPen(QColor(leiste["rand"]), 1))
+        if ecke or leiste["schwebend"]:
+            p.drawRoundedRect(r.adjusted(.5, .5, -.5, -.5), ecke, ecke)
+        else:       # nur die Kante zum Schreibtisch hin
+            a, b = {"unten": (r.topLeft(), r.topRight()), "oben": (r.bottomLeft(), r.bottomRight()),
+                    "links": (r.topRight(), r.bottomRight()), "rechts": (r.topLeft(), r.bottomLeft())}[leiste["seite"]]
+            p.drawLine(a, b)
+    if leiste["lichtkante"]:
+        # Das Licht kommt von oben und läuft an den Rundungen aus.
+        c = QColor(leiste["lichtkante"])
+        aus = QColor(c)
+        aus.setAlpha(0)
+        g = QLinearGradient(0, r.top(), 0, r.top() + max(ecke, 3))
+        g.setColorAt(0, c)
+        g.setColorAt(1, aus)
+        p.setPen(QPen(QBrush(g), 1.4))
+        p.drawRoundedRect(r.adjusted(.7, .7, -.7, -.7), ecke, ecke)
+    p.end()
+    return bild
+
+
+def hauptton(bild):
+    """Die kräftigste häufige Farbe eines Symbols als (Farbton, Sättigung, Helligkeit)."""
+    b = bild.scaled(24, 24).convertToFormat(QImage.Format.Format_ARGB32)
+    faecher = {}
+    for y in range(b.height()):
+        for x in range(b.width()):
+            c = b.pixel(x, y)
+            if c >> 24 < 128:
+                continue
+            h, s, v = colorsys.rgb_to_hsv((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255)
+            f = faecher.setdefault(int(h * 18) if s > .2 and v > .15 else -1, [0, 0, 0, 0])
+            w = .15 if s <= .2 or v <= .15 else s * v
+            f[0] += w
+            f[1] += h * w
+            f[2] += s * w
+            f[3] += v * w
+    if not faecher:
+        return 0, 0, .5
+    n, h, s, v = max(faecher.values(), key=lambda f: f[0])
+    return (h / n, s / n, v / n) if n else (0, 0, .5)
+
+
+class Bilder(QQuickImageProvider):
+    """image://kniff/ART/... Die Namen vergibt immer nur K.bild() und seinesgleichen."""
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+        self.namen, self.nummern, self.eigene, self.toene = [], {}, {}, {}
+        self.stand, self.vorschau = 0, {}
+        self.skin, self.leiste_masse = None, None
+        self.hintergrund, self.unscharf, self.hgmass = None, None, None
+
+    # ---- Verwaltung
+    def nummer(self, name):
+        if name not in self.nummern:
+            self.nummern[name] = len(self.namen)
+            self.namen.append(name)
+        return self.nummern[name]
+
+    def merke(self, name, bild):
+        self.eigene[name] = bild
+        self.toene.pop(name, None)
+        self.stand += 1
+        return "eigen:" + name
+
+    def merke_argb(self, name, b, h, daten):
+        return self.merke(name, QImage(daten, b, h, b * 4, QImage.Format.Format_ARGB32).copy())
+
+    def merke_roh(self, name, b, h, zeile, alpha, daten):
+        if len(daten) < zeile * (h - 1) + b * (4 if alpha else 3):
+            return ""
+        art = QImage.Format.Format_RGBA8888 if alpha else QImage.Format.Format_RGB888
+        return self.merke(name, QImage(daten, b, h, zeile, art).copy())
+
+    def symbol(self, name, groesse):
+        bild = QImage()
+        if name.startswith("eigen:"):
+            bild = self.eigene.get(name[6:], bild)
+        elif name.startswith("/") or name.startswith("file://"):
+            bild = lies_bild(name.removeprefix("file://"))
+        else:
+            for n in name.split(" ") if name.startswith(". ") else [name]:
+                if n in (".", "GThemedIcon"):
+                    continue
+                i = QIcon.fromTheme(n)
+                if i.isNull():
+                    for endung in ("svg", "png", "xpm"):
+                        p = f"/usr/share/pixmaps/{n.removesuffix('.png')}.{endung}"
+                        if os.path.exists(p):
+                            i = QIcon(p)
+                            break
+                if not i.isNull():
+                    bild = i.pixmap(QSize(groesse, groesse), 1.0).toImage()
+                    if not bild.isNull():
+                        break
+        if bild.isNull():
+            return self.buchstabe(name, groesse)
+        if max(bild.width(), bild.height()) != groesse:
+            bild = bild.scaled(groesse, groesse, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        return bild
+
+    def buchstabe(self, name, groesse):
+        """Kein Symbol gefunden: farbige Kachel mit Anfangsbuchstabe."""
+        kurz = name.split("/")[-1].split(".")[-1].removeprefix("eigen:").removeprefix("klasse:") or "?"
+        bild = QImage(groesse, groesse, QImage.Format.Format_ARGB32_Premultiplied)
+        bild.fill(0)
+        p = QPainter(bild)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor.fromHsv(sum(map(ord, kurz)) * 47 % 360, 140, 150))
+        p.drawRoundedRect(QRectF(1, 1, groesse - 2, groesse - 2), groesse * .22, groesse * .22)
+        s = p.font()
+        s.setPixelSize(max(round(groesse * .58), 6))
+        s.setBold(True)
+        p.setFont(s)
+        p.setPen(QColor("white"))
+        p.drawText(bild.rect(), Qt.AlignmentFlag.AlignCenter, kurz[0].upper())
+        p.end()
+        return bild
+
+    def ton(self, name):
+        if name not in self.toene:
+            self.toene[name] = hauptton(self.symbol(name, 48))
+        return self.toene[name]
+
+    # ---- Hintergrund
+    def setze_hintergrund(self, pfad, breite, hoehe):
+        if self.hgmass == (str(pfad), breite, hoehe):
+            return
+        bild = lies_bild(pfad, breite, hoehe)
+        if bild.isNull():
+            bild = QImage(breite, hoehe, QImage.Format.Format_RGB32)
+            bild.fill(QColor("#1a232b"))
+        self.hintergrund, self.unscharf, self.hgmass = bild, weich(bild), (str(pfad), breite, hoehe)
+        self.stand += 1
+
+    # ---- Abfrage aus QML
+    def requestImage(self, kennung, groesse):
+        teile = kennung.split("/")
+        art = teile[0]
+        g = max(groesse.width(), groesse.height(), 0) or 48
+        if art == "symbol":
+            bild = self.symbol(self.namen[int(teile[1])], g)
+        elif art == "ganz":     # Bild in eigener Größe, etwa aus der Zwischenablage
+            bild = self.eigene.get(self.namen[int(teile[1])].removeprefix("eigen:"), QImage())
+            if groesse.width() > 0 and groesse.height() > 0 and not bild.isNull():
+                bild = bild.scaled(groesse, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        elif art == "zeichen":
+            farbe = "#" + teile[2]
+            strich = teile[3] if len(teile) > 3 else "1.700"
+            bild = aus_svg(f'<g fill="none" stroke="{farbe}" stroke-width="{strich}" '
+                           f'stroke-linecap="round" stroke-linejoin="round">{ZEICHEN.get(teile[1], "").replace("FARBE", farbe)}</g>', g, g)
+        elif art == "start":
+            a, b = teile[1], teile[2]
+            bild = aus_svg(f'<rect x="2" y="2" width="9" height="20" rx="2" fill="#{a}"/>'
+                           f'<rect x="13" y="2" width="9" height="7" rx="2" fill="#{b}"/><rect x="13" y="11" width="9" height="11" rx="2" fill="#{a}"/>', g, g)
+        elif art == "grund":
+            bild = self.hintergrund or QImage()
+        elif art == "vorschau":
+            name = Path(teile[1]).name
+            if name not in self.vorschau:
+                self.vorschau[name] = lies_bild(DATEN / "skins/hintergrund" / f"{name}.svg", 360, 216)
+            bild = self.vorschau[name]
+        elif art == "schatten":
+            ecke, deck = int(teile[1]), int(teile[2]) / 100
+            k = 2 * (24 + ecke) + 8
+            bild = QImage(k, k, QImage.Format.Format_ARGB32_Premultiplied)
+            bild.fill(0)
+            p = QPainter(bild)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            male_schatten(p, QRectF(24, 24, k - 48, k - 48), ecke, deck, 20, 4)
+            p.end()
+        elif art == "leiste" and self.leiste_masse:
+            m = self.leiste_masse
+            hinten = None
+            if self.skin["leiste"].get("unschaerfe") and self.unscharf is not None:
+                x, y = m["ort"]
+                hinten = self.unscharf.copy(x, y, m["breite"], m["hoehe"])
+            leiste = self.skin["leiste"]
+            if not m["durchsichtig"]:      # ohne Compositor bleibt nichts durchsichtig
+                hinten = (self.unscharf if leiste.get("unschaerfe") else self.hintergrund).copy(*m["ort"], m["breite"], m["hoehe"])
+            bild = male_leiste(m["breite"], m["hoehe"], m["kasten"], leiste, hinten)
+        else:
+            bild = QImage()
+        return bild, bild.size()

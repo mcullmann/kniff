@@ -1,0 +1,640 @@
+"""Spricht mit dem X-Server: offene Fenster, Win-Tasten und das Anordnen von Fenstern.
+
+Kniff nutzt nur Absprachen, die jeder Fensterverwalter kennt (EWMH). Alle Maße hier sind echte Bildpunkte.
+"""
+import struct
+import threading
+import time
+
+from PyQt6.QtCore import QObject, QSocketNotifier, QTimer, pyqtSignal
+from Xlib import XK, X, Xatom, Xutil, error
+from Xlib import display as xdisplay
+from Xlib.ext import record, shape, xinerama, xtest
+from Xlib.protocol import event as xevent
+from Xlib.protocol import rq
+
+SUPER = (0xFFEB, 0xFFEC)
+XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, "XF86AudioMute": 0x1008FF12,
+        "XF86AudioMicMute": 0x1008FFB2, "XF86AudioPlay": 0x1008FF14, "XF86AudioNext": 0x1008FF17, "XF86AudioPrev": 0x1008FF16,
+        "XF86MonBrightnessUp": 0x1008FF02, "XF86MonBrightnessDown": 0x1008FF03}
+MODS = {"Win": X.Mod4Mask, "Umschalt": X.ShiftMask, "Strg": X.ControlMask, "Alt": X.Mod1Mask}
+EGAL = (0, X.LockMask, X.Mod2Mask, X.LockMask | X.Mod2Mask)   # Feststelltaste und Ziffernblock stören nicht
+
+# Plätze als Anteile des freien Bildschirms: x, y, Breite, Höhe
+PLAETZE = {
+    "links": (0, 0, .5, 1), "rechts": (.5, 0, .5, 1), "oben": (0, 0, 1, .5), "unten": (0, .5, 1, .5),
+    "obenlinks": (0, 0, .5, .5), "obenrechts": (.5, 0, .5, .5), "untenlinks": (0, .5, .5, .5), "untenrechts": (.5, .5, .5, .5),
+}
+VIERTEL = ("obenlinks", "obenrechts", "untenlinks", "untenrechts")
+# Win+Pfeil: von welchem Platz wohin
+WEITER = {
+    "links": {"obenrechts": "obenlinks", "untenrechts": "untenlinks"},
+    "rechts": {"obenlinks": "obenrechts", "untenlinks": "untenrechts"},
+    "oben": {"links": "obenlinks", "rechts": "obenrechts", "untenlinks": "links", "untenrechts": "rechts"},
+    "unten": {"links": "untenlinks", "rechts": "untenrechts", "obenlinks": "links", "obenrechts": "rechts"},
+}
+
+
+def platz_in(name, frei):
+    x, y, b, h = frei
+    ax, ay, ab, ah = PLAETZE[name]
+    x0, y0 = x + round(b * ax), y + round(h * ay)
+    return x0, y0, x + round(b * (ax + ab)) - x0, y + round(h * (ay + ah)) - y0
+
+
+def welcher_platz(rahmen, frei, spiel=48):
+    """Erkennt am Rahmen, ob ein Fenster gerade auf einem der Plätze liegt."""
+    for n in PLAETZE:
+        if all(abs(a - b) <= spiel for a, b in zip(rahmen, platz_in(n, frei))):
+            return n
+    return None
+
+
+def schnitt(a, b):
+    w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    return max(w, 0) * max(h, 0)
+
+
+def nachbar(von, andere, richtung):
+    """Das nächste Rechteck in einer Richtung (für das Tauschen)."""
+    mx, my = von[0] + von[2] / 2, von[1] + von[3] / 2
+    bestes, weite = None, None
+    for k, r in andere.items():
+        dx, dy = r[0] + r[2] / 2 - mx, r[1] + r[3] / 2 - my
+        vor, seit = {"links": (-dx, dy), "rechts": (dx, dy), "oben": (-dy, dx), "unten": (dy, dx)}[richtung]
+        if vor > 20 and vor >= abs(seit) * .5:
+            w = vor + 2 * abs(seit)
+            if weite is None or w < weite:
+                bestes, weite = k, w
+    return bestes
+
+
+class Tastenwache(threading.Thread):
+    """Hört die Win-Taste mit, ohne sie jemandem wegzunehmen: allein gedrückt, gehalten oder mit anderer Taste."""
+
+    def __init__(self, melde):
+        super().__init__(daemon=True)
+        self.melde = melde
+        self.haupt, self.zuhoerer = xdisplay.Display(), xdisplay.Display()
+        self.super = {c for s in SUPER for c, _ in self.haupt.keysym_to_keycodes(s)}
+        self.unten, self.sauber = False, False
+
+    def run(self):
+        ctx = self.zuhoerer.record_create_context(0, [record.AllClients], [{
+            "core_requests": (0, 0), "core_replies": (0, 0), "ext_requests": (0, 0, 0, 0), "ext_replies": (0, 0, 0, 0),
+            "delivered_events": (0, 0), "device_events": (X.KeyPress, X.ButtonRelease), "errors": (0, 0),
+            "client_started": False, "client_died": False}])
+        self.zuhoerer.record_enable_context(ctx, self.daten)
+
+    def daten(self, antwort):
+        if antwort.category != record.FromServer or antwort.client_swapped or not antwort.data or antwort.data[0] < 2:
+            return
+        rest = antwort.data
+        while rest:
+            e, rest = rq.EventField(None).parse_binary_value(rest, self.zuhoerer.display, None, None)
+            if e.type == X.KeyPress and e.detail in self.super:
+                if not self.unten:
+                    self.unten, self.sauber = True, not (e.state & (X.ShiftMask | X.ControlMask | X.Mod1Mask))
+                    self.melde("win-unten")
+            elif e.type == X.KeyRelease and e.detail in self.super:
+                self.melde("win-allein" if self.sauber else "win-oben")
+                self.unten = self.sauber = False
+            elif e.type in (X.KeyPress, X.ButtonPress):
+                if self.unten and self.sauber:
+                    self.sauber = False
+                    self.melde("win-mit")
+                if e.type == X.ButtonPress and e.detail == 1:
+                    self.melde("maus-unten")
+            elif e.type == X.KeyRelease:
+                self.melde(f"los:{e.detail}")
+            elif e.type == X.ButtonRelease and e.detail == 1:
+                self.melde("maus-oben")
+
+
+class Fenster(QObject):
+    geaendert = pyqtSignal()
+    taste = pyqtSignal(str)             # eine angemeldete Tastenkombination
+    wache = pyqtSignal(str)             # Meldungen der Tastenwache
+    kante = pyqtSignal(object)          # Vorschau beim Ziehen an den Bildschirmrand: Rechteck oder None
+    abgelegt = pyqtSignal(int, str)     # Fenster liegt jetzt auf einem Platz
+
+    def __init__(self, eigene=(), eltern=None):
+        super().__init__(eltern)
+        self.d = xdisplay.Display()
+        self.d.set_error_handler(lambda *a: None)   # Fenster verschwinden jederzeit; Anfragen danach sind normal
+        self.wurzel = self.d.screen().root
+        self.atome = {}
+        self.namen = {}
+        self.liste = {}         # Fensternummer -> Eigenschaften
+        self.reihe = []         # nach Öffnen
+        self.stapel = []        # unten nach oben
+        self.aktiv = 0
+        self.flaeche = 0
+        self.belegt = {}
+        self.vorher = {}        # Rahmen vor dem Andocken
+        self.zeit = X.CurrentTime
+        self.schreibtisch_versteckt = []
+        self.wurzel.change_attributes(event_mask=X.PropertyChangeMask | X.SubstructureNotifyMask)
+        self.merker = QTimer(self, singleShot=True, interval=25)
+        self.merker.timeout.connect(self.lies)
+        self.horcher = QSocketNotifier(self.d.fileno(), QSocketNotifier.Type.Read, self)
+        self.horcher.activated.connect(self.ereignisse)
+        self.zieher = QTimer(self, interval=50)
+        self.zieher.timeout.connect(self.ziehen)
+        self.wache.connect(self.maus)
+        self.gezogen = None
+        self.gezogen_start = (0, 0, 0, 0)
+        self.wunsch = {}
+        self.wachposten = None
+        self.lies()
+
+    def starte_wache(self):
+        try:
+            self.wachposten = Tastenwache(self.wache.emit)
+            self.wachposten.start()
+        except Exception as e:      # ohne RECORD-Erweiterung fehlen nur "Win allein" und die Tastenhilfe
+            print("kniff: Win-Taste allein ist hier nicht erkennbar:", e)
+
+    # ------------------------------------------------------------ Grundlagen
+    def a(self, name):
+        if name not in self.atome:
+            self.atome[name] = self.d.intern_atom(name)
+            self.namen[self.atome[name]] = name
+        return self.atome[name]
+
+    def name(self, atom):
+        if atom not in self.namen:
+            self.namen[atom] = self.d.get_atom_name(atom)
+        return self.namen[atom]
+
+    def fenster(self, nummer):
+        return self.d.create_resource_object("window", nummer)
+
+    def lese(self, w, name, art=X.AnyPropertyType, laenge=4096):
+        try:
+            p = w.get_full_property(self.a(name), art, laenge)
+        except (error.XError, struct.error, ValueError):
+            return None
+        return p.value if p is not None else None
+
+    def text(self, w, name):
+        v = self.lese(w, name)
+        if v is None:
+            return ""
+        return v.decode("utf-8", "replace").strip("\0") if isinstance(v, bytes) else str(v)
+
+    def melde(self, w, art, daten, an_wurzel=True):
+        daten = (list(daten) + [0] * 5)[:5]
+        e = xevent.ClientMessage(window=w, client_type=self.a(art), data=(32, [v & 0xFFFFFFFF for v in daten]))
+        ziel = self.wurzel if an_wurzel else w
+        ziel.send_event(e, event_mask=(X.SubstructureRedirectMask | X.SubstructureNotifyMask) if an_wurzel else 0)
+        self.d.flush()
+
+    # ------------------------------------------------------------ Fensterliste
+    def lies(self):
+        w = self.wurzel
+        offen = list(self.lese(w, "_NET_CLIENT_LIST") or [])
+        self.stapel = list(self.lese(w, "_NET_CLIENT_LIST_STACKING") or offen)
+        aktiv = (self.lese(w, "_NET_ACTIVE_WINDOW") or [0])[0]
+        self.flaeche = (self.lese(w, "_NET_CURRENT_DESKTOP") or [0])[0]
+        for n in list(self.liste):
+            if n not in offen:
+                del self.liste[n]
+                self.vorher.pop(n, None)
+        for n in offen:
+            if n not in self.liste:
+                self.fenster(n).change_attributes(event_mask=X.PropertyChangeMask | X.StructureNotifyMask)
+                self.liste[n] = {"nr": n, "neu": True, "bildstand": 0}
+            if self.liste[n].pop("neu", False):
+                self.lies_fenster(self.liste[n])
+        self.reihe = offen
+        if aktiv in self.liste and self.liste[aktiv]["klasse"] != "kniff":
+            self.liste[aktiv]["zuletzt"] = time.monotonic()
+        self.aktiv = aktiv
+        self.geaendert.emit()
+
+    def lies_fenster(self, e):
+        w = self.fenster(e["nr"])
+        klasse = self.lese(w, "WM_CLASS")
+        teile = klasse.decode("utf-8", "replace").split("\0") if isinstance(klasse, bytes) else ["", ""]
+        zustand = {self.name(a) for a in (self.lese(w, "_NET_WM_STATE") or [])}
+        art = [self.name(a) for a in (self.lese(w, "_NET_WM_WINDOW_TYPE") or [])]
+        flaeche = self.lese(w, "_NET_WM_DESKTOP")
+        e.update(
+            instanz=teile[0], klasse=teile[1] if len(teile) > 1 else teile[0],
+            titel=self.text(w, "_NET_WM_NAME") or self.text(w, "WM_NAME"),
+            gtk=self.text(w, "_GTK_APPLICATION_ID"), pid=(self.lese(w, "_NET_WM_PID") or [0])[0],
+            flaeche=flaeche[0] if flaeche else 0, art=art[0] if art else "_NET_WM_WINDOW_TYPE_NORMAL",
+            minimiert="_NET_WM_STATE_HIDDEN" in zustand, voll="_NET_WM_STATE_FULLSCREEN" in zustand,
+            gross={"_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"} <= zustand,
+            ruft="_NET_WM_STATE_DEMANDS_ATTENTION" in zustand,
+            ohne_leiste="_NET_WM_STATE_SKIP_TASKBAR" in zustand)
+
+    def normal(self, e):
+        return (not e["ohne_leiste"] and e["klasse"] != "kniff" and e["art"] in
+                ("_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG", "_NET_WM_WINDOW_TYPE_UTILITY"))
+
+    def hier(self, e):
+        return e["flaeche"] in (self.flaeche, 0xFFFFFFFF)
+
+    def programme(self):
+        return [self.liste[n] for n in self.reihe if n in self.liste and self.normal(self.liste[n])]
+
+    def sichtbare(self, schirm=None):
+        """Sichtbare Fenster dieser Arbeitsfläche, oberstes zuerst."""
+        aus = []
+        for n in reversed(self.stapel):
+            e = self.liste.get(n)
+            if e and self.normal(e) and self.hier(e) and not e["minimiert"]:
+                if schirm is None or self.schirm_von(self.rahmen(n)) == schirm:
+                    aus.append(n)
+        return aus
+
+    def symbolbild(self, nummer, groesse=64):
+        """Das Symbol, das ein Fenster selbst mitbringt: (Breite, Höhe, ARGB-Bytes) oder None."""
+        v = self.lese(self.fenster(nummer), "_NET_WM_ICON", Xatom.CARDINAL, 1 << 20)
+        if not v:
+            return None
+        i, bestes = 0, None
+        while i + 2 < len(v):
+            b, h = int(v[i]), int(v[i + 1])
+            if not 0 < b <= 1024 or not 0 < h <= 1024 or i + 2 + b * h > len(v):
+                break
+            if bestes is None or abs(b - groesse) < abs(bestes[0] - groesse):
+                bestes = (b, h, i + 2)
+            i += 2 + b * h
+        if not bestes:
+            return None
+        b, h, i = bestes
+        return b, h, struct.pack(f"={b * h}I", *(int(x) & 0xFFFFFFFF for x in v[i:i + b * h]))
+
+    # ------------------------------------------------------------ Ereignisse
+    def ereignisse(self):
+        neu = False
+        while self.d.pending_events():
+            e = self.d.next_event()
+            if e.type == X.PropertyNotify:
+                self.zeit = e.time
+                n = self.name(e.atom)
+                if e.window.id == self.wurzel.id:
+                    neu |= n in ("_NET_CLIENT_LIST", "_NET_CLIENT_LIST_STACKING", "_NET_ACTIVE_WINDOW", "_NET_CURRENT_DESKTOP", "_NET_WORKAREA")
+                elif e.window.id in self.liste and n in ("_NET_WM_NAME", "WM_NAME", "WM_CLASS", "_NET_WM_STATE", "_NET_WM_DESKTOP",
+                                                         "_NET_WM_WINDOW_TYPE", "_NET_WM_ICON", "_GTK_APPLICATION_ID"):
+                    self.liste[e.window.id]["neu"] = True
+                    if n == "_NET_WM_ICON":
+                        self.liste[e.window.id]["bildstand"] += 1
+                    neu = True
+            elif e.type == X.KeyPress:
+                self.zeit = e.time
+                maske = e.state & (X.Mod4Mask | X.ShiftMask | X.ControlMask | X.Mod1Mask)
+                k = self.belegt.get((e.detail, maske))
+                if k:
+                    self.taste.emit(k)
+            elif e.type == X.MappingNotify:
+                self.d.refresh_keyboard_mapping(e)
+                if e.request == X.MappingKeyboard:
+                    QTimer.singleShot(300, self.neu_anmelden)
+        if neu and not self.merker.isActive():
+            self.merker.start()
+
+    # ------------------------------------------------------------ Tasten
+    def anmelden(self, tasten):
+        """tasten: {"Win+Umschalt+Left": "kennung"}. Gibt zurück, was schon jemand anderem gehört."""
+        self.wunsch = tasten
+        self.wurzel.ungrab_key(X.AnyKey, X.AnyModifier)
+        self.belegt, vergeben = {}, []
+        for kombi, kennung in tasten.items():
+            *mods, taste = kombi.split("+")
+            sym = XF86.get(taste) or XK.string_to_keysym(taste)
+            codes = {c for c, i in self.d.keysym_to_keycodes(sym) if i < 2 or not mods}
+            if not codes and taste == "asciicircum":    # auf deutschen Tastaturen eine Tottaste
+                codes = {c for c, i in self.d.keysym_to_keycodes(XK.string_to_keysym("dead_circumflex")) if i < 2} or {49}
+            maske = 0
+            for m in mods:
+                maske |= MODS[m]
+            for c in codes:
+                fehler = error.CatchError(error.BadAccess)
+                for extra in EGAL:
+                    self.wurzel.grab_key(c, maske | extra, True, X.GrabModeAsync, X.GrabModeAsync, onerror=fehler)
+                self.d.sync()
+                if fehler.get_error():
+                    vergeben.append(kombi)
+                else:
+                    self.belegt[(c, maske)] = kennung
+        self.d.flush()
+        return vergeben
+
+    def neu_anmelden(self):
+        self.anmelden(self.wunsch)
+
+    def code(self, sym):
+        return self.d.keysym_to_keycode(XK.string_to_keysym(sym))
+
+    def tippe(self, *tasten):
+        """Drückt eine Tastenkombination, etwa Strg+V zum Einfügen. Noch gehaltene Zusatztasten werden vorher gelöst."""
+        gedrueckt = self.d.query_keymap()
+        for sym in ("Super_L", "Super_R", "Shift_L", "Shift_R", "Alt_L", "Control_L", "Control_R"):
+            c = self.code(sym)
+            if c and gedrueckt[c // 8] & (1 << (c % 8)):
+                xtest.fake_input(self.d, X.KeyRelease, c)
+        codes = [self.code(t) for t in tasten]
+        for c in codes:
+            xtest.fake_input(self.d, X.KeyPress, c)
+        for c in reversed(codes):
+            xtest.fake_input(self.d, X.KeyRelease, c)
+        self.d.flush()
+
+    # ------------------------------------------------------------ Bildschirme und Maße
+    def schirme(self):
+        try:
+            s = [(m.x, m.y, m.width, m.height) for m in xinerama.query_screens(self.d).screens]
+        except Exception:
+            s = []
+        if not s:
+            g = self.wurzel.get_geometry()
+            s = [(0, 0, g.width, g.height)]
+        return list(dict.fromkeys(s))
+
+    def schirm_von(self, r):
+        s = self.schirme()
+        return max(range(len(s)), key=lambda i: schnitt(r, s[i]))
+
+    def frei(self, schirm):
+        """Der Teil eines Bildschirms, den keine Leiste belegt."""
+        x, y, b, h = self.schirme()[schirm]
+        g = self.wurzel.get_geometry()
+        l, r, o, u = x, x + b, y, y + h
+        for n in self.reihe:
+            v = self.lese(self.fenster(n), "_NET_WM_STRUT_PARTIAL")
+            if not v or len(v) < 12:
+                continue
+            sl, sr, so, su, l0, l1, r0, r1, o0, o1, u0, u1 = (int(i) for i in v)
+            if sl and x < sl <= x + b and l0 < y + h and l1 >= y:
+                l = max(l, sl)
+            if sr and x <= g.width - sr < x + b and r0 < y + h and r1 >= y:
+                r = min(r, g.width - sr)
+            if so and y < so <= y + h and o0 < x + b and o1 >= x:
+                o = max(o, so)
+            if su and y <= g.height - su < y + h and u0 < x + b and u1 >= x:
+                u = min(u, g.height - su)
+        return l, o, r - l, u - o
+
+    def rand(self, nummer):
+        v = self.lese(self.fenster(nummer), "_NET_FRAME_EXTENTS")
+        return tuple(int(i) for i in v[:4]) if v is not None and len(v) >= 4 else (0, 0, 0, 0)
+
+    def rahmen(self, nummer):
+        """Lage eines Fensters mit Titelleiste."""
+        try:
+            w = self.fenster(nummer)
+            g = w.get_geometry()
+            p = self.wurzel.translate_coords(w, 0, 0)
+        except error.XError:
+            return 0, 0, 0, 0
+        l, r, o, u = self.rand(nummer)
+        return p.x - l, p.y - o, g.width + l + r, g.height + o + u
+
+    # ------------------------------------------------------------ Fenster bedienen
+    def zustand(self, nummer, an, *was):
+        w = self.fenster(nummer)
+        for i in range(0, len(was), 2):
+            zwei = [self.a(f"_NET_WM_STATE_{n}") for n in was[i:i + 2]]
+            self.melde(w, "_NET_WM_STATE", [1 if an else 0, zwei[0], zwei[1] if len(zwei) > 1 else 0, 2])
+
+    def aktiviere(self, nummer):
+        self.melde(self.fenster(nummer), "_NET_ACTIVE_WINDOW", [2, self.zeit, 0])
+
+    def minimiere(self, nummer):
+        self.melde(self.fenster(nummer), "WM_CHANGE_STATE", [Xutil.IconicState])
+
+    def schliesse(self, nummer):
+        self.melde(self.fenster(nummer), "_NET_CLOSE_WINDOW", [self.zeit, 2])
+
+    def gehe(self, flaeche):
+        self.melde(self.wurzel, "_NET_CURRENT_DESKTOP", [flaeche % 4, self.zeit])
+
+    def bringe(self, nummer, flaeche):
+        self.melde(self.fenster(nummer), "_NET_WM_DESKTOP", [flaeche % 4, 2])
+
+    def setze(self, nummer, rechteck):
+        """Legt ein Fenster samt Titelleiste genau in ein Rechteck."""
+        e = self.liste.get(nummer)
+        if e and (e.get("gross") or e.get("voll")):
+            self.zustand(nummer, False, "MAXIMIZED_VERT", "MAXIMIZED_HORZ", "FULLSCREEN")
+        x, y, b, h = rechteck
+        l, r, o, u = self.rand(nummer)
+        # Schwerkraft 1 (Nordwest): x und y meinen den Rahmen, Breite und Höhe den Inhalt.
+        self.melde(self.fenster(nummer), "_NET_MOVERESIZE_WINDOW",
+                   [1 | 0xF << 8 | 2 << 12, x, y, max(b - l - r, 50), max(h - o - u, 30)])
+
+    def angelegte(self):
+        """Alle Fenster, die auf einem Platz liegen: (Nummer, Bildschirm, Platz)."""
+        aus = []
+        for e in self.programme():
+            if not e["gross"] and not e["voll"]:
+                r = self.rahmen(e["nr"])
+                s = self.schirm_von(r)
+                p = welcher_platz(r, self.frei(s))
+                if p:
+                    aus.append((e["nr"], s, p))
+        return aus
+
+    def merke(self, nummer):
+        r = self.rahmen(nummer)
+        s = self.schirm_von(r)
+        if not self.liste.get(nummer, {}).get("gross") and welcher_platz(r, self.frei(s)) is None:
+            self.vorher[nummer] = r
+
+    def lege(self, nummer, platz):
+        if nummer not in self.liste:
+            return
+        self.merke(nummer)
+        frei = self.frei(self.schirm_von(self.rahmen(nummer)))
+        self.setze(nummer, platz_in(platz, frei))
+        self.abgelegt.emit(nummer, platz)
+
+    def ziel(self):
+        """Das Fenster, das ein Kürzel meint: das aktive oder sonst das oberste."""
+        e = self.liste.get(self.aktiv)
+        if e and self.normal(e) and not e["minimiert"]:
+            return self.aktiv
+        s = self.sichtbare()
+        return s[0] if s else 0
+
+    def pfeil(self, richtung):
+        n = self.ziel()
+        if not n:
+            return
+        e = self.liste[n]
+        r = self.rahmen(n)
+        jetzt = None if e["gross"] else welcher_platz(r, self.frei(self.schirm_von(r)))
+        weiter = WEITER[richtung].get(jetzt)
+        if weiter:
+            self.lege(n, weiter)
+        elif richtung in ("links", "rechts"):
+            self.lege(n, richtung)
+        elif richtung == "oben":
+            self.merke(n)
+            self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+        elif e["gross"] or jetzt:
+            self.zurueck(n)
+        else:
+            self.minimiere(n)
+
+    def zurueck(self, nummer):
+        """Gibt einem Fenster die Größe von vor dem Andocken."""
+        e = self.liste[nummer]
+        if e["gross"]:
+            self.zustand(nummer, False, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+        r = self.vorher.pop(nummer, None)
+        if r:
+            self.setze(nummer, r)
+        elif not e["gross"]:
+            x, y, b, h = self.frei(self.schirm_von(self.rahmen(nummer)))
+            self.setze(nummer, (x + b // 6, y + h // 8, b * 2 // 3, h * 3 // 4))
+
+    def zwei_vier(self):
+        n = self.ziel()
+        if not n:
+            return
+        schirm = self.schirm_von(self.rahmen(n))
+        frei = self.frei(schirm)
+        alle = self.sichtbare(schirm)
+        if n in alle:
+            alle.remove(n)
+            alle.insert(0, n)
+        vier = all(welcher_platz(self.rahmen(f), frei) in VIERTEL and not self.liste[f]["gross"] for f in alle[:4])
+        plaetze = ("links", "rechts") if vier else VIERTEL
+        for f, p in reversed(list(zip(alle, plaetze))):
+            self.merke(f)
+            self.setze(f, platz_in(p, frei))
+            self.aktiviere(f)
+
+    def tausche(self, richtung):
+        """Win+Umschalt+Pfeil: zwei Fenster wechseln die Plätze. Ohne Nachbarn geht es zum nächsten Bildschirm."""
+        n = self.ziel()
+        if not n:
+            return
+        lagen = {f: self.rahmen(f) for f in self.sichtbare()}
+        eigen = lagen.pop(n)
+        anderes = nachbar(eigen, lagen, richtung)
+        if anderes:
+            gross = [self.liste[f]["gross"] for f in (n, anderes)]
+            self.setze(n, lagen[anderes])
+            self.setze(anderes, eigen)
+            for f, g in ((n, gross[1]), (anderes, gross[0])):
+                if g:
+                    self.zustand(f, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+            self.aktiviere(n)
+            return
+        s = self.schirme()
+        i = self.schirm_von(eigen)
+        j = nachbar(s[i], {k: r for k, r in enumerate(s) if k != i}, richtung)
+        if j is not None:
+            alt, neu = self.frei(i), self.frei(j)
+            gross = self.liste[n]["gross"]
+            fx, fy = neu[2] / alt[2], neu[3] / alt[3]
+            self.setze(n, (round(neu[0] + (eigen[0] - alt[0]) * fx), round(neu[1] + (eigen[1] - alt[1]) * fy),
+                           round(eigen[2] * fx), round(eigen[3] * fy)))
+            if gross:
+                self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+
+    def schreibtisch(self):
+        """Win+D: alles weg; noch einmal, und alles ist wieder da."""
+        offen = self.sichtbare()
+        if offen:
+            self.schreibtisch_versteckt = offen
+            for n in offen:
+                self.minimiere(n)
+        else:
+            for n in reversed(self.schreibtisch_versteckt):
+                if n in self.liste:
+                    self.aktiviere(n)
+            self.schreibtisch_versteckt = []
+
+    # ------------------------------------------------------------ Ziehen an den Rand wie in Windows
+    def maus(self, was):
+        if was == "maus-unten" and self.aktiv in self.liste:
+            self.gezogen = None
+            self.zieher.start()
+        elif was == "maus-oben" and self.zieher.isActive():
+            self.zieher.stop()
+            if self.gezogen and self.gezogen.get("platz"):
+                n, p = self.gezogen["nr"], self.gezogen["platz"]
+                self.kante.emit(None)
+                QTimer.singleShot(60, lambda: self.am_rand(n, p))
+            self.gezogen = None
+
+    def am_rand(self, n, platz):
+        if platz == "gross":
+            self.vorher[n] = self.gezogen_start
+            self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+        elif n in self.liste:
+            i, p = platz
+            self.vorher[n] = self.gezogen_start
+            self.setze(n, platz_in(p, self.frei(i)))
+            self.abgelegt.emit(n, p)
+
+    def ziehen(self):
+        if self.gezogen is None:
+            if self.aktiv not in self.liste or not self.normal(self.liste[self.aktiv]):
+                self.zieher.stop()
+                return
+            self.gezogen = {"nr": self.aktiv, "start": self.rahmen(self.aktiv), "platz": None, "zieht": False}
+            return
+        g = self.gezogen
+        if not g["zieht"]:
+            r = self.rahmen(g["nr"])
+            if r[2:] != g["start"][2:]:         # Größe ändern ist kein Ziehen
+                g["start"] = r
+                return
+            if abs(r[0] - g["start"][0]) + abs(r[1] - g["start"][1]) < 12:
+                return
+            g["zieht"] = True
+            self.gezogen_start = g["start"]
+        p = self.wurzel.query_pointer()
+        x, y = p.root_x, p.root_y
+        s = self.schirme()
+        i = next((k for k, (sx, sy, b, h) in enumerate(s) if sx <= x < sx + b and sy <= y < sy + h), 0)
+        sx, sy, b, h = s[i]
+        platz = None
+        ecke = h // 5
+        if x <= sx + 2 and not any(o[0] + o[2] == sx for o in s):
+            platz = (i, "obenlinks" if y < sy + ecke else "untenlinks" if y > sy + h - ecke else "links")
+        elif x >= sx + b - 3 and not any(o[0] == sx + b for o in s):
+            platz = (i, "obenrechts" if y < sy + ecke else "untenrechts" if y > sy + h - ecke else "rechts")
+        elif y <= sy + 2:
+            platz = "gross"
+        if platz != g["platz"]:
+            g["platz"] = platz
+            self.kante.emit(None if platz is None else self.frei(i) if platz == "gross" else platz_in(platz[1], self.frei(i)))
+
+    # ------------------------------------------------------------ Eigene Fenster einrichten
+    def als_leiste(self, nummer, strut, eingabe=None):
+        w = self.fenster(nummer)
+        alt = self.lese(w, "_NET_WM_STRUT_PARTIAL")
+        angelegt = self.angelegte() if alt is not None and list(alt) != list(strut) else []
+        w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DOCK")])
+        w.change_property(self.a("_NET_WM_DESKTOP"), Xatom.CARDINAL, 32, [0xFFFFFFFF])
+        w.change_property(self.a("_NET_WM_STRUT_PARTIAL"), Xatom.CARDINAL, 32, strut)
+        w.change_property(self.a("_NET_WM_STRUT"), Xatom.CARDINAL, 32, strut[:4])
+        if eingabe:
+            w.shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0,
+                               [{"x": eingabe[0], "y": eingabe[1], "width": eingabe[2], "height": eingabe[3]}])
+        self.d.flush()
+        for n, schirm, platz in angelegt:       # Die Leiste hat jetzt eine andere Größe oder Seite: Angelegtes rückt nach.
+            self.setze(n, platz_in(platz, self.frei(schirm)))
+
+    def als_schreibtisch(self, nummer):
+        w = self.fenster(nummer)
+        w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DESKTOP")])
+        self.d.flush()
+
+    def durchlaessig(self, nummer):
+        self.fenster(nummer).shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0, [])
+        self.d.flush()
+
+    def hat_schatten(self):
+        """Läuft ein Compositor? Ohne ihn gibt es keine Durchsichtigkeit."""
+        return self.d.get_selection_owner(self.a("_NET_WM_CM_S0")) != X.NONE

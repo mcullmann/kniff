@@ -1,0 +1,200 @@
+"""Die Anmeldung: startet alle Bausteine in der richtigen Reihenfolge und räumt beim Abmelden auf.
+
+Nichts davon verändert die Einstellungen anderer Oberflächen. Dateien liegen in ~/.cache/kniff,
+und GNOME-Einstellungen (Hell/Dunkel für GTK 4) landen in einer eigenen dconf-Datenbank.
+"""
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from . import design, skins
+from .einstellungen import Einstellungen
+
+HIER = Path(__file__).resolve().parent.parent
+RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-agent-1",
+               "/usr/lib/x86_64-linux-gnu/polkit-mate/polkit-mate-authentication-agent-1", "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1",
+               "/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1", "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
+               "/usr/libexec/polkit-gnome-authentication-agent-1", "/usr/libexec/lxqt-policykit-agent", "/usr/bin/lxqt-policykit-agent",
+               "/usr/libexec/xfce-polkit", "/usr/lib/xfce-polkit/xfce-polkit")
+WEITERGEBEN = ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_TYPE",
+               "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE")
+
+
+def still(*befehl, **mehr):
+    """Führt einen kurzen Befehl aus; fehlt er oder scheitert er, geht es ohne ihn weiter."""
+    try:
+        return subprocess.run(befehl, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=10, **mehr).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def groesse_aus_xrandr(text):
+    """1 oder 2: Auf sehr feinen Bildschirmen wäre alles sonst winzig."""
+    for m in re.finditer(r" connected (primary )?(\d+)x(\d+)\+\d+\+\d+.*? (\d+)mm x (\d+)mm", text):
+        b, _h, mm, _ = (int(x) for x in m.groups()[1:])
+        if mm > 100 and b / (mm / 25.4) >= 180 and b >= 2500:
+            return 2
+    return 1
+
+
+def beschleunigt():
+    """Malt eine Grafikkarte mit? Ohne sie (etwa in einer VM) zeigt picom mit OpenGL nur schwarze Fenster."""
+    if os.environ.get("KNIFF_PICOM") in ("glx", "xrender"):     # zum Ausprobieren von Hand
+        return os.environ["KNIFF_PICOM"] == "glx"
+    if not shutil.which("glxinfo"):
+        return any(Path("/dev/dri").glob("renderD*"))
+    aus = still("glxinfo", "-B")
+    return "Accelerated: yes" in aus and not re.search("llvmpipe|softpipe|swrast|SWR", aus) or "NVIDIA Corporation" in aus
+
+
+class Sitzung:
+    def __init__(self):
+        self.teile = {}         # Name -> (Befehl, Prozess, Startzeiten)
+        self.ende = False
+        self.log = None
+
+    def starte(self, name, befehl, umgebung=None):
+        alt = self.teile.get(name)
+        zeiten = (alt[2] if alt else [])[-4:] + [time.monotonic()]
+        try:
+            p = subprocess.Popen(befehl, stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log, env=umgebung)
+        except OSError as e:
+            print(f"kniff: {name} startet nicht: {e}", flush=True)
+            return
+        self.teile[name] = (befehl, p, zeiten, umgebung)
+
+    def umgebung(self):
+        e = os.environ
+        e["XDG_CURRENT_DESKTOP"] = "Kniff:GTK"
+        e["XDG_SESSION_DESKTOP"] = e["DESKTOP_SESSION"] = "kniff"
+        e["XDG_SESSION_TYPE"] = "x11"
+        e.pop("WAYLAND_DISPLAY", None)
+        if shutil.which("dconf") or Path("/usr/share/dbus-1/services/ca.desrt.dconf.service").exists():
+            profil = design.ordner() / "dconf-profil-kniff"
+            # Geschrieben wird nur in "kniff"; alles andere liest weiter die gewohnten Einstellungen.
+            design.schreibe(profil, "user-db:kniff\nuser-db:user\n")
+            e["DCONF_PROFILE"] = str(profil)
+        bei = str(design.ordner() / "daten")
+        e["XDG_DATA_DIRS"] = bei + ":" + (e.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share")
+
+    def geraete(self):
+        """Tippen auf dem Touchpad, Nachtruhe des Bildschirms, mehrere Bildschirme nebeneinander."""
+        for nr in re.findall(r"id=(\d+)", still("xinput", "list")):
+            werte = still("xinput", "list-props", nr)
+            if "libinput Tapping Enabled (" in werte:
+                still("xinput", "set-prop", nr, "libinput Tapping Enabled", "1")
+        aus = still("xrandr", "--query")
+        namen = re.findall(r"^(\S+) connected", aus, re.M)
+        lagen = re.findall(r"^\S+ connected (?:primary )?\d+x\d+\+(\d+)\+(\d+)", aus, re.M)
+        if len(namen) > 1 and len(set(lagen)) < len(namen):     # sonst zeigen beide dasselbe
+            innen = next((n for n in namen if n.startswith(("eDP", "LVDS", "DSI"))), namen[0])
+            befehl, links = ["xrandr", "--output", innen, "--auto", "--primary"], innen
+            for n in namen:
+                if n != innen:
+                    befehl += ["--output", n, "--auto", "--right-of", links]
+                    links = n
+            still(*befehl)
+        elif namen and " primary " not in aus:
+            still("xrandr", "--output", namen[0], "--primary")
+        still("xset", "s", "600", "5")
+        still("xset", "+dpms")
+        still("xset", "dpms", "660", "900", "0")
+        still("xsetroot", "-cursor_name", "left_ptr")
+        return groesse_aus_xrandr(still("xrandr", "--query"))
+
+    def lauf(self):
+        o = design.ordner()
+        o.mkdir(parents=True, exist_ok=True)
+        logdatei = o / "sitzung.log"
+        if logdatei.exists():
+            logdatei.replace(o / "sitzung.alt.log")
+        self.log = open(logdatei, "w", buffering=1)
+        os.dup2(self.log.fileno(), 1)
+        os.dup2(self.log.fileno(), 2)
+        self.umgebung()
+        faktor = self.geraete()
+        if faktor > 1:
+            os.environ["GDK_SCALE"] = str(faktor)
+        still("dbus-update-activation-environment", "--systemd", *[v for v in WEITERGEBEN if v in os.environ])
+        e = Einstellungen()
+        alle = skins.lade_skins()
+        grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+        try:
+            skin = skins.fertig(grund, e["anpassungen"].get(grund["id"], {}))
+        except (ValueError, TypeError, KeyError):
+            skin = skins.fertig(grund, {})
+        glx = beschleunigt()
+        os.environ["KNIFF_PICOM"] = "glx" if glx else "xrender"
+        design.anwenden(skin, faktor, design.schriftart(), glx)
+
+        self.starte("openbox", ["openbox", "--config-file", str(o / "openbox.xml")])
+        self.starte("xsettingsd", ["xsettingsd", "-c", str(o / "xsettingsd.conf")])
+        self.starte("picom", ["picom", "--config", str(o / "picom.conf")])
+        agent = next((a for a in RECHTEFRAGE if os.access(a, os.X_OK)), None)
+        if agent:
+            self.starte("rechtefrage", [agent])
+        # Die Oberfläche malt selbst; Qt-Designs für Programme würden dabei nur stören. shell.py gibt sie an Programme weiter.
+        shell = {**{k: v for k, v in os.environ.items() if not k.startswith(("QT_", "KNIFF_BUS"))},
+                 **{"KNIFF_" + k: v for k, v in os.environ.items() if k.startswith("QT_")}, "PYTHONPATH": str(HIER), "QT_SCALE_FACTOR": str(faktor), "QT_QPA_PLATFORM": "xcb",
+                 "KNIFF_AUTOSTART": "1", "PYTHONUNBUFFERED": "1"}
+        self.starte("oberflaeche", [sys.executable, "-m", "kniff.shell"], shell)
+        if shutil.which("xss-lock"):
+            self.starte("sperre", ["xss-lock", "--", sys.executable, str(HIER / "kniff/__main__.py"), "tue", "sperren"])
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(s, lambda *_: setattr(self, "ende", True))
+        self.wache()
+        self.raeume_auf()
+
+    def wache(self):
+        """Startet abgestürzte Teile neu. Beendet sich die Oberfläche von selbst, ist das die Abmeldung."""
+        while not self.ende:
+            time.sleep(.3)
+            for name, (befehl, p, zeiten, umgebung) in list(self.teile.items()):
+                if p.poll() is None:
+                    continue
+                if name == "oberflaeche" and p.returncode == 0 or name == "openbox" and p.returncode == 0:
+                    self.ende = True
+                    break
+                del self.teile[name]
+                oft = len(zeiten) >= 4 and time.monotonic() - zeiten[-4] < 40
+                print(f"kniff: {name} endete mit {p.returncode}", flush=True)
+                if name == "picom" and "xrender" not in befehl and time.monotonic() - zeiten[-1] < 15:
+                    # Ohne brauchbare Grafikbeschleunigung geht es mit dem einfachen Verfahren weiter.
+                    befehl = befehl + ["--backend", "xrender"]
+                    oft = False
+                elif name in ("rechtefrage", "sperre") and p.returncode == 0:
+                    continue
+                if oft:
+                    print(f"kniff: {name} bleibt aus", flush=True)
+                    if name in ("oberflaeche", "openbox"):
+                        self.ende = True
+                    continue
+                self.teile[name] = (befehl, p, zeiten, umgebung)
+                if umgebung:
+                    umgebung = {k: v for k, v in umgebung.items() if k != "KNIFF_AUTOSTART"}
+                self.starte(name, befehl, umgebung)
+
+    def raeume_auf(self):
+        still("systemctl", "--user", "unset-environment", "DCONF_PROFILE", "GDK_SCALE", "XDG_CURRENT_DESKTOP")
+        for name in ("sperre", "oberflaeche", "rechtefrage", "picom", "xsettingsd", "openbox"):
+            t = self.teile.get(name)
+            if t and t[1].poll() is None:
+                t[1].terminate()
+                try:
+                    t[1].wait(3)
+                except subprocess.TimeoutExpired:
+                    t[1].kill()
+
+
+def main():
+    if not os.environ.get("DISPLAY"):
+        sys.exit("Kniff ist eine Oberfläche: bitte im Anmeldebild als Sitzung „Kniff“ wählen.")
+    if not os.environ.get("DBUS_SESSION_BUS_ADDRESS") and not os.environ.get("KNIFF_BUS") and shutil.which("dbus-run-session"):
+        os.environ["KNIFF_BUS"] = "1"
+        os.execvp("dbus-run-session", ["dbus-run-session", "--", sys.executable, "-m", "kniff", "sitzung"])
+    Sitzung().lauf()

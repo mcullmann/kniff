@@ -1,0 +1,268 @@
+"""Schreibt die Dateien, mit denen Openbox, picom und die Programme zum Skin passen.
+
+Alles landet in ~/.cache/kniff und gilt nur in der Kniff-Sitzung.
+"""
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+from .skins import farbe, misch
+
+
+def ordner():
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff"
+
+
+def schreibe(pfad, text):
+    """Schreibt nur bei Änderung und meldet, ob es eine gab."""
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    if pfad.exists() and pfad.read_text("utf-8") == text:
+        return False
+    pfad.write_text(text, "utf-8")
+    return True
+
+
+# ---------------------------------------------------------------- Fensterrahmen (Openbox)
+def xbm(name, bild):
+    """Macht aus Zeilen mit '#' ein XBM-Bild, wie Openbox es für seine Knöpfe braucht."""
+    b, h = len(bild[0]), len(bild)
+    werte = []
+    for zeile in bild:
+        for i in range(0, b, 8):
+            werte.append(f"0x{sum(1 << j for j, z in enumerate(zeile[i:i + 8]) if z == '#'):02x}")
+    return (f"#define {name}_width {b}\n#define {name}_height {h}\n"
+            f"static unsigned char {name}_bits[] = {{ {', '.join(werte)} }};\n")
+
+
+def knopfbilder(faktor):
+    n, rand = 10 * faktor, 4 * faktor   # breiter als hoch, damit sich die Knöpfe gut treffen lassen
+    leer = [[" "] * n for _ in range(n)]
+
+    def neu():
+        return [z[:] for z in leer]
+
+    def kasten(m, x0, y0, x1, y1):
+        for t in range(faktor):
+            for x in range(x0 + t, x1 - t):
+                m[y0 + t][x] = m[y1 - 1 - t][x] = "#"
+            for y in range(y0 + t, y1 - t):
+                m[y][x0 + t] = m[y][x1 - 1 - t] = "#"
+    zu, klein, gross, zurueck = neu(), neu(), neu(), neu()
+    for i in range(n):
+        for d in range(-(faktor - 1), faktor + 1):
+            if 0 <= i + d < n:
+                zu[i][i + d] = zu[i][n - 1 - i - d] = "#"
+    for t in range(faktor):
+        klein[n // 2 + t] = ["#"] * n
+    kasten(gross, 0, 0, n, n)
+    kasten(zurueck, 2 * faktor, 0, n, n - 2 * faktor)
+    for y in range(2 * faktor, n):
+        for x in range(0, n - 2 * faktor):
+            zurueck[y][x] = " "
+    kasten(zurueck, 0, 2 * faktor, n - 2 * faktor, n)
+    return {k: [" " * rand + "".join(z) + " " * rand for z in m]
+            for k, m in {"close": zu, "iconify": klein, "max": gross, "max_toggled": zurueck}.items()}
+
+
+def openbox_design(s, faktor=1):
+    w = s["fenster"]
+    an, aus = farbe(w["titelAktiv"])[0], farbe(w["titel"])[0]
+    text, textaus = farbe(w["titelTextAktiv"])[0], farbe(w["titelText"])[0]
+    rand = misch(an, w["rand"], farbe(w["rand"])[1]) if w["rand"] else an
+    kante = misch(an, w["lichtkante"], farbe(w["lichtkante"])[1]) if w.get("lichtkante") else rand
+    k = s["klappe"]
+    zeilen = {
+        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": 6 * faktor,
+        "window.client.padding.width": 0, "window.client.padding.height": 0, "window.handle.width": 0,
+        "window.active.border.color": kante if w.get("lichtkante") else rand,
+        "window.inactive.border.color": misch(rand, aus, .5),
+        "window.active.title.separator.color": an, "window.inactive.title.separator.color": aus,
+        "window.active.label.text.color": text, "window.inactive.label.text.color": textaus,
+        "window.label.text.justify": "left",
+        "osd.border.width": faktor, "osd.border.color": misch(k["grund"], k["text"], .25),
+        "osd.bg": "Flat Solid", "osd.bg.color": k["grund"], "osd.label.bg": "Parentrelative",
+        "osd.label.text.color": k["text"], "osd.hilight.bg": "Flat Solid", "osd.hilight.bg.color": k["akzent"],
+        "osd.unhilight.bg": "Flat Solid", "osd.unhilight.bg.color": misch(k["grund"], k["text"], .2),
+        "menu.items.bg": "Flat Solid", "menu.items.bg.color": k["grund"], "menu.items.text.color": k["text"],
+        "menu.items.active.bg": "Flat Solid", "menu.items.active.bg.color": misch(k["grund"], k["akzent"], .3),
+        "menu.items.active.text.color": k["text"], "menu.title.bg": "Flat Solid",
+        "menu.title.bg.color": k["grund"], "menu.title.text.color": k["text"], "menu.border.width": faktor,
+        "menu.border.color": misch(k["grund"], k["text"], .25), "menu.items.disabled.text.color": k["neben"],
+    }
+    for zustand, grund, schrift in (("active", an, text), ("inactive", aus, textaus)):
+        p = f"window.{zustand}."
+        zeilen |= {p + "title.bg": "Flat Solid", p + "title.bg.color": grund, p + "label.bg": "Parentrelative",
+                   p + "handle.bg": "Flat Solid", p + "handle.bg.color": grund,
+                   p + "grip.bg": "Flat Solid", p + "grip.bg.color": grund,
+                   p + "client.color": grund}
+        for art, anteil in (("unpressed", 0), ("toggled.unpressed", 0), ("hover", .16), ("toggled.hover", .16),
+                            ("pressed", .28), ("toggled.pressed", .28), ("disabled", 0)):
+            q = f"{p}button.{art}."
+            zeilen[q + "bg"] = "Flat Solid" if anteil else "Parentrelative"
+            if anteil:
+                zeilen[q + "bg.color"] = misch(grund, schrift, anteil)
+            zeilen[q + "image.color"] = schrift if art != "disabled" else misch(schrift, grund, .6)
+        for art, rot in (("hover", "#c42b1c"), ("pressed", "#9c2015")):
+            q = f"{p}button.close.{art}."   # Openbox 3.5 und neuer; ältere übergehen die Zeilen
+            zeilen |= {q + "bg": "Flat Solid", q + "bg.color": rot, q + "image.color": "#ffffff"}
+    return "".join(f"{n}: {v}\n" for n, v in zeilen.items())
+
+
+def openbox_regeln(schrift, faktor=1):
+    """Die Einrichtung von Openbox. Die Win-Tasten verteilt die Oberfläche selbst (tasten.py)."""
+    def taste(k, inhalt):
+        return f'<keybind key="{k}">{inhalt}</keybind>'
+
+    def tut(name, mehr=""):
+        return f'<action name="{name}">{mehr}</action>'
+
+    wechsel = "<finalactions><action name=\"Focus\"/><action name=\"Raise\"/><action name=\"Unshade\"/></finalactions>"
+
+    def maus(wo, *teile):
+        return f'<context name="{wo}">' + "".join(
+            f'<mousebind button="{b}" action="{a}">{t}</mousebind>' for b, a, t in teile) + "</context>"
+
+    vorn = tut("Focus") + tut("Raise")
+    groesser = {"Top": "top", "Bottom": "bottom", "Left": "left", "Right": "right",
+                "TLCorner": "topleft", "TRCorner": "topright", "BLCorner": "bottomleft", "BRCorner": "bottomright"}
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+<resistance><strength>10</strength><screen_edge_strength>0</screen_edge_strength></resistance>
+<focus><focusNew>yes</focusNew><followMouse>no</followMouse><focusLast>yes</focusLast><underMouse>no</underMouse>
+<focusDelay>0</focusDelay><raiseOnFocus>no</raiseOnFocus></focus>
+<placement><policy>Smart</policy><center>yes</center><monitor>Active</monitor><primaryMonitor>1</primaryMonitor></placement>
+<theme><name>Kniff</name><titleLayout>NLIMC</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
+{"".join(f'<font place="{p}"><name>{escape(schrift)}</name><size>{11 if "Window" in p else 10}</size><weight>{g}</weight><slant>Normal</slant></font>'
+         for p, g in (("ActiveWindow", "Normal"), ("InactiveWindow", "Normal"), ("MenuHeader", "Bold"), ("MenuItem", "Normal"),
+                      ("ActiveOnScreenDisplay", "Normal"), ("InactiveOnScreenDisplay", "Normal")))}
+</theme>
+<desktops><number>4</number><firstdesk>1</firstdesk><names><name>1</name><name>2</name><name>3</name><name>4</name></names>
+<popupTime>0</popupTime></desktops>
+<resize><drawContents>yes</drawContents><popupShow>Never</popupShow></resize>
+<margins><top>0</top><bottom>0</bottom><left>0</left><right>0</right></margins>
+<keyboard>
+{taste("A-F4", tut("Close"))}
+{taste("A-Tab", tut("NextWindow", wechsel))}
+{taste("A-S-Tab", tut("PreviousWindow", wechsel))}
+{taste("A-space", tut("ShowMenu", "<menu>client-menu</menu>"))}
+</keyboard>
+<mouse><dragThreshold>{4 * faktor}</dragThreshold><doubleClickTime>350</doubleClickTime><screenEdgeWarpTime>0</screenEdgeWarpTime>
+{maus("Frame", ("A-Left", "Press", vorn), ("A-Left", "Drag", tut("Move")), ("A-Right", "Press", vorn), ("A-Right", "Drag", tut("Resize")))}
+{maus("Titlebar", ("Left", "Drag", tut("Move")), ("Left", "DoubleClick", tut("ToggleMaximize")))}
+{maus("Titlebar Top Right Bottom Left TLCorner TRCorner BRCorner BLCorner", ("Left", "Press", vorn),
+      ("Right", "Press", vorn + tut("ShowMenu", "<menu>client-menu</menu>")))}
+{"".join(maus(k, ("Left", "Drag", tut("Resize", f"<edge>{v}</edge>"))) for k, v in groesser.items())}
+{maus("Client", ("Left", "Press", vorn), ("Middle", "Press", vorn), ("Right", "Press", vorn))}
+{maus("Icon", ("Left", "Press", vorn + tut("ShowMenu", "<menu>client-menu</menu>")), ("Left", "DoubleClick", tut("Close")))}
+{maus("Iconify", ("Left", "Press", vorn), ("Left", "Click", tut("Iconify")))}
+{maus("Maximize", ("Left", "Press", vorn), ("Left", "Click", tut("ToggleMaximize")))}
+{maus("Close", ("Left", "Press", vorn), ("Left", "Click", tut("Close")))}
+</mouse>
+<menu><hideDelay>200</hideDelay><submenuShowDelay>100</submenuShowDelay><applicationIcons>yes</applicationIcons></menu>
+<applications>
+<application class="kniff"><decor>no</decor><focus>yes</focus><skip_pager>yes</skip_pager><skip_taskbar>yes</skip_taskbar></application>
+</applications>
+</openbox_config>
+'''
+
+
+# ---------------------------------------------------------------- Schatten und runde Ecken (picom)
+def picom(s, faktor=1, glx=True):
+    """glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig."""
+    w = s["fenster"]
+    st = w["schatten"]
+    ohne = ['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "_GTK_FRAME_EXTENTS@:c"]
+    ecken = ohne + ["window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'",
+                    "_NET_WM_STATE@[*]:a = '_NET_WM_STATE_FULLSCREEN'",
+                    "_NET_WM_STATE@[*]:a = '_NET_WM_STATE_MAXIMIZED_VERT'"]
+
+    def liste(x):
+        return "[ " + ", ".join('"' + e.replace('"', '\\"') + '"' for e in x) + " ]"
+    return f'''backend = "{'glx' if glx else 'xrender'}";
+vsync = true;
+use-damage = true;
+detect-client-opacity = true;
+detect-transient = true;
+detect-rounded-corners = true;
+shadow = {"true" if st > 0 else "false"};
+shadow-radius = {round((14 + 16 * st) * faktor)};
+shadow-opacity = {min(st * .85, 1):.2f};
+shadow-offset-x = {-round((14 + 16 * st) * faktor)};
+shadow-offset-y = {-round((9 + 11 * st) * faktor)};
+shadow-exclude = {liste(ohne)};
+corner-radius = {round(w["radius"] * faktor) if glx else 0};
+rounded-corners-exclude = {liste(ecken)};
+fading = true;
+fade-in-step = 0.12;
+fade-out-step = 0.12;
+fade-delta = 8;
+fade-exclude = [ "class_g = 'kniff'" ];
+unredir-if-possible = false;
+'''
+
+
+# ---------------------------------------------------------------- Programme (GTK, Qt)
+def vorhanden(art, namen):
+    orte = [Path.home() / f".{art}", Path.home() / f".local/share/{art}", Path("/usr/share") / art, Path("/usr/local/share") / art]
+    for n in namen:
+        for o in orte:
+            if (o / n / "index.theme").exists():
+                return n
+    return None
+
+
+def programmdesign(s):
+    """Welches vorhandene Design für Programme und Symbole am besten zum Skin passt."""
+    if s["dunkel"]:
+        gtk = vorhanden("themes", ["Mint-Y-Dark-Aqua", "Mint-Y-Dark", "Yaru-dark", "Arc-Dark", "Breeze-Dark"]) or "Adwaita-dark"
+        bild = vorhanden("icons", ["Papirus-Dark", "Mint-Y", "Yaru", "breeze-dark", "Adwaita"]) or "hicolor"
+    else:
+        gtk = vorhanden("themes", ["Mint-Y-Aqua", "Mint-Y", "Yaru", "Arc", "Breeze"]) or "Adwaita"
+        bild = vorhanden("icons", ["Papirus", "Mint-Y", "Yaru", "breeze", "Adwaita"]) or "hicolor"
+    return gtk, bild
+
+
+def schriftart():
+    try:
+        vorhanden_ = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return "Sans"
+    for n in ("Ubuntu", "Noto Sans", "Cantarell", "Open Sans", "DejaVu Sans"):
+        if any(n == t.strip() for z in vorhanden_.splitlines() for t in z.split(",")):
+            return n
+    return "Sans"
+
+
+def xsettings(s, schrift, faktor=1):
+    gtk, bild = programmdesign(s)
+    return (f'Net/ThemeName "{gtk}"\nNet/IconThemeName "{bild}"\nGtk/FontName "{schrift} 10"\n'
+            f'Gtk/DecorationLayout "icon:minimize,maximize,close"\nXft/Antialias 1\nXft/Hinting 1\nXft/HintStyle "hintslight"\n'
+            f'Xft/RGBA "rgb"\nGdk/WindowScalingFactor {faktor}\nGdk/UnscaledDPI {96 * 1024}\nXft/DPI {96 * 1024 * faktor}\n'
+            f'Gtk/ButtonImages 0\nGtk/MenuImages 1\nNet/DoubleClickTime 400\n')
+
+
+def anwenden(s, faktor, schrift, glx=True):
+    """Schreibt alles und sagt laufenden Programmen Bescheid. Gibt zurück, was sich geändert hat."""
+    o = ordner()
+    thema = o / "daten/themes/Kniff/openbox-3"
+    geaendert = set()
+    for n, m in knopfbilder(faktor).items():
+        schreibe(thema / f"{n}.xbm", xbm(n, m))
+    if schreibe(thema / "themerc", openbox_design(s, faktor)) | schreibe(o / "openbox.xml", openbox_regeln(schrift, faktor)):
+        geaendert.add("openbox")
+    if schreibe(o / "picom.conf", picom(s, faktor, glx)):
+        geaendert.add("picom")
+    if schreibe(o / "xsettingsd.conf", xsettings(s, schrift, faktor)):
+        geaendert.add("xsettingsd")
+    return geaendert
+
+
+def gsettings(s, schrift):
+    """GTK 4 und Flatpak-Programme lesen Hell/Dunkel hier; in der Sitzung zeigt dconf auf eine eigene Datenbank."""
+    if "kniff" not in os.environ.get("DCONF_PROFILE", "") or not shutil.which("gsettings"):
+        return []
+    gtk, bild = programmdesign(s)
+    werte = {"color-scheme": "prefer-dark" if s["dunkel"] else "default", "gtk-theme": gtk, "icon-theme": bild, "font-name": f"{schrift} 10"}
+    return [["gsettings", "set", "org.gnome.desktop.interface", k, v] for k, v in werte.items()]

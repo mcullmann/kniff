@@ -1,0 +1,18 @@
+pragma Singleton
+import QtQuick
+
+// Farben und Schrift für alles, was aufklappt.
+QtObject {
+    readonly property var k: K.skin.klappe
+    readonly property color grund: k.grund
+    readonly property color feld: k.feld
+    readonly property color text: k.text
+    readonly property color neben: k.neben
+    readonly property color akzent: k.akzent
+    readonly property color akzenttext: k.akzenttext
+    readonly property color rand: k.rand
+    readonly property int radius: k.radius
+    readonly property int ecke: Math.min(K.skin.symbole.radius, 9)
+    readonly property string schriftart: K.schriftart
+    readonly property int dauer: Math.round(1.6 * K.skin.werte.tempo)
+}

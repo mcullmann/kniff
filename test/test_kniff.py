@@ -1,0 +1,183 @@
+"""Prüft alles, was ohne Bildschirm geht: python3 -m unittest discover test"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL))
+from kniff import design, einstellungen, skins  # noqa: E402
+
+try:
+    from kniff import fenster
+except ImportError:
+    fenster = None
+SKINS = skins.lade_skins()
+FARBEN = ("#ffffff", "#000000", "#ff0000", "#ffff00", "#0a64c2", "#808080")
+QML = WURZEL / "kniff/qml"
+
+
+def randwerte(o):
+    return {"regler": [o.get("von"), o.get("bis")], "farbe": FARBEN, "schalter": [True, False], "wahl": list(o.get("werte", {}))}[o["art"]]
+
+
+class Skins(unittest.TestCase):
+    def lesbar(self, s, wo):
+        k, t, w, l = s["klappe"], s["tipp"], s["fenster"], s["leiste"]
+        grund = skins.misch(l["fuellung"][-1], l["fuellung"][0], .3)
+        for name, a, b, m in (("Klappe", k["grund"], k["text"], 4.5), ("Nebentext", k["grund"], k["neben"], 3), ("Leiste", grund, l["text"], 4.5),
+                              ("Knopf", k["akzent"], k["akzenttext"], 4.5), ("Tippknopf", t["knopf"], t["knopftext"], 4.5),
+                              ("Titel", w["titelAktiv"], w["titelTextAktiv"], 4.5), ("Titel hinten", w["titel"], w["titelText"], 3)):
+            self.assertGreaterEqual(round(skins.kontrast(a, b), 2), m, f"{wo}: {name}")
+
+    def test_elf_skins(self):
+        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 12)))
+        for s in SKINS:
+            self.assertTrue((skins.DATEN / f"skins/hintergrund/{s['id']}.svg").is_file())
+
+    def test_schrift_ist_lesbar(self):
+        """Mindestens 4,5:1 nach WCAG 2.2 (AA) für normalen Text, 3:1 für Nebentext."""
+        for s in SKINS:
+            self.lesbar(skins.fertig(s, {}), s["id"])
+
+    def test_standard_ist_vollstaendig_und_erlaubt(self):
+        for s in SKINS:
+            werte = skins.standard(s)
+            self.assertEqual(set(werte), set(skins.OPTIONEN))
+            for k, v in werte.items():
+                self.assertEqual(skins.pruefe(k, v, SKINS), v, (s["id"], k))
+            ohne = {k: v for k, v in skins.fertig(s, {}).items() if k in s and k != "leiste"}
+            self.assertEqual(ohne, {k: s[k] for k in ohne}, "Ein Skin ohne Anpassung bleibt, wie er entworfen ist")
+
+    def test_jede_option_wirkt_und_bleibt_lesbar(self):
+        for s in SKINS:
+            # Ohne Licht hat auch die Farbe des Lichts nichts zu färben.
+            dazu = {"lichtkante": 50}
+            for k, o in skins.OPTIONEN.items():
+                unveraendert = skins.anwenden(s, {**dazu, k: skins.standard(s)[k]})
+                wirkt = False
+                for v in randwerte(o):
+                    neu = skins.fertig(s, {k: v})
+                    wirkt |= skins.anwenden(s, {**dazu, k: v}) != unveraendert
+                    self.lesbar(neu, f"{s['id']} {k}={v}")
+                    design.openbox_design(neu)
+                    design.picom(neu)
+                self.assertTrue(wirkt, (s["id"], k))
+
+    def test_falsche_werte_werden_abgelehnt(self):
+        for k, v in (("akzent", "rot"), ("akzent", '#ffffff"/><x>'), ("hoehe", 5), ("hoehe", "viel"), ("tastenhilfe", "ja"), ("seite", "mitte"), ("x", 1)):
+            with self.assertRaises(ValueError):
+                skins.pruefe(k, v, SKINS)
+
+    def test_hintergruende_kennt_auch_altes_qt(self):
+        """Qt 6.4 (Mint 22) malt radiale Verläufe nur mit Mittelpunkt und Radius."""
+        for b in (skins.DATEN / "skins/hintergrund").glob("*.svg"):
+            for e in ET.parse(b).getroot().iter():
+                self.assertNotIn(e.tag.split("}")[-1], ("filter", "mask", "pattern"), b.name)
+                if e.tag.endswith("radialGradient"):
+                    self.assertLessEqual({"cx", "cy", "r"}, set(e.attrib), b.name)
+
+
+class Dateien(unittest.TestCase):
+    def test_openbox_einrichtung_ist_gueltiges_xml(self):
+        ET.fromstring(design.openbox_regeln("Noto Sans & Co", 2).encode())
+
+    def test_knopfbilder(self):
+        for f in (1, 2):
+            for n, m in design.knopfbilder(f).items():
+                self.assertEqual({len(z) for z in m}, {18 * f}, n)
+                self.assertIn(f"#define {n}_width {18 * f}", design.xbm(n, m))
+
+    def test_einstellungen_ueberstehen_unsinn(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / "e.json"
+            d.write_text("{kaputt")
+            e = einstellungen.Einstellungen(d)
+            self.assertEqual(e["skin"], "lichtkante")
+            self.assertTrue(d.with_suffix(".defekt").exists())
+            d.write_text(json.dumps({"skin": 5, "gelernt": ["links"], "fremd": 1}))
+            e = einstellungen.Einstellungen(d)
+            self.assertEqual((e["skin"], e["gelernt"], "fremd" in e), ("lichtkante", ["links"], False))
+            e["skin"] = "glas"
+            e.speichern()
+            self.assertEqual(einstellungen.Einstellungen(d)["skin"], "glas")
+
+    def test_befehl(self):
+        with tempfile.TemporaryDirectory() as t:
+            u = {**os.environ, "XDG_CONFIG_HOME": t, "PYTHONPATH": str(WURZEL), "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nirgendwo"}
+
+            def kniff(*a):
+                return subprocess.run([sys.executable, "-m", "kniff", *a], env=u, capture_output=True, text=True)
+            self.assertEqual(kniff("setze", "4").returncode, 0)
+            self.assertIn("* ", next(z for z in kniff("liste").stdout.splitlines() if " glas " in z))
+            self.assertEqual(kniff("anpassen", "leuchten=60", "figur=an").returncode, 0)
+            self.assertRegex(kniff("anpassen").stdout, r"\* leuchten +60")
+            self.assertEqual(kniff("anpassen", "leuchten=9999").returncode, 1)
+            self.assertEqual(kniff("zuruecksetzen").returncode, 0)
+            self.assertNotIn("* ", kniff("anpassen").stdout)
+
+
+class Tasten(unittest.TestCase):
+    shell = (WURZEL / "kniff/shell.py").read_text("utf-8")
+    tipps = (QML / "Tipps.js").read_text("utf-8")
+
+    def test_tipps_nennen_nur_belegte_tasten(self):
+        belegt = set(re.findall(r'"((?:Win|Strg)\+[^"]+)": "', self.shell)) | {"Win+1"}
+        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum"}
+        for t in re.findall(r"tasten: (\[[^\]]+\])", self.tipps):
+            t = json.loads(t)
+            if len(t) > 1:
+                letzte = namen.get(t[-1], t[-1].lower() if len(t[-1]) == 1 else t[-1])
+                self.assertIn("+".join(t[:-1] + [letzte]), belegt)
+
+    def test_jede_aktion_der_tipps_gibt_es(self):
+        tue = self.shell[self.shell.index("    def tue("):self.shell.index("    def busruf(")]
+        klappen = re.search(r"KLAPPEN = \(([^)]*)\)", self.shell)[1]
+        plaetze = (WURZEL / "kniff/fenster.py").read_text("utf-8")
+        for a in re.findall(r'aktion: "([a-z-]+)"', self.tipps):
+            art = a.split("-")[0]
+            self.assertTrue(f'"{a}"' in tue or f'"{art}"' in tue or f'"{a}"' in klappen or f'"{a}": (' in plaetze, a)
+
+    def test_keine_eigenschaft_verweist_auf_sich_selbst(self):
+        """'lage: lage' meint in QML die eigene, noch leere Eigenschaft; Klicks bleiben dann ohne Wirkung."""
+        for datei in QML.glob("*.qml"):
+            self.assertEqual(re.findall(r"^\s+(\w+): \1$", datei.read_text("utf-8"), re.M), [], datei.name)
+
+    def test_zeichen_gibt_es(self):
+        zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
+        zeichen = {a or b for a, b in zeichen}
+        for datei in QML.glob("*.qml"):
+            for n in re.findall(r'(?:zeichen|bild): "(\w+)"', datei.read_text("utf-8")):
+                self.assertIn(n, zeichen, datei.name)
+
+
+@unittest.skipIf(fenster is None, "PyQt6 oder python-xlib fehlt")
+class Plaetze(unittest.TestCase):
+    frei = (0, 0, 1367, 701)
+
+    def test_viertel_fuellen_den_schirm_ohne_luecke(self):
+        r = {n: fenster.platz_in(n, self.frei) for n in fenster.VIERTEL}
+        self.assertEqual(r["obenlinks"][2] + r["obenrechts"][2], 1367)
+        self.assertEqual(r["obenrechts"][0], r["obenlinks"][2])
+        self.assertEqual(r["obenlinks"][3] + r["untenlinks"][3], 701)
+
+    def test_platz_wird_erkannt(self):
+        for n in fenster.PLAETZE:
+            self.assertEqual(fenster.welcher_platz(fenster.platz_in(n, self.frei), self.frei), n)
+        self.assertIsNone(fenster.welcher_platz((200, 100, 600, 400), self.frei))
+
+    def test_nachbar(self):
+        a = {1: (800, 0, 800, 450), 2: (0, 450, 800, 450), 3: (800, 450, 800, 450)}
+        von = (0, 0, 800, 450)
+        self.assertEqual(fenster.nachbar(von, a, "rechts"), 1)
+        self.assertEqual(fenster.nachbar(von, a, "unten"), 2)
+        self.assertIsNone(fenster.nachbar(von, a, "links"))
+
+
+if __name__ == "__main__":
+    unittest.main()

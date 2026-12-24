@@ -1,0 +1,48 @@
+import QtQuick
+import QtQuick.Window
+
+// Kleiner Hinweis neben der Leiste, sobald die Maus kurz stehen bleibt.
+Item {
+    id: hinweis
+    required property Item wo
+    property bool zeigen: false
+    property string text: ""
+    Timer {
+        interval: 550
+        running: hinweis.zeigen && hinweis.text !== ""
+        onTriggered: lader.active = true
+    }
+    onZeigenChanged: if (!zeigen) lader.active = false
+    Loader {
+        id: lader
+        active: false
+        sourceComponent: Window {
+            id: fenster
+            readonly property var l: K.lage
+            readonly property point p: hinweis.wo.mapToGlobal(0, 0)
+            flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.BypassWindowManagerHint | Qt.WindowTransparentForInput
+            color: "transparent"
+            width: wort.width + 24 + 48
+            height: wort.height + 16 + 48
+            x: l.seite === "links" ? l.frei.x - 18 : l.seite === "rechts" ? l.frei.x + l.frei.width - width + 18
+               : Math.max(l.schirm.x - 18, Math.min(p.x + (hinweis.wo.width - width) / 2, l.schirm.x + l.schirm.width - width + 18))
+            y: l.seite === "unten" ? l.frei.y + l.frei.height - height + 20 : l.seite === "oben" ? l.frei.y - 20
+               : Math.max(l.schirm.y - 18, Math.min(p.y + (hinweis.wo.height - height) / 2, l.schirm.y + l.schirm.height - height + 18))
+            visible: true
+            Kasten {
+                anchors.fill: parent
+                anchors.margins: 24
+                ecke: Math.min(Thema.radius, 7)
+                Schrift {
+                    id: wort
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, 420)
+                    text: hinweis.text
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
+                    maximumLineCount: 8
+                }
+            }
+        }
+    }
+}

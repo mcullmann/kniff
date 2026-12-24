@@ -1,0 +1,77 @@
+#!/bin/sh
+# Baut das Paket für Linux Mint, Ubuntu und Debian: paket/deb-bauen [ZIELORDNER]
+# Braucht nur dpkg-deb; das Paket gilt für alle Prozessoren.
+set -e
+hier=$(cd "$(dirname "$0")/.." && pwd)
+ziel=${1:-$hier}
+fassung=$(cat "$hier/paket/fassung")
+bau=$(mktemp -d)
+trap 'rm -rf "$bau"' EXIT
+sh "$hier/paket/dateien.sh" "$hier" "$bau"
+mkdir -p "$bau/DEBIAN"
+cat > "$bau/DEBIAN/control" <<ENDE
+Package: kniff
+Version: $fassung
+Architecture: all
+Maintainer: mcullmann <mcullmann@users.noreply.github.com>
+Section: x11
+Priority: optional
+Homepage: https://github.com/mcullmann/kniff
+Installed-Size: $(du -sk "$bau/usr" | cut -f1)
+Depends: python3 (>= 3.9), python3-pyqt6, python3-pyqt6.qtquick, python3-xlib, python3-gi, gir1.2-glib-2.0,
+ qt6-svg-plugins | libqt6svg6 (<< 6.7), qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-layouts,
+ qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript,
+ openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, xinput, procps, fontconfig, mesa-utils,
+ lxpolkit | polkit-1-auth-agent
+Recommends: network-manager, pulseaudio-utils, upower, zenity, libglib2.0-bin, gnome-themes-extra, xdg-desktop-portal-gtk
+Description: Oberfläche im Stil von Windows 10 mit klugen Tasten
+ Kniff ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben
+ der bisherigen auswählen lässt. Sie bringt elf Skins, viele Win-Tasten,
+ eine nummerierte Zwischenablage und dezente Lerntipps mit.
+ENDE
+# picom und lxpolkit starten sich nach der Installation in jeder Oberfläche selbst, auch neben Cinnamon.
+# Kniff startet beide ohnehin selbst und schaltet deshalb den Autostart derer ab, die es neu mitbringt.
+# Was schon vorher da war, bleibt unverändert; preinst merkt sich das, postinst richtet sich danach.
+cat > "$bau/DEBIAN/preinst" <<'ENDE'
+#!/bin/sh
+set -e
+if [ "$1" = install ]; then
+    for p in picom lxpolkit; do
+        if ! dpkg-query -W -f '${Status}' $p 2>/dev/null | grep -q "ok installed"; then
+            mkdir -p /var/lib/kniff
+            touch /var/lib/kniff/$p-ist-neu
+        fi
+    done
+fi
+ENDE
+cat > "$bau/DEBIAN/postinst" <<'ENDE'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -d /var/lib/kniff ]; then
+    for p in picom lxpolkit; do
+        d=/etc/xdg/autostart/$p.desktop
+        if [ -e /var/lib/kniff/$p-ist-neu ] && [ -e $d ]; then
+            dpkg-divert --package kniff --add --rename --divert $d.von-kniff-abgeschaltet $d >/dev/null
+        fi
+    done
+    rm -r /var/lib/kniff
+fi
+ENDE
+cat > "$bau/DEBIAN/postrm" <<'ENDE'
+#!/bin/sh
+set -e
+for p in picom lxpolkit; do
+    d=/etc/xdg/autostart/$p.desktop
+    # Bleibt das Programm installiert, soll es nach dem Entfernen von Kniff nicht plötzlich neben Cinnamon starten.
+    if [ "$1" = purge ] || { [ "$1" = remove ] && ! [ -e /usr/bin/$p ]; }; then
+        if dpkg-divert --list $d | grep -q "kniff$"; then
+            dpkg-divert --package kniff --remove --rename --divert $d.von-kniff-abgeschaltet $d >/dev/null
+        fi
+    fi
+done
+if [ "$1" = remove ]; then rm -rf /usr/share/kniff; fi
+ENDE
+chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
+find "$bau" -type d -exec chmod 755 {} +
+find "$bau/usr" -type f ! -path '*/usr/bin/*' -exec chmod 644 {} +
+dpkg-deb --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"

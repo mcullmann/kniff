@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kniff
+Comment=Vertraut wie Windows 10, mit klugen Tasten
+Comment[en]=Familiar like Windows 10, with smart shortcuts
+Exec=/usr/bin/kniff sitzung
+TryExec=/usr/bin/kniff
+DesktopNames=Kniff

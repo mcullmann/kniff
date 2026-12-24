@@ -1,0 +1,47 @@
+import QtQuick
+
+// Das Fenster über der Leiste. Es zeigt immer genau einen Bereich.
+Klappfenster {
+    id: klappe
+    readonly property bool gemeint: K.modus !== "" && K.modus !== "start"
+    readonly property var item: lader.item
+    auf: gemeint && item !== null
+    breite: item ? item.breite : 400
+    hoehe: item ? item.hoehe : 300
+    platz: ["schnell", "zeit"].includes(K.modus) ? "ende" : "mitte"
+    onWeg: if (gemeint) K.klappe_zu()
+
+    Loader {
+        id: lader
+        anchors.fill: parent
+        focus: true
+        active: klappe.gemeint
+        sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,
+                            bildschirme: bildschirme, ausschalten: ausschalten })[K.modus] || skins
+        onLoaded: item.forceActiveFocus()
+        Keys.onEscapePressed: K.klappe_zu()
+    }
+    onActiveChanged: if (active && item) item.forceActiveFocus()
+
+    Component {
+        id: skins
+        SkinWahl {
+            aktuell: K.skin.id
+            geaendert: K.skin.geaendert
+            onGewaehlt: kennung => {
+                K.klappe_zu();
+                K.skinSetzen(kennung);
+            }
+            onAnpassen: (option, wert) => K.anpassen(option, wert)
+            onZuruecksetzen: option => K.zuruecksetzen(option)
+        }
+    }
+    Component { id: ablage; AblageListe {} }
+    Component { id: karte; Tastaturkarte {} }
+    Component { id: befehle; Befehlsfeld {} }
+    Component { id: tricks; Tricks {} }
+    Component { id: schnell; Schnell {} }
+    Component { id: zeit; Zeit {} }
+    Component { id: bildschirme; Bildschirme {} }
+    Component { id: ausschalten; Ausschalten {} }
+}

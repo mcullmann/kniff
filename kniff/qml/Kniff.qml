@@ -1,0 +1,46 @@
+import QtQuick
+import QtQuick.Window
+
+// Alle Fenster der Oberfläche. Python richtet sie anhand ihres objectName ein (shell.py).
+QtObject {
+    id: alles
+    readonly property var lage: K.lage
+
+    readonly property Window grund: Schreibtisch { objectName: "grund" }
+    readonly property Window leiste: Window {
+        objectName: "leiste"
+        title: "Kniff-Leiste"
+        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+        color: "transparent"
+        Leiste { anchors.fill: parent; lage: alles.lage }
+    }
+    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.lage }
+    readonly property Window start: Startmenue { objectName: "start"; lage: alles.lage }
+    readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage }
+    readonly property Window hilfe: Tastenhilfe { objectName: "hilfe"; lage: alles.lage }
+    readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.lage }
+    readonly property Window einblendung: Einblendung { objectName: "einblendung"; lage: alles.lage }
+    readonly property Window kante: Window {
+        objectName: "kante"
+        flags: Qt.FramelessWindowHint | Qt.BypassWindowManagerHint | Qt.WindowTransparentForInput
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 6
+            radius: 12
+            color: Qt.alpha(Thema.akzent, .28)
+            border.width: 2
+            border.color: Thema.akzent
+        }
+    }
+    readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
+    readonly property Connections horcher: Connections {
+        target: K
+        function onKanteGezeigt(r) {
+            if (r) {
+                alles.kante.x = r.x; alles.kante.y = r.y; alles.kante.width = r.width; alles.kante.height = r.height;
+            }
+            alles.kante.visible = !!r;
+        }
+    }
+}

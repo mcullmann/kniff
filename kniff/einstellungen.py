@@ -1,0 +1,47 @@
+"""Alles, was sich Kniff merkt: eine JSON-Datei unter ~/.config/kniff."""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+VORGABEN = {
+    "skin": "lichtkante",
+    "anpassungen": {},      # Skin -> {Option: Wert}
+    "eigenesBild": "",      # Hintergrundbild, wenn "Mein eigenes Bild behalten" gewählt ist
+    "tippsAn": True,
+    "gelernt": [],
+    "leiste": None,         # angeheftete Programme (Kennungen der .desktop-Dateien); None: noch nie festgelegt
+    "kacheln": None,
+    "willkommen": False,
+}
+
+
+def ordner():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kniff"
+
+
+class Einstellungen(dict):
+    def __init__(self, datei=None):
+        super().__init__(json.loads(json.dumps(VORGABEN)))
+        self.datei = Path(datei) if datei else ordner() / "einstellungen.json"
+        try:
+            gelesen = json.loads(self.datei.read_text("utf-8"))
+            # Falsche Typen (von Hand verändert) dürfen den Start nicht verhindern.
+            for k, v in gelesen.items():
+                if k in VORGABEN and (VORGABEN[k] is None or isinstance(v, type(VORGABEN[k]))):
+                    self[k] = v
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError, AttributeError) as e:
+            print(f"kniff: {self.datei} ist nicht lesbar, es gelten die Vorgaben: {e}", file=sys.stderr)
+            try:
+                self.datei.replace(self.datei.with_suffix(".defekt"))
+            except OSError:
+                pass
+
+    def speichern(self):
+        self.datei.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=self.datei.parent, delete=False) as t:
+            json.dump(self, t, ensure_ascii=False, indent=1)
+        os.replace(t.name, self.datei)

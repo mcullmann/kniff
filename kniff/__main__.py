@@ -1,0 +1,87 @@
+"""kniff – Befehle für die Oberfläche Kniff.
+
+  kniff liste                      alle Skins
+  kniff setze NAME|NUMMER          Skin einschalten
+  kniff anpassen                   alle Optionen des eingeschalteten Skins mit ihren Werten
+  kniff anpassen OPTION=WERT ...   Optionen ändern, zum Beispiel: kniff anpassen leuchten=60 akzent=#ff8800
+  kniff zuruecksetzen [OPTION ...] Werte des Skins wiederherstellen (ohne Angabe: alle)
+  kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
+  kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
+"""
+import sys
+from pathlib import Path
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from kniff import skins  # noqa: E402
+from kniff.einstellungen import Einstellungen  # noqa: E402
+
+
+def rufe(was, *werte):
+    """Sagt der laufenden Oberfläche Bescheid. Läuft keine, gilt die Änderung ab der nächsten Anmeldung."""
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+            "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff", "io.github.mcullmann.Kniff", was,
+            GLib.Variant("(s)", werte) if werte else None, None, Gio.DBusCallFlags.NO_AUTO_START, 10000)
+        return True
+    except GLib.Error:
+        return False
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help", "hilfe"):
+        print(__doc__)
+        return 0
+    if a[0] == "sitzung":
+        from kniff import sitzung
+        sitzung.main()
+        return 0
+    if a[0] == "tue" and len(a) == 2:
+        if not rufe("Tue", a[1]):
+            print("Kniff läuft gerade nicht.", file=sys.stderr)
+            return 1
+        return 0
+    alle, e = skins.lade_skins(), Einstellungen()
+    if a[0] == "liste":
+        for s in alle:
+            print(f"{'*' if s['id'] == e['skin'] else ' '} {s['nummer']:2}  {s['id']:13} {s['beschreibung']}")
+        return 0
+    skin = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+    eigen = e["anpassungen"].setdefault(skin["id"], {})
+    if a[0] == "setze" and len(a) == 2:
+        neu = next((s for s in alle if a[1].lower() in (s["id"], str(s["nummer"]), s["name"].lower())), None)
+        if not neu:
+            print(f"Diesen Skin gibt es nicht: {a[1]}", file=sys.stderr)
+            return 1
+        e["skin"] = neu["id"]
+    elif a[0] == "anpassen" and len(a) == 1:
+        for k, v in {**skins.standard(skin), **eigen}.items():
+            print(f"{'*' if k in eigen else ' '} {k:16} {skins.zeige(v):12} {skins.OPTIONEN[k]['name']}")
+        return 0
+    elif a[0] == "anpassen":
+        for teil in a[1:]:
+            k, gleich, v = teil.partition("=")
+            if not gleich:
+                print(f"Bitte OPTION=WERT schreiben, nicht {teil}", file=sys.stderr)
+                return 1
+            try:
+                eigen[k] = skins.pruefe(k, v, alle)
+            except ValueError as f:
+                print(f, file=sys.stderr)
+                return 1
+    elif a[0] == "zuruecksetzen":
+        for k in a[1:] or list(eigen):
+            eigen.pop(k, None)
+    else:
+        print(__doc__)
+        return 1
+    e.speichern()
+    rufe("NeuLesen")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

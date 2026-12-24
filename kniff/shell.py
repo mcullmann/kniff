@@ -1,0 +1,1012 @@
+"""Die Oberfläche: Leiste, Startmenü, Hintergrund und alles, was die Win-Taste auslöst."""
+import json
+import os
+import pwd
+import signal
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import gi
+from PyQt6.QtCore import QMimeData, QObject, QRect, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QClipboard, QColor, QGuiApplication, QIcon, QImage, QPainter
+from PyQt6.QtQml import QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+from . import design, dienste, programme, skins  # noqa: E402
+from .bilder import Bilder  # noqa: E402
+from .einstellungen import Einstellungen  # noqa: E402
+from .fenster import PLAETZE, Fenster  # noqa: E402
+from .modell import Zeilen  # noqa: E402
+
+BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff"
+BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
+<method name="Tue"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+<method name="NeuLesen"/>
+</interface></node>"""
+
+TASTEN = {
+    "Win+Left": "links", "Win+Right": "rechts", "Win+Up": "oben", "Win+Down": "unten",
+    "Win+q": "obenlinks", "Win+w": "obenrechts", "Win+a": "untenlinks", "Win+s": "untenrechts",
+    "Win+z": "zwei-vier", "Win+d": "schreibtisch", "Win+v": "ablage", "Win+k": "karte", "Win+y": "skins",
+    "Win+space": "befehle", "Win+n": "schnell", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "schnell",
+    "Win+p": "bildschirme", "Win+Tab": "naechstes",
+    "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
+    "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
+    "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
+    "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal",
+    "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
+    "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
+}
+TASTEN |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)}
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten")
+TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
+
+
+def eigenschaft(typ, name, melder):
+    """Lesbarer Wert für QML, der unter self._w liegt."""
+    return pyqtProperty(typ, fget=lambda self: self._w[name], notify=melder)
+
+
+class Kern(QObject):
+    skinGeaendert = pyqtSignal()
+    tippsGeaendert = pyqtSignal()
+    kachelnGeaendert = pyqtSignal()
+    bildstandGeaendert = pyqtSignal()
+    fensterGeaendert = pyqtSignal()
+    systemGeaendert = pyqtSignal()
+    meldungenGeaendert = pyqtSignal()
+    lageGeaendert = pyqtSignal()
+    winGeaendert = pyqtSignal()
+    offenGeaendert = pyqtSignal()
+    schreibtischGeaendert = pyqtSignal()
+    programmeGeaendert = pyqtSignal()
+    neueMeldung = pyqtSignal("QVariant")
+    meldungWeg = pyqtSignal(int)
+    einblendung = pyqtSignal(str, int, str)
+    menueGezeigt = pyqtSignal("QVariant", int, int)
+    kanteGezeigt = pyqtSignal("QVariant")
+    netzAntwort = pyqtSignal(str, str)
+    aufnahme = pyqtSignal(str)
+
+    def __init__(self, app, bilder):
+        super().__init__()
+        self.app, self.bilder = app, bilder
+        self.e = Einstellungen()
+        self.skins = skins.lade_skins()
+        self.optionen_ = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
+        self.schrift = design.schriftart()
+        self.faktor = max(1, round(app.primaryScreen().devicePixelRatio()))
+        self._w = {"modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
+        self.fensterobjekte = {}
+        self.zugeklappt = {}
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.befehle = dienste.Befehle(self)
+        self.programme = programme.Programme()
+        self.x = Fenster(eltern=self)
+        self.leiste_ = Zeilen(["id", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft"], self)
+        self.ablage_ = Zeilen(["id", "text", "bild"], self)
+        self.info_ = Zeilen(["id", "bild", "name", "text", "ruft"], self)
+        self.meldungen_ = dienste.Benachrichtigungen(self.bus, bilder, self)
+        self.infobereich = dienste.Infobereich(self.bus, bilder, self)
+        self.system_ = dienste.System(self.befehle, self)
+        self.skin_ = None
+        self.speichern = QTimer(self, singleShot=True, interval=400)
+        self.speichern.timeout.connect(self.e.speichern)
+        self.auftragen = QTimer(self, singleShot=True, interval=350)
+        self.auftragen.timeout.connect(self.trage_auf)
+        if self.e["leiste"] is None:
+            self.e["leiste"] = self.programme.vorschlag()[:4]
+        if self.e["kacheln"] is None:
+            self.e["kacheln"] = self.programme.vorschlag()
+        self.rechne_skin()
+        self.x.geaendert.connect(self.lies_fenster)
+        self.x.taste.connect(self.tue)
+        self.x.wache.connect(self.wache)
+        self.x.kante.connect(self.zeige_kante)
+        self.infobereich.geaendert.connect(self.lies_info)
+        self.infobereich.menue.connect(lambda m: self.menueGezeigt.emit(m, *self.menueort))
+        self.system_.geaendert.connect(self.systemGeaendert)
+        self.system_.anzeige.connect(lambda was, p: self.einblendung.emit(was, p, ""))
+        self.system_.hinweis.connect(lambda t: self.selbstmeldung("Akku fast leer", t))
+        self.meldungen_.neu.connect(self.neue_meldung)
+        self.meldungen_.weg.connect(self.meldungWeg)
+        self.meldungen_.geaendert.connect(self.meldungenGeaendert)
+        self.menueort = (0, 0)
+        self.zwischenablage = app.clipboard()
+        self.zwischenablage.dataChanged.connect(self.kopiert)
+        self.ablagenummer, self.eigene_ablage = 0, False
+        self.programmwache = Gio.AppInfoMonitor.get()
+        self.programmwache.connect("changed", lambda *_: self.programmuhr.start())
+        self.programmuhr = QTimer(self, singleShot=True, interval=800)
+        self.programmuhr.timeout.connect(self.lies_programme)
+        info = Gio.DBusNodeInfo.new_for_xml(BUSXML).interfaces[0]
+        self.bus.register_object(BUSPFAD, info, self.busruf, None, None)
+        self.winuhr = QTimer(self, singleShot=True)
+        self.winuhr.timeout.connect(lambda: self.setze_win(True))
+        app.primaryScreen().geometryChanged.connect(lambda *_: self.neue_lage.start())
+        app.screenAdded.connect(lambda *_: self.neue_lage.start())
+        app.screenRemoved.connect(lambda *_: self.neue_lage.start())
+        app.primaryScreenChanged.connect(lambda *_: self.neue_lage.start())
+        self.neue_lage = QTimer(self, singleShot=True, interval=500)
+        self.neue_lage.timeout.connect(self.richte_ein)
+        self.lies_schreibtisch()
+
+    def sehprobe(self):
+        """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
+        if os.environ.get("KNIFF_PICOM") != "glx" or self.bilder.hintergrund is None or not self.x.hat_schatten():
+            return
+        s = self.app.primaryScreen()
+        ist = s.grabWindow(0).toImage()
+        soll = self.bilder.hintergrund.scaled(ist.size())
+        punkte = [(ist.width() * i // 12, ist.height() * j // 12) for i in range(1, 12) for j in range(1, 10)]
+        hell = [(x, y) for x, y in punkte if soll.pixelColor(x, y).lightness() > 20]
+        if hell and all(ist.pixelColor(x, y).lightness() < 4 for x, y in hell):
+            print("kniff: OpenGL zeigt hier nichts an, picom wechselt auf xrender")
+            os.environ["KNIFF_PICOM"] = "xrender"
+            self.trage_auf()
+            self.befehle.los(["pkill", "-U", str(os.getuid()), "-x", "picom"])     # die Sitzung startet es neu
+
+    # ------------------------------------------------------------ Skin
+    def skin_mit(self, kennung):
+        return next((s for s in self.skins if s["id"] == kennung), self.skins[-1])
+
+    def rechne_skin(self):
+        grund = self.skin_mit(self.e["skin"])
+        self.e["skin"] = grund["id"]
+        gueltig = {}
+        for k, v in self.e["anpassungen"].get(grund["id"], {}).items():
+            try:
+                gueltig[k] = skins.pruefe(k, v, self.skins)
+            except ValueError as f:
+                print("kniff:", f)
+        self.skin_ = skins.fertig(grund, gueltig)
+        self.bilder.skin = self.skin_
+
+    def lade_hintergrund(self):
+        wahl = self.skin_["werte"]["hintergrund"]
+        pfad = self.e["eigenesBild"] if wahl == "bleibt" and self.e["eigenesBild"] else None
+        if not pfad or not os.path.exists(pfad):
+            pfad = skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else self.skin_['id']}.svg"
+        g = self.app.primaryScreen().size()
+        self.bilder.setze_hintergrund(pfad, g.width() * self.faktor, g.height() * self.faktor)
+
+    def zeige_skin(self):
+        self.rechne_skin()
+        self.lade_hintergrund()
+        self.richte_ein()
+        self.auftragen.start()
+        self.speichern.start()
+
+    def trage_auf(self):
+        """Gibt den Skin an Fensterrahmen, Schatten und Programme weiter."""
+        glx = os.environ.get("KNIFF_PICOM", "glx") == "glx"
+        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx)
+        if "openbox" in neu:
+            self.befehle.los(["openbox", "--reconfigure"])
+        if "picom" in neu:
+            self.befehle.los(["pkill", "-USR1", "-U", str(os.getuid()), "-x", "picom"])
+        if "xsettingsd" in neu:
+            self.befehle.los(["pkill", "-HUP", "-U", str(os.getuid()), "-x", "xsettingsd"])
+        for b in design.gsettings(self.skin_, self.schrift):
+            self.befehle.los(b)
+        thema = design.programmdesign(self.skin_)[1]
+        if QIcon.themeName() != thema:
+            QIcon.setThemeName(thema)
+            self.bilder.toene.clear()
+            self.neuer_bildstand()
+
+    def neuer_bildstand(self):
+        self._w["bildstand"] += 1
+        self.bildstandGeaendert.emit()
+
+    @pyqtProperty("QVariant", notify=skinGeaendert)
+    def skin(self):
+        return self.skin_
+
+    @pyqtProperty("QVariant", constant=True)
+    def alleSkins(self):
+        return [{**s, "standard": skins.standard(s)} for s in self.skins]
+
+    @pyqtProperty("QVariant", constant=True)
+    def optionen(self):
+        return self.optionen_
+
+    @pyqtProperty(str, constant=True)
+    def schriftart(self):
+        return self.schrift
+
+    @pyqtSlot(str)
+    def skinSetzen(self, kennung):
+        if any(s["id"] == kennung for s in self.skins):
+            self.e["skin"] = kennung
+            self.zeige_skin()
+
+    @pyqtSlot(str, "QVariant")
+    def anpassen(self, option, wert):
+        try:
+            wert = skins.pruefe(option, wert, self.skins)
+        except ValueError as f:
+            print("kniff:", f)
+            return
+        eigen = self.e["anpassungen"].setdefault(self.e["skin"], {})
+        if skins.standard(self.skin_mit(self.e["skin"])).get(option) == wert:
+            eigen.pop(option, None)
+        else:
+            eigen[option] = wert
+        self.zeige_skin()
+
+    @pyqtSlot(str)
+    def zuruecksetzen(self, option):
+        eigen = self.e["anpassungen"].get(self.e["skin"], {})
+        if option:
+            eigen.pop(option, None)
+        else:
+            eigen.clear()
+        self.zeige_skin()
+
+    @pyqtSlot()
+    def waehleBild(self):
+        """Eigenes Hintergrundbild über den Dateidialog des Systems."""
+        def da(code, aus, _f):
+            pfad = aus.strip()
+            if code == 0 and pfad:
+                if QImage(pfad).isNull():
+                    self.selbstmeldung("Hintergrundbild", "Diese Datei ist kein Bild, das Kniff anzeigen kann.")
+                    return
+                self.e["eigenesBild"] = pfad
+                self.anpassen("hintergrund", "bleibt")
+        self.befehle.los(["zenity", "--file-selection", "--title=Hintergrundbild wählen",
+                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp"], da)
+
+    # ------------------------------------------------------------ Lerntipps
+    def _tipps(self, name, wert):
+        self.e[name] = wert
+        self.speichern.start()
+        self.tippsGeaendert.emit()
+
+    @pyqtProperty(bool, notify=tippsGeaendert)
+    def tippsAn(self):
+        return self.e["tippsAn"]
+
+    @tippsAn.setter
+    def tippsAn(self, an):
+        self._tipps("tippsAn", an)
+
+    @pyqtProperty("QStringList", notify=tippsGeaendert)
+    def gelernt(self):
+        return self.e["gelernt"]
+
+    @gelernt.setter
+    def gelernt(self, liste):
+        self._tipps("gelernt", list(liste))
+
+    # ------------------------------------------------------------ Bilder für QML
+    @pyqtProperty(int, notify=bildstandGeaendert)
+    def bildstand(self):
+        return self._w["bildstand"]
+
+    @pyqtSlot(str, result=str)
+    def bild(self, name):
+        return f"image://kniff/symbol/{self.bilder.nummer(name or 'application-x-executable')}/{self._w['bildstand']}" if name else ""
+
+    @pyqtSlot(str, result=str)
+    def ganz(self, name):
+        return f"image://kniff/ganz/{self.bilder.nummer(name)}/{self.bilder.stand}" if name else ""
+
+    @pyqtSlot(str, result=QColor)
+    def ton(self, name):
+        h, s, v = self.bilder.ton(name)
+        return QColor.fromHsvF(h, s, v)
+
+    # ------------------------------------------------------------ Lage von Leiste und freier Fläche
+    def rechteck(self, r):
+        f = self.faktor
+        return {"x": r[0] // f, "y": r[1] // f, "width": r[2] // f, "height": r[3] // f}
+
+    @pyqtProperty("QVariant", notify=lageGeaendert)
+    def lage(self):
+        """Bildschirm, Fenster der Leiste und ihr sichtbarer Kasten darin."""
+        g = self.app.primaryScreen().geometry()
+        l = self.skin_["leiste"]
+        m = 8 if l["schwebend"] else 0
+        s = 24 if l["schatten"] > 0 and self.durchsichtig else 0    # Platz für den Schatten über der Leiste
+        d = l["hoehe"]
+        dick = d + 2 * m
+        seite = l["seite"]
+        if seite in ("unten", "oben"):
+            fb, fh = g.width(), d + m + max(s, m)
+            fx, fy = g.x(), g.y() + (g.height() - fh if seite == "unten" else 0)
+            kasten = (m, fh - m - d if seite == "unten" else m, g.width() - 2 * m, d)
+        else:
+            fb, fh = d + m + max(s, m), g.height()
+            fx, fy = g.x() + (g.width() - fb if seite == "rechts" else 0), g.y()
+            kasten = (fb - m - d if seite == "rechts" else m, m, d, g.height() - 2 * m)
+        rand = dict(zip(("left", "right", "top", "bottom"), (0,) * 4))
+        rand[{"unten": "bottom", "oben": "top", "links": "left", "rechts": "right"}[seite]] = dick
+        return {"schirm": {"x": g.x(), "y": g.y(), "width": g.width(), "height": g.height()},
+                "fenster": {"x": fx, "y": fy, "width": fb, "height": fh},
+                "kasten": {"x": kasten[0], "y": kasten[1], "width": kasten[2], "height": kasten[3]},
+                "frei": {"x": g.x() + rand["left"], "y": g.y() + rand["top"], "width": g.width() - rand["left"] - rand["right"],
+                         "height": g.height() - rand["top"] - rand["bottom"]},
+                "seite": seite, "dicke": dick, "stand": self.bilder.stand}
+
+    def richte_ein(self):
+        """Setzt die Maße der Leiste und meldet dem Fensterverwalter, wie viel Platz sie braucht."""
+        self.durchsichtig = self.x.hat_schatten()
+        self.lade_hintergrund()
+        l = self.lage
+        f, k, s = l["fenster"], l["kasten"], l["schirm"]
+        n = self.faktor
+        self.bilder.leiste_masse = {"breite": f["width"], "hoehe": f["height"], "kasten": tuple(k.values()),
+                                    "ort": (f["x"] - s["x"], f["y"] - s["y"]), "durchsichtig": self.durchsichtig}
+        self.bilder.stand += 1
+        self.lageGeaendert.emit()
+        self.skinGeaendert.emit()
+        leiste = self.fensterobjekte.get("leiste")
+        if leiste:
+            leiste.setGeometry(QRect(f["x"], f["y"], f["width"], f["height"]))
+            strut = [0] * 12
+            i = {"links": 0, "rechts": 1, "oben": 2, "unten": 3}[l["seite"]]
+            strut[i] = l["dicke"] * n
+            anfang, laenge = (s["y"], s["height"]) if i < 2 else (s["x"], s["width"])
+            strut[4 + 2 * i], strut[5 + 2 * i] = anfang * n, (anfang + laenge) * n - 1
+            # Klicks neben dem Kasten (Schatten) gehören den Fenstern dahinter; der Bildschirmrand gehört zur Leiste.
+            e = [k["x"], k["y"], k["width"], k["height"]]
+            if l["seite"] == "unten":
+                e = [0, k["y"], f["width"], f["height"] - k["y"]]
+            elif l["seite"] == "oben":
+                e = [0, 0, f["width"], k["y"] + k["height"]]
+            self.x.als_leiste(int(leiste.winId()), strut, [v * n for v in e])
+        grund = self.fensterobjekte.get("grund")
+        if grund:
+            grund.setGeometry(self.app.primaryScreen().virtualGeometry())
+
+    durchsichtig = False
+    gesperrt = False
+
+    # ------------------------------------------------------------ Leiste: angeheftete und offene Programme
+    @pyqtProperty(QObject, constant=True)
+    def leiste(self):
+        return self.leiste_
+
+    def lies_fenster(self):
+        offen = {}
+        for f in self.x.programme():
+            if self.x.hier(f):
+                offen.setdefault(self.programme.zu_fenster(f), []).append(f)
+        zeilen = []
+        for k in list(dict.fromkeys(self.e["leiste"] + list(offen))):
+            fs = offen.get(k, [])
+            if k in self.programme.alle:
+                z = self.programme.zeile(k)
+            elif fs:
+                f = fs[0]
+                name = f"fenster-{f['nr']}-{f['bildstand']}"
+                if name not in self.bilder.eigene:
+                    b = self.x.symbolbild(f["nr"])
+                    if b:
+                        self.bilder.merke_argb(name, *b)
+                z = {"id": k, "name": f["klasse"] or f["titel"], "bild": "eigen:" + name if name in self.bilder.eigene else (f["klasse"] or "?")}
+            else:
+                continue
+            aktiv = next((f for f in fs if f["nr"] == self.x.aktiv), None)
+            zeilen.append({"id": k, "name": z["name"], "bild": z["bild"], "offen": bool(fs), "aktiv": aktiv is not None,
+                           "titel": (aktiv or fs[0])["titel"] if fs else "", "fenster": [f["nr"] for f in fs],
+                           "titelliste": [f["titel"] for f in fs], "fest": k in self.e["leiste"], "ruft": any(f["ruft"] for f in fs)})
+        self.leiste_.setze(zeilen)
+        self.fensterGeaendert.emit()
+
+    @pyqtProperty(int, notify=fensterGeaendert)
+    def flaeche(self):
+        return self.x.flaeche
+
+    @pyqtProperty(int, notify=fensterGeaendert)
+    def fensterzahl(self):
+        return sum(1 for f in self.x.programme() if self.x.hier(f))
+
+    @pyqtSlot(int)
+    def druecke(self, i):
+        """Klick auf ein Programm der Leiste oder Win+Ziffer."""
+        z = self.leiste_.get(i)
+        if not z:
+            return
+        self.klappe_zu()
+        if not z["fenster"]:
+            self.starte(z["id"])
+        elif len(z["fenster"]) == 1:
+            if z["aktiv"]:
+                self.x.minimiere(z["fenster"][0])
+            else:
+                self.x.aktiviere(z["fenster"][0])
+        else:       # mehrere Fenster: das zuletzt benutzte, danach der Reihe nach
+            fs = z["fenster"]
+            if z["aktiv"]:
+                self.x.aktiviere(fs[(fs.index(self.x.aktiv) + 1) % len(fs)])
+            else:
+                self.x.aktiviere(max(fs, key=lambda n: self.x.liste[n].get("zuletzt", 0)))
+
+    @pyqtSlot(str)
+    def starte(self, k):
+        self.klappe_zu()
+        if not self.programme.starte(k):
+            self.selbstmeldung("Programm startet nicht", k)
+
+    @pyqtSlot(int)
+    def fensterVor(self, nr):
+        self.x.aktiviere(nr)
+
+    @pyqtSlot("QVariantList")
+    def fensterZu(self, nummern):
+        for n in nummern:
+            self.x.schliesse(int(n))
+
+    @pyqtSlot(str, bool)
+    def hefteAn(self, k, an):
+        self._hefte("leiste", k, an)
+        self.lies_fenster()
+
+    @pyqtSlot(str, bool)
+    def kachel(self, k, an):
+        self._hefte("kacheln", k, an)
+        self.kachelnGeaendert.emit()
+
+    @pyqtSlot(str, int)
+    def verschiebe(self, k, um):
+        """Rückt ein angeheftetes Programm in der Leiste weiter; so ändert sich auch seine Win-Ziffer."""
+        l = self.e["leiste"]
+        if k in l:
+            i = l.index(k)
+            j = max(0, min(len(l) - 1, i + um))
+            l.insert(j, l.pop(i))
+            self.speichern.start()
+            self.lies_fenster()
+
+    def _hefte(self, wo, k, an):
+        if an and k not in self.e[wo] and k in self.programme.alle:
+            self.e[wo].append(k)
+        elif not an and k in self.e[wo]:
+            self.e[wo].remove(k)
+        self.speichern.start()
+
+    # ------------------------------------------------------------ Programme und Suche
+    def lies_programme(self):
+        self.programme.lies()
+        self.lies_fenster()
+        self.programmeGeaendert.emit()
+        self.kachelnGeaendert.emit()
+
+    @pyqtProperty("QVariant", notify=programmeGeaendert)
+    def alleProgramme(self):
+        return self.programme.liste()
+
+    @pyqtProperty("QVariant", notify=kachelnGeaendert)
+    def kacheln(self):
+        return [self.programme.zeile(k) for k in self.e["kacheln"] if k in self.programme.alle]
+
+    @pyqtSlot(str, result=bool)
+    def istKachel(self, k):
+        return k in self.e["kacheln"]
+
+    @pyqtSlot(str, result=bool)
+    def istFest(self, k):
+        return k in self.e["leiste"]
+
+    @pyqtSlot(str, result="QVariant")
+    def suche(self, text):
+        return self.programme.suche(text)[:30]
+
+    @pyqtProperty(str, constant=True)
+    def nutzer(self):
+        p = pwd.getpwuid(os.getuid())
+        return p.pw_gecos.split(",")[0].strip() or p.pw_name
+
+    @pyqtProperty(str, constant=True)
+    def nutzerbild(self):
+        for p in (Path.home() / ".face", Path(f"/var/lib/AccountsService/icons/{pwd.getpwuid(os.getuid()).pw_name}")):
+            if p.is_file() and os.access(p, os.R_OK):
+                return str(p)
+        return ""
+
+    # ------------------------------------------------------------ Schreibtisch
+    def lies_schreibtisch(self):
+        ordner = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
+        self.schreibtischordner = ordner
+        if not ordner or not os.path.isdir(ordner) or Path(ordner) == Path.home():
+            return
+        self.schreibtischwache = Gio.File.new_for_path(ordner).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        self.schreibtischwache.connect("changed", lambda *_: self.schreibtischuhr.start())
+        self.schreibtischuhr = QTimer(self, singleShot=True, interval=300)
+        self.schreibtischuhr.timeout.connect(self.lies_dateien)
+        self.lies_dateien()
+
+    def lies_dateien(self):
+        aus = []
+        for p in sorted(Path(self.schreibtischordner).iterdir(), key=lambda p: (not p.is_dir(), p.name.casefold())):
+            if p.name.startswith(".") or p.name.endswith("~"):
+                continue
+            name, bild = p.name, "text-x-generic"
+            if p.suffix == ".desktop":
+                i = programme.starter(p)
+                if i:
+                    name, bild = i.get_display_name(), i.get_icon().to_string() if i.get_icon() else bild
+            else:
+                try:
+                    b = Gio.File.new_for_path(str(p)).query_info("standard::icon", 0, None).get_icon()
+                    bild = b.to_string() if b else bild
+                except GLib.Error:
+                    pass
+            aus.append({"pfad": str(p), "name": name, "bild": bild})
+        self._w["schreibtisch"] = aus
+        self.schreibtischGeaendert.emit()
+
+    schreibtisch = eigenschaft("QVariant", "schreibtisch", schreibtischGeaendert)
+
+    @pyqtProperty(bool, notify=lageGeaendert)
+    def hellerGrund(self):
+        """Ist es links oben hell? Dann brauchen die Dateinamen auf dem Schreibtisch dunkle Schrift."""
+        b = self.bilder.hintergrund
+        if b is None:
+            return False
+        c = b.copy(0, 0, max(b.width() // 8, 1), max(b.height() // 2, 1)).scaled(1, 1, transformMode=Qt.TransformationMode.SmoothTransformation).pixelColor(0, 0)
+        return .299 * c.red() + .587 * c.green() + .114 * c.blue() > 150
+
+    @pyqtSlot(str)
+    def oeffneDatei(self, pfad):
+        if pfad.endswith(".desktop"):
+            i = programme.starter(pfad)
+            # Wie im Dateiverwalter: Fremde Starter laufen erst, wenn sie als ausführbar markiert sind.
+            if i and os.access(pfad, os.X_OK):
+                i.launch([], None)
+                return
+            self.selbstmeldung("Starter gesperrt", "Bitte im Dateiverwalter mit der rechten Maustaste erlauben, dass diese Datei startet.")
+            return
+        programme.oeffne(pfad)
+
+    # ------------------------------------------------------------ Klappen und Tasten
+    modus = eigenschaft(str, "modus", offenGeaendert)
+    winGehalten = eigenschaft(bool, "win", winGeaendert)
+
+    def setze_win(self, an):
+        if an != self._w["win"]:
+            self._w["win"] = an
+            self.winGeaendert.emit()
+
+    def wache(self, was):
+        if was == "win-unten":
+            if self.skin_["werte"]["tastenhilfe"]:
+                self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
+        elif was in ("win-allein", "win-oben", "win-mit"):
+            lange = self._w["win"]
+            self.winuhr.stop()
+            self.setze_win(False)
+            if was == "win-allein" and not lange:   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
+                self.tue("start")
+
+    @pyqtSlot(str)
+    def zeige(self, modus):
+        """Öffnet eine Klappe oder schließt sie, wenn sie schon offen ist."""
+        if self._w["modus"] == modus or time.monotonic() - self.zugeklappt.get(modus, -9) < .25:
+            self.klappe_zu()
+            return
+        self._w["modus"] = modus
+        self.offenGeaendert.emit()
+        w = self.fensterobjekte.get("start" if modus == "start" else "klappe")
+        if w:
+            QTimer.singleShot(0, lambda: self.hole_vor(w))
+
+    def hole_vor(self, w):
+        if w.isVisible():
+            w.raise_()
+            self.x.aktiviere(int(w.winId()))
+
+    @pyqtSlot(str)
+    def holeVor(self, name):
+        QTimer.singleShot(0, lambda: self.hole_vor(self.fensterobjekte[name]))
+
+    @pyqtSlot()
+    def klappe_zu(self):
+        if self._w["modus"]:
+            self.zugeklappt = {self._w["modus"]: time.monotonic()}
+            self._w["modus"] = ""
+            self.offenGeaendert.emit()
+
+    @pyqtSlot(str)
+    def tue(self, aktion):
+        self.setze_win(False)
+        if aktion == "stumm-still":     # vom Schieberegler aus: Klappe offen lassen
+            self.system_.stumm(False)
+            return
+        if aktion in KLAPPEN or aktion == "start":
+            if aktion == "schnell":
+                self.system_.lies_hell()
+            self.zeige(aktion)
+            return
+        self.klappe_zu()
+        art, _, rest = aktion.partition("-")
+        if aktion in ("links", "rechts", "oben", "unten"):
+            self.x.pfeil(aktion)
+        elif aktion in PLAETZE:
+            n = self.x.ziel()
+            if n:
+                self.x.lege(n, aktion)
+        elif aktion == "hintergrundbild":
+            self.waehleBild()
+        elif aktion == "zwei-vier":
+            self.x.zwei_vier()
+        elif art == "tausche":
+            self.x.tausche(rest)
+        elif aktion == "schreibtisch":
+            self.x.schreibtisch()
+        elif aktion == "naechstes":
+            fs = [n for n in self.x.sichtbare() if n != self.x.aktiv]
+            if fs:
+                self.x.aktiviere(min(fs, key=lambda n: self.x.liste[n].get("zuletzt", 0)))
+        elif art == "programm":
+            self.druecke(int(rest) - 1)
+        elif art == "flaeche":
+            neu = (self.x.flaeche + (1 if rest == "vor" else -1)) % 4
+            self.x.gehe(neu)
+            self.einblendung.emit("flaeche", -1, f"Fläche {neu + 1} von 4")
+        elif aktion == "sperren":
+            self.sperre()
+        elif aktion == "dateien":
+            programme.oeffne(Path.home())
+        elif aktion == "terminal":
+            t = next((n for g in programme.WUNSCH_NAMEN[:1] for n in g if n in self.programme.alle), None)
+            if t:
+                self.starte(t)
+        elif aktion in ("foto", "ausschnitt"):
+            self.fotografiere(aktion == "ausschnitt")
+        elif aktion in ("lauter", "leiser"):
+            self.system_.ton_um(5 if aktion == "lauter" else -5)
+        elif aktion == "stumm":
+            self.system_.stumm()
+        elif aktion in ("heller", "dunkler"):
+            self.system_.hell_um(10 if aktion == "heller" else -10)
+        elif art == "medien":
+            self.system_.medien(rest)
+        else:
+            return False
+        return True
+
+    def busruf(self, _b, _w, _p, _s, was, werte, antwort):
+        if was == "Tue":
+            a = werte.unpack()[0]
+            QTimer.singleShot(0, lambda: self.tue(a))
+            antwort.return_value(GLib.Variant("(b)", (True,)))
+        else:
+            QTimer.singleShot(0, self.neu_lesen)
+            antwort.return_value(None)
+
+    def neu_lesen(self):
+        self.speichern.stop()
+        self.e = Einstellungen()
+        for k in ("leiste", "kacheln"):
+            self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()
+        self.zeige_skin()
+        self.tippsGeaendert.emit()
+        self.lies_fenster()
+
+    # ------------------------------------------------------------ Zwischenablage
+    @pyqtProperty(QObject, constant=True)
+    def ablage(self):
+        return self.ablage_
+
+    def kopiert(self):
+        if self.eigene_ablage:
+            self.eigene_ablage = False
+            return
+        m = self.zwischenablage.mimeData()
+        if m is None or not m.formats():
+            # Das Programm, aus dem kopiert wurde, ist weg: Kniff hält den Inhalt fest.
+            if self.ablage_.zeilen and self.zwischenablage.ownsClipboard() is False:
+                self.lege_ab(self.ablage_.zeilen[0])
+            return
+        if m.hasFormat("x-kde-passwordManagerHint"):    # Passwörter gehören nicht in den Verlauf
+            return
+        self.ablagenummer += 1
+        k = str(self.ablagenummer)
+        if m.hasText() and m.text().strip():
+            text = m.text()
+            if len(text) > 2_000_000:
+                return
+            alt = next((z for z in self.ablage_.zeilen if z["text"] == text), None)
+            z = alt or {"id": k, "text": text, "bild": ""}
+        elif m.hasImage():
+            bild = self.zwischenablage.image()
+            if bild.isNull():
+                return
+            z = {"id": k, "text": "", "bild": self.bilder.merke("ablage-" + k, bild)}
+        else:
+            return
+        self.nach_oben(z)
+
+    def nach_oben(self, z):
+        zeilen = [z] + [a for a in self.ablage_.zeilen if a["id"] != z["id"]]
+        for a in zeilen[20:]:
+            self.bilder.eigene.pop(a["bild"].removeprefix("eigen:"), None)
+        self.ablage_.setze(zeilen[:20])
+
+    def lege_ab(self, z):
+        self.eigene_ablage = True
+        m = QMimeData()
+        if z["bild"]:
+            m.setImageData(self.bilder.eigene[z["bild"].removeprefix("eigen:")])
+        else:
+            m.setText(z["text"])
+        self.zwischenablage.setMimeData(m, QClipboard.Mode.Clipboard)
+
+    @pyqtSlot(int, result=bool)
+    def fuegeEin(self, i):
+        """Legt einen früheren Inhalt in die Ablage und fügt ihn gleich dort ein, wo man gerade schreibt."""
+        z = self.ablage_.get(i)
+        if not z:
+            return False
+        self.klappe_zu()
+        self.lege_ab(z)
+        self.nach_oben(z)
+        QTimer.singleShot(180, self.druecke_einfuegen)
+        return True
+
+    def druecke_einfuegen(self):
+        n = self.x.ziel()
+        f = self.x.liste.get(n)
+        if not f:
+            return
+        if self.x.aktiv != n:
+            self.x.aktiviere(n)
+        if f["klasse"] in TERMINALS or "terminal" in f["klasse"].lower():
+            QTimer.singleShot(60, lambda: self.x.tippe("Shift_L", "Insert") if f["klasse"] in ("XTerm", "UXTerm")
+                              else self.x.tippe("Control_L", "Shift_L", "v"))
+        else:
+            QTimer.singleShot(60, lambda: self.x.tippe("Control_L", "v"))
+
+    @pyqtSlot()
+    def leereAblage(self):
+        self.ablage_.setze([])
+
+    # ------------------------------------------------------------ Infobereich, Meldungen, System
+    @pyqtProperty(QObject, constant=True)
+    def info(self):
+        return self.info_
+
+    def lies_info(self):
+        self.info_.setze(self.infobereich.zeilen())
+        if any(z["bild"].startswith("eigen:") for z in self.info_.zeilen):
+            self.neuer_bildstand()
+
+    @pyqtSlot(str, int, int, int)
+    def infoKlick(self, k, taste, x, y):
+        self.menueort = (x, y)
+        self.infobereich.klick(k, taste, x * self.faktor, y * self.faktor)
+
+    @pyqtSlot(str, str, int)
+    def infoMenue(self, k, pfad, nr):
+        self.infobereich.menue_klick(k, pfad, nr)
+
+    @pyqtProperty("QVariant", notify=meldungenGeaendert)
+    def meldungen(self):
+        return self.meldungen_.liste
+
+    def neue_meldung(self, m):
+        if m["fluechtig"]:
+            self.meldungen_.liste = [x for x in self.meldungen_.liste if x["id"] != m["id"]]
+        if not self.gesperrt:       # über dem Sperrbild soll niemand mitlesen
+            self.neueMeldung.emit(m)
+
+    def selbstmeldung(self, titel, text):
+        self.meldungen_.nummer += 1
+        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": "", "titel": titel, "text": text, "tun": [],
+             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False}
+        self.meldungen_.liste.insert(0, m)
+        self.meldungen_.neu.emit(m)
+        self.meldungen_.geaendert.emit()
+
+    @pyqtSlot(int)
+    def meldungSchliessen(self, n):
+        self.meldungen_.schliesse(n)
+
+    @pyqtSlot()
+    def meldungenLeeren(self):
+        for m in list(self.meldungen_.liste):
+            self.meldungen_.schliesse(m["id"])
+
+    @pyqtSlot(int, str)
+    def meldungTun(self, n, was):
+        self.meldungen_.tue(n, was)
+
+    @pyqtProperty("QVariant", notify=systemGeaendert)
+    def system(self):
+        return self.system_.werte
+
+    @pyqtSlot(int)
+    def setzeTon(self, p):
+        self.system_.ton(p)
+
+    @pyqtSlot(int)
+    def setzeHell(self, p):
+        self.system_.hell(p)
+
+    @pyqtSlot(bool)
+    def setzeWlan(self, an):
+        self.system_.wlan(an)
+
+    @pyqtSlot()
+    def sucheNetze(self):
+        self.system_.lies_netze(True)
+
+    @pyqtSlot(str, str)
+    def verbinde(self, name, passwort):
+        self.system_.verbinde(name, passwort, lambda antwort: self.netzAntwort.emit(name, antwort))
+
+    @pyqtSlot(str)
+    def programmAufrufen(self, befehl):
+        self.klappe_zu()
+        self.befehle.los(befehl.split(" "))
+
+    @pyqtSlot(str)
+    def strom(self, was):
+        self.klappe_zu()
+        if was == "abmelden":
+            self.e.speichern()
+            self.app.exit(0)
+        elif was == "sperren":
+            self.sperre()
+        else:
+            if was == "schlaf":
+                self.sperre()
+            QTimer.singleShot(700 if was == "schlaf" else 0, lambda: self.system_.strom(was))
+
+    def sperre(self):
+        """Sperrbild: der weichgezeichnete Hintergrund mit einem Satz, was zu tun ist."""
+        if self.gesperrt:
+            return
+        g = self.app.primaryScreen().virtualGeometry()
+        n = self.faktor
+        bild = QImage(g.width() * n, g.height() * n, QImage.Format.Format_RGB32)
+        p = QPainter(bild)
+        for s in self.app.screens():
+            r = s.geometry()
+            ziel = QRect((r.x() - g.x()) * n, (r.y() - g.y()) * n, r.width() * n, r.height() * n)
+            p.drawImage(ziel, self.bilder.unscharf)
+            p.fillRect(ziel, QColor(0, 0, 0, 110))
+            f = p.font()
+            f.setFamily(self.schrift)
+            f.setPixelSize(24 * n)
+            p.setFont(f)
+            p.setPen(QColor("white"))
+            p.drawText(ziel.adjusted(0, ziel.height() * 2 // 3, 0, 0), Qt.AlignmentFlag.AlignHCenter,
+                       f"{self.nutzer}\nPasswort eintippen und Eingabe drücken")
+        p.end()
+        datei = design.ordner() / "sperrbild.png"
+        bild.save(str(datei))
+        def offen(code, _a, _f):
+            self.gesperrt = False
+            if code:
+                self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
+        self.gesperrt = True
+        self.befehle.los(["i3lock", "--nofork", "--ignore-empty-password", "--show-failed-attempts", "--image", str(datei), "--color", "101418"], offen)
+
+    # ------------------------------------------------------------ Bildschirme (Win+P)
+    @pyqtSlot(str)
+    def bildschirme(self, art):
+        self.klappe_zu()
+
+        def da(_c, aus, _f):
+            namen = [z.split()[0] for z in aus.splitlines() if " connected" in z]
+            innen = [n for n in namen if n.startswith(("eDP", "LVDS", "DSI"))][:1] or namen[:1]
+            aussen = [n for n in namen if n not in innen]
+            if not aussen:
+                self.selbstmeldung("Bildschirme", "Es ist nur ein Bildschirm angeschlossen.")
+                return
+            b = ["xrandr"]
+            if art == "innen":
+                b += ["--output", innen[0], "--auto", "--primary"] + [x for n in aussen for x in ("--output", n, "--off")]
+            elif art == "aussen":
+                b += ["--output", aussen[0], "--auto", "--primary", "--output", innen[0], "--off"]
+            else:
+                b += ["--output", innen[0], "--auto", "--primary"]
+                letzter = innen[0]
+                for n in aussen:
+                    b += ["--output", n, "--auto", "--same-as" if art == "gleich" else "--right-of", letzter]
+                    letzter = n
+            self.befehle.los(b, lambda *_: self.neue_lage.start())
+        self.befehle.los(["xrandr", "--query"], da)
+
+    # ------------------------------------------------------------ Bildschirmfoto
+    def fotografiere(self, ausschnitt):
+        self.foto = self.app.primaryScreen().grabWindow(0).toImage()
+        if ausschnitt:
+            self.bilder.eigene["foto"] = self.foto
+            self.bilder.stand += 1
+            self.aufnahme.emit("foto")
+        else:
+            self.speichere_foto(self.foto)
+
+    @pyqtSlot(str, int, int, int, int)
+    def ausschnittFertig(self, _zweck, x, y, b, h):
+        f = self.foto.width() / self.app.primaryScreen().size().width()
+        if b > 4 and h > 4:
+            self.speichere_foto(self.foto.copy(round(x * f), round(y * f), round(b * f), round(h * f)))
+
+    def speichere_foto(self, bild):
+        ort = Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or Path.home()) / "Bildschirmfotos"
+        ort.mkdir(parents=True, exist_ok=True)
+        datei = ort / time.strftime("Foto %Y-%m-%d %H-%M-%S.png")
+        bild.save(str(datei))
+        self.zwischenablage.setImage(bild)
+        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name} und kopiert. Einfügen mit Strg+V.")
+
+    def zeige_kante(self, r):
+        self.kanteGezeigt.emit(self.rechteck(r) if r else None)
+
+
+def fehler(art, wert, spur):
+    """Ein Fehler in einer Funktion darf nicht die ganze Oberfläche beenden (das täte PyQt sonst)."""
+    traceback.print_exception(art, wert, spur)
+
+
+def main():
+    sys.excepthook = fehler
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    QQuickWindow.setDefaultAlphaBuffer(True)
+    os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    app = QGuiApplication([sys.argv[0], "-name", "kniff"])
+    # Ab hier gilt die Umgebung für Programme, die Kniff startet: ohne die eigenen Angaben, mit denen der Sitzung.
+    for v in [v for v in os.environ if v.startswith("QT_") or v == "PYTHONPATH"]:
+        del os.environ[v]
+    for v in [v for v in os.environ if v.startswith("KNIFF_QT_")]:
+        os.environ[v[6:]] = os.environ.pop(v)
+    app.setApplicationName("kniff")
+    app.setQuitOnLastWindowClosed(False)
+    signal.signal(signal.SIGTERM, lambda *_: app.exit(0))
+    puls = QTimer(interval=1000)     # damit Python Signale auch bearbeitet, wenn sonst nichts geschieht
+    puls.timeout.connect(lambda: None)
+    puls.start()
+    bilder = Bilder()
+    k = Kern(app, bilder)
+    schrift = app.font()
+    schrift.setFamily(k.schrift)
+    app.setFont(schrift)
+    k.trage_auf()
+    k.lade_hintergrund()
+    maschine = QQmlApplicationEngine()
+    maschine.addImageProvider("kniff", bilder)
+    maschine.rootContext().setContextProperty("K", k)
+    k.durchsichtig = k.x.hat_schatten()
+    maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
+    if not maschine.rootObjects():
+        return 3
+    wurzel = maschine.rootObjects()[0]
+    for w in wurzel.findChildren(QQuickWindow):
+        k.fensterobjekte[w.objectName()] = w
+    grund, leiste = k.fensterobjekte["grund"], k.fensterobjekte["leiste"]
+    k.x.als_schreibtisch(int(grund.winId()))
+    k.richte_ein()
+    grund.show()
+    leiste.show()
+    for n in ("hilfe", "einblendung", "kante"):
+        k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
+    k.lies_fenster()
+    # Der Compositor meldet sich manchmal erst nach der Leiste.
+    for ms in (700, 2500, 6000):
+        QTimer.singleShot(ms, lambda: k.durchsichtig != k.x.hat_schatten() and k.richte_ein())
+    QTimer.singleShot(3000, k.sehprobe)
+    vergeben = k.x.anmelden(TASTEN)
+    if vergeben:
+        print("kniff: schon vergeben:", ", ".join(vergeben))
+    k.x.starte_wache()
+    # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
+    Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
+    if os.environ.pop("KNIFF_AUTOSTART", ""):
+        QTimer.singleShot(1500, programme.autostart)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
