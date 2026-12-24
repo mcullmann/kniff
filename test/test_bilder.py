@@ -28,7 +28,7 @@ print("fertig")
 class Bilder(unittest.TestCase):
     def test_gleichzeitiges_laden(self):
         try:
-            import PyQt6.QtQuick  # noqa: F401
+            __import__("PyQt6.QtQuick")
         except ImportError:
             self.skipTest("PyQt6 fehlt")
         r = subprocess.run([sys.executable, "-c", PROBE], env={**os.environ, "PYTHONPATH": str(WURZEL), "QT_QPA_PLATFORM": "offscreen"},

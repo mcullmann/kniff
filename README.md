@@ -18,7 +18,7 @@ Die Annahmen 1 und 2 sind bislang nicht durch eine Nutzerstudie belegt.
 
 Kniff wird neben der vorhandenen Oberfläche installiert und im Anmeldebild als Sitzung „Kniff“ ausgewählt. Die bisherige Oberfläche (etwa Cinnamon) bleibt unverändert und weiterhin wählbar. Ein eigenes Einstellungsprofil trennt Schriftbild und Farbschema von Kniff von denen der bisherigen Oberfläche.
 
-**Linux Mint, Ubuntu, Debian.** Das Paket aus dem Bereich [Releases](https://github.com/mcullmann/kniff/releases) per Doppelklick öffnen, oder im Terminal des Rechners:
+**Linux Mint, Ubuntu, Debian.** Im Terminal des Rechners; das Skript baut ein Paket und übergibt es `apt`:
 
 ```sh
 wget -qO- https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz | tar xz
