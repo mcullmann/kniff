@@ -1,0 +1,70 @@
+{
+  "nummer": 3,
+  "id": "graphit",
+  "name": "Graphit",
+  "beschreibung": "Dunkel und konzentriert, wenig Ablenkung.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#1d2126",
+    "flaeche": "#15181c",
+    "text": "#eceff2",
+    "nebentext": "#a3adb8",
+    "linie": "#343b43",
+    "auswahl": "#2d3b45",
+    "akzent": "#46c2b3",
+    "akzenttext": "#06211e"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 60,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#0f1215"
+    ],
+    "rand": "#343b43",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#eceff2",
+    "akzent": "#46c2b3",
+    "suche": "keine",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#1fffffff",
+    "radius": 0,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "karte",
+    "anzahl": 4,
+    "flaeche": "#1d2126",
+    "text": "#eceff2",
+    "rand": "#3b434c",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#eceff2",
+    "text": "#15181c",
+    "knopf": "#15181c",
+    "knopftext": "#ffffff",
+    "rand": null
+  },
+  "fenster": {
+    "titel": "#15181c",
+    "titelAktiv": "#262c33",
+    "titelText": "#a3adb8",
+    "titelTextAktiv": "#eceff2",
+    "rand": "#3b434c",
+    "radius": 4,
+    "schatten": 0.5,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#eceff2",
+    "#46c2b3"
+  ]
+}

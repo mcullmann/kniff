@@ -1,0 +1,56 @@
+[
+  {"gruppe": "Schnell", "optionen": [
+    {"id": "akzent", "name": "Akzentfarbe", "art": "farbe"},
+    {"id": "effekte", "name": "Alle Effekte", "hilfe": "Macht Licht, Glanz und Schatten gemeinsam schwächer oder stärker.", "art": "regler", "von": 0, "bis": 200, "schritt": 5, "einheit": "%"},
+    {"id": "hoehe", "name": "Größe der Leiste", "art": "regler", "von": 36, "bis": 110, "schritt": 2, "einheit": "px"},
+    {"id": "hintergrund", "name": "Hintergrundbild", "art": "wahl", "werte": {"bleibt": "Mein eigenes Bild behalten"}}
+  ]},
+  {"gruppe": "Leiste", "optionen": [
+    {"id": "leistenfarbe", "name": "Farbe", "hilfe": "Die Schriftfarbe passt sich an, damit alles lesbar bleibt.", "art": "farbe"},
+    {"id": "deckkraft", "name": "Deckkraft", "hilfe": "Weniger heißt durchsichtiger.", "art": "regler", "von": 20, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "unschaerfe", "name": "Milchglas hinter der Leiste", "art": "schalter"},
+    {"id": "seite", "name": "Platz am Bildschirm", "art": "wahl", "werte": {"unten": "Unten", "oben": "Oben", "links": "Links", "rechts": "Rechts"}},
+    {"id": "schwebend", "name": "Leiste schwebt", "art": "schalter"},
+    {"id": "leistenecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 36, "schritt": 1, "einheit": "px"},
+    {"id": "startkacheln", "name": "Kacheln im Startmenü", "art": "wahl", "werte": {"bunt": "Bunt", "ruhig": "Einfarbig", "keine": "Ausblenden"}},
+    {"id": "suche", "name": "Suche", "art": "wahl", "werte": {"feld": "Feld", "symbol": "Nur Lupe", "keine": "Ausblenden"}}
+  ]},
+  {"gruppe": "Licht", "optionen": [
+    {"id": "lichtkante", "name": "Lichtkante der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "lichtfarbe", "name": "Farbe der Lichtkante", "art": "farbe"},
+    {"id": "leuchten", "name": "Leuchten unter Programmen", "art": "regler", "von": 0, "bis": 150, "schritt": 5, "einheit": "%"},
+    {"id": "leuchtfarbe", "name": "Farbe des Leuchtens", "art": "wahl", "werte": {"programm": "Wie das Programm", "akzent": "Akzentfarbe"}},
+    {"id": "mausglanz", "name": "Lichtschein unter der Maus", "art": "regler", "von": 0, "bis": 100, "schritt": 2, "einheit": "%"},
+    {"id": "mausfarbe", "name": "Farbe des Lichtscheins", "art": "farbe"},
+    {"id": "mausgroesse", "name": "Größe des Lichtscheins", "art": "regler", "von": 60, "bis": 400, "schritt": 10, "einheit": "px"}
+  ]},
+  {"gruppe": "Schatten und 3D", "optionen": [
+    {"id": "leistenschatten", "name": "Schatten der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "glanz", "name": "3D-Glanz der Kacheln", "hilfe": "Wirkt bei der Kachelform „3D-Glas“.", "art": "regler", "von": 0, "bis": 150, "schritt": 5, "einheit": "%"},
+    {"id": "kachelschatten", "name": "Schatten der Kacheln", "hilfe": "Wirkt bei der Kachelform „3D-Glas“.", "art": "regler", "von": 0, "bis": 150, "schritt": 5, "einheit": "%"},
+    {"id": "leistenrand", "name": "Randlinie der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "tempo", "name": "Dauer der Bewegungen", "hilfe": "0 % schaltet die Bewegungen der Leiste ab.", "art": "regler", "von": 0, "bis": 300, "schritt": 10, "einheit": "%"}
+  ]},
+  {"gruppe": "Programme", "optionen": [
+    {"id": "kachelform", "name": "Kachelform", "art": "wahl", "werte": {"flach": "Ohne", "kachel": "Weiß", "glanz": "3D-Glas"}},
+    {"id": "symbolgroesse", "name": "Größe der Symbole", "art": "regler", "von": 16, "bis": 72, "schritt": 2, "einheit": "px"},
+    {"id": "symbolecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 30, "schritt": 1, "einheit": "px"},
+    {"id": "anzeige", "name": "Offene Programme zeigen", "art": "wahl", "werte": {"strich": "Strich", "feld": "Farbfeld", "keine": "Gar nicht"}},
+    {"id": "beschriftung", "name": "Namen anzeigen", "hilfe": "Wirkt bei senkrechter Leiste.", "art": "schalter"}
+  ]},
+  {"gruppe": "Fenster", "optionen": [
+    {"id": "titelfarbe", "name": "Farbe der Titelleiste", "art": "farbe"},
+    {"id": "fensterecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 24, "schritt": 1, "einheit": "px"},
+    {"id": "fensterlicht", "name": "Lichtkante", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "fensterschatten", "name": "Schatten", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "fensterrand", "name": "Randlinie", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"}
+  ]},
+  {"gruppe": "Ablage und Tipps", "optionen": [
+    {"id": "ablagezahl", "name": "Plätze der Zwischenablage", "art": "regler", "von": 0, "bis": 9, "schritt": 1, "einheit": ""},
+    {"id": "ablageform", "name": "Aussehen", "art": "wahl", "werte": {"zahl": "Nur Zahl", "chip": "Kurzer Text", "karte": "Langer Text", "tasche": "Tasche"}},
+    {"id": "tastenhilfe", "name": "Tastenhilfe bei gehaltener Win-Taste", "art": "schalter"},
+    {"id": "hilfeverzug", "name": "Tastenhilfe erscheint nach", "art": "regler", "von": 300, "bis": 2000, "schritt": 100, "einheit": "ms"},
+    {"id": "figur", "name": "Lernfigur Funki in der Leiste", "art": "schalter"},
+    {"id": "tippminuten", "name": "Neuer Tipp alle", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": "min"}
+  ]}
+]

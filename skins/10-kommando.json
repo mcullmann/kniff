@@ -1,0 +1,70 @@
+{
+  "nummer": 10,
+  "id": "kommando",
+  "name": "Kommando",
+  "beschreibung": "Tiefe Nacht mit warmem Akzent.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#1a1d2e",
+    "flaeche": "#131524",
+    "text": "#eef0fa",
+    "nebentext": "#a9b0cc",
+    "linie": "#30354f",
+    "auswahl": "#34395a",
+    "akzent": "#ff9d7a",
+    "akzenttext": "#2a0d02"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 56,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#10121f"
+    ],
+    "rand": "#30354f",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#eef0fa",
+    "akzent": "#ff9d7a",
+    "suche": "symbol",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#1fffffff",
+    "radius": 10,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#34395a",
+    "text": "#eef0fa",
+    "rand": "#59618c",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#1a1d2e",
+    "text": "#eef0fa",
+    "knopf": "#ff9d7a",
+    "knopftext": "#2a0d02",
+    "rand": "#59618c"
+  },
+  "fenster": {
+    "titel": "#131524",
+    "titelAktiv": "#24283f",
+    "titelText": "#a9b0cc",
+    "titelTextAktiv": "#eef0fa",
+    "rand": "#3a4060",
+    "radius": 12,
+    "schatten": 0.5,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#eef0fa",
+    "#ff9d7a"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "nummer": 1,
+  "id": "vertraut",
+  "name": "Vertraut",
+  "beschreibung": "Am nächsten an Windows 10: eckig, dunkle Leiste, Suchfeld links.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f1f3f5",
+    "text": "#1b1f24",
+    "nebentext": "#59626d",
+    "linie": "#dfe3e8",
+    "auswahl": "#d9e9fb",
+    "akzent": "#0a64c2",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 44,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#10161d"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#ffffff",
+    "akzent": "#5fb0ff",
+    "suche": "feld",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#24ffffff",
+    "radius": 0,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#1c242d",
+    "text": "#ffffff",
+    "rand": "#3a4550",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#1c242d",
+    "text": "#ffffff",
+    "knopf": "#0a64c2",
+    "knopftext": "#ffffff",
+    "rand": null
+  },
+  "fenster": {
+    "titel": "#f1f3f5",
+    "titelAktiv": "#ffffff",
+    "titelText": "#59626d",
+    "titelTextAktiv": "#1b1f24",
+    "rand": "#aab3bd",
+    "radius": 0,
+    "schatten": 0.35,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#ffffff",
+    "#5fb0ff"
+  ]
+}

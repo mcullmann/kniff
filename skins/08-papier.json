@@ -1,0 +1,70 @@
+{
+  "nummer": 8,
+  "id": "papier",
+  "name": "Papier",
+  "beschreibung": "Schwarz, Weiß, ein Rot. Keine Effekte.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f6f6f6",
+    "text": "#111111",
+    "nebentext": "#5a5a5a",
+    "linie": "#dcdcdc",
+    "auswahl": "#ececec",
+    "akzent": "#d3122a",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 48,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#ffffff"
+    ],
+    "rand": "#111111",
+    "lichtkante": null,
+    "schatten": 0,
+    "text": "#111111",
+    "akzent": "#d3122a",
+    "suche": "feld",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#ececec",
+    "radius": 0,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#ffffff",
+    "text": "#111111",
+    "rand": "#111111",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#111111",
+    "text": "#ffffff",
+    "knopf": "#ffffff",
+    "knopftext": "#111111",
+    "rand": null
+  },
+  "fenster": {
+    "titel": "#ffffff",
+    "titelAktiv": "#111111",
+    "titelText": "#5a5a5a",
+    "titelTextAktiv": "#ffffff",
+    "rand": "#111111",
+    "radius": 0,
+    "schatten": 0,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#d3122a",
+    "#111111"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "nummer": 7,
+  "id": "abenteuer",
+  "name": "Abenteuer",
+  "beschreibung": "Große, fröhliche Flächen für Kinder.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#fff6e8",
+    "text": "#3c1d08",
+    "nebentext": "#7c5a40",
+    "linie": "#f3dfc3",
+    "auswahl": "#ffe3c2",
+    "akzent": "#d1431a",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 84,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#fff6e8"
+    ],
+    "rand": "#3c1d08",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#3c1d08",
+    "akzent": "#d1431a",
+    "suche": "keine",
+    "mausglanz": null,
+    "figur": true,
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "feld",
+    "groesse": 40,
+    "feld": "#ffd89e",
+    "radius": 14,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "tasche",
+    "anzahl": 5,
+    "flaeche": "#ffffff",
+    "text": "#3c1d08",
+    "rand": "#3c1d08",
+    "farben": [
+      "#ffd23f",
+      "#ff9f6b",
+      "#8fd6a4",
+      "#a9c8ff",
+      "#e6b8f2"
+    ]
+  },
+  "tipp": {
+    "flaeche": "#ffffff",
+    "text": "#3c1d08",
+    "knopf": "#d1431a",
+    "knopftext": "#ffffff",
+    "rand": "#3c1d08"
+  },
+  "fenster": {
+    "titel": "#ffe9cc",
+    "titelAktiv": "#ffd89e",
+    "titelText": "#7c5a40",
+    "titelTextAktiv": "#3c1d08",
+    "rand": "#3c1d08",
+    "radius": 16,
+    "schatten": 0.3,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#d1431a",
+    "#ffb000"
+  ]
+}

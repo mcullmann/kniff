@@ -1,0 +1,71 @@
+{
+  "nummer": 5,
+  "id": "kacheln",
+  "name": "Kacheln",
+  "beschreibung": "Flache, kräftige Farbflächen im Plakatstil.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#eef1f7",
+    "text": "#1b1f24",
+    "nebentext": "#59626d",
+    "linie": "#dfe3e8",
+    "auswahl": "#dbe4ff",
+    "akzent": "#1d4fd8",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 48,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#1b2a6b"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#ffffff",
+    "akzent": "#ffcf3f",
+    "suche": "feld",
+    "mausglanz": null,
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "kachel",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#33ffffff",
+    "radius": 0,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#eef1f7",
+    "text": "#1b1f24",
+    "rand": "#eef1f7",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#f4c22b",
+    "text": "#1b1f24",
+    "knopf": "#1b1f24",
+    "knopftext": "#ffffff",
+    "rand": null
+  },
+  "fenster": {
+    "titel": "#f1f3f5",
+    "titelAktiv": "#ffffff",
+    "titelText": "#59626d",
+    "titelTextAktiv": "#1b1f24",
+    "rand": "#aab3bd",
+    "radius": 0,
+    "schatten": 0.35,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#ffffff",
+    "#f4c22b"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "nummer": 9,
+  "id": "werkbank",
+  "name": "Werkbank",
+  "beschreibung": "Leiste links mit Namen, für breite Bildschirme.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f7f1ec",
+    "text": "#2b1a12",
+    "nebentext": "#6d5546",
+    "linie": "#e6d9ce",
+    "auswahl": "#f3dccb",
+    "akzent": "#8c3b1f",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "links",
+    "hoehe": 92,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#32160c"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#ffffff",
+    "akzent": "#f0a35e",
+    "suche": "keine",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 28,
+    "feld": "#29ffffff",
+    "radius": 8,
+    "beschriftung": true
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 5,
+    "flaeche": "#fbf6f2",
+    "text": "#2b1a12",
+    "rand": "#a58a78",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#f3dccb",
+    "text": "#2b1a12",
+    "knopf": "#8c3b1f",
+    "knopftext": "#ffffff",
+    "rand": null
+  },
+  "fenster": {
+    "titel": "#f7f1ec",
+    "titelAktiv": "#ffffff",
+    "titelText": "#6d5546",
+    "titelTextAktiv": "#2b1a12",
+    "rand": "#b99c88",
+    "radius": 6,
+    "schatten": 0.3,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#ffffff",
+    "#f0a35e"
+  ]
+}

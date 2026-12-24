@@ -1,0 +1,70 @@
+{
+  "nummer": 2,
+  "id": "feinschliff",
+  "name": "Feinschliff",
+  "beschreibung": "Hell, runde Ecken. Tipp und Zwischenablage sitzen still in der Leiste.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f1f6f7",
+    "text": "#1b1f24",
+    "nebentext": "#59626d",
+    "linie": "#e1e8ea",
+    "auswahl": "#d3eef0",
+    "akzent": "#00707a",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 56,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#f6fafb"
+    ],
+    "rand": "#c3cfd4",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#1b1f24",
+    "akzent": "#00808b",
+    "suche": "symbol",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#dcebed",
+    "radius": 8,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "chip",
+    "anzahl": 4,
+    "flaeche": "#ffffff",
+    "text": "#1b1f24",
+    "rand": "#c3cfd4",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#fff1dc",
+    "text": "#4b2c08",
+    "knopf": "#7a4508",
+    "knopftext": "#ffffff",
+    "rand": "#e0b078"
+  },
+  "fenster": {
+    "titel": "#f1f6f7",
+    "titelAktiv": "#ffffff",
+    "titelText": "#59626d",
+    "titelTextAktiv": "#1b1f24",
+    "rand": "#c3cfd4",
+    "radius": 10,
+    "schatten": 0.3,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#00707a",
+    "#e8833a"
+  ]
+}

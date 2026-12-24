@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""kniff – schaltet die Skins von Kniff um.
+
+  kniff liste              alle Skins
+  kniff jetzt              welcher Skin ist an
+  kniff setze NAME|NUMMER  Skin einschalten
+  kniff weiter             nächster Skin
+
+  kniff anpassen                   alle Optionen des eingeschalteten Skins mit ihren Werten
+  kniff anpassen OPTION=WERT ...   Optionen ändern, zum Beispiel: kniff anpassen leuchten=60 akzent=#ff8800
+  kniff zuruecksetzen [OPTION ...] Werte des Skins wiederherstellen (ohne Angabe: alle)
+"""
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+DATEN = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+EIGEN = DATEN / "kniff"
+STAND = EIGEN / "aktuell"
+ANPASSUNGEN = EIGEN / "anpassungen.json"
+TEILSTAND = EIGEN / "teile.json"
+APPLET = "io.github.mcullmann.kniff.leiste"
+
+LEISTENSKRIPT = """
+const d = %s;
+let leiste = null;
+for (const p of panels()) {
+    if (p.widgets(d.applet).length > 0) { leiste = p; break; }
+}
+if (!leiste) {
+    leiste = new Panel;
+    leiste.addWidget(d.start_applet);
+    leiste.addWidget(d.applet);
+    leiste.addWidget("org.kde.plasma.systemtray");
+    leiste.addWidget("org.kde.plasma.digitalclock");
+}
+const l = d.skin.leiste;
+leiste.location = l.seite === "links" ? "left" : l.seite === "rechts" ? "right" : l.seite === "oben" ? "top" : "bottom";
+leiste.height = l.hoehe;
+leiste.lengthMode = "fill";
+leiste.floating = l.schwebend;
+leiste.opacity = "translucent";
+for (const w of leiste.widgets()) {
+    w.currentConfigGroup = ["General"];
+    if (w.type === d.applet) {
+        w.writeConfig("ordner", d.ordner);
+        w.writeConfig("befehl", d.befehl);
+        w.writeConfig("skinDaten", JSON.stringify(d.skin));
+        w.globalShortcut = "Meta+Y";
+    } else if (w.type === d.start_applet) {
+        w.writeConfig("skinDaten", JSON.stringify(d.skin));
+        w.writeConfig("bild", d.ordner + "/start/" + d.start + ".svg");
+        w.globalShortcut = "Alt+F1";
+    } else if (w.type === "org.kde.plasma.digitalclock") {
+        w.currentConfigGroup = ["Appearance"];
+        w.writeConfig("dateFormat", "custom");
+        w.writeConfig("customDateFormat", "dd.MM.yyyy");
+        w.writeConfig("use24hFormat", 2);
+        w.writeConfig("autoFontAndSize", false);
+        w.writeConfig("fontSize", 10);
+    }
+}
+"""
+
+
+def lauf(*befehl):
+    p = subprocess.run(befehl, capture_output=True, text=True)
+    if p.returncode:
+        raise RuntimeError(f"{befehl[0]}: {(p.stderr or p.stdout).strip()}")
+    return p.stdout
+
+
+def dbus(ziel, pfad, methode, *werte):
+    return lauf("dbus-send", "--session", "--print-reply", "--reply-timeout=20000", f"--dest={ziel}", pfad, methode, *werte)
+
+
+def skins():
+    try:
+        return json.loads((EIGEN / "skins.json").read_text("utf-8"))
+    except FileNotFoundError:
+        sys.exit("Die Skins sind noch nicht installiert. Bitte zuerst ./installieren ausführen.")
+
+
+def finde(wort):
+    for s in skins():
+        if wort.lower() in (s["id"], str(s["nummer"]), s["name"].lower()):
+            return s
+    sys.exit(f"Diesen Skin gibt es nicht: {wort}\nAlle Namen zeigt: kniff liste")
+
+
+def jetzt():
+    return STAND.read_text("utf-8").strip() if STAND.exists() else ""
+
+
+def plasma_text(text):
+    """Macht aus JSON reinen ASCII-Text, damit er unverändert durch D-Bus kommt."""
+    return json.dumps(text, ensure_ascii=True)
+
+
+def lies(datei):
+    try:
+        return json.loads(datei.read_text("utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def schreibe(datei, inhalt):
+    """Ersetzt die Datei in einem Schritt, damit ein Abbruch sie nie halb geschrieben zurücklässt."""
+    neu = datei.with_suffix(".neu")
+    neu.write_text(json.dumps(inhalt, ensure_ascii=False, indent=1), "utf-8")
+    neu.replace(datei)
+
+
+def module():
+    sys.path.insert(0, str(EIGEN))
+    import anpassen
+    import bauen
+    return anpassen, bauen
+
+
+def namen(s, werte, bauen):
+    """Name jedes Teils. Angepasste Teile heißen nach ihrem Inhalt, weil Plasma gleichnamige nicht neu einliest."""
+    if not werte:
+        return {t: s["id"] if t == "start" else f"kniff-{s['id']}" for t in bauen.TEILE}
+    aus = {}
+    for teil, (angaben, pfad) in bauen.TEILE.items():
+        # Diese Angaben verarbeitet nur die Leiste selbst; an den Dateien ändern sie nichts.
+        inhalt = {k: {x: y for x, y in s[k].items() if x not in ("figur", "startkacheln", "hoehe", "seite", "schwebend", "suche", "mausglanz")}
+                  if k == "leiste" else s[k] for k in angaben}
+        kennung = "eigen-" + hashlib.sha256(json.dumps([s["name"], inhalt], sort_keys=True).encode()).hexdigest()[:10]
+        n = kennung if teil == "start" else f"kniff-{kennung}"
+        if not (DATEN / pfad.format(n)).exists():
+            bauen.baue_teil(DATEN, teil, s, kennung)
+        aus[teil] = n
+    return aus
+
+
+def aufraeumen(teile, bauen):
+    """Löscht selbst gebaute Teile, die nicht mehr in Gebrauch sind."""
+    for teil, (_, pfad) in bauen.TEILE.items():
+        for p in DATEN.glob(pfad.format("eigen-*" if teil == "start" else "kniff-eigen-*")):
+            if p.name.removesuffix(".svg").removesuffix(".colors") != teile[teil]:
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+    zwischen = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    for p in zwischen.glob("plasma_theme_ld-eigen-*.kcache"):
+        if p.name != f"plasma_theme_{teile['stil']}.kcache":
+            p.unlink()
+
+
+def setze(s, alles=True):
+    """Schaltet einen Skin mit den eigenen Anpassungen ein. alles=False lässt unveränderte Teile in Ruhe."""
+    anpassen, bauen = module()
+    werte = lies(ANPASSUNGEN).get(s["id"], {})
+    bild = {**s["standard"], **werte}["hintergrund"]
+    neu = anpassen.anwenden(s, werte)
+    neu["geaendert"] = werte
+    teile = {**namen(neu, werte, bauen), "bild": bild}
+    vorher = {} if alles else lies(TEILSTAND)
+    schritte = [
+        ("farben", "Farben", lambda: lauf("plasma-apply-colorscheme", teile["farben"])),
+        ("stil", "Stil", lambda: lauf("plasma-apply-desktoptheme", teile["stil"])),
+        ("bild", "Hintergrund", lambda: hintergrund(teile["bild"])),
+        ("rahmen", "Fensterrahmen", lambda: rahmen(teile["rahmen"])),
+        ("leiste", "Leiste", lambda: leiste(neu, teile["start"])),
+    ]
+    fehler = []
+    for teil, name, tun in schritte:
+        if teil in teile and vorher.get(teil) == teile[teil]:
+            continue
+        try:
+            tun()
+        except (RuntimeError, FileNotFoundError) as e:
+            fehler.append(f"{name}: {e}")
+    if fehler:
+        TEILSTAND.unlink(missing_ok=True)
+        sys.exit("Nicht alles hat geklappt:\n  " + "\n  ".join(fehler))
+    STAND.write_text(s["id"], "utf-8")
+    schreibe(TEILSTAND, teile)
+    aufraeumen(teile, bauen)
+    print(f"Skin {s['nummer']} {s['name']} ist an" + (f", {len(werte)} Optionen angepasst." if werte else "."))
+
+
+def hintergrund(name):
+    if name != "bleibt":
+        lauf("plasma-apply-wallpaperimage", str(EIGEN / f"hintergrund/{name}.svg"))
+
+
+def aendern(neu, weg=()):
+    """Speichert Anpassungen des eingeschalteten Skins und wendet sie an."""
+    anpassen, _ = module()
+    s = finde(jetzt() or "11")
+    alle = lies(ANPASSUNGEN)
+    werte = {k: v for k, v in alle.get(s["id"], {}).items() if k not in weg}
+    try:
+        werte.update({k: anpassen.pruefe(k, v, skins()) for k, v in neu.items()})
+        for k in weg:
+            if k not in anpassen.OPTIONEN:
+                raise ValueError(f"Diese Option gibt es nicht: {k}")
+    except ValueError as e:
+        sys.exit(str(e))
+    alle[s["id"]] = {k: v for k, v in werte.items() if v != s["standard"][k]}
+    schreibe(ANPASSUNGEN, {k: v for k, v in alle.items() if v})
+    setze(s, alles=False)
+
+
+def zeige_optionen():
+    anpassen, _ = module()
+    s = finde(jetzt() or "11")
+    werte = lies(ANPASSUNGEN).get(s["id"], {})
+    for k, o in anpassen.OPTIONEN.items():
+        v = werte.get(k, s["standard"][k])
+        v = {True: "an", False: "aus"}[v] if isinstance(v, bool) else v
+        print(f"{'*' if k in werte else ' '} {k + '=' + str(v):<28} {o['name']}")
+
+
+def rahmen(n):
+    for schluessel, wert in (("library", "org.kde.kwin.aurorae"), ("theme", f"__aurorae__svg__{n}"),
+                             ("ButtonsOnLeft", "M"), ("ButtonsOnRight", "IAX")):
+        lauf("kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", schluessel, wert)
+    dbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+
+
+def leiste(s, start):
+    d = dict(applet=APPLET, start_applet="io.github.mcullmann.kniff.start", ordner=str(EIGEN), befehl=str(Path(__file__).resolve()), skin=s, start=start)
+    aus = dbus("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript",
+               "string:" + LEISTENSKRIPT % plasma_text(d))
+    if "Error" in aus:
+        raise RuntimeError(aus.strip())
+
+
+def main(a):
+    if a == ["liste"]:
+        for s in skins():
+            print(f"{'*' if s['id'] == jetzt() else ' '} {s['nummer']:>2}  {s['name']:<12} {s['beschreibung']}")
+    elif a == ["jetzt"]:
+        print(jetzt() or "Noch kein Skin eingeschaltet.")
+    elif len(a) == 2 and a[0] == "setze":
+        setze(finde(a[1]))
+    elif a == ["weiter"]:
+        alle = skins()
+        i = next((i for i, s in enumerate(alle) if s["id"] == jetzt()), -1)
+        setze(alle[(i + 1) % len(alle)])
+    elif a == ["anpassen"]:
+        zeige_optionen()
+    elif len(a) > 1 and a[0] == "anpassen" and all("=" in x for x in a[1:]):
+        aendern(dict(x.split("=", 1) for x in a[1:]))
+    elif a and a[0] == "zuruecksetzen":
+        aendern({}, a[1:] or list(skins()[0]["standard"]))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    EIGEN.mkdir(parents=True, exist_ok=True)
+    with open(EIGEN / "sperre", "w") as sperre:
+        fcntl.flock(sperre, fcntl.LOCK_EX)  # Regler und Befehlszeile dürfen sich nicht überholen.
+        main(sys.argv[1:])

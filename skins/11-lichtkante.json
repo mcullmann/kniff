@@ -1,0 +1,73 @@
+{
+  "nummer": 11,
+  "id": "lichtkante",
+  "name": "Lichtkante",
+  "beschreibung": "Schwebendes dunkles Glas mit Lichtkante; offene Programme leuchten.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#1a232b",
+    "flaeche": "#11181e",
+    "text": "#eef4f7",
+    "nebentext": "#a9b9c4",
+    "linie": "#34424d",
+    "auswahl": "#244a4c",
+    "akzent": "#70e8da",
+    "akzenttext": "#04211d"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 72,
+    "schwebend": true,
+    "radius": 20,
+    "fuellung": [
+      "#8a9bbcc6",
+      "#a61a2a34",
+      "#cc0a1217"
+    ],
+    "rand": "#40ffffff",
+    "lichtkante": "#d9ffffff",
+    "schatten": 0.6,
+    "text": "#eef4f7",
+    "akzent": "#70e8da",
+    "suche": "keine",
+    "mausglanz": "#befff6",
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "glanz",
+    "aktiv": "leuchten",
+    "groesse": 46,
+    "feld": null,
+    "radius": 13,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#b32a3a46",
+    "text": "#ffffff",
+    "rand": "#66ffffff",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#8c040c10",
+    "text": "#eef4f7",
+    "knopf": "#70e8da",
+    "knopftext": "#04211d",
+    "rand": "#33ffffff"
+  },
+  "fenster": {
+    "titel": "#1a232b",
+    "titelAktiv": "#25333d",
+    "titelText": "#a9b9c4",
+    "titelTextAktiv": "#eef4f7",
+    "rand": "#4dffffff",
+    "radius": 14,
+    "schatten": 0.6,
+    "lichtkante": "#b3ffffff"
+  },
+  "startknopf": [
+    "#eef4f7",
+    "#70e8da"
+  ]
+}

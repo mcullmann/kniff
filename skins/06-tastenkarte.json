@@ -1,0 +1,70 @@
+{
+  "nummer": 6,
+  "id": "tastenkarte",
+  "name": "Tastenkarte",
+  "beschreibung": "Waldgrün; die Farben folgen der Tastaturkarte.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f2f5ee",
+    "text": "#1b1f24",
+    "nebentext": "#59626d",
+    "linie": "#dfe5d8",
+    "auswahl": "#deedd6",
+    "akzent": "#2f6b3f",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 52,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#102a1b"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#e9f1e6",
+    "akzent": "#a8d672",
+    "suche": "keine",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#24ffffff",
+    "radius": 8,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#ffd257",
+    "text": "#3a2900",
+    "rand": "#ffd257",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#1c3a28",
+    "text": "#e9f1e6",
+    "knopf": "#a8d672",
+    "knopftext": "#16301d",
+    "rand": "#2f6240"
+  },
+  "fenster": {
+    "titel": "#f2f5ee",
+    "titelAktiv": "#ffffff",
+    "titelText": "#59626d",
+    "titelTextAktiv": "#1b1f24",
+    "rand": "#b7c2ae",
+    "radius": 8,
+    "schatten": 0.35,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#ffffff",
+    "#a8d672"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "nummer": 4,
+  "id": "glas",
+  "name": "Glas",
+  "beschreibung": "Milchglas, kräftige Farben, schwebende Leiste.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#fffafb",
+    "flaeche": "#fbeae6",
+    "text": "#2a1620",
+    "nebentext": "#65535a",
+    "linie": "#ecd9d6",
+    "auswahl": "#fbd9e4",
+    "akzent": "#c2185b",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 64,
+    "schwebend": true,
+    "radius": 20,
+    "fuellung": [
+      "#ccffffff"
+    ],
+    "rand": "#d9ffffff",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#2a1620",
+    "akzent": "#c2185b",
+    "suche": "feld",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 28,
+    "feld": "#b3ffffff",
+    "radius": 12,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#bfffffff",
+    "text": "#2a1620",
+    "rand": "#c9a9b2",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#bfffffff",
+    "text": "#2a1620",
+    "knopf": "#a01049",
+    "knopftext": "#ffffff",
+    "rand": null
+  },
+  "fenster": {
+    "titel": "#fbeae6",
+    "titelAktiv": "#fff5f3",
+    "titelText": "#65535a",
+    "titelTextAktiv": "#2a1620",
+    "rand": "#e6ffffff",
+    "radius": 16,
+    "schatten": 0.35,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#c2185b",
+    "#e8641b"
+  ]
+}

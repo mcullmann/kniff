@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Richtet die Oberfläche für den angemeldeten Benutzer ein (ohne Administratorrechte).
+
+  ./installieren            einrichten und Skin 11 einschalten
+  ./installieren 2          einrichten und einen anderen Skin einschalten
+  ./installieren --zurueck  Zustand vor der ersten Einrichtung wiederherstellen
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER))
+import bauen  # noqa: E402
+
+DATEN = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+KONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+EIGEN = DATEN / "kniff"
+SICHERUNG = EIGEN / "sicherung"
+APPLET = DATEN / "plasma/plasmoids/io.github.mcullmann.kniff.leiste"
+SKRIPT = DATEN / "kwin/scripts/kniff-fenster"
+BEFEHL = Path.home() / ".local/bin/kniff"
+DATEIEN = ["plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc", "plasmarc", "kdeglobals", "kwinrc", "kglobalshortcutsrc"]
+BRAUCHT = ["plasmashell", "kwriteconfig6", "kreadconfig6", "dbus-send", "plasma-apply-colorscheme", "plasma-apply-desktoptheme",
+           "plasma-apply-wallpaperimage"]
+AURORAE = "org.kde.kdecoration3/org.kde.kwin.aurorae.so"
+# Diese Tasten sind in Plasma ab Werk anders belegt; der neue Zweck geht vor.
+FREI = [("kwin", "Overview"), ("plasmashell", "manage activities"), ("plasmashell", "next activity"),
+        ("plasmashell", "stop current activity"), ("plasmashell", "show-on-mouse-pos")]
+TASTEN = {"kniff-Q": "Q", "kniff-W": "W", "kniff-A": "A", "kniff-S": "S",
+          "kniff-zwei-vier": "Z", "kniff-ablage": "V", "kniff-karte": "K", "kniff-befehle": " "}
+META = 0x10000000  # Qt::MetaModifier
+
+
+def lauf(*b, pruefen=True):
+    p = subprocess.run(b, capture_output=True, text=True)
+    if pruefen and p.returncode:
+        sys.exit(f"Fehler bei {b[0]}: {(p.stderr or p.stdout).strip()}")
+    return p.stdout.strip()
+
+
+def system():
+    """Angaben aus /etc/os-release, zum Beispiel ID=ubuntu."""
+    try:
+        zeilen = Path("/etc/os-release").read_text("utf-8").splitlines()
+    except OSError:
+        return {}
+    return {k: v.strip().strip('"\'') for k, v in (z.split("=", 1) for z in zeilen if "=" in z)}
+
+
+def apt_fassung(paket):
+    """Hauptversion, die apt anbietet, etwa 6 bei '4:6.6.4-0ubuntu1'; 0, wenn es das Paket nicht gibt."""
+    aus = subprocess.run(["apt-cache", "policy", paket], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"}).stdout
+    m = re.search(r"Candidate: (?:\d+:)?(\d+)", aus)
+    return int(m.group(1)) if m else 0
+
+
+def rat(os_release, fassung=apt_fassung):
+    """Erklärt, wie Plasma 6 auf dieses System kommt."""
+    name = os_release.get("PRETTY_NAME", "dieses System")
+    arten = {os_release.get("ID", ""), *os_release.get("ID_LIKE", "").split()}
+    danach = ("\n\nDanach abmelden. Im Anmeldebild in der Auswahl für die Sitzung (oft ein Zahnrad) „Plasma“ wählen, anmelden\n"
+              "und ./installieren noch einmal starten. Die bisherige Oberfläche bleibt erhalten und lässt sich dort wieder wählen.")
+    befehl = None
+    if arten & {"debian", "ubuntu"}:
+        if 0 < fassung("plasma-desktop") < 6:
+            return (f"{name} bietet nur Plasma {fassung('plasma-desktop')} an, Kniff braucht Plasma 6.\n"
+                    "Plasma 6 gibt es zum Beispiel ab Kubuntu 25.04 und Debian 13. Ohne etwas zu installieren, lässt sich Kniff\n"
+                    "ausprobieren, wenn der Rechner von einem USB-Stick mit Kubuntu 26.04 startet („Kubuntu ausprobieren“).\n"
+                    "Bitte keine Plasma-Pakete aus fremden Quellen einspielen: Das kann die bisherige Oberfläche beschädigen.")
+        weitere = [p for p in ("kwin-style-aurorae", "plasma-session-wayland") if fassung(p)]
+        befehl = " ".join(["sudo apt update && sudo apt install kde-plasma-desktop", *weitere])
+        if not fassung("plasma-desktop"):
+            befehl += "\n\nFindet apt das Paket nicht, ist die Quelle „universe“ (Ubuntu) oder „main“ (Debian) abgeschaltet."
+        else:
+            danach = "\nFragt die Einrichtung nach einem „Display-Manager“, den vorhandenen stehen lassen." + danach
+    elif "fedora" in arten:
+        befehl = "sudo dnf install @kde-desktop"
+    elif "arch" in arten:
+        befehl = "sudo pacman -Syu plasma-meta aurorae"
+    elif arten & {"suse", "opensuse"}:
+        befehl = "sudo zypper install -t pattern kde_plasma"
+    if befehl is None:
+        return f"Bitte auf {name} das Paket für KDE Plasma 6 mit Wayland installieren." + danach
+    return f"So kommt Plasma 6 auf {name}. Im Terminal:\n\n  {befehl}\n" + danach
+
+
+def pruefen():
+    fehlt = [b for b in BRAUCHT if not shutil.which(b)]
+    if fehlt:
+        sys.exit("Kniff setzt auf KDE Plasma 6 auf, und das ist hier noch nicht vollständig installiert.\n"
+                 "Es wurde nichts verändert.\n\n" + rat(system()) + "\n\nGesucht und nicht gefunden: " + ", ".join(fehlt))
+    m = re.search(r"(\d+)\.", lauf("plasmashell", "--version", pruefen=False))
+    if m and int(m.group(1)) < 6:
+        sys.exit(f"Hier läuft Plasma {m.group(1)}, Kniff braucht Plasma 6. Es wurde nichts verändert.\n\n" + rat(system()))
+    orte = [Path(p) for p in os.environ.get("QT_PLUGIN_PATH", "").split(":") if p]
+    orte += [Path("/usr/lib/qt6/plugins"), Path("/usr/lib64/qt6/plugins"), *Path("/usr/lib").glob("*/qt6/plugins")]
+    if not any((o / AURORAE).exists() for o in orte):
+        sys.exit("Es fehlt Aurorae, das die Fensterrahmen zeichnet. Es wurde nichts verändert.\n"
+                 "Debian/Ubuntu: sudo apt install kwin-style-aurorae    Arch/Fedora: Paket aurorae")
+    laeuft = lauf("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus", "/",
+                  "org.freedesktop.DBus.NameHasOwner", "string:org.kde.plasmashell", pruefen=False)
+    if "true" not in laeuft or os.environ.get("XDG_SESSION_TYPE") == "x11":
+        sys.exit("Plasma ist installiert, aber gerade ist eine andere Sitzung offen. Es wurde nichts verändert.\n"
+                 "Bitte abmelden, im Anmeldebild als Sitzung „Plasma (Wayland)“ wählen, anmelden und ./installieren noch einmal starten.")
+
+
+def sichern():
+    if SICHERUNG.exists():
+        return
+    neu = SICHERUNG.with_name("sicherung.neu")
+    shutil.rmtree(neu, ignore_errors=True)
+    neu.mkdir(parents=True)
+    for d in DATEIEN:
+        if (KONFIG / d).exists():
+            shutil.copy2(KONFIG / d, neu / d)
+    neu.rename(SICHERUNG)
+    print(f"Bisherige Einstellungen gesichert: {SICHERUNG}")
+
+
+def taste_setzen(gruppe, name, *tasten):
+    lauf("dbus-send", "--session", "--print-reply", "--dest=org.kde.kglobalaccel", "/kglobalaccel",
+         "org.kde.KGlobalAccel.setForeignShortcut", f"array:string:{gruppe},{name},{gruppe},{name}",
+         "array:int32:" + ",".join(str(META | ord(t)) for t in tasten) if tasten else "array:int32:0")
+
+
+def kwin(pfad, methode, *werte):
+    return lauf("dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin", pfad, methode, *werte, pruefen=False)
+
+
+def fensterskript_laden():
+    name = "string:kniff-fenster"
+    kwin("/Scripting", "org.kde.kwin.Scripting.unloadScript", name)
+    # Direkt laden: KWin merkt sich die Liste der Skripte eine Weile und sieht ein neues sonst erst später.
+    kwin("/Scripting", "org.kde.kwin.Scripting.loadScript", f"string:{SKRIPT}/contents/code/main.js", name)
+    kwin("/Scripting", "org.kde.kwin.Scripting.start")
+    time.sleep(1)
+    if "true" in kwin("/Scripting", "org.kde.kwin.Scripting.isScriptLoaded", name):
+        return
+    sys.exit("KWin lädt das Fensterskript nicht. Die Skins sind an, aber Win+Q, W, A, S und Z fehlen noch.")
+
+
+def tasten_belegen():
+    """Gibt belegte Tasten frei und legt die eigenen an, ohne dass man sich neu anmelden muss."""
+    for gruppe, name in FREI:
+        alt = lauf("kreadconfig6", "--file", "kglobalshortcutsrc", "--group", gruppe, "--key", name, pruefen=False)
+        if any(f"Meta+{t}" in alt.split(",")[0].replace("\\t", "\t").split("\t") for t in TASTEN.values()):
+            taste_setzen(gruppe, name)
+    for name, taste in TASTEN.items():
+        taste_setzen("kwin", name, taste)
+
+
+def altes_panel_weg():
+    skript = ('for (const p of panels()) { if (p.widgets("io.github.mcullmann.kniff.leiste").length === 0 '
+              '&& p.widgets("org.kde.plasma.kickoff").length > 0) p.remove(); }')
+    lauf("dbus-send", "--session", "--print-reply", "--dest=org.kde.plasmashell", "/PlasmaShell",
+         "org.kde.PlasmaShell.evaluateScript", "string:" + skript)
+
+
+def kopiere(von, nach):
+    if nach.exists():
+        shutil.rmtree(nach)
+    shutil.copytree(von, nach)
+
+
+def einrichten(skin):
+    pruefen()
+    sichern()
+    alle = bauen.bauen(DATEN)
+    erstes_mal = not APPLET.exists()
+    kopiere(HIER / "leiste", APPLET)
+    kopiere(HIER / "start", APPLET.with_name("io.github.mcullmann.kniff.start"))
+    kopiere(HIER / "kwin", SKRIPT)
+    for datei in ("bauen.py", "anpassen.py", "optionen.json"):
+        shutil.copy2(HIER / datei, EIGEN / datei)
+    BEFEHL.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(HIER / "bin/kniff", BEFEHL)
+    BEFEHL.chmod(0o755)
+    lauf("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", "kniff-fensterEnabled", "true")
+    if not erstes_mal:
+        plasma_neu()
+    p = subprocess.run([str(BEFEHL), "setze", skin])
+    if p.returncode:
+        sys.exit("Die alte Leiste bleibt stehen, weil der Skin nicht vollständig geladen wurde.")
+    altes_panel_weg()
+    fensterskript_laden()
+    tasten_belegen()
+    print(f"Fertig: {len(alle)} Skins. Wechseln mit Win+Y oder: kniff setze NAME")
+
+
+def plasma_neu(vorher=lambda: None):
+    """Beendet die Plasma-Oberfläche, ruft vorher() auf und startet sie wieder. Fenster bleiben offen."""
+    dienst = "plasma-plasmashell.service"
+    systemd = bool(shutil.which("systemctl")) and lauf("systemctl", "--user", "is-active", dienst, pruefen=False) == "active"
+    if systemd:
+        lauf("systemctl", "--user", "stop", dienst)
+    else:
+        lauf("dbus-send", "--session", "--print-reply", "--dest=org.kde.plasmashell", "/MainApplication",
+             "org.qtproject.Qt.QCoreApplication.quit", pruefen=False)
+    if not warte_auf_plasma(False):
+        sys.exit("Plasma lässt sich nicht beenden. Bitte ab- und wieder anmelden und noch einmal einrichten.")
+    vorher()
+    for _ in range(2):  # Selten bleibt der erste Start hängen; dann hilft ein zweiter.
+        if systemd:
+            lauf("systemctl", "--user", "restart", dienst)
+        else:
+            prozess = subprocess.Popen(["plasmashell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        if warte_auf_plasma(True):
+            time.sleep(3)
+            return
+        if not systemd:
+            prozess.kill()
+            prozess.wait()
+    sys.exit("Plasma startet nicht neu. Bitte ab- und wieder anmelden und noch einmal einrichten.")
+
+
+def warte_auf_plasma(da):
+    for _ in range(40):
+        aus = lauf("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus", "/",
+                   "org.freedesktop.DBus.NameHasOwner", "string:org.kde.plasmashell", pruefen=False)
+        if ("true" in aus) == da:
+            return True
+        time.sleep(.5)
+    return False
+
+
+def zurueck():
+    if not SICHERUNG.exists():
+        sys.exit("Es gibt keine Sicherung.")
+
+    def zurueckspielen():
+        for d in DATEIEN:
+            if (SICHERUNG / d).exists():
+                shutil.copy2(SICHERUNG / d, KONFIG / d)
+            else:
+                (KONFIG / d).unlink(missing_ok=True)
+    plasma_neu(zurueckspielen)
+    lauf("dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure", pruefen=False)
+    print("Der alte Zustand ist wieder da. Bitte einmal ab- und wieder anmelden.")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a == ["--zurueck"]:
+        zurueck()
+    elif len(a) <= 1 and not (a and a[0].startswith("-")):
+        einrichten(a[0] if a else "11")
+    else:
+        sys.exit(__doc__)
