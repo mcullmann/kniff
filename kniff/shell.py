@@ -21,6 +21,7 @@ from . import design, dienste, programme, skins  # noqa: E402
 from .bilder import Bilder  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
+from .ideen import Ideen  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff"
@@ -34,7 +35,9 @@ TASTEN = {
     "Win+q": "obenlinks", "Win+w": "obenrechts", "Win+a": "untenlinks", "Win+s": "untenrechts",
     "Win+z": "zwei-vier", "Win+d": "schreibtisch", "Win+v": "ablage", "Win+k": "karte", "Win+y": "skins",
     "Win+space": "befehle", "Win+n": "schnell", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "schnell",
-    "Win+p": "bildschirme", "Win+Tab": "naechstes",
+    "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
+    "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
+    "Win+h": "diktieren", "Win+Umschalt+t": "text",
     "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
@@ -43,7 +46,7 @@ TASTEN = {
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
 }
 TASTEN |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)}
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat")
 TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
 
 
@@ -104,6 +107,7 @@ class Kern(QObject):
         if self.e["kacheln"] is None:
             self.e["kacheln"] = self.programme.vorschlag()
         self.rechne_skin()
+        self.ideen = Ideen(self)
         self.x.geaendert.connect(self.lies_fenster)
         self.x.taste.connect(self.tue)
         self.x.wache.connect(self.wache)
@@ -159,7 +163,7 @@ class Kern(QObject):
         grund = self.skin_mit(self.e["skin"])
         self.e["skin"] = grund["id"]
         gueltig = {}
-        for k, v in self.e["anpassungen"].get(grund["id"], {}).items():
+        for k, v in skins.eigene(self.e["anpassungen"], grund["id"]).items():
             try:
                 gueltig[k] = skins.pruefe(k, v, self.skins)
             except ValueError as f:
@@ -177,6 +181,7 @@ class Kern(QObject):
 
     def zeige_skin(self):
         self.rechne_skin()
+        self.ideen.werte_geaendert()
         self.lade_hintergrund()
         self.richte_ein()
         self.auftragen.start()
@@ -233,7 +238,7 @@ class Kern(QObject):
         except ValueError as f:
             print("kniff:", f)
             return
-        eigen = self.e["anpassungen"].setdefault(self.e["skin"], {})
+        eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], option)
         if skins.standard(self.skin_mit(self.e["skin"])).get(option) == wert:
             eigen.pop(option, None)
         else:
@@ -242,11 +247,8 @@ class Kern(QObject):
 
     @pyqtSlot(str)
     def zuruecksetzen(self, option):
-        eigen = self.e["anpassungen"].get(self.e["skin"], {})
-        if option:
-            eigen.pop(option, None)
-        else:
-            eigen.clear()
+        for o in [option] if option else list(skins.OPTIONEN):
+            skins.merkort(self.e["anpassungen"], self.e["skin"], o).pop(o, None)
         self.zeige_skin()
 
     @pyqtSlot()
@@ -621,12 +623,23 @@ class Kern(QObject):
         if aktion == "stumm-still":     # vom Schieberegler aus: Klappe offen lassen
             self.system_.stumm(False)
             return
-        if aktion in KLAPPEN or aktion == "start":
+        if aktion in KLAPPEN and aktion != "schublade" or aktion == "start":
+            self.ideen.wahl_zu()
             if aktion == "schnell":
                 self.system_.lies_hell()
             self.zeige(aktion)
             return
+        if aktion == "ueberblick":
+            self.klappe_zu()
+            self.ideen.ueberblick()
+            return True
+        self.ideen.wahl_zu()
+        if aktion == "schubladenwahl":
+            self.zeige("schublade")
+            return True
         self.klappe_zu()
+        if self.ideen.tue(aktion):
+            return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
             self.x.pfeil(aktion)
@@ -661,7 +674,7 @@ class Kern(QObject):
             if t:
                 self.starte(t)
         elif aktion in ("foto", "ausschnitt"):
-            self.fotografiere(aktion == "ausschnitt")
+            self.fotografiere("foto" if aktion == "ausschnitt" else "")
         elif aktion in ("lauter", "leiser"):
             self.system_.ton_um(5 if aktion == "lauter" else -5)
         elif aktion == "stumm":
@@ -761,6 +774,8 @@ class Kern(QObject):
         if self.x.aktiv != n:
             self.x.aktiviere(n)
         if f["klasse"] in TERMINALS or "terminal" in f["klasse"].lower():
+            if f["klasse"] in ("XTerm", "UXTerm") and self.zwischenablage.text():     # die fügen nur die "Auswahl" ein
+                self.zwischenablage.setText(self.zwischenablage.text(), QClipboard.Mode.Selection)
             QTimer.singleShot(60, lambda: self.x.tippe("Shift_L", "Insert") if f["klasse"] in ("XTerm", "UXTerm")
                               else self.x.tippe("Control_L", "Shift_L", "v"))
         else:
@@ -919,20 +934,25 @@ class Kern(QObject):
         self.befehle.los(["xrandr", "--query"], da)
 
     # ------------------------------------------------------------ Bildschirmfoto
-    def fotografiere(self, ausschnitt):
+    def fotografiere(self, zweck):
+        """zweck: "foto" oder "text" für einen Bereich, den man noch markiert; leer für den ganzen Bildschirm."""
         self.foto = self.app.primaryScreen().grabWindow(0).toImage()
-        if ausschnitt:
+        if zweck:
             self.bilder.eigene["foto"] = self.foto
             self.bilder.stand += 1
-            self.aufnahme.emit("foto")
+            self.aufnahme.emit(zweck)
         else:
             self.speichere_foto(self.foto)
 
     @pyqtSlot(str, int, int, int, int)
-    def ausschnittFertig(self, _zweck, x, y, b, h):
+    def ausschnittFertig(self, zweck, x, y, b, h):
         f = self.foto.width() / self.app.primaryScreen().size().width()
         if b > 4 and h > 4:
-            self.speichere_foto(self.foto.copy(round(x * f), round(y * f), round(b * f), round(h * f)))
+            bild = self.foto.copy(round(x * f), round(y * f), round(b * f), round(h * f))
+            if zweck == "text":
+                self.ideen.lies_text(bild)
+            else:
+                self.speichere_foto(bild)
 
     def speichere_foto(self, bild):
         ort = Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or Path.home()) / "Bildschirmfotos"
@@ -978,6 +998,7 @@ def main():
     maschine = QQmlApplicationEngine()
     maschine.addImageProvider("kniff", bilder)
     maschine.rootContext().setContextProperty("K", k)
+    maschine.rootContext().setContextProperty("Ideen", k.ideen)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
     if not maschine.rootObjects():

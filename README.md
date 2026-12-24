@@ -53,7 +53,13 @@ kniff-main/installieren --zurueck
 | Win + Z | zwischen zwei und vier Fenstern wechseln |
 | Win + Umschalt + Pfeil | Fenster mit dem Nachbarn tauschen oder auf den nächsten Bildschirm legen |
 | Win + Strg + ← / → | vorige / nächste Arbeitsfläche |
-| Win + Tab | nächstes Fenster |
+| Win + Tab, dann 1 … 9 | Überblick über alle Fenster; die Ziffer springt hin |
+| Win + ^ | Schublade: ein Fenster von oben herein- und wieder wegschieben |
+| Win + Umschalt + ^ | Inhalt der Schublade auswählen |
+| Win + G | Fensterstapel: weitere Fenster als Reiter an denselben Platz legen |
+| Win + Bild ab / auf, Win + Umschalt + G | im Stapel blättern, Fenster vom Stapel nehmen |
+| Win + Umschalt + T | Text aus einem Bildschirmbereich kopieren |
+| Win + H halten | diktieren |
 | Win + D | Schreibtisch zeigen |
 | Win + V, dann 1 … 9 | kopierten Inhalt auswählen und einfügen |
 | Win + Leertaste | Befehlsfeld: Befehle, Skins und Programme durch Eintippen ausführen |
@@ -66,11 +72,19 @@ kniff-main/installieren --zurueck
 
 Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
-![Skins, Tastaturkarte, Tastenhilfe und Startmenü](docs/bilder/bereiche.png)
+![Skins, Überblick, Fensterstapel und Tastenhilfe](docs/bilder/bereiche.png)
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 
 **Zwischenablage.** Nummerierte Felder in der Leiste zeigen die letzten kopierten Inhalte. Inhalte, die ein Passwortverwalter als geheim kennzeichnet, werden nicht aufgenommen. Der Verlauf liegt nur im Arbeitsspeicher.
+
+**Fensterpaare.** Nach dem Andocken an die linke oder rechte Hälfte schlägt Kniff ein zweites Fenster für die andere Hälfte vor. Beide bilden ein Paar: Wird eines nach vorn geholt, folgt das andere. Der Vorschlag lässt sich unter „Fenster ordnen“ abschalten.
+
+**Text aus Bild.** Die Erkennung übernimmt Tesseract auf dem Rechner selbst. Das Paket `tesseract-ocr` wird als Empfehlung mitinstalliert.
+
+**Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
+
+**Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
 ## Anpassen
 
@@ -97,6 +111,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/sitzung.py` | startet und überwacht die Bestandteile der Sitzung |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
+| `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
@@ -116,6 +131,8 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 ## Grenzen
 
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, mehrere Bildschirme, hochauflösende Bildschirme und Touchbedienung.
+- Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
+- Das Endlosband ordnet nur den ersten Bildschirm.
 - Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
 - Der Milchglas-Effekt der Leiste zeigt das Hintergrundbild, nicht die Fenster dahinter.
 - Größere Systemeinstellungen (Drucker, Benutzerkonten) werden mit den vorhandenen Programmen des Systems vorgenommen.

@@ -45,6 +45,8 @@ ZEICHEN = {
     "mikrofon": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',
     "ordner": '<path d="M3 18.500v-13h6l2 2.500h10v10.500z"/>',
     "bild": '<rect x="3" y="4.500" width="18" height="15" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5.500"/><circle cx="15.500" cy="9" r="1.500"/>',
+    "stapel": '<rect x="3.500" y="9" width="13" height="11" rx="1.500"/><path d="M7 5.500h12a1.500 1.500 0 011.500 1.500v9"/>',
+    "schublade": '<rect x="3.500" y="4" width="17" height="9.500" rx="1.500"/><path d="M12 17v4M9 18.800l3 3 3-3"/>',
     "text": '<path d="M5 6.500V5h14v1.500M12 5v14M9.500 19h5"/>',
 }
 

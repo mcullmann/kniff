@@ -13,6 +13,7 @@ VORGABEN = {
     "gelernt": [],
     "leiste": None,         # angeheftete Programme (Kennungen der .desktop-Dateien); None: noch nie festgelegt
     "kacheln": None,
+    "schublade": "",        # Programm, das Win+^ öffnet
     "willkommen": False,
 }
 

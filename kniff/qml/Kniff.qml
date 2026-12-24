@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import QtQml
 
 // Alle Fenster der Oberfläche. Python richtet sie anhand ihres objectName ein (shell.py).
 QtObject {
@@ -34,6 +35,17 @@ QtObject {
         }
     }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
+    readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
+    readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
+    readonly property Instantiator stapel: Instantiator {
+        model: Ideen.reiter
+        delegate: Reiter {
+            required property var model
+            nummer: model.id
+            lage: model.lage
+            reiter: model.reiter
+        }
+    }
     readonly property Connections horcher: Connections {
         target: K
         function onKanteGezeigt(r) {

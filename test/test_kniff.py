@@ -118,6 +118,11 @@ class Dateien(unittest.TestCase):
             self.assertEqual(kniff("anpassen", "leuchten=60", "figur=an").returncode, 0)
             self.assertRegex(kniff("anpassen").stdout, r"\* leuchten +60")
             self.assertEqual(kniff("anpassen", "leuchten=9999").returncode, 1)
+            self.assertEqual(kniff("anpassen", "band=3").returncode, 0)
+            self.assertEqual(kniff("setze", "1").returncode, 0)
+            self.assertRegex(kniff("anpassen").stdout, r"\* band +3", "Diese Option gilt für alle Skins")
+            self.assertNotRegex(kniff("anpassen").stdout, r"\* leuchten")
+            self.assertEqual(kniff("setze", "4").returncode, 0)
             self.assertEqual(kniff("zuruecksetzen").returncode, 0)
             self.assertNotIn("* ", kniff("anpassen").stdout)
 
@@ -128,7 +133,7 @@ class Tasten(unittest.TestCase):
 
     def test_tipps_nennen_nur_belegte_tasten(self):
         belegt = set(re.findall(r'"((?:Win|Strg)\+[^"]+)": "', self.shell)) | {"Win+1"}
-        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum"}
+        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next"}
         for t in re.findall(r"tasten: (\[[^\]]+\])", self.tipps):
             t = json.loads(t)
             if len(t) > 1:
@@ -138,6 +143,7 @@ class Tasten(unittest.TestCase):
     def test_jede_aktion_der_tipps_gibt_es(self):
         tue = self.shell[self.shell.index("    def tue("):self.shell.index("    def busruf(")]
         klappen = re.search(r"KLAPPEN = \(([^)]*)\)", self.shell)[1]
+        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8")
         plaetze = (WURZEL / "kniff/fenster.py").read_text("utf-8")
         for a in re.findall(r'aktion: "([a-z-]+)"', self.tipps):
             art = a.split("-")[0]
@@ -152,7 +158,7 @@ class Tasten(unittest.TestCase):
         zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
         zeichen = {a or b for a, b in zeichen}
         for datei in QML.glob("*.qml"):
-            for n in re.findall(r'(?:zeichen|bild): "(\w+)"', datei.read_text("utf-8")):
+            for n in re.findall(r'(?:zeichen|bild): (?:.*\? )?"(\w+)"', datei.read_text("utf-8")):
                 self.assertIn(n, zeichen, datei.name)
 
 

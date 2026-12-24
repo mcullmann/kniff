@@ -76,7 +76,7 @@ Window {
                 Repeater {
                     // Immer abwechselnd Taste und Wirkung.
                     model: ["← →", "Fenster auf die halbe Seite", "Z", "2 oder 4 Fenster nebeneinander", "1 – 9", "Programm in der Leiste öffnen",
-                            "V", "Alles, was du kopiert hast", "Tab", "Zum nächsten Fenster", "D", "Schreibtisch zeigen", "Leer", "Befehl eintippen", "K", "Alle Tasten auf einer Karte", "Y", "Skin wechseln"]
+                            "V", "Alles, was du kopiert hast", "Tab", "Alle Fenster auf einmal", "^", "Schublade von oben", "G", "Fenster stapeln", "H", "Halten und diktieren", "D", "Schreibtisch zeigen", "Leer", "Befehl eintippen", "K", "Alle Tasten auf einer Karte", "Y", "Skin wechseln"]
                     Loader {
                         required property string modelData
                         required property int index

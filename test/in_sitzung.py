@@ -5,8 +5,10 @@ Nur in einer Testumgebung starten: Das Programm öffnet und schließt Fenster un
 Aufruf in der Sitzung:  python3 test/in_sitzung.py [NAME …]
 Braucht: xterm, xdotool, xclip und den Befehl kniff
 """
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -128,7 +130,7 @@ def schreibtisch_und_programme():
 
 @probe
 def ablage_fuegt_ein():
-    a, = fenster(1)
+    fenster(1)
     ziel = Path("/tmp/kniff-ablage.txt")
     ziel.unlink(missing_ok=True)
     subprocess.run(["pkill", "-x", "xterm"], check=False)
@@ -195,6 +197,190 @@ def ziehen_an_den_rand():
     time.sleep(.25)
     subprocess.run(["xdotool", "mouseup", "1"], check=True)
     erwarte(a, "links")
+
+
+def titel(n):
+    return x.liste[n]["titel"]
+
+
+def wahl_offen(ja=True):
+    assert warte(lambda: offen("Kniff-Fensterwahl") == ja), f"Fensterwahl offen: {not ja}"
+    if ja:
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Kniff-Fensterwahl"), "Fensterwahl hat keinen Fokus"
+
+
+@probe
+def ueberblick():
+    a, b, c = fenster(3)
+    taste("super+Tab")
+    wahl_offen()
+    taste("Return")
+    assert warte(lambda: x.aktiv == b), "Eingabe geht zum vorigen Fenster"
+    taste("super+Tab")
+    wahl_offen()
+    taste("3")
+    assert warte(lambda: x.aktiv == a), titel(x.aktiv)
+    x.minimiere(a)
+    x.bringe(c, 2)
+    assert warte(lambda: x.liste[a]["minimiert"] and x.liste[c]["flaeche"] == 2)
+    taste("super+Tab")
+    wahl_offen()
+    taste("3")
+    assert warte(lambda: x.aktiv == c and x.flaeche == 2), ("Fenster auf einer anderen Fläche", titel(x.aktiv), x.flaeche, x.liste[c]["flaeche"])
+    x.gehe(0)
+    warte(lambda: x.flaeche == 0)
+    taste("super+Tab")
+    wahl_offen()
+    taste("Escape")
+    wahl_offen(False)
+
+
+@probe
+def fensterpaare():
+    a, b, c = fenster(3)
+    taste("super+Left")
+    erwarte(c, "links")
+    wahl_offen()
+    taste("2")      # b liegt zuoberst, a darunter
+    erwarte(a, "rechts")
+    wahl_offen(False)
+    x.aktiviere(b)
+    assert warte(lambda: x.aktiv == b)
+    x.setze(b, (0, 0, 1500, 800))
+    x.aktiviere(c)
+    assert warte(lambda: x.sichtbare()[:2] == [c, a]), "Das Paar kommt gemeinsam nach vorn"
+    taste("super+Up")
+    taste("super+Left")
+    erwarte(c, "links")
+    time.sleep(.4)
+    assert not offen("Kniff-Fensterwahl"), "Liegt rechts schon ein Fenster, fragt Kniff nicht"
+
+
+@probe
+def fensterstapel():
+    a, b, c = fenster(3)
+    taste("super+Left")
+    wahl_offen()
+    taste("Escape")
+    wahl_offen(False)
+    lage = x.rahmen(c)
+    x.aktiviere(c)
+    assert warte(lambda: x.aktiv == c)
+    taste("super+g")
+    wahl_offen()
+    taste("1")
+    assert warte(lambda: x.aktiv == b), "Das neue Fenster liegt vorn"
+    assert warte(lambda: offen("Kniff-Reiter")), "Reiter fehlen"
+    oben = lage[1] + 34
+    assert warte(lambda: x.eigener_rahmen(b)[:2] == (lage[0], oben) and x.eigener_rahmen(c)[:2] == (lage[0], oben)), (x.eigener_rahmen(b), lage)
+    taste("super+Next")
+    assert warte(lambda: x.aktiv == c), "Bild ab blättert"
+    taste("super+Right")
+    assert warte(lambda: x.eigener_rahmen(c)[0] == x.eigener_rahmen(b)[0] > 700), "Der ganze Stapel zieht um"
+    warte(lambda: offen("Kniff-Fensterwahl"), 1)
+    taste("Escape")
+    x.aktiviere(c)
+    assert warte(lambda: x.aktiv == c)
+    subprocess.run(["xdotool", "windowsize", str(c), "500", "400"], check=True)
+    assert warte(lambda: abs(x.eigener_rahmen(b)[2] - x.eigener_rahmen(c)[2]) < 12 and x.eigener_rahmen(b)[2] < 520), "Andere folgen der Größe"
+    taste("super+shift+g")
+    assert warte(lambda: not offen("Kniff-Reiter")), "Zwei weniger eins ist kein Stapel mehr"
+
+
+@probe
+def schublade():
+    a, b = fenster(2)
+    taste("super+shift+49")
+    assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff")
+    time.sleep(.2)
+    taste("Return")     # "Dieses Fenster"
+    s = x.schirme()[0]
+    assert warte(lambda: x.aktiv == b and x.rahmen(b)[1] == 0 and x.rahmen(b)[2] > s[2] * .6), x.rahmen(b)
+    time.sleep(.3)
+    taste("super+49")
+    assert warte(lambda: x.liste[b]["minimiert"] and x.aktiv == a), ("Die Schublade geht zu", x.liste[b]["minimiert"], x.aktiv, a, b, x.rahmen(b))
+    taste("super+49")
+    assert warte(lambda: x.aktiv == b and not x.liste[b]["minimiert"] and x.rahmen(b)[1] == 0), "Die Schublade geht auf"
+
+
+@probe
+def text_aus_bild():
+    fenster(1)
+    zeige = subprocess.Popen(["xterm", "-T", "schrift", "-fa", "DejaVu Sans Mono", "-fs", "20", "-geometry", "40x6+100+100", "-e", "echo; echo ' Kniff kann lesen 123'; sleep 9"])
+    try:
+        assert warte(lambda: any(f["titel"] == "schrift" for f in x.programme()))
+        n = next(f["nr"] for f in x.programme() if f["titel"] == "schrift")
+        time.sleep(.5)
+        rx, ry, rb, rh = x.rahmen(n)
+        taste("super+shift+t")
+        assert warte(lambda: offen("Kniff-Aufnahme"))
+        time.sleep(.4)
+        for t in (["mousemove", str(rx + 6), str(ry + 40), "mousedown", "1"], ["mousemove", str(rx + rb // 2), str(ry + 90)],
+                  ["mousemove", str(rx + rb - 6), str(ry + rh - 6), "mouseup", "1"]):
+            subprocess.run(["xdotool", *t], check=True)
+            time.sleep(.1)
+        ende = time.monotonic() + 8
+        text = ""
+        while "lesen" not in text and time.monotonic() < ende:
+            time.sleep(.3)
+            text = subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout
+        assert "Kniff kann lesen 123" in text, repr(text)
+    finally:
+        zeige.kill()
+
+
+@probe
+def endlosband():
+    try:
+        subprocess.run(["kniff", "anpassen", "band=2"], check=True)
+        a, b, c = fenster(3)
+        assert warte(lambda: x.auf_platz(b) == "links" and x.auf_platz(c) == "rechts"), (x.rahmen(b), x.rahmen(c))
+        taste("super+Left")
+        assert warte(lambda: x.aktiv == b)
+        taste("super+Left")
+        assert warte(lambda: x.aktiv == a and x.auf_platz(a) == "links" and x.sichtbare()[1] == b and x.auf_platz(b) == "rechts"), [(titel(n), x.aktiv == n, x.rahmen(n)) for n in x.sichtbare()]
+        taste("super+shift+Right")
+        assert warte(lambda: x.auf_platz(a) == "rechts" and x.auf_platz(b) == "links")
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
+
+
+@probe
+def diktieren():
+    """Spielt gesprochenen Text in ein stummes Tongerät, dessen Mitschnitt als Mikrofon dient."""
+    from kniff import diktat
+    if not (diktat.bereit() and all(map(shutil.which, ("espeak-ng", "pactl", "paplay")))):
+        print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
+        return
+    fenster(1)
+    ziel = Path(tempfile.gettempdir()) / "kniff-diktat.txt"
+    ziel.unlink(missing_ok=True)
+    subprocess.Popen(["xterm", "-T", "Brief", "-e", f"cat > {ziel}"], stderr=subprocess.DEVNULL)
+    assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Brief")
+    modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=probe"], capture_output=True, text=True, check=True).stdout.strip()
+    vorher = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
+    try:
+        subprocess.run(["pactl", "set-default-source", "probe.monitor"], check=True)
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["espeak-ng", "-v", "de", "-s", "140", "-w", t + "/s.wav", "Hallo Oma, wir kommen am Sonntag."], check=True)
+            subprocess.run(["xdotool", "keydown", "super", "keydown", "h"], check=True)
+            time.sleep(.6)
+            subprocess.run(["paplay", "--device=probe", t + "/s.wav"], check=True)
+            subprocess.run(["xdotool", "keyup", "h", "keyup", "super"], check=True)
+        time.sleep(1)
+        ende = time.monotonic() + 15
+        text = ""
+        while "Oma" not in text and time.monotonic() < ende:
+            time.sleep(.3)
+            text = subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout
+        assert "Hallo Oma" in text, repr(text)
+        time.sleep(.8)
+        taste("Return")
+        assert warte(lambda: "Hallo Oma" in ziel.read_text("utf-8")), "Der Text kommt nicht im Fenster an"
+    finally:
+        subprocess.run(["pactl", "set-default-source", vorher], check=False)
+        subprocess.run(["pactl", "unload-module", modul], check=False)
+        ziel.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

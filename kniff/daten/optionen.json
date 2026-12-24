@@ -52,5 +52,9 @@
     {"id": "hilfeverzug", "name": "Tastenhilfe erscheint nach", "art": "regler", "von": 300, "bis": 2000, "schritt": 100, "einheit": "ms"},
     {"id": "figur", "name": "Lernfigur Funki in der Leiste", "art": "schalter"},
     {"id": "tippminuten", "name": "Neuer Tipp alle", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": "min"}
+  ]},
+  {"gruppe": "Fenster ordnen", "optionen": [
+    {"id": "partner", "name": "Zweites Fenster vorschlagen", "hilfe": "Liegt ein Fenster links oder rechts, fragt Kniff, was daneben soll. Gilt für alle Skins.", "art": "schalter", "immer": true},
+    {"id": "band", "name": "Endlosband", "hilfe": "Für Bastler: Alle Fenster liegen in einer langen Reihe. Win und Pfeil blättert. Gilt für alle Skins.", "art": "wahl", "werte": {"aus": "Aus", "2": "2 Fenster zu sehen", "3": "3 Fenster zu sehen"}, "immer": true}
   ]}
 ]

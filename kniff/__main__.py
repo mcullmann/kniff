@@ -50,7 +50,7 @@ def main(a):
             print(f"{'*' if s['id'] == e['skin'] else ' '} {s['nummer']:2}  {s['id']:13} {s['beschreibung']}")
         return 0
     skin = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
-    eigen = e["anpassungen"].setdefault(skin["id"], {})
+    eigen = skins.eigene(e["anpassungen"], skin["id"])
     if a[0] == "setze" and len(a) == 2:
         neu = next((s for s in alle if a[1].lower() in (s["id"], str(s["nummer"]), s["name"].lower())), None)
         if not neu:
@@ -68,13 +68,14 @@ def main(a):
                 print(f"Bitte OPTION=WERT schreiben, nicht {teil}", file=sys.stderr)
                 return 1
             try:
-                eigen[k] = skins.pruefe(k, v, alle)
+                wert = skins.pruefe(k, v, alle)
+                skins.merkort(e["anpassungen"], skin["id"], k)[k] = wert
             except ValueError as f:
                 print(f, file=sys.stderr)
                 return 1
     elif a[0] == "zuruecksetzen":
         for k in a[1:] or list(eigen):
-            eigen.pop(k, None)
+            skins.merkort(e["anpassungen"], skin["id"], k).pop(k, None)
     else:
         print(__doc__)
         return 1

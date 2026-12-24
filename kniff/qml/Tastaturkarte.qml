@@ -10,9 +10,9 @@ FocusScope {
     property var trick: null
 
     // Breite einer Taste in Tastenbreiten, wo sie von 1 abweicht
-    readonly property var breiten: ({ "Tab": 1.5, "Umschalt": 2.2, "Strg": 1.5, "Win": 1.5, "Alt": 1.3, "Leertaste": 5.4 })
+    readonly property var breiten: ({ "Tab": 1.5, "Umschalt": 2.2, "Strg": 1.5, "Win": 1.5, "Alt": 1.3, "Leertaste": 5.4, "^": .6 })
     readonly property var reihen: [
-        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "ß"],
+        ["^", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "ß"],
         ["Tab", "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "Ü"],
         ["", "A", "S", "D", "F", "G", "H", "J", "K", "L", "Ö", "Ä"],
         ["Umschalt", "Y", "X", "C", "V", "B", "N", "M"],
@@ -21,7 +21,8 @@ FocusScope {
 
     focus: true
     Keys.onPressed: ereignis => {
-        const pfeile = { [Qt.Key_Left]: "←", [Qt.Key_Right]: "→", [Qt.Key_Space]: "Leertaste", [Qt.Key_Tab]: "Tab" };
+        const pfeile = { [Qt.Key_Left]: "←", [Qt.Key_Right]: "→", [Qt.Key_Space]: "Leertaste", [Qt.Key_Tab]: "Tab",
+                         [Qt.Key_Dead_Circumflex]: "^" };
         const t = Tipps.fuerTaste(pfeile[ereignis.key] || ereignis.text.toUpperCase());
         if (t) {
             trick = t;
@@ -54,7 +55,7 @@ FocusScope {
                 required property var modelData
                 required property int index
                 spacing: 6
-                leftPadding: [30, 0, 0, 0, 0][index]
+                leftPadding: 0
                 Repeater {
                     model: parent.modelData
                     Rectangle {

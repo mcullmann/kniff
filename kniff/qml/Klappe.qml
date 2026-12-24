@@ -17,7 +17,8 @@ Klappfenster {
         focus: true
         active: klappe.gemeint
         sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,
-                            bildschirme: bildschirme, ausschalten: ausschalten })[K.modus] || skins
+                            bildschirme: bildschirme, ausschalten: ausschalten,
+                            schublade: schublade, diktat: diktat })[K.modus] || skins
         onLoaded: item.forceActiveFocus()
         Keys.onEscapePressed: K.klappe_zu()
     }
@@ -44,4 +45,6 @@ Klappfenster {
     Component { id: zeit; Zeit {} }
     Component { id: bildschirme; Bildschirme {} }
     Component { id: ausschalten; Ausschalten {} }
+    Component { id: schublade; Schublade {} }
+    Component { id: diktat; Diktat {} }
 }

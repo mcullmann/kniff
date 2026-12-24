@@ -32,19 +32,19 @@ if hat apt-get; then
     mit_rechten apt-get install "$paket"
 elif hat dnf; then
     pakete="python3-pyqt6 python3-xlib python3-gobject qt6-qtsvg qt6-qtdeclarative openbox picom xsettingsd i3lock xss-lock
-        xorg-x11-server-Xorg xrandr xset xsetroot xinput procps-ng fontconfig glx-utils lxpolkit"
+        xorg-x11-server-Xorg xrandr xset xsetroot xinput procps-ng fontconfig glx-utils lxpolkit tesseract tesseract-langpack-deu python3-numpy pulseaudio-utils"
     ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
     mit_rechten dnf install $pakete
     mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
 elif hat pacman; then
     pakete="python-pyqt6 python-xlib python-gobject qt6-svg qt6-declarative openbox picom xsettingsd i3lock xss-lock
-        xorg-server xorg-xrandr xorg-xset xorg-xsetroot xorg-xinput procps-ng fontconfig mesa-utils polkit-gnome"
+        xorg-server xorg-xrandr xorg-xset xorg-xsetroot xorg-xinput procps-ng fontconfig mesa-utils polkit-gnome tesseract tesseract-data-deu tesseract-data-eng python-numpy libpulse"
     ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
     mit_rechten pacman -S --needed $pakete
     mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
 elif hat zypper; then
     pakete="python3-PyQt6 python3-python-xlib python3-gobject qt6-svg-imageformats qt6-declarative-imports openbox picom xsettingsd
-        i3lock xss-lock xorg-x11-server xrandr xset xsetroot xinput procps fontconfig Mesa-demo-x polkit-gnome"
+        i3lock xss-lock xorg-x11-server xrandr xset xsetroot xinput procps fontconfig Mesa-demo-x polkit-gnome tesseract-ocr tesseract-ocr-traineddata-german python3-numpy pulseaudio-utils"
     ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
     mit_rechten zypper install $pakete
     mit_rechten sh "$hier/paket/dateien.sh" "$hier" /

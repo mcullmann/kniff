@@ -25,6 +25,7 @@ PLAETZE = {
     "links": (0, 0, .5, 1), "rechts": (.5, 0, .5, 1), "oben": (0, 0, 1, .5), "unten": (0, .5, 1, .5),
     "obenlinks": (0, 0, .5, .5), "obenrechts": (.5, 0, .5, .5), "untenlinks": (0, .5, .5, .5), "untenrechts": (.5, .5, .5, .5),
 }
+REITER = 34     # Höhe der Reiter über einem Fensterstapel
 VIERTEL = ("obenlinks", "obenrechts", "untenlinks", "untenrechts")
 # Win+Pfeil: von welchem Platz wohin
 WEITER = {
@@ -118,6 +119,7 @@ class Fenster(QObject):
     wache = pyqtSignal(str)             # Meldungen der Tastenwache
     kante = pyqtSignal(object)          # Vorschau beim Ziehen an den Bildschirmrand: Rechteck oder None
     abgelegt = pyqtSignal(int, str)     # Fenster liegt jetzt auf einem Platz
+    stapelGeaendert = pyqtSignal()      # Reiter neu zeichnen
 
     def __init__(self, eigene=(), eltern=None):
         super().__init__(eltern)
@@ -147,6 +149,15 @@ class Fenster(QObject):
         self.gezogen_start = (0, 0, 0, 0)
         self.wunsch = {}
         self.wachposten = None
+        self.schublade = 0          # Fenster in der Schublade; es nimmt am Anordnen nicht teil
+        self.paare = {}             # links und rechts nebeneinander: Fenster -> Partner
+        self.gruppen = []           # Fensterstapel: {"id", "mitglieder", "vorn", "rahmen"}
+        self.gruppennummer = 0
+        self.reiterhoehe = REITER
+        self.band = 0               # Endlosband: so viele Fenster nebeneinander, 0 = aus
+        self.bandreihe, self.bandstart, self.bandstand = [], 0, None
+        self.folgeuhr = QTimer(self, singleShot=True, interval=30)
+        self.folgeuhr.timeout.connect(self.stapel_folgen)
         self.lies()
 
     def starte_wache(self):
@@ -209,9 +220,17 @@ class Fenster(QObject):
             if self.liste[n].pop("neu", False):
                 self.lies_fenster(self.liste[n])
         self.reihe = offen
+        neu_vorn = aktiv != self.aktiv
         if aktiv in self.liste and self.liste[aktiv]["klasse"] != "kniff":
             self.liste[aktiv]["zuletzt"] = time.monotonic()
         self.aktiv = aktiv
+        self.pflege_stapel()
+        if neu_vorn:
+            self.hole_partner()
+        if self.schublade not in self.liste:
+            self.schublade = 0
+        if self.band:
+            self.ordne_band()
         self.geaendert.emit()
 
     def lies_fenster(self, e):
@@ -241,11 +260,14 @@ class Fenster(QObject):
     def programme(self):
         return [self.liste[n] for n in self.reihe if n in self.liste and self.normal(self.liste[n])]
 
-    def sichtbare(self, schirm=None):
-        """Sichtbare Fenster dieser Arbeitsfläche, oberstes zuerst."""
+    def sichtbare(self, schirm=None, alle=False):
+        """Sichtbare Fenster dieser Arbeitsfläche, oberstes zuerst. Ohne "alle" zählt ein Fensterstapel als ein
+        Fenster, und die Schublade fehlt."""
         aus = []
         for n in reversed(self.stapel):
             e = self.liste.get(n)
+            if not alle and (n == self.schublade or (self.gruppe(n) or {}).get("vorn", n) != n):
+                continue
             if e and self.normal(e) and self.hier(e) and not e["minimiert"]:
                 if schirm is None or self.schirm_von(self.rahmen(n)) == schirm:
                     aus.append(n)
@@ -285,6 +307,10 @@ class Fenster(QObject):
                     if n == "_NET_WM_ICON":
                         self.liste[e.window.id]["bildstand"] += 1
                     neu = True
+            elif e.type == X.ConfigureNotify:
+                g = self.gruppe(e.window.id)
+                if g and g["vorn"] == e.window.id and not self.folgeuhr.isActive():
+                    self.folgeuhr.start()
             elif e.type == X.KeyPress:
                 self.zeit = e.time
                 maske = e.state & (X.Mod4Mask | X.ShiftMask | X.ControlMask | X.Mod1Mask)
@@ -302,28 +328,36 @@ class Fenster(QObject):
     def anmelden(self, tasten):
         """tasten: {"Win+Umschalt+Left": "kennung"}. Gibt zurück, was schon jemand anderem gehört."""
         self.wunsch = tasten
-        self.wurzel.ungrab_key(X.AnyKey, X.AnyModifier)
-        self.belegt, vergeben = {}, []
+        neu = {}
         for kombi, kennung in tasten.items():
             *mods, taste = kombi.split("+")
             sym = XF86.get(taste) or XK.string_to_keysym(taste)
             codes = {c for c, i in self.d.keysym_to_keycodes(sym) if i < 2 or not mods}
-            if not codes and taste == "asciicircum":    # auf deutschen Tastaturen eine Tottaste
-                codes = {c for c, i in self.d.keysym_to_keycodes(XK.string_to_keysym("dead_circumflex")) if i < 2} or {49}
+            if taste == "asciicircum":      # gemeint ist die Taste links neben der 1, wie immer sie belegt ist
+                codes = {49}
             maske = 0
             for m in mods:
                 maske |= MODS[m]
             for c in codes:
-                fehler = error.CatchError(error.BadAccess)
-                for extra in EGAL:
-                    self.wurzel.grab_key(c, maske | extra, True, X.GrabModeAsync, X.GrabModeAsync, onerror=fehler)
-                self.d.sync()
-                if fehler.get_error():
-                    vergeben.append(kombi)
-                else:
-                    self.belegt[(c, maske)] = kennung
+                neu[(c, maske)] = (kombi, kennung)
+        if self.angemeldet == neu:      # sonst ginge ein Tastendruck verloren, der genau jetzt kommt
+            return []
+        self.angemeldet = neu
+        self.wurzel.ungrab_key(X.AnyKey, X.AnyModifier)
+        self.belegt, vergeben = {}, []
+        for (c, maske), (kombi, kennung) in neu.items():
+            fehler = error.CatchError(error.BadAccess)
+            for extra in EGAL:
+                self.wurzel.grab_key(c, maske | extra, True, X.GrabModeAsync, X.GrabModeAsync, onerror=fehler)
+            self.d.sync()
+            if fehler.get_error():
+                vergeben.append(kombi)
+            else:
+                self.belegt[(c, maske)] = kennung
         self.d.flush()
         return vergeben
+
+    angemeldet = None
 
     def neu_anmelden(self):
         self.anmelden(self.wunsch)
@@ -385,7 +419,13 @@ class Fenster(QObject):
         return tuple(int(i) for i in v[:4]) if v is not None and len(v) >= 4 else (0, 0, 0, 0)
 
     def rahmen(self, nummer):
-        """Lage eines Fensters mit Titelleiste."""
+        """Lage eines Fensters mit Titelleiste, bei einem Fensterstapel auch mit den Reitern."""
+        x, y, b, h = self.eigener_rahmen(nummer)
+        if self.gruppe(nummer):
+            return x, y - self.reiterhoehe, b, h + self.reiterhoehe
+        return x, y, b, h
+
+    def eigener_rahmen(self, nummer):
         try:
             w = self.fenster(nummer)
             g = w.get_geometry()
@@ -403,6 +443,9 @@ class Fenster(QObject):
             self.melde(w, "_NET_WM_STATE", [1 if an else 0, zwei[0], zwei[1] if len(zwei) > 1 else 0, 2])
 
     def aktiviere(self, nummer):
+        f = self.liste.get(nummer)
+        if f and not self.hier(f):
+            self.gehe(f["flaeche"])
         self.melde(self.fenster(nummer), "_NET_ACTIVE_WINDOW", [2, self.zeit, 0])
 
     def minimiere(self, nummer):
@@ -418,7 +461,17 @@ class Fenster(QObject):
         self.melde(self.fenster(nummer), "_NET_WM_DESKTOP", [flaeche % 4, 2])
 
     def setze(self, nummer, rechteck):
-        """Legt ein Fenster samt Titelleiste genau in ein Rechteck."""
+        """Legt ein Fenster samt Titelleiste genau in ein Rechteck; ein Fensterstapel kommt ganz mit."""
+        g = self.gruppe(nummer)
+        if not g:
+            self.setze_eines(nummer, rechteck)
+            return
+        x, y, b, h = rechteck
+        for n in g["mitglieder"]:
+            self.setze_eines(n, (x, y + self.reiterhoehe, b, h - self.reiterhoehe))
+        self.folgeuhr.start()
+
+    def setze_eines(self, nummer, rechteck):
         e = self.liste.get(nummer)
         if e and (e.get("gross") or e.get("voll")):
             self.zustand(nummer, False, "MAXIMIZED_VERT", "MAXIMIZED_HORZ", "FULLSCREEN")
@@ -476,11 +529,17 @@ class Fenster(QObject):
             self.lege(n, richtung)
         elif richtung == "oben":
             self.merke(n)
-            self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+            self.mache_gross(n)
         elif e["gross"] or jetzt:
             self.zurueck(n)
         else:
             self.minimiere(n)
+
+    def mache_gross(self, n):
+        if self.gruppe(n):      # über einem ganz großen Fenster wäre kein Platz für die Reiter
+            self.setze(n, self.frei(self.schirm_von(self.rahmen(n))))
+        else:
+            self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
 
     def zurueck(self, nummer):
         """Gibt einem Fenster die Größe von vor dem Andocken."""
@@ -542,7 +601,7 @@ class Fenster(QObject):
 
     def schreibtisch(self):
         """Win+D: alles weg; noch einmal, und alles ist wieder da."""
-        offen = self.sichtbare()
+        offen = self.sichtbare(alle=True)
         if offen:
             self.schreibtisch_versteckt = offen
             for n in offen:
@@ -553,9 +612,224 @@ class Fenster(QObject):
                     self.aktiviere(n)
             self.schreibtisch_versteckt = []
 
+    def hebe(self, nummer):
+        """Holt ein Fenster nach oben, ohne dass es die Eingabe bekommt."""
+        self.melde(self.fenster(nummer), "_NET_RESTACK_WINDOW", [2, 0, X.Above])
+
+    def bild(self, nummer):
+        """Der Inhalt eines Fensters samt Titelleiste, auch wenn es verdeckt ist: (Breite, Höhe, Bytes) oder None.
+        Das geht nur mit laufendem Compositor und nicht bei verkleinerten Fenstern."""
+        try:
+            w = self.fenster(nummer)
+            while True:
+                eltern = w.query_tree().parent
+                if eltern.id == self.wurzel.id:
+                    break
+                w = eltern
+            g = w.get_geometry()
+            p = w.composite_name_window_pixmap()
+            r = p.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xFFFFFFFF)
+            p.free()
+            return (g.width, g.height, r.data) if len(r.data) == g.width * g.height * 4 else None
+        except (error.XError, AttributeError, struct.error):
+            return None
+
+    # ------------------------------------------------------------ Fensterpaare
+    def auf_platz(self, n, platz=None):
+        """Auf welchem Platz liegt ein sichtbares Fenster dieser Fläche?"""
+        e = self.liste.get(n)
+        if not e or e["minimiert"] or e["gross"] or not self.hier(e):
+            return None
+        r = self.rahmen(n)
+        p = welcher_platz(r, self.frei(self.schirm_von(r)))
+        return p if platz in (None, p) else None
+
+    def partner_fuer(self, n, platz):
+        """Nach dem Andocken links oder rechts: Wer liegt schon in der anderen Hälfte? Gibt ihn oder None zurück."""
+        gegen = {"links": "rechts", "rechts": "links"}[platz]
+        schirm = self.schirm_von(self.rahmen(n))
+        halb = platz_in(gegen, self.frei(schirm))
+        for f in self.sichtbare(schirm):
+            if f != n and schnitt(self.rahmen(f), halb) > halb[2] * halb[3] * .1:
+                return f if self.auf_platz(f, gegen) else None
+        return None
+
+    def verbinde(self, a, b):
+        for n in (a, b):
+            self.trenne(n)
+        self.paare[a], self.paare[b] = b, a
+
+    def trenne(self, n):
+        self.paare.pop(self.paare.pop(n, None), None)
+
+    def hole_partner(self):
+        """Kommt ein Fenster eines Paares nach vorn, kommt das andere mit."""
+        n = self.aktiv
+        p = self.paare.get(n)
+        if p is None:
+            return
+        if p not in self.liste or {self.auf_platz(n), self.auf_platz(p)} != {"links", "rechts"}:
+            if p not in self.liste or not (self.liste[p]["minimiert"] or self.liste[n]["gross"]):
+                self.trenne(n)
+            return
+        if self.sichtbare()[:2] not in ([n, p], [p, n]):
+            self.hebe(p)
+            self.hebe(n)
+
+    # ------------------------------------------------------------ Fensterstapel mit Reitern
+    def gruppe(self, n):
+        return next((g for g in self.gruppen if n in g["mitglieder"]), None)
+
+    def staple(self, n, dazu):
+        """Legt das Fenster "dazu" auf den Stapel von n; gibt es noch keinen, entsteht er."""
+        if n == dazu or n not in self.liste or dazu not in self.liste:
+            return
+        rahmen = self.rahmen(n)
+        if self.liste[n]["gross"]:
+            rahmen = self.frei(self.schirm_von(rahmen))
+        self.nimm_heraus(dazu, still=True)
+        self.trenne(dazu)
+        g = self.gruppe(n)
+        if not g:
+            self.gruppennummer += 1
+            g = {"id": self.gruppennummer, "mitglieder": [n], "vorn": n, "rahmen": None}
+            self.gruppen.append(g)
+        g["mitglieder"].insert(g["mitglieder"].index(n) + 1, dazu)
+        g["vorn"] = dazu
+        self.setze(n, rahmen)
+        self.stapelGeaendert.emit()
+        self.aktiviere(dazu)
+
+    def nimm_heraus(self, n, still=False):
+        """Löst ein Fenster aus seinem Stapel; bleibt nur eines übrig, ist auch das wieder ein gewöhnliches Fenster."""
+        g = self.gruppe(n)
+        if not g:
+            return
+        rahmen = self.rahmen(n)
+        i = g["mitglieder"].index(n)
+        g["mitglieder"].remove(n)
+        if g["vorn"] == n:
+            g["vorn"] = g["mitglieder"][min(i, len(g["mitglieder"]) - 1)]
+        self.loese_kleine(rahmen)
+        if not still:
+            x, y, b, h = rahmen
+            self.setze_eines(n, (x + 48, y + 48, b, h))
+            self.aktiviere(n)
+        self.stapelGeaendert.emit()
+
+    def loese_kleine(self, rahmen=None):
+        for g in [g for g in self.gruppen if len(g["mitglieder"]) < 2]:
+            self.gruppen.remove(g)
+            for n in g["mitglieder"]:
+                r = rahmen or g["rahmen"]
+                if r:
+                    self.setze_eines(n, r)
+                if self.liste[n]["minimiert"]:
+                    self.aktiviere(n)
+
+    def blaettere(self, um):
+        g = self.gruppe(self.ziel())
+        if g:
+            m = g["mitglieder"]
+            self.aktiviere(m[(m.index(g["vorn"]) + um) % len(m)])
+
+    def pflege_stapel(self):
+        """Nach jeder Änderung der Fensterliste: Geschlossenes streichen, das aktive Fenster ist vorn."""
+        if not self.gruppen:
+            return
+        for g in self.gruppen:
+            uebrig = [n for n in g["mitglieder"] if n in self.liste]
+            if g["vorn"] not in uebrig and uebrig:
+                i = g["mitglieder"].index(g["vorn"])
+                g["vorn"] = uebrig[min(i, len(uebrig) - 1)]
+                if len(uebrig) > 1:
+                    self.aktiviere(g["vorn"])
+            g["mitglieder"] = uebrig
+            if self.aktiv in uebrig:
+                g["vorn"] = self.aktiv
+            vorn = self.liste.get(g["vorn"])
+            if vorn and vorn["gross"]:
+                self.zustand(g["vorn"], False, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+                self.setze(g["vorn"], self.frei(self.schirm_von(self.rahmen(g["vorn"]))))
+            elif vorn and vorn["minimiert"]:
+                for n in uebrig:
+                    if not self.liste[n]["minimiert"]:
+                        self.minimiere(n)
+        self.loese_kleine()
+        self.stapel_folgen()
+        self.stapelGeaendert.emit()
+
+    def stapel_folgen(self):
+        """Wird das vordere Fenster bewegt oder verändert, ziehen die anderen und die Reiter nach."""
+        for g in self.gruppen:
+            r = self.rahmen(g["vorn"])
+            if r != g["rahmen"] and r[2]:
+                g["rahmen"] = r
+                x, y, b, h = r
+                for n in g["mitglieder"]:
+                    if n != g["vorn"]:
+                        self.setze_eines(n, (x, y + self.reiterhoehe, b, h - self.reiterhoehe))
+                self.stapelGeaendert.emit()
+
+    # ------------------------------------------------------------ Endlosband (nur für Bastler, ab Werk aus)
+    def ordne_band(self):
+        """Alle Fenster liegen in einer langen Reihe; zu sehen ist immer der Teil mit dem aktiven Fenster.
+        Was links oder rechts davon liegt, wartet verdeckt unter dem äußersten Fenster."""
+        da = [n for n in reversed(self.sichtbare(0)) if self.liste[n]["art"] == "_NET_WM_WINDOW_TYPE_NORMAL"]
+        reihe = [n for n in self.bandreihe if n in da]
+        for n in da:
+            if n not in reihe:
+                alt = self.bandreihe_aktiv if self.bandreihe_aktiv in reihe else None
+                reihe.insert(reihe.index(alt) + 1 if alt else len(reihe), n)
+        self.bandreihe = reihe
+        if self.aktiv in reihe:
+            self.bandreihe_aktiv = self.aktiv
+        if not reihe:
+            self.bandstand = None
+            return
+        k = min(self.band, len(reihe))
+        i = reihe.index(self.bandreihe_aktiv) if self.bandreihe_aktiv in reihe else 0
+        self.bandstart = max(0, min(max(min(self.bandstart, i), i - k + 1), len(reihe) - k))
+        frei = self.frei(0)
+        stand = (tuple(reihe), self.bandstart, k, frei)
+        if stand == self.bandstand:
+            return
+        self.bandstand = stand
+        x, y, b, h = frei
+        sichtbar = reihe[self.bandstart:self.bandstart + k]
+        for j, n in enumerate(reihe):
+            s = max(0, min(j - self.bandstart, k - 1))
+            x0, x1 = x + round(b * s / k), x + round(b * (s + 1) / k)
+            if not self.liste[n]["gross"]:
+                self.setze(n, (x0, y, x1 - x0, h))
+        for n in sichtbar:
+            if n != self.aktiv:
+                self.hebe(n)
+        if self.aktiv in sichtbar:
+            self.hebe(self.aktiv)
+
+    bandreihe_aktiv = 0
+
+    def band_weiter(self, um, tauschen=False):
+        """Win+Pfeil geht zum Nachbarn auf dem Band, mit Umschalt rückt das Fenster selbst weiter."""
+        r, n = self.bandreihe, self.bandreihe_aktiv     # schon das Ziel des vorigen Tastendrucks, auch wenn es noch unterwegs ist
+        if n not in r:
+            return None
+        i = r.index(n)
+        j = i + um
+        if 0 <= j < len(r):
+            if tauschen:
+                r[i], r[j] = r[j], r[i]
+                self.ordne_band()
+            else:
+                self.aktiviere(r[j])
+                self.bandreihe_aktiv = r[j]
+                i = j
+        return r.index(n) + 1 if tauschen else i + 1, len(r)
+
     # ------------------------------------------------------------ Ziehen an den Rand wie in Windows
     def maus(self, was):
-        if was == "maus-unten" and self.aktiv in self.liste:
+        if was == "maus-unten":
             self.gezogen = None
             self.zieher.start()
         elif was == "maus-oben" and self.zieher.isActive():
@@ -569,7 +843,7 @@ class Fenster(QObject):
     def am_rand(self, n, platz):
         if platz == "gross":
             self.vorher[n] = self.gezogen_start
-            self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+            self.mache_gross(n)
         elif n in self.liste:
             i, p = platz
             self.vorher[n] = self.gezogen_start
@@ -579,8 +853,7 @@ class Fenster(QObject):
     def ziehen(self):
         if self.gezogen is None:
             if self.aktiv not in self.liste or not self.normal(self.liste[self.aktiv]):
-                self.zieher.stop()
-                return
+                return      # der Klick macht das Fenster vielleicht gerade erst aktiv
             self.gezogen = {"nr": self.aktiv, "start": self.rahmen(self.aktiv), "platz": None, "zieht": False}
             return
         g = self.gezogen
@@ -629,6 +902,11 @@ class Fenster(QObject):
     def als_schreibtisch(self, nummer):
         w = self.fenster(nummer)
         w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DESKTOP")])
+        self.d.flush()
+
+    def als_reiter(self, nummer, zu):
+        """Reiter gehören zu einem Fenster: Sie liegen immer darüber, wechseln und verschwinden mit ihm."""
+        self.fenster(nummer).change_property(self.a("WM_TRANSIENT_FOR"), Xatom.WINDOW, 32, [zu])
         self.d.flush()
 
     def durchlaessig(self, nummer):

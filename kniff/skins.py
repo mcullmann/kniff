@@ -80,7 +80,18 @@ def standard(s):
         "fensterschatten": round(w["schatten"] * 100), "fensterrand": deckung(w["rand"]),
         "ablagezahl": a["anzahl"], "ablageform": a["form"], "tippminuten": 10,
         "tastenhilfe": True, "hilfeverzug": 700, "figur": l.get("figur", False), "startkacheln": l.get("startkacheln", "ruhig"),
+        "partner": True, "band": "aus",
     }
+
+
+def merkort(anpassungen, kennung, option):
+    """Wo eine Anpassung steht: beim Skin oder, wenn sie für alle Skins gilt, unter "alle"."""
+    return anpassungen.setdefault("alle" if OPTIONEN.get(option, {}).get("immer") else kennung, {})
+
+
+def eigene(anpassungen, kennung):
+    """Alle Anpassungen, die bei diesem Skin gelten."""
+    return {**anpassungen.get("alle", {}), **anpassungen.get(kennung, {})}
 
 
 def pruefe(schluessel, wert, skins):
@@ -212,7 +223,7 @@ def anwenden(skin, werte):
     w.update(radius=neu["fensterecken"], schatten=neu["fensterschatten"] / 100)
     # Was die Leiste selbst zeichnet, liest sie hier ab.
     s["werte"] = {k: neu[k] for k in ("leuchten", "leuchtfarbe", "mausglanz", "mausfarbe", "mausgroesse", "glanz", "kachelschatten",
-                                      "anzeige", "tempo", "tippminuten", "tastenhilfe", "hilfeverzug", "figur", "startkacheln", "hintergrund")}
+                                      "anzeige", "tempo", "tippminuten", "tastenhilfe", "hilfeverzug", "figur", "startkacheln", "hintergrund", "partner", "band")}
     return s
 
 

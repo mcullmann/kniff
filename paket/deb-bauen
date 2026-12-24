@@ -23,7 +23,7 @@ Depends: python3 (>= 3.9), python3-pyqt6, python3-pyqt6.qtquick, python3-xlib, p
  qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript,
  openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, xinput, procps, fontconfig, mesa-utils,
  lxpolkit | polkit-1-auth-agent
-Recommends: network-manager, pulseaudio-utils, upower, zenity, libglib2.0-bin, gnome-themes-extra, xdg-desktop-portal-gtk
+Recommends: tesseract-ocr, tesseract-ocr-deu, python3-numpy, network-manager, pulseaudio-utils, upower, zenity, libglib2.0-bin, gnome-themes-extra, xdg-desktop-portal-gtk
 Description: Oberfläche im Stil von Windows 10 mit klugen Tasten
  Kniff ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben
  der bisherigen auswählen lässt. Sie bringt elf Skins, viele Win-Tasten,
