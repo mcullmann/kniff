@@ -4,6 +4,7 @@ Es übernimmt das gewählte Design des Systems und ergänzt nur Regeln für Fens
 Andere Programme sehen deshalb aus wie zuvor. Die Farben stammen aus dem Skin.
 """
 import hashlib
+import re
 import shutil
 from pathlib import Path
 
@@ -144,6 +145,34 @@ def nemo_css(s):
 '''
 
 
+def kopf_css(s):
+    """Die Kopfzeile aller GTK-Programme trägt dieselben Farben wie die Fensterrahmen des Skins."""
+    w, f, r = s["fenster"], s["farben"], min(max(s["symbole"]["radius"] - 2, 0), 10)
+    an, text, aus, textaus = w["titelAktiv"], w["titelTextAktiv"], w["titel"], w["titelText"]
+    ecke = s["fenster"]["radius"]
+    return f'''
+window.background > headerbar, window.background > .titlebar, window.background headerbar {{
+    background: {an}; background-image: none; color: {text}; border-color: {getoent(an, text, .14, text)}; box-shadow: none; text-shadow: none; }}
+window.background:backdrop > headerbar, window.background:backdrop > .titlebar, window.background headerbar:backdrop {{ background: {aus}; background-image: none; color: {textaus}; }}
+window.background.csd:not(.maximized):not(.tiled):not(.fullscreen):not(.solid-csd) > headerbar.titlebar {{ border-radius: {ecke}px {ecke}px 0 0; }}
+window.background headerbar .title, window.background headerbar label {{ color: inherit; text-shadow: none; }}
+window.background headerbar .subtitle {{ color: {textaus}; }}
+window.background headerbar button:not(.suggested-action):not(.destructive-action) {{
+    background: {getoent(an, text, .08, text)}; background-image: none; border: 1px solid transparent; border-radius: {r}px; box-shadow: none; text-shadow: none;
+    -gtk-icon-shadow: none; color: {text}; }}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):hover {{ background: {getoent(an, text, .16, text)}; }}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):active,
+window.background headerbar button:not(.suggested-action):not(.destructive-action):checked {{ background: {getoent(an, text, .24, text)}; }}
+window.background headerbar:backdrop button:not(.suggested-action):not(.destructive-action) {{ background: transparent; color: {textaus}; }}
+window.background headerbar button:not(.suggested-action):not(.destructive-action):disabled {{ background: transparent; color: alpha({text}, .45); }}
+window.background headerbar button.suggested-action {{ background: {f["akzent"]}; background-image: none; border-color: transparent; color: {f["akzenttext"]}; box-shadow: none; text-shadow: none; }}
+window.background headerbar button.suggested-action label {{ color: {f["akzenttext"]}; }}
+window.background headerbar button.titlebutton:not(.suggested-action):not(.destructive-action) {{ background: transparent; min-width: 30px; min-height: 28px; padding: 0 4px; margin: 0; }}
+window.background headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):hover {{ background: {getoent(an, text, .16, text)}; }}
+window.background headerbar button.titlebutton.close:not(.suggested-action):not(.destructive-action):hover {{ background: #c42b1c; color: #ffffff; }}
+'''
+
+
 def menue_css(s):
     """Menüs und kurze Erklärungen zu Knöpfen."""
     c, r = farben(s), ecken(s)
@@ -163,10 +192,10 @@ menu separator, .menu separator, .context-menu separator {{ background: {c["lini
 
 def quelle(basis, name):
     """Woher die Regeln des vorhandenen Designs kommen: aus seinem Ordner oder aus GTK selbst."""
-    if basis and (basis / name).is_file():
-        return (basis / name).resolve().as_uri()
-    if basis and (basis / "gtk.css").is_file():
-        return (basis / "gtk.css").resolve().as_uri()
+    for datei in (basis / name, basis / "gtk.css") if basis else ():
+        # Für Designs, die in GTK eingebaut sind, liegt dort nur ein leerer Platzhalter.
+        if datei.is_file() and re.search(r"[{]|@import", datei.read_text("utf-8", "replace")):
+            return datei.resolve().as_uri()
     return None
 
 
@@ -177,7 +206,7 @@ def schreibe_design(themen, s, gtk, orte):
     dateien = {}
     for name, dunkel in (("gtk.css", s["dunkel"]), ("gtk-dark.css", True)):
         von = quelle(basis, name) or f"resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained{'-dark' if dunkel else ''}.css"
-        dateien[name] = f'@import url("{von}");\n{nemo_css(s)}'
+        dateien[name] = f'@import url("{von}");\n{kopf_css(s)}{nemo_css(s)}'
     dateien[MENUES] = menue_css(s)
     kennung = "Kniff-" + hashlib.sha256("".join(dateien.values()).encode()).hexdigest()[:10]
     ziel = themen / kennung

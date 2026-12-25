@@ -10,6 +10,7 @@ Item {
     property bool hochkant: false
     property int dicke: 44
     property bool eng: false
+    property string fest: ""
     signal einsetzen()
 
     readonly property var a: skin ? skin.ablage : null
@@ -25,15 +26,17 @@ Item {
     Accessible.name: "Zwischenablage " + (index + 1)
     Accessible.onPressAction: feld.einsetzen()
 
-    Rectangle {
+    Lasche {
         id: kasten
-        anchors.centerIn: parent
-        width: parent.width - (feld.hochkant ? 24 : 4)
-        height: feld.hochkant ? 30 : Math.min(feld.dicke - 10, feld.a && feld.a.form === "tasche" ? 50 : 38)
-        radius: feld.a && feld.a.form === "tasche" ? 14 : feld.skin ? Math.min(feld.skin.symbole.radius, 9) : 0
-        color: feld.a ? (feld.a.farben ? feld.a.farben[Math.max(0, feld.index) % feld.a.farben.length] : feld.a.flaeche) : "white"
-        border.width: feld.a && feld.a.form === "tasche" ? 2 : 1
-        border.color: feld.a && feld.skin ? (feld.index === 0 && !feld.a.farben ? feld.skin.leiste.akzent : feld.a.rand) : "gray"
+        fest: feld.fest
+        width: feld.hochkant ? parent.width - (feld.fest ? 12 : 24) : parent.width - 4
+        height: feld.hochkant ? 30 : feld.fest ? feld.dicke - 8 : Math.min(feld.dicke - 10, 50)
+        x: feld.fest === "l" ? 0 : feld.fest === "r" ? parent.width - width : (parent.width - width) / 2
+        y: feld.fest === "u" ? parent.height - height : feld.fest === "o" ? 0 : (parent.height - height) / 2
+        ecke: feld.a && feld.a.form === "tasche" ? 14 : feld.skin ? Math.min(feld.skin.symbole.radius, 9) : 0
+        farbe: feld.a ? (feld.a.farben ? feld.a.farben[Math.max(0, feld.index) % feld.a.farben.length] : feld.a.flaeche) : "white"
+        randbreite: feld.a && feld.a.form === "tasche" ? 2 : 1
+        rand: feld.a && feld.skin ? (feld.index === 0 && !feld.a.farben ? feld.skin.leiste.akzent : feld.a.rand) : "gray"
         opacity: zeiger.pressed ? .8 : 1
 
         Row {

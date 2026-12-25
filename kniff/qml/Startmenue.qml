@@ -7,13 +7,16 @@ Klappfenster {
     readonly property string art: K.skin.werte.startkacheln
     readonly property bool sucht: eingabe.text !== ""
     readonly property int ecken: Math.min(K.skin.symbole.radius, 12)
+    property date jetzt: new Date()
+    readonly property string gruss: { const h = jetzt.getHours(); return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend"; }
     auf: K.modus === "start"
     platz: "anfang"
-    breite: art === "keine" ? 340 : 760
-    hoehe: 560
+    breite: art === "keine" ? 400 : 780
+    hoehe: 600
     onWeg: if (K.modus === "start") K.klappe_zu()
     onAufChanged: {
         eingabe.text = "";
+        jetzt = new Date();
         liste.currentIndex = 0;
         liste.positionViewAtBeginning();
         eingabe.forceActiveFocus();
@@ -27,10 +30,39 @@ Klappfenster {
             { name: fest ? "Von der Leiste lösen" : "An die Leiste anheften", bild: "nadel", tun: () => K.hefteAn(p.id, !fest) }] }, o.x, o.y);
     }
 
+    // Wie in Windows 10: links eine Schiene, deren Knöpfe bis an den Bildschirmrand reichen.
+    Rectangle {
+        id: schiene
+        width: 56
+        height: parent.height
+        color: Qt.alpha(Thema.text, .05)
+        Column {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            Repeater {
+                model: [{ bild: "person", text: K.nutzer, tun: "einstellungen-konto", symbol: K.nutzerbild }, { bild: "ordner", text: "Meine Dateien", tun: "dateien" },
+                        { bild: "zahnrad", text: "Einstellungen", tun: "einstellungen" }, { bild: "schloss", text: "Sperren", tun: "sperren" },
+                        { bild: "aus", text: "Ausschalten …", tun: "ausschalten" }]
+                Bildknopf {
+                    required property var modelData
+                    width: schiene.width
+                    height: 52
+                    eckig: true
+                    groesse: 22
+                    bild: modelData.bild
+                    symbol: modelData.symbol || ""
+                    text: modelData.text
+                    onClicked: K.tue(modelData.tun)
+                }
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 10
+        anchors.margins: 16
+        anchors.leftMargin: schiene.width + 14
+        spacing: 12
         Eingabe {
             id: eingabe
             Layout.fillWidth: true
@@ -45,11 +77,11 @@ Klappfenster {
             onAccepted: liste.starte(liste.currentIndex)
         }
         RowLayout {
-            spacing: 14
+            spacing: 18
             Layout.fillWidth: true
             Layout.fillHeight: true
             Rollfeld {
-                Layout.preferredWidth: 316
+                Layout.preferredWidth: 290
                 Layout.fillWidth: menue.sucht || menue.art === "keine"
                 Layout.fillHeight: true
                 ListView {
@@ -109,69 +141,85 @@ Klappfenster {
                     Schrift { visible: liste.count === 0; x: 10; y: 10; text: "Dazu finde ich kein Programm."; color: Thema.neben }
                 }
             }
-            Rollfeld {
+            ColumnLayout {
                 visible: menue.art !== "keine" && !menue.sucht
-                Layout.fillWidth: true
+                Layout.preferredWidth: 384
                 Layout.fillHeight: true
-                GridView {
-                    id: kacheln
-                    clip: true
-                    cellWidth: 100
-                    cellHeight: 100
-                    model: K.kacheln
-                    delegate: Item {
-                        id: platz
-                        required property var modelData
-                        width: kacheln.cellWidth
-                        height: kacheln.cellHeight
-                        readonly property color ton: {
-                            const c = (K.bildstand, K.ton(modelData.bild));
-                            return menue.art !== "bunt" || c.hsvSaturation < .18 ? Thema.akzent : c;
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 3
-                            radius: menue.ecken
-                            // Dunkel genug, dass weiße Schrift auf jeder Farbe lesbar bleibt
-                            color: menue.art === "bunt" ? Qt.hsva(platz.ton.hsvHue, Math.max(.55, platz.ton.hsvSaturation), zeiger.containsMouse ? .5 : .42, 1)
-                                                        : Qt.alpha(Thema.text, zeiger.containsMouse ? .18 : .09)
-                            border.width: activeFocus ? 2 : 1
-                            border.color: activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .22)
-                            activeFocusOnTab: true
-                            Keys.onReturnPressed: K.starte(platz.modelData.id)
-                            Keys.onSpacePressed: K.starte(platz.modelData.id)
-                            Accessible.role: Accessible.Button
-                            Accessible.name: platz.modelData.name
-                            Accessible.onPressAction: K.starte(platz.modelData.id)
-                            Bild { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 40; height: 40; symbol: platz.modelData.bild }
-                            Schrift {
-                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 7 }
-                                text: platz.modelData.name
-                                color: menue.art === "bunt" ? "#ffffff" : Thema.text
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignHCenter
+                spacing: 2
+                Schrift { text: menue.gruss; font.pixelSize: 24; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                Schrift { text: K.nutzer + ", heute ist " + menue.jetzt.toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM"); color: Thema.neben; Layout.fillWidth: true; elide: Text.ElideRight; Layout.bottomMargin: 10 }
+                Rollfeld {
+                    id: rollen
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: availableWidth
+                    Flow {
+                        width: 384
+                        spacing: 6
+                        Repeater {
+                            model: K.kacheln
+                            delegate: Item {
+                                id: platz
+                                required property var modelData
+                                required property int index
+                                // Jede fünfte Kachel ist breit, das gibt dem Menü einen Rhythmus.
+                                readonly property bool breit: index % 5 === 0
+                                width: breit ? 246 : 120
+                                height: 120
+                                readonly property bool bunt: menue.art === "bunt"
+                                readonly property color ton: {
+                                    const c = (K.bildstand, K.ton(modelData.bild));
+                                    return !bunt || c.hsvSaturation < .18 ? Thema.akzent : c;
+                                }
+                                // Auf hellem Grund leuchtende Farben mit dunkler Schrift, auf dunklem Grund satte mit weißer: So bleibt jede Farbe lesbar.
+                                readonly property bool hell: Thema.grund.hslLightness > .5
+                                function stufe(wert, satt) {
+                                    const mehr = zeiger.containsMouse ? .08 : 0;
+                                    return hell ? Qt.hsva(ton.hsvHue, satt - mehr, 1, 1) : Qt.hsva(ton.hsvHue, Math.max(.55, ton.hsvSaturation), wert + mehr, 1);
+                                }
+                                Rectangle {
+                                    id: flaeche
+                                    anchors.fill: parent
+                                    radius: menue.ecken
+                                    scale: zeiger.pressed ? .97 : 1
+                                    Behavior on scale { NumberAnimation { duration: 90 } }
+                                    color: Qt.alpha(Thema.text, zeiger.containsMouse ? .17 : .08)
+                                    gradient: platz.bunt ? bunteFlaeche : null
+                                    Gradient {
+                                        id: bunteFlaeche
+                                        GradientStop { position: 0; color: platz.stufe(.62, .34) }
+                                        GradientStop { position: .72; color: platz.stufe(.40, .48) }
+                                        GradientStop { position: 1; color: platz.stufe(.36, .50) }
+                                    }
+                                    border.width: activeFocus ? 2 : 1
+                                    border.color: activeFocus ? Thema.akzent : platz.bunt && !platz.hell ? Qt.rgba(1, 1, 1, .16) : Qt.alpha(Thema.text, .12)
+                                    activeFocusOnTab: true
+                                    Keys.onReturnPressed: K.starte(platz.modelData.id)
+                                    Keys.onSpacePressed: K.starte(platz.modelData.id)
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: platz.modelData.name
+                                    Accessible.onPressAction: K.starte(platz.modelData.id)
+                                    Bild { anchors.centerIn: parent; anchors.verticalCenterOffset: -10; width: 52; height: 52; symbol: platz.modelData.bild }
+                                    Schrift {
+                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 9; leftMargin: 11 }
+                                        text: platz.modelData.name
+                                        color: !platz.bunt ? Thema.text : platz.hell ? "#1d1410" : "#ffffff"
+                                        font.pixelSize: 13
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                                MouseArea {
+                                    id: zeiger
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onClicked: e => e.button === Qt.RightButton ? menue.kontext(platz, platz.modelData) : K.starte(platz.modelData.id)
+                                }
                             }
-                        }
-                        MouseArea {
-                            id: zeiger
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: e => e.button === Qt.RightButton ? menue.kontext(platz, platz.modelData) : K.starte(platz.modelData.id)
                         }
                     }
                 }
             }
-        }
-        RowLayout {
-            spacing: 8
-            Bild { Layout.preferredWidth: 24; Layout.preferredHeight: 24; symbol: K.nutzerbild; zeichen: symbol === "" ? "person" : "" }
-            Schrift { Layout.fillWidth: true; text: K.nutzer; elide: Text.ElideRight }
-            Bildknopf { bild: "ordner"; text: "Meine Dateien"; onClicked: K.tue("dateien") }
-            Bildknopf { bild: "zahnrad"; text: "Einstellungen"; onClicked: K.tue("einstellungen") }
-            Bildknopf { bild: "schloss"; text: "Sperren"; onClicked: K.tue("sperren") }
-            Bildknopf { bild: "aus"; text: "Ausschalten …"; onClicked: K.tue("ausschalten") }
         }
     }
 }

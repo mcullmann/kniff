@@ -34,6 +34,12 @@ class Skins(unittest.TestCase):
                               ("Knopf", k["akzent"], k["akzenttext"], 4.5), ("Tippknopf", t["knopf"], t["knopftext"], 4.5),
                               ("Titel", w["titelAktiv"], w["titelTextAktiv"], 4.5), ("Titel hinten", w["titel"], w["titelText"], 3)):
             self.assertGreaterEqual(round(skins.kontrast(a, b), 2), m, f"{wo}: {name}")
+        for c in s["startfeld"]["fuellung"]:
+            self.assertGreaterEqual(round(skins.kontrast(c, s["startknopf"][0]), 2), 2.4, f"{wo}: Startknopf")
+        # Milchglas: Selbst reines Weiß oder Schwarz dahinter lässt die Schrift der Klappen lesbar.
+        if l.get("unschaerfe"):
+            for hinten in ("#ffffff", "#000000"):
+                self.assertGreaterEqual(round(skins.kontrast(skins.misch(k["grund"], hinten, .14), k["text"]), 2), 3, f"{wo}: Klappe auf Milchglas")
 
     def test_elf_skins(self):
         self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 12)))
@@ -99,7 +105,7 @@ class Dateien(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             themen, system = Path(t) / "eigen", Path(t) / "system themen"
             (system / "Mint/gtk-3.0").mkdir(parents=True)
-            (system / "Mint/gtk-3.0/gtk.css").write_text("")
+            (system / "Mint/gtk-3.0/gtk.css").write_text("window { color: red; }")
             namen = [dateiverwalter.schreibe_design(themen, skins.fertig(s, {}), "Mint", [system]) for s in SKINS]
             self.assertEqual(len(set(namen)), len(SKINS), "Jeder Skin braucht einen eigenen Namen, sonst malen offene Fenster nicht neu")
             self.assertEqual([p.name for p in themen.iterdir()], [namen[-1]], "Alte Designs werden aufgeräumt")

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 Item {
     id: suche
     property var skin: null
+    property string fest: ""
     readonly property bool feld: skin !== null && skin.leiste.suche === "feld"
     readonly property color schrift: skin ? skin.leiste.text : "black"
 
@@ -17,14 +18,15 @@ Item {
         K.zeige("start");
     }
 
-    Rectangle {
+    Lasche {
         anchors.fill: parent
-        anchors.margins: suche.feld ? 4 : 2
-        radius: suche.skin && suche.skin.leiste.radius ? 12 : 0
-        color: Qt.alpha(suche.schrift, zeiger.containsMouse ? .16 : suche.feld ? .09 : 0)
+        anchors.margins: suche.fest ? 0 : 5
+        fest: suche.fest
+        ecke: suche.skin ? Math.min(suche.skin.symbole.radius, 12) : 0
+        farbe: Qt.alpha(suche.schrift, zeiger.containsMouse ? .16 : suche.feld ? .09 : 0)
         Row {
             anchors.verticalCenter: parent.verticalCenter
-            x: suche.feld ? 12 : (parent.width - width) / 2
+            x: suche.feld ? 16 : (parent.width - width) / 2
             spacing: 10
             Bild {
                 width: 18; height: 18

@@ -427,11 +427,6 @@ class Kern(QObject):
     def flaeche(self):
         return self.x.flaeche
 
-    @pyqtProperty(bool, notify=fensterGeaendert)
-    def vollbild(self):
-        """Füllt das aktive Fenster den ganzen Bildschirm, etwa ein Film? Dann stört nichts von Kniff."""
-        return bool(self.x.liste.get(self.x.aktiv, {}).get("voll"))
-
     @pyqtProperty(int, notify=fensterGeaendert)
     def fensterzahl(self):
         return sum(1 for f in self.x.programme() if self.x.hier(f))

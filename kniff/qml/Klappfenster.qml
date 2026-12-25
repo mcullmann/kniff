@@ -13,9 +13,13 @@ Window {
     signal weg()
     default property alias inhalt: kasten.inhalt
     readonly property alias flaeche: kasten
-    readonly property int rand: 24
-    readonly property int abstand: 10
     readonly property bool quer: lage.seite === "unten" || lage.seite === "oben"
+    // Das Fenster liegt ohne Lücke an der Leiste und am Bildschirmrand an; nur eine schwebende Leiste hält Abstand.
+    readonly property int abstand: K.skin.leiste.schwebend ? 8 : 0
+    // Neben senkrechter Leiste sitzen Startknopf und Uhr unten.
+    readonly property string rand: quer ? (platz === "anfang" ? "l" : platz === "ende" ? "r" : "") : platz === "mitte" ? "" : "u"
+    readonly property string fest: abstand ? "" : ({ unten: "u", oben: "o", links: "l", rechts: "r" })[lage.seite] + rand
+    function luft(seite) { return fest.includes(seite) ? 0 : 24; }     // Platz für den Schatten
 
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
     color: "transparent"
@@ -23,11 +27,11 @@ Window {
     // Der Fensterverwalter meldet nach dem Öffnen manchmal noch die alte Größe. Deshalb gilt "soll",
     // und richte() stellt es wieder her.
     readonly property rect soll: {
-        const f = lage.frei, b = Math.min(breite, f.width - 20), h = Math.min(hoehe, f.height - 2 * abstand);
-        const laengs = (start, ganz, eigen) => platz === "anfang" ? start + abstand : platz === "ende" ? start + ganz - eigen - abstand : start + (ganz - eigen) / 2;
-        const x = quer ? laengs(f.x, f.width, b) : lage.seite === "links" ? f.x + abstand : f.x + f.width - b - abstand;
-        const y = !quer ? laengs(f.y, f.height, h) : lage.seite === "oben" ? f.y + abstand : f.y + f.height - h - abstand;
-        return Qt.rect(Math.round(x) - rand, Math.round(y) - rand, b + 2 * rand, h + 2 * rand);
+        const f = lage.frei, b = Math.min(breite, f.width - 20), h = Math.min(hoehe, f.height - 20);
+        const x = rand === "l" || lage.seite === "links" ? f.x + abstand
+                : rand === "r" || lage.seite === "rechts" ? f.x + f.width - b - abstand : f.x + (f.width - b) / 2;
+        const y = lage.seite === "oben" ? f.y + abstand : quer || rand === "u" ? f.y + f.height - h - abstand : f.y + (f.height - h) / 2;
+        return Qt.rect(Math.round(x) - luft("l"), Math.round(y) - luft("o"), b + luft("l") + luft("r"), h + luft("o") + luft("u"));
     }
     function richte() {
         if (x !== soll.x) x = soll.x;
@@ -55,7 +59,9 @@ Window {
     Kasten {
         id: kasten
         anchors.fill: parent
-        anchors.margins: fenster.rand
+        anchors { leftMargin: fenster.luft("l"); rightMargin: fenster.luft("r"); topMargin: fenster.luft("o"); bottomMargin: fenster.luft("u") }
+        fest: fenster.fest
+        ort: Qt.point(fenster.soll.x + fenster.luft("l") - fenster.lage.schirm.x, fenster.soll.y + fenster.luft("o") - fenster.lage.schirm.y)
         opacity: fenster.auf ? 1 : 0
         transform: Translate {
             y: fenster.auf ? 0 : (fenster.lage.seite === "oben" ? -14 : fenster.quer ? 14 : 0)

@@ -2,7 +2,7 @@
   "nummer": 4,
   "id": "glas",
   "name": "Glas",
-  "beschreibung": "Milchglas, kräftige Farben, schwebende Leiste.",
+  "beschreibung": "Milchglas und kräftige Farben.",
   "dunkel": false,
   "farben": {
     "fenster": "#fffafb",
@@ -17,7 +17,7 @@
   "leiste": {
     "seite": "unten",
     "hoehe": 64,
-    "schwebend": true,
+    "schwebend": false,
     "radius": 20,
     "fuellung": [
       "#ccffffff"
@@ -64,7 +64,14 @@
     "lichtkante": null
   },
   "startknopf": [
-    "#c2185b",
-    "#e8641b"
-  ]
+    "#ffffff",
+    "#ffd0a8"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#d9366f",
+      "#a81550"
+    ],
+    "ecke": 22
+  }
 }

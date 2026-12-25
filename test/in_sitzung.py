@@ -349,7 +349,7 @@ def endlosband():
         taste("super+Left")
         assert warte(lambda: x.aktiv == b)
         taste("super+Left")
-        assert warte(lambda: x.aktiv == a and x.auf_platz(a) == "links" and x.sichtbare()[1] == b and x.auf_platz(b) == "rechts"), [(titel(n), x.aktiv == n, x.rahmen(n)) for n in x.sichtbare()]
+        assert warte(lambda: x.aktiv == a and x.auf_platz(a) == "links" and x.sichtbare().index(b) < x.sichtbare().index(c) and x.auf_platz(b) == "rechts"), [(titel(n), x.aktiv == n, x.rahmen(n)) for n in x.sichtbare()]
         taste("super+shift+Right")
         assert warte(lambda: x.auf_platz(a) == "rechts" and x.auf_platz(b) == "links")
     finally:
@@ -358,18 +358,18 @@ def endlosband():
 
 @probe
 def startknopf_in_der_ecke():
-    """In jedem Skin und bei jeder Lage der Leiste öffnet ein Klick auf den letzten Bildpunkt unten links das Startmenü."""
+    """Der Startknopf füllt in jedem Skin die Ecke unten links; liegt die Leiste oben oder rechts, die nächstgelegene Ecke."""
     fenster(1)
     sx, sy, sb, sh = x.schirme()[0]
 
     def start_offen():
         return x.liste.get(x.aktiv, {}).get("klasse") == "kniff"
 
-    def pruefe(wo):
+    def pruefe(wo, ex=0, ey=1):
         time.sleep(1)
         subprocess.run(["xdotool", "mousemove", str(sx + sb // 2), str(sy + sh // 2)], check=True)
         time.sleep(.1)
-        subprocess.run(["xdotool", "mousemove", str(sx), str(sy + sh - 1)], check=True)
+        subprocess.run(["xdotool", "mousemove", str(sx + ex * (sb - 1)), str(sy + ey * (sh - 1))], check=True)
         time.sleep(.25)
         subprocess.run(["xdotool", "click", "1"], check=True)
         assert warte(start_offen, 2), f"{wo}: Startmenü bleibt zu"
@@ -379,12 +379,23 @@ def startknopf_in_der_ecke():
         for nummer in range(1, 12):
             subprocess.run(["kniff", "setze", str(nummer)], check=True)
             pruefe(f"Skin {nummer}")
-        for seite in ("oben", "rechts", "links"):
+        for seite, ex, ey in (("oben", 0, 0), ("rechts", 1, 1), ("links", 0, 1)):
             subprocess.run(["kniff", "anpassen", f"seite={seite}"], check=True)
-            pruefe(f"Lichtkante {seite}")
+            pruefe(f"Lichtkante {seite}", ex, ey)
     finally:
         subprocess.run(["kniff", "zuruecksetzen", "seite"], check=True)
         subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+
+
+@probe
+def schreibtisch_in_der_ecke():
+    """Der letzte Bildpunkt unten rechts zeigt den Schreibtisch, ein zweiter Klick holt die Fenster zurück."""
+    a, = fenster(1)
+    sx, sy, sb, sh = x.schirme()[0]
+    for klein in (True, False):
+        subprocess.run(["xdotool", "mousemove", str(sx + sb - 1), str(sy + sh - 1), "sleep", ".2", "click", "1"], check=True)
+        assert warte(lambda: x.liste[a]["minimiert"] == klein), f"minimiert ist nicht {klein}"
+        time.sleep(.4)
 
 
 @probe

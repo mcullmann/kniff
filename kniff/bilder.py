@@ -145,7 +145,8 @@ def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
     p = QPainter(bild)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     r = QRectF(*kasten)
-    ecke = min(leiste["radius"], r.height() / 2, r.width() / 2)
+    # Nur eine schwebende Leiste hat Ecken; sonst schließt sie mit dem Bildschirmrand ab.
+    ecke = min(leiste["radius"], r.height() / 2, r.width() / 2) if leiste["schwebend"] else 0
     form = QPainterPath()
     form.addRoundedRect(r, ecke, ecke)
     if leiste["schatten"] > 0:
@@ -175,11 +176,72 @@ def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
         c = QColor(leiste["lichtkante"])
         aus = QColor(c)
         aus.setAlpha(0)
-        g = QLinearGradient(0, r.top(), 0, r.top() + max(ecke, 3))
+        if leiste["schwebend"]:
+            g = QLinearGradient(0, r.top(), 0, r.top() + max(ecke, 3))
+            g.setColorAt(0, c)
+            g.setColorAt(1, aus)
+            p.setPen(QPen(QBrush(g), 1.4))
+            p.drawRoundedRect(r.adjusted(.7, .7, -.7, -.7), ecke, ecke)
+        else:
+            lichtkante(p, r, leiste["seite"], c)
+    p.end()
+    return bild
+
+
+def lichtkante(p, r, seite, c):
+    """Eine helle Kante zum Schreibtisch hin, darunter ein weicher Schein wie an dickem Glas."""
+    a, b, i = {"unten": (r.topLeft(), r.topRight(), (0, 1)), "oben": (r.bottomLeft(), r.bottomRight(), (0, -1)),
+               "links": (r.topRight(), r.bottomRight(), (-1, 0)), "rechts": (r.topLeft(), r.bottomLeft(), (1, 0))}[seite]
+    schein = QLinearGradient(a.x(), a.y(), a.x() + 12 * i[0], a.y() + 12 * i[1])
+    for stelle, anteil in ((0, .3), (.35, .1), (1, 0)):
+        f = QColor(c)
+        f.setAlphaF(c.alphaF() * anteil)
+        schein.setColorAt(stelle, f)
+    p.fillRect(r, QBrush(schein))
+    linie = QLinearGradient(a, b)
+    for stelle, anteil in ((0, .9), (.3, 1), (.65, .45), (1, .75)):
+        f = QColor(c)
+        f.setAlphaF(c.alphaF() * anteil)
+        linie.setColorAt(stelle, f)
+    p.setPen(QPen(QBrush(linie), 1.5))
+    p.translate(.7 * i[0], .7 * i[1])
+    p.drawLine(a, b)
+    p.translate(-.7 * i[0], -.7 * i[1])
+
+
+def male_klappe(breite, hoehe, ecke, fest, klappe, hinten=None):
+    """Der Grund von Startmenü und Klappen. fest nennt die Seiten, die am Rand oder an der Leiste anliegen (l, r, o, u)."""
+    bild = QImage(breite, hoehe, QImage.Format.Format_ARGB32_Premultiplied)
+    bild.fill(0)
+    p = QPainter(bild)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    r = QRectF(0, 0, breite, hoehe)
+    aussen = r.adjusted(*(v * (ecke + 2) if s in fest else 0 for s, v in (("l", -1), ("o", -1), ("r", 1), ("u", 1))))
+    form = QPainterPath()
+    form.addRoundedRect(aussen, ecke, ecke)
+    p.setClipPath(form)
+    grund = QColor(klappe["grund"])
+    if hinten is not None:
+        p.drawImage(0, 0, hinten)
+        grund.setAlphaF(.86)
+    p.fillRect(r, grund)
+    glanz = QLinearGradient(0, 0, 0, min(hoehe, 260))
+    glanz.setColorAt(0, QColor(255, 255, 255, 16 if klappe["licht"] else 9))
+    glanz.setColorAt(1, QColor(255, 255, 255, 0))
+    p.fillRect(r, QBrush(glanz))
+    p.setClipping(False)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(QColor(klappe["rand"]), 1))
+    p.drawRoundedRect(aussen.adjusted(.5, .5, -.5, -.5), ecke, ecke)
+    if klappe["licht"]:
+        c = QColor(klappe["licht"])
+        aus = QColor(c)
+        aus.setAlpha(0)
+        g = QLinearGradient(0, 0, 0, max(ecke, 3))
         g.setColorAt(0, c)
         g.setColorAt(1, aus)
         p.setPen(QPen(QBrush(g), 1.4))
-        p.drawRoundedRect(r.adjusted(.7, .7, -.7, -.7), ecke, ecke)
+        p.drawRoundedRect(aussen.adjusted(.7, .7, -.7, -.7), ecke, ecke)
     p.end()
     return bild
 
@@ -336,6 +398,10 @@ class Bilder(QQuickImageProvider):
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
             male_schatten(p, QRectF(24, 24, k - 48, k - 48), ecke, deck, 20, 4)
             p.end()
+        elif art == "klappe" and self.skin:
+            x, y, b, h, ecke = (int(t) for t in teile[1:6])
+            hinten = self.unscharf.copy(x, y, b, h) if self.skin["leiste"].get("unschaerfe") and self.unscharf is not None else None
+            bild = male_klappe(max(b, 1), max(h, 1), ecke, teile[6], self.skin["klappe"], hinten)
         elif art == "leiste" and self.leiste_masse:
             m = self.leiste_masse
             hinten = None

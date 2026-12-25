@@ -2,7 +2,7 @@
   "nummer": 11,
   "id": "lichtkante",
   "name": "Lichtkante",
-  "beschreibung": "Schwebendes dunkles Glas mit Lichtkante; offene Programme leuchten.",
+  "beschreibung": "Dunkles Glas mit Lichtkante; Glastasten wachsen aus dem Bildschirmrand und leuchten.",
   "dunkel": true,
   "farben": {
     "fenster": "#1a232b",
@@ -17,7 +17,7 @@
   "leiste": {
     "seite": "unten",
     "hoehe": 72,
-    "schwebend": true,
+    "schwebend": false,
     "radius": 20,
     "fuellung": [
       "#8a9bbcc6",
@@ -36,7 +36,7 @@
   "symbole": {
     "form": "glanz",
     "aktiv": "leuchten",
-    "groesse": 46,
+    "groesse": 52,
     "feld": null,
     "radius": 13,
     "beschriftung": false
@@ -66,8 +66,16 @@
     "schatten": 0.6,
     "lichtkante": "#b3ffffff"
   },
+  "klappengrund": "#18242c",
   "startknopf": [
-    "#eef4f7",
-    "#70e8da"
-  ]
+    "#ffffff",
+    "#a9f7ed"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#37b5a9",
+      "#0b5650"
+    ],
+    "ecke": 22
+  }
 }

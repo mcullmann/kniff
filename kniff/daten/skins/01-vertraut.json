@@ -65,6 +65,13 @@
   },
   "startknopf": [
     "#ffffff",
-    "#5fb0ff"
-  ]
+    "#cfe6ff"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#2b86ea",
+      "#0a5fc0"
+    ],
+    "ecke": 0
+  }
 }

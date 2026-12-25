@@ -116,8 +116,13 @@ FocusScope {
                         color: l.fuellung[l.fuellung.length - 1]
                         border.width: l.lichtkante || l.rand ? 1 : 0
                         border.color: l.lichtkante || l.rand || "transparent"
+                        Rectangle {
+                            width: parent.links ? 14 : 16; height: 14
+                            y: parent.height - height
+                            color: karte.modelData.startfeld.fuellung[0]
+                        }
                         Grid {
-                            x: 4; y: 4
+                            x: parent.links ? 4 : 20; y: 4
                             spacing: 4
                             rows: parent.links ? -1 : 1
                             columns: parent.links ? 1 : -1

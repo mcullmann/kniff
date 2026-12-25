@@ -76,7 +76,7 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 ![Skins, Überblick, Fensterstapel und Tastenhilfe](docs/bilder/bereiche.png)
 
-**Bildschirmecke.** Der Startknopf reicht bis in die äußerste Ecke unten links, auch bei schwebender Leiste; Programme und Uhr reichen ebenso bis zum Bildschirmrand. Liegt die Leiste an einer anderen Seite, erscheint der Startknopf in dieser Ecke, sobald die Maus sie erreicht. Bei Vollbildprogrammen bleibt die Ecke frei.
+**Leiste.** Alle Knöpfe wachsen aus dem Bildschirmrand: Ihre sichtbare Fläche reicht bis zum letzten Bildpunkt, sodass die Maus am Rand anschlagen darf (Fittssches Gesetz). Der Startknopf füllt in jedem Skin die Ecke unten links, bei Leisten oben oder rechts die nächstgelegene Ecke. Der schmale Streifen am anderen Ende einer waagerechten Leiste zeigt den Schreibtisch. Startmenü und Klappen schließen ohne Lücke an Leiste und Bildschirmrand an. Eine schwebende Leiste bleibt unter „Anpassen“ wählbar.
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 

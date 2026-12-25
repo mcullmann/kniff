@@ -64,7 +64,14 @@
     "lichtkante": null
   },
   "startknopf": [
-    "#ffffff",
-    "#f0a35e"
-  ]
+    "#32160c",
+    "#7a3310"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#f5ae6d",
+      "#dd8847"
+    ],
+    "ecke": 12
+  }
 }

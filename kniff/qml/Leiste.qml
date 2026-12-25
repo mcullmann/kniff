@@ -16,29 +16,21 @@ Item {
     readonly property var tipps: K.tippsAn ? Tipps.passende(K.gelernt, K.fensterzahl) : []
     // Reicht der Platz nicht, werden zuerst die Texte der Ablage kürzer.
     readonly property bool eng: kasten.width < 1500
-    // Bei einer schwebenden Leiste bleibt ringsum ein Spalt. Er gehört zum nächsten Knopf: Wer die Maus
-    // ganz an den Rand oder in die Ecke schiebt, trifft trotzdem.
+    // Nur wer die Leiste schweben lässt, hat ringsum einen Spalt. Er gehört zum nächsten Knopf.
     readonly property var spalt: ({
         links: lage.seite === "rechts" ? 0 : kasten.x, rechts: lage.seite === "links" ? 0 : width - kasten.x - kasten.width,
         oben: lage.seite === "unten" ? 0 : kasten.y, unten: lage.seite === "oben" ? 0 : height - kasten.y - kasten.height })
+
+    readonly property bool frei: l.schwebend
+    // Kennbuchstabe der Bildschirmseite, aus der die Knöpfe herauswachsen; bei schwebender Leiste stehen sie frei.
+    readonly property string fest: frei ? "" : ({ unten: "u", oben: "o", links: "l", rechts: "r" })[lage.seite]
+    readonly property int ecke: Math.min(skin.symbole.radius, 12)
 
     // Schatten, Milchglas, Farbe und Lichtkante in einem Bild
     Image {
         anchors.fill: parent
         source: leiste.lage.stand > 1 ? "image://kniff/leiste/" + leiste.lage.stand : ""
         cache: false
-    }
-
-    // Licht aus der Ecke: Es verbindet den Bildschirmrand mit dem Startknopf, solange die Maus auf ihm liegt.
-    Lichtecke {
-        z: 1
-        visible: leiste.l.schwebend && opacity > 0
-        opacity: startmaus.containsMouse ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: leiste.dauer } }
-        weite: leiste.dicke + 30
-        farbe: leiste.skin.startknopf[1]
-        x: leiste.lage.seite === "rechts" ? leiste.width : 0
-        y: leiste.lage.seite === "unten" ? leiste.height : 0
     }
 
     Item {
@@ -53,7 +45,7 @@ Item {
         Shape {
             id: schein
             anchors.fill: parent
-            anchors.margins: 2
+            anchors.margins: leiste.frei ? 2 : 0
             visible: opacity > 0
             opacity: maus.hovered && leiste.w.mausglanz > 0 ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: leiste.dauer } }
@@ -78,7 +70,7 @@ Item {
                 PathLine { x: 0; y: schein.ecke }
                 PathArc { x: schein.ecke; y: 0; radiusX: schein.ecke; radiusY: schein.ecke }
             }
-            readonly property real ecke: Math.max(0, Math.min(leiste.l.radius, kasten.height / 2, kasten.width / 2) - 2)
+            readonly property real ecke: leiste.frei ? Math.max(0, Math.min(leiste.l.radius, kasten.height / 2, kasten.width / 2) - 2) : 0
         }
 
         MouseArea {
@@ -100,54 +92,91 @@ Item {
             }
         }
 
+        // ------------------------------------------------ Startknopf: Er füllt die Ecke des Bildschirms ganz aus.
+        Item {
+            id: start
+            readonly property var feld: leiste.skin.startfeld
+            readonly property bool wach: startmaus.containsMouse || K.modus === "start"
+            width: leiste.hochkant ? leiste.dicke : Math.max(Math.round(leiste.dicke * 1.12), 52)
+            height: leiste.hochkant ? 72 : leiste.dicke
+            y: leiste.hochkant ? parent.height - height : 0
+            Accessible.role: Accessible.Button
+            Accessible.name: "Start"
+            Accessible.onPressAction: K.zeige("start")
+            Lasche {
+                anchors.fill: parent
+                anchors.margins: leiste.frei ? 6 : 0
+                fest: leiste.frei ? "" : (leiste.lage.seite === "rechts" ? "r" : "l") + (leiste.lage.seite === "oben" ? "o" : "u")
+                ecke: leiste.frei ? Math.max(leiste.ecke, leiste.l.radius - 6) : start.feld.ecke
+                verlauf: Gradient {
+                    GradientStop { position: 0; color: Qt.lighter(start.feld.fuellung[0], startmaus.pressed ? .92 : start.wach ? 1.14 : 1) }
+                    GradientStop { position: 1; color: Qt.lighter(start.feld.fuellung[start.feld.fuellung.length - 1], startmaus.pressed ? .92 : start.wach ? 1.14 : 1) }
+                }
+                rand: leiste.l.lichtkante || "transparent"
+                randbreite: leiste.l.lichtkante ? 1 : 0
+            }
+            Bild {
+                anchors.centerIn: parent
+                width: Math.min(Math.round(leiste.dicke * .5), 34)
+                height: width
+                scale: startmaus.pressed ? .92 : start.wach ? 1.08 : 1
+                Behavior on scale { NumberAnimation { duration: leiste.dauer; easing.type: Easing.OutCubic } }
+                source: "image://kniff/start/" + hex(leiste.skin.startknopf[0]) + "/" + hex(leiste.skin.startknopf[1])
+            }
+            MouseArea {
+                id: startmaus
+                anchors.fill: parent
+                anchors.leftMargin: leiste.lage.seite === "rechts" ? 0 : -leiste.spalt.links
+                anchors.rightMargin: leiste.lage.seite === "rechts" ? -leiste.spalt.rechts : 0
+                anchors.topMargin: leiste.lage.seite === "oben" ? -leiste.spalt.oben : 0
+                anchors.bottomMargin: leiste.lage.seite === "oben" ? 0 : -leiste.spalt.unten
+                hoverEnabled: true
+                onClicked: K.zeige("start")
+            }
+            Hinweis { wo: start; zeigen: startmaus.containsMouse && K.modus === ""; text: "Start" }
+        }
+
+        // Ganz am anderen Ende, wie in Windows: ein schmaler Streifen, der den Schreibtisch zeigt.
+        Item {
+            id: zeigt
+            visible: !leiste.hochkant
+            width: visible ? 9 : 0
+            height: parent.height
+            x: parent.width - width
+            Accessible.role: Accessible.Button
+            Accessible.name: "Schreibtisch zeigen"
+            Accessible.onPressAction: K.tue("schreibtisch")
+            Rectangle { visible: !leiste.frei; width: 1; height: parent.height; color: Qt.alpha(leiste.l.text, .28) }
+            Rectangle { visible: !leiste.frei; anchors.fill: parent; color: Qt.alpha(leiste.l.text, zeigtmaus.containsMouse ? .22 : 0) }
+            MouseArea {
+                id: zeigtmaus
+                anchors.fill: parent
+                anchors.rightMargin: -leiste.spalt.rechts
+                anchors.topMargin: -leiste.spalt.oben
+                anchors.bottomMargin: -leiste.spalt.unten
+                hoverEnabled: true
+                onClicked: { K.klappe_zu(); K.tue("schreibtisch"); }
+            }
+            Hinweis { wo: zeigt; zeigen: zeigtmaus.containsMouse; text: "Schreibtisch zeigen" }
+        }
+
         GridLayout {
             id: raster
             anchors.fill: parent
-            anchors.leftMargin: leiste.hochkant ? 0 : Math.min(leiste.l.radius / 2, 12)
-            anchors.rightMargin: anchors.leftMargin
-            anchors.topMargin: leiste.hochkant ? Math.min(leiste.l.radius / 2, 12) : 0
-            anchors.bottomMargin: anchors.topMargin
+            anchors.leftMargin: leiste.hochkant ? 0 : start.width + 6
+            anchors.rightMargin: leiste.hochkant ? 0 : zeigt.width
+            anchors.topMargin: leiste.hochkant && leiste.frei ? 8 : 0
+            anchors.bottomMargin: leiste.hochkant ? start.height + 4 : 0
             flow: leiste.hochkant ? GridLayout.TopToBottom : GridLayout.LeftToRight
             rows: leiste.hochkant ? -1 : 1
             columns: leiste.hochkant ? 1 : -1
             rowSpacing: leiste.hochkant ? 4 : 0
-            columnSpacing: 4
-
-            Item {
-                id: start
-                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : Math.min(leiste.dicke, 76)
-                Layout.preferredHeight: leiste.hochkant ? Math.min(leiste.dicke, 76) : leiste.dicke
-                Accessible.role: Accessible.Button
-                Accessible.name: "Start"
-                Accessible.onPressAction: K.zeige("start")
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: leiste.skin.symbole.radius ? 5 : 0
-                    radius: leiste.skin.symbole.radius
-                    color: Qt.alpha(leiste.l.text, startmaus.containsMouse || K.modus === "start" ? .13 : 0)
-                }
-                Bild {
-                    anchors.centerIn: parent
-                    width: Math.min(Math.round(leiste.dicke * .52), 34)
-                    height: width
-                    source: "image://kniff/start/" + hex(leiste.skin.startknopf[0]) + "/" + hex(leiste.skin.startknopf[1])
-                }
-                MouseArea {
-                    id: startmaus
-                    anchors.fill: parent
-                    anchors.leftMargin: leiste.lage.seite === "rechts" ? 0 : -leiste.spalt.links - raster.anchors.leftMargin
-                    anchors.rightMargin: leiste.lage.seite === "rechts" ? -leiste.spalt.rechts : 0
-                    anchors.topMargin: leiste.lage.seite === "unten" ? 0 : -leiste.spalt.oben - raster.anchors.topMargin
-                    anchors.bottomMargin: leiste.lage.seite === "unten" ? -leiste.spalt.unten : 0
-                    hoverEnabled: true
-                    onClicked: K.zeige("start")
-                }
-                Hinweis { wo: start; zeigen: startmaus.containsMouse && K.modus === ""; text: "Start" }
-            }
+            columnSpacing: leiste.skin.symbole.form === "glanz" ? 5 : 2
 
             Suche {
                 visible: leiste.l.suche !== "keine" && !leiste.hochkant
                 skin: leiste.skin
+                fest: leiste.fest
                 Layout.fillHeight: true
             }
 
@@ -159,6 +188,7 @@ Item {
                     hochkant: leiste.hochkant
                     dicke: leiste.dicke
                     spalt: leiste.spalt
+                    fest: leiste.fest
                     nummeriert: K.winGehalten
                     onDruecken: K.druecke(index)
                 }
@@ -204,11 +234,13 @@ Item {
                 }
                 Tipp {
                     id: tipp
-                    anchors.centerIn: parent
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: leiste.fest === "u" ? parent.height - height : leiste.fest === "o" ? 0 : (parent.height - height) / 2
                     skin: leiste.skin
+                    fest: leiste.fest
                     passend: leiste.tipps
                     visible: passend.length > 0 && mitte.passt
-                    hoehe: Math.min(leiste.dicke - 10, 44)
+                    hoehe: Math.min(leiste.dicke - (leiste.fest ? 6 : 10), 54)
                 }
                 // Kein Platz für den ganzen Satz (senkrechte oder volle Leiste): ein Knopf, der die Sammlung öffnet.
                 Rectangle {
@@ -217,10 +249,10 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: leiste.hochkant ? parent.height - height - 6 : (parent.height - height) / 2
                     width: 32; height: 32
-                    radius: tipp.radius > 0 ? 16 : 0
-                    color: tipp.color
-                    border.width: tipp.border.width
-                    border.color: tipp.border.color
+                    radius: leiste.ecke > 0 ? 16 : 0
+                    color: tipp.t.flaeche
+                    border.width: tipp.t.rand ? 1 : 0
+                    border.color: tipp.t.rand || "transparent"
                     Accessible.role: Accessible.Button
                     Accessible.name: "Tipp zeigen"
                     Accessible.onPressAction: K.zeige("tricks")
@@ -246,6 +278,7 @@ Item {
                     hochkant: leiste.hochkant
                     dicke: leiste.dicke
                     eng: leiste.eng
+                    fest: leiste.fest
                     visible: index < leiste.a.anzahl
                     onEinsetzen: K.fuegeEin(index)
                 }
@@ -261,11 +294,11 @@ Item {
                     Layout.preferredHeight: leiste.hochkant ? 30 : leiste.dicke
                     Accessible.role: Accessible.Button
                     Accessible.name: model.name
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width - 2; height: Math.min(parent.height, 38)
-                        radius: Thema.ecke
-                        color: Qt.alpha(leiste.l.text, infomaus.containsMouse ? .13 : 0)
+                    Lasche {
+                        anchors.fill: parent
+                        fest: leiste.fest
+                        ecke: leiste.ecke
+                        farbe: Qt.alpha(leiste.l.text, infomaus.containsMouse ? .13 : 0)
                     }
                     Row {
                         anchors.centerIn: parent
@@ -297,11 +330,11 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: "Netz, Ton und Akku"
                 Accessible.onPressAction: K.zeige("schnell")
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width - 2; height: leiste.hochkant ? parent.height : Math.min(parent.height, 38)
-                    radius: Thema.ecke
-                    color: Qt.alpha(leiste.l.text, lagemaus.containsMouse || K.modus === "schnell" ? .13 : 0)
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    farbe: Qt.alpha(leiste.l.text, lagemaus.containsMouse || K.modus === "schnell" ? .13 : 0)
                 }
                 Grid {
                     id: lagereihe
@@ -362,11 +395,11 @@ Item {
                         }
                     }
                 }
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width - 2; height: leiste.hochkant ? parent.height : Math.min(parent.height, 46)
-                    radius: Thema.ecke
-                    color: Qt.alpha(leiste.l.text, uhrmaus.containsMouse || K.modus === "zeit" ? .13 : 0)
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    farbe: Qt.alpha(leiste.l.text, uhrmaus.containsMouse || K.modus === "zeit" ? .13 : 0)
                 }
                 Column {
                     id: zeit
@@ -396,9 +429,9 @@ Item {
                     id: uhrmaus
                     anchors.fill: parent
                     anchors.leftMargin: leiste.hochkant ? -leiste.spalt.links : 0
-                    anchors.rightMargin: -leiste.spalt.rechts - raster.anchors.rightMargin
+                    anchors.rightMargin: leiste.hochkant ? -leiste.spalt.rechts : 0
                     anchors.topMargin: leiste.hochkant ? 0 : -leiste.spalt.oben
-                    anchors.bottomMargin: -leiste.spalt.unten - raster.anchors.bottomMargin
+                    anchors.bottomMargin: leiste.hochkant ? 0 : -leiste.spalt.unten
                     hoverEnabled: true
                     onClicked: K.zeige("zeit")
                 }

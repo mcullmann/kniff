@@ -44,7 +44,7 @@ def xbm(name, bild):
         for i in range(0, b, 8):
             werte.append(f"0x{sum(1 << j for j, z in enumerate(zeile[i:i + 8]) if z == '#'):02x}")
     return (f"#define {name}_width {b}\n#define {name}_height {h}\n"
-            f"static unsigned char {name}_bits[] = {{ {', '.join(werte)} }};\n")
+            f"static unsigned char {name}_bits[] = {{\n{', '.join(werte)} }};\n")    # Xlib überliest Werte in derselben Zeile
 
 
 def knopfbilder(faktor):
@@ -85,7 +85,7 @@ def openbox_design(s, faktor=1):
     kante = misch(an, w["lichtkante"], farbe(w["lichtkante"])[1]) if w.get("lichtkante") else rand
     k = s["klappe"]
     zeilen = {
-        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": 6 * faktor,
+        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": 8 * faktor,
         "window.client.padding.width": 0, "window.client.padding.height": 0, "window.handle.width": 0,
         "window.active.border.color": kante if w.get("lichtkante") else rand,
         "window.inactive.border.color": misch(rand, aus, .5),

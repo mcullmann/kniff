@@ -13,6 +13,8 @@ Item {
     property bool nummeriert: false
     property var spalt: ({ links: 0, rechts: 0, oben: 0, unten: 0 })    // Abstand der Leiste zum Bildschirmrand
 
+    property string fest: ""            // Seite, aus der die Knöpfe herauswachsen; leer bei schwebender Leiste
+
     readonly property var s: skin ? skin.symbole : null
     readonly property var w: skin ? skin.werte : null
     readonly property real leuchten: w ? w.leuchten / 100 : 0
@@ -24,7 +26,7 @@ Item {
     readonly property bool kachel: s !== null && s.form === "kachel"
     readonly property bool ausProgramm: w !== null && w.leuchtfarbe === "programm"
     readonly property color ton: ausProgramm ? kraeftig((K.bildstand, K.ton(model.bild))) : (skin ? skin.leiste.akzent : "gray")
-    readonly property int groesse: s ? Math.min(s.groesse, dicke - 10) : 24
+    readonly property int groesse: s ? Math.min(s.groesse, dicke - (glanz ? 18 : 10)) : 24
 
     function kraeftig(c) {
         // Graue Symbole leuchten in der Akzentfarbe des Skins.
@@ -36,7 +38,7 @@ Item {
 
     signal druecken()
 
-    Layout.preferredWidth: hochkant ? dicke : Math.max(groesse + (glanz ? 16 : 22), 46)
+    Layout.preferredWidth: hochkant ? dicke : glanz ? groesse + 12 : Math.max(groesse + 24, 50)
     Layout.preferredHeight: hochkant ? groesse + (s && s.beschriftung ? 38 : 22) : dicke
     Layout.fillHeight: !hochkant
     Layout.fillWidth: hochkant
@@ -45,21 +47,26 @@ Item {
     Accessible.name: model.name
     Accessible.onPressAction: druecken()
 
-    // Feld hinter dem Symbol
-    Rectangle {
+    // Feld hinter dem Symbol, bis an den Bildschirmrand
+    Lasche {
         visible: symbol.s !== null && !symbol.glanz
         anchors.fill: parent
-        anchors.margins: symbol.s && symbol.s.radius ? 4 : 0
-        radius: symbol.s ? symbol.s.radius : 0
-        color: symbol.s && symbol.s.feld && (symbol.aktiv || (symbol.w.anzeige === "feld" && symbol.offen))
-               ? symbol.s.feld : zeiger.containsMouse && symbol.skin ? Qt.alpha(symbol.skin.leiste.text, .10) : "transparent"
+        anchors.margins: symbol.fest === "" && symbol.s && symbol.s.radius ? 4 : 0
+        fest: symbol.fest
+        ecke: symbol.s ? Math.min(symbol.s.radius, 16) : 0
+        farbe: {
+            if (!symbol.s || !symbol.skin) return "transparent";
+            const feld = symbol.s.feld && (symbol.aktiv || (symbol.w.anzeige === "feld" && symbol.offen));
+            if (feld) return zeiger.containsMouse ? Qt.tint(symbol.s.feld, Qt.alpha(symbol.skin.leiste.text, .08)) : symbol.s.feld;
+            return Qt.alpha(symbol.skin.leiste.text, zeiger.pressed ? .16 : zeiger.containsMouse ? .10 : 0);
+        }
     }
 
     // Lichtkegel von unten
     Shape {
         id: kegel
-        visible: symbol.leuchten > 0 && symbol.offen
-        opacity: Math.min(1, symbol.leuchten * (symbol.aktiv ? 1 : .6))
+        visible: symbol.leuchten > 0 && symbol.offen && (symbol.fest === "u" || !symbol.glanz)
+        opacity: Math.min(1, symbol.leuchten * (symbol.aktiv ? .9 : .4))
         Behavior on opacity { NumberAnimation { duration: symbol.dauer } }
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -82,59 +89,104 @@ Item {
         }
     }
 
+    // Glastaste: Sie steckt im Bildschirmrand und fährt heraus, wenn das Programm offen ist oder die Maus kommt.
+    Item {
+        id: taste
+        visible: symbol.glanz
+        readonly property int raus: (symbol.hochkant ? symbol.dicke : symbol.height)
+                                    - (symbol.fest === "" ? 12 : symbol.offen ? 5 : 13) + (zeiger.containsMouse && symbol.fest !== "" ? 3 : 0) - (zeiger.pressed ? 2 : 0)
+        property real lang: raus
+        Behavior on lang { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+        width: symbol.hochkant ? lang : symbol.width
+        height: symbol.hochkant ? symbol.height - 4 : lang
+        x: symbol.fest === "r" ? symbol.width - width : symbol.fest === "l" || !symbol.hochkant ? 0 : (symbol.width - width) / 2
+        y: symbol.fest === "u" ? symbol.height - height : symbol.fest === "o" || symbol.hochkant ? 0 : (symbol.height - height) / 2
+
+        Repeater {
+            model: symbol.glanz ? 5 : 0
+            Lasche {
+                required property int index
+                x: -index - 1; y: symbol.fest === "o" ? 0 : -index
+                width: parent.width + 2 * index + 2
+                height: parent.height + index + (symbol.fest === "o" ? 3 : 0)
+                fest: symbol.fest
+                ecke: symbol.s.radius + index
+                farbe: Qt.rgba(0, 0, 0, Math.min(1, .0011 * symbol.w.kachelschatten))
+            }
+        }
+        Lasche {
+            anchors.fill: parent
+            fest: symbol.fest
+            ecke: symbol.s ? symbol.s.radius : 0
+            verlauf: Gradient {
+                GradientStop { position: 0; color: Qt.lighter(Qt.tint("#3a4b58", Qt.alpha(symbol.ton, symbol.offen ? .42 : .16)), 1 + .3 * symbol.plastik) }
+                GradientStop { position: .48; color: Qt.tint("#24313b", Qt.alpha(symbol.ton, symbol.offen ? .34 : .10)) }
+                GradientStop { position: .52; color: Qt.darker(Qt.tint("#24313b", Qt.alpha(symbol.ton, symbol.offen ? .34 : .10)), 1 + .16 * symbol.plastik) }
+                GradientStop { position: 1; color: Qt.tint("#121b22", Qt.alpha(symbol.ton, symbol.offen ? .5 : .08)) }
+            }
+            rand: Qt.rgba(1, 1, 1, Math.min(1, (zeiger.containsMouse ? .42 : .24) * symbol.plastik))
+            randbreite: 1
+            // Licht, das vom Bildschirmrand in die Taste scheint
+            Shape {
+                id: glut
+                visible: symbol.offen && symbol.leuchten > 0
+                opacity: Math.min(1, symbol.leuchten * (symbol.aktiv ? 1 : .55))
+                anchors.fill: parent
+                ShapePath {
+                    strokeWidth: -1
+                    fillGradient: RadialGradient {
+                        centerX: symbol.fest === "l" ? 0 : symbol.fest === "r" ? glut.width : glut.width / 2
+                        centerY: symbol.hochkant ? glut.height / 2 : symbol.fest === "o" ? 0 : glut.height
+                        focalX: centerX; focalY: centerY
+                        centerRadius: Math.max(glut.width, 40) * .8
+                        GradientStop { position: 0; color: Qt.alpha(Qt.lighter(symbol.ton, 1.25), .95) }
+                        GradientStop { position: .4; color: Qt.alpha(symbol.ton, .4) }
+                        GradientStop { position: 1; color: Qt.alpha(symbol.ton, 0) }
+                    }
+                    startX: 0; startY: 0
+                    PathLine { x: glut.width; y: 0 }
+                    PathLine { x: glut.width; y: glut.height }
+                    PathLine { x: 0; y: glut.height }
+                }
+            }
+            // Lichtkante an der Stirn der Taste
+            Rectangle {
+                visible: symbol.fest !== "o"
+                y: 1
+                x: parent.ecke * .8
+                width: parent.width - 2 * x
+                height: 1.5
+                radius: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: .3; color: Qt.rgba(1, 1, 1, Math.min(1, .85 * symbol.plastik)) }
+                    GradientStop { position: .7; color: Qt.rgba(1, 1, 1, Math.min(1, .7 * symbol.plastik)) }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+            }
+        }
+    }
+
     Item {
         id: koerper
-        width: symbol.groesse
-        height: symbol.groesse
-        x: (symbol.width - width) / 2
-        y: (symbol.height - height - (beschriftung.visible ? 18 : 0)) / 2 - (symbol.glanz && symbol.offen ? 5 : 0) + (zeiger.pressed ? 1 : 0)
-        Behavior on y { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
-
-        // weicher Schatten der Glanzkachel
-        Repeater {
-            model: symbol.glanz ? 6 : 0
-            Rectangle {
-                required property int index
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: 5
-                width: parent.width + index * 2 - 2
-                height: parent.height + index * 2 - 2
-                radius: symbol.s.radius + index
-                color: Qt.rgba(0, 0, 0, Math.min(1, .0009 * symbol.w.kachelschatten))
-            }
-        }
+        readonly property int g: symbol.glanz ? Math.round(symbol.groesse * .68) : symbol.groesse
+        width: g
+        height: g
+        x: symbol.glanz ? taste.x + (taste.width - g) / 2 : (symbol.width - g) / 2
+        y: symbol.glanz ? taste.y + (taste.height - g) / 2 - (symbol.fest === "u" ? 1 : 0)
+                        : (symbol.height - g - (beschriftung.visible ? 18 : 0)) / 2 + (zeiger.pressed ? 1 : 0)
+        scale: !symbol.glanz && zeiger.containsMouse && !zeiger.pressed ? 1.08 : 1
+        Behavior on scale { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
         Rectangle {
-            visible: symbol.glanz || symbol.kachel
+            visible: symbol.kachel
             anchors.fill: parent
-            anchors.margins: symbol.kachel ? -5 : 0
+            anchors.margins: -5
             radius: symbol.s ? symbol.s.radius : 0
-            color: symbol.kachel ? "#ffffff" : "transparent"
-            gradient: symbol.glanz ? verlauf : null
-            Gradient {
-                id: verlauf
-                GradientStop { position: 0; color: Qt.lighter(Qt.tint("#33414d", Qt.alpha(symbol.ton, .62)), 1 + .35 * symbol.plastik) }
-                GradientStop { position: 1; color: Qt.darker(Qt.tint("#1c262e", Qt.alpha(symbol.ton, .50)), 1 + .25 * symbol.plastik) }
-            }
-        }
-        // Lichtkante oben, Schattenkante unten
-        Rectangle {
-            visible: symbol.glanz
-            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 9; rightMargin: 9 }
-            height: 1.5
-            radius: 1
-            color: Qt.rgba(1, 1, 1, Math.min(1, .8 * symbol.plastik))
-        }
-        Rectangle {
-            visible: symbol.glanz
-            anchors.fill: parent
-            radius: symbol.s ? symbol.s.radius : 0
-            color: "transparent"
-            border.color: Qt.rgba(1, 1, 1, Math.min(1, .22 * symbol.plastik))
+            color: "#ffffff"
         }
         Bild {
-            anchors.centerIn: parent
-            width: Math.round(symbol.glanz ? parent.width * .66 : parent.width)
-            height: width
+            anchors.fill: parent
             symbol: symbolname
             readonly property string symbolname: symbol.model.bild
         }
@@ -185,8 +237,8 @@ Item {
         visible: symbol.offen && symbol.w !== null && symbol.w.anzeige === "strich"
         readonly property int laenge: (symbol.hochkant ? symbol.height : symbol.width) - (symbol.s && symbol.s.radius ? 18 : 0)
         readonly property int kurz: symbol.aktiv ? laenge : Math.round(laenge * .5)
-        x: symbol.hochkant ? 2 : (symbol.width - width) / 2
-        y: symbol.hochkant ? (symbol.height - height) / 2 : symbol.height - height
+        x: symbol.fest === "r" ? symbol.width - width : symbol.hochkant ? (symbol.fest ? 0 : 2) : (symbol.width - width) / 2
+        y: symbol.hochkant ? (symbol.height - height) / 2 : symbol.fest === "o" ? 0 : symbol.height - height
         width: symbol.hochkant ? 3 : kurz
         height: symbol.hochkant ? kurz : 3
         radius: symbol.s && symbol.s.radius ? 2 : 0

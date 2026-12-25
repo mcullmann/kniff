@@ -566,6 +566,7 @@ class Fenster(QObject):
             self.setze(nummer, (x + b // 6, y + h // 8, b * 2 // 3, h * 3 // 4))
 
     def zwei_vier(self):
+        self.lies()
         n = self.ziel()
         if not n:
             return
@@ -613,6 +614,7 @@ class Fenster(QObject):
 
     def schreibtisch(self):
         """Win+D: alles weg; noch einmal, und alles ist wieder da."""
+        self.lies()     # auch ein Fenster, das gerade erst aufgegangen ist, gehört dazu
         offen = self.sichtbare(alle=True)
         if offen:
             self.schreibtisch_versteckt = offen

@@ -10,7 +10,7 @@ from pathlib import Path
 
 DATEN = Path(__file__).resolve().parent / "daten"
 PFLICHT = {"nummer", "id", "name", "beschreibung", "dunkel", "farben", "leiste",
-           "symbole", "ablage", "tipp", "fenster", "startknopf"}
+           "symbole", "ablage", "tipp", "fenster", "startknopf", "startfeld"}
 
 
 def lade_skins(ordner=DATEN / "skins"):
@@ -181,7 +181,6 @@ def anwenden(skin, werte):
         if kontrast(l["text"], c) < 4.5:
             l["text"] = lesbar_auf(c)
         l["akzent"] = abgesetzt(l["akzent"], c)
-        s["startknopf"] = [l["text"], abgesetzt(s["startknopf"][1], c)]
         if y["feld"]:
             y["feld"] = mit_deckung(l["text"], 15)
         if not a["farben"]:
@@ -194,7 +193,9 @@ def anwenden(skin, werte):
         f["auswahl"] = getoent(f["fenster"], c, .3, f["text"])
         grund = leistengrund(l)
         l["akzent"] = abgesetzt(c, grund)
-        s["startknopf"][1] = l["akzent"]
+        # Das Startfeld trägt die gewählte Farbe, das Zeichen darauf bleibt gut zu sehen.
+        s["startfeld"]["fuellung"] = [misch(c, "#ffffff", .12), c]
+        s["startknopf"] = [lesbar_auf(c), abgesetzt(misch(lesbar_auf(c), c, .3), c)]
         t["knopf"], t["knopftext"] = c, lesbar_auf(c)
     if "deckkraft" in anders:
         d0, d1 = alt["deckkraft"] / 100, neu["deckkraft"] / 100
@@ -232,7 +233,7 @@ def fertig(skin, werte):
     s = anwenden(skin, werte)
     l = s["leiste"]
     # Startmenü und Fenster der Leiste tragen deren Farbe; alles darin richtet sich nach ihr.
-    grund = leistengrund(l)
+    grund = leistengrund(l) if "leistenfarbe" in werte else s.get("klappengrund") or leistengrund(l)
     s["klappe"] = {
         "grund": grund, "feld": misch(grund, l["text"], .06), "text": l["text"], "neben": misch(l["text"], grund, .3),
         "akzent": l["akzent"], "akzenttext": lesbar_auf(l["akzent"]),

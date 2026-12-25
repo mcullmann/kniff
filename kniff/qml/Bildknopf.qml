@@ -5,17 +5,19 @@ import QtQuick.Controls.Basic
 Button {
     id: knopf
     property string bild: ""
+    property string symbol: ""      // eigenes Bild statt des Zeichens
     property int groesse: 20
+    property bool eckig: false      // für Knöpfe, die am Rand anliegen
     property color farbe: Thema.text
     Accessible.name: text
     padding: 8
     contentItem: Item {
         implicitWidth: knopf.groesse
         implicitHeight: knopf.groesse
-        Bild { anchors.centerIn: parent; width: knopf.groesse; height: knopf.groesse; zeichen: knopf.bild; farbe: knopf.farbe }
+        Bild { anchors.centerIn: parent; width: knopf.groesse; height: knopf.groesse; symbol: knopf.symbol; zeichen: symbol === "" ? knopf.bild : ""; farbe: knopf.farbe }
     }
     background: Rectangle {
-        radius: Thema.ecke
+        radius: knopf.eckig ? 0 : Thema.ecke
         color: Qt.alpha(knopf.farbe, knopf.down ? .24 : knopf.hovered ? .14 : 0)
         border.width: knopf.activeFocus ? 2 : 0
         border.color: Thema.akzent
