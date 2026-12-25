@@ -115,6 +115,7 @@ class Tastenwache(threading.Thread):
 
 class Fenster(QObject):
     geaendert = pyqtSignal()
+    bewegt = pyqtSignal()               # ein Fenster hat Ort, Größe oder Zustand geändert
     taste = pyqtSignal(str)             # eine angemeldete Tastenkombination
     wache = pyqtSignal(str)             # Meldungen der Tastenwache
     kante = pyqtSignal(object)          # Vorschau beim Ziehen an den Bildschirmrand: Rechteck oder None
@@ -305,7 +306,7 @@ class Fenster(QObject):
 
     # ------------------------------------------------------------ Ereignisse
     def ereignisse(self):
-        neu = False
+        neu = neue_lage = False
         while self.d.pending_events():
             e = self.d.next_event()
             if e.type == X.PropertyNotify:
@@ -320,6 +321,7 @@ class Fenster(QObject):
                         self.liste[e.window.id]["bildstand"] += 1
                     neu = True
             elif e.type == X.ConfigureNotify:
+                neue_lage = True
                 g = self.gruppe(e.window.id)
                 if g and g["vorn"] == e.window.id and not self.folgeuhr.isActive():
                     self.folgeuhr.start()
@@ -328,11 +330,15 @@ class Fenster(QObject):
                 maske = e.state & (X.Mod4Mask | X.ShiftMask | X.ControlMask | X.Mod1Mask)
                 k = self.belegt.get((e.detail, maske))
                 if k:
+                    if neu or self.merker.isActive():
+                        self.lies()     # sonst träfe ein Kürzel gleich nach dem Fensterwechsel noch das vorige Fenster
                     self.taste.emit(k)
             elif e.type == X.MappingNotify:
                 self.d.refresh_keyboard_mapping(e)
                 if e.request == X.MappingKeyboard:
                     QTimer.singleShot(300, self.neu_anmelden)
+        if neue_lage or neu:
+            self.bewegt.emit()
         if neu and not self.merker.isActive():
             self.merker.start()
 

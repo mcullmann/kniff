@@ -130,7 +130,11 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
 
-**Bildschirme.** Die Bildschirme lassen sich mit der Maus oder den Pfeiltasten anordnen; sie rücken ohne Lücke und Überlappung aneinander. Je Bildschirm stehen Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 300 %), Drehung, Spiegelung, Helligkeit, Kontrast und Gamma zur Wahl, unter „Für Bastler“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe) und eigene Auflösungen. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
+![Bildschirme: Platz, Höhenunterschied und Eigenschaften](docs/bilder/bildschirme.png)
+
+**Bildschirme.** Die Bildschirme lassen sich mit der Maus, den Pfeiltasten oder über Zahlenfelder anordnen: Seite des Nachbarn und Höhenunterschied (bei Anordnung übereinander der seitliche Versatz) sind auf den Bildpunkt genau einstellbar; „Oben gleich“, „Mitte auf Mitte“ und „Unten gleich“ setzen häufige Fälle. Umschalt mit Pfeiltaste verschiebt um zehn Punkte. Je Bildschirm stehen Verwendung (eigenes Bild, gleiches Bild, aus), Hauptbildschirm, Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 500 %, mit Empfehlung nach Bildpunktdichte), Drehung, Spiegelung, Helligkeit, Kontrast, Gamma und Farbprofil (ICC) zur Wahl, unter „Für Bastler“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe), eigene Auflösungen und technische Angaben. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
+
+**Fenster und Maus bei mehreren Bildschirmen.** Fenster eines abgesteckten Bildschirms werden verkleinert und kehren beim Wiederanstecken an ihren Platz zurück. An Kanten, die durch einen Höhenunterschied entstehen, gleitet die Maus auf den Nachbarn, statt hängen zu bleiben. Alle drei Verhaltensweisen sind abschaltbar.
 
 **Bluetooth.** Suchen, Koppeln (Zahlenvergleich, Code und PIN), Verbinden, Umbenennen und Entfernen erfolgen unmittelbar über BlueZ. Gesucht wird nur, solange der Bereich geöffnet ist.
 
@@ -177,6 +181,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
 | `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
+| `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
 | `kniff/widgets.py`, `kniff/holen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
@@ -200,7 +205,8 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 - Das Aussehen des Dateiverwalters ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
-- Mehrere Bildschirme sind mit zwei virtuellen Ausgängen geprüft (Anordnen, Anwenden, Rücknahme, Wiederherstellung). Skalierung, Drehung, Spiegelung und das Duplizieren ungleicher Auflösungen lehnt der virtuelle Treiber ab; sie sind ungeprüft, ebenso das Anstecken im Betrieb.
+- Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
+- HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.
 - Bluetooth, Akku und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Touchpad, Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
 - Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox.
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.

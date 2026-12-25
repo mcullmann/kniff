@@ -6,6 +6,7 @@ import datetime
 import hashlib
 import math
 import re
+import struct
 from pathlib import Path
 
 FELDER = ("name", "an", "haupt", "x", "y", "modus", "rate", "drehung", "spiegel", "groesse", "gleich")
@@ -102,7 +103,7 @@ def lies(text):
         s["titel"] = s["titel"] or ("Eingebauter Bildschirm" if s["innen"] else "Bildschirm " + s["name"])
         s["eigen"] = [e for e in s["eigen"] if len(e["werte"]) > 1]
         s["modi"].sort(key=lambda m: (-mass(m[0])[0] * mass(m[0])[1], -mass(m[0])[0], -m[1]))
-        s["groesse"] = max(50, min(300, round(100 / s["faktor"]))) if s["faktor"] > 0 else 100
+        s["groesse"] = max(50, min(500, round(100 / s["faktor"]))) if s["faktor"] > 0 else 100
         if s["breite_mm"] and s["hoehe_mm"]:
             s["zoll"] = round(math.hypot(s["breite_mm"], s["hoehe_mm"]) / 25.4, 1)
         if not s["an"]:
@@ -158,64 +159,158 @@ def ueberlappt(a, b):
     return a["x"] < b["x"] + bb and b["x"] < a["x"] + ab and a["y"] < b["y"] + bh and b["y"] < a["y"] + ah
 
 
-def lege(liste, name, x, y):
-    """Rückt den Schirm an die nächste Kante eines anderen: ohne Lücke und ohne Überlappung."""
-    s = next(s for s in liste if s["name"] == name)
-    fest = [a for a in liste if a["an"] and not a["gleich"] and a is not s]
-    if not fest or not s["an"] or s["gleich"]:
-        return raeume_auf(liste)
+SEITEN = {"links": "links von", "rechts": "rechts von", "oben": "über", "unten": "unter"}
+UEBERHANG = 40      # so viele Punkte Kante teilen sich zwei Nachbarn mindestens, sonst käme die Maus nicht hinüber
+
+
+def kante(a, b):
+    """(Seite, an der b neben a liegt; Länge der gemeinsamen Kante) oder None."""
+    (ab, ah), (bb, bh) = flaeche(a), flaeche(b)
+    hoch = min(a["y"] + ah, b["y"] + bh) - max(a["y"], b["y"])
+    quer = min(a["x"] + ab, b["x"] + bb) - max(a["x"], b["x"])
+    if hoch > 0:
+        if b["x"] == a["x"] + ab:
+            return "rechts", hoch
+        if b["x"] + bb == a["x"]:
+            return "links", hoch
+    if quer > 0:
+        if b["y"] == a["y"] + ah:
+            return "unten", quer
+        if b["y"] + bh == a["y"]:
+            return "oben", quer
+    return None
+
+
+def sichtbare(liste):
+    return [s for s in liste if s["an"] and not s["gleich"]]
+
+
+def nachbar(liste, name):
+    """(Nachbar, Seite, Versatz) aus Sicht des genannten Schirms: Er liegt auf dieser Seite des Nachbarn, um so viele Punkte tiefer oder weiter rechts."""
+    s = next((s for s in sichtbare(liste) if s["name"] == name), None)
+    alle = [(a, *k) for a in sichtbare(liste) if s and a is not s and (k := kante(a, s))]
+    if not alle:
+        return None
+    a, seite, _ = max(alle, key=lambda t: (t[0]["haupt"], t[2]))
+    return a, seite, s["y"] - a["y"] if seite in ("links", "rechts") else s["x"] - a["x"]
+
+
+def neben(a, s, seite, versatz):
+    """Der Platz für s auf dieser Seite von a."""
+    (ab, ah), (b, h) = flaeche(a), flaeche(s)
+    if seite in ("links", "rechts"):
+        versatz = max(UEBERHANG - h, min(ah - UEBERHANG, versatz))
+        return a["x"] + (ab if seite == "rechts" else -b), a["y"] + versatz
+    versatz = max(UEBERHANG - b, min(ab - UEBERHANG, versatz))
+    return a["x"] + versatz, a["y"] + (ah if seite == "unten" else -h)
+
+
+def naechster_platz(s, fest, x, y, spiel=0):
+    """Der Platz ohne Lücke und ohne Überlappung, der x, y am nächsten liegt. spiel: so nah rasten gleiche Kanten und Mitten ein."""
     b, h = flaeche(s)
 
-    def rastet(v, stellen, spiel):
+    def rastet(v, stellen):
         nah = min(stellen, key=lambda k: abs(k - v))
         return nah if abs(nah - v) <= spiel else v
     moeglich = []
     for a in fest:
         ab, ah = flaeche(a)
-        spiel = min(ah, h, ab, b) // 6
-        yy = max(a["y"] - h + 40, min(a["y"] + ah - 40, y))
-        yy = rastet(yy, (a["y"], a["y"] + ah - h, a["y"] + (ah - h) // 2), spiel)
-        xx = max(a["x"] - b + 40, min(a["x"] + ab - 40, x))
-        xx = rastet(xx, (a["x"], a["x"] + ab - b, a["x"] + (ab - b) // 2), spiel)
-        moeglich += [(a["x"] + ab, yy), (a["x"] - b, yy), (xx, a["y"] + ah), (xx, a["y"] - h)]
+        yy = rastet(y - a["y"], (0, ah - h, (ah - h) // 2))
+        xx = rastet(x - a["x"], (0, ab - b, (ab - b) // 2))
+        moeglich += [neben(a, s, "rechts", yy), neben(a, s, "links", yy), neben(a, s, "unten", xx), neben(a, s, "oben", xx)]
     moeglich.sort(key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
     for p in moeglich:
-        s["x"], s["y"] = p
-        if not any(ueberlappt(s, a) for a in fest):
-            break
-    else:
-        s["x"], s["y"] = max(a["x"] + flaeche(a)[0] for a in fest), 0
-    return raeume_auf(liste)
+        if not any(ueberlappt({**s, "x": p[0], "y": p[1]}, a) for a in fest):
+            return p
+    return max(a["x"] + flaeche(a)[0] for a in fest), min(a["y"] for a in fest)
 
 
-def schliesse_luecken(liste):
-    """Nach einer neuen Auflösung passen die alten Plätze nicht mehr: vom Hauptbildschirm aus neu anlegen."""
+def fuege(liste, zuerst=()):
+    """Rückt alles zusammen: Was gut liegt, bleibt; was überlappt oder allein steht, kommt an den nächsten freien Platz."""
     raeume_auf(liste)
-    an = [s for s in liste if s["an"] and not s["gleich"]]
-    fest = [s for s in an if s["haupt"]]
-    for s in sorted((s for s in an if not s["haupt"]), key=lambda s: abs(s["x"] - fest[0]["x"]) + abs(s["y"] - fest[0]["y"])):
-        lege(fest + [s], s["name"], s["x"], s["y"])
+    offen = sichtbare(liste)
+    fest = [s for s in zuerst if s in offen] or [s for s in offen if s["haupt"]]
+    offen = [s for s in offen if not any(s is f for f in fest)]
+    while offen:
+        def abstand(s):
+            return min((s["x"] - f["x"]) ** 2 + (s["y"] - f["y"]) ** 2 for f in fest)
+        offen.sort(key=abstand)
+        gut = [s for s in offen if any(kante(f, s) for f in fest) and not any(ueberlappt(s, f) for f in fest)]
+        s = (gut or offen)[0]
+        if not gut:
+            s["x"], s["y"] = naechster_platz(s, fest, s["x"], s["y"])
         fest.append(s)
+        offen = [o for o in offen if o is not s]
     return raeume_auf(liste)
+
+
+def lege(liste, name, x, y, spiel=0):
+    """Legt den Schirm an die nächste Kante eines anderen."""
+    s = next(s for s in liste if s["name"] == name)
+    fest = [a for a in sichtbare(liste) if a is not s]
+    if fest and s["an"] and not s["gleich"]:
+        s["x"], s["y"] = naechster_platz(s, fest, x, y, spiel)
+    return fuege(liste)
+
+
+def stelle(liste, name, bezug, seite, versatz=0):
+    """Legt den Schirm auf eine Seite eines anderen; wer dort schon steht, macht Platz."""
+    s, a = (next((s for s in sichtbare(liste) if s["name"] == n), None) for n in (name, bezug))
+    if s and a and s is not a and seite in SEITEN:
+        s["x"], s["y"] = neben(a, s, seite, versatz)
+        fuege(liste, (a, s))
+    return liste
+
+
+def beziehungen(liste):
+    """Wer wo neben wem liegt, vom Hauptbildschirm aus: [(Name, Nachbar, Seite, Versatz)]."""
+    an = sichtbare(liste)
+    fertig, aus = [s for s in an if s["haupt"]], []
+    for a in fertig:        # wächst beim Durchlaufen
+        for s in an:
+            k = kante(a, s) if not any(s is f for f in fertig) else None
+            if k:
+                fertig.append(s)
+                aus.append((s["name"], a["name"], k[0], s["y"] - a["y"] if k[0] in ("links", "rechts") else s["x"] - a["x"]))
+    return aus
+
+
+def nach_aenderung(liste, vorher):
+    """Neue Auflösung, Größe oder Drehung: Jeder bleibt auf seiner Seite und behält seinen Höhenunterschied."""
+    raeume_auf(liste)
+    an = {s["name"]: s for s in sichtbare(liste)}
+    for name, bezug, seite, versatz in vorher:
+        if name in an and bezug in an and not an[name]["haupt"]:
+            an[name]["x"], an[name]["y"] = neben(an[bezug], an[name], seite, versatz)
+    return fuege(liste)
+
+
+def empfohlene_groesse(s):
+    """Prozent, mit denen Schrift auf jedem Schirm etwa gleich groß wirkt, in den üblichen Stufen; 0, wenn die Maße fehlen."""
+    if not s["breite_mm"] or not s["hoehe_mm"]:
+        return 0
+    b, h = mass(s["modus"])
+    dichte = math.hypot(b, h) / (math.hypot(s["breite_mm"], s["hoehe_mm"]) / 25.4)
+    return next((g for grenze, g in ((125, 100), (150, 125), (185, 150), (225, 175), (270, 200)) if dichte < grenze), 250)
 
 
 def ordne(liste, art):
     """weiter: nebeneinander, gleich: alle zeigen dasselbe, innen/aussen: nur einer davon."""
     innen = next((s for s in liste if s["innen"]), liste[0])
     haupt = next((s for s in liste if s["haupt"]), innen)
+    lagen = sichtbare(liste)
     for s in liste:
         s["gleich"] = art == "gleich" and s is not haupt
         s["an"] = {"innen": s is innen, "aussen": s is not innen}.get(art, True)
     if art == "aussen" and len(liste) == 1:
         innen["an"] = True
-    if art in ("weiter", "aussen"):
-        x = 0
-        reihe = [s for s in liste if s["an"]]
-        reihe.sort(key=lambda s: (not s["haupt"], s["x"]))
-        for s in reihe:
-            s["x"], s["y"] = x, 0
-            x += flaeche(s)[0]
-    return raeume_auf(liste)
+    # Was schon sein eigenes Bild zeigt, behält seinen Platz; der Rest kommt rechts dazu.
+    lagen = [s for s in lagen if s["an"] and not s["gleich"]]
+    for s in sichtbare(liste):
+        if not any(s is l for l in lagen):
+            s["x"], s["y"] = max((l["x"] + flaeche(l)[0] for l in lagen), default=0), min((l["y"] for l in lagen if l["haupt"]), default=0)
+            lagen.append(s)
+    return fuege(liste)
 
 
 def befehl(liste, jetzt):
@@ -251,6 +346,14 @@ def befehl(liste, jetzt):
     return b
 
 
+def befehle(liste, jetzt):
+    """Alle nötigen Aufrufe. Der X-Server prüft beim Ändern der Gesamtfläche die unskalierte Größe, xrandr die skalierte;
+    ein vergrößert angezeigter Schirm ließe den Aufruf deshalb scheitern (BadMatch) und wird vorher auf 100 % gestellt."""
+    vorher = [t for s in jetzt if s["an"] and s["faktor"] < .999 for t in ("--output", s["name"], "--scale", "1")]
+    ziel = befehl(liste, [{**s, "faktor": 1.0} if s["faktor"] < .999 else s for s in jetzt])
+    return ([["xrandr"] + vorher] if vorher else []) + [ziel]
+
+
 def zusammenstellung(liste):
     """Kennung für genau diese angeschlossenen Bildschirme."""
     return " ".join(sorted(f"{s['name']}:{s['kennung']}" for s in liste if s["da"]))
@@ -260,11 +363,15 @@ def gemerkt(schirme, lagen):
     """Die gespeicherte Anordnung für diese Bildschirme, sofern sie noch passt."""
     da = {s["name"]: s for s in schirme if s["da"]}
     try:
-        liste = [{**da[g["name"]], **{k: g[k] for k in FELDER if k in g}} for g in lagen[zusammenstellung(schirme)]]
+        kennung = zusammenstellung(schirme)
+        if kennung not in lagen and not all(s["kennung"] for s in da.values()):
+            # Manche Adapter verschweigen, welcher Bildschirm dranhängt; dann zählt der Anschluss.
+            kennung = next((k for k, v in reversed(lagen.items()) if sorted(g["name"] for g in v) == sorted(da)), kennung)
+        liste = [{**da[g["name"]], **{k: g[k] for k in FELDER if k in g}} for g in lagen[kennung]]
         for s in liste:
             if s["an"] and s["modus"] not in {m for m, _ in s["modi"]}:
                 return None
-            if s["drehung"] not in DREHUNGEN or s["spiegel"] not in SPIEGEL or not 50 <= s["groesse"] <= 300:
+            if s["drehung"] not in DREHUNGEN or s["spiegel"] not in SPIEGEL or not 50 <= s["groesse"] <= 500:
                 return None
             s["x"], s["y"], s["rate"] = int(s["x"]), int(s["y"]), float(s["rate"])
         return raeume_auf(liste) if len(liste) == len(da) else None
@@ -311,6 +418,71 @@ def rampe(n, farbe=(1, 1, 1), hell=100, kontrast=100, gamma=100):
             w.append(round(65535 * v * hell * anteil))
         aus.append(w)
     return aus
+
+
+def profil(daten):
+    """Name und Kurven (vcgt) aus einem ICC-Farbprofil: (Name, None oder drei Listen mit Werten von 0 bis 1)."""
+    if len(daten) < 132 or daten[36:40] != b"acsp":
+        raise ValueError("kein Farbprofil")
+    teile = {}
+    for i in range(min(200, struct.unpack_from(">I", daten, 128)[0])):
+        k, ab, n = struct.unpack_from(">4sII", daten, 132 + 12 * i)
+        teile[k] = daten[ab:ab + n]
+    name = ""
+    d = teile.get(b"desc", b"")
+    if d[:4] == b"desc":
+        name = d[12:12 + struct.unpack_from(">I", d, 8)[0]].split(b"\0")[0].decode("latin-1")
+    elif d[:4] == b"mluc" and struct.unpack_from(">I", d, 8)[0]:
+        n, ab = struct.unpack_from(">II", d, 20)
+        name = d[ab:ab + n].decode("utf-16-be", "replace").strip("\0")
+    v, kurven = teile.get(b"vcgt", b""), None
+    if len(v) >= 18 and struct.unpack_from(">I", v, 8)[0] == 0:
+        kanaele, stufen, breite = struct.unpack_from(">HHH", v, 12)
+        if kanaele not in (1, 3) or stufen < 2 or breite not in (1, 2):
+            raise ValueError("unbekannte Farbkurven")
+        werte = struct.unpack_from(f">{kanaele * stufen}{'B' if breite == 1 else 'H'}", v, 18)
+        kurven = [[w / (256 ** breite - 1) for w in werte[k * stufen:(k + 1) * stufen]] for k in range(kanaele)]
+        kurven = kurven if kanaele == 3 else kurven * 3
+    elif len(v) >= 48:
+        zahlen = [z / 65536 for z in struct.unpack_from(">9i", v, 12)]
+        kurven = [[lo + (hi - lo) * (i / 255) ** g for i in range(256)] for g, lo, hi in (zahlen[k:k + 3] for k in (0, 3, 6))]
+    return name, kurven
+
+
+def durch_kurve(tabelle, kurven):
+    """Schickt eine Farbtabelle durch die Kurven eines Farbprofils."""
+    aus = []
+    for w, k in zip(tabelle, kurven):
+        neu = []
+        for v in w:
+            p = v / 65535 * (len(k) - 1)
+            i = min(int(p), len(k) - 2)
+            neu.append(max(0, min(65535, round(65535 * (k[i] + (k[i + 1] - k[i]) * (p - i))))))
+        aus.append(neu)
+    return aus
+
+
+def sprung(schirme, x, y, dx, dy):
+    """Die Maus drückt am Rand gegen eine Stelle, neben der nichts ist: Wohin sie auf dem Nachbarschirm gehört, sonst None."""
+    hier = next((s for s in schirme if s[0] <= x < s[0] + s[2] and s[1] <= y < s[1] + s[3]), None)
+    if not hier:
+        return None
+    sx, sy, sb, sh = hier
+    for druck, am_rand, ziel in ((dx > abs(dy), x >= sx + sb - 1, sx + sb), (-dx > abs(dy), x <= sx, sx - 1)):
+        if druck and am_rand:
+            dort = [s for s in schirme if s[0] <= ziel < s[0] + s[2] and (s[0] == ziel or s[0] + s[2] - 1 == ziel)]
+            if not dort or any(s[1] <= y < s[1] + s[3] for s in dort):
+                return None
+            s = min(dort, key=lambda s: max(s[1] - y, y - s[1] - s[3] + 1))
+            return ziel, max(s[1], min(s[1] + s[3] - 1, y))
+    for druck, am_rand, ziel in ((dy > abs(dx), y >= sy + sh - 1, sy + sh), (-dy > abs(dx), y <= sy, sy - 1)):
+        if druck and am_rand:
+            dort = [s for s in schirme if s[1] <= ziel < s[1] + s[3] and (s[1] == ziel or s[1] + s[3] - 1 == ziel)]
+            if not dort or any(s[0] <= x < s[0] + s[2] for s in dort):
+                return None
+            s = min(dort, key=lambda s: max(s[0] - x, x - s[0] - s[2] + 1))
+            return max(s[0], min(s[0] + s[2] - 1, x)), ziel
+    return None
 
 
 def ort_der_zeitzone(zone, tabelle="/usr/share/zoneinfo/zone1970.tab"):

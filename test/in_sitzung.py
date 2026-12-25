@@ -306,12 +306,12 @@ def schublade():
     time.sleep(.2)
     taste("Return")     # "Dieses Fenster"
     s = x.schirme()[0]
-    assert warte(lambda: x.aktiv == b and x.rahmen(b)[1] == 0 and x.rahmen(b)[2] > s[2] * .6), x.rahmen(b)
+    assert warte(lambda: x.aktiv == b and x.rahmen(b)[1] == s[1] and x.rahmen(b)[2] > s[2] * .6), x.rahmen(b)
     time.sleep(.3)
     taste("super+49")
     assert warte(lambda: x.liste[b]["minimiert"] and x.aktiv == a), ("Die Schublade geht zu", x.liste[b]["minimiert"], x.aktiv, a, b, x.rahmen(b))
     taste("super+49")
-    assert warte(lambda: x.aktiv == b and not x.liste[b]["minimiert"] and x.rahmen(b)[1] == 0), "Die Schublade geht auf"
+    assert warte(lambda: x.aktiv == b and not x.liste[b]["minimiert"] and x.rahmen(b)[1] == s[1]), "Die Schublade geht auf"
 
 
 @probe

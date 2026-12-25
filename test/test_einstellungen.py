@@ -3,6 +3,7 @@ import copy
 import datetime
 import json
 import re
+import struct
 import sys
 import unittest
 from pathlib import Path
@@ -75,6 +76,74 @@ class Bildschirme(unittest.TestCase):
             self.assertTrue(quer or hoch, (x, y, a["x"], a["y"], b["x"], b["y"]))
             self.assertEqual((min(a["x"], b["x"]), min(a["y"], b["y"])), (0, 0))
 
+    def test_hoehenunterschied_ist_frei(self):
+        """Ohne Einrasten bleibt jeder Punkt erhalten; mit Einrasten zieht nur die nahe Kante an."""
+        self.da[1]["drehung"] = "normal"
+        for y in (-900, -133, -7, 0, 7, 500, 1000):
+            liste = schirme.lege(copy.deepcopy(self.da), "HDMI-1", 1930, y)
+            self.assertEqual(liste[1]["y"] - liste[0]["y"], y)
+            self.assertEqual(schirme.nachbar(liste, "HDMI-1")[1:], ("rechts", y))
+            self.assertEqual(schirme.nachbar(liste, "eDP-1")[1:], ("links", -y))
+        self.assertEqual(schirme.nachbar(schirme.lege(copy.deepcopy(self.da), "HDMI-1", 1930, 7, 60), "HDMI-1")[2], 0)
+
+    def test_seite_und_versatz(self):
+        for seite in schirme.SEITEN:
+            for versatz in (-300, 0, 55, 99999):
+                liste = schirme.stelle(copy.deepcopy(self.da), "HDMI-1", "eDP-1", seite, versatz)
+                a, wo, v = schirme.nachbar(liste, "HDMI-1")
+                self.assertEqual((a["name"], wo), ("eDP-1", seite))
+                self.assertTrue(v == versatz or versatz == 99999 and v < 1920)
+
+    def test_versatz_ueberlebt_neue_aufloesung(self):
+        liste = schirme.stelle(copy.deepcopy(self.da), "HDMI-1", "eDP-1", "links", 120)
+        vorher = schirme.beziehungen(liste)
+        liste[0]["modus"], liste[1]["groesse"] = "1280x720", 150
+        self.assertEqual(schirme.nachbar(schirme.nach_aenderung(liste, vorher), "HDMI-1")[1:], ("links", 120))
+
+    def test_dritter_schirm_macht_platz(self):
+        drei = copy.deepcopy(self.da) + [{**copy.deepcopy(self.da[1]), "name": "DP-1", "nr": 3, "drehung": "normal", "x": 3000}]
+        schirme.fuege(drei)
+        for name in ("HDMI-1", "DP-1", "eDP-1"):
+            for bezug in {"HDMI-1", "DP-1", "eDP-1"} - {name}:
+                for seite in schirme.SEITEN:
+                    liste = schirme.stelle(copy.deepcopy(drei), name, bezug, seite, 40)
+                    self.assertFalse(any(schirme.ueberlappt(a, b) for a in liste for b in liste if a is not b), (name, bezug, seite))
+                    self.assertEqual(len(schirme.beziehungen(liste)), 2, "Alle hängen zusammen")
+                    self.assertTrue(schirme.kante(*(next(s for s in liste if s["name"] == n) for n in (bezug, name)))[0] == seite)
+
+    def test_vergroesserte_schirme_erst_zuruecksetzen(self):
+        self.assertEqual(len(schirme.befehle(self.da, self.alle)), 1)
+        self.alle[0]["faktor"] = .8
+        vor, ziel = schirme.befehle(self.da, self.alle)
+        self.assertEqual(vor, ["xrandr", "--output", "eDP-1", "--scale", "1"])
+        self.assertNotIn("--scale", ziel)
+
+    def test_maus_kommt_ueber_versetzte_kanten(self):
+        links, rechts = (0, 133, 1600, 900), (1600, 0, 1920, 1080)
+        self.assertEqual(schirme.sprung([links, rechts], 1600, 60, -9, 0), (1599, 133))
+        self.assertEqual(schirme.sprung([links, rechts], 1600, 1070, -9, 2), (1599, 1032))
+        for ort in ((1600, 500, -9, 0), (1600, 60, 9, 0), (1600, 60, -1, 9), (1700, 60, -9, 0), (3519, 60, 9, 0), (0, 200, -9, 0)):
+            self.assertIsNone(schirme.sprung([links, rechts], *ort), ort)
+        self.assertEqual(schirme.sprung([(0, 0, 800, 600), (200, 600, 800, 600)], 10, 599, 0, 5), (200, 600))
+
+    def test_empfohlene_groesse(self):
+        self.assertEqual(schirme.empfohlene_groesse({"breite_mm": 527, "hoehe_mm": 296, "modus": "1920x1080"}), 100)
+        self.assertEqual(schirme.empfohlene_groesse({"breite_mm": 597, "hoehe_mm": 336, "modus": "3840x2160"}), 150)
+        self.assertEqual(schirme.empfohlene_groesse({"breite_mm": 0, "hoehe_mm": 0, "modus": "1920x1080"}), 0)
+
+    def test_farbprofil(self):
+        kurve = [min(65535, i * 300) for i in range(256)]
+        vcgt = b"vcgt" + bytes(4) + struct.pack(">IHHH", 0, 1, 256, 2) + struct.pack(">256H", *kurve)
+        name = b"desc" + bytes(4) + struct.pack(">I", 5) + b"Test\0"
+        kopf = bytes(36) + b"acsp" + bytes(88) + struct.pack(">I", 2)
+        kopf += struct.pack(">4sII", b"desc", 156, len(name)) + struct.pack(">4sII", b"vcgt", 156 + len(name), len(vcgt))
+        titel, kurven = schirme.profil(kopf + name + vcgt)
+        self.assertEqual((titel, len(kurven)), ("Test", 3))
+        self.assertEqual(schirme.durch_kurve(schirme.rampe(256), kurven)[0], kurve)
+        for unsinn in (b"", b"x" * 200, (kopf + name + vcgt)[:140]):
+            with self.assertRaises((ValueError, struct.error, IndexError)):
+                schirme.profil(unsinn)
+
     def test_anordnen(self):
         for art, an, gleich in (("weiter", [True, True], [False, False]), ("gleich", [True, True], [False, True]),
                                 ("innen", [True, False], [False, False]), ("aussen", [False, True], [False, False])):
@@ -82,6 +151,13 @@ class Bildschirme(unittest.TestCase):
             self.assertEqual(([s["an"] for s in liste], [s["gleich"] for s in liste]), (an, gleich), art)
             self.assertEqual(sum(s["haupt"] for s in liste), 1, art)
             self.assertTrue(next(s for s in liste if s["haupt"])["an"], art)
+
+    def test_erweitern_laesst_die_anordnung_in_ruhe(self):
+        liste = schirme.stelle(copy.deepcopy(self.da), "HDMI-1", "eDP-1", "links", 120)
+        neu = {**copy.deepcopy(self.da[1]), "name": "DP-1", "nr": 3, "an": False, "x": 0, "y": 0}
+        liste = schirme.ordne(liste + [neu], "weiter")
+        self.assertEqual(schirme.nachbar(liste, "HDMI-1")[1:], ("links", 120))
+        self.assertEqual(schirme.nachbar(liste, "DP-1")[1:], ("rechts", 0))
 
     def test_ein_schirm_bleibt_immer_an(self):
         for s in self.da:
@@ -92,8 +168,9 @@ class Bildschirme(unittest.TestCase):
     def test_aufruf_von_xrandr(self):
         liste = copy.deepcopy(self.da)
         self.assertNotIn("--scale", schirme.befehl(liste, self.alle), "Ohne Bedarf keine Skalierung, manche Treiber lehnen sie ab")
+        vorher = schirme.beziehungen(liste)
         liste[0]["groesse"] = 125
-        b = schirme.befehl(schirme.schliesse_luecken(liste), self.alle)
+        b = schirme.befehl(schirme.nach_aenderung(liste, vorher), self.alle)
         self.assertEqual(b[b.index("--scale") + 1], "0.8000")
         self.assertIn("1536x0", b, "Der zweite Schirm rückt nach")
         b = schirme.befehl(schirme.ordne(copy.deepcopy(self.da), "innen"), self.alle)
@@ -108,6 +185,9 @@ class Bildschirme(unittest.TestCase):
             kaputt = copy.deepcopy(lagen)
             next(iter(kaputt.values()))[0][feld] = wert
             self.assertIsNone(schirme.gemerkt(self.alle, kaputt), feld)
+        for s in self.alle:
+            s["kennung"] = "" if s["name"] == "HDMI-1" else s["kennung"]
+        self.assertIsNotNone(schirme.gemerkt(self.alle, {"eDP-1:x HDMI-1:y": schirme.kern(self.da)}), "Ohne Kennung zählt der Anschluss")
         for unsinn in ({}, None, {schirme.zusammenstellung(self.alle): 5}):
             self.assertIsNone(schirme.gemerkt(self.alle, unsinn))
 

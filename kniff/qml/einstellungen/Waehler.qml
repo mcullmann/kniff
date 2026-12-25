@@ -33,6 +33,7 @@ Button {
 
     Popup {
         id: liste
+        focus: true     // sonst gehen die Pfeiltasten an das, was darunter liegt
         // Unten kein Platz? Dann klappt die Liste nach oben auf.
         readonly property real oben: { visible; return wahl.mapToItem(null, 0, 0).y; }
         readonly property real platz: wahl.Window.height - oben - wahl.height - 12

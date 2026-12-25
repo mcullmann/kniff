@@ -13,7 +13,7 @@ Item {
     property bool gesucht: false
     property string fragt: ""           // Knopf, der noch eine Bestätigung braucht
     readonly property var knoepfe: z_.knoepfe || []
-    readonly property bool breit: ["regler", "wahl", "text", "farbe"].includes(z_.art)
+    readonly property bool breit: ["regler", "wahl", "text", "farbe", "zahl"].includes(z_.art)
     readonly property bool untereinander: breit && (width < 540 || z_.art === "farbe")
     signal geaendert(var neu)
     signal knopf(string kennung)
@@ -70,7 +70,7 @@ Item {
         Loader {
             Layout.preferredWidth: zeile.breit ? Math.min(300, zeile.width * .46) : implicitWidth
             Layout.fillWidth: zeile.untereinander
-            sourceComponent: ({ schalter: schalter, regler: regler, wahl: wahl, text: textfeld, farbe: farbe, balken: balken, knopf: einfach })[zeile.z_.art] || info
+            sourceComponent: ({ schalter: schalter, regler: regler, wahl: wahl, text: textfeld, zahl: zahl, farbe: farbe, balken: balken, knopf: einfach })[zeile.z_.art] || info
         }
         Repeater {
             model: zeile.fragt === "" ? zeile.knoepfe : []
@@ -104,13 +104,13 @@ Item {
                 Layout.fillWidth: true
                 from: zeile.z_.von; to: zeile.z_.bis; stepSize: zeile.z_.schritt
                 Accessible.name: zeile.z_.name
-                onMoved: { zahl.text = zahl.schreibe(value); if (!takt.running) takt.start(); }
+                onMoved: { stand.text = stand.schreibe(value); if (!takt.running) takt.start(); }
                 onPressedChanged: if (!pressed && takt.running) { takt.stop(); zeile.nimm(Math.round(value)); }
                 Binding on value { when: !schieber.pressed && !takt.running; value: Number(zeile.gezeigt); restoreMode: Binding.RestoreNone }
                 Timer { id: takt; interval: 60; onTriggered: zeile.nimm(Math.round(schieber.value)) }
             }
             Schrift {
-                id: zahl
+                id: stand
                 function schreibe(v) { return Math.round(v) + (zeile.z_.einheit ? " " + zeile.z_.einheit : ""); }
                 Layout.preferredWidth: 58
                 horizontalAlignment: Text.AlignRight
@@ -133,6 +133,32 @@ Item {
                 onAccepted: zeile.nimm(text)
             }
             Knopf { visible: feld.text !== String(zeile.gezeigt || ""); bild: "haken"; betont: true; Accessible.name: "Übernehmen"; onClicked: zeile.nimm(feld.text) }
+        }
+    }
+    Component {
+        id: zahl
+        RowLayout {
+            spacing: 6
+            function nimm(v) { if (!isNaN(v)) zeile.nimm(Math.max(zeile.z_.von, Math.min(zeile.z_.bis, Math.round(v)))); ziffern.text = String(zeile.gezeigt); }
+            Item { Layout.fillWidth: true }
+            Knopf { bild: "minus"; Accessible.name: zeile.z_.name + ": weniger"; autoRepeat: true; enabled: zeile.gezeigt > zeile.z_.von; onClicked: parent.nimm(zeile.gezeigt - zeile.z_.schritt) }
+            Eingabe {
+                id: ziffern
+                Layout.preferredWidth: 84
+                horizontalAlignment: Text.AlignHCenter
+                Accessible.name: zeile.z_.name
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                validator: IntValidator {}
+                text: String(zeile.gezeigt)
+                onEditingFinished: if (Number(text) !== zeile.gezeigt) parent.nimm(parseInt(text))
+                onTextEdited: tippt.restart()
+                Timer { id: tippt; interval: 700; onTriggered: if (ziffern.acceptableInput) ziffern.editingFinished() }
+                Keys.onUpPressed: parent.nimm(zeile.gezeigt + 1)
+                Keys.onDownPressed: parent.nimm(zeile.gezeigt - 1)
+                Connections { target: zeile; function onGezeigtChanged() { ziffern.text = String(zeile.gezeigt); } }
+            }
+            Knopf { bild: "plus"; Accessible.name: zeile.z_.name + ": mehr"; autoRepeat: true; enabled: zeile.gezeigt < zeile.z_.bis; onClicked: parent.nimm(zeile.gezeigt + zeile.z_.schritt) }
+            Schrift { visible: text !== ""; text: zeile.z_.einheit || ""; color: Thema.neben }
         }
     }
     Component {

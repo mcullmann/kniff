@@ -27,6 +27,7 @@ from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
+from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .widgets import Widgets  # noqa: E402
 
 BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff"
@@ -113,6 +114,7 @@ class Kern(QObject):
         self.neue_lage.timeout.connect(self.richte_ein)
         self.regelung = Regelung(self)
         self.anzeige = Anzeige(self, self.regelung)
+        self.schirmwechsel = Schirmwechsel(self, self.regelung)
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
         self.auskunft = Auskunft(self)

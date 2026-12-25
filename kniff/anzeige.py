@@ -1,9 +1,13 @@
 """Bildschirme einstellen: Anordnung, Auflösung, Farben, Nachtlicht. Als „Schirme“ in QML."""
 import datetime
+import math
+import os
 import re
+import struct
+from pathlib import Path
 
 from PyQt6.QtCore import QObject, QSocketNotifier, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
-from Xlib import X, display as xdisplay
+from Xlib import X, Xatom, display as xdisplay
 from Xlib.ext import randr
 
 from . import schirme
@@ -27,6 +31,8 @@ class Anzeige(QObject):
         self.beruehrt = False       # der Entwurf enthält Änderungen, die noch nicht angewendet sind
         self.bekannt = None         # zuletzt gesehene Zusammenstellung
         self.gesetzt = None
+        self.profil_gesetzt = False
+        self.profilnamen = {}
         self.d = xdisplay.Display()
         self.d.set_error_handler(lambda *a: None)
         self.kann_randr = self.d.has_extension("RANDR")
@@ -77,6 +83,8 @@ class Anzeige(QObject):
                     self.entwurf_ = [dict(s) for s in da_]
                 if self.bekannt is not None and k != self.bekannt:
                     self.angeschlossen()
+                else:
+                    self.merke_erweitert(k, da_)
                 self.bekannt = k
             self.geaendert.emit()
         self.kern.befehle.los(["xrandr", "--verbose"] + ([] if suchen else ["--current"]), da)
@@ -91,12 +99,12 @@ class Anzeige(QObject):
             neue = [s for s in da if not s["an"]]
             art = self.werte("schirm.neu")
             if neue and len(da) > 1 and art in ("weiter", "gleich"):
-                liste = schirme.ordne(da, art)
+                liste = self.geordnet(da, art)
             elif neue and len(da) > 1 and art == "fragen":
                 self.kern.zeige("bildschirme")
                 return
             else:
-                liste = schirme.schliesse_luecken(da)
+                liste = schirme.fuege(da)
         self.schicke(liste)
 
     def schicke(self, liste, fertig=None):
@@ -109,7 +117,8 @@ class Anzeige(QObject):
                 fertig(code == 0, fehl)
             self.leser.start()
             self.kern.neue_lage.start()
-        self.kern.befehle.los(schirme.befehl(liste, self.schirme_), da)
+        erst, *danach = schirme.befehle(liste, self.schirme_)
+        self.kern.befehle.los(erst, (lambda *_: self.kern.befehle.los(danach[0], da)) if danach else da)
 
     @pyqtProperty("QVariant", notify=geaendert)
     def liste(self):
@@ -121,8 +130,24 @@ class Anzeige(QObject):
             aus.append({**{k: v for k, v in s.items() if k != "modi"}, "breite": b, "hoehe": h,
                         "aufloesungen": [{"kennung": m, "text": m.split("_")[0].replace("x", " × ") + ("  (empfohlen)" if m == s["wunschmodus"] else "")} for m in aufl],
                         "raten": [{"kennung": r, "text": f"{r:g} Hz".replace(".", ",")} for m, r in s["modi"] if m == s["modus"]],
+                        "platz": self.platz(s), "empfohlen": schirme.empfohlene_groesse(s) if self.kern.faktor == 1 else 100,
+                        "zeigt": "aus" if not s["an"] else "gleich" if s["gleich"] else "eigen", "angaben": self.angaben(s),
+                        "profil": self.merk.get("profile", {}).get(s["name"], ""),
                         "farben": {**FARBEN, **self.merk.get("farben", {}).get(s["name"], {})}})
         return aus
+
+    @staticmethod
+    def angaben(s):
+        """Was gerade wirklich läuft, zum Nachsehen."""
+        if not s["an"]:
+            return []
+        (b, h), (sb, sh) = schirme.flaeche(s), schirme.mass(s["modus"])
+        aus = [["Bildsignal", f"{sb} × {sh} bei {s['rate']:g} Hz".replace(".", ",")], ["Fläche für Fenster", f"{b} × {h} Punkte"],
+               ["Ecke oben links", f"{s['x']} / {s['y']}"]]
+        if s.get("zoll"):
+            punkte = f"{math.hypot(sb, sh) / s['zoll']:.0f} Bildpunkte je Zoll"
+            aus.append(["Maße", f"{s['zoll']:g} Zoll, {s['breite_mm'] / 10:.0f} × {s['hoehe_mm'] / 10:.0f} cm, {punkte}".replace(".", ",")])
+        return aus + [["Anschluss", s["name"]]]
 
     @pyqtProperty(bool, notify=geaendert)
     def anders(self):
@@ -149,12 +174,18 @@ class Anzeige(QObject):
         s = self.schirm(name)
         if s is None or self.rest:
             return
-        if feld == "an":
+        vorher = schirme.beziehungen(self.entwurf_)
+        if feld == "zeigt" and wert == "gleich":
+            if not s["haupt"]:
+                s["an"] = s["gleich"] = True
+        elif feld in ("an", "zeigt"):
+            wert = wert in (True, "eigen")
             if not wert and sum(a["an"] for a in self.entwurf_) < 2:
                 return
-            s["an"] = bool(wert)
-            if wert:
-                s["x"], s["y"] = max(a["x"] + schirme.flaeche(a)[0] for a in self.entwurf_ if a["an"]), 0
+            neu = wert and (not s["an"] or s["gleich"])
+            s["an"], s["gleich"] = wert, False
+            if neu:
+                s["x"], s["y"] = max((a["x"] + schirme.flaeche(a)[0] for a in schirme.sichtbare(self.entwurf_) if a is not s), default=0), 0
         elif feld == "haupt":
             for a in self.entwurf_:
                 a["haupt"] = a is s
@@ -169,22 +200,80 @@ class Anzeige(QObject):
         elif feld == "spiegel" and wert in schirme.SPIEGEL:
             s["spiegel"] = wert
         elif feld == "groesse":
-            s["groesse"] = max(50, min(300, int(wert)))
-        schirme.schliesse_luecken(self.entwurf_)
+            s["groesse"] = max(50, min(500, int(wert)))
+        schirme.nach_aenderung(self.entwurf_, vorher)
         self.beruehrt = True
         self.geaendert.emit()
 
-    @pyqtSlot(str, int, int)
-    def lege(self, name, x, y):
+    @pyqtSlot(str, int, int, int)
+    def lege(self, name, x, y, spiel):
         if self.schirm(name) and not self.rest:
-            schirme.lege(self.entwurf_, name, x, y)
+            schirme.lege(self.entwurf_, name, x, y, spiel)
             self.beruehrt = True
             self.geaendert.emit()
+
+    @pyqtSlot(str, int, int, int, result="QVariant")
+    def vorschau(self, name, x, y, spiel):
+        """Wo der Schirm beim Loslassen landet, damit man es beim Ziehen schon sieht."""
+        s = self.schirm(name)
+        fest = [a for a in schirme.sichtbare(self.entwurf_) if a is not s]
+        if not s or not fest:
+            return {}
+        s = {**s, "haupt": False}
+        s["x"], s["y"] = schirme.naechster_platz(s, fest, x, y, spiel)
+        b, h = schirme.flaeche(s)
+        return {"x": s["x"], "y": s["y"], "breite": b, "hoehe": h, "text": self.lagetext(schirme.nachbar([s] + fest, name))}
+
+    @staticmethod
+    def lagetext(n):
+        if not n:
+            return ""
+        a, seite, versatz = n
+        wie = ("tiefer", "höher") if seite in ("links", "rechts") else ("weiter rechts", "weiter links")
+        return f"{schirme.SEITEN[seite]} {a['nr']}, " + (f"{abs(versatz)} Punkte {wie[versatz < 0]}" if versatz else "gleiche Kante")
+
+    @pyqtSlot(str, str, str, int)
+    def stelle(self, name, bezug, seite, versatz):
+        """Links, rechts, über oder unter einen anderen, um so viele Punkte versetzt."""
+        if self.schirm(name) and not self.rest:
+            schirme.stelle(self.entwurf_, name, bezug, seite, versatz)
+            self.beruehrt = True
+            self.geaendert.emit()
+
+    def platz(self, s):
+        """Angaben für die Karte „Platz“."""
+        n = schirme.nachbar(self.entwurf_, s["name"])
+        if not n:
+            return None
+        a, seite, versatz = n
+        i = seite in ("links", "rechts")
+        frei = schirme.flaeche(a)[i] - schirme.flaeche(s)[i]
+        mm = a["breite_mm"] if a["drehung"] in ("left", "right") else a["hoehe_mm"]
+        dichte = schirme.flaeche(a)[1] / mm if mm else 0      # Punkte je Millimeter
+        return {"bezug": a["name"], "nr": a["nr"], "seite": seite, "versatz": versatz, "hoch": i, "frei": frei,
+                "cm": round(abs(versatz) / dichte / 10, 1) if dichte else 0}
+
+    def geordnet(self, liste, art):
+        """Erweitern stellt die letzte erweiterte Anordnung wieder her, auch nach „Nur 1“ oder „Alle zeigen dasselbe“."""
+        frueher = schirme.gemerkt(self.schirme_, self.merk.get("erweitert", {})) if art == "weiter" else None
+        return frueher or schirme.ordne(liste, art)
+
+    def merke_lage(self, liste):
+        k = schirme.zusammenstellung(self.schirme_)
+        self.merk.setdefault("lagen", {})[k] = schirme.kern(liste)
+        self.kern.speichern.start()
+
+    def merke_erweitert(self, k, liste):
+        """Jede erweiterte Anordnung, auch eine nie bestätigte, damit „Erweitern“ und das Wiederanstecken sie zurückbringen."""
+        if len(schirme.sichtbare(liste)) == len(liste) > 1 and self.merk.get("erweitert", {}).get(k) != schirme.kern(liste):
+            self.merk.setdefault("erweitert", {})[k] = schirme.kern(liste)
+            self.kern.speichern.start()
 
     @pyqtSlot(str)
     def ordne(self, art):
         if self.entwurf_ and not self.rest:
-            schirme.ordne(self.entwurf_, art)
+            weg = len(schirme.sichtbare(self.entwurf_)) < len(self.entwurf_)
+            self.entwurf_ = self.geordnet(self.entwurf_, art) if weg else schirme.ordne(self.entwurf_, art)
             self.beruehrt = True
             self.geaendert.emit()
 
@@ -231,8 +320,7 @@ class Anzeige(QObject):
             return
         self.uhr.stop()
         self.rest = 0
-        self.merk.setdefault("lagen", {})[schirme.zusammenstellung(self.schirme_)] = schirme.kern(self.entwurf_)
-        self.kern.speichern.start()
+        self.merke_lage(self.entwurf_)
         self.fristGeaendert.emit()
         self.leser.start()
 
@@ -248,12 +336,11 @@ class Anzeige(QObject):
         """Win+P: sofort umschalten und merken."""
         if len(self.entwurf_) < 2:
             return False
-        liste = schirme.ordne([dict(s) for s in self.schirme_ if s["da"]], art)
+        liste = self.geordnet([dict(s) for s in self.schirme_ if s["da"]], art)
 
         def da(ok, _f):
             if ok:
-                self.merk.setdefault("lagen", {})[schirme.zusammenstellung(self.schirme_)] = schirme.kern(liste)
-                self.kern.speichern.start()
+                self.merke_lage(liste)
             else:
                 self.kern.selbstmeldung("Bildschirme", "Das hat nicht geklappt. Mehr Auswahl gibt es in den Einstellungen.")
         self.schicke(liste, da)
@@ -325,6 +412,59 @@ class Anzeige(QObject):
         self.farben()
         self.geaendert.emit()
 
+    # ------------------------------------------------------------ Farbprofile
+    @pyqtProperty("QVariantList", notify=geaendert)
+    def profile(self):
+        """[[Datei, Name]]: gefundene ICC-Profile und die schon gewählten."""
+        dateien = [p for o in (Path.home() / ".local/share/icc", Path("/var/lib/colord/icc"), Path("/usr/share/color/icc/colord"), Path("/usr/share/color/icc"))
+                   if o.is_dir() for p in sorted(o.glob("*.ic[cm]"))]
+        dateien += [Path(p) for p in self.merk.get("profile", {}).values()]
+        aus = []
+        for p in dict.fromkeys(dateien):
+            if p not in self.profilnamen:
+                try:
+                    self.profilnamen[p] = schirme.profil(p.read_bytes())[0] or p.stem
+                except (OSError, ValueError, struct.error, IndexError):
+                    self.profilnamen[p] = ""
+            if self.profilnamen[p]:
+                aus.append([str(p), self.profilnamen[p]])
+        return aus
+
+    @pyqtSlot(str, str)
+    def setzeProfil(self, name, datei):
+        if datei == "?":
+            self.kern.befehle.los(["zenity", "--file-selection", "--title=Farbprofil wählen", "--file-filter=Farbprofile | *.icc *.icm *.ICC *.ICM"],
+                                  lambda code, aus, _f: code == 0 and aus.strip() and self.setzeProfil(name, aus.strip()))
+            return
+        if datei:
+            try:
+                schirme.profil(Path(datei).read_bytes())
+            except (OSError, ValueError, struct.error, IndexError):
+                self.meldung_ = "Diese Datei ist kein Farbprofil, das Kniff lesen kann."
+                self.fristGeaendert.emit()
+                return
+        profile = self.merk.setdefault("profile", {})
+        profile.pop(name, None)
+        if datei:
+            profile[name] = datei
+        self.meldung_ = ""
+        self.fristGeaendert.emit()
+        self.kern.speichern.start()
+        self.farben(True)
+        self.geaendert.emit()
+
+    def kurven(self, name):
+        """Farbkurven und Inhalt des gewählten Profils."""
+        datei = self.merk.get("profile", {}).get(name)
+        if not datei:
+            return None, b""
+        try:
+            daten = Path(datei).read_bytes()
+            return schirme.profil(daten)[1], daten
+        except (OSError, ValueError, struct.error, IndexError) as e:
+            print("kniff: Farbprofil:", e)
+            return None, b""
+
     def nacht(self):
         """Wie stark das Nachtlicht gerade ist, 0 bis 1."""
         if not self.werte("nacht.an"):
@@ -354,13 +494,15 @@ class Anzeige(QObject):
         # 0 % Stärke: 6500 K (neutral), 100 %: 2000 K
         kelvin = 6500 - 45 * self.werte("nacht.staerke") * self.nacht()
         eigene = self.merk.get("farben", {})
-        soll = (round(kelvin), repr(eigene))
-        if soll == self.gesetzt and not immer or self.gesetzt is None and soll == (6500, "{}"):
+        profile = self.merk.get("profile", {})
+        soll = (round(kelvin), repr(eigene), repr(profile))
+        if soll == self.gesetzt and not immer or self.gesetzt is None and soll == (6500, "{}", "{}"):
             return
         self.gesetzt = soll
         try:
             w = self.d.screen().root
             r = w.xrandr_get_screen_resources_current()
+            nr = 0
             for a in r.outputs:
                 i = self.d.xrandr_get_output_info(a, r.config_timestamp)
                 if not i.crtc:
@@ -368,14 +510,23 @@ class Anzeige(QObject):
                 n = self.d.xrandr_get_crtc_gamma_size(i.crtc).size
                 if n > 1:
                     f = {**FARBEN, **eigene.get(i.name, {})}
-                    self.d.xrandr_set_crtc_gamma(i.crtc, n, *schirme.rampe(n, schirme.lichtfarbe(kelvin), **f))
+                    tabelle = schirme.rampe(n, schirme.lichtfarbe(kelvin), **f)
+                    kurven, daten = self.kurven(i.name)
+                    self.d.xrandr_set_crtc_gamma(i.crtc, n, *(schirme.durch_kurve(tabelle, kurven) if kurven else tabelle))
+                    # Hier suchen Bildbearbeitungen das Profil (ICC Profiles in X).
+                    a = self.d.intern_atom("_ICC_PROFILE" + (f"_{nr}" if nr else ""))
+                    if daten:
+                        w.change_property(a, Xatom.CARDINAL, 8, daten)
+                    elif self.profil_gesetzt:
+                        w.delete_property(a)
+                nr += 1
+            self.profil_gesetzt = bool(profile)
             self.d.flush()
         except Exception as e:      # ein Bildschirm kann mitten darin verschwinden
             print("kniff: Farben:", e)
 
 
 def zeitzone():
-    import os
     try:
         return re.sub(r".*zoneinfo/(posix/)?", "", os.path.realpath("/etc/localtime"))
     except OSError:
@@ -395,5 +546,6 @@ def beim_anmelden(e, still):
     jetzt = schirme.lies(still("xrandr", "--verbose"))
     liste = schirme.gemerkt(jetzt, merk["lagen"])
     if liste:
-        still(*schirme.befehl(liste, jetzt))
+        for b in schirme.befehle(liste, jetzt):
+            still(*b)
     return bool(liste)

@@ -10,6 +10,7 @@ Column {
     readonly property var s: liste.find(x => x.name === wahl) || liste.find(x => x.haupt) || liste[0] || null
     readonly property bool mehrere: liste.length > 1
     readonly property bool gesperrt: Schirme.frist > 0
+    readonly property real spiel: 9 / tisch.mass      // so nah rasten gleiche Kanten ein
     spacing: 20
 
     Karte {
@@ -18,15 +19,32 @@ Column {
         Item {
             id: tisch
             width: parent.width
-            height: seite.mehrere ? 250 : 200
+            height: seite.mehrere ? 330 : 200
             readonly property var an: seite.liste.filter(x => x.an && !x.gleich)
             readonly property real l: Math.min(...an.map(x => x.x))
             readonly property real o: Math.min(...an.map(x => x.y))
             readonly property real b: Math.max(...an.map(x => x.x + x.breite)) - l
             readonly property real h: Math.max(...an.map(x => x.y + x.hoehe)) - o
-            readonly property real mass: an.length ? Math.min((width - 60) / b, (height - 40) / h, .16) : .1
+            readonly property real mass: an.length ? Math.min((width - 60) / b, (height - (seite.mehrere ? 90 : 40)) / h, .19) : .1
             readonly property real dx: (width - b * mass) / 2 - l * mass
             readonly property real dy: (height - h * mass) / 2 - o * mass
+            property var ziel: ({})
+            Rectangle {        // hier landet der Bildschirm beim Loslassen
+                visible: tisch.ziel.breite > 0
+                x: tisch.dx + (tisch.ziel.x || 0) * tisch.mass; y: tisch.dy + (tisch.ziel.y || 0) * tisch.mass; z: 3
+                width: (tisch.ziel.breite || 0) * tisch.mass - 4; height: (tisch.ziel.hoehe || 0) * tisch.mass - 4
+                radius: 7
+                color: "transparent"
+                border { width: 2; color: Thema.text }
+            }
+            Rectangle {
+                visible: tisch.ziel.breite > 0
+                z: 4
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
+                width: hinweis.width + 24; height: 28; radius: 14
+                color: Thema.text
+                Schrift { id: hinweis; anchors.centerIn: parent; text: tisch.ziel.text || ""; color: Thema.grund; font.pixelSize: 13 }
+            }
             Repeater {
                 model: tisch.an
                 Rectangle {
@@ -49,9 +67,15 @@ Column {
                     onActiveFocusChanged: if (activeFocus) seite.wahl = modelData.name
                     Keys.onPressed: e => {
                         const w = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[e.key];
-                        if (w && seite.mehrere) {
+                        if (w && seite.mehrere && e.modifiers & Qt.ShiftModifier) {
                             seite.wahl = modelData.name;
-                            Schirme.lege(modelData.name, modelData.x + w[0] * modelData.breite * 1.6, modelData.y + w[1] * modelData.hoehe * 1.6);
+                            const p = modelData.platz;
+                            if (p) Schirme.stelle(modelData.name, p.bezug, p.seite, p.versatz + 10 * (p.hoch ? w[1] : w[0]));
+                            e.accepted = true;
+                        } else if (w && seite.mehrere) {
+                            seite.wahl = modelData.name;
+const n = modelData.platz;
+                            if (n) Schirme.stelle(modelData.name, n.bezug, w[0] < 0 ? "links" : w[0] > 0 ? "rechts" : w[1] < 0 ? "oben" : "unten", 0);
                             e.accepted = true;
                         }
                     }
@@ -69,17 +93,23 @@ Column {
                         preventStealing: true      // sonst hält die Seite schnelles Ziehen für Blättern
                         drag.target: seite.mehrere ? schirm : null
                         onPressed: { seite.wahl = schirm.modelData.name; schirm.forceActiveFocus(); }
-                        onReleased: if (drag.active) Schirme.lege(schirm.modelData.name, Math.round((schirm.x - tisch.dx) / tisch.mass), Math.round((schirm.y - tisch.dy) / tisch.mass))
+                        function ort() { return [Math.round((schirm.x - tisch.dx) / tisch.mass), Math.round((schirm.y - tisch.dy) / tisch.mass), Math.round(seite.spiel)]; }
+                        onPositionChanged: if (drag.active) tisch.ziel = Schirme.vorschau(schirm.modelData.name, ...ort())
+                        onCanceled: tisch.ziel = {}
+                        onReleased: {
+                            tisch.ziel = {};
+                            if (drag.active) Schirme.lege(schirm.modelData.name, ...ort());
+                        }
                     }
                 }
             }
         }
-        Schrift { visible: seite.mehrere; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Zieh die Bildschirme so hin, wie sie vor dir stehen."; color: Thema.neben; font.pixelSize: 12; bottomPadding: 10 }
+        Schrift { visible: seite.mehrere; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Zieh die Bildschirme so hin, wie sie vor dir stehen, auch höher oder tiefer."; color: Thema.neben; font.pixelSize: 12; bottomPadding: 10 }
         Flow {
             width: parent.width
             spacing: 8
             Repeater {
-                model: seite.mehrere ? [{ art: "weiter", name: "Erweitern" }, { art: "gleich", name: "Alle zeigen dasselbe" }, { art: "innen", name: "Nur der erste" }, { art: "aussen", name: "Nur die anderen" }] : []
+                model: seite.mehrere ? [{ art: "weiter", name: "Erweitern" }, { art: "gleich", name: "Alle zeigen dasselbe" }, { art: "innen", name: "Nur " + ((seite.liste.find(x => x.innen) || seite.liste[0]).nr) }, { art: "aussen", name: seite.liste.length > 2 ? "Nur die anderen" : "Nur " + ((seite.liste.find(x => x !== (seite.liste.find(y => y.innen) || seite.liste[0]))).nr) }] : []
                 Knopf { required property var modelData; enabled: !seite.gesperrt; text: modelData.name; onClicked: Schirme.ordne(modelData.art) }
             }
             // Abgeschaltete Bildschirme sind im Bild nicht zu sehen, aber hier zu wählen.
@@ -89,6 +119,50 @@ Column {
             }
             Knopf { visible: seite.mehrere; text: "Nummern zeigen"; bild: "tipp"; onClicked: Schirme.zeigeNummern() }
             Knopf { text: "Bildschirm suchen"; bild: "neustart"; enabled: !seite.gesperrt; onClicked: Schirme.suche() }
+        }
+    }
+
+    // Genau einstellen, was die Maus nur ungefähr trifft.
+    Karte {
+        id: platz
+        readonly property var p: seite.s && seite.s.an && !seite.s.gleich ? seite.s.platz : null
+        readonly property var andere: tisch.an.filter(x => seite.s && x.name !== seite.s.name)
+        visible: !!p
+        enabled: !seite.gesperrt
+        width: parent.width
+        titel: seite.s ? "Platz von " + seite.s.nr : ""
+        function stelle(versatz) { Schirme.stelle(seite.s.name, p.bezug, p.seite, versatz); }
+        Stellzeile {
+            width: parent.width
+            z_: ({ name: "Wo steht er?", art: "wahl", bild: "monitor", werte: [].concat(...platz.andere.map(a => [["links", "Links von "], ["rechts", "Rechts von "], ["oben", "Über "], ["unten", "Unter "]].map(o => [o[0] + " " + a.name, o[1] + a.nr]))) })
+            wert: platz.p ? platz.p.seite + " " + platz.p.bezug : ""
+            onGeaendert: neu => Schirme.stelle(seite.s.name, neu.slice(neu.indexOf(" ") + 1), neu.split(" ")[0], 0)
+        }
+        Stellzeile {
+            width: parent.width; strich: true
+            z_: {
+                const p = platz.p;
+                if (!p) return { name: "", art: "info" };
+                const wie = p.hoch ? ["tiefer", "höher"] : ["weiter rechts", "weiter links"];
+                return { name: p.hoch ? "Höhenunterschied" : "Seitlich versetzt", art: "zahl", von: -9999, bis: 9999, schritt: 10,
+                         hilfe: p.versatz === 0 ? "Beide fangen " + (p.hoch ? "oben" : "links") + " gleich an." : Math.abs(p.versatz) + " Punkte " + wie[p.versatz < 0 ? 1 : 0] + " als " + p.nr + (p.cm ? ", etwa " + String(p.cm).replace(".", ",") + " cm." : ".") };
+            }
+            wert: platz.p ? platz.p.versatz : 0
+            onGeaendert: neu => platz.stelle(neu)
+        }
+        Item {
+            visible: !!platz.p && platz.p.frei !== 0
+            width: parent.width
+            height: kanten.height + 14
+            Flow {
+                id: kanten
+                anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16 }
+                spacing: 8
+                Repeater {
+                    model: platz.p ? [[platz.p.hoch ? "Oben gleich" : "Links gleich", 0], ["Mitte auf Mitte", Math.round(platz.p.frei / 2)], [platz.p.hoch ? "Unten gleich" : "Rechts gleich", platz.p.frei]] : []
+                    Knopf { required property var modelData; text: modelData[0]; betont: platz.p.versatz === modelData[1]; onClicked: platz.stelle(modelData[1]) }
+                }
+            }
         }
     }
 
@@ -102,9 +176,11 @@ Column {
         function setze(feld, wert) { Schirme.aendere(s.name, feld, wert); }
         Stellzeile {
             width: parent.width
-            z_: ({ name: "Anschluss " + eines.s.name, hilfe: eines.s.zoll ? String(eines.s.zoll).replace(".", ",") + " Zoll" : "", art: seite.mehrere ? "schalter" : "info", bild: "monitor" })
-            wert: seite.mehrere ? eines.s.an : "an"
-            onGeaendert: neu => eines.setze("an", neu)
+            visible: seite.mehrere
+            z_: ({ name: "Was zeigt er?", art: "wahl", bild: "monitor",
+                   werte: [["eigen", "Ein eigenes Bild (erweitert)"]].concat(eines.s.haupt ? [] : [["gleich", "Dasselbe wie " + (seite.liste.find(x => x.haupt) || { nr: 1 }).nr]], [["aus", "Nichts (ausgeschaltet)"]]) })
+            wert: eines.s.zeigt
+            onGeaendert: neu => eines.setze("zeigt", neu)
         }
         Stellzeile {
             width: parent.width; strich: true
@@ -114,7 +190,7 @@ Column {
             onGeaendert: neu => eines.setze("haupt", true)
         }
         Stellzeile {
-            width: parent.width; strich: true
+            width: parent.width; strich: seite.mehrere
             visible: eines.s.an
             z_: ({ name: "Auflösung", art: "wahl", werte: eines.s.aufloesungen.map(a => [a.kennung, a.text]) })
             wert: eines.s.modus
@@ -130,8 +206,8 @@ Column {
         Stellzeile {
             width: parent.width; strich: true
             visible: eines.s.an && !eines.s.gleich
-            z_: ({ name: "Größe der Anzeige", hilfe: "Macht alles größer oder kleiner. Neben 100 % wird das Bild etwas weicher.", art: "wahl",
-                   werte: [75, 90, 100, 110, 125, 150, 175, 200, 250].concat([75, 90, 100, 110, 125, 150, 175, 200, 250].includes(eines.s.groesse) ? [] : [eines.s.groesse]).sort((a, b) => a - b).map(g => [g, g + " %"]) })
+            z_: ({ name: "Größe der Anzeige", hilfe: "Macht alles größer oder kleiner. Neben 100 % wird das Bild etwas weicher; nur größere Schrift bleibt scharf.", art: "wahl",
+                   werte: [...new Set([50, 75, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, eines.s.groesse])].sort((a, b) => a - b).map(g => [g, g + " %" + (g === eines.s.empfohlen ? "  (empfohlen)" : "")]) })
             wert: eines.s.groesse
             onGeaendert: neu => eines.setze("groesse", neu)
         }
@@ -150,6 +226,8 @@ Column {
             onGeaendert: neu => eines.setze("spiegel", neu)
         }
     }
+
+    Knopf { visible: eines.s.an; text: "Nur die Schrift größer machen"; bild: "text"; onClicked: K.tue("einstellungen-schrift") }
 
     Karte {
         visible: eines.s.an
@@ -176,6 +254,12 @@ Column {
                 onZurueck: Schirme.setzeFarbe(eines.s.name, modelData.id, 100)
             }
         }
+        Stellzeile {
+            width: parent.width; strich: true
+            z_: ({ name: "Farbprofil", hilfe: "Eine ICC-Datei vom Hersteller oder aus einer Messung. Damit stimmen Farben genau.", art: "wahl", werte: [["", "Keines"]].concat(Schirme.profile, [["?", "Datei wählen …"]]) })
+            wert: eines.s.profil || ""
+            onGeaendert: neu => { Schirme.setzeProfil(eines.s.name, neu); if (neu === "?") gezeigt = Qt.binding(() => wert); }
+        }
     }
 
     Column {
@@ -187,6 +271,23 @@ Column {
         Karte {
             visible: bastler.offen
             width: parent.width
+            Stellzeile {
+                width: parent.width
+                visible: eines.s.an && !eines.s.gleich
+                enabled: !seite.gesperrt
+                z_: ({ name: "Größe genau", hilfe: "Jeder Wert von 50 bis 500 %.", art: "zahl", von: 50, bis: 500, schritt: 5, einheit: "%" })
+                wert: eines.s.groesse || 100
+                onGeaendert: neu => eines.setze("groesse", neu)
+            }
+            Repeater {
+                model: eines.s.angaben || []
+                Stellzeile {
+                    required property var modelData
+                    width: parent.width; strich: true
+                    z_: ({ name: modelData[0], art: "info" })
+                    wert: modelData[1]
+                }
+            }
             Repeater {
                 model: eines.s.eigen
                 Stellzeile {

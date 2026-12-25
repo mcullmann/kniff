@@ -1,6 +1,6 @@
 [
   {"id": "bildschirm", "gruppe": "Rechner", "name": "Bildschirme", "bild": "monitor", "text": "Anordnung, Auflösung, Größe, Nachtlicht",
-   "worte": "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm",
+   "worte": "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm höhe höhenunterschied versatz position reihenfolge links rechts oben unten farbprofil icc icm dpi zoll",
    "teile": [
     {"block": "Bildschirme"},
     {"titel": "Nachtlicht", "optionen": [
@@ -9,8 +9,11 @@
       {"id": "nacht.zeit", "name": "Wann?", "hilfe": "Den Sonnenstand rechnet Kniff aus der Zeitzone aus. Dafür braucht es kein Internet.", "art": "wahl", "werte": [["sonne", "Von Sonnenuntergang bis Sonnenaufgang"], ["uhr", "Zu festen Uhrzeiten"], ["immer", "Immer"]], "vor": "sonne", "wenn": "nacht.an"},
       {"id": "nacht.von", "name": "Beginnt um", "art": "zeit", "vor": "20:00", "wenn": "nacht.zeit=uhr"},
       {"id": "nacht.bis", "name": "Endet um", "art": "zeit", "vor": "07:00", "wenn": "nacht.zeit=uhr"}]},
-    {"titel": "Anschließen", "optionen": [
-      {"id": "schirm.neu", "name": "Neuer Bildschirm angesteckt", "hilfe": "Bildschirme, die du schon einmal eingerichtet hast, erkennt Kniff wieder.", "art": "wahl", "werte": [["weiter", "Erweitern"], ["gleich", "Dasselbe zeigen"], ["fragen", "Mich fragen"], ["nichts", "Nichts tun"]], "vor": "weiter"}]}]},
+    {"titel": "Mehrere Bildschirme", "optionen": [
+      {"id": "schirm.neu", "name": "Neuer Bildschirm angesteckt", "hilfe": "Bildschirme, die du schon einmal eingerichtet hast, erkennt Kniff wieder.", "art": "wahl", "werte": [["weiter", "Erweitern"], ["gleich", "Dasselbe zeigen"], ["fragen", "Mich fragen"], ["nichts", "Nichts tun"]], "vor": "weiter"},
+      {"id": "schirm.fenster", "name": "Fenster merken sich ihren Platz", "hilfe": "Steckst du den Bildschirm wieder an, liegen alle Fenster wie vorher.", "art": "schalter", "vor": true, "worte": "docking position fensterposition"},
+      {"id": "schirm.klein", "name": "Fenster beim Abstecken verkleinern", "hilfe": "Was auf dem abgesteckten Bildschirm war, wartet in der Leiste.", "art": "schalter", "vor": true, "worte": "minimieren trennen docking"},
+      {"id": "schirm.kante", "name": "Maus gleitet über versetzte Kanten", "hilfe": "Stehen Bildschirme verschieden hoch, bleibt die Maus nicht an der Ecke hängen.", "art": "schalter", "vor": true, "worte": "cursor mauszeiger übergang höhenunterschied versatz rand"}]}]},
   {"id": "ton", "gruppe": "Rechner", "name": "Ton", "bild": "ton", "text": "Lautsprecher, Mikrofon, Lautstärke je Programm", "worte": "audio sound lautstärke kopfhörer headset mikro ausgabe eingabe balance",
    "teile": [
     {"titel": "Hören", "liste": "ton.aus"},

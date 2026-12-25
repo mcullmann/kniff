@@ -63,7 +63,7 @@ ZEICHEN = {
     "tastatur": '<rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.500 10h.01M13 10h.01M17 10h.01M8 14.500h8"/>',
     "pinsel": '<path d="M20 4L11 13M8.500 13.500c2 0 3 1.300 3 3 0 2.500-2.500 3.500-7.500 3.500 1.500-1.500 1-6.500 4.500-6.500z"/>',
     "fenster": '<rect x="3.500" y="5" width="17" height="14" rx="1.500"/><path d="M3.500 9h17"/>',
-    "plus": '<path d="M12 5v14M5 12h14"/>',
+    "minus": '<path d="M5 12h14"/>', "plus": '<path d="M12 5v14M5 12h14"/>',
     "nadel": '<path d="M9 3.500h6M10 3.500v6L7 13h10l-3-3.500v-6M12 13v7.500"/>',
     "mikrofon": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',
     "ordner": '<path d="M3 18.500v-13h6l2 2.500h10v10.500z"/>',
