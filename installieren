@@ -19,6 +19,7 @@ if [ "$1" = --zurueck ]; then
     else
         mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff
         mit_rechten rm -f /usr/bin/kniff /usr/share/applications/kniff-einstellungen.desktop /usr/share/xsessions/kniff.desktop /usr/share/xdg-desktop-portal/kniff-portals.conf \
+            /usr/share/applications/kniff-dateien.desktop /usr/share/applications/kniff-mimeapps.list /usr/share/icons/hicolor/scalable/apps/kniff-dateien.svg \
             /usr/share/nemo-python/extensions/kniff_dateien.py
     fi
     echo "Kniff ist entfernt. Deine Einstellungen liegen noch in ~/.config/kniff."

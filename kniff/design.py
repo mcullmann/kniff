@@ -176,6 +176,7 @@ def openbox_regeln(schrift, faktor=1):
 <menu><hideDelay>200</hideDelay><submenuShowDelay>100</submenuShowDelay><applicationIcons>yes</applicationIcons></menu>
 <applications>
 <application class="kniff"><decor>no</decor><focus>yes</focus><skip_pager>yes</skip_pager><skip_taskbar>yes</skip_taskbar></application>
+<application class="kniff-dateien"><decor>no</decor></application>
 </applications>
 </openbox_config>
 '''

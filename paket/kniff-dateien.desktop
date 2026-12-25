@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Dateien
+GenericName=Dateimanager
+Comment=Ordner, Bilder und Dokumente ansehen, ordnen und wiederfinden
+Exec=/usr/bin/kniff dateien %U
+Icon=kniff-dateien
+Categories=System;FileTools;FileManager;
+Keywords=Explorer;Ordner;Dateimanager;Dateiverwaltung;Files;
+MimeType=inode/directory;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-dateien
+Actions=start;papierkorb;
+
+[Desktop Action start]
+Name=Neues Fenster
+Exec=/usr/bin/kniff dateien
+
+[Desktop Action papierkorb]
+Name=Papierkorb
+Exec=/usr/bin/kniff dateien trash:///

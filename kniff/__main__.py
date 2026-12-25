@@ -9,6 +9,7 @@
   kniff einstellen NAME=WERT ...   Systemeinstellungen ändern, zum Beispiel: kniff einstellen nacht.an=an
   kniff einstellen NAME=           Vorgabe wiederherstellen
   kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
+  kniff dateien [ORDNER ...]       öffnet den Dateimanager
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
 import sys
@@ -42,6 +43,9 @@ def main(a):
         from kniff import sitzung
         sitzung.main()
         return 0
+    if a[0] == "dateien":
+        from kniff import dateien
+        return dateien.main(a[1:]) or 0
     if a[0] == "tue" and len(a) == 2:
         if not rufe("Tue", a[1]):
             print("Kniff läuft gerade nicht.", file=sys.stderr)

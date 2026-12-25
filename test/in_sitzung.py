@@ -399,6 +399,39 @@ def schreibtisch_in_der_ecke():
 
 
 @probe
+def dateimanager():
+    """Win+E öffnet „Dateien“; anlegen, umbenennen, löschen und zurücknehmen wirken auf echte Dateien."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-dateien"), None)
+    taste("super+e")
+    assert warte(unserer, 10), "Dateien geht nicht auf"
+    with tempfile.TemporaryDirectory() as t:
+        wo = Path(t)
+        (wo / "alt.txt").write_text("1")
+        subprocess.run(["kniff", "dateien", t], check=True)
+        assert warte(lambda: any(e["titel"] == wo.name for e in x.liste.values()), 6), "Ordner geht nicht auf"
+        time.sleep(1)
+        taste("ctrl+shift+n")
+        assert warte(lambda: (wo / "Neuer Ordner").is_dir()), "kein neuer Ordner"
+        time.sleep(1)
+        subprocess.run(["xdotool", "type", "Ferien"], check=True)
+        taste("Return")
+        assert warte(lambda: (wo / "Ferien").is_dir()), "nicht umbenannt"
+        time.sleep(1)
+        taste("ctrl+a")
+        taste("ctrl+c")
+        taste("ctrl+v")
+        assert warte(lambda: (wo / "alt (Kopie).txt").exists() and (wo / "Ferien (Kopie)").is_dir()), "nicht kopiert"
+        time.sleep(1)
+        taste("ctrl+z")
+        assert warte(lambda: not (wo / "alt (Kopie).txt").exists()), "nicht zurückgenommen"
+        taste("alt+F4")
+    while n := unserer():
+        x.schliesse(n)
+        assert warte(lambda: n not in x.liste), "Fenster bleibt offen"
+
+
+@probe
 def einstellungsfenster():
     """Win+I öffnet das Fenster, die Suche springt zur Einstellung, ein zweiter Aufruf öffnet kein zweites Fenster."""
     fenster(1)

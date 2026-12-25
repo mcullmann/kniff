@@ -94,9 +94,13 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 **Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
-**Dateiverwalter.** Win + E öffnet den Dateiverwalter des Systems. Ist dies Nemo (Vorgabe in Linux Mint), übernimmt er Farben und Rundungen des Skins; die Aufteilung des Fensters bleibt unverändert, andere Programme behalten ihr Aussehen. Der Schalter „Ordner | Pfad“ in der Kopfzeile legt dauerhaft fest, ob der Ort als anklickbare Ordnerfolge oder als bearbeitbarer Text erscheint. Die Wahl gilt für alle Fenster und bleibt nach dem Abmelden erhalten. Der Schalter setzt das Paket `nemo-python` voraus, das `installieren` bei vorhandenem Nemo mit einrichtet; ohne das Paket ist dieselbe Wahl in Nemo unter Ansicht → Werkzeugleiste möglich.
+**Dateien.** Win + E öffnet den eigenen Dateimanager „Dateien“, der Farben und Rundungen des Skins auch bei geöffnetem Fenster sofort übernimmt. Er umfasst Reiter, eine Seitenleiste mit Laufwerken und deren Füllstand, eine Startseite, drei Ansichten (Kacheln, Liste, große Bilder), eine Vorschau an der Seite sowie eine Schnellansicht mit der Leertaste. Ordner lassen sich einfärben und als Lieblingsordner in die Seitenleiste aufnehmen. Der Schalter „Ordner | Pfad“ legt dauerhaft fest, ob der Ort als anklickbare Ordnerfolge oder als bearbeitbarer Text mit Vorschlägen erscheint; Strg + L öffnet das Textfeld einmalig. F1 zeigt alle Tasten.
 
-![Dateiverwalter in vier Skins](docs/bilder/dateiverwalter.png)
+Kopieren, Verschieben und Löschen laufen im Hintergrund mit Fortschrittsanzeige. Bei gleichen Namen fragt das Programm nach, statt zu überschreiben. Verschieben, Umbenennen, Kopieren und Löschen in den Papierkorb lassen sich mit Strg + Z zurücknehmen; ersetzte und endgültig gelöschte Dateien nicht.
+
+![Der Dateimanager in drei Skins: Startseite, große Bilder, Kacheln und Liste](docs/bilder/dateien.png)
+
+„Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
 
 ## Anpassen
 
@@ -188,6 +192,8 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
+| `kniff/dateien.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
+| `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
 
@@ -203,7 +209,8 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 ## Grenzen
 
-- Das Aussehen des Dateiverwalters ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
+- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Die Suche vergleicht Dateinamen, nicht Inhalte, und endet nach 500 Treffern oder 25 Sekunden.
+- Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
 - HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.

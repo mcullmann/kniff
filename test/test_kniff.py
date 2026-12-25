@@ -11,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import dateiverwalter, design, einstellungen, skins  # noqa: E402
+from kniff import dateibilder, dateiverwalter, design, einstellungen, skins  # noqa: E402
 
 try:
     from kniff import fenster
@@ -191,8 +191,9 @@ class Tasten(unittest.TestCase):
         zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
         zeichen = {a or b for a, b in zeichen}
         for datei in QML.rglob("*.qml"):
+            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name == "dateien" else zeichen
             for n in re.findall(r'(?:zeichen|bild): (?:.*\? )?"(\w+)"', datei.read_text("utf-8")):
-                self.assertIn(n, zeichen, datei.name)
+                self.assertIn(n, alle, datei.name)
 
 
 @unittest.skipIf(fenster is None, "PyQt6 oder python-xlib fehlt")

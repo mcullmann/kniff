@@ -1,0 +1,1601 @@
+"""„Dateien“, der Dateimanager von Kniff: ein eigenes Programm mit Reitern, Vorschau und den Farben des Skins.
+
+Alles, was dauern kann (Ordner lesen, kopieren, Vorschaubilder), läuft in Hintergrundfäden; das Fenster bleibt bedienbar.
+In QML heißt dieses Objekt „D“; jeder Reiter ist ein „Blick“ auf einen Ordner.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import traceback
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime
+from pathlib import Path
+
+import gi
+from PyQt6.QtCore import QAbstractListModel, QByteArray, QMimeData, QModelIndex, QObject, QPoint, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QColor, QDrag, QGuiApplication, QIcon, QImage, QPainter, QPixmap
+from PyQt6.QtQml import QJSValue, QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+from . import bilder, dateiarbeit, dateibilder, dateiverwalter, design, einstellungen, programme, skins  # noqa: E402
+
+BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff.Dateien", "/io/github/mcullmann/Kniff/Dateien"
+BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method></interface></node>"""
+START = "kniff:start"
+FELDER = ("standard::name,standard::display-name,standard::type,standard::size,standard::fast-content-type,standard::content-type,standard::is-hidden,"
+          "standard::is-symlink,standard::target-uri,time::modified,access::can-write,trash::orig-path,trash::deletion-date")
+VORGABEN = {"pfadzeile": False, "ansicht": "kacheln", "groesse": 96, "spalte": "name", "absteigend": False, "versteckte": False, "blick": True,
+            "leiste": 214, "favoriten": [], "farben": {}, "fenster": [1120, 700]}
+ORDNERFARBEN = {"rot": "#e5484d", "orange": "#f0872c", "gelb": "#e9b320", "gruen": "#2f9e62", "tuerkis": "#17a2a8", "blau": "#3b7ff0", "lila": "#8a5cf0", "rosa": "#e0559a", "grau": "#7b8794"}
+BESONDERE = (("DIRECTORY_DESKTOP", "Schreibtisch", "monitor", "#17a2a8"), ("DIRECTORY_DOCUMENTS", "Dokumente", "blatt", "#3b7ff0"),
+             ("DIRECTORY_DOWNLOAD", "Downloads", "runterladen", "#2f9e62"), ("DIRECTORY_PICTURES", "Bilder", "bild", "#e0559a"),
+             ("DIRECTORY_MUSIC", "Musik", "note", "#f0872c"), ("DIRECTORY_VIDEOS", "Videos", "film", "#8a5cf0"))
+MONATE = ("Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez.")
+UEBERTRAGEN = {"kopieren": "Kopieren", "verschieben": "Verschieben", "papierkorb": "In den Papierkorb legen", "loeschen": "Endgültig löschen",
+               "zurueckholen": "Zurückholen", "zuruecknehmen": "Rückgängig machen"}
+
+
+def groesse(n):
+    if n < 1000:
+        return f"{n} Byte"
+    for e in ("KB", "MB", "GB", "TB"):
+        n /= 1000
+        if n < 999.5 or e == "TB":
+            return f"{n:.0f} {e}" if n >= 100 else f"{n:.1f} {e}".replace(".", ",")
+
+
+def zeitwort(t):
+    if not t:
+        return ""
+    d = datetime.fromtimestamp(t)
+    tage = (date.today() - d.date()).days
+    if tage in (0, 1):
+        return f"{'Heute' if tage == 0 else 'Gestern'}, {d:%H:%M}"
+    return f"{d.day}. {MONATE[d.month - 1]} {d.year}" + (f", {d:%H:%M}" if 0 < tage < 7 else "")
+
+
+def ordnung(name):
+    """Sortiert wie Menschen: „Bild 2“ vor „Bild 10“, „Äpfel“ bei A."""
+    return [(0, int(t), "") if t.isdecimal() else (1, 0, t) for t in re.split(r"(\d+)", programme.einfach(name)) if t]
+
+
+def zahl(n, eins, viele):
+    return f"{n:,} {eins if n == 1 else viele}".replace(",", ".")
+
+
+def lokal(uri):
+    return Gio.File.new_for_uri(uri).get_path() or ""
+
+
+def anzeigename(uri):
+    if uri == START:
+        return "Start"
+    f = Gio.File.new_for_uri(uri)
+    if f.get_path() == str(Path.home()):
+        return "Persönlicher Ordner"
+    if f.get_path() == "/":
+        return "Dieser Computer"
+    if uri.rstrip("/") in ("trash:", "trash://"):
+        return "Papierkorb"
+    if uri.startswith("network:") and not f.get_parent():
+        return "Netzwerk"
+    return f.get_basename() if f.get_basename() not in (None, "", "/") else f.get_parse_name()
+
+
+def gib(faeden, arbeit):
+    """Gibt eine Arbeit an Hintergrundfäden. Ein Fehler darin landet im Protokoll statt unbemerkt zu verschwinden."""
+    def los():
+        try:
+            arbeit()
+        except Exception:
+            traceback.print_exc()
+    faeden.submit(los)
+
+
+class Liste(QAbstractListModel):
+    """Die Einträge eines Ordners. Auswahl und Markierung stehen hier, damit auch große Ordner flink bleiben."""
+    ROLLEN = ("uri", "name", "ordner", "umfang", "zeit", "typ", "gruppe", "endung", "farbe", "zeichen", "vorschau", "inhalt", "gewaehlt", "blass", "verweis", "ort", "fokus")
+
+    def __init__(self, blick):
+        super().__init__(blick)
+        self.blick, self.zeilen, self.auswahl = blick, [], set()
+
+    def roleNames(self):
+        return {Qt.ItemDataRole.UserRole + i: QByteArray(r.encode()) for i, r in enumerate(self.ROLLEN)}
+
+    def rowCount(self, _eltern=QModelIndex()):
+        return len(self.zeilen)
+
+    def data(self, wo, rolle=0):
+        i = rolle - Qt.ItemDataRole.UserRole
+        if not (0 <= wo.row() < len(self.zeilen) and 0 <= i < len(self.ROLLEN)):
+            return None
+        z, r = self.zeilen[wo.row()], self.ROLLEN[i]
+        if r == "gewaehlt":
+            return z["uri"] in self.auswahl
+        if r == "fokus":
+            return wo.row() == self.blick.fokus_
+        if r == "blass":
+            return z["versteckt"] or z["uri"] in self.blick.d.ausgeschnitten
+        return z.get(r)
+
+    def neu(self, zeilen):
+        """Übernimmt einen neuen Stand. Bei kleinen Unterschieden wandern nur die betroffenen Zeilen."""
+        alt = self.zeilen
+        wer = {z["uri"] for z in zeilen}
+        weg = [i for i, z in enumerate(alt) if z["uri"] not in wer]
+        if not alt or len(weg) + abs(len(zeilen) - len(alt) + len(weg)) > 60:
+            self.beginResetModel()
+            self.zeilen = zeilen
+            self.endResetModel()
+            return
+        for i in reversed(weg):
+            self.beginRemoveRows(QModelIndex(), i, i)
+            del alt[i]
+            self.endRemoveRows()
+        umzuege = 0
+        for i, z in enumerate(zeilen):
+            if i < len(alt) and alt[i]["uri"] == z["uri"]:
+                if alt[i] != z:
+                    alt[i] = z
+                    self.dataChanged.emit(self.index(i), self.index(i))
+                continue
+            j = next((k for k in range(i + 1, len(alt)) if alt[k]["uri"] == z["uri"]), -1)
+            if j < 0:
+                self.beginInsertRows(QModelIndex(), i, i)
+                alt.insert(i, z)
+                self.endInsertRows()
+                continue
+            umzuege += 1
+            if umzuege > 30:
+                self.beginResetModel()
+                self.zeilen = zeilen
+                self.endResetModel()
+                return
+            self.beginMoveRows(QModelIndex(), j, j, QModelIndex(), i)
+            alt.insert(i, alt.pop(j))
+            alt[i] = z
+            self.endMoveRows()
+            self.dataChanged.emit(self.index(i), self.index(i))
+
+    def male(self, *zeilen):
+        rollen = [Qt.ItemDataRole.UserRole + self.ROLLEN.index(r) for r in ("gewaehlt", "fokus", "blass", "vorschau", "inhalt")]
+        if zeilen:
+            for i in zeilen:
+                if 0 <= i < len(self.zeilen):
+                    self.dataChanged.emit(self.index(i), self.index(i), rollen)
+        elif self.zeilen:
+            self.dataChanged.emit(self.index(0), self.index(len(self.zeilen) - 1), rollen)
+
+
+class Blick(QObject):
+    """Was ein Reiter zeigt: Ort, Verlauf, Sortierung, Suche und Auswahl."""
+    ortGeaendert = pyqtSignal()
+    standGeaendert = pyqtSignal()
+    auswahlGeaendert = pyqtSignal()
+    zeige = pyqtSignal(int)             # diese Zeile soll zu sehen sein
+    umbenennen = pyqtSignal(int)
+
+    def __init__(self, d, uri):
+        super().__init__(d)
+        self.d, self.uri_, self.liste_ = d, uri, Liste(self)
+        self.alle, self.verlauf, self.stelle = [], [], -1
+        self.laeuft, self.fehler_, self.suche_, self.lauf, self.fokus_, self.anker = False, "", "", 0, -1, -1
+        self.halt, self.wacht, self.schreibbar_ = None, None, False
+        self.merke_auswahl, self.merke_umbenennen = [], False
+        self.angefragt = set()
+        self.uhr = QTimer(self, singleShot=True, interval=220)
+        self.uhr.timeout.connect(lambda: self.lies(True))
+        self.suchuhr = QTimer(self, singleShot=True, interval=260)
+        self.suchuhr.timeout.connect(self.suche_tief)
+        self.gehe(uri)
+
+    # ---- Eigenschaften
+    uri = pyqtProperty(str, lambda s: s.uri_, notify=ortGeaendert)
+    titel = pyqtProperty(str, lambda s: anzeigename(s.uri_), notify=ortGeaendert)
+    start = pyqtProperty(bool, lambda s: s.uri_ == START, notify=ortGeaendert)
+    papierkorb = pyqtProperty(bool, lambda s: s.uri_.startswith("trash:"), notify=ortGeaendert)
+    zurueckMoeglich = pyqtProperty(bool, lambda s: s.stelle > 0, notify=ortGeaendert)
+    vorMoeglich = pyqtProperty(bool, lambda s: s.stelle < len(s.verlauf) - 1, notify=ortGeaendert)
+    hochMoeglich = pyqtProperty(bool, lambda s: s.eltern() != "", notify=ortGeaendert)
+    liste = pyqtProperty(QObject, lambda s: s.liste_, constant=True)
+    laedt = pyqtProperty(bool, lambda s: s.laeuft, notify=standGeaendert)
+    fehler = pyqtProperty(str, lambda s: s.fehler_, notify=standGeaendert)
+    schreibbar = pyqtProperty(bool, lambda s: s.schreibbar_, notify=standGeaendert)
+    anzahl = pyqtProperty(int, lambda s: len(s.liste_.zeilen), notify=standGeaendert)
+    suche = pyqtProperty(str, lambda s: s.suche_, notify=standGeaendert)
+    fokus = pyqtProperty(int, lambda s: s.fokus_, notify=auswahlGeaendert)
+    auswahlzahl = pyqtProperty(int, lambda s: len(s.liste_.auswahl), notify=auswahlGeaendert)
+
+    @pyqtProperty(str, notify=ortGeaendert)
+    def pfad(self):
+        """So, wie man ihn auch eintippen kann."""
+        if self.uri_ == START:
+            return ""
+        return lokal(self.uri_) if self.uri_.startswith("file:") else GLib.uri_unescape_string(self.uri_, None) or self.uri_
+
+    @pyqtProperty("QVariant", notify=ortGeaendert)
+    def krumen(self):
+        """Der Weg zum Ordner als anklickbare Stücke."""
+        if self.uri_ == START:
+            return [{"name": "Start", "uri": START, "zeichen": "heim"}]
+        aus, f, heim = [], Gio.File.new_for_uri(self.uri_), Gio.File.new_for_path(str(Path.home()))
+        while f:
+            z = "person" if f.equal(heim) else "monitor" if f.get_path() == "/" else "muell" if f.has_uri_scheme("trash") and not f.get_parent() else ""
+            aus.insert(0, {"name": anzeigename(f.get_uri()), "uri": f.get_uri(), "zeichen": z})
+            if f.equal(heim):
+                break
+            f = f.get_parent()
+        if aus and not aus[0]["zeichen"]:
+            aus[0]["zeichen"] = "welt"
+        return aus
+
+    @pyqtProperty(str, notify=auswahlGeaendert)
+    def zeile(self):
+        """Der Satz in der Fußzeile."""
+        zs = self.gewaehlte()
+        if not zs:
+            n = len(self.liste_.zeilen)
+            return zahl(n, "Treffer", "Treffer") if self.suche_ else zahl(n, "Element", "Elemente")
+        dateien = [z for z in zs if not z["ordner"]]
+        text = zahl(len(zs), "ausgewählt", "ausgewählt")
+        return text + (f"  ·  {groesse(sum(z['byte'] for z in dateien))}" if dateien else "")
+
+    # ---- Orte
+    def eltern(self):
+        if self.uri_ == START:
+            return ""
+        e = Gio.File.new_for_uri(self.uri_).get_parent()
+        return e.get_uri() if e else ""
+
+    @pyqtSlot(str)
+    def gehe(self, uri):
+        if self.stelle >= 0 and uri == self.verlauf[self.stelle]:
+            self.setzeSuche("")
+            self.lies(True)
+            return
+        self.verlauf = self.verlauf[:self.stelle + 1] + [uri]
+        self.stelle += 1
+        self._oeffne()
+
+    def _oeffne(self, waehle=""):
+        self.uri_ = self.verlauf[self.stelle]
+        self.suche_, self.fehler_, self.alle = "", "", []
+        self.liste_.auswahl = {waehle} if waehle else set()
+        self.merke_auswahl = [waehle] if waehle else []
+        self.fokus_ = self.anker = -1
+        self.liste_.neu([])
+        self.ortGeaendert.emit()
+        self.auswahlGeaendert.emit()
+        self.beobachte()
+        self.lies()
+
+    @pyqtSlot()
+    def zurueck(self):
+        if self.stelle > 0:
+            von = self.uri_
+            self.stelle -= 1
+            self._oeffne(von)
+
+    @pyqtSlot()
+    def vor(self):
+        if self.stelle < len(self.verlauf) - 1:
+            self.stelle += 1
+            self._oeffne()
+
+    @pyqtSlot()
+    def hoch(self):
+        e = self.eltern()
+        if e:
+            von = self.uri_
+            self.verlauf = self.verlauf[:self.stelle + 1] + [e]
+            self.stelle += 1
+            self._oeffne(von)
+
+    @pyqtSlot(str, result=str)
+    def geheZuText(self, text):
+        """Öffnet, was jemand in die Pfadzeile getippt hat. Gibt sonst einen Satz zurück, woran es liegt."""
+        text = text.strip()
+        if not text or text.casefold() == "start":
+            self.gehe(START)
+            return ""
+        if re.match(r"[a-z][a-z0-9+.-]*:/", text) and not text.startswith("file:"):
+            f = Gio.File.new_for_uri(GLib.uri_escape_string(text, "/:@?&=%[]", True))
+        else:
+            text = GLib.filename_from_uri(text)[0] if text.startswith("file:") else os.path.expanduser(text)
+            f = Gio.File.new_for_path(text if text.startswith("/") else os.path.join(lokal(self.uri_) or str(Path.home()), text))
+            a = f.query_file_type(Gio.FileQueryInfoFlags.NONE, None)
+            if a == Gio.FileType.UNKNOWN:
+                return "Diesen Ort gibt es nicht."
+            if a != Gio.FileType.DIRECTORY:
+                self.gehe(f.get_parent().get_uri())
+                self.merke_auswahl = [f.get_uri()]
+                return ""
+        self.gehe(f.get_uri())
+        return ""
+
+    # ---- Lesen
+    def beobachte(self):
+        if self.wacht:
+            self.wacht.cancel()
+            self.wacht = None
+        if self.uri_ != START:
+            try:
+                self.wacht = Gio.File.new_for_uri(self.uri_).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+                self.wacht.connect("changed", lambda *_: self.uhr.isActive() or self.uhr.start())
+            except GLib.Error:
+                pass
+
+    @pyqtSlot()
+    def neuLaden(self):
+        self.lies(True)
+
+    def lies(self, still=False):
+        if self.halt:
+            self.halt.cancel()
+        self.lauf += 1
+        if self.uri_ == START:
+            self.laeuft = False
+            self.standGeaendert.emit()
+            return
+        halt, lauf, uri = Gio.Cancellable(), self.lauf, self.uri_
+        self.halt = halt
+        self.laeuft = not still
+        self.standGeaendert.emit()
+
+        def arbeit():
+            try:
+                f = Gio.File.new_for_uri(uri)
+                aus = [self.d.zeile(f.get_child(i.get_name()), i) for i in self.infos(f, halt)]
+                try:
+                    schreibbar = f.query_info("access::can-write", 0, halt).get_attribute_boolean("access::can-write")
+                except GLib.Error:
+                    schreibbar = False
+                self.d.rufe(lambda: self.gelesen(lauf, aus, schreibbar, None))
+            except GLib.Error as e:
+                self.d.rufe(lambda e=e: self.gelesen(lauf, [], False, e))
+        gib(self.d.leser, arbeit)
+
+    @staticmethod
+    def infos(f, halt):
+        e = f.enumerate_children(FELDER, Gio.FileQueryInfoFlags.NONE, halt)
+        while i := e.next_file(halt):
+            yield i
+        e.close(None)
+
+    def gelesen(self, lauf, zeilen, schreibbar, fehler):
+        if lauf != self.lauf:
+            return
+        self.laeuft, self.schreibbar_ = False, schreibbar and not self.uri_.startswith("trash:")
+        if fehler is not None:
+            if dateiarbeit.ist(fehler, Gio.IOErrorEnum.NOT_MOUNTED):
+                self.d.binde_ein(self.uri_, self)
+                return
+            if dateiarbeit.ist(fehler, Gio.IOErrorEnum.NOT_FOUND):
+                self.fehler_ = "Diesen Ordner gibt es nicht mehr."
+            elif dateiarbeit.ist(fehler, Gio.IOErrorEnum.PERMISSION_DENIED):
+                self.fehler_ = "Diesen Ordner darfst du nicht öffnen."
+            else:
+                self.fehler_ = fehler.message
+        else:
+            self.fehler_ = ""
+        alt = {z["uri"]: z for z in self.alle}
+        for z in zeilen:            # schon geladene Vorschaubilder bleiben stehen
+            a = alt.get(z["uri"])
+            if a and a["sek"] == z["sek"]:
+                z["vorschau"], z["inhalt"] = a["vorschau"], a["inhalt"]
+            else:
+                self.angefragt.discard(z["uri"])
+        self.alle = zeilen
+        if self.suche_ and self.suchuhr.isActive() is False:
+            self.suchuhr.start()
+        self.ordne()
+
+    def ordne(self):
+        """Filtert und sortiert die gelesenen Einträge und zeigt sie."""
+        if self.suche_:
+            return
+        d = self.d
+        zeilen = [z for z in self.alle if d.e["versteckte"] or not z["versteckt"]]
+        self.liste_.neu(self.sortiert(zeilen))
+        self.nach_wechsel()
+
+    def sortiert(self, zeilen):
+        spalte, ab = self.d.e["spalte"], self.d.e["absteigend"]
+        zeilen.sort(key=lambda z: z["ordnung"])
+        if spalte != "name" or ab:
+            zeilen.sort(key={"name": lambda z: z["ordnung"], "zeit": lambda z: z["sek"], "umfang": lambda z: z["byte"], "typ": lambda z: (z["typ"], z["endung"])}[spalte], reverse=ab)
+        zeilen.sort(key=lambda z: not z["ordner"])
+        return zeilen
+
+    def nach_wechsel(self):
+        l = self.liste_
+        da = {z["uri"] for z in l.zeilen}
+        if self.merke_auswahl and da & set(self.merke_auswahl):
+            l.auswahl = da & set(self.merke_auswahl)
+            i = next(i for i, z in enumerate(l.zeilen) if z["uri"] in l.auswahl)
+            self.fokus_ = self.anker = i
+            l.male()
+            self.zeige.emit(i)
+            if self.merke_umbenennen:
+                self.umbenennen.emit(i)
+            self.merke_auswahl, self.merke_umbenennen = [], False
+        elif not l.auswahl <= da:
+            l.auswahl &= da
+        if self.fokus_ >= len(l.zeilen):
+            self.fokus_ = self.anker = len(l.zeilen) - 1
+        self.standGeaendert.emit()
+        self.auswahlGeaendert.emit()
+
+    @pyqtSlot(str)
+    def setzeSuche(self, text):
+        if text == self.suche_:
+            return
+        self.suche_ = text
+        self.liste_.auswahl = set()
+        self.fokus_ = self.anker = -1
+        if text.strip():
+            wort = programme.einfach(text.strip())
+            self.liste_.neu(self.sortiert([z for z in self.alle if wort in programme.einfach(z["name"]) and (self.d.e["versteckte"] or not z["versteckt"])]))
+            self.suchuhr.start()
+            self.nach_wechsel()
+        else:
+            self.suche_ = ""
+            self.suchuhr.stop()
+            self.lauf += 1
+            self.laeuft = False
+            self.ordne()
+
+    def suche_tief(self):
+        """Sucht auch in allen Unterordnern, höchstens 500 Treffer."""
+        pfad = str(Path.home()) if self.uri_ == START else lokal(self.uri_)
+        wort = programme.einfach(self.suche_.strip())
+        if not pfad or not wort:
+            return
+        self.lauf += 1
+        lauf, versteckte = self.lauf, self.d.e["versteckte"]
+        self.laeuft = True
+        self.standGeaendert.emit()
+
+        def arbeit():
+            aus, geraet, ende = [], os.stat(pfad).st_dev, time.monotonic() + 25
+            for wo, ordner, dateien in os.walk(pfad):
+                if lauf != self.lauf:
+                    return
+                if not versteckte:
+                    ordner[:] = [o for o in ordner if o[0] != "."]
+                if pfad == "/":     # nicht in /proc und andere Laufwerke laufen
+                    ordner[:] = [o for o in ordner if os.lstat(os.path.join(wo, o)).st_dev == geraet]
+                for n in ordner + dateien:
+                    if wort in programme.einfach(n) and (versteckte or n[0] != "."):
+                        f = Gio.File.new_for_path(os.path.join(wo, n))
+                        try:
+                            z = self.d.zeile(f, f.query_info(FELDER, 0, None))
+                        except GLib.Error:
+                            continue
+                        z["ort"] = os.path.relpath(wo, pfad) if wo != pfad else ""
+                        aus.append(z)
+                if len(aus) >= 500 or time.monotonic() > ende:
+                    break
+            self.d.rufe(lambda: self.gefunden(lauf, aus[:500]))
+        gib(self.d.leser, arbeit)
+
+    def gefunden(self, lauf, zeilen):
+        if lauf == self.lauf and self.suche_:
+            self.laeuft = False
+            self.liste_.neu(self.sortiert(zeilen))
+            self.nach_wechsel()
+
+    # ---- Auswahl
+    def gewaehlte(self):
+        return [z for z in self.liste_.zeilen if z["uri"] in self.liste_.auswahl]
+
+    @pyqtProperty("QVariant", notify=auswahlGeaendert)
+    def gewaehlt(self):
+        """Näheres zur Auswahl, bei sehr vielen nur zu den ersten. Alle Adressen stehen in „uris“."""
+        return [{k: z[k] for k in ("uri", "name", "ordner", "typ", "mime", "gruppe", "endung")} for z in self.gewaehlte()[:200]]
+
+    uris = pyqtProperty("QVariantList", lambda s: [z["uri"] for z in s.gewaehlte()], notify=auswahlGeaendert)
+
+    @pyqtSlot(int, str)
+    def waehle(self, i, art):
+        """art: allein, um (Strg), bis (Umschalt), rechts (behält eine Auswahl, zu der die Zeile gehört), nur (Fokus)."""
+        l = self.liste_
+        if not 0 <= i < len(l.zeilen):
+            if art != "um":
+                l.auswahl = set()
+            i = -1
+        elif art == "um":
+            l.auswahl ^= {l.zeilen[i]["uri"]}
+            self.anker = i
+        elif art == "bis":
+            a = self.anker if self.anker >= 0 else 0
+            l.auswahl = {z["uri"] for z in l.zeilen[min(a, i):max(a, i) + 1]}
+        elif art == "allein" or art == "rechts" and l.zeilen[i]["uri"] not in l.auswahl:
+            l.auswahl = {l.zeilen[i]["uri"]}
+            self.anker = i
+        self.fokus_ = i
+        l.male()
+        self.auswahlGeaendert.emit()
+
+    @pyqtSlot("QVariantList", bool)
+    def waehleMehrere(self, nummern, dazu):
+        l = self.liste_
+        neu = {l.zeilen[int(i)]["uri"] for i in nummern if 0 <= i < len(l.zeilen)}
+        l.auswahl = l.auswahl | neu if dazu else neu
+        l.male()
+        self.auswahlGeaendert.emit()
+
+    @pyqtSlot()
+    def waehleAlle(self):
+        self.waehleMehrere(range(len(self.liste_.zeilen)), False)
+
+    @pyqtSlot()
+    def kehreUm(self):
+        self.liste_.auswahl = {z["uri"] for z in self.liste_.zeilen} - self.liste_.auswahl
+        self.liste_.male()
+        self.auswahlGeaendert.emit()
+
+    @pyqtSlot(str, result=int)
+    def beginntMit(self, text):
+        """Die nächste Zeile, deren Name so anfängt; für das Lostippen ohne Suchfeld."""
+        zs, wort = self.liste_.zeilen, programme.einfach(text)
+        ab = max(self.fokus_, 0) + (1 if len(text) == 1 else 0)
+        for k in range(len(zs)):
+            i = (ab + k) % len(zs)
+            if programme.einfach(zs[i]["name"]).startswith(wort):
+                return i
+        return -1
+
+    @pyqtSlot(int, result="QVariant")
+    def eintrag(self, i):
+        zs = self.liste_.zeilen
+        return {k: zs[i][k] for k in ("uri", "name", "ordner", "typ", "mime", "gruppe", "endung", "farbe", "zeichen", "vorschau")} if 0 <= i < len(zs) else None
+
+    @pyqtSlot(int, result=bool)
+    def istGewaehlt(self, i):
+        zs = self.liste_.zeilen
+        return 0 <= i < len(zs) and zs[i]["uri"] in self.liste_.auswahl
+
+    @pyqtSlot(str)
+    def zeigeImOrdner(self, uri):
+        """Vom Suchtreffer in den Ordner, in dem er liegt."""
+        self.gehe(Gio.File.new_for_uri(uri).get_parent().get_uri())
+        self.merke_auswahl = [uri]
+
+    # ---- Vorschaubilder
+    @pyqtSlot(str)
+    def brauchtVorschau(self, uri):
+        """Eine Kachel ist zu sehen und hätte gern ihr Bild."""
+        z = next((z for z in self.liste_.zeilen if z["uri"] == uri), None)
+        pfad = lokal(uri) if z else ""
+        if not pfad or uri in self.angefragt or z["ordner"] and self.uri_.startswith("trash:"):
+            return
+        self.angefragt.add(uri)
+
+        def arbeit():
+            if z["ordner"]:
+                inhalt = [QUrl.fromLocalFile(b).toString() for b in dateibilder.ordnerinhalt(pfad)]
+                bild = ""
+            else:
+                b = dateibilder.vorschau(uri, pfad, z["sek"], z["mime"])
+                inhalt, bild = [], QUrl.fromLocalFile(b).toString() + f"?{z['sek']}" if b else ""
+            if inhalt or bild:
+                self.d.rufe(lambda: self.vorschau_da(uri, bild, inhalt))
+        gib(self.d.maler, arbeit)
+
+    def vorschau_da(self, uri, bild, inhalt):
+        for i, z in enumerate(self.liste_.zeilen):
+            if z["uri"] == uri:
+                z["vorschau"], z["inhalt"] = bild, inhalt
+                self.liste_.male(i)
+        for z in self.alle:
+            if z["uri"] == uri:
+                z["vorschau"], z["inhalt"] = bild, inhalt
+
+    def ende(self):
+        self.lauf += 1
+        if self.wacht:
+            self.wacht.cancel()
+        if self.halt:
+            self.halt.cancel()
+        self.uhr.stop()
+        self.suchuhr.stop()
+
+
+class Dateien(QObject):
+    skinGeaendert = pyqtSignal()
+    werteGeaendert = pyqtSignal()
+    orteGeaendert = pyqtSignal()
+    ablageGeaendert = pyqtSignal()
+    auftraegeGeaendert = pyqtSignal()
+    auskunftDa = pyqtSignal(str, "QVariant")
+    meldung = pyqtSignal(str, bool)         # Text; lässt es sich rückgängig machen?
+    anmeldung = pyqtSignal("QVariant")
+    neuesFenster = pyqtSignal(str, "QVariant")
+    _ruf = pyqtSignal(object)
+
+    def __init__(self, app, maler):
+        super().__init__()
+        self.app, self.bildquelle = app, maler
+        self.leser, self.maler = ThreadPoolExecutor(4), ThreadPoolExecutor(max(2, min(4, (os.cpu_count() or 2) - 1)))
+        self._ruf.connect(self._tu)
+        self.datei = einstellungen.ordner() / "dateien.json"
+        self.e = json.loads(json.dumps(VORGABEN))
+        try:
+            for k, v in json.loads(self.datei.read_text("utf-8")).items():
+                if k in VORGABEN and isinstance(v, type(VORGABEN[k])):
+                    self.e[k] = v
+        except (OSError, ValueError, AttributeError):
+            pass
+        if self.e["ansicht"] not in ("kacheln", "liste", "galerie"):
+            self.e["ansicht"] = "kacheln"
+        if self.e["spalte"] not in ("name", "zeit", "umfang", "typ"):
+            self.e["spalte"] = "name"
+        self.speichern = QTimer(self, singleShot=True, interval=500)
+        self.speichern.timeout.connect(self.speichere)
+        self.schrift = design.schriftart()
+        self.grund_, self.grundstand = None, 0
+        self.lies_skin()
+        ordner = einstellungen.ordner()
+        ordner.mkdir(parents=True, exist_ok=True)
+        self.skinwache = Gio.File.new_for_path(str(ordner)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self.skinwache.connect("changed", lambda _m, f, g, *_: any(x and x.get_basename() == "einstellungen.json" for x in (f, g)) and self.skinuhr.start())
+        self.skinuhr = QTimer(self, singleShot=True, interval=250)
+        self.skinuhr.timeout.connect(self.lies_skin)
+        self.orte = {}
+        for art, name, zeichen, farbe in BESONDERE:
+            p = GLib.get_user_special_dir(getattr(GLib.UserDirectory, art))
+            if p and os.path.isdir(p) and Path(p) != Path.home():
+                self.orte[Gio.File.new_for_path(p).get_uri()] = (name, zeichen, farbe)
+        self.laufwerke = Gio.VolumeMonitor.get()
+        self.laufwerkuhr = QTimer(self, singleShot=True, interval=300)
+        self.laufwerkuhr.timeout.connect(self.orteGeaendert)
+        for s in ("mount-added", "mount-removed", "mount-changed", "volume-added", "volume-removed", "volume-changed"):
+            self.laufwerke.connect(s, lambda *_: self.laufwerkuhr.start())
+        self.ausgeschnitten = set()
+        self.ablage = app.clipboard()
+        self.ablage.dataChanged.connect(self.ablage_neu)
+        self.auftraege_, self.ruecknahmen, self.vorgaenge, self.blicke = [], [], {}, []
+        self.auftraguhr = QTimer(self, singleShot=True, interval=350)     # kurze Vorgänge zeigen gar nichts erst an
+        self.auftraguhr.timeout.connect(self.auftraegeGeaendert)
+        self.nachspiel, self.zieht, self.fenster, self.schluss_gesperrt = None, False, 0, False
+
+    # ---- Hintergrundfäden
+    def rufe(self, f):
+        """Führt f im Faden der Oberfläche aus."""
+        self._ruf.emit(f)
+
+    @pyqtSlot(object)
+    def _tu(self, f):
+        f()
+
+    # ---- Skin und eigene Werte
+    def lies_skin(self):
+        e = einstellungen.Einstellungen()
+        alle = skins.lade_skins()
+        grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+        try:
+            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+        except (ValueError, TypeError, KeyError):
+            s = skins.fertig(grund, {})
+        f = dateiverwalter.farben(s)
+        w = s["fenster"]
+        self.farben_ = {**f, "dunkel": s["dunkel"], "titel": w["titelTextAktiv"], "ecke": dateiverwalter.ecken(s),
+                        "fensterecke": w["radius"] if os.environ.get("KNIFF_PICOM", "glx") == "glx" else 0,
+                        "licht": skins.farbe(w["lichtkante"])[0] if w.get("lichtkante") else "", "lichtdeckung": skins.farbe(w["lichtkante"])[1] if w.get("lichtkante") else 0,
+                        "kante": skins.misch(f["rahmen"], f["text"], .22), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift,
+                        "ordner": self.ordnerton(f["akzent"])}
+        wahl = s["werte"]["hintergrund"]
+        pfad = e["eigenesBild"] if wahl == "bleibt" and e["eigenesBild"] and os.path.exists(e["eigenesBild"]) else skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else s['id']}.svg"
+        if self.grund_ != str(pfad):
+            self.grund_ = str(pfad)
+            bild = bilder.lies_bild(pfad, 480, 300)
+            self.bildquelle.grund = bilder.weich(bild, 20) if not bild.isNull() else QImage()
+            self.grundstand += 1
+        self.farben_["grund"] = self.grundstand if not self.bildquelle.grund.isNull() else 0
+        self.skinGeaendert.emit()
+        for b in getattr(self, "blicke", []):
+            b.neuLaden()
+
+    @staticmethod
+    def ordnerton(akzent):
+        """Ordner tragen den Akzent, aber nie so blass oder dunkel, dass sie untergehen."""
+        c = QColor(akzent)
+        h, s, v = max(c.hsvHueF(), 0), c.hsvSaturationF(), c.valueF()
+        return QColor.fromHsvF(h, min(s, .82) if s > .1 else s, min(max(v, .78), .93)).name()
+
+    farben = pyqtProperty("QVariant", lambda s: s.farben_, notify=skinGeaendert)
+    werte = pyqtProperty("QVariant", lambda s: s.e, notify=werteGeaendert)
+    ordnerfarben = pyqtProperty("QVariant", lambda s: ORDNERFARBEN, constant=True)
+
+    @pyqtSlot(str, "QVariant")
+    def setze(self, k, v):
+        if k not in VORGABEN:
+            return
+        v = v.toVariant() if isinstance(v, QJSValue) else v
+        if isinstance(VORGABEN[k], int) and not isinstance(VORGABEN[k], bool):
+            v = int(v)
+        if self.e[k] == v:
+            return
+        self.e[k] = v
+        self.speichern.start()
+        self.werteGeaendert.emit()
+        if k in ("spalte", "absteigend", "versteckte"):
+            for b in self.blicke:
+                b.ordne()
+
+    def speichere(self):
+        try:
+            einstellungen.sichere(self.datei, self.e)
+        except OSError as e:
+            print("kniff: Einstellungen von Dateien nicht gespeichert:", e)
+
+    # ---- Reiter
+    @pyqtSlot(str, result=QObject)
+    def blick(self, uri):
+        b = Blick(self, uri or Gio.File.new_for_path(str(Path.home())).get_uri())
+        self.blicke.append(b)
+        return b
+
+    @pyqtSlot(QObject)
+    def schliesse(self, b):
+        if b in self.blicke:
+            self.blicke.remove(b)
+            b.ende()
+            QTimer.singleShot(1500, b.deleteLater)
+
+    # ---- Einträge
+    def zeile(self, f, i):
+        """Eine Datei als Zeile der Liste. Läuft in Hintergrundfäden und liest deshalb nur."""
+        uri, name = f.get_uri(), i.get_display_name()
+        if i.get_file_type() == Gio.FileType.MOUNTABLE or i.get_file_type() == Gio.FileType.SHORTCUT:
+            uri = i.get_attribute_string("standard::target-uri") or uri
+        ist_ordner = i.get_file_type() in (Gio.FileType.DIRECTORY, Gio.FileType.MOUNTABLE, Gio.FileType.SHORTCUT)
+        mime = "inode/directory" if ist_ordner else i.get_attribute_string("standard::fast-content-type") or i.get_content_type() or ""
+        if mime in ("", "application/octet-stream"):
+            mime = i.get_content_type() or mime
+        g = dateibilder.gruppe(mime)
+        endung = "" if ist_ordner else dateiarbeit.teile(name)[1].rsplit(".", 1)[-1].upper()[:5]
+        sek = i.get_attribute_uint64("time::modified")
+        besonders = self.orte.get(uri)
+        eigen = ORDNERFARBEN.get(self.e["farben"].get(uri, ""))
+        return {"uri": uri, "name": besonders[0] if besonders else name, "ordner": ist_ordner, "byte": 0 if ist_ordner else i.get_size(), "umfang": "" if ist_ordner else groesse(i.get_size()),
+                "sek": sek, "zeit": zeitwort(sek), "mime": mime, "typ": dateibilder.GRUPPEN[g][2], "gruppe": g, "endung": endung, "versteckt": i.get_attribute_boolean("standard::is-hidden"),
+                "farbe": eigen or (besonders[2] if besonders else ""), "zeichen": besonders[1] if besonders else "", "vorschau": "", "inhalt": [],
+                "verweis": i.get_attribute_boolean("standard::is-symlink"), "ort": "", "ordnung": ordnung(besonders[0] if besonders else name)}
+
+    # ---- Seitenleiste und Startseite
+    @pyqtProperty("QVariant", notify=orteGeaendert)
+    def seitenleiste(self):
+        heim = Gio.File.new_for_path(str(Path.home())).get_uri()
+        aus = [{"kopf": "", "eintraege": [{"name": "Start", "uri": START, "zeichen": "heim", "farbe": ""},
+                                          {"name": "Persönlicher Ordner", "uri": heim, "zeichen": "person", "farbe": "#64748b"}]
+                + [{"name": n, "uri": u, "zeichen": z, "farbe": f} for u, (n, z, f) in self.orte.items()]}]
+        fav = [{"name": anzeigename(u), "uri": u, "zeichen": "stern", "farbe": "#e9b320", "favorit": True} for u in self.e["favoriten"]
+               if not lokal(u) or os.path.isdir(lokal(u))]
+        if fav:
+            aus.append({"kopf": "Lieblingsordner", "eintraege": fav})
+        aus.append({"kopf": "Laufwerke", "eintraege": self.laufwerkliste()})
+        netz = [{"name": "Netzwerk", "uri": "network:///", "zeichen": "welt", "farbe": "#3b7ff0"}] if "network" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
+        korb = [{"name": "Papierkorb", "uri": "trash:///", "zeichen": "muell", "farbe": "#64748b"}] if "trash" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
+        aus.append({"kopf": "", "eintraege": netz + korb})
+        return aus
+
+    def platz(self, f):
+        try:
+            i = f.query_filesystem_info("filesystem::size,filesystem::free", None)
+            ganz, frei = i.get_attribute_uint64("filesystem::size"), i.get_attribute_uint64("filesystem::free")
+            return {"voll": 1 - frei / ganz, "frei": f"{groesse(frei)} frei von {groesse(ganz)}"} if ganz else {}
+        except GLib.Error:
+            return {}
+
+    def laufwerkliste(self):
+        aus = [{"name": "Dieser Computer", "uri": "file:///", "zeichen": "platte", "farbe": "#64748b", **self.platz(Gio.File.new_for_path("/"))}]
+        self.vorgaenge = {}
+        for m in self.laufwerke.get_mounts():
+            if m.is_shadowed():
+                continue
+            uri = m.get_root().get_uri()
+            raus = m.can_eject() or m.can_unmount()
+            self.vorgaenge[uri] = m
+            fern = not uri.startswith("file:")
+            aus.append({"name": m.get_name(), "uri": uri, "zeichen": "welt" if fern else "stick" if m.can_eject() else "platte", "farbe": "#17a2a8" if fern else "#f0872c",
+                        "raus": raus, **({} if fern else self.platz(m.get_root()))})
+        for n, v in enumerate(self.laufwerke.get_volumes()):
+            if v.get_mount() is None and v.can_mount():
+                kennung = f"laufwerk:{n}:{v.get_name()}"
+                self.vorgaenge[kennung] = v
+                aus.append({"name": v.get_name(), "uri": kennung, "zeichen": "stick", "farbe": "#94a3b8", "zu": True})
+        return aus
+
+    @pyqtSlot(str, QObject)
+    def bindeEin(self, kennung, blick):
+        """Ein angestecktes, noch nicht geöffnetes Laufwerk öffnen."""
+        v = self.vorgaenge.get(kennung)
+        if not v:
+            return
+
+        def da(v, erg):
+            try:
+                v.mount_finish(erg)
+                if v.get_mount():
+                    blick.gehe(v.get_mount().get_root().get_uri())
+            except GLib.Error as e:
+                self._mountfehler(e)
+            self.orteGeaendert.emit()
+        v.mount(Gio.MountMountFlags.NONE, self.anmelder(), None, da)
+
+    def _mountfehler(self, e):
+        if not dateiarbeit.ist(e, Gio.IOErrorEnum.FAILED_HANDLED, Gio.IOErrorEnum.CANCELLED, Gio.IOErrorEnum.ALREADY_MOUNTED):
+            self.meldung.emit(e.message, False)
+
+    def binde_ein(self, uri, blick):
+        f = Gio.File.new_for_uri(uri)
+
+        def da(f, erg):
+            try:
+                f.mount_enclosing_volume_finish(erg)
+                blick.lies()
+            except GLib.Error as e:
+                if dateiarbeit.ist(e, Gio.IOErrorEnum.ALREADY_MOUNTED):
+                    blick.lies()
+                    return
+                blick.fehler_ = "Verbindung abgebrochen." if dateiarbeit.ist(e, Gio.IOErrorEnum.FAILED_HANDLED, Gio.IOErrorEnum.CANCELLED) else e.message
+                blick.standGeaendert.emit()
+        f.mount_enclosing_volume(Gio.MountMountFlags.NONE, self.anmelder(), None, da)
+
+    def anmelder(self):
+        """Fragt nach Name und Passwort, wenn ein Laufwerk oder Server es verlangt."""
+        o = Gio.MountOperation()
+
+        def frage(o, text, name, bereich, arten):
+            self.nachspiel = o
+            self.anmeldung.emit({"text": text, "name": name, "bereich": bereich, "mitName": bool(arten & Gio.AskPasswordFlags.NEED_USERNAME),
+                                 "mitBereich": bool(arten & Gio.AskPasswordFlags.NEED_DOMAIN), "gast": bool(arten & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED)})
+        o.connect("ask-password", frage)
+
+        def auswahl(o, text, wahl):
+            self.nachspiel = o
+            self.anmeldung.emit({"text": text, "wahl": list(wahl)})
+        o.connect("ask-question", auswahl)
+        return o
+
+    @pyqtSlot("QVariant")
+    def anmeldungFertig(self, a):
+        o, self.nachspiel = self.nachspiel, None
+        a = a.toVariant() if isinstance(a, QJSValue) else a
+        if not o:
+            return
+        if a is None:
+            o.reply(Gio.MountOperationResult.ABORTED)
+            return
+        if "nummer" in a:
+            o.set_choice(int(a["nummer"]))
+        else:
+            o.set_anonymous(bool(a.get("gast")))
+            o.set_username(a.get("name", ""))
+            o.set_domain(a.get("bereich", ""))
+            o.set_password(a.get("wort", ""))
+            o.set_password_save(Gio.PasswordSave.FOR_SESSION)
+        o.reply(Gio.MountOperationResult.HANDLED)
+
+    @pyqtSlot(str)
+    def wirfAus(self, uri):
+        m = self.vorgaenge.get(uri)
+        if not m:
+            return
+        name, eject = m.get_name(), m.can_eject()
+
+        def da(m, erg):
+            try:
+                (m.eject_with_operation_finish if eject else m.unmount_with_operation_finish)(erg)
+                self.meldung.emit(f"„{name}“ kannst du jetzt abziehen." if eject else f"„{name}“ ist getrennt.", False)
+            except GLib.Error as e:
+                self._mountfehler(e)
+        for b in self.blicke:
+            if b.uri_ == uri or b.uri_.startswith(uri.rstrip("/") + "/"):
+                b.gehe(START)
+        (m.eject_with_operation if eject else m.unmount_with_operation)(Gio.MountUnmountFlags.NONE, self.anmelder(), None, da)
+
+    @pyqtProperty("QVariant", notify=orteGeaendert)
+    def startkarten(self):
+        aus = []
+        for u, (n, z, f) in self.orte.items():
+            try:
+                k = sum(1 for e in os.scandir(lokal(u)) if e.name[0] != ".")
+            except OSError:
+                k = 0
+            aus.append({"name": n, "uri": u, "zeichen": z, "farbe": f, "text": zahl(k, "Element", "Elemente") if k else "Leer"})
+        return aus
+
+    laufwerksliste = pyqtProperty("QVariant", lambda s: s.laufwerkliste(), notify=orteGeaendert)
+
+    @pyqtProperty(str, constant=True)
+    def gruss(self):
+        import pwd
+        p = pwd.getpwuid(os.getuid())
+        name = p.pw_gecos.split(",")[0].split(" ")[0] or p.pw_name
+        h = datetime.now().hour
+        return f"{'Guten Morgen' if 4 < h < 11 else 'Guten Abend' if h >= 18 or h <= 4 else 'Hallo'}, {name[:1].upper()}{name[1:]}!"
+
+    @pyqtSlot(result="QVariant")
+    def zuletzt(self):
+        """Zuletzt benutzte Dateien aus der gemeinsamen Liste aller Programme."""
+        datei = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "recently-used.xbel"
+        fund = []
+        try:
+            for b in ET.parse(datei).getroot().iter("bookmark"):
+                fund.append((b.get("visited") or b.get("modified") or "", b.get("href") or ""))
+        except (OSError, ET.ParseError):
+            return []
+        aus = []
+        for wann, uri in sorted(fund, reverse=True):
+            p = lokal(uri) if uri.startswith("file:") else ""
+            if p and os.path.isfile(p) and "/." not in p:
+                f = Gio.File.new_for_uri(uri)
+                try:
+                    z = self.zeile(f, f.query_info(FELDER, 0, None))
+                except GLib.Error:
+                    continue
+                try:
+                    sek = datetime.fromisoformat(wann.replace("Z", "+00:00")).timestamp()
+                except ValueError:
+                    sek = z["sek"]
+                bild = dateibilder.vorschau(uri, p, z["sek"], z["mime"]) if z["gruppe"] == "bild" else ""
+                aus.append({"uri": uri, "name": z["name"], "gruppe": z["gruppe"], "endung": z["endung"], "zeit": zeitwort(sek), "ort": anzeigename(f.get_parent().get_uri()),
+                            "vorschau": QUrl.fromLocalFile(bild).toString() if bild else ""})
+            if len(aus) == 8:
+                break
+        return aus
+
+    @pyqtSlot(str, bool)
+    def favorit(self, uri, an):
+        if an != (uri in self.e["favoriten"]):
+            self.e["favoriten"].append(uri) if an else self.e["favoriten"].remove(uri)
+            self.speichern.start()
+            self.werteGeaendert.emit()
+            self.orteGeaendert.emit()
+
+    @pyqtSlot("QVariantList", str)
+    def faerbe(self, uris, farbe):
+        for u in uris:
+            if farbe:
+                self.e["farben"][u] = farbe
+            else:
+                self.e["farben"].pop(u, None)
+        self.speichern.start()
+        for b in self.blicke:
+            b.neuLaden()
+
+    @pyqtSlot(str, str, result="QVariant")
+    def ergaenze(self, text, hier):
+        """Ordner, die zu einem angefangenen Pfad passen."""
+        p = os.path.expanduser(text)
+        if not p.startswith("/"):
+            return []
+        wo, anfang = os.path.split(p)
+        try:
+            return [os.path.join(wo, n) + "/" for n in sorted((e.name for e in os.scandir(wo) if e.is_dir() and (e.name[0] != "." or anfang[:1] == ".")
+                                                                and programme.einfach(e.name).startswith(programme.einfach(anfang))), key=ordnung)[:8]]
+        except OSError:
+            return []
+
+    # ---- Öffnen
+    @pyqtSlot("QVariantList")
+    def oeffne(self, uris):
+        nach = {}
+        for u in uris:
+            p = lokal(u)
+            if p.endswith(".desktop"):
+                i = programme.starter(p)
+                if i and os.access(p, os.X_OK):
+                    try:
+                        i.launch([], None)
+                    except GLib.Error as e:
+                        self.meldung.emit(e.message, False)
+                else:
+                    self.meldung.emit("Dieser Starter ist gesperrt. Unter „Eigenschaften“ kannst du ihn erlauben.", False)
+                continue
+            f = Gio.File.new_for_uri(u)
+            try:
+                mime = f.query_info("standard::content-type", 0, None).get_content_type()
+                a = Gio.AppInfo.get_default_for_type(mime, not p)
+            except GLib.Error as e:
+                self.meldung.emit(e.message, False)
+                continue
+            if a is None:
+                self.meldung.emit(f"Für „{f.get_basename()}“ ist kein Programm eingestellt. Rechtsklick, dann „Öffnen mit“.", False)
+                continue
+            nach.setdefault(a.get_id(), (a, []))[1].append(f)
+        for a, fs in nach.values():
+            self._starte(a, fs)
+
+    def _starte(self, a, fs):
+        os.chdir(Path.home())
+        try:
+            a.launch_uris([f.get_uri() for f in fs], None) if a.supports_uris() else a.launch(fs, None)
+        except GLib.Error as e:
+            self.meldung.emit(f"{a.get_display_name()} startet nicht: {e.message}", False)
+
+    @pyqtSlot(str, bool, result="QVariant")
+    def programmeFuer(self, mime, alle):
+        passend = Gio.AppInfo.get_recommended_for_type(mime) or []
+        liste = Gio.AppInfo.get_all() if alle else passend
+        aus, namen = [], set()
+        for a in liste:
+            if (alle and not a.should_show()) or a.get_display_name() in namen or not a.get_id():
+                continue
+            namen.add(a.get_display_name())
+            bild = a.get_icon()
+            aus.append({"id": a.get_id(), "name": a.get_display_name(), "bild": bild.to_string() if bild else ""})
+        return sorted(aus, key=lambda z: ordnung(z["name"])) if alle else aus
+
+    @pyqtSlot("QVariantList", str, str, bool)
+    def oeffneMit(self, uris, kennung, mime, immer):
+        try:
+            a = Gio.DesktopAppInfo.new(kennung)
+        except TypeError:
+            return
+        if immer and mime:
+            try:
+                programme.merke_standard(kennung, [mime])
+            except GLib.Error as e:
+                self.meldung.emit(e.message, False)
+        self._starte(a, [Gio.File.new_for_uri(u) for u in uris])
+
+    @pyqtSlot(str)
+    def terminal(self, uri):
+        p = lokal(uri)
+        for k in programme.WUNSCH_NAMEN[0]:
+            try:
+                a = Gio.DesktopAppInfo.new(k + ".desktop")
+                befehl = shutil.which((a.get_executable() or "").split("/")[-1])
+            except TypeError:
+                continue
+            if befehl and p:
+                subprocess.Popen([befehl], cwd=p, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+        self.meldung.emit("Hier geht kein Terminal auf.", False)
+
+    @pyqtProperty(bool, constant=True)
+    def packen(self):
+        return bool(shutil.which("file-roller"))
+
+    @pyqtSlot("QVariantList", bool)
+    def archiv(self, uris, aus):
+        subprocess.Popen(["file-roller", "--extract-here" if aus else "--add", *uris], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    @pyqtSlot(str)
+    def alsHintergrund(self, uri):
+        e = einstellungen.Einstellungen()
+        e["eigenesBild"] = lokal(uri)
+        skins.merkort(e["anpassungen"], e["skin"], "hintergrund")["hintergrund"] = "bleibt"
+        e.speichern()
+        from .__main__ import rufe
+        rufe("NeuLesen")
+        self.meldung.emit("Das ist jetzt dein Hintergrundbild.", False)
+
+    @pyqtSlot(str, result=str)
+    def pfadVon(self, uri):
+        return lokal(uri) or uri
+
+    @pyqtSlot(str, result=str)
+    def dateiname(self, uri):
+        return Gio.File.new_for_uri(uri).get_basename() or ""
+
+    @pyqtSlot(str, result=int)
+    def stammlaenge(self, name):
+        """So viele Zeichen sind beim Umbenennen vorgewählt; die Endung bleibt stehen."""
+        return len(dateiarbeit.teile(name)[0].encode("utf-16-le")) // 2
+
+    # ---- Zwischenablage und Ziehen
+    def mime(self, uris, schneiden=False):
+        m = QMimeData()
+        m.setUrls([QUrl(u) for u in uris])
+        m.setText("\n".join(lokal(u) or u for u in uris))
+        m.setData("x-special/gnome-copied-files", (("cut" if schneiden else "copy") + "\n" + "\n".join(uris)).encode())
+        m.setData("application/x-kde-cutselection", b"1" if schneiden else b"0")
+        return m
+
+    @pyqtSlot("QVariantList", bool)
+    def kopiere(self, uris, schneiden):
+        if uris:
+            self.ablage.setMimeData(self.mime(uris, schneiden))
+            self.ausgeschnitten = set(uris) if schneiden else set()
+            self._male_alle()
+
+    @pyqtSlot(str)
+    def kopiereText(self, text):
+        self.ablage.setText(text)
+        self.meldung.emit("Pfad kopiert.", False)
+
+    def _male_alle(self):
+        for b in self.blicke:
+            b.liste_.male()
+        self.ablageGeaendert.emit()
+
+    def in_ablage(self):
+        m = self.ablage.mimeData()
+        if m is None:
+            return [], False
+        roh = bytes(m.data("x-special/gnome-copied-files")).decode("utf-8", "replace").strip("\0\n").split("\n")
+        if roh[0] in ("cut", "copy"):
+            return [u.strip() for u in roh[1:] if u.strip()], roh[0] == "cut"
+        return [bytes(u.toEncoded()).decode() for u in m.urls() if u.scheme() in ("file", "smb", "sftp", "ftp", "dav", "davs", "mtp", "trash")], bytes(m.data("application/x-kde-cutselection")) == b"1"
+
+    def ablage_neu(self):
+        uris, schneiden = self.in_ablage()
+        neu = set(uris) if schneiden else set()
+        if neu != self.ausgeschnitten:
+            self.ausgeschnitten = neu
+            for b in self.blicke:
+                b.liste_.male()
+        self.ablageGeaendert.emit()
+
+    einfuegbar = pyqtProperty(bool, lambda s: bool(s.in_ablage()[0]) or bool(s.ablage.mimeData() and s.ablage.mimeData().hasImage()), notify=ablageGeaendert)
+
+    @pyqtSlot(QObject)
+    def fuegeEin(self, blick):
+        uris, schneiden = self.in_ablage()
+        if uris:
+            self.uebertrage("verschieben" if schneiden else "kopieren", uris, blick.uri_)
+            if schneiden:
+                self.ablage.clear()
+        elif self.ablage.mimeData() and self.ablage.mimeData().hasImage() and lokal(blick.uri_):
+            # Ein kopiertes Bild ohne Datei, etwa ein Bildschirmfoto
+            ordner = Gio.File.new_for_uri(blick.uri_)
+            ziel = ordner.get_child(dateiarbeit.freier_name(ordner, "Bild.png"))
+            if self.ablage.image().save(ziel.get_path(), "PNG"):
+                blick.merke_auswahl = [ziel.get_uri()]
+                self.merke_ruecknahme("Einfügen", [("weg", ziel, None)])
+
+    @pyqtSlot("QVariantList", str)
+    def ziehe(self, uris, bild):
+        """Startet das Ziehen mit der Maus, auch in andere Programme."""
+        if self.zieht or not uris:
+            return
+        self.zieht = True
+
+        def los():
+            z = QDrag(self)
+            z.setMimeData(self.mime(uris))
+            b = QImage(96, 84, QImage.Format.Format_ARGB32_Premultiplied)
+            b.fill(0)
+            p = QPainter(b)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            kachel = QImage(QUrl(bild).toLocalFile()) if bild.startswith("file:") else self.bildquelle.requestImage(bild, b.size().scaled(72, 72, Qt.AspectRatioMode.IgnoreAspectRatio))[0]
+            if not kachel.isNull():
+                kachel = kachel.scaled(72, 72, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                for k in range(min(len(uris), 3) - 1, -1, -1):
+                    p.setOpacity(1 - .25 * k)
+                    p.drawImage(4 + 5 * k, 4 + 3 * k, kachel)
+            p.setOpacity(1)
+            if len(uris) > 1:
+                p.setBrush(QColor(self.farben_["akzent"]))
+                p.setPen(Qt.PenStyle.NoPen)
+                p.drawRoundedRect(58, 56, 34, 24, 12, 12)
+                p.setPen(QColor(self.farben_["akzenttext"]))
+                p.drawText(58, 56, 34, 24, Qt.AlignmentFlag.AlignCenter, str(len(uris)))
+            p.end()
+            z.setPixmap(QPixmap.fromImage(b))
+            z.setHotSpot(QPoint(20, 20))
+            try:
+                z.exec(Qt.DropAction.CopyAction | Qt.DropAction.MoveAction | Qt.DropAction.LinkAction, Qt.DropAction.MoveAction)
+            finally:
+                self.zieht = False
+        QTimer.singleShot(0, los)
+
+    @pyqtSlot("QVariantList", str, int, result=str)
+    def zugart(self, urls, ziel, tasten):
+        """Was beim Loslassen geschähe: kopieren, verschieben, papierkorb oder nichts. Ohne Angabe zählen die gedrückten Tasten."""
+        tasten = tasten or self.app.queryKeyboardModifiers().value
+        uris = [bytes(u.toEncoded()).decode() if isinstance(u, QUrl) else str(u) for u in urls]
+        if not uris or not ziel or ziel.startswith(("kniff:", "laufwerk:", "network:")) or ziel in uris:
+            return ""
+        if ziel.startswith("trash:"):
+            return "" if uris[0].startswith("trash:") else "papierkorb"
+        z = Gio.File.new_for_uri(ziel)
+        if any(z.has_prefix(Gio.File.new_for_uri(u)) for u in uris):
+            return ""
+        if tasten & 0x04000000:     # Strg
+            return "kopieren"
+        gleicher_ort = all((e := Gio.File.new_for_uri(u).get_parent()) and e.equal(z) for u in uris)
+        if gleicher_ort:
+            return ""
+        if tasten & 0x02000000:     # Umschalt
+            return "verschieben"
+        if not self.zieht and not lokal(uris[0]):
+            return "kopieren"
+        return "verschieben" if uris[0].startswith("trash:") or self.laufwerk_von(uris[0]) == self.laufwerk_von(ziel) else "kopieren"
+
+    @staticmethod
+    def laufwerk_von(uri):
+        try:
+            return Gio.File.new_for_uri(uri).query_info("id::filesystem", Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, None).get_attribute_string("id::filesystem")
+        except GLib.Error:
+            return None
+
+    @pyqtSlot("QVariantList", str, int)
+    def abgelegt(self, urls, ziel, tasten):
+        was = self.zugart(urls, ziel, tasten)
+        uris = [bytes(u.toEncoded()).decode() if isinstance(u, QUrl) else str(u) for u in urls]
+        if was == "papierkorb":
+            self.loesche(uris, False)
+        elif was:
+            self.uebertrage(was, uris, ziel)
+
+    # ---- Aufträge
+    @pyqtSlot(str, "QVariantList", str)
+    def uebertrage(self, was, uris, ziel):
+        self.beauftrage(dateiarbeit.Auftrag(was, uris, ziel, *self._melder()))
+
+    def _melder(self):
+        return (lambda a: self.rufe(lambda: self.auftraguhr.isActive() or self.auftraguhr.start(120)),
+                lambda a, f: self.rufe(lambda: self.frage_da(a, f)), lambda a: self.rufe(lambda: self.auftrag_fertig(a)))
+
+    def beauftrage(self, a):
+        self.auftraege_.append({"a": a, "frage": None, "seit": time.monotonic()})
+        self.auftraguhr.start(350)
+        a.start()
+
+    def frage_da(self, a, f):
+        for z in self.auftraege_:
+            if z["a"] is a:
+                for k in ("alt", "neu"):
+                    if k in f:
+                        f[k] = f"{groesse(f[k]['groesse'])}, {zeitwort(f[k]['zeit'])}"
+                z["frage"] = f
+        self.auftraegeGeaendert.emit()
+        self.pruefe_ende()
+
+    @pyqtSlot(int, str, bool)
+    def antworte(self, nr, was, alle):
+        for z in self.auftraege_:
+            if z["a"].nr == nr:
+                z["frage"] = None
+                z["a"].antworte(was, alle)
+        self.auftraegeGeaendert.emit()
+
+    @pyqtSlot(int)
+    def brichAb(self, nr):
+        for z in self.auftraege_:
+            if z["a"].nr == nr:
+                z["a"].brich_ab()
+
+    @pyqtProperty("QVariant", notify=auftraegeGeaendert)
+    def auftraege(self):
+        aus = []
+        for z in self.auftraege_:
+            a, dauer = z["a"], time.monotonic() - z["seit"]
+            if dauer < .34 and not z["frage"]:
+                continue
+            anteil = a.geschafft / a.gesamt if a.gesamt else a.stueck / a.stueckgesamt if a.stueckgesamt else 0
+            rest = dauer / anteil - dauer if a.gesamt and anteil > .02 and dauer > 2 else 0
+            text = f"{groesse(a.geschafft)} von {groesse(a.gesamt)}" if a.gesamt else zahl(a.stueckgesamt, "Element", "Elemente")
+            if rest:
+                text += "  ·  noch " + (f"{round(rest)} Sekunden" if rest < 60 else zahl(round(rest / 60), "Minute", "Minuten"))
+            aus.append({"nr": a.nr, "titel": UEBERTRAGEN[a.was], "name": a.name, "anteil": min(anteil, 1), "text": text, "frage": z["frage"]})
+        return aus
+
+    def auftrag_fertig(self, a):
+        self.auftraege_ = [z for z in self.auftraege_ if z["a"] is not a]
+        self.auftraegeGeaendert.emit()
+        if a.fehler:
+            self.meldung.emit(a.fehler, False)
+        n = len(a.neu) or len(a.zurueck)
+        if isinstance(a, dateiarbeit.Zuruecknehmen):
+            if not a.fehler and not a.abgebrochen:
+                self.meldung.emit("Rückgängig gemacht.", False)
+        elif a.zurueck:
+            self.merke_ruecknahme(UEBERTRAGEN[a.was], a.zurueck)
+            if a.was == "papierkorb":
+                self.meldung.emit(f"{zahl(n, 'Element liegt', 'Elemente liegen')} im Papierkorb.", True)
+            elif a.was == "verschieben":
+                self.meldung.emit(f"{zahl(n, 'Element', 'Elemente')} verschoben.", True)
+        elif a.was == "loeschen" and not a.fehler and not a.abgebrochen:
+            self.meldung.emit("Endgültig gelöscht.", False)
+        elif a.was == "zurueckholen" and a.neu:
+            self.meldung.emit(f"{zahl(n, 'Element', 'Elemente')} zurückgeholt.", False)
+        neu = [f.get_uri() for f in a.neu]
+        for b in self.blicke:
+            if neu and any(f.get_parent() and f.get_parent().get_uri() == b.uri_ for f in a.neu):
+                b.merke_auswahl = neu
+            if b.uri_ != START and (not lokal(b.uri_) or neu):
+                b.uhr.start()
+        self.orteGeaendert.emit()
+        self.pruefe_ende()
+
+    def merke_ruecknahme(self, name, schritte):
+        self.ruecknahmen = self.ruecknahmen[-29:] + [(name, schritte)]
+        self.auftraegeGeaendert.emit()
+
+    ruecknahme = pyqtProperty(str, lambda s: s.ruecknahmen[-1][0] if s.ruecknahmen else "", notify=auftraegeGeaendert)
+
+    @pyqtSlot()
+    def nimmZurueck(self):
+        if self.ruecknahmen:
+            _, schritte = self.ruecknahmen.pop()
+            m, f, e = self._melder()
+            self.beauftrage(dateiarbeit.Zuruecknehmen(schritte, melde=m, frage=f, fertig=e))
+
+    @pyqtSlot("QVariantList", bool)
+    def loesche(self, uris, endgueltig):
+        """endgueltig nur nach einer Rückfrage im Fenster."""
+        if uris:
+            self.beauftrage(dateiarbeit.Auftrag("loeschen" if endgueltig else "papierkorb", uris, None, *self._melder()))
+
+    @pyqtSlot("QVariantList")
+    def holeZurueck(self, uris):
+        self.beauftrage(dateiarbeit.Auftrag("zurueckholen", uris, None, *self._melder()))
+
+    @pyqtSlot()
+    def leerePapierkorb(self):
+        """Nur nach einer Rückfrage im Fenster."""
+        def arbeit():
+            try:
+                f = Gio.File.new_for_uri("trash:///")
+                uris = [f.get_child(i.get_name()).get_uri() for i in Blick.infos(f, None)]
+                self.rufe(lambda: self.loesche(uris, True))
+            except GLib.Error as e:
+                self.rufe(lambda e=e: self.meldung.emit(e.message, False))
+        gib(self.leser, arbeit)
+
+    @pyqtSlot(QObject, str, str, result=str)
+    def benenne(self, blick, uri, name):
+        f = Gio.File.new_for_uri(uri)
+        if name == f.get_basename():
+            return ""
+        neu, fehler = dateiarbeit.umbenennen(uri, name)
+        if fehler:
+            return fehler
+        for liste in (self.e["favoriten"],):
+            if uri in liste:
+                liste[liste.index(uri)] = neu
+                self.orteGeaendert.emit()
+        if uri in self.e["farben"]:
+            self.e["farben"][neu] = self.e["farben"].pop(uri)
+        self.speichern.start()
+        self.merke_ruecknahme("Umbenennen", [("bewegen", Gio.File.new_for_uri(neu), f)])
+        blick.merke_auswahl = [neu]
+        blick.uhr.start(30)
+        return ""
+
+    @pyqtSlot(QObject, "QVariantList", str, result=str)
+    def benenneViele(self, blick, uris, stamm):
+        """„Urlaub“ -> Urlaub 1.jpg, Urlaub 2.jpg …; erst prüfen, dann umbenennen."""
+        if grund := dateiarbeit.name_erlaubt(stamm):
+            return grund
+        stellen = len(str(len(uris)))
+        plan = []
+        for n, u in enumerate(uris, 1):
+            f = Gio.File.new_for_uri(u)
+            endung = dateiarbeit.teile(f.get_basename(), dateiarbeit.art(f) == Gio.FileType.DIRECTORY)[1]
+            plan.append((f, f.get_parent().get_child(f"{stamm} {n:0{stellen}}{endung}")))
+        quellen = {f.get_uri() for f, _ in plan}
+        if any(dateiarbeit.da(n) and n.get_uri() not in quellen for _, n in plan):
+            return "Einen dieser Namen gibt es hier schon."
+        schritte = []
+        try:                            # über Zwischennamen, damit sich die Dateien nicht gegenseitig im Weg stehen
+            zwischen = []
+            for k, (f, n) in enumerate(plan):
+                z = f.get_parent().get_child(f".{os.getpid()}-{k}.umbenennen")
+                f.move(z, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, None, None, None)
+                zwischen.append((z, f, n))
+            for z, f, n in zwischen:
+                z.move(n, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, None, None, None)
+                schritte.append(("bewegen", n, f))
+        except GLib.Error as e:
+            for z, f, _n in zwischen:
+                if dateiarbeit.da(z):
+                    z.move(f, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, None, None, None)
+            return e.message
+        finally:
+            if schritte:
+                self.merke_ruecknahme("Umbenennen", schritte)
+        blick.merke_auswahl = [n.get_uri() for _, n in plan]
+        blick.uhr.start(30)
+        return ""
+
+    @pyqtProperty("QVariant", constant=True)
+    def vorlagen(self):
+        p = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_TEMPLATES)
+        if not p or Path(p) == Path.home() or not os.path.isdir(p):
+            return []
+        return [{"name": dateiarbeit.teile(e.name)[0], "pfad": e.path, "datei": e.name} for e in sorted(os.scandir(p), key=lambda e: ordnung(e.name)) if e.is_file() and e.name[0] != "."]
+
+    @pyqtSlot(QObject, str, str)
+    def neu(self, blick, art, vorlage):
+        try:
+            if art == "ordner":
+                f = dateiarbeit.neuer_ordner(blick.uri_)
+            else:
+                f = dateiarbeit.neue_datei(blick.uri_, art, vorlage or None)
+        except GLib.Error as e:
+            self.meldung.emit(e.message, False)
+            return
+        self.merke_ruecknahme("Neu anlegen", [("weg", f, None)])
+        blick.merke_auswahl, blick.merke_umbenennen = [f.get_uri()], True
+        blick.uhr.start(30)
+
+    # ---- Auskunft über eine Datei
+    @pyqtSlot(str)
+    def frageNach(self, uri):
+        def arbeit():
+            f = Gio.File.new_for_uri(uri)
+            try:
+                i = f.query_info(FELDER + ",unix::mode,owner::user,time::created", 0, None)
+            except GLib.Error:
+                return
+            z = self.zeile(f, i)
+            pfad = f.get_path() or ""
+            aus = {"name": anzeigename(uri) if uri == Gio.File.new_for_path(str(Path.home())).get_uri() else z["name"], "typ": z["typ"], "zeit": z["zeit"], "umfang": z["umfang"], "gruppe": z["gruppe"], "endung": z["endung"], "ordner": z["ordner"], "farbe": z["farbe"],
+                   "zeichen": z["zeichen"], "ort": anzeigename(f.get_parent().get_uri()) if f.get_parent() else "", "pfad": pfad or uri, "mime": z["mime"], "vorschau": "", "text": "", "masse": "", "inhalt": [],
+                   "startbar": bool(i.get_attribute_uint32("unix::mode") & 0o100), "besitzer": i.get_attribute_string("owner::user") or "", "voll": True,
+                   "typname": Gio.content_type_get_description(z["mime"]) if z["mime"] else "", "alt": i.get_attribute_byte_string("trash::orig-path") or ""}
+            if pfad and not z["ordner"]:
+                v = dateibilder.vorschau(uri, pfad, z["sek"], z["mime"])
+                aus["vorschau"] = QUrl.fromLocalFile(v).toString() + f"?{z['sek']}" if v else ""
+                if z["gruppe"] == "bild":
+                    from PyQt6.QtGui import QImageReader
+                    g = QImageReader(pfad).size()
+                    aus["masse"] = f"{g.width()} × {g.height()} Punkte" if g.isValid() else ""
+                elif z["gruppe"] in ("text", "code") or z["mime"].startswith("text/"):
+                    try:
+                        with open(pfad, "rb") as d:
+                            roh = d.read(6000)
+                        aus["text"] = "" if b"\0" in roh else roh.decode("utf-8", "replace")
+                    except OSError:
+                        pass
+            self.rufe(lambda: self.auskunftDa.emit(uri, aus))
+            if pfad and z["ordner"]:
+                aus = {**aus, "inhalt": [QUrl.fromLocalFile(b).toString() for b in dateibilder.ordnerinhalt(pfad)]}
+                n = byte = 0
+                ende = time.monotonic() + 8
+                for wo, ordner, dateien in os.walk(pfad):
+                    n += len(ordner) + len(dateien)
+                    for d in dateien:
+                        try:
+                            byte += os.lstat(os.path.join(wo, d)).st_size
+                        except OSError:
+                            pass
+                    if time.monotonic() > ende:
+                        break
+                mehr = "mehr als " if time.monotonic() > ende else ""
+                aus.update(umfang=mehr + groesse(byte), masse=mehr + zahl(n, "Element", "Elemente") if n else "Leer")
+                self.rufe(lambda: self.auskunftDa.emit(uri, aus))
+        gib(self.leser, arbeit)
+
+    @pyqtSlot(str, bool)
+    def startbar(self, uri, an):
+        p = lokal(uri)
+        try:
+            m = os.stat(p).st_mode
+            os.chmod(p, m | 0o100 if an else m & ~0o111)
+        except OSError as e:
+            self.meldung.emit(e.strerror, False)
+
+    # ---- Bilder für QML
+    @pyqtSlot(str, result=str)
+    def symbol(self, name):
+        """Symbol eines Programms als Bilddatei."""
+        for n in name.split(" "):
+            if n in (".", "GThemedIcon"):
+                continue
+            if n.startswith("/"):
+                return QUrl.fromLocalFile(n).toString()
+            i = QIcon.fromTheme(n)
+            if not i.isNull():
+                ziel = design.ordner() / "programmsymbole" / (re.sub(r"[^\w.-]", "_", f"{QIcon.themeName()}-{n}") + ".png")
+                if not ziel.exists():
+                    ziel.parent.mkdir(parents=True, exist_ok=True)
+                    i.pixmap(48, 48).save(str(ziel))
+                return QUrl.fromLocalFile(str(ziel)).toString()
+        return ""
+
+    @pyqtSlot(int)
+    def fensterzahl(self, n):
+        """Das Programm endet mit dem letzten Fenster, aber nie mitten in einem Vorgang."""
+        self.fenster = n
+        self.pruefe_ende()
+
+    def pruefe_ende(self):
+        if self.fenster or self.schluss_gesperrt:
+            return
+        if not self.auftraege_:
+            self.app.quit()
+        elif any(z["frage"] for z in self.auftraege_):
+            self.neuesFenster.emit(START, [])
+
+    @pyqtSlot(str)
+    def fensterFuer(self, uri):
+        self.neuesFenster.emit(uri, [])
+
+    def oeffne_orte(self, uris, waehle=()):
+        if not uris and waehle:
+            uris = [Gio.File.new_for_uri(waehle[0]).get_parent().get_uri()]
+        self.neuesFenster.emit(uris[0] if uris else START, list(uris[1:]))
+        if waehle and self.blicke:
+            self.blicke[-1].merke_auswahl = list(waehle)
+
+    beschaeftigt = pyqtProperty(bool, lambda s: bool(s.auftraege_), notify=auftraegeGeaendert)
+
+
+def adressen(a):
+    """Befehlszeile -> Adressen; eine Datei öffnet ihren Ordner und wird dort markiert."""
+    orte, waehle = [], []
+    zeige = a[:1] == ["--zeige"]
+    for x in a[zeige:]:
+        f = Gio.File.new_for_uri(x) if re.match(r"[a-z][a-z0-9+.-]*:", x) else Gio.File.new_for_path(os.path.abspath(x))
+        if zeige or f.get_path() and f.query_file_type(Gio.FileQueryInfoFlags.NONE, None) == Gio.FileType.REGULAR:
+            waehle.append(f.get_uri())
+        else:
+            orte.append(f.get_uri() if not x.startswith("kniff:") else x)
+    return orte, waehle
+
+
+def main(a):
+    orte, waehle = adressen(a)
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    try:
+        bus.call_sync(BUSNAME, BUSPFAD, BUSNAME, "Oeffne", GLib.Variant("(asas)", (orte, waehle)), None, Gio.DBusCallFlags.NO_AUTO_START, 5000)
+        return 0            # läuft schon und macht dort ein Fenster auf
+    except GLib.Error:
+        pass
+    from .shell import fehler
+    sys.excepthook = fehler
+    for v in [v for v in os.environ if v.startswith("QT_")]:
+        if v != "QT_QPA_PLATFORM":
+            del os.environ[v]
+    if os.environ.get("GDK_SCALE", "1") != "1":
+        os.environ["QT_SCALE_FACTOR"] = os.environ["GDK_SCALE"]
+    os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
+    app = QGuiApplication([sys.argv[0], "-name", "kniff-dateien"])
+    # Programme, die von hier aus starten, sollen diese Angaben nicht erben.
+    for v in ("QT_SCALE_FACTOR", "QT_QUICK_CONTROLS_STYLE", "PYTHONPATH"):
+        os.environ.pop(v, None)
+    app.setApplicationName("kniff-dateien")
+    app.setDesktopFileName("kniff-dateien")
+    app.setQuitOnLastWindowClosed(False)
+    signal.signal(signal.SIGTERM, lambda *_: app.quit())
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    puls = QTimer(interval=1000)
+    puls.timeout.connect(lambda: None)
+    puls.start()
+    QIcon.setThemeName(design.programmdesign(skins.fertig(next((s for s in skins.lade_skins() if s["id"] == einstellungen.Einstellungen()["skin"]), skins.lade_skins()[-1]), {}))[1])
+    quelle = dateibilder.Dateibilder()
+    symbol = QPixmap.fromImage(quelle.requestImage("ordner/ganz/3b7ff0", QImage(128, 128, QImage.Format.Format_ARGB32).size())[0])
+    app.setWindowIcon(QIcon(symbol))
+    d = Dateien(app, quelle)
+    schrift = app.font()
+    schrift.setFamily(d.schrift)
+    app.setFont(schrift)
+    maschine = QQmlApplicationEngine()
+    maschine.addImageProvider("datei", quelle)
+    maschine.rootContext().setContextProperty("D", d)
+    maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/dateien/Dateien.qml")))
+    if not maschine.rootObjects():
+        return 3
+
+    def ruf(_b, _s, _o, _i, _m, werte, antwort):
+        antwort.return_value(None)
+        orte, waehle = werte.unpack()
+        QTimer.singleShot(0, lambda: d.oeffne_orte(orte, waehle))
+    bus.register_object(BUSPFAD, Gio.DBusNodeInfo.new_for_xml(BUSXML).interfaces[0], ruf, None, None)
+    Gio.bus_own_name_on_connection(bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
+    d.oeffne_orte(orte, waehle)
+    code = app.exec()
+    if d.speichern.isActive():
+        d.speichere()
+    d.leser.shutdown(wait=False, cancel_futures=True)
+    d.maler.shutdown(wait=False, cancel_futures=True)
+    os._exit(code)          # laufende Hintergrundfäden halten das Ende sonst auf

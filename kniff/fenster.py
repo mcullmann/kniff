@@ -247,7 +247,7 @@ class Fenster(QObject):
             instanz=teile[0], klasse=teile[1] if len(teile) > 1 else teile[0],
             titel=self.text(w, "_NET_WM_NAME") or self.text(w, "WM_NAME"),
             gtk=self.text(w, "_GTK_APPLICATION_ID"), pid=(self.lese(w, "_NET_WM_PID") or [0])[0],
-            flaeche=flaeche[0] if flaeche else 0, art=art[0] if art else "_NET_WM_WINDOW_TYPE_NORMAL",
+            flaeche=flaeche[0] if flaeche else 0, art=next((a for a in art if a.startswith("_NET_WM")), "_NET_WM_WINDOW_TYPE_NORMAL"),
             minimiert="_NET_WM_STATE_HIDDEN" in zustand, voll="_NET_WM_STATE_FULLSCREEN" in zustand,
             gross={"_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"} <= zustand,
             ruft="_NET_WM_STATE_DEMANDS_ATTENTION" in zustand,

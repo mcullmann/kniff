@@ -118,6 +118,8 @@ class Kern(QObject):
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
         self.auskunft = Auskunft(self)
+        if programme.uebernimm_dateien(self.e, self.programme.alle):
+            self.speichern.start()
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
@@ -1067,6 +1069,8 @@ def main():
     k.regelung.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
+    if programme.oeffnet_ordner() == "kniff-dateien.desktop":
+        dienste.zeige_im_ordner(k.bus)
     if os.environ.pop("KNIFF_AUTOSTART", ""):
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
     return app.exec()

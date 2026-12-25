@@ -552,10 +552,6 @@ class Auskunft(QObject):
             self.los(["nmcli", "connection", "modify", "uuid", u, "connection.autoconnect", "yes" if v else "no"], "netz.bekannt", "WLAN")
 
     # ------------------------------------------------------------ Standardprogramme: nur für Kniff, in kniff-mimeapps.list
-    @staticmethod
-    def zuordnung():
-        return Path(GLib.get_user_config_dir()) / "kniff-mimeapps.list"
-
     def l_standard(self, gib):
         aus = []
         for k, name, bild, typen in ARTEN:
@@ -567,17 +563,8 @@ class Auskunft(QObject):
 
     def t_standard(self, k, v):
         typen = next(t for a, _n, _b, t in ARTEN if a == k)
-        datei = GLib.KeyFile()
-        try:
-            datei.load_from_file(str(self.zuordnung()), GLib.KeyFileFlags.KEEP_COMMENTS)
-        except GLib.Error:
-            pass
         kann = set((Gio.DesktopAppInfo.new(v).get_supported_types() or []) if Gio.DesktopAppInfo.new(v) else [])
-        for t in typen:
-            if t == typen[0] or t in kann:
-                datei.set_string("Default Applications", t, v)
-        self.zuordnung().parent.mkdir(parents=True, exist_ok=True)
-        datei.save_to_file(str(self.zuordnung()))
+        programme.merke_standard(v, [t for t in typen if t == typen[0] or t in kann])
         QTimer.singleShot(900, lambda: self.lade("standard"))
 
     # ------------------------------------------------------------ Autostart

@@ -130,6 +130,50 @@ def oeffne(pfad):
         return False
 
 
+def zuordnung():
+    """Welches Programm was öffnet. Der Name der Datei sorgt nach dem freedesktop-Standard dafür, dass sie nur in Kniff gilt."""
+    p = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kniff-mimeapps.list"
+    k = GLib.KeyFile()
+    try:
+        k.load_from_file(str(p), GLib.KeyFileFlags.KEEP_COMMENTS)
+    except GLib.Error:
+        pass
+    return p, k
+
+
+def merke_standard(kennung, typen):
+    p, k = zuordnung()
+    for t in typen:
+        k.set_string("Default Applications", t, kennung)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    k.save_to_file(str(p))
+
+
+def oeffnet_ordner():
+    i = Gio.AppInfo.get_default_for_type("inode/directory", False)
+    return i.get_id() if i else ""
+
+
+DATEIMANAGER = ("nemo", "org.gnome.Nautilus", "org.kde.dolphin", "thunar", "Thunar", "caja", "caja-browser", "pcmanfm", "pcmanfm-qt")
+
+
+def uebernimm_dateien(e, alle):
+    """Trägt den eigenen Dateimanager ein, einmal nach der Einrichtung. Eine spätere andere Wahl bleibt bestehen."""
+    if e["dateien"] or "kniff-dateien" not in alle:
+        return False
+    try:
+        gewaehlt = zuordnung()[1].get_string("Default Applications", "inode/directory")
+    except GLib.Error:
+        gewaehlt = ""
+    if not gewaehlt and oeffnet_ordner() != "kniff-dateien.desktop":
+        merke_standard("kniff-dateien.desktop", ["inode/directory"])
+    for wo in ("leiste", "kacheln"):
+        if e[wo] is not None:
+            e[wo] = list(dict.fromkeys("kniff-dateien" if k in DATEIMANAGER else k for k in e[wo]))
+    e["dateien"] = True
+    return True
+
+
 def autostartliste():
     """Was sich beim Anmelden selbst starten soll, wie es der freedesktop-Standard beschreibt: [(Dateiname, Programm)]"""
     orte = [Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")]

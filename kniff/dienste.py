@@ -3,6 +3,8 @@ import os
 import re
 import shutil
 import struct
+import subprocess
+import sys
 import time
 
 import gi
@@ -516,3 +518,16 @@ class System(QObject):
             if spieler:
                 rufe(bus, spieler[0], "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", was)
         rufe(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames", None, namen)
+
+
+# ---------------------------------------------------------------- „Im Ordner zeigen“
+def zeige_im_ordner(bus):
+    """Andere Programme, etwa Firefox bei Downloads, bitten über diesen Dienst darum, eine Datei in ihrem Ordner zu zeigen."""
+    name, args = "org.freedesktop.FileManager1", '<arg type="as" direction="in"/><arg type="s" direction="in"/>'
+    xml = f'<node><interface name="{name}">' + "".join(f'<method name="{m}">{args}</method>' for m in ("ShowFolders", "ShowItems", "ShowItemProperties")) + "</interface></node>"
+
+    def ruf(_b, _w, _p, _s, was, werte, antwort):
+        antwort.return_value(None)
+        subprocess.Popen([sys.executable, "-m", "kniff", "dateien", *([] if was == "ShowFolders" else ["--zeige"]), *werte.unpack()[0]], start_new_session=True)
+    bus.register_object("/org/freedesktop/FileManager1", Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], ruf, None, None)
+    Gio.bus_own_name_on_connection(bus, name, Gio.BusNameOwnerFlags.NONE, None, None)
