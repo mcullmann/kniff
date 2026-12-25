@@ -1,0 +1,76 @@
+.pragma library
+
+const tage = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+
+function zwei(n) { return (n < 10 ? "0" : "") + n; }
+
+// Tag als "2026-12-25", so wie ihn auch Python schreibt
+function schluessel(d) { return d.getFullYear() + "-" + zwei(d.getMonth() + 1) + "-" + zwei(d.getDate()); }
+
+function ausSchluessel(s) {
+    const t = s.split("-").map(Number);
+    return new Date(t[0], t[1] - 1, t[2]);
+}
+
+// Ganze Tage zwischen zwei Daten; mittags gerechnet, damit die Zeitumstellung nicht stört
+function tageBis(von, bis) {
+    return Math.round((new Date(bis.getFullYear(), bis.getMonth(), bis.getDate(), 12) - new Date(von.getFullYear(), von.getMonth(), von.getDate(), 12)) / 864e5);
+}
+
+function vor(sekunden, jetzt) {
+    if (!sekunden) return "";
+    const s = Math.max(0, jetzt.getTime() / 1000 - sekunden), d = new Date(sekunden * 1000);
+    if (s < 60) return "gerade eben";
+    if (s < 3600) return "vor " + Math.floor(s / 60) + " Min.";
+    const n = tageBis(d, jetzt);
+    if (n === 0) return zwei(d.getHours()) + ":" + zwei(d.getMinutes()) + " Uhr";
+    if (n === 1) return "gestern";
+    if (n < 7) return "vor " + n + " Tagen";
+    return d.getDate() + "." + (d.getMonth() + 1) + (d.getFullYear() === jetzt.getFullYear() ? "." : "." + d.getFullYear());
+}
+
+function tagname(s, jetzt) {
+    const d = ausSchluessel(s), n = tageBis(jetzt, d);
+    return n === 0 ? "Heute" : n === 1 ? "Morgen" : tage[d.getDay()] + ", " + d.getDate() + "." + (d.getMonth() + 1) + ".";
+}
+
+// "24.12.2026", "24.12." oder "2026-12-24" -> Schlüssel; leer, wenn es kein Datum ist
+function lies(text, jetzt) {
+    let m = /^\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}|\d{2})?\s*$/.exec(text), t;
+    if (m) t = [m[3] ? Number(m[3]) + (m[3].length === 2 ? 2000 : 0) : 0, Number(m[2]), Number(m[1])];
+    else if ((m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(text))) t = [Number(m[1]), Number(m[2]), Number(m[3])];
+    else return "";
+    if (!t[0]) {
+        t[0] = jetzt.getFullYear();
+        if (tageBis(jetzt, new Date(t[0], t[1] - 1, t[2])) < 0) t[0] += 1;
+    }
+    const d = new Date(t[0], t[1] - 1, t[2]);
+    return d.getMonth() === t[1] - 1 && d.getDate() === t[2] ? schluessel(d) : "";
+}
+
+// "15:30", "15.30", "1530" oder "15" -> "15:30"; null, wenn es keine Uhrzeit ist
+function uhrzeit(text) {
+    const m = /^\s*(\d{1,2})(?:[:.]?(\d{2}))?(?:\s*uhr)?\s*$/i.exec(text);
+    if (text.trim() === "") return "";
+    return m && Number(m[1]) < 24 && Number(m[2] || 0) < 60 ? zwei(Number(m[1])) + ":" + (m[2] || "00") : null;
+}
+
+// Kalenderwoche nach ISO 8601: Es zählt der Donnerstag.
+function woche(d) {
+    const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7);
+    return 1 + Math.floor(tageBis(new Date(t.getFullYear(), 0, 1), t) / 7);
+}
+
+const wetter = {
+    0: ["Klar", "sonne", ""], 1: ["Fast klar", "sonne", ""], 2: ["Ein paar Wolken", "halb", ""], 3: ["Bewölkt", "wolke", ""],
+    45: ["Nebel", "nebel", ""], 48: ["Nebel mit Reif", "nebel", ""],
+    51: ["Nieselregen", "wolke", "tropfen"], 53: ["Nieselregen", "wolke", "tropfen"], 55: ["Nieselregen", "wolke", "tropfen"],
+    56: ["Glatteis möglich", "wolke", "tropfen"], 57: ["Glatteis möglich", "wolke", "tropfen"],
+    61: ["Leichter Regen", "wolke", "tropfen"], 63: ["Regen", "wolke", "tropfen"], 65: ["Starker Regen", "wolke", "tropfen"],
+    66: ["Glatteis möglich", "wolke", "tropfen"], 67: ["Glatteis möglich", "wolke", "tropfen"],
+    71: ["Leichter Schnee", "wolke", "flocken"], 73: ["Schnee", "wolke", "flocken"], 75: ["Viel Schnee", "wolke", "flocken"], 77: ["Schneegriesel", "wolke", "flocken"],
+    80: ["Regenschauer", "halb", "tropfen"], 81: ["Regenschauer", "halb", "tropfen"], 82: ["Starke Schauer", "wolke", "tropfen"],
+    85: ["Schneeschauer", "halb", "flocken"], 86: ["Schneeschauer", "wolke", "flocken"],
+    95: ["Gewitter", "wolke", "blitz"], 96: ["Gewitter mit Hagel", "wolke", "blitz"], 97: ["Starkes Gewitter", "wolke", "blitz"], 99: ["Gewitter mit Hagel", "wolke", "blitz"]
+};
+function wetterart(code) { return wetter[code] || ["", "wolke", ""]; }

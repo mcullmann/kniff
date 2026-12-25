@@ -1,0 +1,25 @@
+import QtQuick
+import QtQuick.Layouts
+
+ColumnLayout {
+    id: feld
+    required property var karte
+    readonly property string titel: ""
+    property int anzahl: 4
+    spacing: 10
+    RowLayout {
+        Schrift { Layout.fillWidth: true; text: "Meldungen"; font.weight: Font.DemiBold }
+        Knopf { visible: K.meldungen.length > 0; text: "Alle löschen"; padding: 5; onClicked: K.meldungenLeeren() }
+    }
+    Schrift { visible: K.meldungen.length === 0; text: "Nichts Neues."; color: Thema.neben }
+    Repeater {
+        model: K.meldungen.slice(0, feld.anzahl)
+        Item {
+            required property var modelData
+            Layout.fillWidth: true
+            implicitHeight: innen.implicitHeight
+            Meldung { id: innen; width: parent.width; m: parent.modelData }
+        }
+    }
+    Knopf { visible: K.meldungen.length > feld.anzahl; text: (K.meldungen.length - feld.anzahl) + " weitere zeigen"; padding: 5; onClicked: feld.anzahl = 50 }
+}

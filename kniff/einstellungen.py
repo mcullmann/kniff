@@ -22,6 +22,14 @@ def ordner():
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kniff"
 
 
+def sichere(datei, daten):
+    """Schreibt erst daneben und tauscht dann aus, damit nie eine halbe Datei liegen bleibt. Nur der Mensch selbst darf sie lesen."""
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=datei.parent, delete=False) as t:
+        json.dump(daten, t, ensure_ascii=False, indent=1)
+    os.replace(t.name, datei)
+
+
 class Einstellungen(dict):
     def __init__(self, datei=None):
         super().__init__(json.loads(json.dumps(VORGABEN)))
@@ -42,7 +50,4 @@ class Einstellungen(dict):
                 pass
 
     def speichern(self):
-        self.datei.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=self.datei.parent, delete=False) as t:
-            json.dump(self, t, ensure_ascii=False, indent=1)
-        os.replace(t.name, self.datei)
+        sichere(self.datei, self)

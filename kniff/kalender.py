@@ -1,0 +1,253 @@
+"""Liest Kalender im iCalendar-Format (RFC 5545) und rechnet aus, wann Termine stattfinden, auch wiederkehrende."""
+import calendar
+import re
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+HOECHSTENS = 4000       # so viele Termine je Kalender genügen für jede Anzeige
+WOCHENTAGE = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
+# Outlook und Exchange nennen Zeitzonen anders als der Rest der Welt.
+WINDOWS = {
+    "W. Europe Standard Time": "Europe/Berlin", "Central Europe Standard Time": "Europe/Budapest", "Romance Standard Time": "Europe/Paris",
+    "Central European Standard Time": "Europe/Warsaw", "GMT Standard Time": "Europe/London", "Greenwich Standard Time": "Atlantic/Reykjavik",
+    "E. Europe Standard Time": "Europe/Chisinau", "FLE Standard Time": "Europe/Kiev", "GTB Standard Time": "Europe/Bucharest",
+    "Turkey Standard Time": "Europe/Istanbul", "Russian Standard Time": "Europe/Moscow", "Eastern Standard Time": "America/New_York",
+    "Central Standard Time": "America/Chicago", "Mountain Standard Time": "America/Denver", "Pacific Standard Time": "America/Los_Angeles",
+    "India Standard Time": "Asia/Kolkata", "China Standard Time": "Asia/Shanghai", "Tokyo Standard Time": "Asia/Tokyo",
+    "AUS Eastern Standard Time": "Australia/Sydney", "UTC": "UTC",
+}
+
+
+def zeilen(text):
+    """Lange Zeilen sind in der Datei umbrochen; die Fortsetzung beginnt mit einem Leerzeichen."""
+    return re.sub(r"\r?\n[ \t]", "", text).splitlines()
+
+
+def zerlege(zeile):
+    """NAME;PARAMETER=WERT:INHALT -> (NAME, {PARAMETER: WERT}, INHALT)"""
+    m = re.match(r'([A-Za-z0-9-]+)((?:;[A-Za-z0-9-]+=(?:"[^"]*"|[^";:]*)(?:,(?:"[^"]*"|[^";:]*))*)*):(.*)', zeile, re.S)
+    if not m:
+        return None
+    werte = {k.upper(): v.strip('"') for k, v in re.findall(r';([A-Za-z0-9-]+)=("[^"]*"|[^;]*)', m[2])}
+    return m[1].upper(), werte, m[3]
+
+
+def klartext(t):
+    return re.sub(r"\\(.)", lambda m: "\n" if m[1] in "nN" else m[1], t).strip()
+
+
+def zone(name):
+    if not name:
+        return None
+    name = WINDOWS.get(name, name)
+    for n in (name, "/".join(name.split("/")[-2:])):
+        try:
+            return ZoneInfo(n)
+        except (KeyError, ValueError, OSError):
+            pass
+    return None         # unbekannt: gilt als Zeit dieses Rechners
+
+
+def zeitpunkt(parameter, wert):
+    """Ergibt (Zeit ohne Zone, Zone, ganztägig). Zone None heißt: Zeit dieses Rechners."""
+    wert = wert.strip()
+    if parameter.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", wert):
+        return datetime.strptime(wert[:8], "%Y%m%d"), None, True
+    z = timezone.utc if wert.endswith("Z") else zone(parameter.get("TZID"))
+    return datetime.strptime(wert.rstrip("Z")[:15], "%Y%m%dT%H%M%S"), z, False
+
+
+def dauer(text):
+    m = re.fullmatch(r"([+-]?)P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", text.strip())
+    if not m:
+        return timedelta(0)
+    w, d, h, n, s = (int(x or 0) for x in m.groups()[1:])
+    return timedelta(weeks=w, days=d, hours=h, minutes=n, seconds=s) * (-1 if m[1] == "-" else 1)
+
+
+# ---------------------------------------------------------------- Wiederholungen
+def tage_im_monat(jahr, monat, nach_tag, nach_wochentag):
+    """Alle Tage eines Monats, die zu BYMONTHDAY und BYDAY passen."""
+    n = calendar.monthrange(jahr, monat)[1]
+    tage = set(range(1, n + 1))
+    if nach_tag:
+        tage &= {t if t > 0 else n + 1 + t for t in nach_tag}
+    if nach_wochentag:
+        gut = set()
+        for nr, wt in nach_wochentag:
+            alle = [t for t in range(1, n + 1) if date(jahr, monat, t).weekday() == wt]
+            if not nr:
+                gut |= set(alle)
+            elif abs(nr) <= len(alle):
+                gut.add(alle[nr - 1 if nr > 0 else nr])
+        tage &= gut
+    return [date(jahr, monat, t) for t in sorted(tage)]
+
+
+def wiederhole(start, regel, ab, ende):
+    """Alle Zeitpunkte einer Wiederholung bis "ende". Vor "ab" wird übersprungen, wo das ohne Zählen geht."""
+    r = dict(t.split("=", 1) for t in regel.upper().split(";") if "=" in t)
+    art, schritt = r.get("FREQ"), max(int(r.get("INTERVAL", 1)), 1)
+    zahl = int(r["COUNT"]) if r.get("COUNT") else None
+    zahlen = lambda k: [int(x) for x in r[k].split(",")] if r.get(k) else []    # noqa: E731
+    monate, monatstage, platz, jahrestage = zahlen("BYMONTH"), zahlen("BYMONTHDAY"), zahlen("BYSETPOS"), zahlen("BYYEARDAY")
+    wochentage = [(int(m[1] or 0), WOCHENTAGE.index(m[2])) for m in re.finditer(r"([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)", r.get("BYDAY", ""))]
+    if art not in ("DAILY", "WEEKLY", "MONTHLY", "YEARLY") or r.get("BYWEEKNO"):
+        yield start         # solche Regeln schreibt kein verbreitetes Programm; der erste Termin bleibt sichtbar
+        return
+    wkst = WOCHENTAGE.index(r["WKST"]) if r.get("WKST") in WOCHENTAGE else 0
+    woche = start.date() - timedelta(days=(start.weekday() - wkst) % 7)
+    voraus = max((ab - start).days, 0) if zahl is None else 0
+    i = max(voraus // {"DAILY": 1, "WEEKLY": 7, "MONTHLY": 31, "YEARLY": 366}[art] // schritt - 1, 0)
+    gezaehlt = 0
+    while True:
+        if art == "DAILY":
+            t = start.date() + timedelta(days=i * schritt)
+            beginn = t
+            wt = [w for _, w in wochentage]
+            passt = (not monate or t.month in monate) and (not wt or t.weekday() in wt)
+            tage = [t] if passt and (not monatstage or t in tage_im_monat(t.year, t.month, monatstage, [])) else []
+        elif art == "WEEKLY":
+            beginn = woche + timedelta(weeks=i * schritt)
+            wt = [w for _, w in wochentage] or [start.weekday()]
+            tage = sorted(beginn + timedelta(days=(w - wkst) % 7) for w in set(wt))
+            tage = [t for t in tage if not monate or t.month in monate]
+        elif art == "MONTHLY":
+            m = start.month - 1 + i * schritt
+            jahr, monat = start.year + m // 12, m % 12 + 1
+            if jahr > 9998:
+                return
+            beginn = date(jahr, monat, 1)
+            tage = [] if monate and monat not in monate else tage_im_monat(jahr, monat, monatstage or ([] if wochentage else [start.day]), wochentage)
+        else:
+            jahr = start.year + i * schritt
+            if jahr > 9998:
+                return
+            beginn = date(jahr, 1, 1)
+            if jahrestage:
+                n = 366 if calendar.isleap(jahr) else 365
+                tage = sorted(beginn + timedelta(days=(t if t > 0 else n + 1 + t) - 1) for t in jahrestage if abs(t) <= n)
+            elif wochentage and not monate and not monatstage:
+                alle = [beginn + timedelta(days=t) for t in range(366 if calendar.isleap(jahr) else 365)]
+                gut = set()
+                for nr, w in wochentage:
+                    l = [t for t in alle if t.weekday() == w]
+                    gut |= set(l) if not nr else {l[nr - 1 if nr > 0 else nr]} if abs(nr) <= len(l) else set()
+                tage = sorted(gut)
+            else:
+                wann = sorted(monate) or (list(range(1, 13)) if monatstage else [start.month])
+                tage = [t for m in wann for t in tage_im_monat(jahr, m, monatstage or ([] if wochentage else [start.day]), wochentage)]
+        if platz:
+            tage = sorted({tage[p - 1 if p > 0 else p] for p in platz if p and abs(p) <= len(tage)})
+        if datetime.combine(beginn, time.min) > ende:
+            return
+        for t in tage:
+            wann = datetime.combine(t, start.time())
+            if wann < start:
+                continue
+            gezaehlt += 1
+            if wann > ende or zahl is not None and gezaehlt > zahl:
+                return
+            yield wann
+        i += 1
+
+
+# ---------------------------------------------------------------- Kalender
+class Kalender:
+    def __init__(self, text):
+        self.name = ""
+        self.termine = []
+        stapel = []
+        for z in zeilen(text):
+            t = zerlege(z)
+            if not t:
+                continue
+            name, par, wert = t
+            if name == "BEGIN":
+                stapel.append(wert.strip().upper())
+                if stapel[-1] == "VEVENT":
+                    self.termine.append({"RDATE": [], "EXDATE": []})
+            elif name == "END":
+                if stapel:
+                    stapel.pop()
+            elif stapel[-1:] == ["VEVENT"]:
+                if name in ("RDATE", "EXDATE"):
+                    self.termine[-1][name] += [(par, w) for w in wert.split(",") if w]
+                else:
+                    self.termine[-1].setdefault(name, (par, wert))
+            elif stapel == ["VCALENDAR"] and name in ("X-WR-CALNAME", "NAME") and not self.name:
+                self.name = klartext(wert)
+
+    def zwischen(self, von, bis, hier=None):
+        """Alle Termine, die "von" bis "bis" (Zeiten ohne Zone, hiesige Zeit) berühren, der Reihe nach."""
+        def lokal(wann, z):
+            if z is None:
+                return wann
+            return wann.replace(tzinfo=z).astimezone(hier).replace(tzinfo=None)
+
+        geaendert = {}      # einzelne Termine einer Reihe, die verlegt oder abgesagt wurden
+        for t in self.termine:
+            if "RECURRENCE-ID" in t and "UID" in t:
+                try:
+                    w, z, _ = zeitpunkt(*t["RECURRENCE-ID"])
+                    geaendert.setdefault(t["UID"][1], set()).add(lokal(w, z))
+                except ValueError:
+                    pass
+        aus = []
+        for t in self.termine:
+            try:
+                aus += self.einer(t, von, bis, lokal, geaendert)
+            except (ValueError, KeyError, OverflowError):
+                continue        # ein kaputter Eintrag soll die anderen nicht verstecken
+        aus.sort(key=lambda t: (t["von"], t["titel"]))
+        return aus[:HOECHSTENS]
+
+    @staticmethod
+    def einer(t, von, bis, lokal, geaendert):
+        if t.get("STATUS", ({}, ""))[1].upper() == "CANCELLED":
+            return []
+        start, z, ganz = zeitpunkt(*t["DTSTART"])
+        if "DTEND" in t:
+            e, ez, _ = zeitpunkt(*t["DTEND"])
+            lang = e - start if ganz else lokal(e, ez) - lokal(start, z)
+        elif "DURATION" in t:
+            lang = dauer(t["DURATION"][1])
+        else:
+            lang = timedelta(days=1 if ganz else 0)
+        lang = max(lang, timedelta(days=1) if ganz else timedelta(0))
+        rand = timedelta(days=1)        # Spielraum für Zeitzonen; genau geprüft wird unten
+        if "RRULE" in t:
+            regel = t["RRULE"][1]
+            ende = bis + rand
+            m = re.search(r"UNTIL=(\d{8}(?:T\d{6}Z?)?)", regel, re.I)
+            if m:
+                w, uz, tag = zeitpunkt({}, m[1])
+                if tag:
+                    w += timedelta(hours=23, minutes=59, seconds=59)
+                elif uz and z:
+                    w = w.replace(tzinfo=uz).astimezone(z).replace(tzinfo=None)
+                elif uz:
+                    w = lokal(w, uz)
+                ende = min(ende, w)
+            wann = list(wiederhole(start, regel, von - lang - rand, ende))
+        else:
+            wann = [start]
+        termine = {lokal(w, z) for w in wann}
+        for par, w in t["RDATE"]:
+            x, xz, _ = zeitpunkt(par, w.split("/")[0])
+            termine.add(lokal(x, xz))
+        for par, w in t["EXDATE"]:
+            x, xz, _ = zeitpunkt(par, w)
+            termine.discard(lokal(x, xz))
+        if "RECURRENCE-ID" not in t and "UID" in t:
+            termine -= geaendert.get(t["UID"][1], set())
+        aus = []
+        for w in termine:
+            e = w + lang
+            if w >= bis or e < von or e == von and lang:
+                continue
+            letzter = e - timedelta(seconds=1) if lang else e
+            aus.append({"titel": klartext(t.get("SUMMARY", ({}, ""))[1]) or "Termin", "ort": klartext(t.get("LOCATION", ({}, ""))[1]),
+                        "von": w.isoformat(timespec="minutes"), "tag": w.date().isoformat(), "letzter": letzter.date().isoformat(),
+                        "uhr": "" if ganz else w.strftime("%H:%M"), "ende": "" if ganz or not lang else e.strftime("%H:%M")})
+        return aus

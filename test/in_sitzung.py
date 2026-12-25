@@ -199,6 +199,17 @@ def ziehen_an_den_rand():
     erwarte(a, "links")
 
 
+@probe
+def widgets_hinter_der_uhr():
+    a, = fenster(1)
+    taste("super+c")
+    assert warte(lambda: offen("Kniff") and x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "Win+C öffnet die Widgets nicht"
+    breit = x.rahmen(x.aktiv)[2]
+    assert breit > 380, f"Die Fläche ist zu schmal: {breit}"
+    taste("Escape")
+    assert warte(lambda: x.aktiv == a), "Escape schließt die Widgets nicht"
+
+
 def titel(n):
     return x.liste[n]["titel"]
 

@@ -66,6 +66,7 @@ kniff-main/installieren --zurueck
 | Win + K | Tastaturkarte mit allen belegten Tasten |
 | Win + Y | Skins wählen und anpassen |
 | Win + N | WLAN, Ton und Helligkeit |
+| Win + C | Kalender, Wetter und Widgets (auch: Klick auf die Uhr) |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
 | Win + 1 … 9 | Programm an dieser Stelle der Leiste öffnen, wechseln oder verkleinern |
@@ -85,6 +86,10 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 **Text aus Bild.** Die Erkennung übernimmt Tesseract auf dem Rechner selbst. Das Paket `tesseract-ocr` wird als Empfehlung mitinstalliert.
 
 **Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
+
+**Widgets.** Hinter der Uhr liegt eine Fläche mit bis zu drei Spalten, deren Inhalt sich über den Stift frei zusammenstellen lässt. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS) und Auslastung des Rechners; jede Art ist mehrfach möglich. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+
+![Widgets hinter der Uhr und die Auswahl neuer Widgets](docs/bilder/widgets.png)
 
 **Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
@@ -108,6 +113,28 @@ kniff anpassen leuchten=60 akzent=#ff8800
 kniff zuruecksetzen leuchten           # eine Option; ohne Angabe alle
 ```
 
+## Widgets und ihre Datenquellen
+
+Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur beim Öffnen der Fläche und nur, wenn der letzte Stand veraltet ist (Dateien 3, Kalender 15, Wetter und Schlagzeilen 30 Minuten).
+
+| Quelle | Zugang | Verfahren |
+|---|---|---|
+| Kalender mit iCal-Adresse (Google, Outlook, Vereine) | geheime oder öffentliche Adresse | iCalendar (RFC 5545) einschließlich Wiederholungen und Ausnahmen |
+| Kalenderserver (Infomaniak, iCloud, Nextcloud) | Name und Anwendungspasswort | CalDAV (RFC 4791) |
+| Kalender eines Online-Kontos des Systems | Anmeldung in den Online-Konten | CalDAV über GNOME Online Accounts |
+| Abgeglichene Ordner (kDrive, Dropbox, Nextcloud, OneDrive, MEGA und weitere) | keiner | Änderungszeit der Dateien auf dem Rechner |
+| kDrive ohne Abgleichprogramm | Token mit dem Bereich „drive“ | Schnittstelle von Infomaniak |
+| Nextcloud ohne Abgleichprogramm | Name und App-Passwort | WebDAV SEARCH (RFC 5323) |
+| Google Drive, OneDrive | Anmeldung in den Online-Konten | Schnittstellen von Google und Microsoft |
+| Dropbox und weitere Speicher | Anmeldung im Browser über `rclone` | `rclone lsjson` |
+| Wetter | keiner | [Open-Meteo](https://open-meteo.com/) (Daten unter CC BY 4.0, nichtkommerzielle Nutzung); übertragen wird der auf zwei Nachkommastellen gerundete Ort |
+
+**Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Kniff. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
+
+**Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/kniff/widgets.json`, zuletzt abgerufene Daten in `~/.cache/kniff`. Beide Orte sind nur für die angemeldete Person lesbar.
+
+**Freiwillige Bausteine.** `rclone` (Dropbox) und `gnome-online-accounts-gtk` (Google Drive, OneDrive) werden genutzt, wenn sie vorhanden sind, und sind keine Voraussetzung.
+
 ## Aufbau
 
 Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openbox, Schatten und Durchsichtigkeit picom; Leiste, Startmenü, Benachrichtigungen, Infobereich, Fensteranordnung und Tastenkürzel stammen aus diesem Projekt (Python, Qt 6, QML). Die Verständigung mit Fenstern und Programmen folgt den freedesktop-Standards (EWMH, StatusNotifierItem, Desktop Notifications), sodass keine Teile von GNOME, KDE oder Cinnamon erforderlich sind.
@@ -119,6 +146,8 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
+| `kniff/widgets.py`, `kniff/holen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang |
+| `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
@@ -139,6 +168,8 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 - Das Aussehen des Dateiverwalters ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, mehrere Bildschirme, hochauflösende Bildschirme und Touchbedienung.
+- Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox.
+- Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.
 - Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.

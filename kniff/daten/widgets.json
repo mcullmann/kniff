@@ -1,0 +1,16 @@
+[
+ {"art": "uhr", "name": "Uhr", "bild": "uhr", "hilfe": "Uhrzeit hier und in anderen Städten", "einstellbar": true, "vorgabe": {"zeiger": true, "staedte": []}},
+ {"art": "wetter", "name": "Wetter", "bild": "wolke", "hilfe": "Jetzt, heute und die nächsten Tage", "einstellbar": true, "vorgabe": {"ort": null}},
+ {"art": "kalender", "name": "Kalender", "bild": "kalender", "hilfe": "Der Monat mit deinen Terminen", "einstellbar": true, "vorgabe": {"wochen": true}},
+ {"art": "termine", "name": "Nächste Termine", "bild": "liste", "hilfe": "Was als Nächstes ansteht, aus allen Kalendern", "einstellbar": true, "vorgabe": {}},
+ {"art": "dateien", "name": "Letzte Änderungen", "bild": "ordner", "hilfe": "Neue und geänderte Dateien aus kDrive, Dropbox, Google Drive und mehr", "einstellbar": true, "vorgabe": {"quelle": "alle"}},
+ {"art": "meldungen", "name": "Meldungen", "bild": "glocke", "hilfe": "Was deine Programme dir sagen wollten", "einstellbar": false, "vorgabe": {}},
+ {"art": "timer", "name": "Timer", "bild": "wecker", "hilfe": "Klingelt, wenn die Zeit um ist", "einstellbar": false, "vorgabe": {"dauer": 300, "ende": 0, "rest": 0}},
+ {"art": "countdown", "name": "Noch so viele Tage", "bild": "fahne", "hilfe": "Zählt die Tage bis zu den Ferien oder zum Geburtstag", "einstellbar": true, "vorgabe": {"titel": "", "tag": ""}},
+ {"art": "aufgaben", "name": "Aufgaben", "bild": "haken", "hilfe": "Eine Liste zum Abhaken", "einstellbar": false, "vorgabe": {"liste": []}},
+ {"art": "notiz", "name": "Notiz", "bild": "stift", "hilfe": "Ein Zettel, der sich alles merkt", "einstellbar": false, "vorgabe": {"text": ""}},
+ {"art": "musik", "name": "Musik", "bild": "musik", "hilfe": "Zeigt, was gerade spielt, und steuert es", "einstellbar": false, "vorgabe": {}},
+ {"art": "foto", "name": "Foto", "bild": "bild", "hilfe": "Zeigt immer wieder ein anderes Bild von dir", "einstellbar": true, "vorgabe": {"ordner": ""}},
+ {"art": "nachrichten", "name": "Schlagzeilen", "bild": "zeitung", "hilfe": "Neues von einer Seite, die du aussuchst", "einstellbar": true, "vorgabe": {"adresse": "https://www.tagesschau.de/index~rss2.xml"}},
+ {"art": "rechner", "name": "Mein Rechner", "bild": "chip", "hilfe": "Wie viel dein Computer gerade zu tun hat", "einstellbar": false, "vorgabe": {}}
+]

@@ -1,0 +1,54 @@
+import QtQuick
+import QtQuick.Layouts
+
+// Alle Arten von Widgets zum Aussuchen. Jede darf es mehrmals geben.
+Rollfeld {
+    id: wahl
+    readonly property int hoehe: gitter.implicitHeight
+    signal gewaehlt(string art)
+    contentWidth: availableWidth
+    GridLayout {
+        id: gitter
+        width: wahl.availableWidth
+        columns: 3
+        columnSpacing: 10
+        rowSpacing: 10
+        Repeater {
+            model: Widgets.arten
+            Rectangle {
+                id: kachel
+                required property var modelData
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 84
+                radius: Thema.ecke
+                color: Qt.alpha(Thema.text, zeiger.containsMouse ? .13 : .06)
+                border.width: activeFocus ? 2 : 0
+                border.color: Thema.akzent
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.name + ": " + modelData.hilfe
+                Accessible.onPressAction: wahl.gewaehlt(modelData.art)
+                Keys.onReturnPressed: wahl.gewaehlt(modelData.art)
+                Keys.onSpacePressed: wahl.gewaehlt(modelData.art)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 12
+                    Rectangle {
+                        implicitWidth: 44; implicitHeight: 44
+                        radius: Thema.ecke
+                        color: Thema.akzent
+                        Bild { anchors.centerIn: parent; width: 26; height: 26; zeichen: kachel.modelData.bild; farbe: Thema.akzenttext }
+                    }
+                    ColumnLayout {
+                        spacing: 2
+                        Schrift { Layout.fillWidth: true; text: kachel.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Schrift { Layout.fillWidth: true; text: kachel.modelData.hilfe; font.pixelSize: 12; color: Thema.neben; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
+                    }
+                }
+                MouseArea { id: zeiger; anchors.fill: parent; hoverEnabled: true; onClicked: wahl.gewaehlt(kachel.modelData.art) }
+            }
+        }
+    }
+}

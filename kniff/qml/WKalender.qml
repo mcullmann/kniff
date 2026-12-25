@@ -1,0 +1,138 @@
+import QtQuick
+import QtQuick.Layouts
+import "Worte.js" as Worte
+
+ColumnLayout {
+    id: feld
+    required property var karte
+    readonly property string titel: ""
+    readonly property var zeit: karte.zeit
+    readonly property bool wochen: karte.o.wochen
+    property date monat: new Date()
+    property string gewaehlt: zeit.heute
+    property bool neu: false
+    // Montag vor (oder am) Monatsersten
+    readonly property date anfang: {
+        const e = new Date(monat.getFullYear(), monat.getMonth(), 1);
+        return new Date(e.getFullYear(), e.getMonth(), 1 - (e.getDay() + 6) % 7);
+    }
+    spacing: 6
+    function blaettere(um) { monat = new Date(monat.getFullYear(), monat.getMonth() + um, 1); }
+    function eintragen() {
+        const u = Worte.uhrzeit(uhr.text);
+        if (u === null || was.text.trim() === "") {
+            return;
+        }
+        Widgets.terminNeu(gewaehlt, u, was.text, jedes.checked);
+        was.text = uhr.text = "";
+        jedes.checked = false;
+        neu = false;
+    }
+    Connections { target: feld.zeit; function onBlaettere(um) { if (!feld.karte.einstellen) feld.blaettere(um); } }
+
+    RowLayout {
+        visible: !feld.karte.einstellen
+        spacing: 0
+        Layout.rightMargin: 30
+        Schrift {
+            Layout.fillWidth: true
+            text: feld.monat.toLocaleDateString(Qt.locale("de_DE"), "MMMM yyyy")
+            font.weight: Font.DemiBold
+            font.pixelSize: 16
+            MouseArea { anchors.fill: parent; onClicked: { feld.monat = new Date(); feld.gewaehlt = feld.zeit.heute; } }
+        }
+        Bildknopf { bild: "zurueck"; groesse: 16; padding: 6; text: "Voriger Monat"; onClicked: feld.blaettere(-1) }
+        Bildknopf { bild: "vor"; groesse: 16; padding: 6; text: "Nächster Monat"; onClicked: feld.blaettere(1) }
+    }
+    GridLayout {
+        visible: !feld.karte.einstellen
+        columns: feld.wochen ? 8 : 7
+        rowSpacing: 1
+        columnSpacing: 1
+        Repeater {
+            model: (feld.wochen ? [""] : []).concat(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"])
+            Schrift { required property string modelData; Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData; color: Thema.neben; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
+        }
+        Repeater {
+            model: feld.wochen ? 48 : 42
+            Item {
+                id: zelle
+                required property int index
+                readonly property bool nummer: feld.wochen && index % 8 === 0
+                readonly property int nr: feld.wochen ? Math.floor(index / 8) * 7 + Math.max(index % 8 - 1, 0) : index
+                readonly property date tag: new Date(feld.anfang.getFullYear(), feld.anfang.getMonth(), feld.anfang.getDate() + nr)
+                readonly property string s: Worte.schluessel(tag)
+                readonly property bool ist: !nummer && s === feld.zeit.heute
+                readonly property bool wahl: !nummer && s === feld.gewaehlt
+                readonly property var termine: nummer ? [] : feld.zeit.nachTag[s] || []
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 34
+                Accessible.role: nummer ? Accessible.StaticText : Accessible.Button
+                Accessible.name: nummer ? "Woche " + Worte.woche(tag) : tag.toLocaleDateString(Qt.locale("de_DE"), "d. MMMM") + (termine.length ? ", " + termine.length + " Termine" : "")
+                Accessible.onPressAction: if (!nummer) feld.gewaehlt = s
+                Rectangle {
+                    visible: !zelle.nummer
+                    anchors.fill: parent
+                    radius: Thema.ecke
+                    color: zelle.ist ? Thema.akzent : Qt.alpha(Thema.text, zeiger.containsMouse ? .1 : 0)
+                    border.width: zelle.wahl ? 2 : 0
+                    border.color: zelle.ist ? Thema.text : Thema.akzent
+                }
+                Schrift {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: zelle.nummer ? 10 : 6
+                    text: zelle.nummer ? Worte.woche(zelle.tag) : zelle.tag.getDate()
+                    font.pixelSize: zelle.nummer ? 11 : 14
+                    color: zelle.ist ? Thema.akzenttext : zelle.nummer ? Thema.neben : Thema.text
+                    opacity: zelle.nummer || zelle.tag.getMonth() === feld.monat.getMonth() ? 1 : .4
+                }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 25
+                    spacing: 2
+                    Repeater {
+                        model: zelle.termine.slice(0, 4)
+                        Rectangle { required property var modelData; width: 5; height: 5; radius: 3; color: zelle.ist ? Thema.akzenttext : modelData.farbe || Thema.akzent }
+                    }
+                }
+                MouseArea { id: zeiger; anchors.fill: parent; enabled: !zelle.nummer; hoverEnabled: true; onClicked: feld.gewaehlt = zelle.s; onDoubleClicked: feld.neu = true }
+            }
+        }
+    }
+    RowLayout {
+        visible: !feld.karte.einstellen
+        Schrift { Layout.fillWidth: true; text: Worte.tagname(feld.gewaehlt, feld.zeit.jetzt); font.weight: Font.DemiBold; elide: Text.ElideRight }
+        Bildknopf {
+            bild: feld.neu ? "zu" : "plus"
+            groesse: 15
+            padding: 6
+            text: feld.neu ? "Abbrechen" : "Termin eintragen"
+            onClicked: { feld.neu = !feld.neu; if (feld.neu) was.forceActiveFocus(); }
+        }
+    }
+    ColumnLayout {
+        visible: feld.neu && !feld.karte.einstellen
+        spacing: 6
+        RowLayout {
+            Eingabe { id: was; Layout.fillWidth: true; placeholderText: "Was ist los?"; onAccepted: feld.eintragen() }
+            Eingabe { id: uhr; Layout.preferredWidth: 84; placeholderText: "15:30"; Accessible.name: "Uhrzeit, darf leer bleiben"; onAccepted: feld.eintragen() }
+        }
+        RowLayout {
+            Umschalter { id: jedes; text: "Jedes Jahr" }
+            Item { Layout.fillWidth: true }
+            Knopf { text: "Eintragen"; betont: true; enabled: was.text.trim() !== "" && Worte.uhrzeit(uhr.text) !== null; onClicked: feld.eintragen() }
+        }
+    }
+    Schrift { visible: !feld.karte.einstellen && !feld.neu && tagesliste.count === 0; text: "Nichts eingetragen."; color: Thema.neben }
+    Repeater {
+        id: tagesliste
+        model: feld.karte.einstellen ? [] : feld.zeit.nachTag[feld.gewaehlt] || []
+        Terminzeile { required property var modelData; t: modelData; tag: feld.gewaehlt; Layout.fillWidth: true }
+    }
+    ColumnLayout {
+        visible: feld.karte.einstellen
+        Umschalter { text: "Nummern der Wochen"; checked: feld.karte.o.wochen; onToggled: feld.karte.setze("wochen", checked) }
+        Loader { Layout.fillWidth: true; active: feld.karte.einstellen; sourceComponent: KalenderListe {} }
+    }
+}

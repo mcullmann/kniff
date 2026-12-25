@@ -23,6 +23,7 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .modell import Zeilen  # noqa: E402
+from .widgets import Widgets  # noqa: E402
 
 BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff"
 BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
@@ -34,7 +35,7 @@ TASTEN = {
     "Win+Left": "links", "Win+Right": "rechts", "Win+Up": "oben", "Win+Down": "unten",
     "Win+q": "obenlinks", "Win+w": "obenrechts", "Win+a": "untenlinks", "Win+s": "untenrechts",
     "Win+z": "zwei-vier", "Win+d": "schreibtisch", "Win+v": "ablage", "Win+k": "karte", "Win+y": "skins",
-    "Win+space": "befehle", "Win+n": "schnell", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "schnell",
+    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "schnell",
     "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
     "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
     "Win+h": "diktieren", "Win+Umschalt+t": "text",
@@ -139,6 +140,7 @@ class Kern(QObject):
         self.neue_lage = QTimer(self, singleShot=True, interval=500)
         self.neue_lage.timeout.connect(self.richte_ein)
         self.lies_schreibtisch()
+        self.widgets = Widgets(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -1008,6 +1010,7 @@ def main():
     maschine.addImageProvider("kniff", bilder)
     maschine.rootContext().setContextProperty("K", k)
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
+    maschine.rootContext().setContextProperty("Widgets", k.widgets)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
     if not maschine.rootObjects():

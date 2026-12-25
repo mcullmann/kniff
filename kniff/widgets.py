@@ -1,0 +1,699 @@
+"""Die Widgets hinter der Uhr: welche es gibt, was sie zeigen und woher ihre Daten kommen.
+
+Aufbau, Notizen und eigene Termine liegen in ~/.config/kniff/widgets.json, zuletzt geholte Daten in ~/.cache/kniff.
+Zugangsdaten stehen in keiner der beiden Dateien, sondern im Schlüsselbund (tresor.py).
+"""
+import json
+import os
+import shutil
+import sys
+import time
+import uuid
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import gi
+from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+from . import design, einstellungen, holen, programme  # noqa: E402
+from .dienste import rufe  # noqa: E402
+from .modell import Zeilen  # noqa: E402
+
+ARTEN = json.loads((Path(__file__).parent / "daten/widgets.json").read_text("utf-8"))
+NACH_ART = {a["art"]: a for a in ARTEN}
+SPALTEN = 3
+ANFANG = [["uhr", "wetter", "dateien"], ["kalender", "meldungen"], []]
+FARBEN = ["#3b82f6", "#e0533d", "#2ba56b", "#b45ad6", "#e39a13", "#17a2b8", "#d6457f", "#7a7f87"]
+FRISCH = {"wetter": 1800, "nachrichten": 1800, "dateien": 180, "fotos": 86400, "kalender": 900, "quellen": 60}      # Sekunden
+STAEDTE = [("London", "Europe/London"), ("Lissabon", "Europe/Lisbon"), ("Athen", "Europe/Athens"), ("Istanbul", "Europe/Istanbul"),
+           ("Kairo", "Africa/Cairo"), ("Nairobi", "Africa/Nairobi"), ("Kapstadt", "Africa/Johannesburg"), ("Dubai", "Asia/Dubai"),
+           ("Neu-Delhi", "Asia/Kolkata"), ("Bangkok", "Asia/Bangkok"), ("Singapur", "Asia/Singapore"), ("Peking", "Asia/Shanghai"),
+           ("Seoul", "Asia/Seoul"), ("Tokio", "Asia/Tokyo"), ("Sydney", "Australia/Sydney"), ("Auckland", "Pacific/Auckland"),
+           ("Honolulu", "Pacific/Honolulu"), ("Los Angeles", "America/Los_Angeles"), ("Denver", "America/Denver"), ("Chicago", "America/Chicago"),
+           ("Mexiko-Stadt", "America/Mexico_City"), ("New York", "America/New_York"), ("São Paulo", "America/Sao_Paulo"),
+           ("Buenos Aires", "America/Argentina/Buenos_Aires")]
+SPIELER = "org.mpris.MediaPlayer2"
+
+
+def neue_id():
+    return uuid.uuid4().hex[:8]
+
+
+def widget(art, **o):
+    return {"id": neue_id(), "art": art, "o": {**json.loads(json.dumps(NACH_ART[art]["vorgabe"])), **o}}
+
+
+def lies_json(datei):
+    try:
+        d = json.loads(datei.read_text("utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def gueltig(d):
+    """Übernimmt nur, was zu dieser Fassung passt; eine von Hand geänderte Datei darf nichts lahmlegen."""
+    spalten = []
+    roh = d.get("spalten") if isinstance(d.get("spalten"), list) else None
+    for s in (roh or [])[:SPALTEN]:
+        gut = []
+        for w in s if isinstance(s, list) else []:
+            if isinstance(w, dict) and w.get("art") in NACH_ART and isinstance(w.get("id"), str):
+                vorgabe = widget(w["art"])["o"]
+                eigen = w.get("o") if isinstance(w.get("o"), dict) else {}
+                gut.append({"id": w["id"], "art": w["art"], "o": {**vorgabe, **{k: v for k, v in eigen.items() if k in vorgabe
+                                                                  and (vorgabe[k] is None or isinstance(v, type(vorgabe[k])))}}})
+        spalten.append(gut)
+    if roh is None:
+        spalten = [[widget(a) for a in s] for s in ANFANG]
+    spalten += [[] for _ in range(SPALTEN - len(spalten))]
+    listen = {k: [x for x in d.get(k, []) if isinstance(x, dict) and "id" in x] if isinstance(d.get(k), list) else [] for k in ("kalender", "speicher", "eigene")}
+    return {"spalten": spalten, **listen}
+
+
+def eigene_termine(eigene, von, bis):
+    """Selbst eingetragene Termine; Geburtstage kommen jedes Jahr wieder."""
+    aus = []
+    for t in eigene:
+        try:
+            tag = date.fromisoformat(t["tag"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        tage = [tag]
+        if t.get("jedesjahr"):
+            tage = []
+            for j in range(max(von.year, tag.year), bis.year + 1):
+                try:
+                    tage.append(tag.replace(year=j))
+                except ValueError:      # 29. Februar
+                    tage.append(date(j, 3, 1))
+        uhr = t.get("uhr", "")
+        aus += [{"titel": t.get("titel", ""), "ort": "", "von": f"{d}T{uhr or '00:00'}", "tag": str(d), "letzter": str(d), "uhr": uhr, "ende": "",
+                 "eigen": t["id"]} for d in tage if von <= d <= bis]
+    return aus
+
+
+class Widgets(QObject):
+    datenGeaendert = pyqtSignal()
+    termineGeaendert = pyqtSignal()
+    quellenGeaendert = pyqtSignal()
+    musikGeaendert = pyqtSignal()
+    rechnerGeaendert = pyqtSignal()
+    aufbauGeaendert = pyqtSignal()
+    verbunden = pyqtSignal(str, str)        # wofür, Fehlertext (leer: hat geklappt)
+    orteGefunden = pyqtSignal(str, "QVariant")
+
+    def __init__(self, k):
+        super().__init__(k)
+        self.k = k
+        self.datei = einstellungen.ordner() / "widgets.json"
+        self.merkdatei = design.ordner() / "widgets.json"
+        self.d = gueltig(lies_json(self.datei))
+        m = lies_json(self.merkdatei)
+        self.daten_ = {i: {**w, "laedt": False} for i, w in m.get("daten", {}).items() if isinstance(w, dict)} if isinstance(m.get("daten"), dict) else {}
+        self.fremd = m.get("termine") if isinstance(m.get("termine"), dict) else {}
+        self.quellen_ = {"quellen": [], "kalenderkonten": [], "rclone": False, "onlinekonten": False}
+        self.modelle = [Zeilen(["id", "art", "o"], self) for _ in range(SPALTEN)]
+        self.laeuft, self.zuletzt = {}, {}
+        self.offen = False
+        self.musik_ = {}
+        self.rechner_ = {"last": 0, "speicher": 0, "platte": 0, "frei": "", "takt": None}
+        self.sichern = QTimer(self, singleShot=True, interval=500)
+        self.sichern.timeout.connect(self.speichere)
+        self.merken = QTimer(self, singleShot=True, interval=2000)
+        self.merken.timeout.connect(lambda: einstellungen.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd}))
+        self.uhr = QTimer(self, interval=15000)
+        self.uhr.timeout.connect(self.schlag)
+        self.gesehen = datetime.now()
+        self.uhr.start()
+        self.messung = QTimer(self, interval=2000)
+        self.messung.timeout.connect(self.miss)
+        self.musikuhr = QTimer(self, singleShot=True, interval=120)
+        self.musikuhr.timeout.connect(self.lies_musik)
+        for schnitt in ("org.freedesktop.DBus.Properties", "org.freedesktop.DBus"):
+            k.bus.signal_subscribe(None, schnitt, "PropertiesChanged" if "Prop" in schnitt else "NameOwnerChanged",
+                                   "/org/mpris/MediaPlayer2" if "Prop" in schnitt else "/org/freedesktop/DBus", None, Gio.DBusSignalFlags.NONE,
+                                   lambda *_: self.offen and self.musikuhr.start())
+        k.app.aboutToQuit.connect(lambda: self.sichern.isActive() and self.speichere())
+        self.zeige_aufbau()
+        self.rechne_termine()
+        self.stelle_uhr()
+
+    # ------------------------------------------------------------ Aufbau
+    def speichere(self):
+        einstellungen.sichere(self.datei, self.d)
+
+    def zeige_aufbau(self):
+        for m, s in zip(self.modelle, self.d["spalten"]):
+            m.setze([{**w, "o": dict(w["o"])} for w in s])
+        self.aufbauGeaendert.emit()
+
+    def geaendert(self):
+        self.zeige_aufbau()
+        self.sichern.start()
+
+    def alle(self):
+        return [w for s in self.d["spalten"] for w in s]
+
+    def finde(self, kennung):
+        for i, s in enumerate(self.d["spalten"]):
+            for j, w in enumerate(s):
+                if w["id"] == kennung:
+                    return i, j, w
+        return -1, -1, None
+
+    @pyqtSlot(int, result=QObject)
+    def spalte(self, i):
+        return self.modelle[i]
+
+    @pyqtProperty("QVariant", notify=aufbauGeaendert)
+    def anzahl(self):
+        return [len(s) for s in self.d["spalten"]]
+
+    @pyqtProperty("QVariant", constant=True)
+    def arten(self):
+        return ARTEN
+
+    @pyqtProperty("QVariant", constant=True)
+    def farben(self):
+        return FARBEN
+
+    @pyqtSlot(str, result=str)
+    def neu(self, art):
+        """Legt ein Widget an, dort wo am meisten Platz ist."""
+        if art not in NACH_ART:
+            return ""
+        s = self.d["spalten"]
+        w = widget(art)
+        leer = [i for i in range(SPALTEN) if not s[i]]
+        voll = all(len(x) >= 3 for x in s if x)
+        ziel = leer[0] if leer and voll else min((i for i in range(SPALTEN) if s[i] or not any(s)), key=lambda i: len(s[i]))
+        s[ziel].append(w)
+        self.geaendert()
+        self.frische_auf(w)
+        return w["id"]
+
+    @pyqtSlot(str)
+    def weg(self, kennung):
+        i, j, w = self.finde(kennung)
+        if w:
+            del self.d["spalten"][i][j]
+            self.daten_.pop(kennung, None)
+            self.geaendert()
+            self.merken.start()
+
+    @pyqtSlot(str, int, int)
+    def verschiebe(self, kennung, spalte, platz):
+        i, j, w = self.finde(kennung)
+        if w and 0 <= spalte < SPALTEN:
+            del self.d["spalten"][i][j]
+            self.d["spalten"][spalte].insert(max(0, platz), w)
+            self.geaendert()
+
+    @pyqtSlot(str, str, "QVariant")
+    def setze(self, kennung, was, wert):
+        _, _, w = self.finde(kennung)
+        if not w or was not in w["o"] or w["o"][was] == wert:
+            return
+        w["o"][was] = wert
+        if was in ("ort", "adresse", "ordner", "quelle"):       # andere Quelle, andere Daten
+            self.daten_.pop(kennung, None)
+            self.datenGeaendert.emit()
+            self.frische_auf(w)
+        self.geaendert()
+
+    # ------------------------------------------------------------ Daten holen
+    @pyqtProperty("QVariant", notify=datenGeaendert)
+    def daten(self):
+        return self.daten_
+
+    def auftrag(self, schluessel, auftrag, fertig):
+        """Schickt einen Auftrag an holen.py. Derselbe Auftrag läuft nie doppelt."""
+        if schluessel in self.laeuft:
+            return False
+        p = QProcess(self)
+        self.laeuft[schluessel] = p
+
+        def ende(*_):
+            if self.laeuft.pop(schluessel, None) is None:
+                return
+            try:
+                a = json.loads(bytes(p.readAllStandardOutput()).decode("utf-8"))
+            except ValueError:
+                a = {"fehler": "Das hat nicht geklappt."}
+            p.deleteLater()
+            fertig(a)
+        p.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedErrorChannel)
+        p.finished.connect(ende)
+        p.errorOccurred.connect(lambda f: f == QProcess.ProcessError.FailedToStart and ende())
+        p.start(sys.executable, ["-I", holen.__file__])
+        p.write(json.dumps(auftrag).encode())
+        p.closeWriteChannel()
+        QTimer.singleShot(240_000, lambda: self.laeuft.get(schluessel) is p and p.kill())
+        return True
+
+    def hole(self, kennung, auftrag):
+        """Holt Daten für ein Widget. Bei einem Fehler bleibt der alte Stand sichtbar."""
+        schluessel = (kennung, json.dumps(auftrag, sort_keys=True))
+
+        def da(a):
+            if not self.finde(kennung)[2] or self.zuletzt.get(kennung) != schluessel:      # inzwischen gelöscht oder umgestellt
+                return
+            if "fehler" in a:
+                self.daten_[kennung] = {**self.daten_.get(kennung, {}), "laedt": False, "fehler": a["fehler"]}
+            else:
+                self.daten_[kennung] = {**a, "laedt": False, "fehler": "", "stand": int(time.time())}
+                self.merken.start()
+            self.datenGeaendert.emit()
+        self.zuletzt[kennung] = schluessel
+        if self.auftrag(schluessel, auftrag, da):
+            self.daten_[kennung] = {**self.daten_.get(kennung, {}), "laedt": True}
+            self.datenGeaendert.emit()
+
+    def alt(self, kennung, art):
+        return time.time() - self.daten_.get(kennung, {}).get("stand", 0) > FRISCH[art]
+
+    def frische_auf(self, w, erzwinge=False):
+        o, i = w["o"], w["id"]
+        if w["art"] == "wetter" and o["ort"] and (erzwinge or self.alt(i, "wetter")):
+            self.hole(i, {"was": "wetter", "breite": o["ort"]["breite"], "laenge": o["ort"]["laenge"]})
+        elif w["art"] == "nachrichten" and o["adresse"] and (erzwinge or self.alt(i, "nachrichten")):
+            self.hole(i, {"was": "nachrichten", "adresse": o["adresse"]})
+        elif w["art"] == "foto" and (erzwinge or self.alt(i, "fotos")):
+            self.hole(i, {"was": "fotos", "ordner": o["ordner"]})
+        elif w["art"] == "dateien" and (erzwinge or self.alt(i, "dateien")):
+            liste = self.gewaehlt(o["quelle"])
+            if liste:
+                self.hole(i, {"was": "dateien", "liste": liste, "fragen": erzwinge})
+
+    def gewaehlt(self, quelle):
+        """Welche Speicher ein Widget zeigt. "alle": abgeglichene Ordner und verbundene Speicher, sonst dieser Rechner."""
+        da = self.d["speicher"] + self.quellen_["quellen"]
+        if quelle == "alle":
+            eigene = [q for q in da if q["art"] in ("ordner", "kdrive", "nextcloud")]
+            return eigene or [q for q in da if q["art"] == "hier"]
+        return [q for q in da if q["id"] == quelle][:1]
+
+    @pyqtSlot()
+    def oeffnen(self):
+        """Die Fläche geht auf: Was alt ist, wird frisch geholt."""
+        self.offen = True
+        for w in self.alle():
+            if w["art"] != "dateien":
+                self.frische_auf(w)
+        self.lies_quellen()
+        self.hole_kalender()
+        self.lies_musik()
+        self.rechner_["takt"] = None
+        self.miss()
+        self.messung.start()
+
+    @pyqtSlot()
+    def schliessen(self):
+        self.offen = False
+        self.messung.stop()
+
+    @pyqtSlot()
+    def neuLaden(self):
+        for w in self.alle():
+            if w["art"] != "dateien":
+                self.frische_auf(w, True)
+        self.lies_quellen(True)
+        self.hole_kalender(True)
+
+    @pyqtSlot(str)
+    def ortSuchen(self, name):
+        if name.strip():
+            self.auftrag(("orte", name), {"was": "orte", "name": name.strip()}, lambda a: self.orteGefunden.emit(a.get("fehler", ""), a.get("orte", [])))
+
+    # ------------------------------------------------------------ Speicher
+    @pyqtProperty("QVariant", notify=quellenGeaendert)
+    def quellen(self):
+        """Alle Speicher, aus denen ein Widget wählen kann."""
+        return [{**q, "verbunden": True} for q in self.d["speicher"]] + self.quellen_["quellen"]
+
+    @pyqtProperty("QVariant", notify=quellenGeaendert)
+    def moeglich(self):
+        return {k: v for k, v in self.quellen_.items() if k != "quellen"}
+
+    def lies_quellen(self, erzwinge=False):
+        def da(a):
+            if "fehler" not in a:
+                self.quellen_ = a
+                self.quellenGeaendert.emit()
+            for w in self.alle():
+                if w["art"] == "dateien":
+                    self.frische_auf(w, erzwinge)
+        self.auftrag("quellen", {"was": "quellen"}, da)
+
+    def merke_verbindung(self, wofuer, a, name):
+        """Sagt Bescheid, ob eine Verbindung geklappt hat. Ist die Fläche schon zu, kommt eine Meldung."""
+        fehler = a.get("fehler", "")
+        if self.offen:
+            self.verbunden.emit(wofuer, fehler)
+        else:
+            self.k.selbstmeldung(name, fehler or "Verbunden. Du findest alles bei der Uhr.")
+        return not fehler
+
+    @pyqtSlot(str, str, str, str, str)
+    def verbindeSpeicher(self, art, adresse, nutzer, passwort, fuer):
+        def da(a):
+            if self.merke_verbindung("speicher", a, "Speicher verbinden"):
+                self.d["speicher"].append(a["speicher"])
+                self.quellenGeaendert.emit()
+                self.waehle_quelle(fuer, a["speicher"]["id"])
+        self.auftrag("verbinde", {"was": "verbinde_speicher", "art": art, "adresse": adresse, "nutzer": nutzer, "passwort": passwort}, da)
+
+    def waehle_quelle(self, fuer, quelle):
+        """Das Widget, aus dem heraus verbunden wurde, zeigt den neuen Speicher; bei "alle" ist er ohnehin dabei."""
+        w = self.finde(fuer)[2]
+        if w and w["art"] == "dateien" and (w["o"]["quelle"] != "alle" or quelle not in [q["id"] for q in self.gewaehlt("alle")]):
+            self.setze(fuer, "quelle", quelle)
+        self.sichern.start()
+        for w in self.alle():
+            if w["art"] == "dateien":
+                self.frische_auf(w, True)
+
+    @pyqtSlot(str)
+    def speicherWeg(self, kennung):
+        q = next((q for q in self.d["speicher"] if q["id"] == kennung), None)
+        if not q:
+            return
+        self.d["speicher"].remove(q)
+        if q["art"] != "ordner":
+            self.vergiss(kennung)
+        self.quellenGeaendert.emit()
+        for w in self.alle():
+            if w["art"] == "dateien" and w["o"]["quelle"] in (kennung, "alle"):
+                w["o"]["quelle"] = "alle"
+                self.daten_.pop(w["id"], None)
+                self.frische_auf(w, True)
+        self.datenGeaendert.emit()
+        self.geaendert()
+
+    def vergiss(self, konto):
+        self.auftrag(("vergiss", konto), {"was": "vergiss", "konto": konto},
+                     lambda a: "fehler" in a and self.k.selbstmeldung("Schlüsselbund", a["fehler"]))
+
+    @pyqtSlot(str, str)
+    def ordnerWaehlen(self, fuer, was):
+        """Ein Ordner für Dateien ("quelle") oder Fotos ("ordner") über den Dialog des Systems."""
+        def da(code, aus, _f):
+            pfad = aus.strip()
+            if code == 0 and os.path.isdir(pfad):
+                if was == "quelle":
+                    kennung = "ordner:" + pfad
+                    if all(q["id"] != kennung for q in self.quellen):
+                        self.d["speicher"].append({"id": kennung, "art": "ordner", "name": os.path.basename(pfad) or pfad, "pfad": pfad, "dienst": "ordner"})
+                        self.quellenGeaendert.emit()
+                    self.waehle_quelle(fuer, kennung)
+                else:
+                    self.setze(fuer, was, pfad)
+            if not self.offen:
+                self.k.zeige("zeit")
+        self.k.befehle.los(["zenity", "--file-selection", "--directory", "--title=Ordner wählen"], da)
+
+    @pyqtSlot()
+    def onlineKonten(self):
+        b = holen.online_konten()
+        if b:
+            self.k.programmAufrufen(b + (" online-accounts" if b == "gnome-control-center" else ""))
+
+    @pyqtSlot(str)
+    def verbindeDropbox(self, fuer):
+        """rclone öffnet die Anmeldeseite von Dropbox im Browser und behält den Zugang bei sich."""
+        namen = [q["pfad"] for q in self.quellen_["quellen"] if q["art"] == "rclone"]
+        name = next(n for n in ["kniff-dropbox"] + [f"kniff-dropbox-{i}" for i in range(2, 99)] if n + ":" not in namen)
+
+        def fertig(code, _a, _f):
+            if code:
+                self.k.befehle.los(["rclone", "config", "delete", name])
+            a = {"fehler": "Die Anmeldung bei Dropbox wurde nicht fertig."} if code else {}
+            if self.merke_verbindung("speicher", a, "Dropbox"):
+                def da(neu):
+                    if "fehler" not in neu:
+                        self.quellen_ = neu
+                        self.quellenGeaendert.emit()
+                        self.waehle_quelle(fuer, "rclone:" + name)
+                self.auftrag("quellen", {"was": "quellen"}, da)
+        self.k.befehle.los(["timeout", "300", "rclone", "config", "create", name, "dropbox"], fertig)
+
+    @pyqtSlot(str, result=str)
+    def dateibild(self, name):
+        """Symbolname zur Endung einer Datei, auch wenn sie nur im Netz liegt."""
+        return Gio.content_type_get_icon(Gio.content_type_guess(name, None)[0]).to_string()
+
+    @pyqtSlot(str, str)
+    def oeffne(self, pfad, link):
+        """Öffnet eine Datei auf diesem Rechner oder ihre Seite im Browser."""
+        self.k.klappe_zu()
+        if pfad:
+            if pfad.endswith(".desktop"):
+                self.k.oeffneDatei(pfad)
+            elif not programme.oeffne(pfad):
+                self.k.selbstmeldung("Datei öffnen", "Für diese Datei gibt es kein passendes Programm, oder sie ist nicht mehr da.")
+        elif link.startswith(("https://", "http://")):
+            try:
+                Gio.AppInfo.launch_default_for_uri(link, None)
+            except GLib.Error:
+                self.k.selbstmeldung("Browser", "Es gibt keinen Browser, der die Seite öffnen kann.")
+
+    # ------------------------------------------------------------ Kalender
+    def zeitraum(self):
+        heute = date.today()
+        return heute - timedelta(days=62), heute + timedelta(days=400)
+
+    def rechne_termine(self):
+        von, bis = self.zeitraum()
+        aus = [{**t, "farbe": "", "kalender": "Mein Kalender"} for t in eigene_termine(self.d["eigene"], von, bis)]
+        for k in self.d["kalender"]:
+            if k.get("an", True):
+                aus += [{**t, "farbe": k["farbe"], "kalender": k["name"], "eigen": ""} for t in self.fremd.get(k["id"], {}).get("liste", [])]
+        self.termine_ = sorted(aus, key=lambda t: (t["von"], t["titel"]))
+        self.termineGeaendert.emit()
+
+    @pyqtProperty("QVariant", notify=termineGeaendert)
+    def termine(self):
+        return self.termine_
+
+    @pyqtProperty("QVariant", notify=termineGeaendert)
+    def kalender(self):
+        return [{**k, "an": k.get("an", True), "fehler": self.fremd.get(k["id"], {}).get("fehler", ""), "laedt": "kalender" in self.laeuft} for k in self.d["kalender"]]
+
+    def hole_kalender(self, erzwinge=False):
+        liste = [k for k in self.d["kalender"] if k.get("an", True) and (erzwinge or time.time() - self.fremd.get(k["id"], {}).get("stand", 0) > FRISCH["kalender"])]
+        if not liste:
+            return
+        von, bis = self.zeitraum()
+
+        def da(a):
+            jetzt = int(time.time())
+            for i, t in a.get("termine", {}).items():
+                self.fremd[i] = {"liste": t, "stand": jetzt, "fehler": ""}
+            for i, f in ({k["id"]: a["fehler"] for k in liste} if "fehler" in a else a.get("fehlerliste", {})).items():
+                self.fremd[i] = {**self.fremd.get(i, {}), "fehler": f}
+            da_noch = {k["id"] for k in self.d["kalender"]}
+            self.fremd = {i: x for i, x in self.fremd.items() if i in da_noch}
+            self.merken.start()
+            self.rechne_termine()
+        if self.auftrag("kalender", {"was": "kalender", "liste": liste, "von": str(von), "bis": str(bis), "fragen": erzwinge}, da):
+            self.termineGeaendert.emit()
+
+    def neue_kalender(self, a):
+        if not self.merke_verbindung("kalender", a, "Kalender verbinden"):
+            return
+        for k in a["kalender"]:
+            benutzt = [x["farbe"].lower() for x in self.d["kalender"]]
+            farbe = k.get("farbe") or next((f for f in FARBEN if f not in benutzt), FARBEN[len(benutzt) % len(FARBEN)])
+            self.d["kalender"].append({**k, "farbe": farbe, "an": True})
+        self.sichern.start()
+        self.termineGeaendert.emit()
+        self.hole_kalender()
+
+    @pyqtSlot(str, str, str)
+    def verbindeKalender(self, adresse, nutzer, passwort):
+        self.auftrag("verbinde", {"was": "verbinde_kalender", "adresse": adresse, "nutzer": nutzer, "passwort": passwort}, self.neue_kalender)
+
+    @pyqtSlot(str)
+    def kalenderAusKonto(self, pfad):
+        self.auftrag("verbinde", {"was": "kalender_aus_konten", "pfad": pfad}, self.neue_kalender)
+
+    @pyqtSlot()
+    def kalenderDatei(self):
+        def da(code, aus, _f):
+            if not self.offen:
+                self.k.zeige("zeit")
+            if code == 0 and aus.strip():
+                self.verbindeKalender(aus.strip(), "", "")
+        self.k.befehle.los(["zenity", "--file-selection", "--title=Kalenderdatei wählen", "--file-filter=Kalender | *.ics *.ical"], da)
+
+    @pyqtSlot(str, str, "QVariant")
+    def kalenderSetzen(self, kennung, was, wert):
+        k = next((k for k in self.d["kalender"] if k["id"] == kennung), None)
+        if k and was in ("name", "farbe", "an"):
+            k[was] = wert
+            self.sichern.start()
+            self.rechne_termine()
+            if was == "an" and wert:
+                self.hole_kalender()
+
+    @pyqtSlot(str)
+    def kalenderWeg(self, kennung):
+        k = next((k for k in self.d["kalender"] if k["id"] == kennung), None)
+        if not k:
+            return
+        self.d["kalender"].remove(k)
+        self.fremd.pop(kennung, None)
+        if k["art"] in ("ics", "caldav") and all(x.get("konto") != k["konto"] for x in self.d["kalender"]):
+            self.vergiss(k["konto"])
+        self.sichern.start()
+        self.merken.start()
+        self.rechne_termine()
+
+    @pyqtSlot(str, str, str, bool)
+    def terminNeu(self, tag, uhr, titel, jedesjahr):
+        if titel.strip():
+            self.d["eigene"].append({"id": neue_id(), "tag": tag, "uhr": uhr, "titel": titel.strip(), "jedesjahr": jedesjahr})
+            self.sichern.start()
+            self.rechne_termine()
+
+    @pyqtSlot(str)
+    def terminWeg(self, kennung):
+        self.d["eigene"] = [t for t in self.d["eigene"] if t["id"] != kennung]
+        self.sichern.start()
+        self.rechne_termine()
+
+    # ------------------------------------------------------------ Uhr, Timer, Erinnerungen
+    @pyqtProperty("QVariant", constant=True)
+    def staedte(self):
+        return [{"name": n, "zone": z} for n, z in STAEDTE]
+
+    @pyqtSlot(str, result=int)
+    def versatz(self, zone):
+        """Minuten, um die es an einem Ort früher (-) oder später (+) ist als hier."""
+        jetzt = datetime.now().astimezone()
+        try:
+            return round((jetzt.astimezone(ZoneInfo(zone)).utcoffset() - jetzt.utcoffset()).total_seconds() / 60)
+        except (KeyError, ValueError, OSError):
+            return 0
+
+    def stelle_uhr(self):
+        """Läuft ein Timer, zählt jede Sekunde; sonst reicht es, viermal je Minute nach Terminen zu sehen."""
+        laeuft = any(w["art"] == "timer" and w["o"]["ende"] for w in self.alle())
+        self.uhr.setInterval(500 if laeuft else 15000)
+
+    @pyqtSlot(str, str, int)
+    def timer(self, kennung, was, sekunden):
+        w = self.finde(kennung)[2]
+        if not w or w["art"] != "timer":
+            return
+        o = w["o"]
+        if was == "los":
+            o["dauer"] = sekunden if sekunden > 0 else o["dauer"]
+            o["ende"], o["rest"] = int(time.time()) + (o["rest"] if o["rest"] and sekunden <= 0 else o["dauer"]), 0
+        elif was == "pause" and o["ende"]:
+            o["rest"], o["ende"] = max(1, o["ende"] - int(time.time())), 0
+        elif was == "stopp":
+            o["ende"] = o["rest"] = 0
+        self.stelle_uhr()
+        self.geaendert()
+
+    def schlag(self):
+        jetzt = datetime.now()
+        for w in self.alle():
+            if w["art"] == "timer" and w["o"]["ende"] and w["o"]["ende"] <= time.time():
+                w["o"]["ende"] = 0
+                self.k.selbstmeldung("Die Zeit ist um", f"Dein Timer über {self.lang(w['o']['dauer'])} ist fertig.")
+                self.klingle()
+                self.stelle_uhr()
+                self.geaendert()
+        if jetzt.minute != self.gesehen.minute or jetzt.date() != self.gesehen.date():
+            seit = max(self.gesehen, jetzt - timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M")     # nach langem Schlaf nicht alles nachholen
+            bis = jetzt.strftime("%Y-%m-%dT%H:%M")
+            for t in self.termine_:
+                if t["eigen"] and t["uhr"] and seit < t["von"] <= bis:
+                    self.k.selbstmeldung(t["titel"], f"Jetzt, um {t['uhr']} Uhr")
+            if jetzt.date() != self.gesehen.date():
+                self.rechne_termine()
+            self.gesehen = jetzt
+
+    @staticmethod
+    def lang(s):
+        return f"{s // 60} Minuten" if s >= 120 and not s % 60 else "1 Minute" if s == 60 else f"{s // 60}:{s % 60:02} Minuten" if s > 60 else f"{s} Sekunden"
+
+    def klingle(self):
+        ton = next((p for p in ("/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga", "/usr/share/sounds/freedesktop/stereo/complete.oga")
+                    if os.path.exists(p)), None)
+        if ton and shutil.which("paplay"):
+            self.k.befehle.los(["paplay", ton])
+
+    # ------------------------------------------------------------ Musik
+    @pyqtProperty("QVariant", notify=musikGeaendert)
+    def musik(self):
+        return self.musik_
+
+    def lies_musik(self):
+        """Fragt alle Spieler; der erste, der wirklich spielt, gewinnt."""
+        bus, gefunden = self.k.bus, []
+
+        def zeige():
+            neu = next((g for g in gefunden if g["spielt"]), gefunden[0] if gefunden else {})
+            if neu != self.musik_:
+                self.musik_ = neu
+                self.musikGeaendert.emit()
+
+        def namen(v):
+            spieler = [n for n in (v[0] if v else []) if n.startswith(SPIELER + ".")]
+            rest = [len(spieler)]
+            if not spieler:
+                zeige()
+            for n in spieler:
+                def da(v, n=n):
+                    rest[0] -= 1
+                    if v and v[0].get("Metadata"):
+                        m = v[0]["Metadata"]
+                        wer = m.get("xesam:artist") or []
+                        bild = str(m.get("mpris:artUrl") or "")
+                        if m.get("xesam:title"):
+                            gefunden.append({"bus": n, "titel": str(m["xesam:title"]), "wer": ", ".join(wer) if isinstance(wer, list) else str(wer),
+                                             "bild": bild if bild.startswith(("file://", "https://")) else "", "spielt": v[0].get("PlaybackStatus") == "Playing",
+                                             "vor": bool(v[0].get("CanGoNext")), "zurueck": bool(v[0].get("CanGoPrevious"))})
+                    if not rest[0]:
+                        zeige()
+                rufe(bus, n, "/org/mpris/MediaPlayer2", "org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (SPIELER + ".Player",)), da, 1500)
+        rufe(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames", None, namen)
+
+    @pyqtSlot(str)
+    def musikTun(self, was):
+        if self.musik_ and was in ("PlayPause", "Next", "Previous"):
+            rufe(self.k.bus, self.musik_["bus"], "/org/mpris/MediaPlayer2", SPIELER + ".Player", was, None, lambda _v: self.musikuhr.start())
+
+    # ------------------------------------------------------------ Rechner
+    @pyqtProperty("QVariant", notify=rechnerGeaendert)
+    def rechner(self):
+        return self.rechner_
+
+    def miss(self):
+        if not any(w["art"] == "rechner" for w in self.alle()):
+            return
+        neu = dict(self.rechner_)
+        try:
+            with open("/proc/stat") as f:
+                z = [int(x) for x in f.readline().split()[1:9]]
+            ruhe, alles = z[3] + z[4], sum(z)
+            if neu["takt"] and alles > neu["takt"][1]:
+                neu["last"] = round(100 * (1 - (ruhe - neu["takt"][0]) / (alles - neu["takt"][1])))
+            neu["takt"] = (ruhe, alles)
+            with open("/proc/meminfo") as f:
+                m = {k: int(v.split()[0]) for k, v in (z.split(":", 1) for z in f)}
+            neu["speicher"] = round(100 * (1 - m["MemAvailable"] / m["MemTotal"]))
+            p = shutil.disk_usage(Path.home())
+            neu["platte"], neu["frei"] = round(100 * p.used / p.total), f"{p.free / 1e9:.0f} GB frei"
+        except (OSError, ValueError, KeyError, IndexError):
+            return
+        self.rechner_ = neu
+        self.rechnerGeaendert.emit()
