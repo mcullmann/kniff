@@ -6,7 +6,9 @@ Window {
     id: grund
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnBottomHint
     title: "Schreibtisch"
-    color: "#1a232b"
+    color: R.werte["grund.farbe"]
+    readonly property var arten: ({ ganz: Image.PreserveAspectFit, strecken: Image.Stretch, mitte: Image.Pad, kacheln: Image.Tile })
+    readonly property string eigene: K.eigenesBild !== "" && R.werte["grund.lage"] in arten ? K.eigenesBild : ""
     Repeater {
         model: Qt.application.screens
         Image {
@@ -15,8 +17,8 @@ Window {
             y: modelData.virtualY - grund.y
             width: modelData.width
             height: modelData.height
-            source: "image://kniff/grund/" + K.lage.stand
-            fillMode: Image.PreserveAspectCrop
+            source: grund.eigene || "image://kniff/grund/" + K.lage.stand
+            fillMode: grund.eigene ? grund.arten[R.werte["grund.lage"]] : Image.PreserveAspectCrop
             clip: true
         }
     }
@@ -27,8 +29,10 @@ Window {
         onClicked: e => {
             if (e.button === Qt.RightButton) {
                 K.menueGezeigt({ zeilen: [
+                    { name: "Bildschirme einstellen …", tun: "einstellungen-bildschirm", bild: "monitor" },
                     { name: "Skin wählen …", tun: "skins", bild: "pinsel" },
-                    { name: "Hintergrundbild wählen …", tun: "hintergrundbild", bild: "bild" },
+                    { name: "Hintergrundbild …", tun: "einstellungen-hintergrund", bild: "bild" },
+                    { name: "Alle Einstellungen …", tun: "einstellungen", bild: "zahnrad" },
                     { trenner: true },
                     { name: "Alle Tricks", tun: "tricks", bild: "stern" },
                     { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }] }, e.x + grund.x, e.y + grund.y);
@@ -37,6 +41,7 @@ Window {
     }
     GridView {
         id: gitter
+        visible: R.werte["grund.symbole"]
         x: K.lage.frei.x - grund.x + 10
         y: K.lage.frei.y - grund.y + 10
         height: K.lage.frei.height - 20

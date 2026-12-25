@@ -18,7 +18,7 @@ if [ "$1" = --zurueck ]; then
         mit_rechten apt-get remove kniff
     else
         mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff
-        mit_rechten rm -f /usr/bin/kniff /usr/share/xsessions/kniff.desktop /usr/share/xdg-desktop-portal/kniff-portals.conf \
+        mit_rechten rm -f /usr/bin/kniff /usr/share/applications/kniff-einstellungen.desktop /usr/share/xsessions/kniff.desktop /usr/share/xdg-desktop-portal/kniff-portals.conf \
             /usr/share/nemo-python/extensions/kniff_dateien.py
     fi
     echo "Kniff ist entfernt. Deine Einstellungen liegen noch in ~/.config/kniff."

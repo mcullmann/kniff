@@ -149,8 +149,8 @@ WAECHTER = """<node><interface name="org.kde.StatusNotifierWatcher">
 </interface></node>"""
 SNI = "org.kde.StatusNotifierItem"
 XAPP = "org.x.StatusIcon"
-# Netz und Ton zeigt Kniff selbst.
-EIGENE = ("nm-applet", "network", "xapp-sn-watcher")
+# Netz, Ton und Bluetooth zeigt Kniff selbst.
+EIGENE = ("nm-applet", "network", "xapp-sn-watcher", "blueman")
 
 
 class Infobereich(QObject):
@@ -319,6 +319,9 @@ class System(QObject):
     geaendert = pyqtSignal()
     anzeige = pyqtSignal(str, int)      # kurze Einblendung: was, Prozent
     hinweis = pyqtSignal(str)
+    tongeraete = pyqtSignal()           # Geräte, Programme oder Lautstärken haben sich geändert
+    tonmax = 100
+    grenzen = (10, 5)                   # Prozent, bei denen der leere Akku gemeldet wird
 
     def __init__(self, befehle, eltern=None):
         super().__init__(eltern)
@@ -364,6 +367,8 @@ class System(QObject):
         t = bytes(self.tonmelder.readAllStandardOutput()).decode("utf-8", "replace")
         if " on sink #" in t or " on server" in t:
             self.tonuhr.start()
+        if re.search(r" on (sink|source|sink-input|card|server)\b", t):
+            self.tongeraete.emit()
 
     def lies_ton(self):
         def laut(code, aus, _f):
@@ -374,7 +379,7 @@ class System(QObject):
         self.b.los(["pactl", "get-sink-mute", "@DEFAULT_SINK@"], lambda c, a, f: c == 0 and self.setze(stumm="yes" in a))
 
     def ton(self, prozent):
-        prozent = max(0, min(100, prozent))
+        prozent = max(0, min(self.tonmax, prozent))
         self.b.los(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{prozent}%"])
         if self.werte["stumm"] and prozent:
             self.b.los(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "0"])
@@ -456,7 +461,7 @@ class System(QObject):
             text = f"{rest // 3600} Std. {rest % 3600 // 60} Min." if rest else ""
             alt, neu = self.werte["akku"], round(v.get("Percentage", 0))
             self.setze(akku=neu, laedt=laedt, akkutext=(f"voll in {text}" if laedt else f"noch {text}") if text else ("lädt" if laedt else ""))
-            for grenze in (10, 5):
+            for grenze in self.grenzen:
                 if not laedt and neu <= grenze < alt:
                     self.hinweis.emit(f"Der Akku hat nur noch {neu} %. Bitte das Ladekabel anstecken.")
         rufe(self.dbus, "org.freedesktop.UPower", "/org/freedesktop/UPower/devices/DisplayDevice", "org.freedesktop.DBus.Properties",

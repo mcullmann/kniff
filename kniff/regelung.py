@@ -1,0 +1,576 @@
+"""Systemeinstellungen: Welche es gibt, steht in daten/system.json; hier werden sie geprüft, gemerkt und angewendet. Als „R“ in QML.
+
+Gemerkt wird nur, was von der Vorgabe abweicht. Eingabegeräte bleiben unberührt, solange niemand etwas ändert.
+"""
+import ctypes
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import gi
+from PyQt6.QtCore import QObject, QSocketNotifier, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from Xlib import display as xdisplay
+from Xlib.ext import screensaver, xinput
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+from . import design, schirme  # noqa: E402
+from .programme import einfach  # noqa: E402
+
+KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
+OPTIONEN = {o["id"]: o for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
+MINUTEN = [[m, f"{m} Minute" + ("n" if m > 1 else "")] for m in (1, 2, 3, 5, 10, 15, 20, 30, 45)] + [[60, "1 Stunde"], [120, "2 Stunden"], [0, "Nie"]]
+UHRZEITEN = [[f"{h:02}:{m:02}", f"{h}:{m:02} Uhr"] for h in range(24) for m in (0, 30)]
+LOGIN = ("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")
+HEMMXML = """<node><interface name="org.freedesktop.ScreenSaver">
+<method name="Inhibit"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="u" direction="out"/></method>
+<method name="UnInhibit"><arg type="u" direction="in"/></method>
+<method name="SimulateUserActivity"/><method name="Lock"/><method name="GetActive"><arg type="b" direction="out"/></method>
+</interface></node>"""
+
+
+def designs(art, pruefe):
+    """Installierte Designs: Name -> vorhanden."""
+    aus = set()
+    for o in (Path.home() / f".{art}", Path.home() / f".local/share/{art}", Path("/usr/share") / art, Path("/usr/local/share") / art):
+        try:
+            aus |= {p.name for p in o.iterdir() if (p / pruefe).exists()}
+        except OSError:
+            pass
+    return sorted(aus - {"default", "hicolor"}, key=str.casefold)
+
+
+def ist_symboldesign(name):
+    for o in (Path.home() / ".icons", Path.home() / ".local/share/icons", Path("/usr/share/icons")):
+        try:
+            t = (o / name / "index.theme").read_text("utf-8", "replace")
+            return re.search(r"^Directories=.", t, re.M) is not None and not re.search(r"^Hidden=true", t, re.M)
+        except OSError:
+            pass
+    return False
+
+
+def listen(art):
+    """Auswahlen, die davon abhängen, was installiert ist."""
+    if art == "zeiger":
+        return [["", "Wie das System"]] + [[n, n] for n in designs("icons", "cursors")]
+    if art == "programmdesigns":
+        return [["", "Passend zum Skin"]] + [[n, n] for n in designs("themes", "gtk-3.0")]
+    if art == "symboldesigns":
+        return [["", "Passend zum Skin"]] + [[n, n] for n in designs("icons", "index.theme") if ist_symboldesign(n)]
+    if art == "schriften":
+        try:
+            aus = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            aus = ""
+        return [["", "Automatisch"]] + [[n, n] for n in sorted({z.split(",")[0].strip() for z in aus.splitlines() if z.strip()}, key=str.casefold)]
+    return []
+
+
+def pruefe(k, v):
+    """Gibt den Wert im richtigen Typ zurück oder meldet einen ValueError."""
+    o = OPTIONEN.get(k)
+    if o is None:
+        raise ValueError(f"Diese Einstellung gibt es nicht: {k}")
+    art = o["art"]
+    if art == "schalter" and isinstance(v, bool):
+        return v
+    if art == "regler" and isinstance(v, (int, float)) and not isinstance(v, bool) and o["von"] <= v <= o["bis"]:
+        return round(v)
+    if art == "zeit" and isinstance(v, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+        return v
+    if art == "farbe" and isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v):
+        return v
+    if art == "text" and isinstance(v, str) and len(v) < 500 and v.isprintable():
+        return v
+    if art in ("wahl", "minuten") and not isinstance(v, bool):
+        if isinstance(v, float) and v.is_integer():
+            v = int(v)
+        if isinstance(o.get("werte"), str):     # was installiert ist, kann sich ändern; hier zählt nur die Form
+            if isinstance(v, str) and len(v) < 120 and v.isprintable() and not set(v) & set('"\\/<>'):
+                return v
+        elif v in [w for w, _ in (MINUTEN if art == "minuten" else o["werte"])]:
+            return v
+    raise ValueError(f"{o['name']}: {v} passt nicht")
+
+
+def aus_text(k, v):
+    """Wert aus dem Terminal: „an“, „aus“ und Zahlen in den passenden Typ."""
+    art = OPTIONEN.get(k, {}).get("art")
+    if art == "schalter":
+        v = {"an": True, "ja": True, "aus": False, "nein": False}.get(v.lower(), v)
+    elif art in ("regler", "minuten") or art == "wahl" and isinstance(OPTIONEN[k]["vor"], int):
+        try:
+            v = int(v)
+        except ValueError:
+            pass
+    return pruefe(k, v)
+
+
+def gueltige(gemerkt):
+    aus = {}
+    for k, v in gemerkt.items():
+        if k in OPTIONEN:
+            try:
+                aus[k] = pruefe(k, v)
+            except ValueError as f:
+                print("kniff:", f)
+    return aus
+
+
+# ---------------------------------------------------------------- Maus und Touchpad
+def zeigerbefehle(nr, eigenschaften, werte, eigene):
+    """Aufrufe von xinput für ein Gerät. eigene: nur diese Einstellungen hat jemand geändert."""
+    def hat(name):
+        m = re.search(rf"libinput {re.escape(name)} \(\d+\):\s*(.*)", eigenschaften)
+        return m[1].split(",") if m else None
+    pad = hat("Tapping Enabled") is not None
+    a = "pad." if pad else "maus."
+    b = []
+
+    def setze(k, name, wert):
+        ist = hat(name)
+        if a + k in eigene and ist is not None:
+            w = wert(werte[a + k], len(ist))
+            b.append(["xinput", "set-prop", str(nr), "libinput " + name, *(w if isinstance(w, list) else [w])])
+
+    def ja(v, _n):
+        return "1" if v else "0"
+    setze("tempo", "Accel Speed", lambda v, _n: f"{v / 100:.2f}")
+    setze("natuerlich", "Natural Scrolling Enabled", ja)
+    if pad:
+        setze("tippen", "Tapping Enabled", ja)
+        setze("ziehen", "Tapping Drag Enabled", ja)
+        setze("schreiben", "Disable While Typing Enabled", ja)
+        setze("rollen", "Scroll Method Enabled", lambda v, _n: {"zwei": ["1", "0", "0"], "rand": ["0", "1", "0"], "aus": ["0", "0", "0"]}[v])
+        setze("klick", "Click Method Enabled", lambda v, _n: ["1", "0"] if v == "ecke" else ["0", "1"])
+        if {"pad.an", "pad.bei_maus"} & set(eigene) and hat("Send Events Mode Enabled") is not None:
+            b.append(["xinput", "set-prop", str(nr), "libinput Send Events Mode Enabled", "0" if werte["pad.an"] else "1",
+                      "1" if werte["pad.an"] and werte["pad.bei_maus"] else "0"])
+    else:
+        setze("links", "Left Handed Enabled", ja)
+        setze("mitte", "Middle Emulation Enabled", ja)
+        setze("profil", "Accel Profile Enabled", lambda v, n: (["1", "0"] if v else ["0", "1"]) + ["0"] * (n - 2))
+    return b
+
+
+# ---------------------------------------------------------------- Tastatur
+def tastaturbefehle(werte, eigene, belegung):
+    """belegung: "de,us(intl)" oder leer für die des Systems."""
+    b = []
+    teile = [re.fullmatch(r"([\w-]+)(?:\(([\w-]+)\))?", t.strip()) for t in belegung.split(",") if t.strip()]
+    teile = [t for t in teile if t][:4]
+    if teile:
+        b.append(["setxkbmap", "-layout", ",".join(t[1] for t in teile), "-variant", ",".join(t[2] or "" for t in teile)])
+    if teile or {"tastatur.wechsel", "tastatur.feststell", "tastatur.compose"} & set(eigene):
+        o = ["setxkbmap", "-option", ""]
+        for k in ("wechsel", "feststell", "compose"):
+            v = werte["tastatur." + k]
+            if v and (k != "wechsel" or len(teile) > 1):
+                o += ["-option", v]
+        b.append(o)
+    # setxkbmap stellt die Wiederholung zurück, deshalb danach
+    if b or {"tastatur.verzug", "tastatur.wdh"} & set(eigene):
+        b.append(["xset", "r", "rate", str(werte["tastatur.verzug"]), str(werte["tastatur.wdh"])])
+    return b
+
+
+def xkb(steuerung=None, num=False):
+    """Bedienhilfen und Ziffernblock; dafür gibt es kein Programm, das überall installiert ist."""
+    try:
+        x = ctypes.CDLL("libX11.so.6")
+        x.XOpenDisplay.restype = ctypes.c_void_p
+        d = x.XOpenDisplay(None)
+        if not d:
+            return
+        d = ctypes.c_void_p(d)
+        a = ctypes.c_int(), ctypes.c_int(), ctypes.c_int(), ctypes.c_int(1), ctypes.c_int(0)
+        if x.XkbQueryExtension(d, *[ctypes.byref(i) for i in a]):
+            for maske, an in (steuerung or {}).items():
+                x.XkbChangeEnabledControls(d, 0x100, ctypes.c_uint(maske), ctypes.c_uint(maske if an else 0))
+            if num:
+                x.XkbLockModifiers(d, 0x100, 16, 16)
+        x.XCloseDisplay(d)
+    except (OSError, AttributeError) as e:
+        print("kniff: Tastaturhilfen:", e)
+
+
+BEDIENHILFEN = {"hilfe.langsam": 1 << 1, "hilfe.prellen": 1 << 2, "hilfe.einrasten": 1 << 3, "hilfe.maustasten": 3 << 4}
+
+
+def strombefehle(aus, sperre, gehemmt):
+    """Minuten bis Bildschirm aus und bis zum Sperren; 0 heißt nie."""
+    if gehemmt:
+        return [["xset", "s", "off"], ["xset", "-dpms"]]
+    b = [["xset", "s", str(sperre * 60), "5"] if sperre else ["xset", "s", "off"]]
+    if not aus:
+        return b + [["xset", "-dpms"]]
+    s = str(aus * 60 + (30 if aus == sperre else 0))    # erst das Sperrbild, dann dunkel
+    return b + [["xset", "+dpms"], ["xset", "dpms", s, s, s]]
+
+
+class Regelung(QObject):
+    werteGeaendert = pyqtSignal()
+    gehezu = pyqtSignal(str, str)
+
+    def __init__(self, kern):
+        super().__init__(kern)
+        self.kern = kern
+        self.gemerkt = kern.e["system"]
+        self.lies()
+        self.offen, self.angefasst = set(), set()
+        self.uhr = QTimer(self, singleShot=True, interval=120)
+        self.uhr.timeout.connect(self.trage_auf)
+        self.d = xdisplay.Display()
+        self.d.set_error_handler(lambda *a: None)
+        self.kann_leerlauf = self.d.has_extension("MIT-SCREEN-SAVER")
+        self.hemmer, self.hemmnummer = {}, 0
+        self.fds = {}
+        self.akkubetrieb = False
+        self.geschlafen = False
+        self.schlafuhr = QTimer(self, interval=20000)
+        self.schlafuhr.timeout.connect(self.leerlauf)
+        self.bilduhr = QTimer(self)
+        self.bilduhr.timeout.connect(self.naechstes_bild)
+        self.geraeteuhr = QTimer(self, singleShot=True, interval=700)
+        self.geraeteuhr.timeout.connect(lambda: (self.eingabe(), self.tastatur()))
+        try:
+            self.d.screen().root.xinput_select_events([(xinput.AllDevices, xinput.HierarchyChangedMask)])
+            self.d.flush()
+            self.horcher = QSocketNotifier(self.d.fileno(), QSocketNotifier.Type.Read, self)
+            self.horcher.activated.connect(self.neues_geraet)
+        except Exception as e:
+            print("kniff: neue Mäuse erkennt Kniff hier erst nach der Anmeldung:", e)
+
+    # ------------------------------------------------------------ Werte
+    def lies(self):
+        self.gemerkt = self.kern.e["system"]
+        self.eigene = gueltige(self.gemerkt)
+        self.alle = {k: o["vor"] for k, o in OPTIONEN.items()} | self.eigene
+        self.kern.system_.tonmax = 150 if self.alle["ton.ueber"] else 100
+        self.kern.system_.grenzen = (self.alle["strom.warnung"], 5)
+        self.kern.x.flaechen = self.alle["fenster.flaechen"]
+
+    def neu_lesen(self):
+        """Die Datei wurde von außen geändert, etwa mit `kniff einstellen`."""
+        vorher = self.alle
+        self.lies()
+        anders = {k for k in self.alle if self.alle[k] != vorher[k]}
+        self.werteGeaendert.emit()
+        self.angefasst |= anders
+        self.offen |= {k.split(".")[0] for k in anders}
+        self.uhr.start()
+
+    def __call__(self, k):
+        return self.alle[k]
+
+    @pyqtProperty("QVariant", notify=werteGeaendert)
+    def werte(self):
+        return self.alle
+
+    @pyqtProperty("QVariant", constant=True)
+    def seiten(self):
+        """Der Katalog mit ausgefüllten Auswahlen."""
+        aus = json.loads(json.dumps(KATALOG))
+        for s in aus:
+            for t in s["teile"]:
+                for i, o in enumerate(t.get("optionen", [])):
+                    if "wie" in o:
+                        o = t["optionen"][i] = json.loads(json.dumps(OPTIONEN[o["wie"]]))
+                    w = MINUTEN if o["art"] == "minuten" else UHRZEITEN if o["art"] == "zeit" else o.get("werte")
+                    if w is not None:
+                        o["art"] = "wahl"
+                        o["werte"] = listen(w) if isinstance(w, str) else w
+        return aus
+
+    @pyqtSlot(str, "QVariant")
+    def setze(self, k, v):
+        try:
+            v = pruefe(k, v)
+        except ValueError as f:
+            print("kniff:", f)
+            return
+        if self.alle[k] == v:
+            return
+        if v == OPTIONEN[k]["vor"]:
+            self.gemerkt.pop(k, None)
+        else:
+            self.gemerkt[k] = v
+        self.lies()
+        self.kern.speichern.start()
+        self.werteGeaendert.emit()
+        self.angefasst.add(k)
+        self.offen.add(k.split(".")[0])
+        self.uhr.start()
+
+    @pyqtSlot(str)
+    def zuruecksetzen(self, k):
+        self.setze(k, OPTIONEN[k]["vor"])
+
+    @pyqtSlot(str, result=bool)
+    def eigen(self, k):
+        return k in self.eigene
+
+    @pyqtSlot(str, result="QVariant")
+    def suche(self, text):
+        """Einstellungen, in deren Namen, Erklärung oder Stichworten alle Wörter vorkommen."""
+        worte = einfach(text).split()
+        if not worte:
+            return []
+        treffer = []
+        for s in KATALOG:
+            eintraege = [(s["name"], s["text"], s["worte"], "", 0)]
+            for t in s["teile"]:
+                if t.get("titel") and t["titel"] != s["name"]:
+                    eintraege.append((t["titel"], s["name"], "", "", 1))
+                for o in t.get("optionen", []):
+                    o = OPTIONEN[o.get("wie", o["id"])]
+                    eintraege.append((o["name"], s["name"], o.get("worte", "") + " " + o.get("hilfe", ""), o["id"], 1))
+            for name, zusatz, mehr, k, tief in eintraege:
+                n, alles = einfach(name), einfach(f"{name} {zusatz} {mehr}")
+                if all(w in alles for w in worte):
+                    rang = 0 if n.startswith(worte[0]) else 1 if all(w in n for w in worte) else 2 if tief == 0 else 3
+                    treffer.append((rang, len(treffer), {"seite": s["id"], "option": k, "name": name, "text": zusatz, "bild": s["bild"]}))
+        return [t for _, _, t in sorted(treffer, key=lambda t: t[:2])][:40]
+
+    # ------------------------------------------------------------ Anwenden
+    def start(self):
+        """Nach der Anmeldung: alles herstellen, was von der Vorgabe abweicht."""
+        self.eingabe()
+        self.tastatur()
+        self.hilfen()
+        self.energie()
+        self.bildwechsel()
+        if self.alle["tastatur.num"]:
+            xkb(num=True)
+        if any(k.startswith("proxy.") for k in self.eigene):
+            self.proxy()
+        info = Gio.DBusNodeInfo.new_for_xml(HEMMXML).interfaces[0]
+        for p in ("/org/freedesktop/ScreenSaver", "/ScreenSaver"):
+            self.kern.bus.register_object(p, info, self.hemmruf, None, None)
+        Gio.bus_own_name_on_connection(self.kern.bus, "org.freedesktop.ScreenSaver", Gio.BusNameOwnerFlags.NONE, None, None)
+        self.kern.bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", None, None, 0, self.hemmer_weg)
+        self.bus = self.kern.system_.dbus
+        if self.bus:
+            self.bus.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/UPower", None, 0,
+                                      lambda _b, _w, _p, _s, _n, v: self.strom_meldet(v.unpack()[1]))
+            self.bus.call("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties", "GetAll",
+                          GLib.Variant("(s)", ("org.freedesktop.UPower",)), None, 0, 5000, None, self.strom_gelesen)
+            self.halte()
+
+    bus = None
+
+    def trage_auf(self):
+        gruppen, self.offen = self.offen, set()
+        if gruppen & {"maus", "pad"}:
+            self.eingabe(self.angefasst)
+        if "fenster.flaechen" in self.angefasst:
+            self.kern.x.melde(self.kern.x.wurzel, "_NET_NUMBER_OF_DESKTOPS", [self.alle["fenster.flaechen"]])
+        if gruppen & {"schrift", "design", "fenster", "maus"} or "hilfe.kontrast" in self.angefasst:
+            design.waehle(self.gemerkt)
+            self.kern.trage_auf()
+        if self.angefasst & {"maus.groesse", "maus.bild"}:
+            self.zeiger()
+        if "tastatur" in gruppen:
+            self.tastatur(self.angefasst)
+            if "tastatur.num" in self.angefasst and self.alle["tastatur.num"]:
+                xkb(num=True)
+        if "hilfe" in gruppen:
+            self.hilfen(self.angefasst)
+        if gruppen & {"strom", "sperre"}:
+            self.energie()
+            self.halte()
+        if "nacht" in gruppen:
+            self.kern.anzeige.farben()
+        if "grund" in gruppen:
+            self.bildwechsel()
+            self.kern.richte_ein()
+        if "proxy" in gruppen:
+            self.proxy()
+        self.angefasst = set()
+
+    def fuehre_aus(self, liste):
+        """Nacheinander, weil manche Befehle die Wirkung früherer aufheben."""
+        if liste:
+            self.kern.befehle.los(liste[0], lambda *_: self.fuehre_aus(liste[1:]))
+
+    def eingabe(self, dazu=()):
+        eigene = set(self.eigene) | set(dazu)
+        if not any(k.startswith(("maus.", "pad.")) for k in eigene):
+            return
+
+        def geraete(_c, aus, _f):
+            for nr in aus.split():
+                self.kern.befehle.los(["xinput", "list-props", nr],
+                                      lambda c, t, _e, nr=nr: c == 0 and "XTEST" not in t and self.fuehre_aus(zeigerbefehle(nr, t, self.alle, eigene)))
+        self.kern.befehle.los(["xinput", "list", "--id-only"], geraete)
+
+    def neues_geraet(self):
+        while self.d.pending_events():
+            self.d.next_event()
+        self.geraeteuhr.start()
+
+    def zeiger(self):
+        self.kern.befehle.los(["xrdb", "-merge"], lambda *_: self.kern.befehle.los(["xsetroot", "-cursor_name", "left_ptr"]),
+                              f"Xcursor.size: {self.alle['maus.groesse'] * self.kern.faktor}\n" + (f"Xcursor.theme: {self.alle['maus.bild']}\n" if self.alle["maus.bild"] else ""))
+
+    @property
+    def belegung(self):
+        b = self.gemerkt.get("tastatur.belegung", "")
+        return b if isinstance(b, str) else ""
+
+    def tastatur(self, dazu=()):
+        self.fuehre_aus(tastaturbefehle(self.alle, set(self.eigene) | set(dazu), self.belegung))
+
+    def hilfen(self, dazu=()):
+        s = {m: self.alle[k] for k, m in BEDIENHILFEN.items() if k in self.eigene or k in dazu}
+        if s:
+            xkb(s)
+
+    def proxy(self):
+        if "kniff" not in os.environ.get("DCONF_PROFILE", "") or not shutil.which("gsettings"):
+            return
+        w = self.alle
+        rechner, _, tor = w["proxy.rechner"].rpartition(":")
+        if not tor.isdigit() or not 0 < int(tor) < 65536:
+            rechner, tor = w["proxy.rechner"], "8080"
+        b = [["org.gnome.system.proxy", "mode", w["proxy.art"]], ["org.gnome.system.proxy", "autoconfig-url", w["proxy.url"]],
+             ["org.gnome.system.proxy", "ignore-hosts", str([h.strip() for h in w["proxy.ohne"].split(",") if h.strip()] or "@as []")]]
+        for art in ("http", "https"):
+            b += [["org.gnome.system.proxy." + art, "host", rechner], ["org.gnome.system.proxy." + art, "port", tor]]
+        self.fuehre_aus([["gsettings", "set", *z] for z in b])
+
+    # ------------------------------------------------------------ Bildschirm aus, schlafen, Deckel
+    def energie(self):
+        art = "akku" if self.akkubetrieb else "netz"
+        self.fuehre_aus(strombefehle(self.alle["strom.aus_" + art], self.alle["sperre.nach"], self.alle["strom.wach"] and bool(self.hemmer)))
+        (self.schlafuhr.start if self.alle["strom.schlaf_" + art] and self.kann_leerlauf else self.schlafuhr.stop)()
+
+    def leerlauf(self):
+        """Schläft nach der eingestellten Zeit ohne Eingabe, außer ein Programm bittet darum, wach zu bleiben."""
+        frist = self.alle["strom.schlaf_" + ("akku" if self.akkubetrieb else "netz")] * 60000
+        ruht = screensaver.query_info(self.d.screen().root).idle
+        if not frist or ruht < frist:
+            self.geschlafen = False
+            return
+        if self.geschlafen or self.alle["strom.wach"] and self.hemmer:
+            return
+
+        def da(b, r):
+            try:
+                gesperrt = b.call_finish(r).unpack()[0]
+            except GLib.Error:
+                gesperrt = ""
+            if not self.geschlafen and not {"idle", "sleep"} & set(gesperrt.split(":")):
+                self.geschlafen = True      # erst nach der nächsten Eingabe wieder
+                self.kern.strom("schlaf")
+        if self.bus:
+            self.bus.call(LOGIN[0], LOGIN[1], "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (LOGIN[2], "BlockInhibited")), None, 0, 3000, None, da)
+
+    def hemmruf(self, _b, wer, _p, _s, was, werte, antwort):
+        if was == "Inhibit":
+            self.hemmnummer += 1
+            self.hemmer[self.hemmnummer] = wer
+            antwort.return_value(GLib.Variant("(u)", (self.hemmnummer,)))
+            self.energie()
+        elif was == "UnInhibit":
+            self.hemmer.pop(werte.unpack()[0], None)
+            antwort.return_value(None)
+            self.energie()
+        elif was == "GetActive":
+            antwort.return_value(GLib.Variant("(b)", (self.kern.gesperrt,)))
+        else:
+            antwort.return_value(None)
+            if was == "Lock":
+                self.kern.sperre()
+            else:
+                self.kern.befehle.los(["xset", "s", "reset"])
+
+    def hemmer_weg(self, _b, _w, _p, _s, _n, werte):
+        name, _alt, neu = werte.unpack()
+        if not neu and name in self.hemmer.values():
+            self.hemmer = {k: v for k, v in self.hemmer.items() if v != name}
+            self.energie()
+
+    def strom_gelesen(self, b, r):
+        try:
+            v = b.call_finish(r).unpack()[0]
+        except GLib.Error:
+            return
+        v.pop("LidIsClosed", None)      # der Stand beim Anmelden ist kein Zuklappen
+        self.strom_meldet(v)
+
+    def strom_meldet(self, neu):
+        if "OnBattery" in neu and neu["OnBattery"] != self.akkubetrieb:
+            self.akkubetrieb = neu["OnBattery"]
+            self.energie()
+        if neu.get("LidIsClosed") and self.alle["strom.deckel"] != "system":
+            self.klappe(self.alle["strom.deckel"])
+
+    def klappe(self, was):
+        aussen = [s for s in self.kern.anzeige.schirme_ if s["da"] and s["an"] and not s["innen"]]
+        if was == "sperren":
+            self.kern.sperre()
+        elif was in ("schlaf", "aus") and not aussen:
+            self.kern.strom(was)
+
+    def knopf(self):
+        """Der Einschaltknopf des Rechners."""
+        was = self.alle["strom.taste"]
+        if was == "fragen":
+            self.kern.zeige("ausschalten")
+        elif was in ("schlaf", "aus"):
+            self.kern.strom(was)
+
+    def halte(self):
+        """Solange Kniff Deckel oder Knopf selbst übernimmt, bittet es die Anmeldeverwaltung, nichts zu tun."""
+        for was, k in (("handle-lid-switch", "strom.deckel"), ("handle-power-key", "strom.taste")):
+            soll = self.alle[k] != "system"
+            if soll and was not in self.fds:
+                try:
+                    v, fds = self.bus.call_with_unix_fd_list_sync(*LOGIN, "Inhibit", GLib.Variant("(ssss)", (was, "Kniff", "In den Einstellungen gewählt", "block")),
+                                                                 None, 0, 3000, None, None)
+                    self.fds[was] = fds.get(v.unpack()[0])
+                except (GLib.Error, AttributeError, TypeError) as e:
+                    print(f"kniff: {was}:", getattr(e, "message", e))
+            elif not soll and was in self.fds:
+                os.close(self.fds.pop(was))
+
+    # ------------------------------------------------------------ Hintergrund und Meldungen
+    def bildwechsel(self):
+        m = self.alle["grund.wechsel"]
+        if m:
+            self.bilduhr.start(m * 60000)
+        else:
+            self.bilduhr.stop()
+
+    def naechstes_bild(self):
+        jetzt = Path(self.kern.e["eigenesBild"] or "/")
+        if self.kern.skin_["werte"]["hintergrund"] != "bleibt" or not jetzt.is_file():
+            return
+        bilder = sorted(p for p in jetzt.parent.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg"))
+        if len(bilder) > 1:
+            i = bilder.index(jetzt) if jetzt in bilder else -1
+            self.kern.e["eigenesBild"] = str(bilder[(i + 1) % len(bilder)])
+            self.kern.speichern.start()
+            self.kern.richte_ein()
+
+    def darf_stoeren(self, m):
+        """Darf diese Meldung jetzt aufgehen?"""
+        w = self.alle
+        if m["programm"] in self.stumme:
+            return False
+        if m["wichtig"] or m["programm"] == "Kniff":
+            return True
+        if w["meldung.still"] or w["meldung.vollbild"] and self.kern.x.vollbild():
+            return False
+        return not (w["meldung.nachts"] and schirme.in_spanne(schirme.jetzt_in_minuten(), schirme.minuten(w["meldung.von"]), schirme.minuten(w["meldung.bis"])))
+
+    @property
+    def stumme(self):
+        s = self.gemerkt.get("meldung.stumm", [])
+        return s if isinstance(s, list) else []

@@ -130,11 +130,11 @@ def oeffne(pfad):
         return False
 
 
-def autostart():
-    """Startet, was sich beim Anmelden selbst starten soll, wie es der freedesktop-Standard beschreibt."""
+def autostartliste():
+    """Was sich beim Anmelden selbst starten soll, wie es der freedesktop-Standard beschreibt: [(Dateiname, Programm)]"""
     orte = [Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")]
     orte += [Path(p) for p in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if p]
-    gesehen, namen = set(), []
+    gesehen, aus = set(), []
     for o in orte:
         for p in sorted((o / "autostart").glob("*.desktop")):
             if p.name in gesehen:
@@ -149,9 +149,20 @@ def autostart():
                 continue
             if p.name in ("picom.desktop", "compton.desktop"):   # den startet die Sitzung selbst
                 continue
-            try:
-                i.launch([], None)
-                namen.append(p.name)
-            except GLib.Error as e:
-                print(f"kniff: Autostart {p.name}: {e.message}")
-    return namen
+            aus.append((p.name, i))
+    return aus
+
+
+def autostart(ohne=(), dazu=()):
+    """Startet alles aus der Liste außer dem Abgewählten, danach die dazugenommenen Programme (Kennungen ohne .desktop)."""
+    alle = [(n, i) for n, i in autostartliste() if n not in ohne]
+    for k in dazu:
+        try:
+            alle.append((k, Gio.DesktopAppInfo.new(k + ".desktop")))
+        except TypeError:       # inzwischen deinstalliert
+            pass
+    for name, i in alle:
+        try:
+            i.launch([], None)
+        except GLib.Error as e:
+            print(f"kniff: Autostart {name}: {e.message}")

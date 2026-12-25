@@ -5,6 +5,9 @@
   kniff anpassen                   alle Optionen des eingeschalteten Skins mit ihren Werten
   kniff anpassen OPTION=WERT ...   Optionen ändern, zum Beispiel: kniff anpassen leuchten=60 akzent=#ff8800
   kniff zuruecksetzen [OPTION ...] Werte des Skins wiederherstellen (ohne Angabe: alle)
+  kniff einstellen                 alle Systemeinstellungen mit ihren Werten
+  kniff einstellen NAME=WERT ...   Systemeinstellungen ändern, zum Beispiel: kniff einstellen nacht.an=an
+  kniff einstellen NAME=           Vorgabe wiederherstellen
   kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
@@ -45,6 +48,26 @@ def main(a):
             return 1
         return 0
     alle, e = skins.lade_skins(), Einstellungen()
+    if a[0] == "einstellen":
+        from kniff import regelung
+        eigene = regelung.gueltige(e["system"])
+        if len(a) == 1:
+            for k, o in regelung.OPTIONEN.items():
+                print(f"{'*' if k in eigene else ' '} {k:22} {skins.zeige(eigene.get(k, o['vor'])):26} {o['name']}")
+            return 0
+        for teil in a[1:]:
+            k, _, v = teil.partition("=")
+            try:
+                wert = regelung.aus_text(k, v) if v or k not in regelung.OPTIONEN else regelung.OPTIONEN[k]["vor"]
+            except ValueError as f:
+                print(f, file=sys.stderr)
+                return 1
+            e["system"].pop(k, None)
+            if wert != regelung.OPTIONEN[k]["vor"]:
+                e["system"][k] = wert
+        e.speichern()
+        rufe("NeuLesen")
+        return 0
     if a[0] == "liste":
         for s in alle:
             print(f"{'*' if s['id'] == e['skin'] else ' '} {s['nummer']:2}  {s['id']:13} {s['beschreibung']}")

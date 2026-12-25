@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Einstellungen
+Comment=Bildschirme, Bluetooth, Ton, Aussehen und alles andere
+Exec=/usr/bin/kniff tue einstellungen
+Icon=preferences-system
+Categories=Settings;
+Keywords=Systemeinstellungen;Optionen;Settings;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-einstellungen

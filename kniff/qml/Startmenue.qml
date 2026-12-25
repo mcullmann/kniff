@@ -169,7 +169,7 @@ Klappfenster {
             Bild { Layout.preferredWidth: 24; Layout.preferredHeight: 24; symbol: K.nutzerbild; zeichen: symbol === "" ? "person" : "" }
             Schrift { Layout.fillWidth: true; text: K.nutzer; elide: Text.ElideRight }
             Bildknopf { bild: "ordner"; text: "Meine Dateien"; onClicked: K.tue("dateien") }
-            Bildknopf { bild: "regler"; text: "Schnell einstellen"; onClicked: K.tue("schnell") }
+            Bildknopf { bild: "zahnrad"; text: "Einstellungen"; onClicked: K.tue("einstellungen") }
             Bildknopf { bild: "schloss"; text: "Sperren"; onClicked: K.tue("sperren") }
             Bildknopf { bild: "aus"; text: "Ausschalten …"; onClicked: K.tue("ausschalten") }
         }

@@ -44,7 +44,7 @@ FocusScope {
                 id: ton
                 Layout.fillWidth: true
                 focus: true
-                to: 100; stepSize: 5
+                to: R.werte["ton.ueber"] ? 150 : 100; stepSize: 5
                 Accessible.name: "Lautstärke"
                 onMoved: K.setzeTon(value)
                 Binding on value { when: !ton.pressed; value: feld.s.ton; restoreMode: Binding.RestoreNone }
@@ -119,9 +119,9 @@ FocusScope {
         Flow {
             Layout.fillWidth: true
             spacing: 8
-            Knopf { visible: feld.s.bluetooth; text: "Bluetooth"; onClicked: K.programmAufrufen("blueman-manager") }
-            Knopf { text: "Bildschirme"; bild: "fenster"; onClicked: K.tue("bildschirme") }
-            Knopf { text: "Aussehen"; bild: "pinsel"; onClicked: K.tue("skins") }
+            Knopf { visible: Funk.stand.da; text: "Bluetooth"; bild: "bluetooth"; onClicked: K.tue("einstellungen-bluetooth") }
+            Knopf { text: "Bildschirme"; bild: "monitor"; onClicked: K.tue("einstellungen-bildschirm") }
+            Knopf { text: "Alle Einstellungen"; bild: "zahnrad"; onClicked: K.tue("einstellungen") }
         }
     }
 }

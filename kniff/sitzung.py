@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import design, skins
+from . import anzeige, design, skins
 from .einstellungen import Einstellungen
 
 HIER = Path(__file__).resolve().parent.parent
@@ -22,7 +22,7 @@ RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-age
                "/usr/libexec/polkit-gnome-authentication-agent-1", "/usr/libexec/lxqt-policykit-agent", "/usr/bin/lxqt-policykit-agent",
                "/usr/libexec/xfce-polkit", "/usr/lib/xfce-polkit/xfce-polkit")
 WEITERGEBEN = ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_TYPE",
-               "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE",
+               "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE", "LANG", "LANGUAGE", "XCURSOR_SIZE", "XCURSOR_THEME",
                "XDG_DATA_DIRS")      # ohne den eigenen Ordner fänden über D-Bus gestartete Programme das Design nicht
 
 
@@ -84,16 +84,35 @@ class Sitzung:
         bei = str(design.ordner() / "daten")
         e["XDG_DATA_DIRS"] = bei + ":" + (e.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share")
 
-    def geraete(self):
+    def eigenes(self, faktor, system):
+        """Mauszeiger und Sprache gelten für alles, was danach startet."""
+        sprache = system.get("sprache")
+        if isinstance(sprache, str) and re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}\.UTF-8", sprache):
+            os.environ["LANG"] = sprache
+            os.environ["LANGUAGE"] = sprache[:2]
+            os.environ.pop("LC_ALL", None)
+        w = design.WAHL
+        if "maus.groesse" in w or "maus.bild" in w:
+            groesse = w.get("maus.groesse", 24) * faktor
+            os.environ["XCURSOR_SIZE"] = str(groesse)
+            text = f"Xcursor.size: {groesse}\n"
+            if w.get("maus.bild"):
+                os.environ["XCURSOR_THEME"] = w["maus.bild"]
+                text += f"Xcursor.theme: {w['maus.bild']}\n"
+            still("xrdb", "-merge", input=text)
+            still("xsetroot", "-cursor_name", "left_ptr")
+
+    def geraete(self, e):
         """Tippen auf dem Touchpad, Nachtruhe des Bildschirms, mehrere Bildschirme nebeneinander."""
         for nr in re.findall(r"id=(\d+)", still("xinput", "list")):
             werte = still("xinput", "list-props", nr)
             if "libinput Tapping Enabled (" in werte:
                 still("xinput", "set-prop", nr, "libinput Tapping Enabled", "1")
+        gemerkt = anzeige.beim_anmelden(e, still)
         aus = still("xrandr", "--query")
         namen = re.findall(r"^(\S+) connected", aus, re.M)
         lagen = re.findall(r"^\S+ connected (?:primary )?\d+x\d+\+(\d+)\+(\d+)", aus, re.M)
-        if len(namen) > 1 and len(set(lagen)) < len(namen):     # sonst zeigen beide dasselbe
+        if not gemerkt and len(namen) > 1 and len(set(lagen)) < len(namen):     # sonst zeigen beide dasselbe
             innen = next((n for n in namen if n.startswith(("eDP", "LVDS", "DSI"))), namen[0])
             befehl, links = ["xrandr", "--output", innen, "--auto", "--primary"], innen
             for n in namen:
@@ -107,6 +126,8 @@ class Sitzung:
         still("xset", "+dpms")
         still("xset", "dpms", "660", "900", "0")
         still("xsetroot", "-cursor_name", "left_ptr")
+        if e["system"].get("hilfe.doppelt") in ("1", "2"):
+            return int(e["system"]["hilfe.doppelt"])
         return groesse_aus_xrandr(still("xrandr", "--query"))
 
     def lauf(self):
@@ -119,11 +140,13 @@ class Sitzung:
         os.dup2(self.log.fileno(), 1)
         os.dup2(self.log.fileno(), 2)
         self.umgebung()
-        faktor = self.geraete()
+        e = Einstellungen()
+        design.waehle(e["system"])
+        faktor = self.geraete(e)
+        self.eigenes(faktor, e["system"])
         if faktor > 1:
             os.environ["GDK_SCALE"] = str(faktor)
         still("dbus-update-activation-environment", "--systemd", *[v for v in WEITERGEBEN if v in os.environ])
-        e = Einstellungen()
         alle = skins.lade_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:

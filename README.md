@@ -66,6 +66,7 @@ kniff-main/installieren --zurueck
 | Win + K | Tastaturkarte mit allen belegten Tasten |
 | Win + Y | Skins wählen und anpassen |
 | Win + N | WLAN, Ton und Helligkeit |
+| Win + I | alle Einstellungen |
 | Win + C | Kalender, Wetter und Widgets (auch: Klick auf die Uhr) |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
@@ -113,6 +114,34 @@ kniff anpassen leuchten=60 akzent=#ff8800
 kniff zuruecksetzen leuchten           # eine Option; ohne Angabe alle
 ```
 
+## Einstellungen
+
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 23 Bereiche mit 72 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+
+| Gruppe | Bereiche |
+|---|---|
+| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
+| Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
+| Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
+| Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
+| Programme | Standardprogramme (Womit öffnet sich was?); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
+| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
+| Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
+
+![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
+
+**Bildschirme.** Die Bildschirme lassen sich mit der Maus oder den Pfeiltasten anordnen; sie rücken ohne Lücke und Überlappung aneinander. Je Bildschirm stehen Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 300 %), Drehung, Spiegelung, Helligkeit, Kontrast und Gamma zur Wahl, unter „Für Bastler“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe) und eigene Auflösungen. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
+
+**Bluetooth.** Suchen, Koppeln (Zahlenvergleich, Code und PIN), Verbinden, Umbenennen und Entfernen erfolgen unmittelbar über BlueZ. Gesucht wird nur, solange der Bereich geöffnet ist.
+
+**Wirkungsbereich.** Gespeichert werden nur Abweichungen von der Vorgabe (`~/.config/kniff/einstellungen.json`); sie gelten allein in Kniff-Sitzungen. Davon ausgenommen sind Funktionen, die naturgemäß den ganzen Rechner betreffen, etwa Zeitzone, Drucker, gekoppelte Geräte und Netzverbindungen. Benutzerkonten, Treiber und Paketquellen werden über die vorhandenen Programme des Systems geöffnet.
+
+```sh
+kniff einstellen                       # alle Optionen mit ihren Werten
+kniff einstellen nacht.an=an nacht.staerke=60
+kniff einstellen nacht.staerke=        # Vorgabe wiederherstellen
+```
+
 ## Widgets und ihre Datenquellen
 
 Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur beim Öffnen der Fläche und nur, wenn der letzte Stand veraltet ist (Dateien 3, Kalender 15, Wetter und Schlagzeilen 30 Minuten).
@@ -146,6 +175,9 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
+| `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
+| `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
+| `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
 | `kniff/widgets.py`, `kniff/holen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
@@ -162,19 +194,21 @@ Ohne laufende Oberfläche:
 python3 -m unittest discover test
 ```
 
-Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Tastenbelegung, die Fensterplätze und das gleichzeitige Laden von Bildern. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
+Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze und das gleichzeitige Laden von Bildern. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
 
 ## Grenzen
 
 - Das Aussehen des Dateiverwalters ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
-- Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, mehrere Bildschirme, hochauflösende Bildschirme und Touchbedienung.
+- Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
+- Mehrere Bildschirme sind mit zwei virtuellen Ausgängen geprüft (Anordnen, Anwenden, Rücknahme, Wiederherstellung). Skalierung, Drehung, Spiegelung und das Duplizieren ungleicher Auflösungen lehnt der virtuelle Treiber ab; sie sind ungeprüft, ebenso das Anstecken im Betrieb.
+- Bluetooth, Akku und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Touchpad, Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
 - Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox.
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.
 - Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
 - Der Milchglas-Effekt der Leiste zeigt das Hintergrundbild, nicht die Fenster dahinter.
-- Größere Systemeinstellungen (Drucker, Benutzerkonten) werden mit den vorhandenen Programmen des Systems vorgenommen.
+- Für Benutzerkonten, Treiber und neue Drucker öffnet Kniff die vorhandenen Programme des Systems.
 
 ## Lizenz
 

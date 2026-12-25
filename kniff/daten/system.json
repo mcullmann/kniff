@@ -1,0 +1,166 @@
+[
+  {"id": "bildschirm", "gruppe": "Rechner", "name": "Bildschirme", "bild": "monitor", "text": "Anordnung, Auflösung, Größe, Nachtlicht",
+   "worte": "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm",
+   "teile": [
+    {"block": "Bildschirme"},
+    {"titel": "Nachtlicht", "optionen": [
+      {"id": "nacht.an", "name": "Nachtlicht", "hilfe": "Macht das Bild abends wärmer. Das ist angenehmer für die Augen.", "art": "schalter", "vor": false, "worte": "blaulicht blaufilter redshift"},
+      {"id": "nacht.staerke", "name": "Stärke", "art": "regler", "von": 10, "bis": 100, "schritt": 5, "einheit": "%", "vor": 55, "wenn": "nacht.an"},
+      {"id": "nacht.zeit", "name": "Wann?", "hilfe": "Den Sonnenstand rechnet Kniff aus der Zeitzone aus. Dafür braucht es kein Internet.", "art": "wahl", "werte": [["sonne", "Von Sonnenuntergang bis Sonnenaufgang"], ["uhr", "Zu festen Uhrzeiten"], ["immer", "Immer"]], "vor": "sonne", "wenn": "nacht.an"},
+      {"id": "nacht.von", "name": "Beginnt um", "art": "zeit", "vor": "20:00", "wenn": "nacht.zeit=uhr"},
+      {"id": "nacht.bis", "name": "Endet um", "art": "zeit", "vor": "07:00", "wenn": "nacht.zeit=uhr"}]},
+    {"titel": "Anschließen", "optionen": [
+      {"id": "schirm.neu", "name": "Neuer Bildschirm angesteckt", "hilfe": "Bildschirme, die du schon einmal eingerichtet hast, erkennt Kniff wieder.", "art": "wahl", "werte": [["weiter", "Erweitern"], ["gleich", "Dasselbe zeigen"], ["fragen", "Mich fragen"], ["nichts", "Nichts tun"]], "vor": "weiter"}]}]},
+  {"id": "ton", "gruppe": "Rechner", "name": "Ton", "bild": "ton", "text": "Lautsprecher, Mikrofon, Lautstärke je Programm", "worte": "audio sound lautstärke kopfhörer headset mikro ausgabe eingabe balance",
+   "teile": [
+    {"titel": "Hören", "liste": "ton.aus"},
+    {"titel": "Sprechen", "liste": "ton.ein"},
+    {"titel": "Programme mit Ton", "liste": "ton.programme", "leer": "Gerade spielt kein Programm Ton ab."},
+    {"titel": "Mehr", "optionen": [
+      {"id": "ton.ueber", "name": "Lauter als 100 % erlauben", "hilfe": "Hilft bei leisen Videos. Es kann kratzig klingen.", "art": "schalter", "vor": false}]},
+    {"titel": "Betriebsart der Geräte", "liste": "ton.karten", "leer": "Hier gibt es nichts umzuschalten."}]},
+  {"id": "meldungen", "gruppe": "Rechner", "name": "Meldungen", "bild": "glocke", "text": "Nicht stören, Dauer, Platz", "worte": "benachrichtigungen ruhe fokus notification",
+   "teile": [
+    {"titel": "Ruhe", "optionen": [
+      {"id": "meldung.still", "name": "Nicht stören", "hilfe": "Neue Meldungen landen still bei der Uhr. Nur Wichtiges erscheint sofort.", "art": "schalter", "vor": false},
+      {"id": "meldung.vollbild", "name": "Bei Filmen und Spielen nicht stören", "hilfe": "Gilt, solange ein Programm den ganzen Bildschirm füllt.", "art": "schalter", "vor": true},
+      {"id": "meldung.nachts", "name": "Nachts nicht stören", "art": "schalter", "vor": false},
+      {"id": "meldung.von", "name": "Von", "art": "zeit", "vor": "22:00", "wenn": "meldung.nachts"},
+      {"id": "meldung.bis", "name": "Bis", "art": "zeit", "vor": "07:00", "wenn": "meldung.nachts"}]},
+    {"titel": "Aussehen", "optionen": [
+      {"id": "meldung.dauer", "name": "So lange zu sehen", "art": "regler", "von": 3, "bis": 30, "schritt": 1, "einheit": "s", "vor": 7},
+      {"id": "meldung.ort", "name": "Platz", "art": "wahl", "werte": [["leiste", "Rechts bei der Leiste"], ["obenrechts", "Oben rechts"], ["obenmitte", "Oben in der Mitte"], ["obenlinks", "Oben links"], ["untenlinks", "Unten links"]], "vor": "leiste"}]},
+    {"titel": "Wer darf sich melden?", "liste": "meldung.programme", "leer": "Hier erscheinen die Programme, die sich seit der Anmeldung gemeldet haben."}]},
+  {"id": "strom", "gruppe": "Rechner", "name": "Akku und Energie", "bild": "akku", "text": "Sparen, Bildschirm aus, Schlafen, Deckel", "worte": "energie batterie ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf",
+   "teile": [
+    {"titel": "Akku", "liste": "strom.akku", "leer": "Dieser Rechner hat keinen Akku."},
+    {"titel": "Leistung", "liste": "strom.profil", "leer": "Dieser Rechner bietet keine Leistungsstufen an."},
+    {"titel": "Bildschirm und Schlaf", "optionen": [
+      {"id": "strom.aus_netz", "name": "Bildschirm aus am Ladekabel", "art": "minuten", "vor": 10},
+      {"id": "strom.aus_akku", "name": "Bildschirm aus im Akkubetrieb", "art": "minuten", "vor": 10},
+      {"id": "strom.schlaf_netz", "name": "Schlafen am Ladekabel", "art": "minuten", "vor": 0},
+      {"id": "strom.schlaf_akku", "name": "Schlafen im Akkubetrieb", "art": "minuten", "vor": 0},
+      {"id": "strom.wach", "name": "Bei Videos wach bleiben", "hilfe": "Programme wie Firefox sagen Kniff Bescheid, wenn ein Video läuft.", "art": "schalter", "vor": true}]},
+    {"titel": "Deckel und Knopf", "optionen": [
+      {"id": "strom.deckel", "name": "Laptop zuklappen", "hilfe": "Ist ein zweiter Bildschirm an, läuft der Rechner weiter.", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["schlaf", "Schlafen"], ["sperren", "Sperren"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
+      {"id": "strom.taste", "name": "Einschaltknopf", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["fragen", "Fragen, was passieren soll"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
+      {"id": "strom.warnung", "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10}]}]},
+  {"id": "speicher", "gruppe": "Rechner", "name": "Speicherplatz", "bild": "platte", "text": "Was belegt den Platz? Papierkorb leeren", "worte": "festplatte ssd laufwerk voll platz papierkorb aufräumen",
+   "teile": [
+    {"titel": "Laufwerke", "liste": "speicher.laufwerke"},
+    {"titel": "Deine Ordner", "liste": "speicher.ordner"}]},
+
+  {"id": "bluetooth", "gruppe": "Geräte", "name": "Bluetooth", "bild": "bluetooth", "text": "Kopfhörer, Maus, Handy verbinden", "worte": "funk kopfhörer koppeln pairing headset controller", "teile": [{"block": "Bluetooth"}]},
+  {"id": "maus", "gruppe": "Geräte", "name": "Maus und Touchpad", "bild": "maus", "text": "Tempo, Rollen, Tippen, Mauszeiger", "worte": "zeiger cursor scrollen klick doppelklick linkshänder trackpad beschleunigung",
+   "teile": [
+    {"titel": "Maus", "optionen": [
+      {"id": "maus.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0},
+      {"id": "maus.profil", "name": "Bei schnellen Bewegungen weiter springen", "hilfe": "Aus ist genauer beim Spielen.", "art": "schalter", "vor": true, "worte": "beschleunigung"},
+      {"id": "maus.links", "name": "Für die linke Hand", "hilfe": "Tauscht die linke und die rechte Taste.", "art": "schalter", "vor": false},
+      {"id": "maus.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt dem Rad wie am Handy.", "art": "schalter", "vor": false, "worte": "scrollen natürlich"},
+      {"id": "maus.mitte", "name": "Links und rechts zugleich ist Mitte", "art": "schalter", "vor": false},
+      {"id": "maus.doppelklick", "name": "Zeit für einen Doppelklick", "art": "regler", "von": 200, "bis": 900, "schritt": 50, "einheit": "ms", "vor": 400}]},
+    {"titel": "Touchpad", "optionen": [
+      {"id": "pad.an", "name": "Touchpad", "art": "schalter", "vor": true},
+      {"id": "pad.bei_maus", "name": "Aus, wenn eine Maus dran ist", "art": "schalter", "vor": false, "wenn": "pad.an"},
+      {"id": "pad.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0, "wenn": "pad.an"},
+      {"id": "pad.tippen", "name": "Tippen ist Klicken", "hilfe": "Mit zwei Fingern tippen ist ein Rechtsklick.", "art": "schalter", "vor": true, "wenn": "pad.an"},
+      {"id": "pad.ziehen", "name": "Doppelt tippen und ziehen", "art": "schalter", "vor": true, "wenn": "pad.an"},
+      {"id": "pad.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt den Fingern wie am Handy.", "art": "schalter", "vor": false, "wenn": "pad.an", "worte": "scrollen natürlich"},
+      {"id": "pad.rollen", "name": "Rollen", "art": "wahl", "werte": [["zwei", "Mit zwei Fingern"], ["rand", "Am rechten Rand"], ["aus", "Aus"]], "vor": "zwei", "wenn": "pad.an"},
+      {"id": "pad.klick", "name": "Rechtsklick beim Drücken", "art": "wahl", "werte": [["ecke", "Unten rechts drücken"], ["finger", "Mit zwei Fingern drücken"]], "vor": "ecke", "wenn": "pad.an"},
+      {"id": "pad.schreiben", "name": "Beim Tippen auf der Tastatur ausschalten", "art": "schalter", "vor": true, "wenn": "pad.an"}]},
+    {"titel": "Mauszeiger", "optionen": [
+      {"id": "maus.groesse", "name": "Größe des Mauszeigers", "hilfe": "Offene Programme übernehmen das nach dem nächsten Start.", "art": "wahl", "werte": [[24, "Normal"], [32, "Groß"], [48, "Sehr groß"], [64, "Riesig"]], "vor": 24, "worte": "zeiger cursor"},
+      {"id": "maus.bild", "name": "Aussehen", "art": "wahl", "werte": "zeiger", "vor": "", "worte": "zeiger cursor"}]}]},
+  {"id": "tastatur", "gruppe": "Geräte", "name": "Tastatur", "bild": "tastatur", "text": "Sprache der Tasten, Wiederholung, Feststelltaste", "worte": "layout belegung qwertz caps lock num compose umschalten sprache",
+   "teile": [
+    {"titel": "Belegung", "liste": "tastatur.belegung"},
+    {"titel": "Verhalten", "optionen": [
+      {"id": "tastatur.wechsel", "name": "Zwischen Belegungen wechseln mit", "art": "wahl", "werte": [["grp:alt_shift_toggle", "Alt + Umschalt"], ["grp:shifts_toggle", "Beiden Umschalttasten"], ["grp:menu_toggle", "Menütaste"], ["", "Keiner Taste"]], "vor": "grp:alt_shift_toggle"},
+      {"id": "tastatur.verzug", "name": "Taste halten wiederholt nach", "art": "regler", "von": 150, "bis": 1200, "schritt": 50, "einheit": "ms", "vor": 500},
+      {"id": "tastatur.wdh", "name": "Tempo der Wiederholung", "art": "regler", "von": 5, "bis": 60, "schritt": 1, "einheit": "/s", "vor": 25},
+      {"id": "tastatur.num", "name": "Ziffernblock beim Anmelden einschalten", "art": "schalter", "vor": false, "worte": "numlock"},
+      {"id": "tastatur.feststell", "name": "Feststelltaste", "art": "wahl", "werte": [["", "Normal"], ["caps:none", "Tut nichts"], ["ctrl:nocaps", "Ist noch eine Strg-Taste"], ["caps:escape", "Ist noch eine Esc-Taste"], ["caps:backspace", "Löscht wie die Rücktaste"]], "vor": "", "worte": "caps lock"},
+      {"id": "tastatur.compose", "name": "Taste für Sonderzeichen", "hilfe": "Danach zwei Zeichen tippen: Aus e und = wird €.", "art": "wahl", "werte": [["", "Aus"], ["compose:rctrl", "Rechte Strg-Taste"], ["compose:menu", "Menütaste"], ["compose:rwin", "Rechte Win-Taste"]], "vor": ""}]}]},
+  {"id": "drucker", "gruppe": "Geräte", "name": "Drucker", "bild": "drucker", "text": "Hinzufügen, Standard, Aufträge", "worte": "drucken scanner papier",
+   "teile": [{"titel": "Drucker", "liste": "drucker"}, {"titel": "Wird gerade gedruckt", "liste": "drucker.auftraege", "leer": "Kein Auftrag."}]},
+
+  {"id": "netz", "gruppe": "Netz", "name": "WLAN und Internet", "bild": "wlan", "text": "Verbinden, VPN, Flugmodus, Hotspot", "worte": "wifi netzwerk lan kabel ip adresse dns proxy vpn flugmodus hotspot internet",
+   "teile": [
+    {"block": "Wlan"},
+    {"titel": "Verbindung", "liste": "netz.jetzt", "leer": "Gerade nicht verbunden."},
+    {"titel": "Funk", "liste": "netz.funk"},
+    {"titel": "VPN", "liste": "netz.vpn", "leer": "Kein VPN eingerichtet."},
+    {"titel": "Bekannte Netze", "liste": "netz.bekannt", "leer": "Noch keine."},
+    {"titel": "Proxy", "optionen": [
+      {"id": "proxy.art", "name": "Proxy", "hilfe": "Nur nötig, wenn deine Schule oder Firma das vorgibt.", "art": "wahl", "werte": [["none", "Aus"], ["auto", "Automatisch"], ["manual", "Von Hand"]], "vor": "none"},
+      {"id": "proxy.url", "name": "Adresse der Einrichtung", "art": "text", "vor": "", "wenn": "proxy.art=auto"},
+      {"id": "proxy.rechner", "name": "Rechner und Anschluss", "hilfe": "Zum Beispiel: proxy.schule.de:3128", "art": "text", "vor": "", "wenn": "proxy.art=manual"},
+      {"id": "proxy.ohne", "name": "Ohne Proxy erreichen", "hilfe": "Mit Komma trennen.", "art": "text", "vor": "localhost, 127.0.0.0/8", "wenn": "proxy.art=manual"}]}]},
+
+  {"id": "aussehen", "gruppe": "Aussehen", "name": "Skins", "bild": "pinsel", "text": "Alle Skins, Farben, Leiste, Licht und Schatten", "worte": "design thema dunkel hell farbe akzent taskleiste startmenü effekte transparenz personalisierung", "teile": [{"block": "Skins"}]},
+  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Diashow, einfarbig", "worte": "wallpaper desktop schreibtisch foto wechseln",
+   "teile": [
+    {"block": "Hintergrund"},
+    {"titel": "Bild", "optionen": [
+      {"id": "grund.lage", "name": "Bild anpassen", "art": "wahl", "werte": [["fuellen", "Ausfüllen"], ["ganz", "Ganz zeigen"], ["strecken", "Strecken"], ["mitte", "Mitte, echte Größe"], ["kacheln", "Kacheln"], ["farbe", "Kein Bild, nur Farbe"]], "vor": "fuellen"},
+      {"id": "grund.farbe", "name": "Farbe", "hilfe": "Für alles, was das Bild nicht bedeckt.", "art": "farbe", "vor": "#1a232b"},
+      {"id": "grund.wechsel", "name": "Bild wechseln", "hilfe": "Nimmt der Reihe nach alle Bilder aus dem Ordner deines eigenen Bildes.", "art": "wahl", "werte": [[0, "Nie"], [5, "Alle 5 Minuten"], [30, "Alle 30 Minuten"], [60, "Jede Stunde"], [1440, "Jeden Tag"]], "vor": 0, "worte": "diashow"},
+      {"id": "grund.symbole", "name": "Dateien auf dem Schreibtisch zeigen", "art": "schalter", "vor": true, "worte": "icons"}]}]},
+  {"id": "schrift", "gruppe": "Aussehen", "name": "Schrift und Programme", "bild": "text", "text": "Schriftart, Textgröße, Symbole", "worte": "font icons gtk thema design groß klein lesbar dpi",
+   "teile": [
+    {"titel": "Schrift", "optionen": [
+      {"id": "schrift.groesse", "name": "Textgröße in Programmen", "art": "regler", "von": 75, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100},
+      {"id": "schrift.art", "name": "Schriftart", "hilfe": "Kniff selbst übernimmt sie nach der nächsten Anmeldung.", "art": "wahl", "werte": "schriften", "vor": ""},
+      {"id": "schrift.kanten", "name": "Buchstaben schärfen", "art": "wahl", "werte": [["hintnone", "Gar nicht"], ["hintslight", "Leicht"], ["hintmedium", "Mittel"], ["hintfull", "Stark"]], "vor": "hintslight", "worte": "hinting"},
+      {"id": "schrift.farbig", "name": "Feinere Kanten auf Flachbildschirmen", "art": "schalter", "vor": true, "worte": "cleartype subpixel rgb"}]},
+    {"titel": "Programme", "optionen": [
+      {"id": "design.programme", "name": "Aussehen der Programme", "art": "wahl", "werte": "programmdesigns", "vor": ""},
+      {"id": "design.symbole", "name": "Symbole", "art": "wahl", "werte": "symboldesigns", "vor": ""}]}]},
+  {"id": "fenster", "gruppe": "Aussehen", "name": "Fenster", "bild": "fenster", "text": "Knöpfe, Klicks, Arbeitsflächen", "worte": "titelleiste minimieren maximieren schließen fokus arbeitsfläche virtueller desktop anordnen",
+   "teile": [
+    {"titel": "Titelleiste", "optionen": [
+      {"id": "fenster.knoepfe", "name": "Knöpfe zum Schließen", "art": "wahl", "werte": [["rechts", "Rechts wie bei Windows"], ["links", "Links wie beim Mac"]], "vor": "rechts"},
+      {"id": "fenster.doppelklick", "name": "Doppelklick auf die Titelleiste", "art": "wahl", "werte": [["gross", "Macht das Fenster groß"], ["rollen", "Rollt das Fenster ein"], ["klein", "Legt es in die Leiste"], ["nichts", "Tut nichts"]], "vor": "gross"}]},
+    {"titel": "Bedienung", "optionen": [
+      {"id": "fenster.maus", "name": "Fenster unter der Maus wird aktiv", "hilfe": "Ohne Klick, sobald die Maus darauf ruht.", "art": "schalter", "vor": false, "worte": "fokus folgt"},
+      {"id": "fenster.flaechen", "name": "Zahl der Arbeitsflächen", "hilfe": "Wechseln mit Win + Strg + Pfeil.", "art": "regler", "von": 1, "bis": 9, "schritt": 1, "einheit": "", "vor": 4}]},
+    {"titel": "Fenster ordnen", "skinoptionen": ["partner", "band"]}]},
+
+  {"id": "programme", "gruppe": "Programme", "name": "Standardprogramme", "bild": "paket", "text": "Womit öffnet sich was?", "worte": "browser email mail pdf musik video bilder öffnen mit standard app",
+   "teile": [{"titel": "Damit öffnet Kniff", "liste": "standard", "leer": "Es ist noch kein passendes Programm installiert."}]},
+  {"id": "autostart", "gruppe": "Programme", "name": "Autostart", "bild": "neustart", "text": "Was beim Anmelden von selbst startet", "worte": "automatisch starten anmelden login",
+   "teile": [{"titel": "Startet beim Anmelden", "liste": "autostart", "leer": "Nichts."}, {"titel": "Dazu nehmen", "liste": "autostart.dazu"}]},
+  {"id": "updates", "gruppe": "Programme", "name": "Updates und Programme", "bild": "runterladen", "text": "Aktualisieren, installieren, entfernen", "worte": "aktualisierung software installieren deinstallieren treiber paket",
+   "teile": [{"titel": "Aktualisieren", "liste": "updates"}, {"titel": "Installieren und entfernen", "liste": "software"}]},
+
+  {"id": "zeit", "gruppe": "Person und Zeit", "name": "Zeit und Sprache", "bild": "uhr", "text": "Zeitzone, Uhr stellen, Sprache", "worte": "uhrzeit datum zeitzone sprache region ntp land",
+   "teile": [{"titel": "Zeit", "liste": "zeit"}, {"titel": "Sprache", "liste": "sprache"}]},
+  {"id": "konto", "gruppe": "Person und Zeit", "name": "Konto", "bild": "person", "text": "Name, Bild, Passwort, andere Personen", "worte": "benutzer passwort profilbild anmeldung familie nutzer",
+   "teile": [{"titel": "Du", "liste": "konto"}, {"titel": "Alle Personen an diesem Rechner", "liste": "konto.alle"}]},
+  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Firewall, Zwischenablage", "worte": "datenschutz sperre sperrbildschirm firewall verlauf privat",
+   "teile": [
+    {"titel": "Sperren", "optionen": [
+      {"id": "sperre.nach", "name": "Von selbst sperren nach", "hilfe": "Mit Win + L geht es sofort.", "art": "minuten", "vor": 10}]},
+    {"titel": "Spuren", "optionen": [
+      {"id": "ablage.merken", "name": "Kopiertes merken", "hilfe": "Für Win + V. Nach dem Abmelden ist alles weg.", "art": "schalter", "vor": true, "worte": "zwischenablage verlauf"}]},
+    {"titel": "Schutz", "liste": "schutz"}]},
+  {"id": "hilfe", "gruppe": "Person und Zeit", "name": "Leichter bedienen", "bild": "auge", "text": "Größer, ruhiger, mit weniger Tasten", "worte": "barrierefreiheit bedienungshilfen vorlesen lupe kontrast sehen hören zugänglich accessibility",
+   "teile": [
+    {"titel": "Sehen", "optionen": [
+      {"id": "hilfe.doppelt", "name": "Alles doppelt so groß", "hilfe": "Gilt nach der nächsten Anmeldung. Für Stufen dazwischen: Bildschirme, Größe der Anzeige.", "art": "wahl", "werte": [["auto", "Automatisch"], ["1", "Nein"], ["2", "Ja"]], "vor": "auto", "worte": "skalierung hidpi 200"},
+      {"id": "schrift.groesse", "wie": "schrift.groesse"},
+      {"id": "maus.groesse", "wie": "maus.groesse"},
+      {"id": "hilfe.kontrast", "name": "Starker Kontrast in Programmen", "art": "schalter", "vor": false},
+      {"id": "hilfe.ruhe", "name": "Weniger Bewegung", "hilfe": "Alles erscheint sofort, nichts gleitet.", "art": "schalter", "vor": false, "worte": "animationen"}]},
+    {"titel": "Tippen", "optionen": [
+      {"id": "hilfe.einrasten", "name": "Tasten nacheinander drücken", "hilfe": "Umschalt, Strg und Alt rasten ein. So reicht ein Finger.", "art": "schalter", "vor": false, "worte": "einrastfunktion sticky keys"},
+      {"id": "hilfe.langsam", "name": "Kurze Berührungen übergehen", "hilfe": "Eine Taste zählt erst, wenn du sie kurz hältst.", "art": "schalter", "vor": false, "worte": "anschlagverzögerung slow keys"},
+      {"id": "hilfe.prellen", "name": "Doppelte Anschläge übergehen", "art": "schalter", "vor": false, "worte": "bounce zittern"},
+      {"id": "hilfe.maustasten", "name": "Mauszeiger mit dem Ziffernblock bewegen", "art": "schalter", "vor": false}]},
+    {"titel": "Hilfsprogramme", "liste": "hilfsprogramme"}]},
+  {"id": "tasten", "gruppe": "Kniff", "name": "Tasten und Tipps", "bild": "tipp", "text": "Alle Tastenkürzel, Lerntipps", "worte": "tastenkürzel shortcut tastenkombination lernen hinweise", "teile": [{"block": "Tasten"}]},
+  {"id": "info", "gruppe": "Kniff", "name": "Über diesen Rechner", "bild": "info", "text": "Gerät, System, Version", "worte": "name hostname prozessor speicher ram grafikkarte version kernel system",
+   "teile": [{"titel": "Gerät", "liste": "info.geraet"}, {"titel": "System", "liste": "info.system"}]}
+]

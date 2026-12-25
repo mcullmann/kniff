@@ -178,13 +178,13 @@ class Tasten(unittest.TestCase):
 
     def test_keine_eigenschaft_verweist_auf_sich_selbst(self):
         """'lage: lage' meint in QML die eigene, noch leere Eigenschaft; Klicks bleiben dann ohne Wirkung."""
-        for datei in QML.glob("*.qml"):
+        for datei in QML.rglob("*.qml"):
             self.assertEqual(re.findall(r"^\s+(\w+): \1$", datei.read_text("utf-8"), re.M), [], datei.name)
 
     def test_zeichen_gibt_es(self):
         zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
         zeichen = {a or b for a, b in zeichen}
-        for datei in QML.glob("*.qml"):
+        for datei in QML.rglob("*.qml"):
             for n in re.findall(r'(?:zeichen|bild): (?:.*\? )?"(\w+)"', datei.read_text("utf-8")):
                 self.assertIn(n, zeichen, datei.name)
 

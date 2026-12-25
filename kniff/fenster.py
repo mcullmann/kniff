@@ -16,7 +16,7 @@ from Xlib.protocol import rq
 SUPER = (0xFFEB, 0xFFEC)
 XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, "XF86AudioMute": 0x1008FF12,
         "XF86AudioMicMute": 0x1008FFB2, "XF86AudioPlay": 0x1008FF14, "XF86AudioNext": 0x1008FF17, "XF86AudioPrev": 0x1008FF16,
-        "XF86MonBrightnessUp": 0x1008FF02, "XF86MonBrightnessDown": 0x1008FF03}
+        "XF86MonBrightnessUp": 0x1008FF02, "XF86MonBrightnessDown": 0x1008FF03, "XF86PowerOff": 0x1008FF2A}
 MODS = {"Win": X.Mod4Mask, "Umschalt": X.ShiftMask, "Strg": X.ControlMask, "Alt": X.Mod1Mask}
 EGAL = (0, X.LockMask, X.Mod2Mask, X.LockMask | X.Mod2Mask)   # Feststelltaste und Ziffernblock stören nicht
 
@@ -120,6 +120,8 @@ class Fenster(QObject):
     kante = pyqtSignal(object)          # Vorschau beim Ziehen an den Bildschirmrand: Rechteck oder None
     abgelegt = pyqtSignal(int, str)     # Fenster liegt jetzt auf einem Platz
     stapelGeaendert = pyqtSignal()      # Reiter neu zeichnen
+
+    flaechen = 4                        # Zahl der Arbeitsflächen
 
     def __init__(self, eigene=(), eltern=None):
         super().__init__(eltern)
@@ -259,6 +261,16 @@ class Fenster(QObject):
 
     def programme(self):
         return [self.liste[n] for n in self.reihe if n in self.liste and self.normal(self.liste[n])]
+
+    def vollbild(self):
+        """Füllt das aktive Programm den ganzen Bildschirm, etwa ein Film?"""
+        e = self.liste.get(self.aktiv)
+        return bool(e and e["voll"] and not e["minimiert"])
+
+    def nenne(self, nummer, klasse):
+        """Gibt einem eigenen Fenster eine eigene Klasse. So bekommt es Rahmen und Platz in der Leiste wie jedes Programm."""
+        self.fenster(nummer).set_wm_class(klasse, klasse)
+        self.d.flush()
 
     def sichtbare(self, schirm=None, alle=False):
         """Sichtbare Fenster dieser Arbeitsfläche, oberstes zuerst. Ohne "alle" zählt ein Fensterstapel als ein
@@ -455,10 +467,10 @@ class Fenster(QObject):
         self.melde(self.fenster(nummer), "_NET_CLOSE_WINDOW", [self.zeit, 2])
 
     def gehe(self, flaeche):
-        self.melde(self.wurzel, "_NET_CURRENT_DESKTOP", [flaeche % 4, self.zeit])
+        self.melde(self.wurzel, "_NET_CURRENT_DESKTOP", [flaeche % self.flaechen, self.zeit])
 
     def bringe(self, nummer, flaeche):
-        self.melde(self.fenster(nummer), "_NET_WM_DESKTOP", [flaeche % 4, 2])
+        self.melde(self.fenster(nummer), "_NET_WM_DESKTOP", [flaeche % self.flaechen, 2])
 
     def setze(self, nummer, rechteck):
         """Legt ein Fenster samt Titelleiste genau in ein Rechteck; ein Fensterstapel kommt ganz mit."""

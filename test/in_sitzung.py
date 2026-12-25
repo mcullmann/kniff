@@ -388,6 +388,38 @@ def startknopf_in_der_ecke():
 
 
 @probe
+def einstellungsfenster():
+    """Win+I öffnet das Fenster, die Suche springt zur Einstellung, ein zweiter Aufruf öffnet kein zweites Fenster."""
+    fenster(1)
+
+    def offene():
+        return [f for f in x.programme() if f["klasse"] == "kniff-einstellungen"]
+    taste("super+i")
+    assert warte(lambda: offene() and x.aktiv == offene()[0]["nr"]), "Win+I öffnet die Einstellungen nicht"
+    subprocess.run(["kniff", "tue", "einstellungen-ton"], check=True)
+    time.sleep(.5)
+    lies()
+    assert len(offene()) == 1
+    taste("super+Left")
+    assert warte(lambda: x.auf_platz(offene()[0]["nr"]) == "links"), "Das Fenster lässt sich nicht anordnen"
+    taste("alt+F4")
+    assert warte(lambda: not offene()), "Das Fenster schließt nicht"
+
+
+@probe
+def einstellen_im_terminal():
+    """Werte wirken sofort und gehen wieder auf die Vorgabe zurück."""
+    def verzug():
+        return subprocess.run(["xset", "q"], capture_output=True, text=True).stdout
+    try:
+        subprocess.run(["kniff", "einstellen", "tastatur.verzug=300"], check=True)
+        assert warte(lambda: "repeat delay:  300" in verzug()), "Der Verzug der Tastatur ändert sich nicht"
+        assert subprocess.run(["kniff", "einstellen", "tastatur.verzug=1"], capture_output=True).returncode == 1
+    finally:
+        subprocess.run(["kniff", "einstellen", "tastatur.verzug="], check=True)
+
+
+@probe
 def diktieren():
     """Spielt gesprochenen Text in ein stummes Tongerät, dessen Mitschnitt als Mikrofon dient."""
     from kniff import diktat

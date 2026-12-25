@@ -63,7 +63,7 @@ FocusScope {
         GridView {
             id: gitter
             visible: !wahl.offen
-            readonly property int hoehe: Math.ceil(count / 4) * cellHeight
+            readonly property int hoehe: Math.ceil(count / Math.max(1, Math.floor(width / cellWidth))) * cellHeight
             Layout.fillWidth: true
             Layout.preferredHeight: hoehe
             cellWidth: 200

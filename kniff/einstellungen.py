@@ -15,6 +15,8 @@ VORGABEN = {
     "kacheln": None,
     "schublade": "",        # Programm, das Win+^ öffnet
     "willkommen": False,
+    "system": {},           # Systemeinstellungen, soweit sie von der Vorgabe abweichen (daten/system.json)
+    "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene
 }
 
 

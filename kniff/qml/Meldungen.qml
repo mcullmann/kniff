@@ -10,8 +10,9 @@ Window {
     color: "transparent"
     width: 408
     height: Math.max(1, spalte.implicitHeight + 48)
-    x: lage.frei.x + lage.frei.width - width + 10
-    y: lage.seite === "oben" ? lage.frei.y - 14 : lage.frei.y + lage.frei.height - height + 14
+    readonly property string ort: R.werte["meldung.ort"]
+    x: ort.endsWith("links") ? lage.frei.x - 10 : ort === "obenmitte" ? lage.frei.x + (lage.frei.width - width) / 2 : lage.frei.x + lage.frei.width - width + 10
+    y: ort.startsWith("oben") || ort === "leiste" && lage.seite === "oben" ? lage.frei.y - 14 : lage.frei.y + lage.frei.height - height + 14
     visible: liste.length > 0
     Connections {
         target: K
@@ -35,7 +36,7 @@ Window {
                 width: spalte.width
                 height: innen.implicitHeight + 24
                 Timer {
-                    interval: 7000
+                    interval: R.werte["meldung.dauer"] * 1000
                     running: !karte.modelData.wichtig && !darauf.hovered
                     onTriggered: fenster.liste = fenster.liste.filter(x => x.id !== karte.modelData.id)
                 }

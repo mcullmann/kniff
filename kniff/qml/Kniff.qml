@@ -37,6 +37,8 @@ QtObject {
     }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
+    readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }
+    readonly property Instantiator nummern: Instantiator { model: Schirme.liste.filter(s => s.an && !s.gleich); delegate: Schirmnummern {} }
     readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
     readonly property Instantiator stapel: Instantiator {
         model: Ideen.reiter

@@ -19,10 +19,14 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 from . import design, dienste, programme, skins  # noqa: E402
 from .bilder import Bilder  # noqa: E402
+from .anzeige import Anzeige  # noqa: E402
+from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
+from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .modell import Zeilen  # noqa: E402
+from .regelung import Regelung  # noqa: E402
 from .widgets import Widgets  # noqa: E402
 
 BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff"
@@ -35,7 +39,7 @@ TASTEN = {
     "Win+Left": "links", "Win+Right": "rechts", "Win+Up": "oben", "Win+Down": "unten",
     "Win+q": "obenlinks", "Win+w": "obenrechts", "Win+a": "untenlinks", "Win+s": "untenrechts",
     "Win+z": "zwei-vier", "Win+d": "schreibtisch", "Win+v": "ablage", "Win+k": "karte", "Win+y": "skins",
-    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "schnell",
+    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
     "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
     "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
     "Win+h": "diktieren", "Win+Umschalt+t": "text",
@@ -45,6 +49,7 @@ TASTEN = {
     "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal",
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
+    "XF86PowerOff": "netztaste",
 }
 TASTEN |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)}
 KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat")
@@ -81,6 +86,7 @@ class Kern(QObject):
         super().__init__()
         self.app, self.bilder = app, bilder
         self.e = Einstellungen()
+        design.waehle(self.e["system"])
         self.skins = skins.lade_skins()
         self.optionen_ = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
         self.schrift = design.schriftart()
@@ -100,9 +106,16 @@ class Kern(QObject):
         self.system_ = dienste.System(self.befehle, self)
         self.skin_ = None
         self.speichern = QTimer(self, singleShot=True, interval=400)
-        self.speichern.timeout.connect(self.e.speichern)
+        self.speichern.timeout.connect(lambda: self.e.speichern())
         self.auftragen = QTimer(self, singleShot=True, interval=350)
         self.auftragen.timeout.connect(self.trage_auf)
+        self.neue_lage = QTimer(self, singleShot=True, interval=500)
+        self.neue_lage.timeout.connect(self.richte_ein)
+        self.regelung = Regelung(self)
+        self.anzeige = Anzeige(self, self.regelung)
+        self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
+        self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
+        self.auskunft = Auskunft(self)
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
@@ -137,8 +150,6 @@ class Kern(QObject):
         app.screenAdded.connect(lambda *_: self.neue_lage.start())
         app.screenRemoved.connect(lambda *_: self.neue_lage.start())
         app.primaryScreenChanged.connect(lambda *_: self.neue_lage.start())
-        self.neue_lage = QTimer(self, singleShot=True, interval=500)
-        self.neue_lage.timeout.connect(self.richte_ein)
         self.lies_schreibtisch()
         self.widgets = Widgets(self)
 
@@ -178,6 +189,9 @@ class Kern(QObject):
         pfad = self.e["eigenesBild"] if wahl == "bleibt" and self.e["eigenesBild"] else None
         if not pfad or not os.path.exists(pfad):
             pfad = skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else self.skin_['id']}.svg"
+        if self.regelung("grund.lage") == "farbe":
+            pfad = design.ordner() / f"farbe-{self.regelung('grund.farbe')[1:]}.svg"
+            design.schreibe(pfad, f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="{self.regelung("grund.farbe")}"/></svg>')
         g = self.app.primaryScreen().size()
         self.bilder.setze_hintergrund(pfad, g.width() * self.faktor, g.height() * self.faktor)
 
@@ -446,6 +460,9 @@ class Kern(QObject):
     @pyqtSlot(str)
     def starte(self, k):
         self.klappe_zu()
+        if k.startswith("einstellung:"):
+            self.oeffne_einstellungen(*k.split(":")[1:3])
+            return
         if not self.programme.starte(k):
             self.selbstmeldung("Programm startet nicht", k)
 
@@ -511,7 +528,9 @@ class Kern(QObject):
 
     @pyqtSlot(str, result="QVariant")
     def suche(self, text):
-        return self.programme.suche(text)[:30]
+        wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "preferences-system"}
+                for t in self.regelung.suche(text)[:6]]
+        return self.programme.suche(text)[:30] + wege
 
     @pyqtProperty(str, constant=True)
     def nutzer(self):
@@ -645,6 +664,12 @@ class Kern(QObject):
             self.ideen.ueberblick()
             return True
         self.ideen.wahl_zu()
+        if aktion.startswith("einstellungen"):
+            self.oeffne_einstellungen(aktion.partition("-")[2])
+            return True
+        if aktion == "netztaste":
+            self.regelung.knopf()
+            return True
         if aktion == "schubladenwahl":
             self.zeige("schublade")
             return True
@@ -673,9 +698,9 @@ class Kern(QObject):
         elif art == "programm":
             self.druecke(int(rest) - 1)
         elif art == "flaeche":
-            neu = (self.x.flaeche + (1 if rest == "vor" else -1)) % 4
+            neu = (self.x.flaeche + (1 if rest == "vor" else -1)) % self.x.flaechen
             self.x.gehe(neu)
-            self.einblendung.emit("flaeche", -1, f"Fläche {neu + 1} von 4")
+            self.einblendung.emit("flaeche", -1, f"Fläche {neu + 1} von {self.x.flaechen}")
         elif aktion == "sperren":
             self.sperre()
         elif aktion == "dateien":
@@ -698,6 +723,22 @@ class Kern(QObject):
             return False
         return True
 
+    @pyqtSlot(str)
+    @pyqtSlot(str, str)
+    def oeffne_einstellungen(self, seite="", option=""):
+        """Das Einstellungsfenster verhält sich wie ein Programm: mit Rahmen, in der Leiste, mit Alt+Tab erreichbar."""
+        self.klappe_zu()
+        w = self.fensterobjekte["einstellungen"]
+        if not w.isVisible():
+            self.x.nenne(int(w.winId()), "kniff-einstellungen")
+            w.setIcon(QIcon.fromTheme("preferences-system"))
+            f = self.lage["frei"]
+            b, h = min(1080, f["width"] - 40), min(740, f["height"] - 60)
+            w.setGeometry(QRect(f["x"] + (f["width"] - b) // 2, f["y"] + (f["height"] - h) // 2, b, h))
+            w.show()
+        self.regelung.gehezu.emit(seite, option)
+        QTimer.singleShot(60, lambda: self.x.aktiviere(int(w.winId())))
+
     def busruf(self, _b, _w, _p, _s, was, werte, antwort):
         if was == "Tue":
             a = werte.unpack()[0]
@@ -712,6 +753,8 @@ class Kern(QObject):
         self.e = Einstellungen()
         for k in ("leiste", "kacheln"):
             self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()
+        self.regelung.neu_lesen()
+        design.waehle(self.e["system"])
         self.zeige_skin()
         self.tippsGeaendert.emit()
         self.lies_fenster()
@@ -724,6 +767,8 @@ class Kern(QObject):
     def kopiert(self):
         if self.eigene_ablage:
             self.eigene_ablage = False
+            return
+        if not self.regelung("ablage.merken"):
             return
         m = self.zwischenablage.mimeData()
         if m is None or not m.formats():
@@ -822,7 +867,7 @@ class Kern(QObject):
     def neue_meldung(self, m):
         if m["fluechtig"]:
             self.meldungen_.liste = [x for x in self.meldungen_.liste if x["id"] != m["id"]]
-        if not self.gesperrt:       # über dem Sperrbild soll niemand mitlesen
+        if not self.gesperrt and self.regelung.darf_stoeren(m):       # über dem Sperrbild soll niemand mitlesen
             self.neueMeldung.emit(m)
 
     def selbstmeldung(self, titel, text):
@@ -922,27 +967,13 @@ class Kern(QObject):
     @pyqtSlot(str)
     def bildschirme(self, art):
         self.klappe_zu()
+        if not self.anzeige.schnell(art):
+            self.selbstmeldung("Bildschirme", "Es ist nur ein Bildschirm angeschlossen.")
 
-        def da(_c, aus, _f):
-            namen = [z.split()[0] for z in aus.splitlines() if " connected" in z]
-            innen = [n for n in namen if n.startswith(("eDP", "LVDS", "DSI"))][:1] or namen[:1]
-            aussen = [n for n in namen if n not in innen]
-            if not aussen:
-                self.selbstmeldung("Bildschirme", "Es ist nur ein Bildschirm angeschlossen.")
-                return
-            b = ["xrandr"]
-            if art == "innen":
-                b += ["--output", innen[0], "--auto", "--primary"] + [x for n in aussen for x in ("--output", n, "--off")]
-            elif art == "aussen":
-                b += ["--output", aussen[0], "--auto", "--primary", "--output", innen[0], "--off"]
-            else:
-                b += ["--output", innen[0], "--auto", "--primary"]
-                letzter = innen[0]
-                for n in aussen:
-                    b += ["--output", n, "--auto", "--same-as" if art == "gleich" else "--right-of", letzter]
-                    letzter = n
-            self.befehle.los(b, lambda *_: self.neue_lage.start())
-        self.befehle.los(["xrandr", "--query"], da)
+    @pyqtProperty(str, notify=skinGeaendert)
+    def eigenesBild(self):
+        """Adresse des eigenen Hintergrundbilds, wenn es gerade gewählt ist."""
+        return bytes(QUrl.fromLocalFile(self.e["eigenesBild"]).toEncoded()).decode() if self.skin_["werte"]["hintergrund"] == "bleibt" and os.path.exists(self.e["eigenesBild"]) else ""
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):
@@ -1011,6 +1042,8 @@ def main():
     maschine.rootContext().setContextProperty("K", k)
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft)):
+        maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
     if not maschine.rootObjects():
@@ -1034,10 +1067,11 @@ def main():
     if vergeben:
         print("kniff: schon vergeben:", ", ".join(vergeben))
     k.x.starte_wache()
+    k.regelung.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
     if os.environ.pop("KNIFF_AUTOSTART", ""):
-        QTimer.singleShot(1500, programme.autostart)
+        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
     return app.exec()
 
 
