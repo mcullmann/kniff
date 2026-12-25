@@ -18,7 +18,8 @@ if [ "$1" = --zurueck ]; then
         mit_rechten apt-get remove kniff
     else
         mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff
-        mit_rechten rm -f /usr/bin/kniff /usr/share/xsessions/kniff.desktop /usr/share/xdg-desktop-portal/kniff-portals.conf
+        mit_rechten rm -f /usr/bin/kniff /usr/share/xsessions/kniff.desktop /usr/share/xdg-desktop-portal/kniff-portals.conf \
+            /usr/share/nemo-python/extensions/kniff_dateien.py
     fi
     echo "Kniff ist entfernt. Deine Einstellungen liegen noch in ~/.config/kniff."
     exit 0
@@ -29,7 +30,10 @@ if hat apt-get; then
     paket=/tmp/kniff_$(cat "$hier/paket/fassung")_all.deb
     chmod 644 "$paket"
     echo "apt zeigt gleich, welche Bausteine dazukommen, und fragt noch einmal nach."
-    mit_rechten apt-get install "$paket"
+    # Der Schalter „Ordner | Pfad“ im Dateiverwalter Nemo braucht dessen Python-Anbindung; ohne Nemo ist sie überflüssig.
+    dazu=
+    if dpkg -s nemo >/dev/null 2>&1; then dazu=nemo-python; fi
+    mit_rechten apt-get install "$paket" $dazu
 elif hat dnf; then
     pakete="python3-pyqt6 python3-xlib python3-gobject qt6-qtsvg qt6-qtdeclarative openbox picom xsettingsd i3lock xss-lock
         xorg-x11-server-Xorg xrandr xset xsetroot xinput procps-ng fontconfig glx-utils lxpolkit tesseract tesseract-langpack-deu python3-numpy pulseaudio-utils"

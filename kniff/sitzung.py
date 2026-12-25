@@ -22,7 +22,8 @@ RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-age
                "/usr/libexec/polkit-gnome-authentication-agent-1", "/usr/libexec/lxqt-policykit-agent", "/usr/bin/lxqt-policykit-agent",
                "/usr/libexec/xfce-polkit", "/usr/lib/xfce-polkit/xfce-polkit")
 WEITERGEBEN = ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_TYPE",
-               "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE")
+               "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE",
+               "XDG_DATA_DIRS")      # ohne den eigenen Ordner fänden über D-Bus gestartete Programme das Design nicht
 
 
 def still(*befehl, **mehr):
@@ -57,6 +58,7 @@ class Sitzung:
         self.teile = {}         # Name -> (Befehl, Prozess, Startzeiten)
         self.ende = False
         self.log = None
+        self.datenorte = os.environ.get("XDG_DATA_DIRS")
 
     def starte(self, name, befehl, umgebung=None):
         alt = self.teile.get(name)
@@ -180,7 +182,10 @@ class Sitzung:
                 self.starte(name, befehl, umgebung)
 
     def raeume_auf(self):
-        still("systemctl", "--user", "unset-environment", "DCONF_PROFILE", "GDK_SCALE", "XDG_CURRENT_DESKTOP")
+        still("systemctl", "--user", "unset-environment", "DCONF_PROFILE", "GDK_SCALE", "XDG_CURRENT_DESKTOP",
+              *([] if self.datenorte else ["XDG_DATA_DIRS"]))
+        if self.datenorte:
+            still("systemctl", "--user", "set-environment", f"XDG_DATA_DIRS={self.datenorte}")
         for name in ("sperre", "oberflaeche", "rechtefrage", "picom", "xsettingsd", "openbox"):
             t = self.teile.get(name)
             if t and t[1].poll() is None:

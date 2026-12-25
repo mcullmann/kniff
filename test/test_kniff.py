@@ -11,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import design, einstellungen, skins  # noqa: E402
+from kniff import dateiverwalter, design, einstellungen, skins  # noqa: E402
 
 try:
     from kniff import fenster
@@ -86,6 +86,33 @@ class Skins(unittest.TestCase):
 class Dateien(unittest.TestCase):
     def test_openbox_einrichtung_ist_gueltiges_xml(self):
         ET.fromstring(design.openbox_regeln("Noto Sans & Co", 2).encode())
+
+    def test_dateiverwalter_bleibt_lesbar(self):
+        for s in SKINS:
+            for werte in ({}, *({"akzent": c} for c in FARBEN)):
+                c = dateiverwalter.farben(skins.fertig(s, werte))
+                for a, b, m in (("rahmen", "text", 4.5), ("karte", "text", 4.5), ("wahl", "text", 4.5), ("hauch", "text", 4.5), ("druck", "text", 4.5),
+                                ("kartenhauch", "text", 4.5), ("akzent", "akzenttext", 4.5), ("rahmen", "neben", 4.5), ("karte", "neben", 4.5)):
+                    self.assertGreaterEqual(round(skins.kontrast(c[a], c[b]), 2), m, (s["id"], werte, a, b))
+
+    def test_dateiverwalter_design_baut_auf_dem_vorhandenen_auf(self):
+        with tempfile.TemporaryDirectory() as t:
+            themen, system = Path(t) / "eigen", Path(t) / "system themen"
+            (system / "Mint/gtk-3.0").mkdir(parents=True)
+            (system / "Mint/gtk-3.0/gtk.css").write_text("")
+            namen = [dateiverwalter.schreibe_design(themen, skins.fertig(s, {}), "Mint", [system]) for s in SKINS]
+            self.assertEqual(len(set(namen)), len(SKINS), "Jeder Skin braucht einen eigenen Namen, sonst malen offene Fenster nicht neu")
+            self.assertEqual([p.name for p in themen.iterdir()], [namen[-1]], "Alte Designs werden aufgeräumt")
+            css = (themen / namen[-1] / "gtk-3.0/gtk.css").read_text("utf-8")
+            self.assertIn((system / "Mint/gtk-3.0/gtk.css").resolve().as_uri(), css)
+            self.assertEqual(css.count("{"), css.count("}"))
+            ohne = dateiverwalter.schreibe_design(themen, skins.fertig(SKINS[0], {}), "Adwaita", [system])
+            self.assertIn("resource:///org/gtk/libgtk/theme/Adwaita", (themen / ohne / "gtk-3.0/gtk.css").read_text("utf-8"))
+
+    def test_ordnerfarbe(self):
+        alle = {s["id"]: dateiverwalter.ordnerfarbe(s["farben"]["akzent"], lambda n: True) for s in SKINS}
+        self.assertEqual((alle["vertraut"], alle["lichtkante"], alle["papier"]), ("Mint-Y-Blue", "Mint-Y-Teal", "Mint-Y-Red"))
+        self.assertEqual(dateiverwalter.ordnerfarbe("#0a64c2", lambda n: False), "Mint-Y")
 
     def test_knopfbilder(self):
         for f in (1, 2):

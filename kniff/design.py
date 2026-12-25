@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from . import dateiverwalter
 from .skins import farbe, misch
 
 
@@ -213,6 +214,10 @@ def vorhanden(art, namen):
     return None
 
 
+def themenorte():
+    return [Path.home() / ".themes", Path.home() / ".local/share/themes", Path("/usr/share/themes"), Path("/usr/local/share/themes")]
+
+
 def programmdesign(s):
     """Welches vorhandene Design für Programme und Symbole am besten zum Skin passt."""
     if s["dunkel"]:
@@ -221,6 +226,8 @@ def programmdesign(s):
     else:
         gtk = vorhanden("themes", ["Mint-Y-Aqua", "Mint-Y", "Yaru", "Arc", "Breeze"]) or "Adwaita"
         bild = vorhanden("icons", ["Papirus", "Mint-Y", "Yaru", "breeze", "Adwaita"]) or "hicolor"
+    if bild == "Mint-Y":
+        bild = dateiverwalter.ordnerfarbe(s["farben"]["akzent"], lambda n: vorhanden("icons", [n]))
     return gtk, bild
 
 
@@ -235,8 +242,9 @@ def schriftart():
     return "Sans"
 
 
-def xsettings(s, schrift, faktor=1):
-    gtk, bild = programmdesign(s)
+def xsettings(s, schrift, faktor=1, gtk=None):
+    grund, bild = programmdesign(s)
+    gtk = gtk or grund
     return (f'Net/ThemeName "{gtk}"\nNet/IconThemeName "{bild}"\nGtk/FontName "{schrift} 10"\n'
             f'Gtk/DecorationLayout "icon:minimize,maximize,close"\nXft/Antialias 1\nXft/Hinting 1\nXft/HintStyle "hintslight"\n'
             f'Xft/RGBA "rgb"\nGdk/WindowScalingFactor {faktor}\nGdk/UnscaledDPI {96 * 1024}\nXft/DPI {96 * 1024 * faktor}\n'
@@ -254,7 +262,8 @@ def anwenden(s, faktor, schrift, glx=True):
         geaendert.add("openbox")
     if schreibe(o / "picom.conf", picom(s, faktor, glx)):
         geaendert.add("picom")
-    if schreibe(o / "xsettingsd.conf", xsettings(s, schrift, faktor)):
+    gtk = dateiverwalter.schreibe_design(o / "daten/themes", s, programmdesign(s)[0], themenorte())
+    if schreibe(o / "xsettingsd.conf", xsettings(s, schrift, faktor, gtk)):
         geaendert.add("xsettingsd")
     return geaendert
 
