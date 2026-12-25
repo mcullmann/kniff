@@ -11,6 +11,7 @@ Item {
     property bool hochkant: false
     property int dicke: 44
     property bool nummeriert: false
+    property var spalt: ({ links: 0, rechts: 0, oben: 0, unten: 0 })    // Abstand der Leiste zum Bildschirmrand
 
     readonly property var s: skin ? skin.symbole : null
     readonly property var w: skin ? skin.werte : null
@@ -196,6 +197,10 @@ Item {
     MouseArea {
         id: zeiger
         anchors.fill: parent
+        anchors.leftMargin: symbol.hochkant ? -symbol.spalt.links : 0
+        anchors.rightMargin: symbol.hochkant ? -symbol.spalt.rechts : 0
+        anchors.topMargin: symbol.hochkant ? 0 : -symbol.spalt.oben
+        anchors.bottomMargin: symbol.hochkant ? 0 : -symbol.spalt.unten
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: ereignis => {

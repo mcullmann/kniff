@@ -363,6 +363,10 @@ class Kern(QObject):
                 e = [0, k["y"], f["width"], f["height"] - k["y"]]
             elif l["seite"] == "oben":
                 e = [0, 0, f["width"], k["y"] + k["height"]]
+            elif l["seite"] == "links":
+                e = [0, 0, k["x"] + k["width"], f["height"]]
+            else:
+                e = [k["x"], 0, f["width"] - k["x"], f["height"]]
             self.x.als_leiste(int(leiste.winId()), strut, [v * n for v in e])
         grund = self.fensterobjekte.get("grund")
         if grund:
@@ -406,6 +410,11 @@ class Kern(QObject):
     @pyqtProperty(int, notify=fensterGeaendert)
     def flaeche(self):
         return self.x.flaeche
+
+    @pyqtProperty(bool, notify=fensterGeaendert)
+    def vollbild(self):
+        """Füllt das aktive Fenster den ganzen Bildschirm, etwa ein Film? Dann stört nichts von Kniff."""
+        return bool(self.x.liste.get(self.x.aktiv, {}).get("voll"))
 
     @pyqtProperty(int, notify=fensterGeaendert)
     def fensterzahl(self):

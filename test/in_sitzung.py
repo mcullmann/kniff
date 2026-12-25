@@ -346,6 +346,37 @@ def endlosband():
 
 
 @probe
+def startknopf_in_der_ecke():
+    """In jedem Skin und bei jeder Lage der Leiste öffnet ein Klick auf den letzten Bildpunkt unten links das Startmenü."""
+    fenster(1)
+    sx, sy, sb, sh = x.schirme()[0]
+
+    def start_offen():
+        return x.liste.get(x.aktiv, {}).get("klasse") == "kniff"
+
+    def pruefe(wo):
+        time.sleep(1)
+        subprocess.run(["xdotool", "mousemove", str(sx + sb // 2), str(sy + sh // 2)], check=True)
+        time.sleep(.1)
+        subprocess.run(["xdotool", "mousemove", str(sx), str(sy + sh - 1)], check=True)
+        time.sleep(.25)
+        subprocess.run(["xdotool", "click", "1"], check=True)
+        assert warte(start_offen, 2), f"{wo}: Startmenü bleibt zu"
+        taste("Escape")
+        assert warte(lambda: not start_offen(), 2), f"{wo}: Startmenü bleibt offen"
+    try:
+        for nummer in range(1, 12):
+            subprocess.run(["kniff", "setze", str(nummer)], check=True)
+            pruefe(f"Skin {nummer}")
+        for seite in ("oben", "rechts", "links"):
+            subprocess.run(["kniff", "anpassen", f"seite={seite}"], check=True)
+            pruefe(f"Lichtkante {seite}")
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "seite"], check=True)
+        subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+
+
+@probe
 def diktieren():
     """Spielt gesprochenen Text in ein stummes Tongerät, dessen Mitschnitt als Mikrofon dient."""
     from kniff import diktat

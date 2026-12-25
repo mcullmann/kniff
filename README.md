@@ -74,6 +74,8 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 ![Skins, Überblick, Fensterstapel und Tastenhilfe](docs/bilder/bereiche.png)
 
+**Bildschirmecke.** Der Startknopf reicht bis in die äußerste Ecke unten links, auch bei schwebender Leiste; Programme und Uhr reichen ebenso bis zum Bildschirmrand. Liegt die Leiste an einer anderen Seite, erscheint der Startknopf in dieser Ecke, sobald die Maus sie erreicht. Bei Vollbildprogrammen bleibt die Ecke frei.
+
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 
 **Zwischenablage.** Nummerierte Felder in der Leiste zeigen die letzten kopierten Inhalte. Inhalte, die ein Passwortverwalter als geheim kennzeichnet, werden nicht aufgenommen. Der Verlauf liegt nur im Arbeitsspeicher.

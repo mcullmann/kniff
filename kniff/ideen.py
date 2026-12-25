@@ -34,7 +34,7 @@ class Ideen(QObject):
         self.wartezeit.timeout.connect(self.nimm_vorhandenes)
         self.gleiter = QTimer(self, interval=15)
         self.gleiter.timeout.connect(self.gleite)
-        self.weg = []
+        self.weg, self.herein = [], False
         self.d = {"lage": "bereit" if diktat.bereit() else "fehlt", "prozent": 0, "fehler": ""}
         self.aufnahme = None
         self.ton = b""
@@ -246,7 +246,8 @@ class Ideen(QObject):
         x = self.x
         n = x.schublade
         if n and n in x.liste:
-            if x.aktiv == n and not x.liste[n]["minimiert"]:
+            # Beim schnellen Drücken hinkt die Fensterliste hinterher; "herein" weiß, was zuletzt gewollt war.
+            if self.herein and x.aktiv == n and not x.liste[n]["minimiert"]:
                 self.gleite_los(n, False)
             else:
                 self.gleite_los(n, True)

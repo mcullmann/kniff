@@ -16,12 +16,29 @@ Item {
     readonly property var tipps: K.tippsAn ? Tipps.passende(K.gelernt, K.fensterzahl) : []
     // Reicht der Platz nicht, werden zuerst die Texte der Ablage kürzer.
     readonly property bool eng: kasten.width < 1500
+    // Bei einer schwebenden Leiste bleibt ringsum ein Spalt. Er gehört zum nächsten Knopf: Wer die Maus
+    // ganz an den Rand oder in die Ecke schiebt, trifft trotzdem.
+    readonly property var spalt: ({
+        links: lage.seite === "rechts" ? 0 : kasten.x, rechts: lage.seite === "links" ? 0 : width - kasten.x - kasten.width,
+        oben: lage.seite === "unten" ? 0 : kasten.y, unten: lage.seite === "oben" ? 0 : height - kasten.y - kasten.height })
 
     // Schatten, Milchglas, Farbe und Lichtkante in einem Bild
     Image {
         anchors.fill: parent
         source: leiste.lage.stand > 1 ? "image://kniff/leiste/" + leiste.lage.stand : ""
         cache: false
+    }
+
+    // Licht aus der Ecke: Es verbindet den Bildschirmrand mit dem Startknopf, solange die Maus auf ihm liegt.
+    Lichtecke {
+        z: 1
+        visible: leiste.l.schwebend && opacity > 0
+        opacity: startmaus.containsMouse ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: leiste.dauer } }
+        weite: leiste.dicke + 30
+        farbe: leiste.skin.startknopf[1]
+        x: leiste.lage.seite === "rechts" ? leiste.width : 0
+        y: leiste.lage.seite === "unten" ? leiste.height : 0
     }
 
     Item {
@@ -84,6 +101,7 @@ Item {
         }
 
         GridLayout {
+            id: raster
             anchors.fill: parent
             anchors.leftMargin: leiste.hochkant ? 0 : Math.min(leiste.l.radius / 2, 12)
             anchors.rightMargin: anchors.leftMargin
@@ -117,6 +135,10 @@ Item {
                 MouseArea {
                     id: startmaus
                     anchors.fill: parent
+                    anchors.leftMargin: leiste.lage.seite === "rechts" ? 0 : -leiste.spalt.links - raster.anchors.leftMargin
+                    anchors.rightMargin: leiste.lage.seite === "rechts" ? -leiste.spalt.rechts : 0
+                    anchors.topMargin: leiste.lage.seite === "unten" ? 0 : -leiste.spalt.oben - raster.anchors.topMargin
+                    anchors.bottomMargin: leiste.lage.seite === "unten" ? -leiste.spalt.unten : 0
                     hoverEnabled: true
                     onClicked: K.zeige("start")
                 }
@@ -136,6 +158,7 @@ Item {
                     skin: leiste.skin
                     hochkant: leiste.hochkant
                     dicke: leiste.dicke
+                    spalt: leiste.spalt
                     nummeriert: K.winGehalten
                     onDruecken: K.druecke(index)
                 }
@@ -303,6 +326,10 @@ Item {
                 MouseArea {
                     id: lagemaus
                     anchors.fill: parent
+                    anchors.leftMargin: leiste.hochkant ? -leiste.spalt.links : 0
+                    anchors.rightMargin: leiste.hochkant ? -leiste.spalt.rechts : 0
+                    anchors.topMargin: leiste.hochkant ? 0 : -leiste.spalt.oben
+                    anchors.bottomMargin: leiste.hochkant ? 0 : -leiste.spalt.unten
                     hoverEnabled: true
                     onClicked: K.zeige("schnell")
                     onWheel: e => K.setzeTon(lagebild.s.ton + (e.angleDelta.y > 0 ? 4 : -4))
@@ -368,6 +395,10 @@ Item {
                 MouseArea {
                     id: uhrmaus
                     anchors.fill: parent
+                    anchors.leftMargin: leiste.hochkant ? -leiste.spalt.links : 0
+                    anchors.rightMargin: -leiste.spalt.rechts - raster.anchors.rightMargin
+                    anchors.topMargin: leiste.hochkant ? 0 : -leiste.spalt.oben
+                    anchors.bottomMargin: -leiste.spalt.unten - raster.anchors.bottomMargin
                     hoverEnabled: true
                     onClicked: K.zeige("zeit")
                 }
