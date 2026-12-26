@@ -346,6 +346,8 @@ Item {
         if (!k.startsWith("klasse:")) {
             z.push({ name: m.offen ? "Neues Fenster" : "Öffnen", bild: "plus", tun: () => K.starte(k) });
             z.push({ name: m.fest ? "Von der Leiste lösen" : "An die Leiste anheften", bild: "nadel", tun: () => K.hefteAn(k, !m.fest) });
+            if (k.startsWith("kniff-web-"))
+                z.push({ name: "Webseite ändern oder entfernen", bild: "zahnrad", tun: () => K.aendereWebseite(k) });
             if (m.fest) {
                 z.push({ name: "In der Leiste nach vorn", bild: "zurueck", tun: () => K.verschiebe(k, -1), aktiv: i > 0 });
                 z.push({ name: "In der Leiste nach hinten", bild: "vor", tun: () => K.verschiebe(k, 1) });

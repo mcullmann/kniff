@@ -27,10 +27,11 @@ class Programme:
     def __init__(self):
         self.alle = {}
         self.zuordnung = {}
+        self.instanzen = {}     # Webseiten, die im gewohnten Browser laufen: Fensterinstanz -> Kennung (webseiten.py)
         self.lies()
 
     def lies(self):
-        self.alle, self.zuordnung = {}, {}
+        self.alle, self.zuordnung, self.instanzen = {}, {}, {}
         for i in Gio.AppInfo.get_all():
             if not isinstance(i, Gio.DesktopAppInfo if hasattr(Gio, "DesktopAppInfo") else object) or i.get_nodisplay() or i.get_is_hidden():
                 continue
@@ -50,9 +51,13 @@ class Programme:
         for k, i in self.alle.items():
             if i.get_startup_wm_class():
                 self.zuordnung[i.get_startup_wm_class().casefold()] = k
+            if k.startswith("kniff-web-") and i.get_string("X-Kniff-Instanz"):
+                self.instanzen.setdefault(i.get_string("X-Kniff-Instanz"), k)
 
     def zu_fenster(self, f):
         """Kennung des Programms zu einem Fenster, sonst seine Fensterklasse."""
+        if f["instanz"] in self.instanzen and not f["klasse"].startswith("kniff-web-"):
+            return self.instanzen[f["instanz"]]
         for n in (f["gtk"], f["klasse"], f["instanz"]):
             if n and n in self.alle:
                 return n

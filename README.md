@@ -81,6 +81,8 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
+**Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
+
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
@@ -317,6 +319,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
+| `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
 

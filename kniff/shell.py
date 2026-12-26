@@ -21,7 +21,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, programme, server, skins, suchen, tasten  # noqa: E402
+from . import design, dienste, einstellungen, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -93,6 +93,8 @@ class Kern(QObject):
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
         self.lies_server()
+        self.lies_webseiten()
+        self.webwunsch = {}             # Webseiten, die in die Leiste sollen, sobald ihr Eintrag gelesen ist
         self.programme = programme.Programme()
         self.x = Fenster(eltern=self)
         self.leiste_ = Zeilen(["id", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft"], self)
@@ -386,6 +388,30 @@ class Kern(QObject):
         except OSError as f:
             print("kniff: Server:", f)
 
+    def lies_webseiten(self):
+        try:
+            webseiten.schreibe_starter()
+        except OSError as f:
+            print("kniff: Webseiten:", f)
+
+    def hefte_webseite(self, id, an):
+        """Der Assistent für Webseiten läuft als eigener Vorgang; Leiste und Kacheln ändert nur die Oberfläche."""
+        k = webseiten.VORNE + id
+        if an:
+            self.webwunsch[k] = time.monotonic()
+            self.programmuhr.start()
+            return
+        self.webwunsch.pop(k, None)
+        for wo in ("leiste", "kacheln"):
+            self._hefte(wo, k, False)
+        self.lies_fenster()
+        self.kachelnGeaendert.emit()
+
+    @pyqtSlot(str)
+    def aendereWebseite(self, k):
+        self.klappe_zu()
+        self.starte_kniff("webseite", "--aendern", k.removeprefix(webseiten.VORNE))
+
     def eigenes_neu(self, *_):
         self.achte_auf_eigenes()
         self.auftragen.start()
@@ -645,6 +671,9 @@ class Kern(QObject):
         if k.startswith("tue:"):
             self.tue(k[4:])
             return
+        if k.startswith("webseite:"):
+            self.starte_kniff("webseite", k[9:])
+            return
         if not self.programme.starte(k):
             self.selbstmeldung("Programm startet nicht", k)
 
@@ -701,6 +730,14 @@ class Kern(QObject):
     # ------------------------------------------------------------ Programme und Suche
     def lies_programme(self):
         self.programme.lies()
+        for k in list(self.webwunsch):
+            if k in self.programme.alle:
+                self._hefte("leiste", k, True)
+                del self.webwunsch[k]
+            elif time.monotonic() - self.webwunsch[k] > 10:
+                del self.webwunsch[k]
+        if self.webwunsch:
+            self.programmuhr.start()
         self.lies_fenster()
         self.programmeGeaendert.emit()
         self.kachelnGeaendert.emit()
@@ -730,6 +767,8 @@ class Kern(QObject):
         wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "preferences-system"}
                 for t in self.regelung.suche(text)[:6]]
         gefunden = suchen.aktionen(text) + self.programme.suche(text)[:30] + wege
+        if webseiten.ist_adresse(text):
+            gefunden = gefunden + [{"id": "webseite:" + text.strip(), "name": "Als eigenes Programm anlegen", "text": "Webseite " + text.strip(), "bild": "kniff-webseiten"}]
         if gefunden or not nachsicht or len(text) > 60:
             return gefunden
         if self.schatz is None:
@@ -926,6 +965,8 @@ class Kern(QObject):
             t = self.terminal()
             if t:
                 self.starte(t)
+        elif art in ("weban", "webab"):
+            self.hefte_webseite(rest, art == "weban")
         elif art == "server":
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
@@ -995,7 +1036,7 @@ class Kern(QObject):
     @staticmethod
     def kennt(aktion):
         art, _, rest = aktion.partition("-")
-        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != ""
+        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest))
 
     def terminals(self):
         """Alle Terminals; Bekanntes steht vorn."""

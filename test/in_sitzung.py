@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -1263,6 +1264,66 @@ def server_mit_einer_taste():
             assert warte(lambda: not terminals()), "Esc schließt nicht"
     finally:
         server.entferne(k)
+
+
+@probe
+def webseite_als_programm():
+    """Adresse angeben, zweimal Eingabe: Die Seite steht in der Leiste und öffnet sich in einem Fenster, das zu ihrem Eintrag gehört."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from kniff import design, webseiten
+    umgebung = {**os.environ, "XDG_CURRENT_DESKTOP": "Kniff:GTK", "XDG_DATA_DIRS": f"{design.ordner()}/daten:/usr/local/share:/usr/share"}     # wie in der Sitzung
+
+    class Seite(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/probe/" else 404)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<title>Start - Kniffprobe</title><meta name='application-name' content='Kniffprobe'>Hallo")
+
+        def log_message(self, *_):
+            pass
+    fenster(0)
+    dienst = HTTPServer(("127.0.0.1", 0), Seite)
+    threading.Thread(target=dienst.serve_forever, daemon=True).start()
+    vorher = {s["id"] for s in webseiten.liste()}
+
+    def neue():
+        return [s for s in webseiten.liste() if s["id"] not in vorher]
+
+    def helfer():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-webseiten"]
+    try:
+        subprocess.Popen(["kniff", "webseite", f"localhost:{dienst.server_port}/probe/"], env=umgebung, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert warte(helfer, 8), "der Assistent öffnet sich nicht"
+        n = helfer()[0]
+        assert warte(lambda: x.aktiv == n)
+        time.sleep(1.5)
+        taste("Return")
+        assert warte(neue, 5), "nichts angelegt"
+        s = neue()[0]
+        assert (s["name"], s["adresse"]) == ("Kniffprobe", f"http://localhost:{dienst.server_port}/probe/"), s
+        k = webseiten.VORNE + s["id"]
+        assert warte(lambda: k in eintraege(), 5), "steht nicht in der Leiste"
+        taste("Return")
+        assert warte(lambda: not helfer(), 5), "der Assistent bleibt offen"
+        assert warte(lambda: any("Kniffprobe" in f["titel"] for f in x.programme()), 40), "die Seite öffnet sich nicht"
+        time.sleep(1)
+        lies()
+        f = next(f for f in x.programme() if "Kniffprobe" in f["titel"])
+        frage = "import json, sys; from kniff.programme import Programme; print(Programme().zu_fenster(json.loads(sys.argv[1])))"
+        wer = subprocess.run([sys.executable, "-c", frage, json.dumps({w: f[w] for w in ("gtk", "klasse", "instanz", "nr")})], env={**umgebung, "PYTHONPATH": sys.path[0]},
+                             capture_output=True, text=True).stdout.strip()
+        assert wer == k, f"das Fenster gehört zu {wer}"
+        x.schliesse(f["nr"])
+        assert warte(lambda: not x.programme(), 8), "die Seite schließt nicht"
+        webseiten.hefte(s["id"], False)
+        assert warte(lambda: k not in eintraege(), 5), "bleibt in der Leiste"
+    finally:
+        for s in neue():
+            webseiten.entferne(s["id"])
+        webseiten.raeume_bilder()
+        dienst.shutdown()
+        subprocess.run(["pkill", "-f", "kniff webseite"], check=False)
 
 
 if __name__ == "__main__":

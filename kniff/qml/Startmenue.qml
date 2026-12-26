@@ -33,7 +33,8 @@ Klappfenster {
         const o = wo.mapToGlobal(wo.width / 2, wo.height / 2), kachel = K.istKachel(p.id), fest = K.istFest(p.id);
         K.menueGezeigt({ zeilen: [
             { name: kachel ? "Kachel entfernen" : "Als Kachel anheften", bild: "nadel", tun: () => K.kachel(p.id, !kachel) },
-            { name: fest ? "Von der Leiste lösen" : "An die Leiste anheften", bild: "nadel", tun: () => K.hefteAn(p.id, !fest) }] }, o.x, o.y);
+            { name: fest ? "Von der Leiste lösen" : "An die Leiste anheften", bild: "nadel", tun: () => K.hefteAn(p.id, !fest) }]
+            .concat(p.id.startsWith("kniff-web-") ? [{ name: "Webseite ändern oder entfernen", bild: "zahnrad", tun: () => K.aendereWebseite(p.id) }] : []) }, o.x, o.y);
     }
 
     // Wie in Windows 10: links eine Schiene, deren Knöpfe bis an den Bildschirmrand reichen.
