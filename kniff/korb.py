@@ -126,6 +126,6 @@ class Korb(QObject):
             weg = [f.get_basename() for _, f, _ in a.zurueck]
             text = f"„{weg[0]}“ liegt jetzt im Papierkorb." if len(weg) == 1 else f"{len(weg)} Dinge liegen jetzt im Papierkorb."
             self.k.selbstmeldung("Papierkorb", text + ("\nNicht weggeworfen:\n" + nicht if nicht else ""), "Zurückholen",
-                                 lambda: self.starte(Zurueck(a.zurueck, fertig=self.ergebnis.emit)))
+                                 lambda: self.starte(Zurueck(a.zurueck, fertig=self.ergebnis.emit)), ueberall=False)
         elif nicht or a.fehler:
             self.k.selbstmeldung("Papierkorb", nicht or a.fehler)

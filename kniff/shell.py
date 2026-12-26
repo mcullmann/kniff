@@ -1460,10 +1460,10 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text, knopf="", tun=None, bild=""):
-        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen."""
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True):
+        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
         self.meldungen_.nummer += 1
-        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": "default", "name": knopf}, {"id": "knopf", "name": knopf}] if knopf else [],
+        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": k, "name": knopf} for k in (("default", "knopf") if ueberall else ("knopf",))] if knopf else [],
              "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf)}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
