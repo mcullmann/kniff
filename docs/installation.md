@@ -1,6 +1,6 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.46.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.46.1, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
 
 ## Kurzfassung
 
@@ -23,7 +23,7 @@ Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet da
 | Genau ansehen | nennt jedes Paket mit Zweck, bevor etwas geschieht |
 | Abbrechen | beendet ohne Änderung |
 
-![Assistent: Empfehlung und Auswahl der Funktionen](bilder/installation.png)
+![Assistent: Empfehlung, Auswahl der Funktionen und Wahl der Spracherkennung](bilder/installation.png)
 
 **Grundlage der Empfehlung.**
 
@@ -32,6 +32,7 @@ Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet da
 | weniger als 5 GB frei | „Bildschirm aufnehmen“ ist nicht empfohlen |
 | weniger als 4 GB frei | auch „Diktieren“ ist nicht empfohlen, weil das Sprachmodell hinzukommt |
 | Arbeitsspeicher | bestimmt die empfohlene Spracherkennung: Parakeet ab 5500 MB (`MemTotal`, also ab nominell 6 GB), sonst Whisper; Herleitung in [Diktieren](diktieren.md), Grenzen und Werte stehen in [`kniff/daten/diktatmodelle.txt`](../kniff/daten/diktatmodelle.txt) |
+| Python-Fassung, C-Bibliothek | angeboten wird nur eine Spracherkennung, die auf dem Rechner läuft. Mit Python 3.10 oder älter bleibt Whisper; auf Alpine Linux läuft keine, „Diktieren“ ist dort nicht empfohlen |
 
 Die Platzgrenzen sind gesetzte Reserven und nicht aus Messungen abgeleitet. Ist Kniff bereits eingerichtet, ändert die Empfehlung nichts von selbst. Die Spracherkennung wird erst beim ersten Diktieren und nach Zustimmung geladen; die Wahl im Assistenten gilt als Vorschlag für alle Konten des Rechners.
 

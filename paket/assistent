@@ -21,7 +21,16 @@ nl='
 '
 
 zeilen() { grep -v '^#' "$liste" | sed 's/ *| */|/g'; }
-modellzeilen() { grep -v '^#' "$modelle" | sed 's/ *| */|/g'; }
+# Nur Modelle, die hier laufen. Ob das so ist, hängt an Python und der C-Bibliothek und weiß kniff/diktat.py. Ohne Python gilt die ganze Liste.
+if hier_laeuft=$(PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -I "$hier/../kniff/diktat.py" modelle 2>/dev/null); then
+    hier_laeuft=" $(echo "$hier_laeuft" | cut -c3- | cut -d' ' -f1 | tr '\n' ' ')"
+elif ls /lib/ld-musl-* >/dev/null 2>&1; then hier_laeuft=" keines "      # etwa Alpine; die fertigen Pakete brauchen glibc
+else hier_laeuft=; fi
+modellzeilen() {
+    grep -v '^#' "$modelle" | sed 's/ *| */|/g' | while IFS= read -r z; do
+        case ${hier_laeuft:-" ${z%%|*} "} in *" ${z%%|*} "*) echo "$z" ;; esac
+    done
+}
 kennungen() { zeilen | cut -d'|' -f1; }
 ist_weg() { case $ohne in *" $1 "*) return 0 ;; esac; return 1; }
 namen_ohne() { zeilen | while IFS='|' read -r k n _; do if ist_weg "$k"; then printf '%s%s' "$t" "$n"; t=', '; fi; done; }
@@ -38,11 +47,16 @@ speicher=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null
 speicher=${speicher:-0}
 frei=$(df -Pk /usr 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }')
 frei=${frei:-999}
-passt() { [ "$frei" -ge "$1" ]; }     # GB freier Platz, ab dem eine Funktion empfohlen ist
-zu_gross() { zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do if ! passt "$ab"; then echo "$k"; fi; done; }
+# Was gegen eine Funktion spricht: $1 = Kennung, $2 = GB freier Platz, ab dem sie empfohlen ist
+hindernis() {
+    if [ "$1" = diktat ] && [ -z "$(modellzeilen)" ]; then echo "läuft hier nicht"
+    elif [ "$frei" -lt "$2" ]; then echo "wenig Platz frei"; fi
+}
+zu_gross() { zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do if [ -n "$(hindernis "$k" "$ab")" ]; then echo "$k"; fi; done; }
 bestes_modell() { modellzeilen | while IFS='|' read -r k n text mb ram ab; do if [ "$speicher" -ge "$ab" ]; then echo "$k"; break; fi; done; }
 modellname() { modellzeilen | sed -n "s/^$1|\([^|]*\)|.*/\1/p"; }
 empfohlen=$(bestes_modell)
+if [ -z "$(modellname "${diktat:-x}")" ]; then diktat=; fi
 mehrere() { [ "$(modellzeilen | wc -l)" -gt 1 ]; }     # mit nur einem Modell gibt es nichts zu fragen
 rechner() {
     # Einen Teil des Arbeitsspeichers behält das System für sich; aufgerundet ergibt sich die Zahl, die auf der Packung steht.
@@ -54,10 +68,13 @@ empfehlung() {      # setzt die Auswahl auf das, was hierher passt
     diktat=
 }
 rat() {             # erklärt die Empfehlung in Worten
-    weg=$(zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do if ! passt "$ab"; then printf '%s%s' "$t" "$n"; t=' und '; fi; done)
-    if [ -n "$weg" ]; then echo "Weil wenig Platz frei ist, lässt Express weg: $weg."
+    weg=$(zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do
+        grund=$(hindernis "$k" "$ab")
+        if [ -n "$grund" ]; then printf '%s%s (%s)' "$t" "$n" "$grund"; t=', '; fi
+    done)
+    if [ -n "$weg" ]; then echo "Express lässt weg: $weg."
     else echo "Alles, was Kniff kann, passt darauf."; fi
-    if mehrere && passt "$(zeilen | sed -n 's/^diktat|//p' | cut -d'|' -f6)"; then echo "Zum Diktieren passt am besten: $(modellname "$empfohlen")."; fi
+    if mehrere && [ -z "$(hindernis diktat "$(zeilen | sed -n 's/^diktat|//p' | cut -d'|' -f6)")" ]; then echo "Zum Diktieren passt am besten: $(modellname "$empfohlen")."; fi
 }
 modelltext() {      # Erklärung, Zahlen, Rat; $1 = Kennung, $2 = Text, $3 = MB laden, $4 = MB Arbeitsspeicher, $5 = Trenner
     printf '%s%sLädt %s MB beim ersten Diktieren, belegt dabei etwa %s,%s GB Arbeitsspeicher.' "$2" "$5" "$3" $((($4 + 50) / 1000)) $((($4 + 50) % 1000 / 100))
@@ -75,11 +92,12 @@ uebersicht() {      # alles, was installiert würde, mit Zweck
         echo "  $wozu."
         echo "  $fuer"
         echo "  Ohne das: $fehlt"
-        if ! passt "$ab"; then echo "  Hier nicht empfohlen: Es ist wenig Platz frei."; fi
+        grund=$(hindernis "$k" "$ab")
+        if [ -n "$grund" ]; then echo "  Hier nicht empfohlen: $grund."; fi
         pakete "$k"
     done
     echo
-    echo "ZUM DIKTIEREN, erst beim ersten Mal"
+    if [ -n "$(modellzeilen)" ]; then echo "ZUM DIKTIEREN, erst beim ersten Mal"; fi
     modellzeilen | while IFS='|' read -r k n text mb ram _; do echo "  $n: $(modelltext "$k" "$text" "$mb" "$ram" ' ')"; done
     echo
     echo "Das ganze Handbuch: https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
@@ -136,8 +154,9 @@ waehle_fenster() {
     set --
     while IFS='|' read -r k n wozu fehlt mb fuer ab _; do
         if ist_weg "$k"; then an=FALSE; else an=TRUE; fi
-        if passt "$ab"; then r="empfohlen"; else r="eher nicht,${nl}wenig Platz frei"; fi
-        set -- "$@" $an "$k" "$n" "$wozu.$nl$fuer" "$mb MB" "$r"
+        r=$(hindernis "$k" "$ab")
+        r=${r:+eher nicht,$nl$r}
+        set -- "$@" $an "$k" "$n" "$wozu.$nl$fuer" "$mb MB" "${r:-empfohlen}"
     done <<LISTE
 $(zeilen)
 LISTE
@@ -157,7 +176,7 @@ modell_fenster() {
     set --
     while IFS='|' read -r k n text mb ram _; do
         if [ "$k" = "${diktat:-$empfohlen}" ]; then an=TRUE; else an=FALSE; fi
-        set -- "$@" $an "$k" "$n" "$(modelltext "$k" "$text" "$mb" "$ram" "$nl")"
+        set -- "$@" $an "$k" "$n" "$(modelltext "$k" "$(echo "$text" | sed 's/\. /.\n/g')" "$mb" "$ram" "$nl")"
     done <<LISTE
 $(modellzeilen)
 LISTE
@@ -206,8 +225,9 @@ waehle_text() {
         while IFS='|' read -r k n wozu fehlt mb fuer ab _; do
             nr=$((nr + 1))
             if ist_weg "$k"; then an=' '; else an=x; fi
-            if passt "$ab"; then r=empfohlen; else r="eher nicht, wenig Platz frei"; fi
-            printf ' [%s] %2d  %s (%s MB, %s)\n         %s.\n         %s\n' "$an" $nr "$n" "$mb" "$r" "$wozu" "$fuer"
+            r=$(hindernis "$k" "$ab")
+            r=${r:+eher nicht, $r}
+            printf ' [%s] %2d  %s (%s MB, %s)\n         %s.\n         %s\n' "$an" $nr "$n" "$mb" "${r:-empfohlen}" "$wozu" "$fuer"
         done <<LISTE
 $(zeilen)
 LISTE
