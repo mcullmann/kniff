@@ -248,16 +248,19 @@ Fensterrahmen zeichnet Openbox ohne Kantenglättung; die Punkte wirken dort bei 
 
 | Gruppe | Umfang |
 |---|---|
-| Inhalt | 25 Bausteine in freier Reihenfolge, durch Ziehen oder Pfeile geordnet: Startknopf, Suche, Programme, Lerntipps, freier Platz, Trennstrich, Zwischenablage, Infobereich, Netz/Ton/Akku, Uhr, Arbeitsflächen, Fenstertitel, Musiksteuerung, Papierkorb sowie einzelne Knöpfe, etwa für Bildschirmfoto oder Ausschalten |
+| Inhalt | 26 Bausteine in freier Reihenfolge, durch Ziehen oder Pfeile geordnet: Startknopf, Suche, Programme, Lerntipps, freier Platz, Trennstrich, Zwischenablage, Infobereich, Netz/Ton/Akku, Uhr, Arbeitsflächen, Name oder Titel des vorderen Fensters, Musiksteuerung, Papierkorb sowie einzelne Knöpfe, etwa für Bildschirmfoto oder Ausschalten |
 | Programme | Fenster zusammengefasst, einzeln oder einzeln bis zum Platzmangel; Text neben dem Symbol; Trennstrich vor nur geöffneten Programmen; Fenster aller Arbeitsflächen; Zahl der Fenster; Symbole bunt, grau oder einfarbig; Verhalten bei Aufmerksamkeit und beim Start |
 | Maus | Wirkung unter der Maus (Heben, Lupe mit mitwachsenden Nachbarn, Wachsen, Hüpfen, Wackeln, keine); Klick auf das vordere Programm und bei mehreren Fenstern; Mausrad auf Programmen, freier Leiste und Netz/Ton/Akku; Doppel- und Mittelklick auf die freie Leiste; Verzögerung und Größe der Fensterbilder |
 | Verstecken | immer, nur wenn ein Fenster den Platz beansprucht, oder nur bei maximierten Fenstern; Wartezeiten für Aus- und Einblenden |
 
 ```sh
 kniff anpassen inhalt=start,programme,luft,papierkorb,uhr     # Bausteine und Reihenfolge
+kniff anpassen zweitleiste=oben zweitinhalt=flaechen,luft,uhr  # Zweite Leiste mit eigenem Inhalt
 kniff anpassen mauseffekt=lupe lupenstaerke=180               # Lupe wie in einem Dock
 kniff anpassen verstecken=an versteckwann=beruehrt            # Leiste weicht Fenstern aus
 ```
+
+Die zweite, schmale Leiste führt eine eigene Reihenfolge (`zweitinhalt`). Ein dort eingetragener Baustein entfällt in der ersten Leiste; nur freier Platz und Trennstriche dürfen in beiden stehen. Eine laufende Bildschirmaufnahme und eine eingeschaltete KI zeigen sich unabhängig von der gewählten Reihenfolge.
 
 Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Ist „Weniger Bewegung“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
 

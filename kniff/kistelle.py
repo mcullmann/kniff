@@ -59,7 +59,7 @@ def skinfrage(wunsch, alle):
     for k, o in skins.OPTIONEN.items():
         if o.get("immer") or k == "hintergrund":
             continue
-        form = {"farbe": "#rrggbb", "schalter": "true oder false"}.get(o["art"]) or (" | ".join(o["werte"]) if o["art"] == "wahl" else f"Zahl {o['von']} bis {o['bis']}")
+        form = {"farbe": "#rrggbb", "schalter": "true oder false"}.get(o["art"]) or (" | ".join(o["werte"]) if o["art"] == "wahl" else "mehrere davon in Reihenfolge, mit Komma getrennt: " + ", ".join(o["werte"]) if o["art"] == "reihe" else f"Zahl {o['von']} bis {o['bis']}")
         zeilen.append(f"{k}: {form} ({o['name']})")
     grund = "\n".join(f"{s['id']}: {s['beschreibung']}" for s in alle if not s.get("datei"))
     return (f"Entwirf ein Aussehen für eine Linux-Oberfläche. Antworte nur mit einem JSON-Objekt, ohne weiteren Text:\n"

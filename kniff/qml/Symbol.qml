@@ -65,6 +65,8 @@ Item {
     readonly property var lupe: effekt === "lupe" && kraft > 0
         ? Lupe.mass((hochkant ? y : x) + knopfmass / 2, knopfmass, bildmass, zeigerort, w.lupenweite, 1 + (w.lupenstaerke / 100 - 1) * kraft, lupenrand[0], lupenrand[1]) : Lupe.aus
     property var lupenrand: [-1e5, 1e5]     // so weit dürfen die Bilder auseinanderrücken
+    // So weit ragt das vergrößerte Bild über die Leiste hinaus; Texte und Fensterbilder halten Abstand.
+    readonly property int ueber: w !== null && (effekt === "lupe" || effekt === "wachsen") ? Math.max(0, bildmass * (w.lupenstaerke / 100 - 1) - (dicke - bildmass) / 2) : 0
     readonly property int bildmass: koerper.g + (kachel ? 10 : 0)
     readonly property int knopfmass: hochkant ? height : knopfbreite
     z: lupe.gross > 1.02 ? 1 : 0
@@ -466,6 +468,7 @@ Item {
 
     Hinweis {
         wo: symbol
+        ueber: symbol.ueber
         zeigen: zeiger.containsMouse && !zeiger.pressed && !(symbol.vorschau && symbol.offen)
         text: symbol.model.name + (symbol.offen && symbol.model.titel !== symbol.model.name ? "\n" + (symbol.model.titelliste.length > 1 ? symbol.model.titelliste.join("\n") : symbol.model.titel) : "")
     }

@@ -778,6 +778,23 @@ def leiste_umordnen():
 
 
 @probe
+def zweite_leiste_bestuecken():
+    """Die zweite Leiste hat eigene Bausteine; was dort steht, fehlt in der ersten."""
+    fenster(2)
+    sx, sy, sb, sh = x.schirme()[0]
+    unten = leiste()(0)
+    alle_zu = lambda: all(f["minimiert"] for f in x.programme())
+    with Leistenwerte(zweitleiste="oben", zweitinhalt="schreibtisch,luft,programme", schreibtischstreifen="aus"):
+        klick((sx + 12, sy + 12))
+        assert warte(alle_zu), "der Knopf oben links zeigt nicht den Schreibtisch"
+        klick((unten[0] + 70 * len(eintraege()), unten[1]))
+        time.sleep(.6)
+        assert alle_zu(), "die Programme stehen noch in der ersten Leiste"
+        klick((sx + sb - 20, sy + 12))
+        assert warte(lambda: not alle_zu()), "das letzte Programm steht nicht oben rechts"
+
+
+@probe
 def fenster_einzeln_in_der_leiste():
     """Ein Knopf je Fenster: Jeder holt genau seines."""
     fenster(0)
@@ -803,9 +820,9 @@ def mausrad_auf_programm():
         subprocess.run(["kniff", "anpassen", "radprogramm=klein"], check=True)
         time.sleep(1)
         klick(wo, "5")
-        assert warte(lambda: all(f["minimiert"] for f in x.programme())), "verkleinert nicht"
+        assert warte(lambda: all(x.liste[n]["minimiert"] for n in (a, b))), "verkleinert nicht"
         klick(wo, "4")
-        assert warte(lambda: any(not f["minimiert"] for f in x.programme())), "holt nicht zurück"
+        assert warte(lambda: any(not x.liste[n]["minimiert"] for n in (a, b))), "holt nicht zurück"
 
 
 @probe

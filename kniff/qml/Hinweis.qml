@@ -5,6 +5,7 @@ import QtQuick.Window
 Item {
     id: hinweis
     required property Item wo
+    property int ueber: 0           // zusätzlicher Abstand, wenn der Knopf über die Leiste hinauswächst
     property bool zeigen: false
     property string text: ""
     Timer {
@@ -26,9 +27,9 @@ Item {
             color: "transparent"
             width: wort.width + 24 + 48
             height: wort.height + 16 + 48
-            x: l.seite === "links" ? l.frei.x - 18 : l.seite === "rechts" ? l.frei.x + l.frei.width - width + 18
+            x: l.seite === "links" ? l.frei.x - 18 + hinweis.ueber : l.seite === "rechts" ? l.frei.x + l.frei.width - width + 18 - hinweis.ueber
                : Math.max(l.schirm.x - 18, Math.min(p.x + (hinweis.wo.width - width) / 2, l.schirm.x + l.schirm.width - width + 18))
-            y: l.seite === "unten" ? l.frei.y + l.frei.height - height + 20 : l.seite === "oben" ? l.frei.y - 20
+            y: l.seite === "unten" ? l.frei.y + l.frei.height - height + 20 - hinweis.ueber : l.seite === "oben" ? l.frei.y - 20 + hinweis.ueber
                : Math.max(l.schirm.y - 18, Math.min(p.y + (hinweis.wo.height - height) / 2, l.schirm.y + l.schirm.height - height + 18))
             visible: true
             Kasten {

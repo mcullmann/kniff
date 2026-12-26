@@ -144,6 +144,9 @@ class Skins(unittest.TestCase):
         self.assertEqual(skins.gekoppelt("inhalt", "start,uhr", jetzt), {})
         self.assertEqual(skins.gekoppelt("suche", "feld", jetzt), {"inhalt": "start,suche,programme,uhr"})
         self.assertEqual(skins.gekoppelt("ablagezahl", 3, jetzt), {"inhalt": "start,programme,ablage,uhr"})
+        zweit = jetzt | {"zweitleiste": "oben", "zweitinhalt": "luft,uhr"}
+        self.assertEqual(skins.gekoppelt("zweitinhalt", "suche,luft,uhr", zweit), {"suche": "symbol"})
+        self.assertEqual(skins.gekoppelt("suche", "feld", zweit | {"zweitinhalt": "suche,uhr"}), {})
         self.assertEqual(skins.gekoppelt("suche", "keine", jetzt), {})
 
     def test_bedingungen_der_optionen(self):

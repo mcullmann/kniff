@@ -59,5 +59,5 @@ Item {
         keys: ["text/uri-list"]
         onDropped: d => { if (Korb.wirf(d.urls.map(String))) d.accept(Qt.MoveAction); }
     }
-    Hinweis { wo: korb; zeigen: maus.containsMouse && K.modus === ""; text: Korb.voll ? "Papierkorb" : "Papierkorb (leer)" }
+    Hinweis { wo: korb; ueber: korb.effekt === "lupe" ? Math.max(0, korb.g * (korb.leiste.w.lupenstaerke / 100 - 1) - (korb.leiste.dicke - korb.g) / 2) : 0; zeigen: maus.containsMouse && K.modus === ""; text: Korb.voll ? "Papierkorb" : "Papierkorb (leer)" }
 }
