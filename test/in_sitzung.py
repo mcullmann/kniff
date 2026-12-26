@@ -1762,7 +1762,7 @@ def reiter_ziehen():
         erwarte(n, "obenlinks")
         shell = t.terminal_dazu(n)
         rx, ry, rb, rh = x.rahmen(n)
-        reiter = lambda i: (rx + 40 + i * round(min(214, (rb - 238) / k - 4) + 4), ry + 22)     # noqa: E731
+        reiter = lambda i: (rx + 40 + i * round(min(214, (rb - 238 - 61) / k - 4) + 4), ry + 22)     # noqa: E731
         k = 2
         ziehe(reiter(1), (rx + rb + 200, ry + rh + 60))
         assert warte(lambda: len(terminals()) == 1), "Herausziehen öffnet kein Terminalfenster"
@@ -1788,7 +1788,7 @@ def reiter_ziehen():
         time.sleep(.2)      # sonst geht Strg+W noch ins Terminal
         taste("ctrl+w")
         subprocess.run(["kniff", "dateien", "/"], check=True)
-        assert warte(lambda: len(dateifenster()) == 2 and x.aktiv != n), "kein zweites Fenster"
+        assert warte(lambda: len(dateifenster()) == 2 and x.aktiv in [f["nr"] for f in dateifenster() if f["nr"] != n]), "kein zweites Fenster"
         m = x.aktiv
         taste("super+s")
         erwarte(m, "untenrechts")
@@ -1829,6 +1829,7 @@ def browser_auf_terminalfenster():
         assert warte(lambda: x.liste[n]["titel"] == "Wetter", 8), "kein Browser im Reiter"
         netz = t.frage("echo $$")
         taste("alt+1")
+        time.sleep(.3)      # sonst geht Strg+W noch in den Browser
         taste("ctrl+w")
         subprocess.Popen(["kniff", "terminal"], stderr=subprocess.DEVNULL)
         assert warte(lambda: len(terminals()) == 1 and x.aktiv == terminals()[0]["nr"], 8)
@@ -1843,6 +1844,109 @@ def browser_auf_terminalfenster():
         for i, wer in ((1, shell), (2, netz)):
             taste(f"alt+{i}")
             assert t.frage("echo $$") == wer, f"Reiter {i} fehlt"
+
+
+@probe
+def dateien_teilen():
+    """„Dateien“ halbieren und vierteln: in jedem Feld Ordner, Terminal oder Browser, wechseln mit Tasten und Maus, zurück zu Reitern."""
+    with Gemischt() as t:
+        n, wo = t.oeffne(), Path(t.ort.name)
+        (wo / "eins").mkdir()
+        taste("super+Up")
+        assert warte(lambda: x.liste[n]["gross"])
+        titel = lambda: x.liste[n]["titel"]      # noqa: E731
+        taste("ctrl+shift+2")
+        assert warte(lambda: titel() == "Start"), f"das neue Feld ist nicht vorn: {titel()}"
+        taste("F6")
+        assert warte(lambda: titel() == wo.name), "F6 führt nicht zum ersten Feld"
+        taste("F6")
+        taste("ctrl+l")
+        time.sleep(.2)
+        subprocess.run(["xdotool", "type", f"{wo}/eins"], check=True)
+        time.sleep(.5)
+        taste("Return")
+        assert warte(lambda: titel() == "eins"), "der zweite Ordner öffnet sich nicht"
+        taste("F6")
+        assert warte(lambda: titel() == wo.name), "beide Felder zeigen denselben Ordner"
+        taste("ctrl+shift+4")
+        time.sleep(.6)
+        taste("F6")
+        taste("F6")
+        assert warte(lambda: titel() == "Start"), "Vierteln bringt keine freien Felder"
+        taste("ctrl+w")
+        time.sleep(.3)
+        taste("ctrl+shift+1")
+        time.sleep(.3)
+        assert len(dateifenster()) == 1
+
+
+@probe
+def terminal_neben_ordner():
+    """Terminal und Browser neben einem Ordner: Der Klick holt die Tasten, Alt+Pfeil wechselt, Reiter lassen sich neben ein Feld ziehen."""
+    with Gemischt() as t:
+        n, ordner = t.oeffne(), Path(t.ort.name).name
+        taste("super+Up")
+        assert warte(lambda: x.liste[n]["gross"])
+        titel = lambda: x.liste[n]["titel"]      # noqa: E731
+        shell = t.terminal_dazu(n)
+        rx, ry, rb, rh = x.rahmen(n)
+        ziehe((rx + 260, ry + 22), (rx + rb - 60, ry + rh // 2))        # an den rechten Rand der Fläche
+        time.sleep(1)
+        assert len(dateifenster()) == 1 and not terminals(), "aus dem Reiter wurde ein eigenes Fenster"
+        assert t.frage("echo $$") == shell, "das Terminal hat nach dem Ablegen keine Tasten"
+        taste("alt+Left")
+        assert warte(lambda: titel() == ordner), "Alt+Pfeil führt nicht zum Ordner daneben"
+        maus(rx + round(rb * .7), ry + rh // 2, "click", "1")
+        assert warte(lambda: titel() != ordner), "ein Klick holt das Terminal nicht nach vorn"
+        assert t.frage("echo $$") == shell
+        breit = int(t.frage("stty size").split()[1])
+        assert 20 < breit < 110, f"das Terminal füllt das ganze Fenster: {breit} Spalten"
+        taste("ctrl+shift+4")
+        time.sleep(1.5)
+        assert t.frage("echo $$") == shell, "beim Vierteln wechselt das vordere Feld"
+        taste("alt+Down")
+        dritte = t.frage("echo $$")
+        assert dritte not in ("", shell), "Alt+Pfeil führt nicht zum Terminal darunter"
+        maus(rx + 300, ry + 300, "click", "1")
+        assert warte(lambda: titel() == ordner), "ein Klick holt den Ordner nicht nach vorn"
+        taste("alt+b")
+        assert warte(lambda: titel() == "Wetter", 8), "kein Browser im Reiter"
+        time.sleep(.5)
+        netz = t.frage("echo $$")
+        taste("ctrl+shift+2")
+        assert warte(lambda: titel() == "Start"), "neben dem Browser entsteht kein Feld"
+        time.sleep(.3)      # der Titel wechselt einen Augenblick vor den Tasten
+        taste("F6")
+        assert warte(lambda: titel() == "Wetter")
+        assert t.frage("echo $$") == netz
+        taste("F6")
+        assert warte(lambda: titel() == "Start"), "F6 führt nicht aus dem Browser heraus"
+        taste("alt+1")
+        taste("alt+F4")
+        assert warte(lambda: not dateifenster(), 6), "das Fenster schließt nicht mit seinen Gästen"
+        assert warte(lambda: not any(Path(f"/proc/{p}").exists() for p in (shell, dritte)), 4), "eine Shell läuft ohne Fenster weiter"
+
+
+@probe
+def ordner_neben_terminal():
+    """Im Terminalfenster „Ordner daneben“: Ordner und Terminal teilen sich danach einen Reiter."""
+    with Gemischt() as t:
+        taste("super+t")
+        assert warte(lambda: len(terminals()) == 1, 8)
+        shell = t.frage("echo $$")
+        f = terminals()[0]["nr"]
+        r = x.rahmen(f)
+        subprocess.Popen(["kniff", "dateien", "--mische", str(f), "daneben-ordner", Path(t.ort.name).as_uri(), *map(str, r)], stderr=subprocess.DEVNULL)
+        assert warte(lambda: len(dateifenster()) == 1 and not terminals(), 10), "kein gemeinsames Fenster"
+        n = dateifenster()[0]["nr"]
+        assert warte(lambda: x.aktiv == n)
+        name = Path(t.ort.name).name
+        assert warte(lambda: x.liste[n]["titel"] == name), "der Ordner ist nicht vorn"
+        time.sleep(.5)
+        taste("F6")
+        assert t.frage("echo $$") == shell, "neben dem Ordner steht nicht das Terminal"
+        taste("alt+Right")
+        assert warte(lambda: x.liste[n]["titel"] == name), "der Ordner steht nicht rechts daneben"
 
 
 @probe

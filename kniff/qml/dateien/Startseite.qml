@@ -6,8 +6,7 @@ Flickable {
     id: s
     property var blick
     property var fenster
-    property int nummer: 0
-    function nimm() { if (fenster.geteilt) fenster.seite = nummer; }
+    function nimm() { fenster.nimmFeld(blick); }
     property var zuletzt: []
     contentHeight: sp.height + 48
     boundsBehavior: Flickable.StopAtBounds
@@ -19,9 +18,15 @@ Flickable {
     Column {
         id: sp
         x: 26; y: 22; width: s.width - 56
-        T { text: D.gruss; font.pixelSize: 27; font.weight: Font.Bold }
-        T { topPadding: 4; text: "Womit möchtest du weitermachen?"; color: F.neben; font.pixelSize: 14 }
-        Item { width: 1; height: 20 }
+        T { visible: !s.fenster.geteilt; text: D.gruss; font.pixelSize: 27; font.weight: Font.Bold }
+        T { topPadding: s.fenster.geteilt ? 0 : 4; text: s.fenster.geteilt ? "Was soll hier hin?" : "Womit möchtest du weitermachen?"; color: F.neben; font.pixelSize: 14 }
+        Item { width: 1; height: s.fenster.geteilt ? 12 : 20 }
+        Row {       // In einem Teil des Fensters darf auch etwas anderes stehen als ein Ordner.
+            visible: s.fenster.geteilt
+            spacing: 10; bottomPadding: 18
+            Taster { hoehe: 40; zeichen: "terminal"; wort: "Terminal"; an: true; onClicked: s.fenster.tausche(s.blick, "terminal") }
+            Taster { hoehe: 40; zeichen: "welt"; wort: "Browser"; an: true; onClicked: s.fenster.tausche(s.blick, "browser") }
+        }
         Grid {
             id: karten
             readonly property int n: sp.width > 1180 ? 6 : sp.width > 540 ? 3 : 2

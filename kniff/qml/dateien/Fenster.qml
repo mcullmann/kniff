@@ -8,26 +8,28 @@ Window {
     property int versatz: 0
     property var mitgebracht: null          // Platz und Reiter, wenn das Fenster aus einem herausgezogenen Reiter entsteht
     property int nr: 0                      // Nummer des Fensters auf dem Bildschirm
-    property var reiter: []                 // Ordner (Blick) und Gäste (Terminal, Browser), bunt gemischt
+    property var amt: null                  // Dateien.qml; dort entstehen die Reiter
+    property var reiter: []                 // jeder ein Blatt mit einem oder mehreren Feldern: Ordner (Blick) und Gäste (Terminal, Browser), bunt gemischt
     property int aktuell: 0
-    readonly property var jetzt: reiter[aktuell] || null
+    readonly property var blatt: reiter[aktuell] || null
+    readonly property var jetzt: blatt ? blatt.aktiv : null             // das Feld, das die Tasten hat
     readonly property var gast: jetzt && jetzt.gast ? jetzt : null
-    // Ist ein Gast vorn, wartet dahinter der zuletzt gezeigte Ordner. Gibt es keinen, steht dort ein Ersatz, den niemand sieht.
+    readonly property bool geteilt: !!blatt && blatt.geteilt
+    readonly property var ordner: blatt ? blatt.felder.filter(b => !b.gast) : []
+    readonly property bool nackt: !!blatt && !ordner.length             // nur Gäste: Dann braucht niemand die Werkzeuge für Dateien.
+    // Hat ein Gast die Tasten, gelten die Werkzeuge dem zuletzt benutzten Ordner. Gibt es keinen, steht dort ein Ersatz, den niemand sieht.
     property var letzter: null
     property var ersatz: null
-    readonly property var reiterblick: jetzt && !gast ? jetzt : reiter.includes(letzter) ? letzter : reiter.find(b => !b.gast) || ersatz || null
+    readonly property var blick: jetzt && !jetzt.gast ? jetzt : blatt && ordner.includes(blatt.letzter) ? blatt.letzter : ordner[0] || alleOrdner.find(b => b === letzter) || alleOrdner[0] || ersatz || null
+    readonly property var alleOrdner: [].concat(...reiter.map(r => r.felder)).filter(b => !b.gast)
+    readonly property var drueben: { const i = ordner.indexOf(blick); return ordner.length > 1 ? ordner[(i + 1) % ordner.length] : null; }
     property bool schliesst: false          // Das Fenster geht zu, sobald alle Gäste weg sind.
-    property var zweiter: null              // die rechte Hälfte, wenn das Fenster geteilt ist
-    property int seite: 0
-    readonly property bool geteilt: zweiter !== null
-    readonly property var blick: seite && zweiter ? zweiter : reiterblick
-    readonly property var drueben: seite ? reiterblick : zweiter
     property var geschlossen: []
     readonly property bool gross: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property bool schmal: width < 760
     signal zu()
 
-    title: gast ? gast.titel : blick ? blick.titel : "Dateien"
+    title: jetzt ? jetzt.titel : "Dateien"
     flags: Qt.Window | Qt.FramelessWindowHint
     color: F.rahmen
     minimumWidth: 480
@@ -35,103 +37,287 @@ Window {
 
     function setzeReiter(liste, vorn) {
         if (!liste.length) { reiter = []; close(); return; }
-        if (!ersatz && !liste.some(b => !b.gast))
+        if (!ersatz && !liste.some(r => r.felder.some(b => !b.gast)))
             ersatz = D.blick("kniff:start");
         reiter = liste;
         aktuell = Math.max(0, Math.min(liste.length - 1, vorn));
         Qt.callLater(zeigeStand);
     }
     function zeigeStand() {
+        if (blatt !== gezeigt) { zuvor = gezeigt; gezeigt = blatt; }
         if (jetzt && !gast) letzter = jetzt;
-        if (nr) G.zeige(nr, gast);
+        stelleGaeste();
         if (!gast) inhalt.fokus();
     }
+    // Sagt gaeste.py, welche fremden Fenster wo liegen und wer die Tasten hat
+    function stelleGaeste() {
+        if (!nr) return;
+        for (const p of inhalt.gastplaetze)
+            G.stelle(nr, p.feld, p.x, p.y, p.b, p.h);
+        G.zeige(nr, gast, geteilt);
+    }
     function fuegeEin(neue, stelle, zeigen) {
-        const l = reiter.slice(), vorn = jetzt;
-        for (const b of neue)
-            if (b.gast) b.weg.connect(() => gastWeg(b));
+        const l = reiter.slice(), vorn = blatt;
+        for (const r of neue) r.felder.forEach(hoere);
         l.splice(stelle, 0, ...neue);
         setzeReiter(l, zeigen ? l.indexOf(zeigen) : vorn ? l.indexOf(vorn) : 0);
     }
+    function hoere(b) { if (b.gast) b.weg.connect(() => gastWeg(b)); }
     function neuerReiter(uri, hinten) {
         schliesst = false;
-        const b = D.blick(uri);
-        fuegeEin([b], reiter.length, hinten ? null : b);
+        const r = amt.neuesBlatt(D.blick(uri));
+        fuegeEin([r], reiter.length, hinten ? null : r);
     }
     // „Dazu“: ein Terminal im gerade gezeigten Ordner oder der Browser, gleich neben dem jetzigen Reiter
     function neuerGast(art) {
         schliesst = false;
-        const g = G.neu(art, blick && blick.uri.startsWith("file:") ? blick.pfad : "");
-        if (g) fuegeEin([g], aktuell + 1, g);
+        const g = gastHier(art);
+        if (g) { const r = amt.neuesBlatt(g); fuegeEin([r], aktuell + 1, r); }
     }
+    function gastHier(art) { const o = [blick].concat(ordner).find(b => b && b.uri.startsWith("file:")); return G.neu(art, o ? o.pfad : ""); }
     function nimmHeraus(i) {
         const neu = i < aktuell || aktuell === reiter.length - 1 ? aktuell - 1 : aktuell;
         setzeReiter(reiter.filter((_, k) => k !== i), neu);
     }
     function gastWeg(g) {
-        const i = reiter.indexOf(g);
+        const i = reiter.findIndex(r => r.felder.includes(g));
         if (i < 0) return;
-        if (schliesst && !reiter.some(b => b.gast && b !== g)) { reiter = reiter.filter(b => b !== g); close(); }
-        else nimmHeraus(i);
+        const r = reiter[i];
+        if (r.geteilt) { r.nimm(g); Qt.callLater(zeigeStand); }
+        else if (schliesst && !reiter.some(x => x !== r && x.felder.some(b => b.gast))) { reiter = reiter.filter(x => x !== r); r.destroy(400); close(); return; }
+        else { nimmHeraus(i); r.destroy(400); }
+        if (schliesst && reiter.length && !reiter.some(x => x.felder.some(b => b.gast))) close();
     }
     function schliesseReiter(i) {
-        const b = reiter[i];
-        if (b.gast) {           // Er fragt vielleicht noch nach, deshalb kommt er dazu nach vorn.
-            springe(i);
-            G.schliesse(b);
-            return;
+        const r = reiter[i];
+        for (const b of r.felder.slice().reverse()) {
+            if (b.gast) {           // Er fragt vielleicht noch nach, deshalb kommt er dazu nach vorn.
+                springe(i);
+                G.schliesse(b);
+            } else if (r.geteilt)
+                schliesseFeld(b);
         }
+        if (r.geteilt || r.felder[0].gast) return;
         if (reiter.length < 2) { close(); return; }
+        const b = r.felder[0];
         if (!b.start) geschlossen = geschlossen.concat([b.uri]).slice(-20);
         nimmHeraus(i);
         D.schliesse(b);
+        r.destroy(400);
     }
-    // Ein Reiter wurde aus der Reihe gezogen und losgelassen: in ein anderes Fenster oder ins Freie.
-    function lassLos(i) {
-        const b = reiter[i], z = G.ziel(nr);
-        if (!b || z.nr === nr) return;
-        const allein = reiter.length < 2;
-        if (z.art === "dateien") {
-            G.fenster(z.nr).nimmAuf(b);         // zuerst: Mit dem letzten Reiter schließt dieses Fenster und nähme den Gast mit
-            nimmHeraus(i);
-        } else if (z.art === "terminal" && b.art !== "terminal") {      // Aus dem Terminalfenster wird ein gemischtes.
-            if (b.gast && !b.da) return;
-            D.neuesFensterMit(b, G.platz_von(z.nr), String(z.nr));
-            nimmHeraus(i);
-        } else if (b.gast) {
-            if (b.da) G.heraus(b, z.nr);
-        } else if (!allein) {
-            nimmHeraus(i);
-            const m = G.maus();
-            D.neuesFensterMit(b, [m[0] / Screen.devicePixelRatio - 60, m[1] / Screen.devicePixelRatio - 20, width, height], "");
+
+    // ---- Felder: ein Reiter, mehrere Bereiche
+    function nimmFeld(b) {
+        if (!blatt || !b || b === jetzt || !blatt.felder.includes(b)) return;
+        schliesst = false;
+        blatt.aktiv = b;
+        zeigeStand();
+    }
+    function schliesseFeld(b) {
+        if (b.gast) { nimmFeld(b); G.schliesse(b); return; }
+        const r = reiter.find(r => r.felder.includes(b));
+        if (!r) return;
+        if (!r.geteilt) { schliesseReiter(reiter.indexOf(r)); return; }
+        if (!b.start) geschlossen = geschlossen.concat([b.uri]).slice(-20);
+        r.nimm(b);
+        zeigeStand();
+        D.schliesse(b);
+    }
+    // Was in ein neues Feld kommt: neben einem Terminal ein zweites, sonst die Startseite. Dort ist alles einen Klick entfernt.
+    function zwilling(b) {
+        if (b.gast && b.art === "terminal") { const g = G.zwilling(b); hoere(g); return g; }
+        return D.blick("kniff:start");
+    }
+    function teile(seite, neu) {
+        if (!blatt) return;
+        schliesst = false;
+        const b = neu || zwilling(jetzt);
+        blatt.teile(jetzt, seite, b, b);
+        zeigeStand();
+    }
+    function danebenDazu(art) {
+        const b = art === "ordner" ? D.blick(blick ? blick.uri : "kniff:start") : gastHier(art);
+        if (!b) return;
+        hoere(b);
+        teile("rechts", b);
+    }
+    // Halbieren, vierteln und zurück. Es geht nichts verloren: Was keinen Platz hat, wird ein eigener Reiter und kommt beim nächsten Teilen wieder.
+    function ordne(n) {
+        const r = blatt;
+        if (!r || n === r.felder.length) return;
+        schliesst = false;
+        const felder = r.felder, vorn = r.aktiv;
+        if (n < felder.length) {
+            // Unbenutzte Startseiten gehen zuerst.
+            const wert = b => b === vorn ? 0 : r.leeresFeld(b) ? 2 : 1;
+            const bleibt = felder.slice().sort((a, b) => wert(a) - wert(b) || felder.indexOf(a) - felder.indexOf(b)).slice(0, n);
+            const weg = felder.filter(b => !bleibt.includes(b)), neue = weg.filter(b => !r.leeresFeld(b));
+            r.setze(felder.filter(b => bleibt.includes(b)), vorn);
+            r.gefaehrten = neue;
+            r.plaetze = felder;
+            for (const b of weg) if (!neue.includes(b)) D.schliesse(b);
+            const l = reiter.slice();
+            l.splice(aktuell + 1, 0, ...neue.map(b => amt.neuesBlatt(b)));
+            setzeReiter(l, aktuell);
+            return;
+        }
+        const allein = r.gefaehrten.map(b => reiter.find(x => x !== r && !x.geteilt && x.felder[0] === b)).filter(x => x).slice(0, n - felder.length);
+        let alle = felder.concat(allein.map(x => x.felder[0]));
+        if (alle.every(b => r.plaetze.includes(b)))         // jedes zurück an seinen alten Platz
+            alle.sort((a, b) => r.plaetze.indexOf(a) - r.plaetze.indexOf(b));
+        const neu = [];
+        while (alle.length + neu.length < n) neu.push(zwilling(vorn));
+        r.gefaehrten = [];
+        r.setze(alle.concat(neu), n === 2 && neu.length ? neu[0] : vorn);
+        const l = reiter.filter(x => !allein.includes(x));
+        setzeReiter(l, l.indexOf(r));
+        for (const x of allein) x.destroy(400);
+    }
+    function nachbar(wohin) { if (blatt) nimmFeld(blatt.nachbar(wohin)); }
+    function naechstes(um) { if (geteilt) { const l = blatt.felder; nimmFeld(l[(l.indexOf(jetzt) + um + l.length) % l.length]); } }
+    function alsReiter(b) {
+        const r = blatt;
+        if (!r || !r.geteilt) return;
+        r.nimm(b);
+        const l = reiter.slice(), neu = amt.neuesBlatt(b);
+        l.splice(aktuell + 1, 0, neu);
+        setzeReiter(l, aktuell + 1);
+    }
+    // Etwas anderes in dieses Feld. Ein Gast verschwindet dabei nicht, er wird ein eigener Reiter.
+    function tausche(b, art) {
+        nimmFeld(b);
+        const neu = art === "ordner" ? D.blick(b.gast && blick ? blick.uri : "kniff:start") : gastHier(art);
+        if (!neu) return;
+        hoere(neu);
+        blatt.tausche(b, neu);
+        if (b.gast) {
+            const l = reiter.slice();
+            l.splice(aktuell + 1, 0, amt.neuesBlatt(b));
+            setzeReiter(l, aktuell);
+        } else {
+            zeigeStand();
+            D.schliesse(b);
         }
     }
-    function nimmAuf(b) {
-        fuegeEin([b], reiter.length, b);
+    function feldmenue(b, x, y) {
+        const andere = [["ordner", "Ordner", "ordner"], ["terminal", "Terminal", "terminal"], ["browser", "Browser", "welt"]].filter(a => a[0] !== (b.gast ? b.art : "ordner"));
+        nimmFeld(b);
+        menue.zeige([{ name: "Hier zeigen", titel: true }].concat(andere.map(a => ({ name: a[1], zeichen: a[2], tu: () => tausche(b, a[0]) })), [
+                     { trenner: true },
+                     { name: "Daneben noch eins", zeichen: "seitenblick", tu: () => teile("rechts") },
+                     { name: "Darunter noch eins", zeichen: "liste", tu: () => teile("unten") },
+                     { trenner: true },
+                     { name: "Als eigener Reiter", zeichen: "neureiter", tu: () => alsReiter(b) },
+                     { name: "Schließen", zeichen: "zu", tu: () => schliesseFeld(b) }]), x, y);
+    }
+
+    // ---- Reiter ziehen
+    // Welches Feld liegt hier, und welcher Rand ist nah? In der Mitte ist keiner nah: Dort losgelassen, wird ein Reiter ein eigenes Fenster.
+    function feldziel(x, y) {
+        const l = inhalt.felderplaetze, von = k => Math.min(...l.map(p => p[k])), bis = (k, g) => Math.max(...l.map(p => p[k] + p[g]));
+        x = Math.max(von("x"), Math.min(bis("x", "b"), x));         // Seitenleiste und Vorschau zählen als Rand.
+        y = Math.max(von("y"), Math.min(bis("y", "h"), y));
+        for (const p of l) {
+            if (x < p.x || x > p.x + p.b || y < p.y || y > p.y + p.h) continue;
+            const u = (x - p.x) / p.b, v = (y - p.y) / p.h;
+            const nah = [[u, "links"], [1 - u, "rechts"], [v, "oben"], [1 - v, "unten"]].sort((a, b) => a[0] - b[0])[0];
+            if (nah[0] > .32) return null;
+            const s = nah[1], quer = s === "links" || s === "rechts";
+            return { feld: p.feld, seite: s, x: s === "rechts" ? p.x + p.b / 2 : p.x, y: s === "unten" ? p.y + p.h / 2 : p.y, b: quer ? p.b / 2 : p.b, h: quer ? p.h : p.h / 2 };
+        }
+        return null;
+    }
+    // Wo würde der gezogene Reiter landen? Gibt das Fenster und die Stelle darin zurück und zeigt sie an.
+    function zieltFeld(r) {
+        const z = G.ziel(nr);
+        if (z.art !== "feld") { marke.visible = false; return null; }
+        const f = G.fenster(z.nr);
+        if (f === w) {      // Der gezogene Reiter macht der Fläche Platz, auf der er abgelegt werden soll.
+            const vorher = reiter.indexOf(vorDemZiehen);
+            if (blatt === r) { if (vorher < 0 || vorDemZiehen === r) { marke.visible = false; return null; } aktuell = vorher; }
+        }
+        const s = f.feldziel(z.x, z.y);
+        marke.visible = !!s;
+        if (!s) return null;
+        marke.x = f.x + s.x; marke.y = f.y + s.y; marke.width = s.b; marke.height = s.h;
+        return { fenster: f, stelle: s };
+    }
+    property var vorDemZiehen: null         // Dieser Reiter erscheint, wenn der gezogene über die Fläche kommt.
+    property var gezeigt: null
+    property var zuvor: null
+    function wohinter(r) {
+        const i = reiter.indexOf(r);
+        return blatt !== r ? blatt : zuvor !== r && reiter.includes(zuvor) ? zuvor : reiter[i - 1] || reiter[i + 1] || null;
+    }
+    // Alle Felder eines anderen Reiters kommen neben ein Feld von hier.
+    function nimmDazu(r, s) {
+        if (!blatt || r === blatt || !blatt.felder.includes(s.feld)) return;
+        schliesst = false;
+        r.felder.forEach(hoere);
+        blatt.teile(s.feld, s.seite, r.baum, r.aktiv);
+        zeigeStand();
+        raise(); requestActivate();
+    }
+    // Ein Reiter wurde aus der Reihe gezogen und losgelassen: neben ein Feld, in ein anderes Fenster oder ins Freie.
+    function lassLos(r) {
+        const f = zieltFeld(r), z = G.ziel(nr);
+        marke.visible = false;
+        if (!r || !reiter.includes(r) || z.nr === nr && z.art === "dateien") return;
+        const allein = reiter.length < 2, b = r.gast;
+        const heraus = () => nimmHeraus(reiter.indexOf(r));         // erst aufnehmen, dann herausnehmen: Mit dem letzten Reiter schließt dieses Fenster und nähme die Gäste mit
+        if (f) {
+            f.fenster.nimmDazu(r, f.stelle);
+            heraus();
+            r.destroy(400);
+        } else if (z.art === "dateien") {
+            G.fenster(z.nr).nimmAuf(r);
+            heraus();
+        } else if (z.art === "terminal" && !(b && b.art === "terminal")) {      // Aus dem Terminalfenster wird ein gemischtes.
+            if (r.felder.some(b => b.gast && !b.da)) return;
+            D.neuesFensterMit(r, G.platz_von(z.nr), String(z.nr));
+            heraus();
+        } else if (b) {
+            if (b.da) G.heraus(b, z.art === "terminal" ? z.nr : 0);
+        } else if (!allein) {
+            const m = G.maus();
+            D.neuesFensterMit(r, [m[0] / Screen.devicePixelRatio - 60, m[1] / Screen.devicePixelRatio - 20, width, height], "");
+            heraus();
+        }
+    }
+    function nimmAuf(r) {
+        fuegeEin([r], reiter.length, r);
         zeigeStand();
         raise(); requestActivate();
     }
     function alsFenster(i) {
-        const b = reiter[i];
-        if (b.gast) { G.heraus(b, 0); return; }
+        const r = reiter[i];
+        if (r.gast) { G.heraus(r.gast, 0); return; }
+        D.neuesFensterMit(r, [x + 48, y + 48, width, height], "");
         nimmHeraus(i);
-        D.neuesFensterMit(b, [x + 48, y + 48, width, height], "");
     }
+    function zeichenVon(b) { return !b ? "ordner" : b.gast ? (b.art === "browser" ? "welt" : "terminal") : b.start ? "heim" : b.papierkorb ? "muell" : b.etikett ? "fahne" : "ordner"; }
     function wohin() {          // Fenster, die sich als Reiter hereinholen lassen
         return G.offene().map(o => ({ name: o.titel, zeichen: o.art === "browser" ? "welt" : "terminal", tu: () => G.hole(nr, o) }));
     }
     function neumenue(x, y) {
         const offen = wohin(), t = id => inhalt.befehle_.taste(id);
-        menue.zeige([{ name: "Ordner", zeichen: "ordner", taste: t("reiterneu"), tu: () => neuerReiter(blick ? blick.uri : "kniff:start") },
+        menue.zeige([{ name: "Als neuer Reiter", titel: true },
+                     { name: "Ordner", zeichen: "ordner", taste: t("reiterneu"), tu: () => neuerReiter(blick ? blick.uri : "kniff:start") },
                      { name: "Terminal", zeichen: "terminal", taste: t("terminalneu"), tu: () => neuerGast("terminal") },
-                     { name: "Browser", zeichen: "welt", taste: t("browserneu"), tu: () => neuerGast("browser") }]
+                     { name: "Browser", zeichen: "welt", taste: t("browserneu"), tu: () => neuerGast("browser") },
+                     { trenner: true },
+                     { name: "Daneben, im selben Reiter", titel: true },
+                     { name: "Ordner", zeichen: "ordner", tu: () => danebenDazu("ordner") },
+                     { name: "Terminal", zeichen: "terminal", tu: () => danebenDazu("terminal") },
+                     { name: "Browser", zeichen: "welt", tu: () => danebenDazu("browser") }]
             .concat(offen.length ? [{ trenner: true }, { name: "Offenes Fenster hereinholen", titel: true }] : [], offen.slice(0, 8)), x, y);
     }
     function reitermenue(i, x, y) {
-        const b = reiter[i], terminal = b.gast && b.art === "terminal" && b.da;
-        menue.zeige([b.gast && b.da || !b.gast && reiter.length > 1 ? { name: "Als eigenes Fenster", zeichen: "fenster", tu: () => alsFenster(i) } : null,
-                     terminal ? { name: "Terminal halbieren", zeichen: "seitenblick", tu: () => G.tue(b, "2") } : null,
-                     terminal ? { name: "Terminal vierteln", zeichen: "kacheln", tu: () => G.tue(b, "4") } : null,
+        const r = reiter[i], n = r.felder.length, t = id => inhalt.befehle_.taste(id), hier = tun => () => { springe(i); tun(); };
+        menue.zeige([r.gast ? r.gast.da ? { name: "Als eigenes Fenster", zeichen: "fenster", tu: () => alsFenster(i) } : null : reiter.length > 1 ? { name: "Als eigenes Fenster", zeichen: "fenster", tu: () => alsFenster(i) } : null,
+                     n < 2 ? { name: "Halbieren", zeichen: "seitenblick", taste: t("halbieren"), tu: hier(() => ordne(2)) } : null,
+                     n < 4 ? { name: "Vierteln", zeichen: "kacheln", taste: t("vierteln"), tu: hier(() => ordne(4)) } : null,
+                     n > 1 ? { name: "Wieder eins, der Rest wird zu Reitern", zeichen: "fenster", tu: hier(() => ordne(1)) } : null,
                      { trenner: true },
                      { name: "Reiter schließen", zeichen: "zu", tu: () => schliesseReiter(i) }], x, y);
     }
@@ -140,14 +326,6 @@ Window {
         neuerReiter(geschlossen[geschlossen.length - 1]);
         geschlossen = geschlossen.slice(0, -1);
     }
-    function teile() {
-        const b = zweiter;
-        seite = 0;
-        zweiter = b ? null : D.blick(reiterblick.uri);
-        if (b) D.schliesse(b); else seite = 1;
-        inhalt.fokus();
-    }
-    Connections { target: D; function onWerteGeaendert() { if (w.geteilt && !D.werte.bastler) w.teile(); } }
     function wechsle(um) { schliesst = false; aktuell = (aktuell + um + reiter.length) % reiter.length; }
     function springe(i) { schliesst = false; if (i < reiter.length) aktuell = i; }
     Instantiator {      // Ist ein Gast vorn, greift gaeste.py dieselben Tasten ab.
@@ -164,15 +342,34 @@ Window {
         function onWeiter(wirt, um) { if (wirt === w.nr) w.wechsle(um); }
         function onSpringe(wirt, i) { if (wirt === w.nr) w.springe(i); }
         function onSchiebe(wirt, um) { if (wirt === w.nr) w.schiebe(um); }
-        function onDazu(wirt, art, ort) { if (wirt === w.nr) { if (art === "browser") w.neuerGast(art); else w.neuerReiter(ort); } }
+        function onDazu(wirt, wort, ort) {
+            if (wirt !== w.nr) return;
+            const art = wort.replace("daneben-", "");
+            if (art !== wort) w.teile("rechts", art === "browser" ? w.gastHier(art) : D.blick(ort));
+            else if (art === "browser") w.neuerGast(art);
+            else w.neuerReiter(ort);
+        }
+        function onFeld(wirt, g) { if (wirt === w.nr) w.nimmFeld(g); }
+        function onNaechstes(wirt) { if (wirt === w.nr) w.naechstes(1); }
+        function onNachbar(wirt, wohin) { if (wirt === w.nr) w.nachbar(wohin); }
+        function onTeile(wirt, seite) { if (wirt === w.nr) w.teile(seite); }
+        function onOrdne(wirt, n) { if (wirt === w.nr) w.ordne(n); }
+        function onAlsReiter(wirt, g) { if (wirt === w.nr) w.alsReiter(g); }
         function onKommt(wirt, g, wohin, zeigen) {
             if (wirt !== w.nr) return;
-            const nach = w.reiter.findIndex(b => b.gast && b.nummer === wohin);
-            w.fuegeEin([g], wohin === "vorn" ? 0 : nach < 0 ? w.reiter.length : nach + 1, zeigen ? g : null);
+            const nach = w.reiter.findIndex(r => r.felder.some(b => b.gast && b.nummer === wohin)), r = w.amt.neuesBlatt(g), daneben = zeigen && w.daneben;
+            w.fuegeEin([r], wohin === "vorn" ? 0 : nach < 0 ? w.reiter.length : nach + 1, zeigen ? r : null);
+            if (daneben) {          // Der Ordner oder Browser, der dem Terminalfenster fehlte, kommt nicht als Reiter, sondern neben dieses Terminal.
+                const d = w.daneben;
+                w.daneben = null;
+                w.nimmDazu(d, { feld: g, seite: "rechts" });
+                w.nimmHeraus(w.reiter.indexOf(d));
+                d.destroy(400);
+            }
         }
     }
+    property var daneben: null              // Reiter, der gleich neben ein Terminal rückt
     readonly property int rand: gross ? 0 : 5
-    onRandChanged: if (nr) G.raender(nr, kopf.height, rand)
     function oeffneEintrag(e, neu) {
         if (e.uri.startsWith("laufwerk:") || e.uri.startsWith("geheim:"))
             D.bindeEin(e.uri, blick);
@@ -189,20 +386,21 @@ Window {
         x = p.length ? p[0] : Screen.virtualX + Math.max(0, (Screen.width - width) / 2) + versatz * 28;
         y = p.length ? Math.max(Screen.virtualY, p[1]) : Screen.virtualY + Math.max(0, (Screen.height - height) / 2 - 20) + versatz * 28;
         nr = G.melde_an(w);
-        G.raender(nr, kopf.height, rand);
         for (const o of ersteOrte)
             neuerReiter(o, reiter.length > 0);
         if (mitgebracht && mitgebracht.reiter.length) {
             fuegeEin(mitgebracht.reiter, 0, mitgebracht.reiter[0]);
             zeigeStand();
         }
-        if (mitgebracht && mitgebracht.terminal)
-            G.hole(nr, { art: "terminal", nr: mitgebracht.terminal, wohin: "vorn" });
         if (mitgebracht && mitgebracht.dazu)
             neuerGast(mitgebracht.dazu);
+        if (mitgebracht && mitgebracht.daneben)
+            daneben = reiter[0] || null;
+        if (mitgebracht && mitgebracht.terminal)
+            G.hole(nr, { art: "terminal", nr: mitgebracht.terminal, wohin: daneben ? "neben" : "vorn" });
     }
     onClosing: e => {
-        const gaeste = reiter.filter(b => b.gast);
+        const felder = [].concat(...reiter.map(r => r.felder)), gaeste = felder.filter(b => b.gast);
         if (gaeste.length) {            // erst dürfen alle Gäste gehen, das letzte „weg“ schließt dann das Fenster
             e.accepted = false;
             schliesst = true;
@@ -212,13 +410,15 @@ Window {
         if (!gross && height < Screen.desktopAvailableHeight - 90)      // eine angedockte Hälfte ist keine Wunschgröße
             D.setze("fenster", [width, height]);
         if (reiter.length)
-            D.merkeReiter(reiter.filter(b => !b.gast).map(b => b.uri));
-        for (const b of reiter.concat(zweiter ? [zweiter] : [], ersatz ? [ersatz] : []))
+            D.merkeReiter(felder.filter(b => !b.gast).map(b => b.uri));
+        for (const b of felder.concat(ersatz ? [ersatz] : []))
             D.schliesse(b);
+        for (const r of reiter) r.destroy(400);
         G.melde_ab(nr);
         zu();
     }
-    onAktuellChanged: { seite = 0; Qt.callLater(zeigeStand); }
+    onAktuellChanged: Qt.callLater(zeigeStand)
+    onBlattChanged: Qt.callLater(zeigeStand)
     onActiveChanged: if (active && !gast && !(activeFocusItem && activeFocusItem.activeFocus && activeFocusItem !== contentItem)) inhalt.fokus()
 
     // Der Hintergrund: das Bild des Schreibtischs, stark getönt
@@ -260,7 +460,7 @@ Window {
         Row {
             id: reiterreihe
             x: F.d.links ? rahmenknoepfe.width + 22 : 10; y: 7; spacing: 4
-            readonly property real breite: Math.min(214, (kopf.width - 238) / Math.max(1, w.reiter.length) - 4)
+            readonly property real breite: Math.min(214, (kopf.width - 238 - teiler.width) / Math.max(1, w.reiter.length) - 4)
             Repeater {
                 model: w.reiter.length      // nicht die Liste selbst: Sonst entstünden beim Verschieben alle Schilder neu, und die Maus verlöre den Reiter
                 Rectangle {
@@ -275,28 +475,31 @@ Window {
                     Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
                     Schatten { visible: r.an; ecke: r.radius; staerke: .6; tief: 1 }
                     Rectangle { visible: r.an; width: 26; height: 3; radius: 1.5; color: F.akzent; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } }
-                    Z { id: rz; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: r.modelData && r.modelData.gast ? (r.modelData.art === "browser" ? "welt" : "terminal") : r.modelData && r.modelData.start ? "heim" : r.modelData && r.modelData.papierkorb ? "muell" : r.modelData && r.modelData.etikett ? "fahne" : "ordner"; farbe: r.an ? F.akzent : F.neben }
+                    Z { id: rz; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: w.zeichenVon(r.modelData ? r.modelData.aktiv : null); farbe: r.an ? F.akzent : F.neben }
                     T { anchors { left: rz.right; leftMargin: 8; right: rx.left; verticalCenter: parent.verticalCenter } text: r.modelData ? r.modelData.titel : ""; color: r.an ? F.text : F.neben; font.weight: r.an ? Font.DemiBold : Font.Normal }
                     MouseArea {
                         id: rm
                         anchors.fill: parent; hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         property bool draussen: false       // aus der Reihe gezogen
-                        onPressed: m => { if (m.button === Qt.LeftButton) w.springe(r.index); }
+                        property var gezogen: null
+                        onPressed: m => { if (m.button === Qt.LeftButton) { w.vorDemZiehen = w.wohinter(r.modelData); gezogen = r.modelData; w.springe(r.index); } }
                         onClicked: m => {
                             if (m.button === Qt.MiddleButton) w.schliesseReiter(r.index);
                             else if (m.button === Qt.RightButton) { const p = mapToGlobal(m.x, m.y); w.reitermenue(r.index, p.x, p.y); }
                         }
-                        onReleased: if (draussen) { draussen = false; fahne.visible = false; w.lassLos(w.aktuell); }
-                        onCanceled: { draussen = false; fahne.visible = false; }
+                        onReleased: if (draussen) { draussen = false; fahne.visible = false; w.lassLos(gezogen); }
+                        onCanceled: { draussen = false; fahne.visible = false; marke.visible = false; }
                         onPositionChanged: m => {
                             if (!(pressedButtons & Qt.LeftButton)) return;
                             const imKopf = mapToItem(kopf, m.x, m.y), p = mapToGlobal(m.x, m.y);
                             draussen = imKopf.y < -24 || imKopf.y > kopf.height + 24 || imKopf.x < -24 || imKopf.x > kopf.width + 24;
-                            fahne.text = w.jetzt.titel;
+                            fahne.text = gezogen.titel;
                             fahne.x = p.x + 14; fahne.y = p.y + 14;
                             fahne.visible = draussen;
-                            if (draussen) return;
+                            if (draussen) { w.zieltFeld(gezogen); return; }
+                            marke.visible = false;
+                            if (w.blatt !== gezogen) w.springe(w.reiter.indexOf(gezogen));
                             const j = Math.max(0, Math.min(w.reiter.length - 1, Math.floor(mapToItem(reiterreihe, m.x, 0).x / (reiterreihe.breite + 4))));
                             if (j !== w.aktuell) {
                                 w.schiebe(j - w.aktuell);
@@ -320,15 +523,39 @@ Window {
                         onDropped: d => {
                             aufspringen.stop();
                             if (kopf.reiterkommt(d)) { kopf.nimmReiter(d); return; }
-                            if (r.modelData.gast) { G.dateien(r.modelData, d.urls); d.accept(Qt.CopyAction); return; }
-                            D.abgelegt(d.urls, r.modelData.uri, Qt.NoModifier); d.accept(Qt.CopyAction);
+                            const b = r.modelData.aktiv;
+                            if (b.gast) G.dateien(b, d.urls); else D.abgelegt(d.urls, b.uri, Qt.NoModifier);
+                            d.accept(Qt.CopyAction);
                         }
                         Timer { id: aufspringen; interval: 600; onTriggered: w.aktuell = r.index }
                     }
                 }
             }
             Taster { anchors.verticalCenter: parent.verticalCenter; hoehe: 30; zeichen: "neureiter"; hilfe: "Neuer Reiter (Strg+T)"; onClicked: w.neuerReiter("kniff:start") }
-            Taster { id: dazu; anchors.verticalCenter: parent.verticalCenter; hoehe: 30; implicitWidth: 24; zeichen: "runter"; hilfe: "Terminal oder Browser als Reiter"; onClicked: { const p = mapToGlobal(0, height + 5); w.neumenue(p.x, p.y); } }
+            Taster { id: dazu; anchors.verticalCenter: parent.verticalCenter; hoehe: 30; implicitWidth: 24; zeichen: "runter"; hilfe: "Ordner, Terminal oder Browser dazu"; onClicked: { const p = mapToGlobal(0, height + 5); w.neumenue(p.x, p.y); } }
+        }
+        Row {       // Halbieren und vierteln, dieselben Knöpfe wie im Terminal: nur, was gerade etwas tut
+            id: teiler
+            spacing: 1
+            x: (F.d.links ? kopf.width - 8 : rahmenknoepfe.x - 10) - width
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property int n: w.blatt ? w.blatt.felder.length : 1
+            Repeater {
+                model: [[1, "Nur eins, der Rest wird zu Reitern", "eins"], [2, "Halbieren", "halbieren"], [4, "Vierteln", "vierteln"]]
+                Taster {
+                    id: tk
+                    required property var modelData
+                    readonly property int ziel: modelData[0]
+                    hoehe: 30; hilfe: modelData[1] + " (" + inhalt.befehle_.taste(modelData[2]) + ")"
+                    visible: ziel === 1 ? teiler.n > 1 : ziel !== teiler.n && teiler.n <= 4
+                    onClicked: w.ordne(ziel)
+                    Grid {
+                        anchors.centerIn: parent
+                        columns: tk.ziel > 1 ? 2 : 1; spacing: -1
+                        Repeater { model: tk.ziel; Rectangle { width: tk.ziel > 1 ? 9 : 17; height: tk.ziel > 2 ? 7 : 13; color: "transparent"; border.color: F.text } }
+                    }
+                }
+            }
         }
         Row {
             id: rahmenknoepfe
@@ -374,25 +601,17 @@ Window {
         id: inhalt
         fenster: w
         blick: w.blick
-        visible: !w.gast
         anchors { top: kopf.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-    }
-
-    // ---- Ein Gast liegt als fremdes Fenster über dieser Fläche; zu sehen ist sie nur, bis er da ist.
-    Item {
-        visible: !!w.gast
-        anchors.fill: inhalt
-        Rectangle { anchors { fill: parent; margins: w.rand; topMargin: 0 } color: F.karte }
-        Column {
-            visible: !!w.gast && !w.gast.da
-            anchors.centerIn: parent
-            spacing: 14
-            Z { anchors.horizontalCenter: parent.horizontalCenter; width: 52; height: 52; strich: 1.2; farbe: F.akzent; zeichen: w.gast && w.gast.art === "browser" ? "welt" : "terminal" }
-            T { anchors.horizontalCenter: parent.horizontalCenter; text: w.gast ? w.gast.name + " kommt gleich …" : ""; color: F.neben }
-        }
-        DropArea { anchors.fill: parent; enabled: !!w.gast && w.gast.art === "terminal"; onDropped: d => { G.dateien(w.gast, d.urls); d.accept(Qt.CopyAction); } }
+        onGastplaetzeChanged: Qt.callLater(w.stelleGaeste)
+        onLoecherChanged: if (w.nr) G.stanze(w.nr, JSON.stringify(loecher))
     }
     Reitermenue { id: menue; onZu: if (!w.gast) inhalt.fokus() }
+    Window {        // zeigt beim Ziehen, wohin der Reiter käme; ein eigenes Fenster, damit es auch über Gästen liegt
+        id: marke
+        flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowTransparentForInput
+        color: Qt.alpha(F.akzent, .35)
+        Rectangle { anchors.fill: parent; color: "transparent"; border { width: 2; color: F.akzent } }
+    }
     Window {        // der gezogene Reiter an der Maus
         id: fahne
         property alias text: fahnenwort.text

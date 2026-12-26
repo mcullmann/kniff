@@ -9,6 +9,7 @@ unter den Reitern. Diese Datei übernimmt dafür, was sonst die Fensterverwaltun
 Beide Seiten rufen einander über D-Bus, siehe zuruf.py. In QML heißt dieses Objekt „G“.
 """
 import ctypes
+import json
 import os
 import re
 import struct
@@ -23,6 +24,7 @@ from PyQt6.QtCore import QObject, QSocketNotifier, QTimer, pyqtProperty, pyqtSig
 from PyQt6.QtGui import QGuiApplication
 from Xlib import X, XK, Xatom, error
 from Xlib import display as xdisplay
+from Xlib.ext import shape
 from Xlib.protocol import event as xevent
 
 gi.require_version("Gio", "2.0")
@@ -32,6 +34,7 @@ from .programme import Programme  # noqa: E402
 from .zuruf import GASTPFAD, TERMINAL, kniff, rufe  # noqa: E402
 
 FRIST = 40          # so lange darf ein Browser zum Starten brauchen, in Sekunden
+WEIT = 32000        # größer als jedes Fenster
 SPERREN = [a | b for a in (0, X.LockMask) for b in (0, X.Mod2Mask)]       # Feststelltaste und Ziffernblock dürfen an sein
 
 
@@ -50,7 +53,7 @@ def neues_fenster_aktion(aktionen):
 
 
 class Rettung:
-    """Sagt dem Bildschirm: Verschwindet „Dateien“ unerwartet, kommen die Gäste zurück auf den Bildschirm, statt mit unterzugehen.
+    """Was nur über die Verbindung von Qt geht. Sie sagt dem Bildschirm: Verschwindet „Dateien“ unerwartet, kommen die Gäste zurück auf den Bildschirm, statt mit unterzugehen.
 
     Das geht nur über die Verbindung, der das Fenster des Wirts gehört, also die von Qt. PyQt6 reicht sie nicht heraus.
     Klappt der Umweg nicht, läuft alles Übrige trotzdem."""
@@ -69,8 +72,28 @@ class Rettung:
                 self.xfixes.xcb_xfixes_change_save_set.argtypes = [ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint32]
                 self.xcb = ctypes.CDLL("libxcb.so.1")
                 self.xcb.xcb_flush.argtypes = [ctypes.c_void_p]
+                self.xcb.xcb_grab_key.argtypes = [ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint32, ctypes.c_uint16, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8]
+                self.xcb.xcb_ungrab_key.argtypes = [ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint32, ctypes.c_uint16]
+                self.xcb.xcb_get_input_focus.argtypes, self.xcb.xcb_get_input_focus.restype = [ctypes.c_void_p], ctypes.c_uint32
+                self.xcb.xcb_get_input_focus_reply.argtypes, self.xcb.xcb_get_input_focus_reply.restype = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p], ctypes.c_void_p
+                self.libc = ctypes.CDLL(None)
+                self.libc.free.argtypes = [ctypes.c_void_p]
         except (OSError, AttributeError) as f:
             print("kniff: Gäste sind beim Absturz nicht gesichert:", f, file=sys.stderr)
+
+    def fange_tasten(self, nummer, an, codes):
+        """Alle Tasten in diesem Fenster gehören Qt, auch wenn die Maus gerade über einem Gast steht.
+
+        Ohne das bekäme sie der Gast: Hat ein Fenster die Tasten, reicht der Bildschirm sie an das Kind unter der Maus weiter."""
+        if not (self.xcb and self.bund):
+            return
+        for code in codes:
+            if an:
+                self.xcb.xcb_grab_key(self.bund, 0, nummer, 1 << 15, code, 1, 1)        # gleich, was dabei gedrückt ist
+            else:
+                self.xcb.xcb_ungrab_key(self.bund, code, nummer, 1 << 15)
+        # Erst weiter, wenn es gilt: Dieselben Tasten greift gleich die andere Verbindung.
+        self.libc.free(self.xcb.xcb_get_input_focus_reply(self.bund, self.xcb.xcb_get_input_focus(self.bund), None))
 
     def merke(self, nummer, an):
         if self.xcb and self.bund:
@@ -86,6 +109,8 @@ class Gast(QObject):
     def __init__(self, gaeste, art):
         super().__init__(gaeste)
         self.art_, self.nr, self.titel_, self.wirt, self.eigen = art, 0, "", 0, []
+        self.ort = self.liegt = None        # wo er im Wirt liegen soll und zuletzt lag, in Bildpunkten
+        self.lauscht = self.klein = self.gestanzt = False
 
     gast = pyqtProperty(bool, lambda s: True, constant=True)
     art = pyqtProperty(str, lambda s: s.art_, constant=True)
@@ -104,7 +129,9 @@ class Wirt:
     """Ein Fenster von „Dateien“, aus Sicht des Bildschirms."""
 
     def __init__(self, w):
-        self.w, self.jetzt, self.kopf, self.rand, self.greift = w, None, 0, 0, False
+        self.w, self.jetzt, self.greift = w, None, set()        # jetzt: der Gast, der die Tasten hat
+        self.sichtbar, self.neu, self.loecher, self.faengt = [], [], [], False
+        self.ruhe = 0.                                          # bis dahin holt sich der Wirt keine Tasten
 
 
 class Gaeste(QObject):
@@ -112,7 +139,13 @@ class Gaeste(QObject):
     weiter = pyqtSignal(int, int)                           # Wirt, um wie viele Reiter
     springe = pyqtSignal(int, int)                          # Wirt, zu welchem Reiter
     schiebe = pyqtSignal(int, int)
-    dazu = pyqtSignal(int, str, str)                        # Wirt, was dazukommt, Ordner
+    dazu = pyqtSignal(int, str, str)                        # Wirt, was dazukommt („daneben-…“: im selben Reiter), Ordner
+    feld = pyqtSignal(int, QObject)                         # Wirt, der angeklickte Gast
+    naechstes = pyqtSignal(int)
+    nachbar = pyqtSignal(int, str)                          # Wirt, Richtung
+    teile = pyqtSignal(int, str)
+    ordne = pyqtSignal(int, int)                            # Wirt, wie viele Felder
+    alsReiter = pyqtSignal(int, QObject)
     mische = pyqtSignal(str, str, str, "QVariantList")      # Terminalfenster, was dazukommt, Ordner, Platz
     meldung = pyqtSignal(str, bool)
 
@@ -130,8 +163,11 @@ class Gaeste(QObject):
         self.warteuhr = QTimer(self, interval=250)
         self.warteuhr.timeout.connect(self.suche_browser)
         self.programme = None
-        self.sprungtasten = {self.d.keysym_to_keycode(XK.string_to_keysym(n)): n for n in (*"123456789", "Prior", "Next")}
-        self.sprungtasten.pop(0, None)
+        code = lambda n: self.d.keysym_to_keycode(XK.string_to_keysym(n))      # noqa: E731
+        self.sprungtasten = {(code(n), X.Mod1Mask): n for n in (*"123456789", "Prior", "Next") if code(n)}
+        # Diese Tasten kennt das Terminal selbst, ein Browser nicht.
+        self.teiltasten = {(code(n), X.ControlMask | X.ShiftMask): "teile" + n for n in "124" if code(n)}
+        self.feldtasten = {(code("F6"), 0): "F6"} if code("F6") else {}
 
     # ---- Grundlagen
     def a(self, name):
@@ -220,12 +256,6 @@ class Gaeste(QObject):
     def fenster(self, nr):
         return self.wirte[nr].w if nr in self.wirte else None
 
-    @pyqtSlot(int, int, int)
-    def raender(self, nr, kopf, rand):
-        if h := self.wirte.get(nr):
-            h.kopf, h.rand = kopf, rand
-            self.lege(nr)
-
     @pyqtSlot(str, str, result=QObject)
     def neu(self, art, ort):
         """Ein neuer Reiter. Er ist sofort da, sein Fenster kommt nach."""
@@ -256,6 +286,14 @@ class Gaeste(QObject):
             return None
         return g
 
+    @pyqtSlot(QObject, result=QObject)
+    def zwilling(self, von):
+        """Noch ein Terminal wie dieses; was darin beginnt, entscheidet das Terminal."""
+        self.marke += 1
+        g = self.marken[str(self.marke)] = Gast(self, "terminal")
+        self.ruf_terminal("zwilling", self.marke, von.nr)
+        return g
+
     def ruf_terminal(self, was, *werte):
         """Läuft noch kein Terminal, startet eines und bekommt denselben Auftrag."""
         rufe(TERMINAL, GASTPFAD, was, *werte, sonst=lambda: subprocess.Popen(
@@ -264,6 +302,7 @@ class Gaeste(QObject):
     @pyqtSlot(result="QVariantList")
     def offene(self):
         """Fenster, die sich hereinholen lassen."""
+        self.hole_nach()
         self.programme = Programme()
         browser, aus = [k for k in self.programme.alle if self.ist_browser(k)], []
         for nr in self.fensterliste(True):
@@ -291,23 +330,80 @@ class Gaeste(QObject):
     def hole_gezogenen(self, wirt):
         self.ruf_terminal("gezogen", wirt)
 
-    @pyqtSlot(int, QObject)
-    def zeige(self, wirt, g):
-        """Dieser Gast ist jetzt vorn; None: ein Ordner."""
+    @pyqtSlot(int, QObject, float, float, float, float)
+    def stelle(self, wirt, g, x, y, b, t):
+        """Dieser Gast soll hier liegen, gemessen am Fenster. Es gilt mit dem nächsten „zeige“."""
+        f = self.faktor()
+        if wirt in self.wirte and isinstance(g, Gast):
+            g.wirt, g.ort = wirt, (round(x * f), round(y * f), max(1, round(b * f)), max(1, round(t * f)))
+            self.wirte[wirt].neu.append(g)
+
+    @pyqtSlot(int, QObject, bool)
+    def zeige(self, wirt, g, geteilt):
+        """Alle eben gestellten Gäste sind zu sehen, die übrigen nicht. g hat die Tasten; None: ein Ordner."""
         h = self.wirte.get(wirt)
         if not h:
             return
+        self.hole_nach()
+        alle, h.sichtbar, h.neu = h.sichtbar, h.neu, []
         alt, h.jetzt = h.jetzt, g if isinstance(g, Gast) else None
-        if h.jetzt:
-            h.jetzt.wirt = wirt
-            if h.jetzt.nr:
-                self.haenge_ein(h.jetzt)
-        if alt and alt is not h.jetzt and alt.nr and alt.wirt == wirt:
-            self.verbirg(alt)
-        self.greife(wirt, h)
-        if h.jetzt or alt:
+        for v in h.sichtbar:
+            anders, v.klein = v.klein != geteilt, geteilt
+            if v.nr:
+                self.haenge_ein(v)
+                if v.art_ == "terminal" and anders:
+                    self.ruf_terminal("feld", v.nr, int(geteilt))
+        for v in alle:
+            if v not in h.sichtbar and v.nr and v.wirt == wirt:
+                self.verbirg(v)
+        self.lausche(h)
+        fange = not h.jetzt and bool(h.sichtbar)
+        if h.faengt and not fange:
+            self.rettung.fange_tasten(wirt, False, self.schreibtasten())
+        self.greife(wirt, h, geteilt)
+        if fange and not h.faengt:
+            self.d.sync()
+            self.rettung.fange_tasten(wirt, True, self.schreibtasten())
+        h.faengt = fange
+        if h.jetzt is not alt:
             self.gib_tasten(wirt)
         self.d.flush()
+
+    @pyqtSlot(int, str)
+    def stanze(self, wirt, loecher):
+        """Hier zeichnet der Wirt ein Menü oder eine Meldung: An diesen Stellen werden die Gäste durchsichtig."""
+        if h := self.wirte.get(wirt):
+            f = self.faktor()
+            h.loecher = [[round(v * f) for v in r] for r in json.loads(loecher)]
+            for g in h.sichtbar:
+                if g.nr:
+                    self.forme(g, h)
+            self.d.flush()
+
+    def forme(self, g, h):
+        w = self.x(g.nr)
+        if not h.loecher:
+            if g.gestanzt:
+                w.shape_mask(shape.SO.Set, shape.SK.Bounding, 0, 0, X.NONE)
+        else:
+            w.shape_rectangles(shape.SO.Set, shape.SK.Bounding, 0, 0, 0, [(0, 0, WEIT, WEIT)])
+            w.shape_rectangles(shape.SO.Subtract, shape.SK.Bounding, 0, 0, 0, [(x - g.ort[0], y - g.ort[1], max(0, b), max(0, t)) for x, y, b, t in h.loecher])
+        g.gestanzt = bool(h.loecher)
+
+    def lausche(self, h):
+        """Ein Klick in einen Gast holt ihm die Tasten. Er selbst bekommt den Klick danach ganz normal."""
+        for g in h.sichtbar:
+            an = g is not h.jetzt
+            if g.nr and an != g.lauscht:
+                self.horche(g, an)
+
+    def horche(self, g, an):
+        g.lauscht = an
+        for knopf in (1, 2, 3):         # nicht das Mausrad: Blättern soll nichts nach vorn holen
+            if an:
+                self.x(g.nr).grab_button(knopf, X.AnyModifier, True, X.ButtonPressMask, X.GrabModeSync, X.GrabModeAsync, X.NONE, X.NONE)
+            else:
+                self.x(g.nr).ungrab_button(knopf, X.AnyModifier)
 
     @pyqtSlot(QObject)
     def schliesse(self, g):
@@ -338,7 +434,8 @@ class Gaeste(QObject):
 
     @pyqtSlot(int, result="QVariant")
     def ziel(self, wirt):
-        """Worüber wird ein gezogener Reiter gerade losgelassen? Nur die Reihe der Reiter nimmt ihn auf, sonst wird er ein eigenes Fenster."""
+        """Worüber wird ein gezogener Reiter gerade losgelassen? Die Reihe der Reiter nimmt ihn auf, die Fläche von „Dateien“ teilt sich, sonst wird er ein eigenes Fenster."""
+        self.hole_nach()
         x, y = self.maus()
         for nr in self.fensterliste(True):
             if self.a("_NET_WM_STATE_HIDDEN") in (self.lies(self.x(nr), "_NET_WM_STATE") or []):
@@ -351,6 +448,8 @@ class Gaeste(QObject):
                     return {"art": "dateien", "nr": nr}
                 if self.klasse(nr)["klasse"].startswith(("kniff-terminal", "kniff-server-")):
                     return {"art": "terminal", "nr": nr}
+            elif nr in self.wirte:
+                return {"art": "feld", "nr": nr, "x": (x - r[0]) / self.faktor(), "y": (y - r[1]) / self.faktor()}
             break
         return {"art": "frei", "nr": 0}
 
@@ -367,14 +466,23 @@ class Gaeste(QObject):
         """Der Gast wird wieder ein eigenes Fenster, dort wo die Maus ist; ein Terminal darf auch in ein anderes Terminalfenster."""
         if not g.nr:
             return
+        self.hole_nach()
         x, y = self.maus()
         x, y = x - 60, max(0, y - 16)
+        # Das neue Fenster soll die Tasten bekommen. Der alte Wirt hält sich so lange zurück, sonst nähme er sie ihm manchmal wieder weg.
+        h = self.wirte.get(g.wirt)
+        if h:
+            h.ruhe = time.monotonic() + .6
         if g.art_ == "terminal":
             self.ruf_terminal("heraus", g.nr, x, y, terminal)       # Es zieht selbst um, danach verschwindet sein Gastfenster.
             return
         w, nr = self.x(g.nr), g.nr
         r = self.lage(nr) or (0, 0, 1000, 700)
         w.change_attributes(event_mask=0)
+        if g.lauscht:
+            self.horche(g, False)
+        if g.gestanzt:
+            w.shape_mask(shape.SO.Set, shape.SK.Bounding, 0, 0, X.NONE)
         w.unmap()
         self.setze_zustand(w, 0)
         w.delete_property(self.a("_NET_WM_STATE"))
@@ -389,6 +497,7 @@ class Gaeste(QObject):
 
     def nimm(self, g, nr):
         """Macht aus einem Fenster einen Gast."""
+        self.hole_nach()
         w = self.x(nr)
         frei = self.lies(self.wurzel, "_NET_CLIENT_LIST")
         if frei is not None and nr in frei:
@@ -407,7 +516,7 @@ class Gaeste(QObject):
 
     def haenge_ein(self, g):
         w, h = self.x(g.nr), self.wirte[g.wirt]
-        x, y, b, t = self.platz(g.wirt, h)
+        x, y, b, t = g.ort
         try:
             schon = w.query_tree().parent.id == g.wirt
         except (error.XError, AttributeError):
@@ -417,14 +526,19 @@ class Gaeste(QObject):
             w.reparent(self.x(g.wirt), x, y)
             if g.art_ == "terminal":
                 self.ruf_terminal("wirt", g.nr, g.wirt)
+        elif g.liegt == g.ort:
+            return
         # „Bildschirmfüllend“ heißt hier: keine runden Ecken und kein eigener Schatten.
         w.change_property(self.a("_NET_WM_STATE"), Xatom.ATOM, 32, [self.a("_NET_WM_STATE_MAXIMIZED_VERT"), self.a("_NET_WM_STATE_MAXIMIZED_HORZ")])
         self.setze_zustand(w, 1)
         w.configure(x=x, y=y, width=b, height=t, border_width=0, stack_mode=X.Above)
         w.map()
+        g.liegt = g.ort
+        self.forme(g, h)
         self.sage_ort(g, x, y, b, t)
 
     def verbirg(self, g):
+        g.liegt = None
         w = self.x(g.nr)
         w.unmap()
         self.setze_zustand(w, 3)
@@ -433,21 +547,10 @@ class Gaeste(QObject):
         w.change_property(self.a("WM_STATE"), self.a("WM_STATE"), 32, [z, 0])
 
     # ---- Platz
-    def platz(self, nr, h):
-        f = self.faktor()
-        g = self.x(nr).get_geometry()
-        k, r = round(h.kopf * f), round(h.rand * f)
-        return r, k, max(1, g.width - 2 * r), max(1, g.height - k - r)
-
     def lege(self, nr):
-        h = self.wirte.get(nr)
-        if h and h.jetzt and h.jetzt.nr:
-            try:
-                x, y, b, t = self.platz(nr, h)
-            except (error.XError, AttributeError):
-                return
-            self.x(h.jetzt.nr).configure(x=x, y=y, width=b, height=t)
-            self.sage_ort(h.jetzt, x, y, b, t)
+        for g in self.wirte[nr].sichtbar:
+            if g.nr and g.liegt:
+                self.sage_ort(g, *g.liegt)
 
     def sage_ort(self, g, x, y, b, t):
         """Menüs des Gastes brauchen seinen Ort auf dem Bildschirm; den erfährt er sonst nur von der Fensterverwaltung."""
@@ -458,28 +561,38 @@ class Gaeste(QObject):
         self.d.flush()
 
     # ---- Tasten
-    def greife(self, nr, h):
-        """Solange ein Gast vorn ist, bekommt er alle Tasten. Nur der Wechsel zwischen den Reitern bleibt beim Wirt."""
-        an = h.jetzt is not None
-        if an == h.greift:
-            return
-        h.greift = an
-        for code in self.sprungtasten:
-            for s in SPERREN:
-                if an:
-                    self.x(nr).grab_key(code, X.Mod1Mask | s, True, X.GrabModeAsync, X.GrabModeAsync)
-                else:
-                    self.x(nr).ungrab_key(code, X.Mod1Mask | s)
+    def schreibtasten(self):
+        """Alle außer Umschalt, Strg, Alt und Win: Finge man auch die, kämen Alt+F4 und alle Tasten mit Win nicht mehr bei Kniff an."""
+        halter = {c for reihe in self.d.get_modifier_mapping() for c in reihe}
+        return [c for c in range(self.d.display.info.min_keycode, self.d.display.info.max_keycode + 1) if c not in halter]
+
+    def greife(self, nr, h, geteilt):
+        """Hat ein Gast die Tasten, bekommt er alle. Nur der Wechsel zwischen den Reitern bleibt beim Wirt, bei einem Browser auch das Teilen."""
+        soll = set(self.sprungtasten) if h.jetzt else set()
+        if h.jetzt and h.jetzt.art_ == "browser":
+            soll |= {*self.teiltasten, *(self.feldtasten if geteilt else ())}
+        for s in SPERREN:
+            for code, um in soll - h.greift:
+                self.x(nr).grab_key(code, um | s, True, X.GrabModeAsync, X.GrabModeAsync)
+            for code, um in h.greift - soll:
+                self.x(nr).ungrab_key(code, um | s)
+        h.greift = soll
 
     def gib_tasten(self, nr, sicher=False):
         """Die Tasten gehören dem Gast, wenn der Wirt das aktive Fenster ist, sonst bleibt alles beim Alten."""
         h = self.wirte.get(nr)
-        if h and self.wurzel.query_pointer().mask & (X.Button1Mask | X.Button2Mask | X.Button3Mask):
+        self.hole_nach()
+        if h and h.ruhe > time.monotonic():
+            QTimer.singleShot(int((h.ruhe - time.monotonic()) * 1000) + 20, lambda: self.gib_tasten(nr))
+        elif h and self.wurzel.query_pointer().mask & (X.Button1Mask | X.Button2Mask | X.Button3Mask):
             # Bei jedem Klick nimmt Qt sich die Tasten. Gäbe man sie sofort zurück, bräche das Ziehen eines Reiters ab.
             QTimer.singleShot(40, lambda: self.gib_tasten(nr))
-        elif h and (sicher or list(self.lies(self.wurzel, "_NET_ACTIVE_WINDOW") or []) == [nr] and self.hat_tasten(nr)):
-            self.d.set_input_focus(self.x(h.jetzt.nr if h.jetzt and h.jetzt.nr else nr), X.RevertToParent, X.CurrentTime)
-            self.d.flush()
+        elif h and (sicher or list(self.lies(self.wurzel, "_NET_ACTIVE_WINDOW") or []) == [nr]) and self.hat_tasten(nr):
+            ziel = h.jetzt.nr if h.jetzt and h.jetzt.nr else nr
+            # Nur wenn nötig: Bekommt gerade ein anderes Fenster die Tasten, nähme ein überflüssiger Auftrag sie ihm wieder weg.
+            if getattr(self.d.get_input_focus().focus, "id", 0) != ziel:
+                self.d.set_input_focus(self.x(ziel), X.RevertToParent, X.CurrentTime)
+                self.d.flush()
 
     def hat_tasten(self, nr):
         """Gehen die Tasten gerade in dieses Fenster oder einen Gast darin? Ein eben herausgezogener Reiter hat sie womöglich schon mitgenommen."""
@@ -494,16 +607,28 @@ class Gaeste(QObject):
         return False
 
     # ---- Was auf dem Bildschirm geschieht
+    def hole_nach(self):
+        """Beim Warten auf eine Antwort liest python-xlib auch Ereignisse mit ein; davon erfährt der Horcher nichts. Ohne das hier kämen sie erst beim nächsten Anlass dran."""
+        QTimer.singleShot(0, self.ereignisse)
+
     def ereignisse(self):
         while self.d.pending_events():
             e = self.d.next_event()
             nr = getattr(getattr(e, "window", None), "id", 0)
             if e.type == X.KeyPress and nr in self.wirte:
-                n = self.sprungtasten.get(e.detail, "")
+                n = {**self.sprungtasten, **self.teiltasten, **self.feldtasten}.get((e.detail, e.state & (X.ControlMask | X.ShiftMask | X.Mod1Mask)), "")
                 if n in ("Prior", "Next"):
                     self.weiter.emit(nr, 1 if n == "Next" else -1)
+                elif n == "F6":
+                    self.naechstes.emit(nr)
+                elif n.startswith("teile"):
+                    self.ordne.emit(nr, int(n[5:]))
                 elif n:
                     self.springe.emit(nr, int(n) - 1)
+            elif e.type == X.ButtonPress and nr in self.gaeste:
+                self.feld.emit(self.gaeste[nr].wirt, self.gaeste[nr])
+                self.d.allow_events(X.ReplayPointer, e.time)
+                self.d.flush()
             elif e.type == X.PropertyNotify:
                 if nr == self.wurzel.id:
                     if self.wartende and e.atom == self.a("_NET_CLIENT_LIST"):
@@ -527,6 +652,7 @@ class Gaeste(QObject):
         self.wartende = [w for w in self.wartende if w[0] is not g]
         self.marken = {k: v for k, v in self.marken.items() if v is not g}
         for h in self.wirte.values():
+            h.sichtbar = [v for v in h.sichtbar if v is not g]
             if h.jetzt is g:
                 h.jetzt = None
         g.nr = 0
@@ -536,9 +662,14 @@ class Gaeste(QObject):
     def angekommen(self, g):
         """Das Fenster zu einem Reiter ist da. Er kann inzwischen vorn sein oder nicht."""
         for nr, h in self.wirte.items():
-            if h.jetzt is g:
+            if g in h.sichtbar:
                 self.haenge_ein(g)
-                self.gib_tasten(nr)
+                self.lausche(h)
+                if g.klein and g.art_ == "terminal":
+                    self.ruf_terminal("feld", g.nr, 1)
+                if h.jetzt is g:
+                    self.gib_tasten(nr)
+                self.d.flush()
                 return
         self.verbirg(g)
         self.d.flush()
@@ -581,5 +712,12 @@ class Gaeste(QObject):
             (self.weiter if was == "weiter" else self.schiebe).emit(g.wirt, int(w[1]))
         elif was == "dazu" and len(w) == 3 and (g := self.gaeste.get(int(w[0]))):
             self.dazu.emit(g.wirt, w[1], w[2])
+        elif was in ("nachbar", "teile", "ordne", "alsreiter") and w and (g := self.gaeste.get(int(w[0]))):
+            if was == "ordne":
+                self.ordne.emit(g.wirt, int(w[1]))
+            elif was == "alsreiter":
+                self.alsReiter.emit(g.wirt, g)
+            else:
+                (self.nachbar if was == "nachbar" else self.teile).emit(g.wirt, w[1])
         elif was == "mische" and len(w) == 7:
             self.mische.emit(w[0], w[1], w[2], [round(int(v) / self.faktor()) for v in w[3:]])

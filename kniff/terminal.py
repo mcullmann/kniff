@@ -106,6 +106,13 @@ def teilbild(n, breite=16, hoehe=12):
     return g
 
 
+def zeichen():
+    """Sieht aus wie das Zeichen für ein Terminal in „Dateien“. Aus Schrift und Rahmen, denn deren Bilder kommen aus Qt."""
+    z = Gtk.Label(label=">_", valign=Gtk.Align.CENTER)
+    z.get_style_context().add_class("zeichen")
+    return z
+
+
 def punkt(farbe):
     """Ein Farbtupfer, an dem man den Server wiedererkennt."""
     p = Gtk.Label(use_markup=True, label=f'<span foreground="{farbe}">●</span>')
@@ -449,7 +456,7 @@ class Feld(Gtk.Box):
             self.app.menue([("Link öffnen", lambda: self.oeffne(l)) if l else None, ("Link kopieren", lambda: self.app.kopiere(l)) if l else None, "-" if l else None,
                             ("Kopieren", self.kopiere) if self.vte.get_has_selection() else None, ("Einfügen", self.vte.paste_clipboard), ("Suchen …", self.blatt.suche), "-",
                             ("Daneben noch eins", lambda: self.blatt.teile(self, "rechts")), ("Darunter noch eins", lambda: self.blatt.teile(self, "unten")), "-",
-                            ("Als eigener Reiter", lambda: f.als_reiter(self)) if len(self.blatt.felder()) > 1 else None,
+                            ("Als eigener Reiter", lambda: f.als_reiter(self)) if len(self.blatt.felder()) > 1 or f.klein else None,
                             ("Als eigenes Fenster", lambda: f.als_fenster(self)) if f.mehrere() else None,
                             ("Zurück als Reiter in das andere Fenster", f.zurueck) if f.allein() and self.app.anderes(f) else None,
                             ("Schließen", self.schliesse)], e)
@@ -513,7 +520,7 @@ class Blatt(Gtk.Box):
         self.buehne.connect("drag-data-received", self.kommt_an)
         # Schild des Reiters
         self.schild = Gtk.Box(spacing=6)
-        self.farbtupfer = Gtk.Box()
+        self.farbtupfer = Gtk.Box()         # die Farbe des Servers, sonst das Zeichen für ein Terminal
         self.text = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         self.schild.pack_start(self.farbtupfer, False, False, 0)
         self.schild.pack_start(self.text, True, True, 0)
@@ -603,6 +610,8 @@ class Blatt(Gtk.Box):
 
     def teile(self, feld, richtung, neu=None):
         """Teilt den Platz eines Feldes; neu: vorhandene Felder, sonst entsteht ein Zwilling."""
+        if not neu and self.wirt_teilt("teile", richtung):
+            return
         neu = neu or feld.nachbar()
         eltern = feld.get_parent()
         erstes = isinstance(eltern, Gtk.Paned) and eltern.get_child1() is feld
@@ -614,6 +623,14 @@ class Blatt(Gtk.Box):
         else:
             eltern.pack_start(p, True, True, 0)
         self.nach_umbau(neu)
+
+    def wirt_teilt(self, was, wert):
+        """In „Dateien“ teilt sich das Fenster dort, denn neben ein Terminal darf auch ein Ordner. Nur eine mitgebrachte Aufteilung bleibt hier."""
+        f = self.fenster
+        if not f or not f.gast or not f.wirt or len(self.felder()) > 1:
+            return False
+        self.app.ruf_dateien(was, nummer(f), wert)
+        return True
 
     def nimm(self, feld):
         """Nimmt ein Feld heraus; der Nachbar bekommt den Platz. Ist keins mehr da, verschwindet der Reiter."""
@@ -635,6 +652,8 @@ class Blatt(Gtk.Box):
 
     def ordne(self, n):
         """Halbieren, vierteln und zurück. Es geht nichts verloren: Was keinen Platz hat, wird ein eigener Reiter und kommt beim nächsten Teilen wieder."""
+        if self.wirt_teilt("ordne", n):
+            return
         f, felder = self.fenster, self.felder()
         if n < len(felder):
             if self.aktiv.frei:
@@ -711,10 +730,9 @@ class Blatt(Gtk.Box):
             self.tupfer = farbe
             for k in self.farbtupfer.get_children():
                 k.destroy()
-            if farbe:
-                p = punkt(farbe)
-                p.show()
-                self.farbtupfer.add(p)
+            p = punkt(farbe) if farbe else zeichen()
+            p.show()
+            self.farbtupfer.add(p)
         if self.fenster and self.fenster.blatt is self:
             self.fenster.set_title(t)
             self.fenster.zeige_teiler(self)
@@ -832,9 +850,10 @@ class Blatt(Gtk.Box):
         for k in self.leiste.get_children():
             k.destroy()
         alle = self.app.server
-        self.leiste.set_no_show_all(not self.app.werte["terminal.server"])
-        self.leiste.set_visible(self.app.werte["terminal.server"])
-        if not self.app.werte["terminal.server"]:
+        an = self.app.werte["terminal.server"] and not (self.fenster and self.fenster.klein)      # Neben anderen Feldern ist der Platz knapp, Strg+Umschalt+S zeigt die Liste.
+        self.leiste.set_no_show_all(not an)
+        self.leiste.set_visible(an)
+        if not an:
             return
         reihe = Gtk.Box(spacing=4)
         reihe.get_style_context().add_class("serverleiste")
@@ -902,6 +921,7 @@ class Blatt(Gtk.Box):
 
 class Fenster(Gtk.ApplicationWindow):
     RAND = 5
+    klein = False               # teilt sich einen Reiter von „Dateien“ mit anderen Feldern
     gast, wirt = False, 0       # wirt: Nummer des Fensters von „Dateien“, in dem dieses hier als Reiter steckt
 
     def __init__(self, app, klasse=KLASSE):
@@ -956,7 +976,7 @@ class Fenster(Gtk.ApplicationWindow):
         lage = Gtk.Overlay()
         lage.add(self.buch)
         lage.add_overlay(self.plus)
-        self.dazu_ = knopf("▾", "Ordner oder Browser als Reiter dazu", lambda: self.app.menue(self.mischmenue(), None, self.dazu_), "dazu")
+        self.dazu_ = knopf("▾", "Ordner, Terminal oder Browser dazu", lambda: self.app.menue(self.mischmenue(), None, self.dazu_), "dazu")
         self.dazu_.set_halign(Gtk.Align.START)
         self.dazu_.set_valign(Gtk.Align.START)
         self.dazu_.set_margin_top(7)
@@ -1027,7 +1047,9 @@ class Fenster(Gtk.ApplicationWindow):
         self.dazu(Blatt(self.app, Feld(self.app, ordner=self.blatt.aktiv.wo() if self.blatt and not self.blatt.aktiv.server else None)))
 
     def mischmenue(self):
-        return [("Terminal", self.neuer_reiter), ("Ordner", lambda: self.mische("ordner")), ("Browser", lambda: self.mische("browser"))]
+        return [("Terminal", self.neuer_reiter), ("Ordner", lambda: self.mische("ordner")), ("Browser", lambda: self.mische("browser")), "-",
+                ("Terminal daneben", lambda: self.blatt.teile(self.blatt.aktiv, "rechts")), ("Ordner daneben", lambda: self.mische("daneben-ordner")),
+                ("Browser daneben", lambda: self.mische("daneben-browser"))]
 
     def ordner(self):
         ort = (self.blatt.aktiv.wo() if not self.blatt.aktiv.server else None) or str(Path.home())
@@ -1122,6 +1144,8 @@ class Fenster(Gtk.ApplicationWindow):
         if len(von.felder()) > 1:
             von.nimm(feld)
             self.dazu(Blatt(self.app, feld), hinter=von)
+        elif self.klein:
+            self.app.ruf_dateien("alsreiter", nummer(self))
 
     def als_fenster(self, feld):
         if len(feld.blatt.felder()) == 1:
@@ -1291,6 +1315,9 @@ class Fenster(Gtk.ApplicationWindow):
         elif m == alt and pfeil:
             ziel = b.nachbar(pfeil)
             tun = ziel and ziel.vte.grab_focus      # ohne Nachbarn gehört die Taste dem Programm im Terminal
+            if not ziel and self.klein:
+                def tun():
+                    self.app.ruf_dateien("nachbar", nummer(self), pfeil)
         elif m == alt and n in "123456789" and n and int(n) <= self.buch.get_n_pages() > 1:
             def tun():
                 self.buch.set_current_page(int(n) - 1)
@@ -1404,6 +1431,11 @@ class Terminal(Gtk.Application):
             f = self.mach_gast(Blatt(self, Feld(self, ordner=w[1] or None)), 0)
             self.ruf_dateien("da", w[0], nummer(f))
             return
+        if was == "zwilling" and len(w) == 2:
+            von = self.finde(w[1])
+            f = self.mach_gast(Blatt(self, von.blatt.aktiv.nachbar() if von else Feld(self)), 0)
+            self.ruf_dateien("da", w[0], nummer(f))
+            return
         if was in ("hinein", "gezogen"):
             von = self.finde(w[0]) if was == "hinein" else None
             blaetter = von.blaetter() if von else [self.zuletzt_gezogen] if self.zuletzt_gezogen and self.zuletzt_gezogen.fenster else []
@@ -1430,6 +1462,9 @@ class Terminal(Gtk.Application):
                 neu.present_with_time(GdkX11.x11_get_server_time(neu.get_window()))
         elif was == "dateien":
             f.blatt.aktiv.nimm_dateien(w[1:])
+        elif was == "feld":
+            f.klein = w[1] == "1"
+            f.blatt.serverleiste()
         elif was == "tue" and w[1] == "zu":
             f.schliesse_reiter(f.blatt)
         elif was == "tue" and w[1] in ("1", "2", "4"):
@@ -1648,16 +1683,18 @@ class Terminal(Gtk.Application):
 
     def stil(self, c, r, k):
         w = ".kniff-terminal"
-        fuge = skins.misch(c["feldgrund"], c["feldtext"], .16)
         return f'''
-window{w} {{ background-color: {c["rahmen"]}; background-image: none; color: {c["text"]}; border: 1px solid {c["kante"]}; }}
+window{w} {{ background-color: {c["rahmen"]}; background-image: linear-gradient(to bottom, alpha({c["akzent"]}, {.16 if skins.helligkeit(c["rahmen"]) < .3 else .12}), alpha({c["akzent"]}, 0) 190px); color: {c["text"]}; border: 1px solid {c["kante"]}; }}
 window{w}.maximized, window{w}.fullscreen, window{w}.gast {{ border: none; }}
 {w} notebook, {w} notebook > stack, {w} notebook > header, {w} notebook > header > tabs {{ background: none; border: none; box-shadow: none; margin: 0; padding: 0; }}
-{w} notebook > header {{ padding: 5px 0 0 0; }}
-{w} notebook > header > tabs > tab {{ min-height: 32px; min-width: 0; padding: 0 5px 0 11px; margin: 0 2px 0 0; border: 1px solid transparent; border-radius: {k + 1}px {k + 1}px 0 0;
+{w} notebook > header {{ padding: 6px 0 0 5px; }}
+{w} notebook > header > tabs > tab {{ min-height: 32px; min-width: 0; padding: 0 5px 0 11px; margin: 0 4px 6px 0; border: 1px solid transparent; border-radius: {k + 1}px;
     background: alpha({c["text"]}, .035); color: {c["neben"]}; box-shadow: none; outline: none; }}
-{w} notebook > header > tabs > tab:hover {{ background: {c["hauch"]}; }}
-{w} notebook > header > tabs > tab:checked {{ background: {c["karte"]}; color: {c["text"]}; box-shadow: inset 0 2px {c["akzent"]}; }}
+{w} notebook > header > tabs > tab:hover {{ background: alpha({c["text"]}, .1); }}
+{w} notebook > header > tabs > tab:checked {{ background-color: {c["karte"]}; background-image: linear-gradient({c["akzent"]}, {c["akzent"]}); background-size: 26px 3px; background-position: center bottom; background-repeat: no-repeat;
+    border-color: {c["linie"]}; color: {c["text"]}; }}
+{w} notebook > header > tabs > tab label.zeichen {{ font-family: monospace; font-size: 8px; font-weight: bold; min-width: 14px; min-height: 11px; padding: 0; border: 1px solid; border-radius: 3px; }}
+{w} notebook > header > tabs > tab:checked label.zeichen {{ color: {c["akzentwort"]}; }}
 .reiterschild {{ background: {c["karte"]}; color: {c["text"]}; padding: 8px 10px; border-top: 2px solid {c["akzent"]}; }}
 .reiterschild button {{ background: none; border: none; box-shadow: none; min-width: 20px; min-height: 20px; padding: 0; color: {c["neben"]}; }}
 {w} .reiterschild {{ background: none; color: inherit; padding: 0; border: none; }}
@@ -1676,8 +1713,8 @@ window{w}.maximized, window{w}.fullscreen, window{w}.gast {{ border: none; }}
 {w} .kopfknoepfe .rahmenknoepfe {{ margin-left: 10px; }}
 {w} button.zu:hover {{ background: #c42b1c; color: #ffffff; }}
 {w} .teil {{ border: 1px solid {c["text"]}; margin: 0; }}
-{w} .kopfknoepfe {{ padding: 0 3px 3px 46px; }}
-{w} .serverleiste {{ background: {c["karte"]}; padding: 4px 6px; }}
+{w} .kopfknoepfe {{ padding: 0 3px 6px 46px; }}
+{w} .serverleiste {{ background: {c["karte"]}; padding: 5px 7px; }}
 {w} button.server {{ min-height: 25px; padding: 0 9px; background: {c["kartenhauch"]}; }}
 {w} button.server:hover {{ background: {c["wahl"]}; }}
 {w} .auswahlgrund {{ background: {c["feldgrund"]}; color: {c["feldtext"]}; }}
@@ -1687,11 +1724,13 @@ window{w}.maximized, window{w}.fullscreen, window{w}.gast {{ border: none; }}
 {w} .punkt {{ font-size: 11px; }}
 {w} .buehne, {w} .feld {{ background: {c["feldgrund"]}; }}
 {w} .feld vte-terminal, {w} vte-terminal {{ padding: 4px 6px; }}
-{w} paned > separator {{ background: {fuge}; background-image: none; min-width: 4px; min-height: 4px; margin: 0; padding: 0; border: none; box-shadow: none; }}
+{w} paned > separator {{ background: {c["rahmen"]}; background-image: none; min-width: 8px; min-height: 8px; margin: 0; padding: 0; border: none; box-shadow: none; }}
 {w} paned > separator:hover {{ background: {c["akzent"]}; }}
-{w} .feldkopf {{ background: {skins.misch(c["feldgrund"], c["feldtext"], .07)}; color: {skins.misch(c["feldgrund"], c["feldtext"], .7)}; padding: 1px 4px 1px 9px; font-size: 12px; }}
+{w} paned > .feld {{ border: 1px solid {c["linie"]}; border-radius: 3px; }}
+{w} paned > .feld.aktiv {{ border-color: {c["akzent"]}; box-shadow: 0 0 0 1px {c["akzent"]}; }}
+{w} .feldkopf {{ min-height: 26px; background: {skins.misch(c["feldgrund"], c["feldtext"], .07)}; color: {skins.misch(c["feldgrund"], c["feldtext"], .7)}; padding: 1px 4px 1px 9px; font-size: 12px; }}
 {w} .feldkopf label, {w} .feldkopf button.mini {{ color: inherit; }}
-{w} .aktiv .feldkopf {{ background: {c["akzent"]}; color: {c["akzenttext"]}; }}
+{w} .aktiv .feldkopf {{ background: {c["akzent"]}; color: {c["akzenttext"]}; font-weight: bold; }}
 {w} .ablage {{ background: alpha({c["akzent"]}, .35); border: 2px solid {c["akzent"]}; border-radius: {k}px; }}
 {w} .sucher {{ background: {c["rahmen"]}; padding: 6px; }}
 {w} entry {{ background: {c["feld"]}; color: {c["text"]}; border: 1px solid {c["linie"]}; border-radius: {k}px; min-height: 30px; padding: 0 10px; box-shadow: none; caret-color: {c["akzentwort"]}; }}
