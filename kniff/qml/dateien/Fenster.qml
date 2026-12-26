@@ -64,10 +64,10 @@ Window {
     }
     Component.onCompleted: {
         // Einmal setzen, nicht binden: Sonst zöge jede Größenänderung das Fenster wieder in die Mitte.
-        width = Math.min(D.werte.fenster[0], Screen.desktopAvailableWidth - 20);
-        height = Math.min(D.werte.fenster[1], Screen.desktopAvailableHeight - 20);
-        x = Screen.virtualX + Math.max(0, (Screen.desktopAvailableWidth - width) / 2) + versatz * 28;
-        y = Screen.virtualY + Math.max(0, (Screen.desktopAvailableHeight - height) / 2 - 20) + versatz * 28;
+        width = Math.min(D.werte.fenster[0], Screen.width - 20);
+        height = Math.min(D.werte.fenster[1], Screen.height - 20);
+        x = Screen.virtualX + Math.max(0, (Screen.width - width) / 2) + versatz * 28;
+        y = Screen.virtualY + Math.max(0, (Screen.height - height) / 2 - 20) + versatz * 28;
         for (const o of ersteOrte)
             neuerReiter(o, reiter.length > 0);
     }

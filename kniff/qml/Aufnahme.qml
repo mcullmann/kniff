@@ -33,17 +33,18 @@ Window {
     }
     Image { id: bild; anchors.fill: parent; cache: false }
     // Vier Schleier rund um den markierten Bereich
-    Rectangle { color: "#99000000"; width: parent.width; height: fenster.bereich.y }
-    Rectangle { color: "#99000000"; y: fenster.bereich.y + fenster.bereich.height; width: parent.width; height: parent.height - y }
-    Rectangle { color: "#99000000"; y: fenster.bereich.y; width: fenster.bereich.x; height: fenster.bereich.height }
-    Rectangle { color: "#99000000"; y: fenster.bereich.y; x: fenster.bereich.x + fenster.bereich.width; width: parent.width - x; height: fenster.bereich.height }
+    component Schleier: Rectangle { color: "#99000000"; visible: fenster.zweck !== "farbe" }
+    Schleier { width: parent.width; height: fenster.bereich.y }
+    Schleier { y: fenster.bereich.y + fenster.bereich.height; width: parent.width; height: parent.height - y }
+    Schleier { y: fenster.bereich.y; width: fenster.bereich.x; height: fenster.bereich.height }
+    Schleier { y: fenster.bereich.y; x: fenster.bereich.x + fenster.bereich.width; width: parent.width - x; height: fenster.bereich.height }
     Rectangle {
         x: fenster.bereich.x - 1; y: fenster.bereich.y - 1
         width: fenster.bereich.width + 2; height: fenster.bereich.height + 2
         color: "transparent"
         border.color: Thema.akzent
         border.width: 2
-        visible: fenster.bereich.width > 0
+        visible: fenster.bereich.width > 0 && fenster.zweck !== "farbe"
     }
     Kasten {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -53,7 +54,7 @@ Window {
         Schrift {
             id: satz
             anchors.centerIn: parent
-            text: (fenster.zweck === "text" ? "Zieh mit der Maus über den Text, den du kopieren willst." : "Zieh mit der Maus über den Bereich, den du fotografieren willst.") + " Abbrechen mit Esc."
+            text: (fenster.zweck === "farbe" ? "Klick auf die Farbe, die du haben willst." : fenster.zweck === "text" ? "Zieh mit der Maus über den Text, den du kopieren willst." : "Zieh mit der Maus über den Bereich, den du fotografieren willst.") + " Abbrechen mit Esc."
         }
     }
     MouseArea {
@@ -69,7 +70,7 @@ Window {
                 fenster.a = fenster.b = Qt.point(e.x, e.y);
             }
         }
-        onPositionChanged: e => fenster.b = Qt.point(e.x, e.y)
+        onPositionChanged: e => { if (fenster.zweck !== "farbe") fenster.b = Qt.point(e.x, e.y); }
         onReleased: if (fenster.visible) fenster.fertig(true)
     }
 }

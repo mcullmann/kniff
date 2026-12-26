@@ -1,7 +1,7 @@
 .pragma library
 
 // Alle Tricks an einer Stelle. Daraus entstehen Lerntipps, Tastaturkarte, Befehlsfeld und Trick-Sammlung.
-// Jeder Trick nennt nur Tasten, die auch wirklich belegt sind.
+// Jeder Trick nennt nur Tasten, die auch wirklich belegt sind: hier die Vorgaben, belegt() setzt eigene ein.
 //   name    so heißt er im Befehlsfeld und in der Sammlung
 //   text    Satz hinter den Tasten im Lerntipp
 //   ab      so viele offene Fenster müssen da sein, damit der Tipp gerade nützt
@@ -48,15 +48,26 @@ var alle = [
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" }
 ];
 
-function passende(gelernt, fenster) {
-    return alle.filter(t => gelernt.indexOf(t.id) < 0 && fenster >= t.ab);
+// Tricks ohne eigene Aktion im Befehlsfeld, deren Taste sich trotzdem ändern lässt
+var tastenwie = { nummer: "programm-1", befehle: "befehle", diktieren: "diktieren", paare: "links" };
+
+// Alle Tricks mit den Tasten, die gerade gelten (Werk.tasten: Aktion -> Tasten). Ohne Taste kein Lerntipp.
+function belegt(plan) {
+    return alle.map(t => {
+        const a = t.aktion || tastenwie[t.id];
+        return !a || t.tasten.length === 0 ? t : Object.assign({}, t, { tasten: plan[a] || [] });
+    });
+}
+
+function passende(gelernt, fenster, plan) {
+    return belegt(plan).filter(t => t.tasten.length > 0).filter(t => gelernt.indexOf(t.id) < 0 && fenster >= t.ab);
 }
 
 // Alles, was man lernen kann
-function lernbar() {
-    return alle.filter(t => t.tasten.length > 0 && t.text !== "");
+function lernbar(plan) {
+    return belegt(plan).filter(t => t.tasten.length > 0 && t.text !== "");
 }
 
-function fuerTaste(taste) {
-    return alle.find(t => t.tasten.length === 2 && (t.tasten[1] === taste || (t.id === "nummer" && /^[1-9]$/.test(taste)))) || null;
+function fuerTaste(taste, plan) {
+    return belegt(plan).find(t => t.tasten.length === 2 && t.tasten[0] === "Win" && (t.tasten[1] === taste || (t.id === "nummer" && /^[1-9]$/.test(taste)))) || null;
 }

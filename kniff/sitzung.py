@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import anzeige, design, skins
+from . import anzeige, design, skins, werkstatt
 from .einstellungen import Einstellungen
 
 HIER = Path(__file__).resolve().parent.parent
@@ -57,6 +57,7 @@ class Sitzung:
     def __init__(self):
         self.teile = {}         # Name -> (Befehl, Prozess, Startzeiten)
         self.ende = False
+        self.dazu = {}          # eigene Umgebungsvariablen
         self.log = None
         self.datenorte = os.environ.get("XDG_DATA_DIRS")
 
@@ -141,19 +142,21 @@ class Sitzung:
         os.dup2(self.log.fileno(), 2)
         self.umgebung()
         e = Einstellungen()
-        design.waehle(e["system"])
+        design.waehle(e["system"], e["regeln"])
         faktor = self.geraete(e)
         self.eigenes(faktor, e["system"])
         if faktor > 1:
             os.environ["GDK_SCALE"] = str(faktor)
-        still("dbus-update-activation-environment", "--systemd", *[v for v in WEITERGEBEN if v in os.environ])
+        self.dazu = werkstatt.lies_umgebung(werkstatt.umgebungsdatei().read_text("utf-8", "replace")) if werkstatt.umgebungsdatei().is_file() else {}
+        os.environ.update({k: v for k, v in self.dazu.items() if not k.startswith(("KNIFF_", "PYTHON"))})
+        still("dbus-update-activation-environment", "--systemd", *[v for v in (*WEITERGEBEN, *self.dazu) if v in os.environ])
         alle = skins.alle_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
             skin = skins.fertig(grund, e["anpassungen"].get(grund["id"], {}))
         except (ValueError, TypeError, KeyError):
             skin = skins.fertig(grund, {})
-        glx = beschleunigt()
+        glx = beschleunigt() if not design.WAHL.get("bild.art") else design.WAHL["bild.art"] == "glx"
         os.environ["KNIFF_PICOM"] = "glx" if glx else "xrender"
         design.anwenden(skin, faktor, design.schriftart(), glx)
 
@@ -205,7 +208,7 @@ class Sitzung:
                 self.starte(name, befehl, umgebung)
 
     def raeume_auf(self):
-        still("systemctl", "--user", "unset-environment", "DCONF_PROFILE", "GDK_SCALE", "XDG_CURRENT_DESKTOP",
+        still("systemctl", "--user", "unset-environment", "DCONF_PROFILE", "GDK_SCALE", "XDG_CURRENT_DESKTOP", *self.dazu,
               *([] if self.datenorte else ["XDG_DATA_DIRS"]))
         if self.datenorte:
             still("systemctl", "--user", "set-environment", f"XDG_DATA_DIRS={self.datenorte}")

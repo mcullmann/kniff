@@ -23,7 +23,7 @@ FocusScope {
     Keys.onPressed: ereignis => {
         const pfeile = { [Qt.Key_Left]: "←", [Qt.Key_Right]: "→", [Qt.Key_Space]: "Leertaste", [Qt.Key_Tab]: "Tab",
                          [Qt.Key_Dead_Circumflex]: "^" };
-        const t = Tipps.fuerTaste(pfeile[ereignis.key] || ereignis.text.toUpperCase());
+        const t = Tipps.fuerTaste(pfeile[ereignis.key] || ereignis.text.toUpperCase(), Werk.tasten);
         if (t) {
             trick = t;
             ereignis.accepted = true;
@@ -61,7 +61,7 @@ FocusScope {
                     Rectangle {
                         id: taste
                         required property string modelData
-                        readonly property var t: Tipps.fuerTaste(modelData)
+                        readonly property var t: Tipps.fuerTaste(modelData, Werk.tasten)
                         readonly property bool win: modelData === "Win"
                         readonly property bool kann: t !== null && K.gelernt.indexOf(t.id) >= 0
                         width: 66 * (modelData === "" ? 1.8 : karte.breiten[modelData] || 1)

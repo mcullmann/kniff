@@ -5,6 +5,7 @@ Gemerkt wird nur, was von der Vorgabe abweicht. Eingabegeräte bleiben unberühr
 import ctypes
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -18,10 +19,12 @@ from Xlib.ext import screensaver, xinput
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, schirme  # noqa: E402
+from . import design, fenster, schirme, suchen, tasten  # noqa: E402
 from .programme import einfach  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
+SKINOPTIONEN = {o["id"]: o for g in json.loads((Path(__file__).resolve().parent / "daten/optionen.json").read_text("utf-8")) for o in g["optionen"]}
+AUSWAERTS = {k for s in KATALOG for t in s["teile"] for k in t.get("skinoptionen", [])}      # Skin-Optionen, die auf einer anderen Seite stehen
 OPTIONEN = {o["id"]: o for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
 MINUTEN = [[m, f"{m} Minute" + ("n" if m > 1 else "")] for m in (1, 2, 3, 5, 10, 15, 20, 30, 45)] + [[60, "1 Stunde"], [120, "2 Stunden"], [0, "Nie"]]
 UHRZEITEN = [[f"{h:02}:{m:02}", f"{h}:{m:02} Uhr"] for h in range(24) for m in (0, 30)]
@@ -62,9 +65,9 @@ def listen(art):
         return [["", "Passend zum Skin"]] + [[n, n] for n in designs("themes", "gtk-3.0")]
     if art == "symboldesigns":
         return [["", "Passend zum Skin"]] + [[n, n] for n in designs("icons", "index.theme") if ist_symboldesign(n)]
-    if art == "schriften":
+    if art in ("schriften", "festschriften"):
         try:
-            aus = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, timeout=10).stdout
+            aus = subprocess.run(["fc-list", ":spacing=100" if art == "festschriften" else ":", "family"], capture_output=True, text=True, timeout=10).stdout
         except (OSError, subprocess.TimeoutExpired):
             aus = ""
         return [["", "Automatisch"]] + [[n, n] for n in sorted({z.split(",")[0].strip() for z in aus.splitlines() if z.strip()}, key=str.casefold)]
@@ -87,6 +90,8 @@ def pruefe(k, v):
         return v
     if art == "text" and isinstance(v, str) and len(v) < 500 and v.isprintable():
         return v
+    if art == "aktion":
+        return tasten.pruefe_aktion(v)
     if art in ("wahl", "minuten") and not isinstance(v, bool):
         if isinstance(v, float) and v.is_integer():
             v = int(v)
@@ -145,6 +150,10 @@ def zeigerbefehle(nr, eigenschaften, werte, eigene):
     if pad:
         setze("tippen", "Tapping Enabled", ja)
         setze("ziehen", "Tapping Drag Enabled", ja)
+        setze("halten", "Tapping Drag Lock Enabled", ja)
+        setze("quer", "Horizontal Scroll Enabled", ja)
+        setze("weg", "Scrolling Pixel Distance", lambda v, _n: str(v))
+        setze("finger", "Tapping Button Mapping Enabled", lambda v, _n: ["1", "0"] if v == "lrm" else ["0", "1"])
         setze("schreiben", "Disable While Typing Enabled", ja)
         setze("rollen", "Scroll Method Enabled", lambda v, _n: {"zwei": ["1", "0", "0"], "rand": ["0", "1", "0"], "aus": ["0", "0", "0"]}[v])
         setze("klick", "Click Method Enabled", lambda v, _n: ["1", "0"] if v == "ecke" else ["0", "1"])
@@ -154,24 +163,30 @@ def zeigerbefehle(nr, eigenschaften, werte, eigene):
     else:
         setze("links", "Left Handed Enabled", ja)
         setze("mitte", "Middle Emulation Enabled", ja)
+        setze("fein", "High Resolution Wheel Scrolling Enabled", ja)
+        setze("rollknopf", "Scroll Method Enabled", lambda v, _n: ["0", "0", "1" if v else "0"])
+        setze("rollknopf", "Button Scrolling Button", lambda v, _n: v or "0")
         setze("profil", "Accel Profile Enabled", lambda v, n: (["1", "0"] if v else ["0", "1"]) + ["0"] * (n - 2))
     return b
 
 
 # ---------------------------------------------------------------- Tastatur
-def tastaturbefehle(werte, eigene, belegung):
-    """belegung: "de,us(intl)" oder leer für die des Systems."""
+def tastaturbefehle(werte, eigene, belegung, mehr=None):
+    """belegung: "de,us(intl)" oder leer für die des Systems. mehr: weitere Optionen von XKB; None, solange niemand welche gewählt hat."""
     b = []
     teile = [re.fullmatch(r"([\w-]+)(?:\(([\w-]+)\))?", t.strip()) for t in belegung.split(",") if t.strip()]
     teile = [t for t in teile if t][:4]
     if teile:
         b.append(["setxkbmap", "-layout", ",".join(t[1] for t in teile), "-variant", ",".join(t[2] or "" for t in teile)])
-    if teile or {"tastatur.wechsel", "tastatur.feststell", "tastatur.compose"} & set(eigene):
+    if teile or {"tastatur.wechsel", "tastatur.feststell", "tastatur.compose"} & set(eigene) or mehr is not None:
         o = ["setxkbmap", "-option", ""]
         for k in ("wechsel", "feststell", "compose"):
             v = werte["tastatur." + k]
             if v and (k != "wechsel" or len(teile) > 1):
                 o += ["-option", v]
+        for m in mehr or []:
+            if re.fullmatch(r"[\w-]+:[\w-]+", str(m)):
+                o += ["-option", m]
         b.append(o)
     # setxkbmap stellt die Wiederholung zurück, deshalb danach
     if b or {"tastatur.verzug", "tastatur.wdh"} & set(eigene):
@@ -253,11 +268,17 @@ class Regelung(QObject):
         self.alle = {k: o["vor"] for k, o in OPTIONEN.items()} | self.eigene
         self.kern.system_.tonmax = 150 if self.alle["ton.ueber"] else 100
         self.kern.system_.grenzen = (self.alle["strom.warnung"], 5)
-        self.kern.x.flaechen = self.alle["fenster.flaechen"]
+        x = self.kern.x
+        x.flaechen, x.andocken = self.alle["fenster.flaechen"], self.alle["fenster.andocken"]
+        fenster.MASSE["teilung"] = self.alle["fenster.teilung"]
+        knoepfe = {k: self.alle[f"maus.taste{k}"] for k in (8, 9) if self.alle[f"maus.taste{k}"]}
+        if knoepfe != x.knoepfe:
+            x.belege_knoepfe(knoepfe)
 
     def neu_lesen(self):
         """Die Datei wurde von außen geändert, etwa mit `kniff einstellen`."""
         vorher = self.alle
+        self.angelegt = self.kern.x.angelegte()
         self.lies()
         anders = {k for k in self.alle if self.alle[k] != vorher[k]}
         self.werteGeaendert.emit()
@@ -296,6 +317,8 @@ class Regelung(QObject):
             return
         if self.alle[k] == v:
             return
+        if k == "fenster.teilung" and k not in self.angefasst:
+            self.angelegt = self.kern.x.angelegte()     # was jetzt auf einem Platz liegt, rückt gleich nach
         if v == OPTIONEN[k]["vor"]:
             self.gemerkt.pop(k, None)
         else:
@@ -321,6 +344,7 @@ class Regelung(QObject):
             yield f"{s['name']} {s['text']} {s['worte']}"
             for t in s["teile"]:
                 yield t.get("titel") or ""
+                yield from (SKINOPTIONEN[k]["name"] for k in t.get("skinoptionen", []))
                 for o in t.get("optionen", []):
                     o = OPTIONEN[o.get("wie", o["id"])]
                     yield f"{o['name']} {o.get('worte', '')}"
@@ -331,21 +355,33 @@ class Regelung(QObject):
         worte = einfach(text).split()
         if not worte:
             return []
+        treffer = self.finde(worte)
+        if not treffer:     # vertippt? Dann zählt, was fast so geschrieben ist
+            neu = suchen.berichtigt(text, suchen.wortschatz(*self.worte()))
+            treffer = self.finde(neu.split()) if neu else []
+        return [t for _, _, t in sorted(treffer, key=lambda t: t[:2])][:40]
+
+    def finde(self, worte):
         treffer = []
         for s in KATALOG:
-            eintraege = [(s["name"], s["text"], s["worte"], "", 0)]
+            eintraege = [(s["name"], s["text"], s["worte"], "", "", 0)]
             for t in s["teile"]:
                 if t.get("titel") and t["titel"] != s["name"]:
-                    eintraege.append((t["titel"], s["name"], "", "", 1))
+                    eintraege.append((t["titel"], s["name"], "", "", "", 1))
                 for o in t.get("optionen", []):
                     o = OPTIONEN[o.get("wie", o["id"])]
-                    eintraege.append((o["name"], s["name"], o.get("worte", "") + " " + o.get("hilfe", ""), o["id"], 1))
-            for name, zusatz, mehr, k, tief in eintraege:
+                    eintraege.append((o["name"], s["name"], o.get("worte", ""), o.get("hilfe", ""), o["id"], 1))
+                for k in t.get("skinoptionen", []):
+                    eintraege.append((SKINOPTIONEN[k]["name"], s["name"], "", SKINOPTIONEN[k].get("hilfe", ""), "skin:" + k, 1))
+            if s["id"] == "aussehen":
+                eintraege += [(o["name"], s["name"], "", o.get("hilfe", ""), "", 1) for k, o in SKINOPTIONEN.items() if k not in AUSWAERTS]
+            for name, zusatz, mehr, hilfe, k, tief in eintraege:
                 n, alles = einfach(name), einfach(f"{name} {zusatz} {mehr}")
-                if all(w in alles for w in worte):
-                    rang = 0 if n.startswith(worte[0]) else 1 if all(w in n for w in worte) else 2 if tief == 0 else 3
+                if all(w in alles or w in einfach(hilfe) for w in worte):
+                    # Was nur in der Erklärung steht, ist selten gemeint und kommt zuletzt.
+                    rang = 0 if n.startswith(worte[0]) else 1 if all(w in n for w in worte) else 4 if not all(w in alles for w in worte) else 2 if tief == 0 else 3
                     treffer.append((rang, len(treffer), {"seite": s["id"], "option": k, "name": name, "text": zusatz, "bild": s["bild"]}))
-        return [t for _, _, t in sorted(treffer, key=lambda t: t[:2])][:40]
+        return treffer
 
     # ------------------------------------------------------------ Anwenden
     def start(self):
@@ -373,6 +409,8 @@ class Regelung(QObject):
             self.halte()
 
     bus = None
+    gelesen = False     # der Stand beim Anmelden ist noch kein Ereignis
+    angelegt = ()
 
     def trage_auf(self):
         gruppen, self.offen = self.offen, set()
@@ -380,8 +418,8 @@ class Regelung(QObject):
             self.eingabe(self.angefasst)
         if "fenster.flaechen" in self.angefasst:
             self.kern.x.melde(self.kern.x.wurzel, "_NET_NUMBER_OF_DESKTOPS", [self.alle["fenster.flaechen"]])
-        if gruppen & {"schrift", "design", "fenster", "maus"} or "hilfe.kontrast" in self.angefasst:
-            design.waehle(self.gemerkt)
+        if gruppen & {"schrift", "design", "fenster", "flaeche", "maus", "bild"} or "hilfe.kontrast" in self.angefasst:
+            design.waehle(self.gemerkt, self.kern.e["regeln"])
             self.kern.trage_auf()
         if self.angefasst & {"maus.groesse", "maus.bild"}:
             self.zeiger()
@@ -398,6 +436,10 @@ class Regelung(QObject):
             self.halte()
         if "nacht" in gruppen:
             self.kern.anzeige.farben()
+        if "fenster.teilung" in self.angefasst:
+            self.kern.x.ordne_neu(self.angelegt)
+        if "ecke" in gruppen:
+            self.kern.werk.richte_ecken()
         if "grund" in gruppen:
             self.bildwechsel()
             self.kern.richte_ein()
@@ -436,7 +478,7 @@ class Regelung(QObject):
         return b if isinstance(b, str) else ""
 
     def tastatur(self, dazu=()):
-        self.fuehre_aus(tastaturbefehle(self.alle, set(self.eigene) | set(dazu), self.belegung))
+        self.fuehre_aus(tastaturbefehle(self.alle, set(self.eigene) | set(dazu), self.belegung, self.gemerkt.get("tastatur.mehr")))
 
     def hilfen(self, dazu=()):
         s = {m: self.alle[k] for k, m in BEDIENHILFEN.items() if k in self.eigene or k in dazu}
@@ -515,10 +557,13 @@ class Regelung(QObject):
             return
         v.pop("LidIsClosed", None)      # der Stand beim Anmelden ist kein Zuklappen
         self.strom_meldet(v)
+        self.gelesen = True
 
     def strom_meldet(self, neu):
         if "OnBattery" in neu and neu["OnBattery"] != self.akkubetrieb:
             self.akkubetrieb = neu["OnBattery"]
+            if self.gelesen:
+                self.kern.werk.geschieht("akku" if self.akkubetrieb else "netz")
             self.energie()
         if neu.get("LidIsClosed") and self.alle["strom.deckel"] != "system":
             self.klappe(self.alle["strom.deckel"])
@@ -567,7 +612,7 @@ class Regelung(QObject):
         bilder = sorted(p for p in jetzt.parent.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg"))
         if len(bilder) > 1:
             i = bilder.index(jetzt) if jetzt in bilder else -1
-            self.kern.e["eigenesBild"] = str(bilder[(i + 1) % len(bilder)])
+            self.kern.e["eigenesBild"] = str(random.choice([b for b in bilder if b != jetzt]) if self.alle["grund.zufall"] else bilder[(i + 1) % len(bilder)])
             self.kern.speichern.start()
             self.kern.richte_ein()
 

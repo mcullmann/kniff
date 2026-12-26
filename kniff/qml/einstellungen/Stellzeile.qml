@@ -13,7 +13,7 @@ Item {
     property bool gesucht: false
     property string fragt: ""           // Knopf, der noch eine Bestätigung braucht
     readonly property var knoepfe: z_.knoepfe || []
-    readonly property bool breit: ["regler", "wahl", "text", "farbe", "zahl"].includes(z_.art)
+    readonly property bool breit: ["regler", "wahl", "text", "farbe", "zahl", "aktion"].includes(z_.art)
     readonly property bool untereinander: breit && (width < 540 || z_.art === "farbe")
     signal geaendert(var neu)
     signal knopf(string kennung)
@@ -70,7 +70,7 @@ Item {
         Loader {
             Layout.preferredWidth: zeile.breit ? Math.min(300, zeile.width * .46) : implicitWidth
             Layout.fillWidth: zeile.untereinander
-            sourceComponent: ({ schalter: schalter, regler: regler, wahl: wahl, text: textfeld, zahl: zahl, farbe: farbe, balken: balken, knopf: einfach })[zeile.z_.art] || info
+            sourceComponent: ({ schalter: schalter, regler: regler, wahl: wahl, text: textfeld, zahl: zahl, aktion: aktion, farbe: farbe, balken: balken, knopf: einfach })[zeile.z_.art] || info
         }
         Repeater {
             model: zeile.fragt === "" ? zeile.knoepfe : []
@@ -119,6 +119,7 @@ Item {
         }
     }
     Component { id: wahl; Waehler { name: zeile.z_.name; werte: zeile.z_.werte; wert: zeile.gezeigt; onGewaehlt: neu => zeile.nimm(neu) } }
+    Component { id: aktion; Aktionswahl { name: zeile.z_.name; wert: String(zeile.gezeigt || ""); onGewaehlt: neu => zeile.nimm(neu) } }
     Component { id: farbe; Farbwahl { name: zeile.z_.name; wert: String(zeile.gezeigt); grundwert: String(zeile.z_.vor); onGewaehlt: neu => zeile.nimm(neu) } }
     Component {
         id: textfeld       // nicht „text“: Eine id verdeckt sonst die Eigenschaft gleichen Namens

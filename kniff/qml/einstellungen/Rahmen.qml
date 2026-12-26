@@ -6,35 +6,53 @@ import ".."
 // Links Suche und Bereiche, rechts der gewählte Bereich. Wer lostippt, sucht.
 FocusScope {
     id: rahmen
-    readonly property var seiten: R.seiten
-    property string seite: "bildschirm"
+    // Bastler sehen alles. Für alle anderen bleibt es übersichtlich; „Erweitert“ zeigt den Rest einer Seite.
+    readonly property bool bastler: R.werte["kniff.erweitert"]
+    property bool mehr: false           // „Erweitert“ auf dieser Seite aufgeklappt
+    readonly property bool alles: bastler || mehr || !!jetzt.fein
+    readonly property var seiten: bastler ? R.seiten : R.seiten.filter(s => !s.fein || s.id === seite)
+    readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => teilFein(t) || (t.optionen || []).some(o => o.fein))
+    function teilFein(t) { return !!t.fein || !!t.optionen && t.optionen.every(o => o.fein); }
+    property string seite: "start"
     property string gesucht: ""         // Einstellung, die aus der Suche kommt und kurz aufleuchtet
     readonly property var jetzt: seiten.find(s => s.id === seite) || seiten[0]
     readonly property bool schmal: width < 760
     readonly property var treffer: eingabe.text.trim() ? R.suche(eingabe.text) : []
 
     function gehe(ziel, option) {
-        if (seiten.some(s => s.id === ziel)) {
+        const s = R.seiten.find(s => s.id === ziel);
+        if (s) {
             seite = ziel;
+            // Führt die Suche zu etwas Erweitertem, klappt es gleich auf.
+            if (option && s.teile.some(t => (t.optionen || []).some(o => (o.wie || o.id) === option && (o.fein || t.fein)) || (t.skinoptionen || []).includes(option.slice(5)) && t.fein)) mehr = true;
         }
         gesucht = option || "";
         eingabe.text = "";
         lies();
     }
-    function lies() {
-        Auskunft.zeige(jetzt.teile.filter(t => t.liste).map(t => t.liste));
+    function schritt(n) {
+        const s = seiten[seiten.findIndex(s => s.id === seite) + n];
+        if (s) gehe(s.id, "");
     }
-    onSeiteChanged: { blatt.contentItem.contentY = 0; lies(); }
+    function lies() {
+        Auskunft.zeige(jetzt.teile.filter(t => t.liste && (alles || !teilFein(t))).map(t => t.liste));
+    }
+    onSeiteChanged: { mehr = false; blatt.contentItem.contentY = 0; lies(); }
+    onAllesChanged: lies()
 
     // Eine Zeile gilt nur, wenn auch die gilt, von der sie abhängt.
     readonly property var bedingungen: {
         const b = {};
-        for (const s of seiten) for (const t of s.teile) for (const o of t.optionen || []) b[o.id] = o.wenn;
+        for (const s of R.seiten) for (const t of s.teile) for (const o of t.optionen || []) b[o.id] = o.wenn;
         return b;
     }
     function gilt(wenn) {
         if (!wenn) {
             return true;
+        }
+        if (wenn.includes("!=")) {
+            const [k, w] = wenn.split("!=");
+            return String(R.werte[k]) !== w && gilt(bedingungen[k]);
         }
         const [k, w] = wenn.split("=");
         return (w === undefined ? R.werte[k] === true : String(R.werte[k]) === w) && gilt(bedingungen[k]);
@@ -64,10 +82,10 @@ FocusScope {
                 visible: !rahmen.schmal || activeFocus || text !== ""
                 Layout.fillWidth: true
                 focus: true
-                placeholderText: "Einstellung suchen"
+                placeholderText: rahmen.schmal ? "" : "Einstellung suchen"
                 Accessible.name: "Einstellung suchen"
-                Keys.onDownPressed: rahmen.treffer.length ? fund.incrementCurrentIndex() : bereiche.incrementCurrentIndex()
-                Keys.onUpPressed: rahmen.treffer.length ? fund.decrementCurrentIndex() : bereiche.decrementCurrentIndex()
+                Keys.onDownPressed: rahmen.treffer.length ? fund.incrementCurrentIndex() : rahmen.schritt(1)
+                Keys.onUpPressed: rahmen.treffer.length ? fund.decrementCurrentIndex() : rahmen.schritt(-1)
                 Keys.onEscapePressed: text = ""
                 onTextChanged: fund.currentIndex = 0
                 onAccepted: {
@@ -83,12 +101,15 @@ FocusScope {
                     id: bereiche
                     clip: true
                     model: rahmen.seiten
-                    currentIndex: rahmen.seiten.findIndex(s => s.id === rahmen.seite)
-                    onCurrentIndexChanged: {
-                        if (currentIndex < 0) return;
-                        rahmen.seite = rahmen.seiten[currentIndex].id;
-                        Qt.callLater(() => currentIndex ? positionViewAtIndex(currentIndex, ListView.Contain) : positionViewAtBeginning());
-                    }
+                    // Die Seite bestimmt die Zeile, nie umgekehrt: Eine neue Liste setzt currentIndex sonst auf 0 und wechselt die Seite.
+                    keyNavigationEnabled: false
+                    Keys.onDownPressed: rahmen.schritt(1)
+                    Keys.onUpPressed: rahmen.schritt(-1)
+                    readonly property int stelle: rahmen.seiten.findIndex(s => s.id === rahmen.seite)
+                    function hin() { for (let i = 0; i < 2; i++) { forceLayout(); stelle > 0 && stelle === count - 1 ? positionViewAtEnd() : stelle > 0 ? positionViewAtIndex(stelle, ListView.Contain) : positionViewAtBeginning(); } }      // zweimal: erst dabei entstehen die Zeilen, deren Höhe zählt
+                    onStelleChanged: gleich.restart()
+                    onModelChanged: gleich.restart()
+                    Timer { id: gleich; interval: 40; onTriggered: bereiche.hin() }     // erst dann stehen die Höhen der Zeilen fest
                     highlightFollowsCurrentItem: false      // rollt sonst nicht immer bis zum gewählten Bereich
                     spacing: 2
                     delegate: Column {
@@ -97,7 +118,9 @@ FocusScope {
                         required property int index
                         readonly property bool neu: index === 0 || rahmen.seiten[index - 1].gruppe !== modelData.gruppe
                         width: bereiche.width - (rahmen.schmal ? 0 : 8)
+                        height: 38 + (rahmen.schmal ? 1 : neu ? kopf.implicitHeight : 0)      // sofort richtig, sonst rollt die Liste zu kurz
                         Schrift {
+                            id: kopf
                             visible: eintrag.neu && !rahmen.schmal
                             text: eintrag.modelData.gruppe
                             leftPadding: 10; topPadding: eintrag.index ? 14 : 2; bottomPadding: 5
@@ -122,6 +145,16 @@ FocusScope {
                         }
                     }
                 }
+            }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.alpha(Thema.text, .1) }
+            Umschalter {
+                id: bastelschalter
+                Layout.leftMargin: rahmen.schmal ? 0 : 8
+                text: rahmen.schmal ? "" : "Für Bastler: alles zeigen"
+                Accessible.name: "Für Bastler: alles zeigen"
+                checked: rahmen.bastler
+                onToggled: R.setze("kniff.erweitert", checked)
+                Connections { target: rahmen; function onBastlerChanged() { bastelschalter.checked = rahmen.bastler; } }
             }
         }
     }
@@ -176,7 +209,8 @@ FocusScope {
                     id: teil
                     required property var modelData
                     width: stapel.width
-                    visible: !item || item.zeigen !== false
+                    active: rahmen.alles || !rahmen.teilFein(modelData)
+                    visible: active && (!item || item.zeigen !== false)
                     source: modelData.block ? modelData.block + ".qml" : ""
                     sourceComponent: modelData.block ? undefined : modelData.skinoptionen ? skinkarte : modelData.liste ? listenkarte : optionskarte
                     Component {
@@ -191,7 +225,7 @@ FocusScope {
                                     width: parent.width
                                     z_: modelData
                                     strich: index > 0
-                                    visible: rahmen.gilt(modelData.wenn)
+                                    visible: (rahmen.alles || !modelData.fein) && rahmen.gilt(modelData.wenn)
                                     wert: R.werte[modelData.id]
                                     ruecksetzbar: JSON.stringify(wert) !== JSON.stringify(modelData.vor)
                                     gesucht: rahmen.gesucht === modelData.id
@@ -226,6 +260,12 @@ FocusScope {
                         }
                     }
                 }
+            }
+            Knopf {
+                visible: rahmen.hatMehr && !rahmen.bastler
+                bild: rahmen.mehr ? "hoch" : "runter"
+                text: rahmen.mehr ? "Weniger zeigen" : "Erweitert"
+                onClicked: rahmen.mehr = !rahmen.mehr
             }
         }
     }

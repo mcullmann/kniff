@@ -8,6 +8,11 @@ Window {
     required property var lage
     readonly property color schrift: Thema.text
     readonly property color akzent: Thema.akzent
+    // Taste zu einer Aktion ohne das gehaltene Win davor
+    function kurz(aktion) {
+        const t = Werk.tasten[aktion] || [];
+        return t[0] === "Win" ? t.slice(1).join(" ") : "";
+    }
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.BypassWindowManagerHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
     color: "transparent"
     visible: K.winGehalten
@@ -49,7 +54,7 @@ Window {
                         columns: 2
                         spacing: 6
                         Repeater {
-                            model: ["Q", "W", "A", "S"]
+                            model: ["obenlinks", "obenrechts", "untenlinks", "untenrechts"]
                             Rectangle {
                                 required property string modelData
                                 width: 121; height: 73
@@ -58,7 +63,8 @@ Window {
                                 border.color: Qt.alpha(hilfe.akzent, .8)
                                 Taste {
                                     anchors.centerIn: parent
-                                    text: parent.modelData
+                                    text: hilfe.kurz(parent.modelData)
+                                    visible: text !== ""
                                     schrift: hilfe.schrift
                                     groesse: 20
                                 }
@@ -74,22 +80,28 @@ Window {
                 columnSpacing: 14
                 rowSpacing: 7
                 Repeater {
-                    // Immer abwechselnd Taste und Wirkung.
-                    model: ["← →", "Fenster auf die halbe Seite", "Z", "2 oder 4 Fenster nebeneinander", "1 – 9", "Programm in der Leiste öffnen",
-                            "V", "Alles, was du kopiert hast", "Tab", "Alle Fenster auf einmal", "^", "Schublade von oben", "G", "Fenster stapeln", "H", "Halten und diktieren", "D", "Schreibtisch zeigen", "Leer", "Befehl eintippen", "K", "Alle Tasten auf einer Karte", "Y", "Skin wechseln"]
+                    // Immer abwechselnd Taste und Wirkung. Die Liste bleibt fest und Unbelegtes nur unsichtbar: Tauscht ein Repeater
+                    // Zeilen im verschachtelten Layout eines versteckten Fensters aus, greift Qt 6.4 später auf gelöschte zu und stürzt ab.
+                    model: [["links", "Fenster auf die halbe Seite", "← →"], ["zwei-vier", "2 oder 4 Fenster nebeneinander"], ["programm-1", "Programm in der Leiste öffnen", "1 – 9"],
+                            ["ablage", "Alles, was du kopiert hast"], ["ueberblick", "Alle Fenster auf einmal"], ["schublade", "Schublade von oben"], ["stapeln", "Fenster stapeln"], ["diktieren", "Halten und diktieren"],
+                            ["schreibtisch", "Schreibtisch zeigen"], ["befehle", "Befehl eintippen"], ["karte", "Alle Tasten auf einer Karte"], ["skins", "Skin wechseln"]]
+                        .reduce((l, z) => l.concat([z, z]), [])
                     Loader {
-                        required property string modelData
+                        id: zelle
+                        required property var modelData
                         required property int index
+                        readonly property string kurz: hilfe.kurz(modelData[0])
+                        visible: kurz !== ""
                         Layout.alignment: index % 2 ? Qt.AlignLeft : Qt.AlignRight
                         sourceComponent: index % 2 ? wirkung : taste
                         Component {
                             id: taste
-                            Taste { text: modelData; schrift: hilfe.schrift; groesse: 15 }
+                            Taste { text: ({ "←": zelle.modelData[2], "1": zelle.modelData[2] })[zelle.kurz] || zelle.kurz; schrift: hilfe.schrift; groesse: 15 }
                         }
                         Component {
                             id: wirkung
                             Text {
-                                text: modelData
+                                text: zelle.modelData[1]
                                 color: hilfe.schrift
                                 font.family: Thema.schriftart
                                 font.pixelSize: 15

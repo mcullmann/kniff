@@ -9,7 +9,7 @@ VORGABEN = {
     "skin": "lichtkante",
     "anpassungen": {},      # Skin -> {Option: Wert}
     "eigenesBild": "",      # Hintergrundbild, wenn "Mein eigenes Bild behalten" gewählt ist
-    "erweitert": False,     # „Erweitert“ unter „Anpassen“: alle Optionen zeigen
+    "erweitert": False,     # nur noch für alte Dateien; heute system["kniff.erweitert"]
     "tippsAn": True,
     "gelernt": [],
     "leiste": None,         # angeheftete Programme (Kennungen der .desktop-Dateien); None: noch nie festgelegt
@@ -17,6 +17,9 @@ VORGABEN = {
     "schublade": "",        # Programm, das Win+^ öffnet
     "willkommen": False,
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
+    "tasten": {},           # eigene Belegung, soweit sie von tasten.VORGABE abweicht
+    "regeln": [],           # Fensterregeln (regeln.py)
+    "automatik": [],        # Wenn etwas passiert, tut Kniff etwas (regeln.py)
     "system": {},           # Systemeinstellungen, soweit sie von der Vorgabe abweichen (daten/system.json)
     "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene
 }
@@ -55,3 +58,15 @@ class Einstellungen(dict):
 
     def speichern(self):
         sichere(self.datei, self)
+
+    def lade_sicherung(self, datei):
+        """Übernimmt alles aus einer gesicherten Datei. Der bisherige Stand liegt danach daneben."""
+        gelesen = json.loads(Path(datei).read_text("utf-8"))
+        if not isinstance(gelesen, dict) or not set(gelesen) & {"skin", "system", "anpassungen"}:
+            raise ValueError("In dieser Datei stehen keine Einstellungen von Kniff.")
+        sichere(self.datei.with_name("einstellungen.vorher.json"), self)
+        neu = json.loads(json.dumps(VORGABEN))
+        neu |= {k: v for k, v in gelesen.items() if k in VORGABEN and (VORGABEN[k] is None or isinstance(v, type(VORGABEN[k])))}
+        self.clear()
+        self.update(neu)
+        self.speichern()

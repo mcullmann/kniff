@@ -763,6 +763,63 @@ def neu_laden():
     erwarte(a, "links")
 
 
+@probe
+def eigene_belegung():
+    """Eigene Tasten, Fensterregeln und Automatik gelten sofort nach „kniff laden“, und der alte Stand kommt vollständig zurück."""
+    def oberflaeche():
+        return subprocess.run(["pgrep", "-f", "kniff[.]shell"], capture_output=True, text=True).stdout
+    vorher = oberflaeche()
+    with tempfile.TemporaryDirectory() as t:
+        alt, neu, spur = Path(t) / "alt.json", Path(t) / "neu.json", Path(t) / "spur"
+        subprocess.run(["kniff", "sichern", str(alt)], check=True)
+        stand = json.loads(alt.read_text("utf-8"))
+        neu.write_text(json.dumps({**stand, "tasten": {"Win+j": "links", "Win+Left": "", "Win+b": f"befehl:touch {spur}"},
+                                   "regeln": [{"klasse": "XTerm", "titel": "zwei", "lage": "rechts"}]}), "utf-8")
+        try:
+            subprocess.run(["kniff", "laden", str(neu)], check=True)
+            time.sleep(1.5)
+            a, b = fenster(2)
+            erwarte(b, "rechts")
+            x.aktiviere(a)
+            assert warte(lambda: x.aktiv == a)
+            taste("super+Left")
+            time.sleep(.5)
+            assert platz(a) != "links", "die alte Taste gilt noch"
+            taste("super+j")
+            erwarte(a, "links")
+            taste("super+b")
+            assert warte(spur.exists), "der Befehl läuft nicht"
+        finally:
+            subprocess.run(["kniff", "laden", str(alt)], check=True)
+            time.sleep(1.5)
+        assert json.loads((Path.home() / ".config/kniff/einstellungen.json").read_text("utf-8"))["tasten"] == stand["tasten"]
+        c, = fenster(1)
+        taste("super+Left")
+        erwarte(c, "links")
+        subprocess.run(["xdotool", "keydown", "super"], check=True)     # zeigt die Tastenhilfe; nach geänderten Tasten stürzte sie einmal ab
+        time.sleep(1.2)
+        subprocess.run(["xdotool", "keyup", "super"], check=True)
+    assert oberflaeche() == vorher, "die Oberfläche ist abgestürzt"
+
+
+@probe
+def jede_seite_der_einstellungen():
+    """Jeder Bereich öffnet sich und bleibt stehen, auch wenn Bastlerseiten verborgen sind."""
+    katalog = json.loads((Path(__file__).resolve().parent.parent / "kniff/daten/system.json").read_text("utf-8"))
+    protokoll = Path.home() / ".cache/kniff/sitzung.log"
+    vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
+    for s in katalog:
+        subprocess.run(["kniff", "tue", "einstellungen-" + s["id"]], check=True)
+        time.sleep(.5)
+    assert warte(lambda: any(f["titel"] == "Einstellungen" for f in x.liste.values())), "Einstellungen gehen nicht auf"
+    if protokoll.exists():
+        assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
+    x.aktiviere(next(n for n, f in x.liste.items() if f["titel"] == "Einstellungen"))
+    time.sleep(.3)
+    taste("alt+F4")
+    assert warte(lambda: not any(f["titel"] == "Einstellungen" and not f["minimiert"] for f in x.liste.values()))
+
+
 if __name__ == "__main__":
     schlecht = 0
     for f in proben:

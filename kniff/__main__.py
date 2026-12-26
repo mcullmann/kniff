@@ -6,10 +6,13 @@
   kniff anpassen OPTION=WERT ...   Optionen ändern, zum Beispiel: kniff anpassen leuchten=60 akzent=#ff8800
   kniff zuruecksetzen [OPTION ...] Werte des Skins wiederherstellen (ohne Angabe: alle)
   kniff einstellen                 alle Systemeinstellungen mit ihren Werten
+  kniff einstellen NAME            zeigt einen Wert
   kniff einstellen NAME=WERT ...   Systemeinstellungen ändern, zum Beispiel: kniff einstellen nacht.an=an
   kniff einstellen NAME=           Vorgabe wiederherstellen
   kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
   kniff neustart                   lädt die Oberfläche neu, offene Programme bleiben offen
+  kniff sichern DATEI              alle Einstellungen in eine Datei schreiben
+  kniff laden DATEI                gesicherte Einstellungen übernehmen
   kniff dateien [ORDNER ...]       öffnet den Dateimanager
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
@@ -19,7 +22,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from kniff import skins  # noqa: E402
-from kniff.einstellungen import Einstellungen  # noqa: E402
+from kniff.einstellungen import Einstellungen, sichere  # noqa: E402
 
 
 def rufe(was, *werte):
@@ -55,6 +58,20 @@ def main(a):
     if a[0] == "neustart":
         return main(["tue", "neustart"])
     alle, e = skins.alle_skins(), Einstellungen()
+    if a[0] in ("sichern", "laden") and len(a) == 2:
+        try:
+            if a[0] == "sichern":
+                sichere(Path(a[1]).absolute(), e)
+            else:
+                e.lade_sicherung(a[1])
+                rufe("NeuLesen")
+        except OSError as f:
+            print(f"Diese Datei kann Kniff nicht {'schreiben' if a[0] == 'sichern' else 'lesen'}: {f.filename}", file=sys.stderr)
+            return 1
+        except ValueError as f:
+            print("In dieser Datei stehen keine Einstellungen von Kniff." if type(f) is not ValueError else f, file=sys.stderr)
+            return 1
+        return 0
     if a[0] == "einstellen":
         from kniff import regelung
         eigene = regelung.gueltige(e["system"])
@@ -63,7 +80,10 @@ def main(a):
                 print(f"{'*' if k in eigene else ' '} {k:22} {skins.zeige(eigene.get(k, o['vor'])):26} {o['name']}")
             return 0
         for teil in a[1:]:
-            k, _, v = teil.partition("=")
+            k, gleich, v = teil.partition("=")
+            if not gleich and k in regelung.OPTIONEN:       # nur nachsehen
+                print(skins.zeige(eigene.get(k, regelung.OPTIONEN[k]["vor"])))
+                continue
             try:
                 wert = regelung.aus_text(k, v) if v or k not in regelung.OPTIONEN else regelung.OPTIONEN[k]["vor"]
             except ValueError as f:
@@ -72,8 +92,9 @@ def main(a):
             e["system"].pop(k, None)
             if wert != regelung.OPTIONEN[k]["vor"]:
                 e["system"][k] = wert
-        e.speichern()
-        rufe("NeuLesen")
+        if any("=" in t for t in a[1:]):
+            e.speichern()
+            rufe("NeuLesen")
         return 0
     if a[0] == "liste":
         for s in alle:
@@ -104,6 +125,10 @@ def main(a):
                 print(f, file=sys.stderr)
                 return 1
     elif a[0] == "zuruecksetzen":
+        for k in a[1:]:
+            if k not in skins.OPTIONEN:
+                print(f"Diese Option gibt es nicht: {k}", file=sys.stderr)
+                return 1
         for k in a[1:] or list(eigen):
             skins.merkort(e["anpassungen"], skin["id"], k).pop(k, None)
     else:

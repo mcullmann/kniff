@@ -10,11 +10,11 @@ Window {
     readonly property var arten: ({ ganz: Image.PreserveAspectFit, strecken: Image.Stretch, mitte: Image.Pad, kacheln: Image.Tile })
     readonly property string eigene: K.eigenesBild !== "" && R.werte["grund.lage"] in arten ? K.eigenesBild : ""
     Repeater {
-        model: Qt.application.screens
+        model: K.lage.tisch
         Image {
             required property var modelData
-            x: modelData.virtualX - grund.x
-            y: modelData.virtualY - grund.y
+            x: modelData.x
+            y: modelData.y
             width: modelData.width
             height: modelData.height
             source: grund.eigene || "image://kniff/grund/" + K.lage.stand
@@ -26,8 +26,19 @@ Window {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: { K.klappe_zu(); gitter.currentIndex = -1; }
+        property int gerollt: 0
+        onWheel: rad => {
+            if (!R.werte["flaeche.rad"]) return;
+            gerollt += rad.angleDelta.y;
+            if (Math.abs(gerollt) >= 120) {
+                K.tue(gerollt > 0 ? "flaeche-zurueck" : "flaeche-vor");
+                gerollt = 0;
+            }
+        }
         onClicked: e => {
             if (e.button === Qt.RightButton) {
+                const s = K.lage.tisch.find(s => e.x >= s.x && e.x < s.x + s.width && e.y >= s.y && e.y < s.y + s.height) || K.lage.tisch[0];
+                const ort = [s.echtx + e.x - s.x, s.echty + e.y - s.y];
                 const ordner = Tisch.gibtEs() ? [
                     { name: "Neuer Ordner", bild: "plus", tun: () => Tisch.neuerOrdner() },
                     { name: "Einfügen", bild: "ordner", tun: () => Tisch.einfuegen(), aktiv: Tisch.kannEinfuegen() },
@@ -39,15 +50,15 @@ Window {
                     { name: "Alle Einstellungen …", tun: "einstellungen", bild: "zahnrad" },
                     { trenner: true },
                     { name: "Alle Tricks", tun: "tricks", bild: "stern" },
-                    { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }]) }, e.x + grund.x, e.y + grund.y);
+                    { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }]) }, ort[0], ort[1]);
             }
         }
     }
     GridView {
         id: gitter
         visible: R.werte["grund.symbole"]
-        x: K.lage.frei.x - grund.x + 10
-        y: K.lage.frei.y - grund.y + 10
+        x: K.lage.tischx + 10
+        y: K.lage.tischy + 10
         height: K.lage.frei.height - 20
         width: Math.min(K.lage.frei.width - 20, Math.ceil(count / Math.max(1, Math.floor(height / cellHeight))) * cellWidth)
         flow: GridView.FlowTopToBottom
@@ -111,8 +122,8 @@ Window {
         }
     }
     SchreibtischWidgets {
-        x: K.lage.frei.x - grund.x + 14
-        y: K.lage.frei.y - grund.y + 14
+        x: K.lage.tischx + 14
+        y: K.lage.tischy + 14
         width: K.lage.frei.width - 28
         height: K.lage.frei.height - 28
     }

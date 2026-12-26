@@ -8,7 +8,7 @@ FocusScope {
     readonly property int breite: 760
     readonly property int hoehe: spalte.implicitHeight + 28
     readonly property bool figur: K.skin.werte.figur
-    readonly property var alle: Tipps.lernbar()
+    readonly property var alle: Tipps.lernbar(Werk.tasten)
     readonly property var gelernt: K.gelernt
     readonly property int geschafft: alle.filter(t => gelernt.indexOf(t.id) >= 0).length
     readonly property var naechster: alle.find(t => gelernt.indexOf(t.id) < 0) || null

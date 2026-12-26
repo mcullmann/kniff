@@ -17,6 +17,7 @@ Window {
     Connections {
         target: K
         function onEinblendung(was, prozent, wort) {
+            if (!R.werte["einblendung.an"] && prozent >= 0) return;
             fenster.was = was; fenster.prozent = prozent; fenster.wort = wort;
             fenster.visible = true;
             uhr.restart();

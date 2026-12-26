@@ -9,7 +9,8 @@ FocusScope {
     readonly property int hoehe: 470
     readonly property var skins: K.alleSkins
 
-    readonly property var befehle: Tipps.alle.filter(t => t.aktion).map(t => ({ name: t.name, tasten: t.tasten, aktion: t.aktion }))
+    readonly property var befehle: Tipps.belegt(Werk.tasten).filter(t => t.aktion).map(t => ({ name: t.name, tasten: t.tasten, aktion: t.aktion }))
+        .concat(Werk.aktionen.filter(a => a[0] && !Tipps.alle.some(t => t.aktion === a[0])).map(a => ({ name: a[1], tasten: Werk.tasten[a[0]] || [], aktion: a[0] })))
         .concat(skins.map(s => ({ name: "Skin " + s.name, tasten: [], kennung: s.id })))
     readonly property var worte: eingabe.text.toLowerCase().split(/\s+/).filter(w => w)
     readonly property var treffer: {

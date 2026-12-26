@@ -18,13 +18,22 @@ XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, 
         "XF86AudioMicMute": 0x1008FFB2, "XF86AudioPlay": 0x1008FF14, "XF86AudioNext": 0x1008FF17, "XF86AudioPrev": 0x1008FF16,
         "XF86MonBrightnessUp": 0x1008FF02, "XF86MonBrightnessDown": 0x1008FF03, "XF86PowerOff": 0x1008FF2A}
 MODS = {"Win": X.Mod4Mask, "Umschalt": X.ShiftMask, "Strg": X.ControlMask, "Alt": X.Mod1Mask}
+XK.load_keysym_group("xf86")        # Sondertasten wie Taschenrechner und Post
+TASTENNAMEN = {}                    # Zeichen -> Name; der erste gewinnt
+for _n in dir(XK):
+    if _n.startswith("XK_"):
+        TASTENNAMEN.setdefault(getattr(XK, _n), _n[3:].replace("XF86_", "XF86"))
+TASTENNAMEN |= {v: k for k, v in XF86.items()}
 EGAL = (0, X.LockMask, X.Mod2Mask, X.LockMask | X.Mod2Mask)   # Feststelltaste und Ziffernblock stören nicht
 
 # Plätze als Anteile des freien Bildschirms: x, y, Breite, Höhe
 PLAETZE = {
     "links": (0, 0, .5, 1), "rechts": (.5, 0, .5, 1), "oben": (0, 0, 1, .5), "unten": (0, .5, 1, .5),
     "obenlinks": (0, 0, .5, .5), "obenrechts": (.5, 0, .5, .5), "untenlinks": (0, .5, .5, .5), "untenrechts": (.5, .5, .5, .5),
+    "drittel-links": (0, 0, 1 / 3, 1), "drittel-mitte": (1 / 3, 0, 1 / 3, 1), "drittel-rechts": (2 / 3, 0, 1 / 3, 1),
+    "zweidrittel-links": (0, 0, 2 / 3, 1), "zweidrittel-rechts": (1 / 3, 0, 2 / 3, 1),
 }
+MASSE = {"teilung": 50}        # aus den Einstellungen: Breite der linken Hälfte in %
 REITER = 34     # Höhe der Reiter über einem Fensterstapel
 VIERTEL = ("obenlinks", "obenrechts", "untenlinks", "untenrechts")
 # Win+Pfeil: von welchem Platz wohin
@@ -42,11 +51,14 @@ luecke = [0]        # Abstand zwischen angeordneten Fenstern in Bildpunkten; ste
 def platz_in(name, frei):
     x, y, b, h = frei
     ax, ay, ab, ah = PLAETZE[name]
-    x0, y0, x1, y1 = x + round(b * ax), y + round(h * ay), x + round(b * (ax + ab)), y + round(h * (ay + ah))
+    links, oben, rechts, unten = ax, ay, ax + ab, ay + ah
+    if "drittel" not in name:
+        links, rechts = (MASSE["teilung"] / 100 if v == .5 else v for v in (links, rechts))
+    x0, y0, x1, y1 = x + round(b * links), y + round(h * oben), x + round(b * rechts), y + round(h * unten)
     g = luecke[0]
-    if g:       # zum Rand der ganze Abstand, zwischen zwei Fenstern von jedem die Hälfte
-        x0, y0 = x0 + (g if ax == 0 else g // 2), y0 + (g if ay == 0 else g // 2)
-        x1, y1 = x1 - (g if ax + ab >= .999 else g - g // 2), y1 - (g if ay + ah >= .999 else g - g // 2)
+    if g:       # am Rand die ganze Lücke, zwischen zwei Fenstern jeder die halbe
+        x0, y0 = x0 + (g if links == 0 else g // 2), y0 + (g if oben == 0 else g // 2)
+        x1, y1 = x1 - (g if rechts > .999 else g - g // 2), y1 - (g if unten > .999 else g - g // 2)
     return x0, y0, x1 - x0, y1 - y0
 
 
@@ -127,8 +139,10 @@ class Fenster(QObject):
     wache = pyqtSignal(str)             # Meldungen der Tastenwache
     kante = pyqtSignal(object)          # Vorschau beim Ziehen an den Bildschirmrand: Rechteck oder None
     abgelegt = pyqtSignal(int, str)     # Fenster liegt jetzt auf einem Platz
+    gefangen = pyqtSignal(str)          # beim Belegen gedrückte Tastenkombination; leer: abgebrochen
     stapelGeaendert = pyqtSignal()      # Reiter neu zeichnen
 
+    andocken = True                     # rastet beim Ziehen an den Bildschirmrand ein
     flaechen = 4                        # Zahl der Arbeitsflächen
 
     def __init__(self, eigene=(), eltern=None):
@@ -332,6 +346,11 @@ class Fenster(QObject):
                 g = self.gruppe(e.window.id)
                 if g and g["vorn"] == e.window.id and not self.folgeuhr.isActive():
                     self.folgeuhr.start()
+            elif e.type == X.KeyPress and self.faengt:
+                self.fange_taste(e)
+            elif e.type == X.ButtonPress and e.detail in self.knoepfe:
+                self.zeit = e.time
+                self.taste.emit(self.knoepfe[e.detail])
             elif e.type == X.KeyPress:
                 self.zeit = e.time
                 maske = e.state & (X.Mod4Mask | X.ShiftMask | X.ControlMask | X.Mod1Mask)
@@ -356,7 +375,9 @@ class Fenster(QObject):
         neu = {}
         for kombi, kennung in tasten.items():
             *mods, taste = kombi.split("+")
-            sym = XF86.get(taste) or XK.string_to_keysym(taste)
+            sym = XF86.get(taste) or XK.string_to_keysym(taste) or XK.string_to_keysym(taste.replace("XF86", "XF86_"))
+            if not sym:
+                continue
             codes = {c for c, i in self.d.keysym_to_keycodes(sym) if i < 2 or not mods}
             if taste == "asciicircum":      # gemeint ist die Taste links neben der 1, wie immer sie belegt ist
                 codes = {49}
@@ -388,6 +409,38 @@ class Fenster(QObject):
 
     def neu_anmelden(self):
         self.anmelden(self.wunsch)
+
+    faengt = False
+    knoepfe = {}        # Mausknopf -> Aktion
+
+    def fange(self, an):
+        """Zum Belegen: Der nächste Tastendruck löst nichts aus, sondern wird gemeldet."""
+        if an and not self.faengt:
+            self.faengt = self.wurzel.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime) == X.GrabSuccess
+            if not self.faengt:
+                self.gefangen.emit("")
+        elif not an and self.faengt:
+            self.faengt = False
+            self.d.ungrab_keyboard(X.CurrentTime)
+        self.d.flush()
+
+    def fange_taste(self, e):
+        sym = self.d.keycode_to_keysym(e.detail, 0)
+        name = "asciicircum" if e.detail == 49 else TASTENNAMEN.get(sym, "")
+        if not name or name.endswith(("_L", "_R", "_Lock")) or name == "ISO_Level3_Shift":
+            return
+        self.fange(False)
+        mods = [m for m, maske in MODS.items() if e.state & maske]
+        self.gefangen.emit("" if name == "Escape" and not mods else "+".join(mods + [name]))
+
+    def belege_knoepfe(self, knoepfe):
+        """Zusätzliche Mausknöpfe (8 und 9 liegen unter dem Daumen): {Knopf: Aktion}."""
+        for k in self.knoepfe:
+            self.wurzel.ungrab_button(k, X.AnyModifier)
+        self.knoepfe = knoepfe
+        for k in knoepfe:
+            self.wurzel.grab_button(k, X.AnyModifier, False, X.ButtonPressMask, X.GrabModeAsync, X.GrabModeAsync, X.NONE, X.NONE)
+        self.d.flush()
 
     def code(self, sym):
         return self.d.keysym_to_keycode(XK.string_to_keysym(sym))
@@ -860,7 +913,8 @@ class Fenster(QObject):
     def maus(self, was):
         if was == "maus-unten":
             self.gezogen = None
-            self.zieher.start()
+            if self.andocken:
+                self.zieher.start()
         elif was == "maus-oben" and self.zieher.isActive():
             self.zieher.stop()
             if self.gezogen and self.gezogen.get("platz"):
@@ -912,6 +966,11 @@ class Fenster(QObject):
             g["platz"] = platz
             self.kante.emit(None if platz is None else self.frei(i) if platz == "gross" else platz_in(platz[1], self.frei(i)))
 
+    def ordne_neu(self, angelegt):
+        for n, schirm, platz in angelegt:
+            if n in self.liste:
+                self.setze(n, platz_in(platz, self.frei(schirm)))
+
     # ------------------------------------------------------------ Eigene Fenster einrichten
     def als_leiste(self, nummer, strut, eingabe=None):
         w = self.fenster(nummer)
@@ -925,19 +984,24 @@ class Fenster(QObject):
             w.shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0,
                                [{"x": eingabe[0], "y": eingabe[1], "width": eingabe[2], "height": eingabe[3]}])
         self.d.flush()
-        for n, schirm, platz in angelegt:       # Die Leiste hat jetzt eine andere Größe oder Seite: Angelegtes rückt nach.
-            self.setze(n, platz_in(platz, self.frei(schirm)))
+        self.ordne_neu(angelegt)        # Die Leiste hat jetzt eine andere Größe oder Seite: Angelegtes rückt nach.
 
     def setze_luecke(self, g):
         if g != luecke[0]:
             liegt = self.angelegte()
             luecke[0] = g
-            for n, schirm, platz in liegt:
-                self.setze(n, platz_in(platz, self.frei(schirm)))
+            self.ordne_neu(liegt)
 
     def als_schreibtisch(self, nummer):
         w = self.fenster(nummer)
         w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DESKTOP")])
+        self.d.flush()
+
+    def ueber_alles(self, nummer):
+        """Legt ein Fenster in echten Bildpunkten über alle Bildschirme. Qt verrechnet sich dabei, sobald die Schrift größer als 100 % ist."""
+        s = self.schirme()
+        x, y = min(r[0] for r in s), min(r[1] for r in s)
+        self.fenster(nummer).configure(x=x, y=y, width=max(r[0] + r[2] for r in s) - x, height=max(r[1] + r[3] for r in s) - y)
         self.d.flush()
 
     def als_reiter(self, nummer, zu):

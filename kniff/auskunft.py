@@ -18,7 +18,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import programme  # noqa: E402
+from . import design, einstellungen, programme, werkstatt  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -74,6 +74,23 @@ def belegungen(pfad="/usr/share/X11/xkb/rules/evdev.xml"):
         return []
 
 
+def umbauten(pfad="/usr/share/X11/xkb/rules/evdev.xml"):
+    """Alle Optionen der Tastatur: [["ctrl:swapcaps", "Gruppe: Text"]]"""
+    try:
+        import gettext
+        t = gettext.translation("xkeyboard-config", "/usr/share/locale", ["de"], fallback=True).gettext
+        aus = []
+        for g in ET.parse(pfad).getroot().iter("group"):
+            gruppe = t(g.findtext("configItem/description") or "")
+            for o in g.iter("option"):
+                n = o.findtext("configItem/name") or ""
+                if re.fullmatch(r"[\w-]+:[\w-]+", n):
+                    aus.append([n, f"{gruppe}: {t(o.findtext('configItem/description') or n)}"])
+        return aus
+    except (OSError, ET.ParseError):
+        return []
+
+
 def drucker_aus(text):
     """Antwort von `lpstat -p -d` -> (Drucker, Standard)"""
     alle = [(m[1], m[2]) for m in re.finditer(r"^printer (\S+) (.*?)(?:\.|$)", text, re.M)]
@@ -100,7 +117,8 @@ class Auskunft(QObject):
         super().__init__(kern)
         self.kern, self.r, self.b = kern, kern.regelung, kern.befehle
         self.modelle, self.sichtbar, self.geladen = {}, set(), set()
-        self.belegungen_ = None
+        self.belegungen_ = self.umbauten_ = None
+        self.akku = ""
         self.tonuhr = QTimer(self, singleShot=True, interval=250)
         self.tonuhr.timeout.connect(lambda: self.auffrischen("ton."))
         kern.system_.tongeraete.connect(self.tonuhr.start)
@@ -354,6 +372,26 @@ class Auskunft(QObject):
     def t_strom_profil(self, _k, v):
         self.aendere(*self.PROFILE, EIGEN, "Set", GLib.Variant("(ssv)", (self.PROFILE[0], "ActiveProfile", GLib.Variant("s", v))), "strom.profil", "Leistung")
 
+    # ------------------------------------------------------------ Akku schonen
+    def l_strom_schonen(self, gib):
+        def da(v, _f):
+            v = v[0] if v else {}
+            ende = v.get("ChargeEndThreshold", 0)
+            gib([v.get("ChargeThresholdSupported") and {"id": "schonen", "name": "Nicht ganz voll laden", "bild": "akku", "art": "schalter", "wert": bool(v.get("ChargeThresholdEnabled")),
+                                                        "hilfe": (f"Hört bei {ende} % auf. " if 0 < ende < 100 else "") + "Der Akku lebt länger, wenn der Laptop meist am Kabel hängt."}])
+        self.dbus("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower", "EnumerateDevices", None,
+                  lambda v, _f: self.finde_akku(list(v[0]) if v else [], da))
+
+    def finde_akku(self, pfade, da):
+        self.akku = next((p for p in pfade if "/battery_BAT" in p or "/battery_CMB" in p), "")
+        if self.akku:
+            self.dbus("org.freedesktop.UPower", self.akku, EIGEN, "GetAll", GLib.Variant("(s)", ("org.freedesktop.UPower.Device",)), da)
+        else:
+            da(None, "")
+
+    def t_strom_schonen(self, _k, v):
+        self.aendere("org.freedesktop.UPower", self.akku, "org.freedesktop.UPower.Device", "EnableChargeThreshold", GLib.Variant("(b)", (bool(v),)), "strom.schonen", "Akku schonen")
+
     # ------------------------------------------------------------ Speicher
     def l_speicher_laufwerke(self, gib):
         aus, gesehen = [], set()
@@ -436,6 +474,27 @@ class Auskunft(QObject):
         self.r.tastatur()
         self.lade("tastatur.belegung")
 
+    @property
+    def mehr(self):
+        m = self.r.gemerkt.get("tastatur.mehr", [])
+        return m if isinstance(m, list) else []
+
+    def l_tastatur_mehr(self, gib):
+        """Alle Umbauten, die XKB kennt, etwa Feststelltaste und Strg tauschen."""
+        if self.umbauten_ is None:
+            self.umbauten_ = umbauten()
+        namen = dict(self.umbauten_)
+        gib([{"id": o, "name": namen.get(o, o), "hilfe": o, "art": "info", "wert": "", "bild": "tastatur", "knoepfe": [{"id": "weg", "name": "Entfernen", "bild": "zu"}]} for o in self.mehr]
+            + [{"id": "+", "name": "Umbau hinzufügen", "hilfe": "Zum Beispiel Strg und Feststelltaste tauschen", "art": "wahl", "wert": "", "bild": "plus",
+                "werte": [["", "Auswählen …"]] + [u for u in self.umbauten_ if u[0] not in self.mehr]}])
+
+    def t_tastatur_mehr(self, k, v):
+        neu = [m for m in self.mehr if m != k.removesuffix("/weg")] + ([v] if k == "+" and v else [])
+        self.r.gemerkt["tastatur.mehr"] = neu
+        self.kern.speichern.start()
+        self.r.tastatur()
+        self.lade("tastatur.mehr")
+
     # ------------------------------------------------------------ Drucker
     def l_drucker(self, gib):
         def da(_c, aus, _f):
@@ -493,6 +552,97 @@ class Auskunft(QObject):
 
     def t_netz_jetzt(self, k, _v):
         self.werkzeug_oeffnen(k)
+
+    FEIN = {"dns": ("ipv4.dns", "Namen auflösen mit", "DNS-Adressen mit Komma, zum Beispiel: 9.9.9.9, 1.1.1.1. Leer heißt: wie der Router."),
+            "adresse": ("ipv4.addresses", "Feste Adresse", "Zum Beispiel: 192.168.1.20/24. Leer heißt: vom Router."),
+            "router": ("ipv4.gateway", "Router", "Nur mit fester Adresse nötig.")}
+
+    def l_netz_fein(self, gib):
+        """Einstellungen der Verbindung, die gerade benutzt wird."""
+        def da(alle):
+            v = next(((u, art, n) for u, art, _a, an, n in alle if an == "yes" and art in ("802-11-wireless", "802-3-ethernet")), None)
+            if not v:
+                gib([])
+                return
+            u, art, name = v
+            self.netzkennung = u
+            felder = ["ipv4.method", "ipv4.dns", "ipv4.addresses", "ipv4.gateway", "ipv6.method", "connection.metered", f"{art}.cloned-mac-address"]
+
+            def werte(_c, aus, _f):
+                w = dict(z.partition(":")[::2] for z in aus.splitlines())
+                fest = w.get("ipv4.method") == "manual"
+                gib([{"id": k, "name": n, "hilfe": h + (f" Gilt für „{name}“." if k == "dns" else ""), "art": "text", "wert": w.get(f, "")} for k, (f, n, h) in self.FEIN.items() if k != "router" or fest]
+                    + [{"id": "mac", "name": "Geräteadresse verschleiern", "hilfe": "Das Netz sieht jedes Mal ein anderes Gerät. Manche Netze lassen dann niemanden hinein.", "art": "schalter",
+                        "wert": w.get(felder[-1], "") in ("random", "stable")},
+                       {"id": "v6", "name": "IPv6 benutzen", "art": "schalter", "wert": w.get("ipv6.method", "") not in ("disabled", "ignore")},
+                       {"id": "sparsam", "name": "Datenvolumen sparen", "hilfe": "Große Downloads im Hintergrund warten, wenn das Programm darauf achtet.", "art": "schalter", "wert": w.get("connection.metered") == "yes"}])
+            self.netzart = art
+            self.b.los(["nmcli", "-t", "-e", "no", "-f", ",".join(felder), "connection", "show", "uuid", u], werte)
+        self.verbindungen(da)
+
+    netzkennung = netzart = ""
+
+    def t_netz_fein(self, k, v):
+        a = []
+        if k in self.FEIN:
+            v = ",".join(t.strip() for t in str(v).split(",") if t.strip())
+            if v and not re.fullmatch(r"[\d.,]+" if k != "adresse" else r"[\d.]+/\d\d?", v):
+                self.kern.selbstmeldung("Netz", "So sieht keine Adresse aus: " + v)
+                self.lade("netz.fein")
+                return
+            if k == "dns":
+                a = ["ipv4.dns", v, "ipv4.ignore-auto-dns", "yes" if v else "no"]
+            elif k == "adresse":
+                a = ["ipv4.method", "manual", "ipv4.addresses", v] if v else ["ipv4.method", "auto", "ipv4.addresses", "", "ipv4.gateway", ""]
+            else:
+                a = ["ipv4.gateway", v]
+        elif k == "mac":
+            a = [self.netzart + ".cloned-mac-address", "random" if v else ""]
+        elif k == "v6":
+            a = ["ipv6.method", "auto" if v else "disabled"]
+        elif k == "sparsam":
+            a = ["connection.metered", "yes" if v else "unknown"]
+        if not a or not self.netzkennung:
+            return
+
+        def da(code, _a, fehl):
+            if code:
+                self.kern.selbstmeldung("Netz", fehl.strip()[-200:] or "Das hat nicht geklappt.")
+                self.lade("netz.fein")
+            else:       # erst mit neuer Verbindung gilt es
+                self.los(["nmcli", "connection", "up", "uuid", self.netzkennung], "netz.fein", "Netz")
+        self.b.los(["nmcli", "connection", "modify", "uuid", self.netzkennung, *a], da)
+
+    # ------------------------------------------------------------ Unter der Haube
+    def l_werkstatt_teile(self, gib):
+        gib([{"id": i, "name": n, "hilfe": h, "art": "knopf", "wert": "Neu starten"} for i, n, h in (
+            ("oberflaeche", "Oberfläche", "Leiste, Menüs und Einstellungen. Deine Fenster bleiben offen."),
+            ("openbox", "Fensterverwalter Openbox", "Rahmen und Tasten der Fenster"),
+            ("picom", "Schatten und Durchsicht (picom)", "Hilft, wenn Fenster falsch gezeichnet werden"))]
+            + [{"id": "protokoll", "name": "Protokoll", "hilfe": "Was Kniff seit der Anmeldung gemeldet hat", "art": "knopf", "wert": "Öffnen"}])
+
+    def t_werkstatt_teile(self, k, _v):
+        if k == "protokoll":
+            self.kern.werk.oeffne_text(design.ordner() / "sitzung.log")
+        else:
+            self.kern.werk.neu(k)
+
+    def l_werkstatt_dateien(self, gib):
+        gib([{"id": "umgebung", "name": "Umgebungsvariablen", "hilfe": "Gilt nach der nächsten Anmeldung für alle Programme.", "art": "knopf", "wert": "Bearbeiten"},
+             {"id": "eigenes", "name": "Eigene Zeilen für Openbox, picom und GTK", "hilfe": "tasten.xml, fenster.xml, picom.conf, gtk.css. Kniff hängt sie an seine Einrichtung an.", "art": "knopf", "wert": "Öffnen"},
+             {"id": "ordner", "name": "Ordner mit allen Einstellungen", "hilfe": "~/.config/kniff", "art": "knopf", "wert": "Öffnen"},
+             {"id": "erzeugt", "name": "Dateien für Openbox, picom und Programme", "hilfe": "Kniff schreibt sie selbst. Änderungen dort gehen verloren.", "art": "knopf", "wert": "Ansehen"}])
+
+    def t_werkstatt_dateien(self, k, _v):
+        w = self.kern.werk
+        if k == "umgebung":
+            w.oeffne_text(werkstatt.umgebungsdatei(), werkstatt.UMGEBUNG)
+        elif k == "eigenes":
+            o = einstellungen.ordner() / "eigenes"
+            o.mkdir(parents=True, exist_ok=True)
+            programme.oeffne(o)
+        else:
+            programme.oeffne(einstellungen.ordner() if k == "ordner" else design.ordner())
 
     def l_netz_funk(self, gib):
         def da(_c, aus, _f):
@@ -559,9 +709,17 @@ class Auskunft(QObject):
             jetzt = Gio.AppInfo.get_default_for_type(typen[0], False)
             if alle:
                 aus.append({"id": k, "name": name, "bild": bild, "art": "wahl", "wert": jetzt.get_id() if jetzt else "", "werte": [[i, n] for i, n in alle.items()]})
+        terminals = self.kern.terminals()
+        if terminals:
+            aus.append({"id": "terminal", "name": "Terminal", "bild": "text", "art": "wahl", "wert": self.kern.terminal(), "werte": [[k, self.kern.programme.zeile(k)["name"]] for k in terminals]})
         gib(aus)
 
     def t_standard(self, k, v):
+        if k == "terminal":
+            self.r.gemerkt["terminal"] = v
+            self.kern.speichern.start()
+            self.lade("standard")
+            return
         typen = next(t for a, _n, _b, t in ARTEN if a == k)
         kann = set((Gio.DesktopAppInfo.new(v).get_supported_types() or []) if Gio.DesktopAppInfo.new(v) else [])
         programme.merke_standard(v, [t for t in typen if t == typen[0] or t in kann])

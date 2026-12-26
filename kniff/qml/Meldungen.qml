@@ -18,7 +18,7 @@ Window {
         target: K
         function onNeueMeldung(m) {
             if (K.modus !== "zeit") {
-                fenster.liste = [m].concat(fenster.liste.filter(x => x.id !== m.id)).slice(0, 4);
+                fenster.liste = [m].concat(fenster.liste.filter(x => x.id !== m.id)).slice(0, R.werte["meldung.zahl"]);
             }
         }
         function onMeldungWeg(id) { fenster.liste = fenster.liste.filter(x => x.id !== id); }

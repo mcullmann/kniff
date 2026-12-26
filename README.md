@@ -134,7 +134,7 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 ## Anpassen
 
-Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
+Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ (derselbe wie „Für Bastler“ in den Einstellungen) öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
 
 **Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
 
@@ -155,7 +155,9 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 23 Bereiche mit 72 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 24 Bereiche für alle und 6 weitere für Bastler mit zusammen 126 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 84 der 126 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -166,10 +168,21 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Programme | Standardprogramme (Womit öffnet sich was?); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
+| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
 ![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
 
 ![Bildschirme: Platz, Höhenunterschied und Eigenschaften](docs/bilder/bildschirme.png)
+
+![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
+
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 109 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+
+**Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
+
+**Automatik.** Aktionen oder Befehle lassen sich an Ereignisse binden: Anmelden, Sperren, Entsperren, An- und Abstecken von Ladekabel oder Bildschirm, eine Uhrzeit sowie Sonnenauf- und -untergang, jeweils mit einer Wartezeit bis zehn Minuten. Ein Befehl erhält das Ereignis in `KNIFF_EREIGNIS`. Während des Ruhezustands versäumte Uhrzeiten werden nicht nachgeholt.
+
+**Sichern.** Skins, Tasten, Regeln, Bildschirme und Einstellungen lassen sich in eine Datei schreiben, auf einem anderen Rechner laden und unter Namen als Profile ablegen. Vor jedem Laden wird der bisherige Stand als `einstellungen.vorher.json` aufbewahrt. Widgets, der Dateimanager, eigene Skin-Dateien und Zugangsdaten sind nicht enthalten. Gesicherte Dateien können Befehle für Tasten und Automatik enthalten; sie sollten nur aus vertrauenswürdiger Quelle geladen werden.
 
 **Bildschirme.** Die Bildschirme lassen sich mit der Maus, den Pfeiltasten oder über Zahlenfelder anordnen: Seite des Nachbarn und Höhenunterschied (bei Anordnung übereinander der seitliche Versatz) sind auf den Bildpunkt genau einstellbar; „Oben gleich“, „Mitte auf Mitte“ und „Unten gleich“ setzen häufige Fälle. Umschalt mit Pfeiltaste verschiebt um zehn Punkte. Je Bildschirm stehen Verwendung (eigenes Bild, gleiches Bild, aus), Hauptbildschirm, Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 500 %, mit Empfehlung nach Bildpunktdichte), Drehung, Spiegelung, Helligkeit, Kontrast, Gamma und Farbprofil (ICC) zur Wahl, unter „Für Bastler“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe), eigene Auflösungen und technische Angaben. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
 
@@ -182,7 +195,11 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 ```sh
 kniff einstellen                       # alle Optionen mit ihren Werten
 kniff einstellen nacht.an=an nacht.staerke=60
+kniff einstellen nacht.staerke         # einen Wert zeigen
 kniff einstellen nacht.staerke=        # Vorgabe wiederherstellen
+kniff tue drittel-links                # jede Aktion, die sich auf eine Taste legen lässt
+kniff sichern ~/kniff.json             # alle Einstellungen sichern
+kniff laden ~/kniff.json               # und wieder übernehmen
 ```
 
 ## Widgets und ihre Datenquellen
@@ -238,6 +255,8 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
+| `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
+| `kniff/werkstatt.py` | eigene Tasten, Regeln, Ecken, Automatik, Profile und Sicherung in der laufenden Sitzung |
 | `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
 | `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |

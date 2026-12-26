@@ -11,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import dateibilder, dateiverwalter, design, einstellungen, skins, suchen  # noqa: E402
+from kniff import dateibilder, dateiverwalter, design, einstellungen, skins, suchen, tasten  # noqa: E402
 
 try:
     from kniff import fenster
@@ -206,7 +206,7 @@ class Tasten(unittest.TestCase):
     tipps = (QML / "Tipps.js").read_text("utf-8")
 
     def test_tipps_nennen_nur_belegte_tasten(self):
-        belegt = set(re.findall(r'"((?:Win|Strg)\+[^"]+)": "', self.shell)) | {"Win+1"}
+        belegt = set(tasten.VORGABE)
         namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next", ".": "period", "Esc": "Escape"}
         for t in re.findall(r"tasten: (\[[^\]]+\])", self.tipps):
             t = json.loads(t)
@@ -217,10 +217,15 @@ class Tasten(unittest.TestCase):
     def test_jede_aktion_der_tipps_gibt_es(self):
         tue = self.shell[self.shell.index("    def tue("):self.shell.index("    def busruf(")]
         klappen = re.search(r"KLAPPEN = \(([^)]*)\)", self.shell)[1]
-        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8")
+        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8") + (WURZEL / "kniff/werkstatt.py").read_text("utf-8")
         plaetze = (WURZEL / "kniff/fenster.py").read_text("utf-8")
-        for a in re.findall(r'aktion: "([a-z-]+)"', self.tipps):
-            art = a.split("-")[0]
+        # auch die Klassenaktionen „fenster-…“ sind einzeln ausgeschrieben
+        for a in {*re.findall(r'aktion: "([a-z-]+)"', self.tipps), *tasten.VORGABE.values(), *tasten.NAMEN}:
+            art, _, rest = a.partition("-")
+            if art == "fenster":
+                self.assertIn(f'was == "{rest}"', tue, a)
+                continue
+            self.assertTrue(art != "medien" or rest in ("PlayPause", "Next", "Previous"), a)
             self.assertTrue(f'"{a}"' in tue or f'"{art}"' in tue or f'"{a}"' in klappen or f'"{a}": (' in plaetze, a)
 
     def test_keine_eigenschaft_verweist_auf_sich_selbst(self):

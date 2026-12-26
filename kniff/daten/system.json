@@ -1,4 +1,6 @@
 [
+  {"id": "start", "gruppe": "Rechner", "name": "Überblick", "bild": "stern", "text": "Das Wichtigste auf einen Blick", "worte": "startseite übersicht geändert",
+   "teile": [{"block": "Start"}]},
   {"id": "bildschirm", "gruppe": "Rechner", "name": "Bildschirme", "bild": "monitor", "text": "Anordnung, Auflösung, Größe, Nachtlicht",
    "worte": "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm höhe höhenunterschied versatz position reihenfolge links rechts oben unten farbprofil icc icm dpi zoll",
    "teile": [
@@ -11,9 +13,9 @@
       {"id": "nacht.bis", "name": "Endet um", "art": "zeit", "vor": "07:00", "wenn": "nacht.zeit=uhr"}]},
     {"titel": "Mehrere Bildschirme", "optionen": [
       {"id": "schirm.neu", "name": "Neuer Bildschirm angesteckt", "hilfe": "Bildschirme, die du schon einmal eingerichtet hast, erkennt Kniff wieder.", "art": "wahl", "werte": [["weiter", "Erweitern"], ["gleich", "Dasselbe zeigen"], ["fragen", "Mich fragen"], ["nichts", "Nichts tun"]], "vor": "weiter"},
-      {"id": "schirm.fenster", "name": "Fenster merken sich ihren Platz", "hilfe": "Steckst du den Bildschirm wieder an, liegen alle Fenster wie vorher.", "art": "schalter", "vor": true, "worte": "docking position fensterposition"},
-      {"id": "schirm.klein", "name": "Fenster beim Abstecken verkleinern", "hilfe": "Was auf dem abgesteckten Bildschirm war, wartet in der Leiste.", "art": "schalter", "vor": true, "worte": "minimieren trennen docking"},
-      {"id": "schirm.kante", "name": "Maus gleitet über versetzte Kanten", "hilfe": "Stehen Bildschirme verschieden hoch, bleibt die Maus nicht an der Ecke hängen.", "art": "schalter", "vor": true, "worte": "cursor mauszeiger übergang höhenunterschied versatz rand"}]}]},
+      {"id": "schirm.fenster", "fein": true, "name": "Fenster merken sich ihren Platz", "hilfe": "Steckst du den Bildschirm wieder an, liegen alle Fenster wie vorher.", "art": "schalter", "vor": true, "worte": "docking position fensterposition"},
+      {"id": "schirm.klein", "fein": true, "name": "Fenster beim Abstecken verkleinern", "hilfe": "Was auf dem abgesteckten Bildschirm war, wartet in der Leiste.", "art": "schalter", "vor": true, "worte": "minimieren trennen docking"},
+      {"id": "schirm.kante", "fein": true, "name": "Maus gleitet über versetzte Kanten", "hilfe": "Stehen Bildschirme verschieden hoch, bleibt die Maus nicht an der Ecke hängen.", "art": "schalter", "vor": true, "worte": "cursor mauszeiger übergang höhenunterschied versatz rand"}]}]},
   {"id": "ton", "gruppe": "Rechner", "name": "Ton", "bild": "ton", "text": "Lautsprecher, Mikrofon, Lautstärke je Programm", "worte": "audio sound lautstärke kopfhörer headset mikro ausgabe eingabe balance",
    "teile": [
     {"titel": "Hören", "liste": "ton.aus"},
@@ -21,33 +23,37 @@
     {"titel": "Programme mit Ton", "liste": "ton.programme", "leer": "Gerade spielt kein Programm Ton ab."},
     {"titel": "Mehr", "optionen": [
       {"id": "ton.ueber", "name": "Lauter als 100 % erlauben", "hilfe": "Hilft bei leisen Videos. Es kann kratzig klingen.", "art": "schalter", "vor": false}]},
-    {"titel": "Betriebsart der Geräte", "liste": "ton.karten", "leer": "Hier gibt es nichts umzuschalten."}]},
+    {"titel": "Betriebsart der Geräte", "fein": true, "liste": "ton.karten", "leer": "Hier gibt es nichts umzuschalten."}]},
   {"id": "meldungen", "gruppe": "Rechner", "name": "Meldungen", "bild": "glocke", "text": "Nicht stören, Dauer, Platz", "worte": "benachrichtigungen ruhe fokus notification",
    "teile": [
     {"titel": "Ruhe", "optionen": [
       {"id": "meldung.still", "name": "Nicht stören", "hilfe": "Neue Meldungen landen still bei der Uhr. Nur Wichtiges erscheint sofort.", "art": "schalter", "vor": false},
-      {"id": "meldung.vollbild", "name": "Bei Filmen und Spielen nicht stören", "hilfe": "Gilt, solange ein Programm den ganzen Bildschirm füllt.", "art": "schalter", "vor": true},
+      {"id": "meldung.vollbild", "fein": true, "name": "Bei Filmen und Spielen nicht stören", "hilfe": "Gilt, solange ein Programm den ganzen Bildschirm füllt.", "art": "schalter", "vor": true},
       {"id": "meldung.nachts", "name": "Nachts nicht stören", "art": "schalter", "vor": false},
       {"id": "meldung.von", "name": "Von", "art": "zeit", "vor": "22:00", "wenn": "meldung.nachts"},
       {"id": "meldung.bis", "name": "Bis", "art": "zeit", "vor": "07:00", "wenn": "meldung.nachts"}]},
     {"titel": "Aussehen", "optionen": [
       {"id": "meldung.dauer", "name": "So lange zu sehen", "art": "regler", "von": 3, "bis": 30, "schritt": 1, "einheit": "s", "vor": 7},
-      {"id": "meldung.ort", "name": "Platz", "art": "wahl", "werte": [["leiste", "Rechts bei der Leiste"], ["obenrechts", "Oben rechts"], ["obenmitte", "Oben in der Mitte"], ["obenlinks", "Oben links"], ["untenlinks", "Unten links"]], "vor": "leiste"}]},
+      {"id": "meldung.ort", "name": "Platz", "art": "wahl", "werte": [["leiste", "Rechts bei der Leiste"], ["obenrechts", "Oben rechts"], ["obenmitte", "Oben in der Mitte"], ["obenlinks", "Oben links"], ["untenlinks", "Unten links"]], "vor": "leiste"},
+      {"id": "meldung.zahl", "fein": true, "name": "So viele auf einmal", "art": "regler", "von": 1, "bis": 8, "schritt": 1, "vor": 4},
+      {"id": "meldung.ton", "fein": true, "name": "Mit einem Ton", "art": "schalter", "vor": false, "worte": "klang sound"},
+      {"id": "einblendung.an", "fein": true, "name": "Anzeige bei Lautstärke und Helligkeit", "art": "schalter", "vor": true, "worte": "osd"}]},
     {"titel": "Wer darf sich melden?", "liste": "meldung.programme", "leer": "Hier erscheinen die Programme, die sich seit der Anmeldung gemeldet haben."}]},
   {"id": "strom", "gruppe": "Rechner", "name": "Akku und Energie", "bild": "akku", "text": "Sparen, Bildschirm aus, Schlafen, Deckel", "worte": "energie batterie ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf",
    "teile": [
     {"titel": "Akku", "liste": "strom.akku", "leer": "Dieser Rechner hat keinen Akku."},
+    {"titel": "Akku schonen", "fein": true, "liste": "strom.schonen", "leer": "Dieser Akku lässt sich nicht begrenzen."},
     {"titel": "Leistung", "liste": "strom.profil", "leer": "Dieser Rechner bietet keine Leistungsstufen an."},
     {"titel": "Bildschirm und Schlaf", "optionen": [
       {"id": "strom.aus_netz", "name": "Bildschirm aus am Ladekabel", "art": "minuten", "vor": 10},
       {"id": "strom.aus_akku", "name": "Bildschirm aus im Akkubetrieb", "art": "minuten", "vor": 10},
       {"id": "strom.schlaf_netz", "name": "Schlafen am Ladekabel", "art": "minuten", "vor": 0},
       {"id": "strom.schlaf_akku", "name": "Schlafen im Akkubetrieb", "art": "minuten", "vor": 0},
-      {"id": "strom.wach", "name": "Bei Videos wach bleiben", "hilfe": "Programme wie Firefox sagen Kniff Bescheid, wenn ein Video läuft.", "art": "schalter", "vor": true}]},
+      {"id": "strom.wach", "fein": true, "name": "Bei Videos wach bleiben", "hilfe": "Programme wie Firefox sagen Kniff Bescheid, wenn ein Video läuft.", "art": "schalter", "vor": true}]},
     {"titel": "Deckel und Knopf", "optionen": [
       {"id": "strom.deckel", "name": "Laptop zuklappen", "hilfe": "Ist ein zweiter Bildschirm an, läuft der Rechner weiter.", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["schlaf", "Schlafen"], ["sperren", "Sperren"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
-      {"id": "strom.taste", "name": "Einschaltknopf", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["fragen", "Fragen, was passieren soll"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
-      {"id": "strom.warnung", "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10}]}]},
+      {"id": "strom.taste", "fein": true, "name": "Einschaltknopf", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["fragen", "Fragen, was passieren soll"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
+      {"id": "strom.warnung", "fein": true, "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10}]}]},
   {"id": "speicher", "gruppe": "Rechner", "name": "Speicherplatz", "bild": "platte", "text": "Was belegt den Platz? Papierkorb leeren", "worte": "festplatte ssd laufwerk voll platz papierkorb aufräumen",
    "teile": [
     {"titel": "Laufwerke", "liste": "speicher.laufwerke"},
@@ -58,21 +64,29 @@
    "teile": [
     {"titel": "Maus", "optionen": [
       {"id": "maus.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0},
-      {"id": "maus.profil", "name": "Bei schnellen Bewegungen weiter springen", "hilfe": "Aus ist genauer beim Spielen.", "art": "schalter", "vor": true, "worte": "beschleunigung"},
+      {"id": "maus.profil", "fein": true, "name": "Bei schnellen Bewegungen weiter springen", "hilfe": "Aus ist genauer beim Spielen.", "art": "schalter", "vor": true, "worte": "beschleunigung"},
       {"id": "maus.links", "name": "Für die linke Hand", "hilfe": "Tauscht die linke und die rechte Taste.", "art": "schalter", "vor": false},
       {"id": "maus.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt dem Rad wie am Handy.", "art": "schalter", "vor": false, "worte": "scrollen natürlich"},
-      {"id": "maus.mitte", "name": "Links und rechts zugleich ist Mitte", "art": "schalter", "vor": false},
+      {"id": "maus.mitte", "fein": true, "name": "Links und rechts zugleich ist Mitte", "art": "schalter", "vor": false},
+      {"id": "maus.fein", "fein": true, "name": "Mausrad fein auflösen", "hilfe": "Rollt sanfter bei Mäusen, die das können.", "art": "schalter", "vor": true, "worte": "hires scrollen hochauflösend"},
+      {"id": "maus.rollknopf", "fein": true, "name": "Rollen mit gedrückter Taste", "hilfe": "Taste halten und die Maus bewegen, statt am Rad zu drehen.", "art": "wahl", "werte": [["", "Aus"], ["2", "Mittlere Taste"], ["3", "Rechte Taste"], ["8", "Daumentaste hinten"], ["9", "Daumentaste vorn"]], "vor": "", "worte": "trackball trackpoint"},
+      {"id": "maus.taste8", "fein": true, "name": "Daumentaste hinten", "hilfe": "Belegt heißt: Im Browser blättert sie nicht mehr zurück.", "art": "aktion", "vor": "", "worte": "seitentaste maustaste 8 zurück belegen"},
+      {"id": "maus.taste9", "fein": true, "name": "Daumentaste vorn", "art": "aktion", "vor": "", "worte": "seitentaste maustaste 9 vor belegen"},
       {"id": "maus.doppelklick", "name": "Zeit für einen Doppelklick", "art": "regler", "von": 200, "bis": 900, "schritt": 50, "einheit": "ms", "vor": 400}]},
     {"titel": "Touchpad", "optionen": [
       {"id": "pad.an", "name": "Touchpad", "art": "schalter", "vor": true},
-      {"id": "pad.bei_maus", "name": "Aus, wenn eine Maus dran ist", "art": "schalter", "vor": false, "wenn": "pad.an"},
+      {"id": "pad.bei_maus", "fein": true, "name": "Aus, wenn eine Maus dran ist", "art": "schalter", "vor": false, "wenn": "pad.an"},
       {"id": "pad.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0, "wenn": "pad.an"},
       {"id": "pad.tippen", "name": "Tippen ist Klicken", "hilfe": "Mit zwei Fingern tippen ist ein Rechtsklick.", "art": "schalter", "vor": true, "wenn": "pad.an"},
-      {"id": "pad.ziehen", "name": "Doppelt tippen und ziehen", "art": "schalter", "vor": true, "wenn": "pad.an"},
+      {"id": "pad.ziehen", "fein": true, "name": "Doppelt tippen und ziehen", "art": "schalter", "vor": true, "wenn": "pad.an"},
       {"id": "pad.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt den Fingern wie am Handy.", "art": "schalter", "vor": false, "wenn": "pad.an", "worte": "scrollen natürlich"},
-      {"id": "pad.rollen", "name": "Rollen", "art": "wahl", "werte": [["zwei", "Mit zwei Fingern"], ["rand", "Am rechten Rand"], ["aus", "Aus"]], "vor": "zwei", "wenn": "pad.an"},
-      {"id": "pad.klick", "name": "Rechtsklick beim Drücken", "art": "wahl", "werte": [["ecke", "Unten rechts drücken"], ["finger", "Mit zwei Fingern drücken"]], "vor": "ecke", "wenn": "pad.an"},
-      {"id": "pad.schreiben", "name": "Beim Tippen auf der Tastatur ausschalten", "art": "schalter", "vor": true, "wenn": "pad.an"}]},
+      {"id": "pad.rollen", "fein": true, "name": "Rollen", "art": "wahl", "werte": [["zwei", "Mit zwei Fingern"], ["rand", "Am rechten Rand"], ["aus", "Aus"]], "vor": "zwei", "wenn": "pad.an"},
+      {"id": "pad.quer", "fein": true, "name": "Auch seitwärts rollen", "art": "schalter", "vor": true, "worte": "horizontal"},
+      {"id": "pad.weg", "fein": true, "name": "Weg bis zum Rollen", "hilfe": "Weniger heißt schneller rollen.", "art": "regler", "von": 10, "bis": 50, "schritt": 1, "vor": 15, "worte": "scrollgeschwindigkeit tempo"},
+      {"id": "pad.halten", "fein": true, "name": "Ziehen bleibt kurz bestehen", "hilfe": "Du kannst den Finger beim Ziehen absetzen.", "art": "schalter", "vor": false, "worte": "drag lock"},
+      {"id": "pad.finger", "fein": true, "name": "Tippen mit zwei und drei Fingern", "art": "wahl", "werte": [["lrm", "Zwei: rechts, drei: Mitte"], ["lmr", "Zwei: Mitte, drei: rechts"]], "vor": "lrm"},
+      {"id": "pad.klick", "fein": true, "name": "Rechtsklick beim Drücken", "art": "wahl", "werte": [["ecke", "Unten rechts drücken"], ["finger", "Mit zwei Fingern drücken"]], "vor": "ecke", "wenn": "pad.an"},
+      {"id": "pad.schreiben", "fein": true, "name": "Beim Tippen auf der Tastatur ausschalten", "art": "schalter", "vor": true, "wenn": "pad.an"}]},
     {"titel": "Mauszeiger", "optionen": [
       {"id": "maus.groesse", "name": "Größe des Mauszeigers", "hilfe": "Offene Programme übernehmen das nach dem nächsten Start.", "art": "wahl", "werte": [[24, "Normal"], [32, "Groß"], [48, "Sehr groß"], [64, "Riesig"]], "vor": 24, "worte": "zeiger cursor"},
       {"id": "maus.bild", "name": "Aussehen", "art": "wahl", "werte": "zeiger", "vor": "", "worte": "zeiger cursor"}]}]},
@@ -80,12 +94,13 @@
    "teile": [
     {"titel": "Belegung", "liste": "tastatur.belegung"},
     {"titel": "Verhalten", "optionen": [
-      {"id": "tastatur.wechsel", "name": "Zwischen Belegungen wechseln mit", "art": "wahl", "werte": [["grp:alt_shift_toggle", "Alt + Umschalt"], ["grp:shifts_toggle", "Beiden Umschalttasten"], ["grp:menu_toggle", "Menütaste"], ["", "Keiner Taste"]], "vor": "grp:alt_shift_toggle"},
-      {"id": "tastatur.verzug", "name": "Taste halten wiederholt nach", "art": "regler", "von": 150, "bis": 1200, "schritt": 50, "einheit": "ms", "vor": 500},
-      {"id": "tastatur.wdh", "name": "Tempo der Wiederholung", "art": "regler", "von": 5, "bis": 60, "schritt": 1, "einheit": "/s", "vor": 25},
-      {"id": "tastatur.num", "name": "Ziffernblock beim Anmelden einschalten", "art": "schalter", "vor": false, "worte": "numlock"},
-      {"id": "tastatur.feststell", "name": "Feststelltaste", "art": "wahl", "werte": [["", "Normal"], ["caps:none", "Tut nichts"], ["ctrl:nocaps", "Ist noch eine Strg-Taste"], ["caps:escape", "Ist noch eine Esc-Taste"], ["caps:backspace", "Löscht wie die Rücktaste"]], "vor": "", "worte": "caps lock"},
-      {"id": "tastatur.compose", "name": "Taste für Sonderzeichen", "hilfe": "Danach zwei Zeichen tippen: Aus e und = wird €.", "art": "wahl", "werte": [["", "Aus"], ["compose:rctrl", "Rechte Strg-Taste"], ["compose:menu", "Menütaste"], ["compose:rwin", "Rechte Win-Taste"]], "vor": ""}]}]},
+      {"id": "tastatur.wechsel", "fein": true, "name": "Zwischen Belegungen wechseln mit", "art": "wahl", "werte": [["grp:alt_shift_toggle", "Alt + Umschalt"], ["grp:shifts_toggle", "Beiden Umschalttasten"], ["grp:menu_toggle", "Menütaste"], ["", "Keiner Taste"]], "vor": "grp:alt_shift_toggle"},
+      {"id": "tastatur.verzug", "fein": true, "name": "Taste halten wiederholt nach", "art": "regler", "von": 150, "bis": 1200, "schritt": 50, "einheit": "ms", "vor": 500},
+      {"id": "tastatur.wdh", "fein": true, "name": "Tempo der Wiederholung", "art": "regler", "von": 5, "bis": 60, "schritt": 1, "einheit": "/s", "vor": 25},
+      {"id": "tastatur.num", "fein": true, "name": "Ziffernblock beim Anmelden einschalten", "art": "schalter", "vor": false, "worte": "numlock"},
+      {"id": "tastatur.feststell", "fein": true, "name": "Feststelltaste", "art": "wahl", "werte": [["", "Normal"], ["caps:none", "Tut nichts"], ["ctrl:nocaps", "Ist noch eine Strg-Taste"], ["caps:escape", "Ist noch eine Esc-Taste"], ["caps:backspace", "Löscht wie die Rücktaste"]], "vor": "", "worte": "caps lock"},
+      {"id": "tastatur.compose", "fein": true, "name": "Taste für Sonderzeichen", "hilfe": "Danach zwei Zeichen tippen: Aus e und = wird €.", "art": "wahl", "werte": [["", "Aus"], ["compose:rctrl", "Rechte Strg-Taste"], ["compose:menu", "Menütaste"], ["compose:rwin", "Rechte Win-Taste"]], "vor": ""}]},
+    {"titel": "Weitere Umbauten", "fein": true, "liste": "tastatur.mehr"}]},
   {"id": "drucker", "gruppe": "Geräte", "name": "Drucker", "bild": "drucker", "text": "Hinzufügen, Standard, Aufträge", "worte": "drucken scanner papier",
    "teile": [{"titel": "Drucker", "liste": "drucker"}, {"titel": "Wird gerade gedruckt", "liste": "drucker.auftraege", "leer": "Kein Auftrag."}]},
 
@@ -94,9 +109,10 @@
     {"block": "Wlan"},
     {"titel": "Verbindung", "liste": "netz.jetzt", "leer": "Gerade nicht verbunden."},
     {"titel": "Funk", "liste": "netz.funk"},
-    {"titel": "VPN", "liste": "netz.vpn", "leer": "Kein VPN eingerichtet."},
-    {"titel": "Bekannte Netze", "liste": "netz.bekannt", "leer": "Noch keine."},
-    {"titel": "Proxy", "optionen": [
+    {"titel": "VPN", "fein": true, "liste": "netz.vpn", "leer": "Kein VPN eingerichtet."},
+    {"titel": "Bekannte Netze", "fein": true, "liste": "netz.bekannt", "leer": "Noch keine."},
+    {"titel": "Feinheiten der Verbindung", "fein": true, "liste": "netz.fein", "leer": "Gerade nicht verbunden."},
+    {"titel": "Proxy", "fein": true, "optionen": [
       {"id": "proxy.art", "name": "Proxy", "hilfe": "Nur nötig, wenn deine Schule oder Firma das vorgibt.", "art": "wahl", "werte": [["none", "Aus"], ["auto", "Automatisch"], ["manual", "Von Hand"]], "vor": "none"},
       {"id": "proxy.url", "name": "Adresse der Einrichtung", "art": "text", "vor": "", "wenn": "proxy.art=auto"},
       {"id": "proxy.rechner", "name": "Rechner und Anschluss", "hilfe": "Zum Beispiel: proxy.schule.de:3128", "art": "text", "vor": "", "wenn": "proxy.art=manual"},
@@ -110,26 +126,48 @@
       {"id": "grund.lage", "name": "Bild anpassen", "art": "wahl", "werte": [["fuellen", "Ausfüllen"], ["ganz", "Ganz zeigen"], ["strecken", "Strecken"], ["mitte", "Mitte, echte Größe"], ["kacheln", "Kacheln"], ["farbe", "Kein Bild, nur Farbe"]], "vor": "fuellen"},
       {"id": "grund.farbe", "name": "Farbe", "hilfe": "Für alles, was das Bild nicht bedeckt.", "art": "farbe", "vor": "#1a232b"},
       {"id": "grund.wechsel", "name": "Bild wechseln", "hilfe": "Nimmt der Reihe nach alle Bilder aus dem Ordner deines eigenen Bildes.", "art": "wahl", "werte": [[0, "Nie"], [5, "Alle 5 Minuten"], [30, "Alle 30 Minuten"], [60, "Jede Stunde"], [1440, "Jeden Tag"]], "vor": 0, "worte": "diashow"},
-      {"id": "grund.symbole", "name": "Dateien auf dem Schreibtisch zeigen", "art": "schalter", "vor": true, "worte": "icons"}]}]},
+      {"id": "grund.zufall", "fein": true, "name": "In zufälliger Reihenfolge", "art": "schalter", "vor": false},
+      {"id": "grund.symbole", "fein": true, "name": "Dateien auf dem Schreibtisch zeigen", "art": "schalter", "vor": true, "worte": "icons"}]},
+      {"id": "flaeche.rad", "fein": true, "name": "Mausrad auf dem Schreibtisch wechselt die Arbeitsfläche", "art": "schalter", "vor": false, "worte": "desktop virtuell scrollen"}]},
   {"id": "schrift", "gruppe": "Aussehen", "name": "Schrift und Programme", "bild": "text", "text": "Schriftart, Textgröße, Symbole", "worte": "font icons gtk thema design groß klein lesbar dpi",
    "teile": [
     {"titel": "Schrift", "optionen": [
       {"id": "schrift.groesse", "name": "Textgröße in Programmen", "art": "regler", "von": 75, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100},
       {"id": "schrift.art", "name": "Schriftart", "hilfe": "Kniff selbst übernimmt sie nach der nächsten Anmeldung.", "art": "wahl", "werte": "schriften", "vor": ""},
-      {"id": "schrift.kanten", "name": "Buchstaben schärfen", "art": "wahl", "werte": [["hintnone", "Gar nicht"], ["hintslight", "Leicht"], ["hintmedium", "Mittel"], ["hintfull", "Stark"]], "vor": "hintslight", "worte": "hinting"},
-      {"id": "schrift.farbig", "name": "Feinere Kanten auf Flachbildschirmen", "art": "schalter", "vor": true, "worte": "cleartype subpixel rgb"}]},
+      {"id": "schrift.kanten", "fein": true, "name": "Buchstaben schärfen", "art": "wahl", "werte": [["hintnone", "Gar nicht"], ["hintslight", "Leicht"], ["hintmedium", "Mittel"], ["hintfull", "Stark"]], "vor": "hintslight", "worte": "hinting"},
+      {"id": "schrift.farbig", "fein": true, "name": "Feinere Kanten auf Flachbildschirmen", "art": "schalter", "vor": true, "worte": "cleartype subpixel rgb"},
+      {"id": "schrift.reihe", "fein": true, "name": "Reihenfolge der Farbpunkte", "hilfe": "Steht dein Bildschirm hochkant oder sieht Schrift bunt aus, probiere eine andere.", "art": "wahl", "werte": [["rgb", "Rot, Grün, Blau"], ["bgr", "Blau, Grün, Rot"], ["vrgb", "Senkrecht: Rot, Grün, Blau"], ["vbgr", "Senkrecht: Blau, Grün, Rot"]], "vor": "rgb", "wenn": "schrift.farbig", "worte": "subpixel rgb bgr"},
+      {"id": "schrift.fest", "fein": true, "name": "Schrift mit fester Breite", "hilfe": "Für Terminal und Programmcode.", "art": "wahl", "werte": "festschriften", "vor": "", "worte": "monospace mono code terminal"},
+      {"id": "schrift.titel", "fein": true, "name": "Schriftgröße der Titelleisten", "art": "regler", "von": 8, "bis": 20, "schritt": 1, "einheit": "pt", "vor": 11}]},
     {"titel": "Programme", "optionen": [
-      {"id": "design.programme", "name": "Aussehen der Programme", "art": "wahl", "werte": "programmdesigns", "vor": ""},
-      {"id": "design.symbole", "name": "Symbole", "art": "wahl", "werte": "symboldesigns", "vor": ""}]}]},
+      {"id": "design.programme", "fein": true, "name": "Aussehen der Programme", "art": "wahl", "werte": "programmdesigns", "vor": ""},
+      {"id": "design.symbole", "fein": true, "name": "Symbole", "art": "wahl", "werte": "symboldesigns", "vor": ""}]}]},
   {"id": "fenster", "gruppe": "Aussehen", "name": "Fenster", "bild": "fenster", "text": "Knöpfe, Klicks, Arbeitsflächen", "worte": "titelleiste minimieren maximieren schließen fokus arbeitsfläche virtueller desktop anordnen",
    "teile": [
     {"titel": "Titelleiste", "optionen": [
       {"id": "fenster.knoepfe", "name": "Knöpfe zum Schließen", "art": "wahl", "werte": [["rechts", "Rechts wie bei Windows"], ["links", "Links wie beim Mac"]], "vor": "rechts"},
-      {"id": "fenster.doppelklick", "name": "Doppelklick auf die Titelleiste", "art": "wahl", "werte": [["gross", "Macht das Fenster groß"], ["rollen", "Rollt das Fenster ein"], ["klein", "Legt es in die Leiste"], ["nichts", "Tut nichts"]], "vor": "gross"}]},
+      {"id": "fenster.doppelklick", "fein": true, "name": "Doppelklick auf die Titelleiste", "art": "wahl", "werte": [["gross", "Macht das Fenster groß"], ["rollen", "Rollt das Fenster ein"], ["klein", "Legt es in die Leiste"], ["nichts", "Tut nichts"]], "vor": "gross"},
+      {"id": "fenster.mitte", "fein": true, "name": "Mittelklick auf die Titelleiste", "art": "wahl", "werte": [["nichts", "Nichts"], ["hinten", "Nach hinten legen"], ["rollen", "Einrollen"], ["zu", "Schließen"]], "vor": "nichts"},
+      {"id": "fenster.rad", "fein": true, "name": "Mausrad auf der Titelleiste rollt das Fenster ein", "art": "schalter", "vor": false},
+      {"id": "fenster.mehr", "fein": true, "name": "Weitere Knöpfe", "art": "wahl", "werte": [["", "Keine"], ["S", "Einrollen"], ["D", "Auf allen Arbeitsflächen"], ["SD", "Beide"]], "vor": ""}]},
     {"titel": "Bedienung", "optionen": [
-      {"id": "fenster.maus", "name": "Fenster unter der Maus wird aktiv", "hilfe": "Ohne Klick, sobald die Maus darauf ruht.", "art": "schalter", "vor": false, "worte": "fokus folgt"},
-      {"id": "fenster.flaechen", "name": "Zahl der Arbeitsflächen", "hilfe": "Wechseln mit Win + Strg + Pfeil.", "art": "regler", "von": 1, "bis": 9, "schritt": 1, "einheit": "", "vor": 4}]},
-    {"titel": "Fenster ordnen", "skinoptionen": ["partner", "band"]}]},
+      {"id": "fenster.maus", "fein": true, "name": "Fenster unter der Maus wird aktiv", "hilfe": "Ohne Klick, sobald die Maus darauf ruht.", "art": "schalter", "vor": false, "worte": "fokus folgt"},
+      {"id": "fenster.verzug", "fein": true, "name": "Wartezeit, bis es aktiv wird", "art": "regler", "von": 0, "bis": 1000, "schritt": 50, "einheit": "ms", "vor": 0, "wenn": "fenster.maus"},
+      {"id": "fenster.heben", "fein": true, "name": "Und kommt nach vorn", "art": "schalter", "vor": false, "wenn": "fenster.maus"},
+      {"id": "fenster.greif", "fein": true, "name": "Fenster überall greifen", "hilfe": "Taste halten: Links ziehen verschiebt, rechts ziehen ändert die Größe.", "art": "wahl", "werte": [["A", "Mit Alt"], ["W", "Mit Win"], ["", "Aus"]], "vor": "A", "worte": "alt ziehen verschieben bewegen"},
+      {"id": "fenster.fokus_neu", "fein": true, "name": "Neue Fenster werden aktiv", "art": "schalter", "vor": true, "worte": "fokus"},
+      {"id": "fenster.wo", "fein": true, "name": "Neue Fenster erscheinen", "art": "wahl", "werte": [["klug", "Wo Platz ist"], ["mitte", "Wo Platz ist, sonst in der Mitte"], ["maus", "Unter der Maus"]], "vor": "mitte", "worte": "platzierung"},
+      {"id": "fenster.alttab", "fein": true, "name": "Alt + Tab zeigt", "art": "wahl", "werte": [["liste", "Eine Liste mit Namen"], ["symbole", "Nur Symbole"], ["nichts", "Nichts, wechselt sofort"]], "vor": "liste", "worte": "umschalter wechsler"},
+      {"id": "fenster.alttab_alle", "fein": true, "name": "Alt + Tab geht über alle Arbeitsflächen", "art": "schalter", "vor": false},
+      {"id": "fenster.flaechen", "fein": true, "name": "Zahl der Arbeitsflächen", "hilfe": "Wechseln mit Win + Strg + Pfeil.", "art": "regler", "von": 1, "bis": 9, "schritt": 1, "einheit": "", "vor": 4},
+      {"id": "flaeche.namen", "fein": true, "name": "Namen der Arbeitsflächen", "hilfe": "Mit Komma getrennt, zum Beispiel: Schule, Spiele, Musik", "art": "text", "vor": ""},
+      {"id": "flaeche.rund", "fein": true, "name": "Nach der letzten Arbeitsfläche kommt die erste", "art": "schalter", "vor": true}]},
+    {"titel": "Fenster ordnen", "fein": true, "skinoptionen": ["partner", "band"]},
+    {"titel": "Andocken", "optionen": [
+      {"id": "fenster.andocken", "fein": true, "name": "Am Bildschirmrand einrasten", "hilfe": "Zieh ein Fenster an den Rand, dann füllt es die Hälfte.", "art": "schalter", "vor": true, "worte": "snap aero einrasten"},
+      {"id": "fenster.teilung", "fein": true, "name": "Breite der linken Hälfte", "hilfe": "Bei 60 % bekommt das linke Fenster mehr Platz als das rechte.", "art": "regler", "von": 25, "bis": 75, "schritt": 1, "einheit": "%", "vor": 50, "worte": "teilung verhältnis zonen fancyzones"},
+      {"id": "fenster.haften", "fein": true, "name": "Fenster haften aneinander", "hilfe": "So weit musst du ziehen, bis sich zwei Kanten lösen.", "art": "regler", "von": 0, "bis": 60, "schritt": 5, "einheit": "px", "vor": 10, "worte": "magnet widerstand"}]},
+    {"titel": "Für den jetzigen Skin", "fein": true, "skinoptionen": ["luecke", "ruhedeckkraft", "ruhedunkel", "fensterunschaerfe", "blende"]}]},
 
   {"id": "programme", "gruppe": "Programme", "name": "Standardprogramme", "bild": "paket", "text": "Womit öffnet sich was?", "worte": "browser email mail pdf musik video bilder öffnen mit standard app",
    "teile": [{"titel": "Damit öffnet Kniff", "liste": "standard", "leer": "Es ist noch kein passendes Programm installiert."}]},
@@ -145,9 +183,14 @@
   {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Firewall, Zwischenablage", "worte": "datenschutz sperre sperrbildschirm firewall verlauf privat",
    "teile": [
     {"titel": "Sperren", "optionen": [
-      {"id": "sperre.nach", "name": "Von selbst sperren nach", "hilfe": "Mit Win + L geht es sofort.", "art": "minuten", "vor": 10}]},
+      {"id": "sperre.nach", "name": "Von selbst sperren nach", "hilfe": "Mit Win + L geht es sofort.", "art": "minuten", "vor": 10},
+      {"id": "sperre.text", "fein": true, "name": "Text auf dem Sperrbild", "hilfe": "Zum Beispiel, wem der Rechner gehört.", "art": "text", "vor": "", "worte": "finder telefon"},
+      {"id": "sperre.farbe", "fein": true, "name": "Sperrbild einfarbig", "hilfe": "Ohne Bild sperrt der Rechner etwas schneller.", "art": "schalter", "vor": false}]},
     {"titel": "Spuren", "optionen": [
-      {"id": "ablage.merken", "name": "Kopiertes merken", "hilfe": "Für Win + V. Nach dem Abmelden ist alles weg.", "art": "schalter", "vor": true, "worte": "zwischenablage verlauf"}]},
+      {"id": "ablage.merken", "name": "Kopiertes merken", "hilfe": "Für Win + V. Nach dem Abmelden ist alles weg.", "art": "schalter", "vor": true, "worte": "zwischenablage verlauf"},
+      {"id": "ablage.zahl", "fein": true, "name": "So viel merken", "art": "regler", "von": 5, "bis": 100, "schritt": 5, "vor": 20, "wenn": "ablage.merken"},
+      {"id": "ablage.ohne", "fein": true, "name": "Nichts merken aus diesen Programmen", "hilfe": "Mit Komma getrennt, zum Beispiel: KeePassXC, Bitwarden", "art": "text", "vor": "", "wenn": "ablage.merken", "worte": "passwort klasse"},
+      {"id": "ablage.sperre", "fein": true, "name": "Beim Sperren leeren", "art": "schalter", "vor": false, "wenn": "ablage.merken"}]},
     {"titel": "Schutz", "liste": "schutz"}]},
   {"id": "hilfe", "gruppe": "Person und Zeit", "name": "Leichter bedienen", "bild": "auge", "text": "Größer, ruhiger, mit weniger Tasten", "worte": "barrierefreiheit bedienungshilfen vorlesen lupe kontrast sehen hören zugänglich accessibility",
    "teile": [
@@ -160,10 +203,43 @@
     {"titel": "Tippen", "optionen": [
       {"id": "hilfe.einrasten", "name": "Tasten nacheinander drücken", "hilfe": "Umschalt, Strg und Alt rasten ein. So reicht ein Finger.", "art": "schalter", "vor": false, "worte": "einrastfunktion sticky keys"},
       {"id": "hilfe.langsam", "name": "Kurze Berührungen übergehen", "hilfe": "Eine Taste zählt erst, wenn du sie kurz hältst.", "art": "schalter", "vor": false, "worte": "anschlagverzögerung slow keys"},
-      {"id": "hilfe.prellen", "name": "Doppelte Anschläge übergehen", "art": "schalter", "vor": false, "worte": "bounce zittern"},
-      {"id": "hilfe.maustasten", "name": "Mauszeiger mit dem Ziffernblock bewegen", "art": "schalter", "vor": false}]},
+      {"id": "hilfe.prellen", "fein": true, "name": "Doppelte Anschläge übergehen", "art": "schalter", "vor": false, "worte": "bounce zittern"},
+      {"id": "hilfe.maustasten", "fein": true, "name": "Mauszeiger mit dem Ziffernblock bewegen", "art": "schalter", "vor": false}]},
     {"titel": "Hilfsprogramme", "liste": "hilfsprogramme"}]},
   {"id": "tasten", "gruppe": "Kniff", "name": "Tasten und Tipps", "bild": "tipp", "text": "Alle Tastenkürzel, Lerntipps", "worte": "tastenkürzel shortcut tastenkombination lernen hinweise", "teile": [{"block": "Tasten"}]},
   {"id": "info", "gruppe": "Kniff", "name": "Über diesen Rechner", "bild": "info", "text": "Gerät, System, Version", "worte": "name hostname prozessor speicher ram grafikkarte version kernel system",
-   "teile": [{"titel": "Gerät", "liste": "info.geraet"}, {"titel": "System", "liste": "info.system"}]}
+   "teile": [
+    {"titel": "Einstellungen", "optionen": [
+      {"id": "kniff.erweitert", "name": "Für Bastler: alles zeigen", "hilfe": "Blendet in jedem Bereich viele weitere Einstellungen ein.", "art": "schalter", "vor": false, "worte": "erweitert advanced profi experte alle optionen"}]},
+    {"titel": "Gerät", "liste": "info.geraet"}, {"titel": "System", "liste": "info.system"}]},
+  {"id": "foto", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmfoto", "bild": "bild", "text": "Ordner, Name, Format, Wartezeit", "worte": "screenshot aufnahme ausschnitt snipping",
+   "teile": [
+    {"titel": "Speichern", "optionen": [
+      {"id": "foto.ordner", "name": "Ordner", "hilfe": "Leer heißt: „Bildschirmfotos“ bei deinen Bildern.", "art": "text", "vor": ""},
+      {"id": "foto.name", "name": "Name", "hilfe": "%Y Jahr, %m Monat, %d Tag, %H Stunde, %M Minute, %S Sekunde", "art": "text", "vor": "Foto %Y-%m-%d %H-%M-%S"},
+      {"id": "foto.art", "name": "Format", "art": "wahl", "werte": [["png", "PNG: scharf, größer"], ["jpg", "JPG: klein"], ["webp", "WebP: sehr klein"]], "vor": "png"},
+      {"id": "foto.guete", "name": "Güte", "art": "regler", "von": 30, "bis": 100, "schritt": 5, "einheit": "%", "vor": 90, "wenn": "foto.art!=png"}]},
+    {"titel": "Ablauf", "optionen": [
+      {"id": "foto.warten", "name": "Vorher warten", "hilfe": "So kannst du noch ein Menü öffnen.", "art": "regler", "von": 0, "bis": 10, "schritt": 1, "einheit": "s", "vor": 0, "worte": "verzögerung timer"},
+      {"id": "foto.kopieren", "name": "Gleich kopieren", "art": "schalter", "vor": true, "worte": "zwischenablage"},
+      {"id": "foto.oeffnen", "name": "Danach öffnen", "art": "schalter", "vor": false}]}]},
+  {"id": "regeln", "gruppe": "Für Bastler", "fein": true, "name": "Fensterregeln", "bild": "stapel", "text": "Wo und wie bestimmte Programme aufgehen", "worte": "window rules platz arbeitsfläche immer vorn rahmen deckkraft durchsichtig", "teile": [{"block": "Regeln"}]},
+  {"id": "ecken", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmecken", "bild": "monitor", "text": "Maus in die Ecke löst etwas aus", "worte": "hot corners heiße ecken aktive ecken",
+   "teile": [
+    {"titel": "Maus in die Ecke", "optionen": [
+      {"id": "ecke.obenlinks", "name": "Oben links", "art": "aktion", "vor": ""},
+      {"id": "ecke.obenrechts", "name": "Oben rechts", "art": "aktion", "vor": ""},
+      {"id": "ecke.untenlinks", "name": "Unten links", "art": "aktion", "vor": ""},
+      {"id": "ecke.untenrechts", "name": "Unten rechts", "art": "aktion", "vor": ""},
+      {"id": "ecke.warten", "name": "Wartezeit", "hilfe": "So lange muss die Maus dort bleiben.", "art": "regler", "von": 0, "bis": 1500, "schritt": 50, "einheit": "ms", "vor": 250}]}]},
+  {"id": "automatik", "gruppe": "Für Bastler", "fein": true, "name": "Automatik", "bild": "wecker", "text": "Wenn etwas passiert, tut Kniff etwas", "worte": "skript hook ereignis uhrzeit zeitplan befehl beim anmelden sperren tag nacht hell dunkel", "teile": [{"block": "Automatik"}]},
+  {"id": "sichern", "gruppe": "Für Bastler", "fein": true, "name": "Sichern und übertragen", "bild": "runterladen", "text": "Alle Einstellungen in eine Datei", "worte": "export import backup umziehen zurücksetzen werkseinstellungen", "teile": [{"block": "Sichern"}]},
+  {"id": "werkstatt", "gruppe": "Für Bastler", "fein": true, "name": "Unter der Haube", "bild": "chip", "text": "Grafik, Umgebung, Protokoll", "worte": "picom openbox opengl vsync umgebungsvariablen log fehler debug neu starten",
+   "teile": [
+    {"titel": "Grafik", "optionen": [
+      {"id": "bild.art", "name": "Fenster zeichnen mit", "hilfe": "Gilt nach der nächsten Anmeldung.", "art": "wahl", "werte": [["", "Automatisch"], ["glx", "Grafikkarte (OpenGL)"], ["xrender", "Einfach (XRender)"]], "vor": "", "worte": "picom compositor"},
+      {"id": "bild.takt", "name": "Auf den Bildschirm warten", "hilfe": "Verhindert Risse im Bild. Ohne reagieren Spiele etwas schneller.", "art": "schalter", "vor": true, "worte": "vsync tearing"},
+      {"id": "bild.spiele", "name": "Vollbild direkt anzeigen", "hilfe": "Spiele laufen schneller. Beim Wechsel kann es kurz flackern.", "art": "schalter", "vor": false, "worte": "unredirect compositor"}]},
+    {"titel": "Teile von Kniff", "liste": "werkstatt.teile"},
+    {"titel": "Eigene Dateien", "liste": "werkstatt.dateien"}]}
 ]

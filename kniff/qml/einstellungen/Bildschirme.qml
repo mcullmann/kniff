@@ -264,10 +264,10 @@ const n = modelData.platz;
 
     Column {
         id: bastler
-        property bool offen: false
+        property bool offen: R.werte["kniff.erweitert"]
         width: parent.width
         spacing: 8
-        Knopf { text: "Für Bastler"; bild: bastler.offen ? "hoch" : "runter"; onClicked: bastler.offen = !bastler.offen }
+        Knopf { text: "Erweitert"; bild: bastler.offen ? "hoch" : "runter"; onClicked: bastler.offen = !bastler.offen }
         Karte {
             visible: bastler.offen
             width: parent.width

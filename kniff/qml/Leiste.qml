@@ -14,7 +14,7 @@ Item {
     readonly property bool hochkant: lage.seite === "links" || lage.seite === "rechts"
     readonly property int dicke: hochkant ? kasten.width : kasten.height
     readonly property int dauer: Math.round(1.6 * w.tempo)
-    readonly property var tipps: K.tippsAn ? Tipps.passende(K.gelernt, K.fensterzahl) : []
+    readonly property var tipps: K.tippsAn ? Tipps.passende(K.gelernt, K.fensterzahl, Werk.tasten) : []
     // Reicht der Platz nicht, werden zuerst die Texte der Ablage kürzer.
     readonly property bool eng: kasten.width < 1500
     // Nur wer die Leiste schweben lässt, hat ringsum einen Spalt. Er gehört zum nächsten Knopf.

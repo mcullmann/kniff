@@ -9,15 +9,19 @@ from xml.etree import ElementTree
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import dateiverwalter
+from . import dateiverwalter, regeln
 from .skins import farbe, misch
 
 
+SPERRE = "class_g = 'i3lock'"      # der Sperrbildschirm darf nie durchscheinen
+REGELN = []     # geprüfte Fensterregeln
 WAHL = {}       # was unter „Einstellungen“ zu Schrift, Programmen, Fenstern und Mauszeiger gewählt ist
 
 
-def waehle(system):
+def waehle(system, fensterregeln=None):
     """Übernimmt die gemerkten Systemeinstellungen, soweit sie das Aussehen betreffen."""
+    if fensterregeln is not None:
+        REGELN[:] = regeln.gueltige(fensterregeln, regeln.regel)
     from .regelung import gueltige
     WAHL.clear()
     WAHL.update(gueltige(system))
@@ -145,29 +149,44 @@ def openbox_regeln(schrift, faktor=1):
     def tut(name, mehr=""):
         return f'<action name="{name}">{mehr}</action>'
 
-    wechsel = "<finalactions><action name=\"Focus\"/><action name=\"Raise\"/><action name=\"Unshade\"/></finalactions>"
+    def w(k, sonst):
+        return WAHL.get(k, sonst)
+
+    def ja(b):
+        return "yes" if b else "no"
+
+    alttab = (f"<dialog>{ {'liste': 'list', 'symbole': 'icons', 'nichts': 'none'}[w('fenster.alttab', 'liste')]}</dialog>"
+              f"<allDesktops>{ja(w('fenster.alttab_alle', False))}</allDesktops>")
+    wechsel = alttab + "<finalactions><action name=\"Focus\"/><action name=\"Raise\"/><action name=\"Unshade\"/></finalactions>"
 
     def maus(wo, *teile):
         return f'<context name="{wo}">' + "".join(
             f'<mousebind button="{b}" action="{a}">{t}</mousebind>' for b, a, t in teile) + "</context>"
 
     vorn = tut("Focus") + tut("Raise")
-    flaechen = WAHL.get("fenster.flaechen", 4)
+    flaechen = w("fenster.flaechen", 4)
+    namen = [n.strip() for n in w("flaeche.namen", "").split(",")][:flaechen]
+    namen = [n or str(i + 1) for i, n in enumerate(namen + [""] * (flaechen - len(namen)))]
+    leiste = {"links": "CMINL", "rechts": "NLIMC"}[w("fenster.knoepfe", "rechts")]
+    leiste = leiste.replace("I", "I" + w("fenster.mehr", "") if w("fenster.knoepfe", "rechts") == "links" else w("fenster.mehr", "") + "I")
+    mitte = {"hinten": tut("Lower"), "rollen": tut("ToggleShade"), "zu": tut("Close")}.get(w("fenster.mitte", "nichts"))
+    griff = w("fenster.greif", "A")
+    wo = w("fenster.wo", "mitte")
     doppelt = {"rollen": tut("ToggleShade"), "klein": tut("Iconify"), "nichts": ""}.get(WAHL.get("fenster.doppelklick"), tut("ToggleMaximize"))
     groesser = {"Top": "top", "Bottom": "bottom", "Left": "left", "Right": "right",
                 "TLCorner": "topleft", "TRCorner": "topright", "BLCorner": "bottomleft", "BRCorner": "bottomright"}
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <openbox_config xmlns="http://openbox.org/3.4/rc">
-<resistance><strength>10</strength><screen_edge_strength>0</screen_edge_strength></resistance>
-<focus><focusNew>yes</focusNew><followMouse>{"yes" if WAHL.get("fenster.maus") else "no"}</followMouse><focusLast>yes</focusLast><underMouse>no</underMouse>
-<focusDelay>0</focusDelay><raiseOnFocus>no</raiseOnFocus></focus>
-<placement><policy>Smart</policy><center>yes</center><monitor>Active</monitor><primaryMonitor>1</primaryMonitor></placement>
-<theme><name>Kniff</name><titleLayout>{"CMINL" if WAHL.get("fenster.knoepfe") == "links" else "NLIMC"}</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
-{"".join(f'<font place="{p}"><name>{escape(schrift)}</name><size>{11 if "Window" in p else 10}</size><weight>{g}</weight><slant>Normal</slant></font>'
+<resistance><strength>{w("fenster.haften", 10)}</strength><screen_edge_strength>0</screen_edge_strength></resistance>
+<focus><focusNew>{ja(w("fenster.fokus_neu", True))}</focusNew><followMouse>{ja(w("fenster.maus", False))}</followMouse><focusLast>yes</focusLast><underMouse>no</underMouse>
+<focusDelay>{w("fenster.verzug", 0)}</focusDelay><raiseOnFocus>{ja(w("fenster.maus", False) and w("fenster.heben", False))}</raiseOnFocus></focus>
+<placement><policy>{"UnderMouse" if wo == "maus" else "Smart"}</policy><center>{ja(wo == "mitte")}</center><monitor>Active</monitor><primaryMonitor>1</primaryMonitor></placement>
+<theme><name>Kniff</name><titleLayout>{leiste}</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
+{"".join(f'<font place="{p}"><name>{escape(schrift)}</name><size>{w("schrift.titel", 11) if "Window" in p else 10}</size><weight>{g}</weight><slant>Normal</slant></font>'
          for p, g in (("ActiveWindow", "Normal"), ("InactiveWindow", "Normal"), ("MenuHeader", "Bold"), ("MenuItem", "Normal"),
                       ("ActiveOnScreenDisplay", "Normal"), ("InactiveOnScreenDisplay", "Normal")))}
 </theme>
-<desktops><number>{flaechen}</number><firstdesk>1</firstdesk><names>{"".join(f"<name>{i + 1}</name>" for i in range(flaechen))}</names>
+<desktops><number>{flaechen}</number><firstdesk>1</firstdesk><names>{"".join(f"<name>{escape(n)}</name>" for n in namen)}</names>
 <popupTime>0</popupTime></desktops>
 <resize><drawContents>yes</drawContents><popupShow>Never</popupShow></resize>
 <margins><top>0</top><bottom>0</bottom><left>0</left><right>0</right></margins>
@@ -179,8 +198,9 @@ def openbox_regeln(schrift, faktor=1):
 {eigenes("tasten.xml")}
 </keyboard>
 <mouse><dragThreshold>{4 * faktor}</dragThreshold><doubleClickTime>{WAHL.get("maus.doppelklick", 350)}</doubleClickTime><screenEdgeWarpTime>0</screenEdgeWarpTime>
-{maus("Frame", ("A-Left", "Press", vorn), ("A-Left", "Drag", tut("Move")), ("A-Right", "Press", vorn), ("A-Right", "Drag", tut("Resize")))}
-{maus("Titlebar", ("Left", "Drag", tut("Move")), ("Left", "DoubleClick", doppelt))}
+{maus("Frame", *[(f"{griff}-{t}", a, b) for t, zieh in (("Left", "Move"), ("Right", "Resize")) for a, b in (("Press", vorn), ("Drag", tut(zieh)))]) if griff else ""}
+{maus("Titlebar", ("Left", "Drag", tut("Move")), ("Left", "DoubleClick", doppelt), *([("Middle", "Click", mitte)] if mitte else []),
+      *([("Up", "Click", tut("Shade")), ("Down", "Click", tut("Unshade"))] if w("fenster.rad", False) else []))}
 {maus("Titlebar Top Right Bottom Left TLCorner TRCorner BRCorner BLCorner", ("Left", "Press", vorn),
       ("Right", "Press", vorn + tut("ShowMenu", "<menu>client-menu</menu>")))}
 {"".join(maus(k, ("Left", "Drag", tut("Resize", f"<edge>{v}</edge>"))) for k, v in groesser.items())}
@@ -189,12 +209,15 @@ def openbox_regeln(schrift, faktor=1):
 {maus("Iconify", ("Left", "Press", vorn), ("Left", "Click", tut("Iconify")))}
 {maus("Maximize", ("Left", "Press", vorn), ("Left", "Click", tut("ToggleMaximize")))}
 {maus("Close", ("Left", "Press", vorn), ("Left", "Click", tut("Close")))}
+{maus("Shade", ("Left", "Press", vorn), ("Left", "Click", tut("ToggleShade")))}
+{maus("AllDesktops", ("Left", "Press", vorn), ("Left", "Click", tut("ToggleOmnipresent")))}
 </mouse>
 <menu><hideDelay>200</hideDelay><submenuShowDelay>100</submenuShowDelay><applicationIcons>yes</applicationIcons></menu>
 <applications>
 <application class="kniff"><decor>no</decor><focus>yes</focus><skip_pager>yes</skip_pager><skip_taskbar>yes</skip_taskbar></application>
 <application class="kniff-dateien"><decor>no</decor></application>
 {eigenes("fenster.xml")}
+{regeln.openbox(REGELN)}
 </applications>
 </openbox_config>
 '''
@@ -212,9 +235,11 @@ def picom(s, faktor=1, glx=True):
                     "_NET_WM_STATE@[*]:a = '_NET_WM_STATE_MAXIMIZED_VERT'"]
 
     def liste(x):
-        return "[ " + ", ".join('"' + e.replace('"', '\\"') + '"' for e in x) + " ]"
+        return "[ " + ", ".join('"' + e.replace("\\", "\\\\").replace('"', '\\"') + '"' for e in x) + " ]"
+    regel = regeln.picom(REGELN)
+    durchsichtig = f"opacity-rule = {liste(['100:' + SPERRE] + regel)};\n" if regel else ""
     return f'''backend = "{'glx' if glx else 'xrender'}";
-vsync = true;
+vsync = {"true" if WAHL.get("bild.takt", True) else "false"};
 use-damage = true;
 detect-client-opacity = true;
 detect-transient = true;
@@ -231,11 +256,12 @@ fading = {"true" if v["blende"] else "false"};
 fade-in-step = {schritt:.3f};
 fade-out-step = {schritt:.3f};
 fade-delta = 8;
-fade-exclude = [ "class_g = 'kniff'" ];
-unredir-if-possible = false;
+fade-exclude = {liste(["class_g = 'kniff'", SPERRE])};
+unredir-if-possible = {"true" if WAHL.get("bild.spiele") else "false"};
 inactive-opacity = {v["ruhedeckkraft"] / 100:.2f};
 inactive-dim = {v["ruhedunkel"] / 100:.2f};
-focus-exclude = {liste(['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'"])};
+focus-exclude = {liste(['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'", "window_type = 'notification'", SPERRE])};
+{durchsichtig}
 ''' + (f'''blur-method = "dual_kawase";
 blur-strength = 6;
 blur-background-exclude = {liste(ohne)};
@@ -291,7 +317,7 @@ def xsettings(s, schrift, faktor=1, gtk=None):
     knoepfe = "close,maximize,minimize:icon" if WAHL.get("fenster.knoepfe") == "links" else "icon:minimize,maximize,close"
     return (f'Net/ThemeName "{gtk}"\nNet/IconThemeName "{bild}"\nGtk/FontName "{schrift} 10"\n'
             f'Gtk/DecorationLayout "{knoepfe}"\nXft/Antialias 1\nXft/Hinting 1\nXft/HintStyle "{WAHL.get("schrift.kanten", "hintslight")}"\n'
-            f'Xft/RGBA "{"rgb" if WAHL.get("schrift.farbig", True) else "none"}"\nGdk/WindowScalingFactor {faktor}\nGdk/UnscaledDPI {dpi}\nXft/DPI {dpi * faktor}\n'
+            f'Xft/RGBA "{WAHL.get("schrift.reihe", "rgb") if WAHL.get("schrift.farbig", True) else "none"}"\nGdk/WindowScalingFactor {faktor}\nGdk/UnscaledDPI {dpi}\nXft/DPI {dpi * faktor}\n'
             f'Gtk/ButtonImages 0\nGtk/MenuImages 1\nNet/DoubleClickTime {WAHL.get("maus.doppelklick", 400)}\n'
             f'Gtk/CursorThemeSize {WAHL.get("maus.groesse", 24) * faktor}\n' + (f'Gtk/CursorThemeName "{WAHL["maus.bild"]}"\n' if WAHL.get("maus.bild") else ''))
 
@@ -321,5 +347,6 @@ def gsettings(s, schrift):
         return []
     gtk, bild = programmdesign(s)
     werte = {"color-scheme": "prefer-dark" if s["dunkel"] else "default", "gtk-theme": gtk, "icon-theme": bild, "font-name": f"{schrift} 10",
+             "monospace-font-name": f"{WAHL['schrift.fest']} 10" if WAHL.get("schrift.fest") else None,
              "cursor-size": str(WAHL.get("maus.groesse", 24)), "cursor-theme": WAHL.get("maus.bild") or None, "text-scaling-factor": str(WAHL.get("schrift.groesse", 100) / 100)}
     return [["gsettings", "set", "org.gnome.desktop.interface", k, v] for k, v in werte.items() if v is not None]
