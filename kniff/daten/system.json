@@ -54,6 +54,18 @@
       {"id": "strom.deckel", "name": "Laptop zuklappen", "hilfe": "Ist ein zweiter Bildschirm an, läuft der Rechner weiter.", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["schlaf", "Schlafen"], ["sperren", "Sperren"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
       {"id": "strom.taste", "fein": true, "name": "Einschaltknopf", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["fragen", "Fragen, was passieren soll"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
       {"id": "strom.warnung", "fein": true, "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10}]}]},
+  {"id": "spiel", "gruppe": "Rechner", "name": "Spielmodus", "bild": "spielgeraet", "text": "Volle Leistung, nichts stört", "worte": "spiele gaming game mode zocken fps leistung performance ruckeln turbo gamemode",
+   "teile": [
+    {"titel": "Jetzt", "liste": "spiel.jetzt"},
+    {"titel": "Was passiert im Spielmodus?", "optionen": [
+      {"id": "spiel.leistung", "name": "Volle Leistung", "hilfe": "Der Rechner wird schneller, aber auch wärmer und lauter. Der Akku ist früher leer.", "art": "schalter", "vor": true, "worte": "performance prozessor cpu energieprofil"},
+      {"id": "spiel.effekte", "name": "Effekte ausschalten", "hilfe": "Fenster ohne Schatten und runde Ecken, nichts gleitet.", "art": "schalter", "vor": true, "worte": "compositor picom animationen transparenz"},
+      {"id": "spiel.meldungen", "name": "Meldungen zurückhalten", "hilfe": "Sie warten bei der Uhr. Nur Wichtiges erscheint sofort.", "art": "schalter", "vor": true, "worte": "nicht stören benachrichtigungen"},
+      {"id": "spiel.wach", "name": "Bildschirm bleibt an", "hilfe": "Auch wenn du lange keine Taste drückst. Er sperrt sich dann nicht von selbst.", "art": "schalter", "vor": true, "worte": "schlafen sperren controller gamepad"}]},
+    {"titel": "Bedienung", "optionen": [
+      {"id": "spiel.selbst", "name": "Von selbst einschalten", "hilfe": "Sobald ein Spiel den ganzen Bildschirm füllt. Ist es zu Ende, geht der Spielmodus wieder aus.", "art": "schalter", "vor": false, "worte": "automatisch steam"},
+      {"id": "spiel.wintaste", "fein": true, "name": "Win-Taste allein tut nichts", "hilfe": "Dann öffnet sich mitten im Spiel nicht das Startmenü.", "art": "schalter", "vor": false, "worte": "windows taste sperren"},
+      {"id": "spiel.takt", "fein": true, "name": "Nicht auf den Bildschirm warten", "hilfe": "Spiele im Fenster reagieren schneller. Das Bild kann dabei Risse bekommen.", "art": "schalter", "vor": false, "worte": "vsync tearing verzögerung"}]}]},
   {"id": "speicher", "gruppe": "Rechner", "name": "Speicherplatz", "bild": "platte", "text": "Was belegt den Platz? Papierkorb leeren", "worte": "festplatte ssd laufwerk voll platz papierkorb aufräumen",
    "teile": [
     {"titel": "Laufwerke", "liste": "speicher.laufwerke"},

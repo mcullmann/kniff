@@ -14,6 +14,7 @@ AKTIONEN = (
     ("bildschirme", "Zweiter Bildschirm oder Beamer", "video-display", "monitor projektor anschließen"),
     ("aufgaben", "Laufende Programme beenden", "utilities-system-monitor", "taskmanager task manager hängt prozesse systemüberwachung"),
     ("zeichen", "Smileys und Zeichen", "face-smile", "emoji emojis symbole sonderzeichen"),
+    ("spielmodus", "Spielmodus an und aus", "applications-games", "spiele spielen gaming game mode zocken fps leistung schnell ruckelt"),
     ("karte", "Tastaturkarte", "input-keyboard", "tasten shortcuts tastenkürzel hilfe"),
     ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
 )

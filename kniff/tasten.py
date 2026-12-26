@@ -9,7 +9,7 @@ VORGABE = {
     "Win+Left": "links", "Win+Right": "rechts", "Win+Up": "oben", "Win+Down": "unten",
     "Win+q": "obenlinks", "Win+w": "obenrechts", "Win+a": "untenlinks", "Win+s": "untenrechts",
     "Win+z": "zwei-vier", "Win+d": "schreibtisch", "Win+v": "ablage", "Win+k": "karte", "Win+y": "skins",
-    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
+    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+f": "spielmodus", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
     "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
     "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
     "Win+h": "diktieren", "Win+Umschalt+r": "film", "Win+Umschalt+t": "text",
@@ -63,7 +63,7 @@ AKTIONEN = [
         ("heller", "Bildschirm heller"), ("dunkler", "Bildschirm dunkler"), ("nachtlicht", "Nachtlicht aus und an")]),
     ("Rechner", [
         ("sperren", "Sperren"), ("ausschalten", "Ausschalten, Abmelden …"), ("schlafen", "Schlafen"), ("nicht-stoeren", "Nicht stören aus und an"),
-        ("wach", "Wach bleiben aus und an"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden"), ("ki-aus", "KI sofort ausschalten")]),
+        ("wach", "Wach bleiben aus und an"), ("spielmodus", "Spielmodus an und aus"), ("spiel-an", "Spielmodus einschalten"), ("spiel-aus", "Spielmodus ausschalten"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden"), ("ki-aus", "KI sofort ausschalten")]),
 ]
 NAMEN = {k: n for _, l in AKTIONEN for k, n in l}
 EIGENE = ("befehl:", "start:")      # Befehl für die Shell, Kennung eines Programms
