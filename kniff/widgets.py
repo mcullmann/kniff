@@ -62,31 +62,87 @@ def lies_json(datei):
     try:
         d = json.loads(datei.read_text("utf-8"))
         return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}
+
+
+def lade_aufbau(datei):
+    """Der gespeicherte Aufbau. Ist die Datei kaputt, gilt die Vorgabe, und das Original bleibt als Kopie daneben liegen."""
+    if not datei.exists():
+        return gueltig({})
+    try:
+        d = json.loads(datei.read_text("utf-8"))
+        if not isinstance(d, dict):
+            raise ValueError("kein Aufbau")
+        return gueltig(d)
+    except Exception as e:       # noqa: BLE001  Was auch immer in der Datei steht: Die Anmeldung muss gelingen.
+        print(f"kniff: {datei} ist nicht lesbar, es gelten die Vorgaben: {e!r}", file=sys.stderr)
+        try:
+            shutil.copy2(datei, datei.with_suffix(".defekt.json"))
+        except OSError:
+            pass
+        return gueltig({})
+
+
+def hat(x, **arten):
+    return isinstance(x, dict) and all(isinstance(x.get(k), a) and not isinstance(x.get(k), bool) for k, a in arten.items())
+
+
+def bereinigt(o, art):
+    """Zahlen in ihren Grenzen und nur ein Ort, den es geben kann."""
+    grenzen = {m["id"]: (m["von"], m["bis"]) for m in NACH_ART[art]["mehr"] if m["art"] == "regler"}
+    grenzen |= {k: (a, 2 ** 40) for k, a in (("dauer", 1), ("ende", 0), ("rest", 0)) if k in o}
+    for m in NACH_ART[art]["mehr"]:
+        if m["art"] == "wahl" and str(o[m["id"]]) not in m["werte"]:
+            o[m["id"]] = NACH_ART[art]["vorgabe"][m["id"]]
+    for k, (a, b) in grenzen.items():
+        o[k] = min(max(o[k], a), b)
+    if "ort" in o and not hat(o["ort"], name=str, breite=(int, float), laenge=(int, float)):
+        o["ort"] = None
+    for k, felder in (("staedte", ("name", "zone")), ("liste", ("text",))):
+        if k in o:
+            o[k] = [x for x in o[k] if hat(x, **dict.fromkeys(felder, str))]
+    return o
+
+
+def gemerktes(m):
+    """Zuletzt geholte Daten und Termine, soweit sie ganz sind; der Rest wird einfach neu geholt."""
+    stand = lambda x: hat(x) and type(x.get("stand", 0)) in (int, float)       # noqa: E731
+    daten = {i: {**w, "laedt": False} for i, w in m.get("daten", {}).items() if stand(w)} if hat(m.get("daten")) else {}
+    termin = dict.fromkeys(("titel", "ort", "von", "tag", "letzter", "uhr", "ende"), str)
+    fremd = {i: {**k, "liste": [t for t in k["liste"] if hat(t, **termin)] if isinstance(k.get("liste"), list) else []}
+             for i, k in m.get("termine", {}).items() if stand(k)} if hat(m.get("termine")) else {}
+    return daten, fremd
 
 
 def gueltig(d):
     """Übernimmt nur, was zu dieser Fassung passt; eine von Hand geänderte Datei darf nichts lahmlegen."""
-    spalten = []
+    spalten, da = [], set()
     roh = d.get("spalten") if isinstance(d.get("spalten"), list) else None
     for s in (roh or [])[:SPALTEN]:
         gut = []
         for w in s if isinstance(s, list) else []:
-            if isinstance(w, dict) and w.get("art") in NACH_ART and isinstance(w.get("id"), str):
+            if hat(w, art=str, id=str) and w["art"] in NACH_ART:
                 vorgabe = widget(w["art"])["o"]
                 eigen = w.get("o") if isinstance(w.get("o"), dict) else {}
-                gut.append({"id": w["id"], "art": w["art"], "o": {**vorgabe, **{k: v for k, v in eigen.items() if k in vorgabe and passt(v, vorgabe[k])}}})
+                kennung = neue_id() if w["id"] in da else w["id"]
+                da.add(kennung)
+                gut.append({"id": kennung, "art": w["art"], "o": bereinigt({**vorgabe, **{k: v for k, v in eigen.items() if k in vorgabe and passt(v, vorgabe[k])}}, w["art"])})
         spalten.append(gut)
     if roh is None:
         spalten = [[widget(a) for a in s] for s in ANFANG]
     spalten += [[] for _ in range(SPALTEN - len(spalten))]
-    listen = {k: [x for x in d.get(k, []) if isinstance(x, dict) and "id" in x] if isinstance(d.get(k), list) else [] for k in ("kalender", "speicher", "eigene")}
+    felder = {"kalender": ("id", "art", "name", "farbe"), "speicher": ("id", "art", "name"), "eigene": ("id", "tag", "titel")}
+    listen = {k: [x for x in d[k] if hat(x, **dict.fromkeys(f, str))] if isinstance(d.get(k), list) else [] for k, f in felder.items()}
+    for t in listen["eigene"]:
+        t["uhr"] = t["uhr"] if hat(t, uhr=str) else ""
+        t["wieder"] = t["wieder"] if t.get("wieder") in ("woche", "monat", "jahr") else ""
     roh = d.get("allgemein") if isinstance(d.get("allgemein"), dict) else {}
     allgemein = {k: roh[k] if k in roh and passt(roh[k], v) else v for k, v in ALLGEMEIN.items()}
     allgemein["spalten"] = min(max(allgemein["spalten"], 1), SPALTEN)
     allgemein["breite"] = min(max(allgemein["breite"], 280), 640)
     allgemein["abstand"] = min(max(allgemein["abstand"], 0), 40)
+    allgemein["vorher"] = min(max(allgemein["vorher"], 0), 1440)
     return {"spalten": spalten, "allgemein": allgemein, **listen}
 
 
@@ -140,10 +196,9 @@ class Widgets(QObject):
         self.k = k
         self.datei = einstellungen.ordner() / "widgets.json"
         self.merkdatei = design.ordner() / "widgets.json"
-        self.d = gueltig(lies_json(self.datei))
+        self.d = lade_aufbau(self.datei)
         m = lies_json(self.merkdatei)
-        self.daten_ = {i: {**w, "laedt": False} for i, w in m.get("daten", {}).items() if isinstance(w, dict)} if isinstance(m.get("daten"), dict) else {}
-        self.fremd = m.get("termine") if isinstance(m.get("termine"), dict) else {}
+        self.daten_, self.fremd = gemerktes(m)
         self.quellen_ = {"quellen": [], "kalenderkonten": [], "rclone": False, "onlinekonten": False}
         self.modelle = [Zeilen(["id", "art", "o"], self) for _ in range(SPALTEN)]
         self.grund = Zeilen(["id", "art", "o"], self)
@@ -354,7 +409,11 @@ class Widgets(QObject):
         d = lies_json(datei)
         if "kniff-widgets" not in d:
             return "Das ist kein gespeicherter Aufbau."
-        neu = gueltig(d)
+        try:
+            neu = gueltig(d)
+        except Exception as e:       # noqa: BLE001  fremde Datei, siehe lade_aufbau
+            print(f"kniff: {datei}: {e!r}", file=sys.stderr)
+            return "Diese Datei ist kaputt. Dein Aufbau bleibt, wie er ist."
         for w in (w for s in neu["spalten"] for w in s):
             if w["art"] == "befehl":
                 w["o"]["an"] = False

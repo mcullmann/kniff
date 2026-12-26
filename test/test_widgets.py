@@ -316,9 +316,9 @@ class Rechnen(unittest.TestCase):
 class Aufbau(unittest.TestCase):
     def test_anfang_und_kaputte_datei(self):
         self.assertEqual([[w["art"] for w in s] for s in widgets.gueltig({})["spalten"]], widgets.ANFANG)
-        d = widgets.gueltig({"spalten": [[{"id": "a", "art": "notiz", "o": {"text": 5, "fremd": 1}}, {"id": "b", "art": "gibtsnicht"}, 7], "x"], "kalender": "x", "eigene": [{"id": "t"}, 3]})
+        d = widgets.gueltig({"spalten": [[{"id": "a", "art": "notiz", "o": {"text": 5, "fremd": 1}}, {"id": "b", "art": "gibtsnicht"}, 7], "x"], "kalender": "x", "eigene": [{"id": "t", "tag": "2026-01-01", "titel": "x"}, {"id": "u"}, 3]})
         self.assertEqual(d["spalten"], [[{"id": "a", "art": "notiz", "o": {**widgets.widget("notiz")["o"], "text": ""}}], [], [], [], []])
-        self.assertEqual((d["kalender"], d["eigene"]), ([], [{"id": "t"}]))
+        self.assertEqual((d["kalender"], d["eigene"]), ([], [{"id": "t", "tag": "2026-01-01", "titel": "x", "uhr": "", "wieder": ""}]))
         self.assertEqual(widgets.gueltig({"spalten": [[], [], []]})["spalten"], [[]] * 5, "Wer alles wegnimmt, bekommt es nicht zurück")
 
     def test_jede_art_hat_bild_und_datei(self):
@@ -368,6 +368,48 @@ class Aufbau(unittest.TestCase):
             self.assertTrue(Path(o, "widgets.vorher.json").is_file())
             datei.write_text("{}")
             self.assertIn("kein gespeicherter Aufbau", widgets.Widgets.uebernimm(w, datei))
+
+    def test_unsinn_an_jeder_stelle(self):
+        """Ersetzt nacheinander jeden Wert eines vollen Aufbaus durch falsche Arten; nichts davon darf die Anmeldung verhindern."""
+        import copy
+        voll = {"spalten": [[widgets.widget(a["art"]) for a in widgets.ARTEN]], "allgemein": dict(widgets.ALLGEMEIN),
+                "kalender": [{"id": "k", "art": "ics", "name": "K", "farbe": "#fff", "an": True}], "speicher": [{"id": "s", "art": "ordner", "name": "S", "pfad": "/"}],
+                "eigene": [{"id": "e", "tag": "2026-05-01", "uhr": "10:00", "titel": "T", "wieder": "woche"}]}
+
+        def wege(x, weg=()):
+            yield weg
+            for k in x if isinstance(x, dict) else range(len(x)) if isinstance(x, list) else ():
+                yield from wege(x[k], (*weg, k))
+        for weg in list(wege(voll))[1:]:
+            for unsinn in ([], {}, 7, -1, 10 ** 30, "x", None, True, 1.5, [[]], {"a": []}):
+                d = copy.deepcopy(voll)
+                o = d
+                for k in weg[:-1]:
+                    o = o[k]
+                o[weg[-1]] = unsinn
+                with self.subTest(weg=weg, wert=unsinn):
+                    g = widgets.gueltig(d)
+                    widgets.eigene_termine(g["eigene"], date(2026, 1, 1), date(2026, 12, 31))
+                    json.dumps(g)
+                    for w in g["spalten"][0]:
+                        widgets.Widgets.auftraege(mock.MagicMock(), w)
+
+    def test_kaputte_datei_bleibt_als_kopie(self):
+        with tempfile.TemporaryDirectory() as o:
+            datei = Path(o, "widgets.json")
+            self.assertEqual([[w["art"] for w in s] for s in widgets.lade_aufbau(datei)["spalten"]], widgets.ANFANG)
+            self.assertEqual(list(Path(o).iterdir()), [])
+            for inhalt in ("{", "[1]", "[" * 100000, "\udcff"):
+                datei.write_text(inhalt, "utf-8", "surrogateescape")
+                with mock.patch("sys.stderr"):
+                    self.assertEqual([[w["art"] for w in s] for s in widgets.lade_aufbau(datei)["spalten"]], widgets.ANFANG)
+                self.assertEqual(Path(o, "widgets.defekt.json").read_bytes(), datei.read_bytes())
+
+    def test_kaputter_zwischenspeicher(self):
+        gut = {"titel": "a", "ort": "", "von": "2026-01-01T00:00", "tag": "2026-01-01", "letzter": "2026-01-01", "uhr": "", "ende": ""}
+        daten, fremd = widgets.gemerktes({"daten": {"a": 5, "b": {"stand": "x"}, "c": {"stand": 1}}, "termine": {"k": {"stand": 1, "liste": [gut, 3, {"titel": 1}]}, "l": [], "m": {"liste": 4}}})
+        self.assertEqual((list(daten), fremd), (["c"], {"k": {"stand": 1, "liste": [gut]}, "m": {"liste": []}}))
+        self.assertEqual(widgets.gemerktes({"daten": [], "termine": 3}), ({}, {}))
 
     def test_aufbau_ueberschreibt_nichts(self):
         with tempfile.TemporaryDirectory() as o:
