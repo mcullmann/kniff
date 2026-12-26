@@ -449,6 +449,26 @@ def leiste_an_jeder_kante():
 
 
 @probe
+def programme_enden_im_dock():
+    """Eine Leiste, die so lang ist wie ihr Inhalt, wächst und schrumpft mit den Programmen, ohne dass die Oberfläche abstürzt."""
+    def shell():
+        return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "kniff.shell"], capture_output=True, text=True).stdout
+    vorher = shell()
+    subprocess.run(["kniff", "anpassen", "leistenlaenge=inhalt"], check=True)
+    try:
+        for runde in range(5):
+            for i in range(3):
+                subprocess.Popen(["xterm", "-class", f"Dock{runde}{i}", "-e", "cat"], stderr=subprocess.DEVNULL)
+            assert warte(lambda: sum(f["klasse"].startswith("Dock") for f in x.programme()) == 3), "Fenster fehlen"
+            time.sleep(.4)
+            subprocess.run(["pkill", "-x", "xterm"], check=False)
+            time.sleep(.6)
+        assert shell() == vorher, "die Oberfläche ist abgestürzt"
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "leistenlaenge"], check=True)
+
+
+@probe
 def schreibtisch_in_der_ecke():
     """Der letzte Bildpunkt unten rechts zeigt den Schreibtisch, ein zweiter Klick holt die Fenster zurück."""
     a, = fenster(1)

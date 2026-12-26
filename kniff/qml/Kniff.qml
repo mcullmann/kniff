@@ -36,14 +36,14 @@ QtObject {
             }
         }
     }
-    // Eine Klappe öffnet sich an der Leiste, auf der die Maus steht; sonst dort, wo ihr Knopf ist, zuerst auf dem Hauptbildschirm.
+    // Eine Klappe öffnet sich dort, wo ihr Knopf ist. Gibt es ihn mehrmals, entscheidet die Maus, sonst der Hauptbildschirm.
     property int klappennr: -1
     readonly property var klappenlage: K.leisten[klappennr] || K.lage
     property var anker: null
     function finde(modus) {
         const f = [];
         for (let i = 0; i < leisten.count; i++) if (leisten.objectAt(i)) f.push(leisten.objectAt(i));
-        const wert = r => (r.drauf ? 4 : 0) + (r.inhalt.anker(modus) ? 2 : 0) + (r.lage.schirmnr === K.lage.schirmnr && r.lage.teil === "haupt" ? 1 : 0);
+        const wert = r => (r.inhalt.anker(modus) ? 4 : 0) + (r.drauf ? 2 : 0) + (r.lage.schirmnr === K.lage.schirmnr && r.lage.teil === "haupt" ? 1 : 0);
         return f.reduce((a, b) => !a || wert(b) > wert(a) ? b : a, null);
     }
     function richteKlappe() {

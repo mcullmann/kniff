@@ -92,8 +92,6 @@ class Kern(QObject):
         self._w = {"modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
         self.fensterobjekte = {}
         self.leistenfenster, self.leisten_zu, self.leistenlaengen = {}, set(), {}     # je Nummer der Leiste
-        self.laengenuhr = QTimer(self, singleShot=True, interval=0)
-        self.laengenuhr.timeout.connect(self.richte_leisten)
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
@@ -653,7 +651,7 @@ class Kern(QObject):
         if self.leistenlaengen.get(nr) != laenge:
             self.leistenlaengen[nr] = laenge
             if self.skin_["werte"]["leistenlaenge"] == "inhalt" and self.bereit:
-                self.laengenuhr.start()
+                self.richte_leisten()
 
     @pyqtSlot(int, bool)
     def leisteZu(self, nr, zu):

@@ -65,7 +65,7 @@ Item {
         }
         const gross = knoepfe.map(k => (hochkant ? k.Layout.preferredHeight : k.Layout.preferredWidth) + luft);
         const alle = gross.reduce((a, b) => a + b, 0);
-        if (rechnet) {
+        if (rechnet && geordnet) {
             const drumherum = hochkant ? raster.anchors.topMargin + raster.anchors.bottomMargin : raster.anchors.leftMargin + raster.anchors.rightMargin;
             K.leisteLang(nr, Math.ceil(lang - rest + alle + drumherum + mitte.mindestens));
         }
@@ -88,6 +88,11 @@ Item {
     }
     // Eine Uhr statt Qt.callLater: Sie endet mit der Leiste, wenn ein Bildschirm wegfällt.
     Timer { id: messuhr; interval: 0; onTriggered: leiste.messe() }
+    // Endet ein Programm, kennt das Raster dessen Knopf noch, bis es sich neu geordnet hat. Bekäme es vorher eine neue Größe,
+    // griffe Qt auf den gelöschten Knopf zu und die Oberfläche stürzte ab. Darum meldet die Leiste ihre Länge erst danach.
+    property bool geordnet: true
+    Timer { id: ordnung; interval: 300; onTriggered: { leiste.geordnet = true; leiste.messe(); } }
+    function neueWunschlaenge() { geordnet = true; messeGleich(); }
     function messeGleich() { messuhr.restart(); }
     onPassenChanged: Qt.callLater(suche_ziel)
 
@@ -328,8 +333,8 @@ Item {
             id: raster
             onWidthChanged: leiste.messeGleich()
             onHeightChanged: leiste.messeGleich()
-            onImplicitWidthChanged: leiste.messeGleich()
-            onImplicitHeightChanged: leiste.messeGleich()
+            onImplicitWidthChanged: leiste.neueWunschlaenge()
+            onImplicitHeightChanged: leiste.neueWunschlaenge()
             anchors.fill: parent
             anchors.leftMargin: leiste.hochkant ? 0 : start.width + (leiste.guss && !leiste.zweit ? 0 : 6)
             anchors.rightMargin: leiste.hochkant ? 0 : zeigt.width + (leiste.lage.rand.includes("r") && !leiste.frei ? 0 : leiste.endluft)
@@ -363,7 +368,7 @@ Item {
             Repeater {
                 id: reihe
                 model: leiste.zweit ? 0 : K.leiste
-                onCountChanged: leiste.messeGleich()
+                onCountChanged: { leiste.geordnet = false; ordnung.restart(); leiste.messeGleich(); }
                 delegate: Symbol {
                     visible: index < leiste.passen
                     onLaengeChanged: leiste.messeGleich()
