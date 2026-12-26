@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Die Paketnamen je Distribution als Tabelle für docs/installation.md; mit --einsetzen gleich dort hinein."""
+import sys
+from pathlib import Path
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL))
+from kniff import system  # noqa: E402
+
+ANFANG, ENDE = "<!-- pakete: erzeugt mit paket/handbuchtabelle -->\n", "<!-- /pakete -->"
+
+
+def tabelle():
+    namen = {z["id"]: z["name"] for z in system.funktionen()}
+    zeilen = ["| Funktion | Wozu | Debian, Ubuntu, Mint | Fedora | Arch | openSUSE | Void | Alpine |", "|---" * 8 + "|"]
+    for b in sorted(system.bausteine(), key=lambda b: ["kern", *namen].index(b["funktion"])):
+        wo = [", ".join(f"`{p}`" for p in b["pakete"][f]) or ("gibt es dort nicht" if f in b["nirgends"] else "enthalten") for f in system.FAMILIEN]
+        zeilen.append(f"| {namen.get(b['funktion'], 'Grundausstattung')} | {b['wozu']} | " + " | ".join(wo) + " |")
+    return "\n".join(zeilen) + "\n"
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--einsetzen"]:
+        d = WURZEL / "docs/installation.md"
+        vor, _, rest = d.read_text("utf-8").partition(ANFANG)
+        d.write_text(vor + ANFANG + tabelle() + ENDE + rest.partition(ENDE)[2], "utf-8")
+    else:
+        sys.stdout.write(tabelle())

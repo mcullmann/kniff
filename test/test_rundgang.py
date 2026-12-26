@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
@@ -62,7 +63,7 @@ class Karten(unittest.TestCase):
         befehle = (WURZEL / "kniff/__main__.py").read_text("utf-8")
         for k in self.karten:
             with self.subTest(k.get("id")):
-                self.assertEqual(set(k), {"id", "zeichen", "titel", "text", "knopf", "befehl"})
+                self.assertEqual(set(k) - {"funktion"}, {"id", "zeichen", "titel", "text", "knopf", "befehl"})
                 self.assertLessEqual(len(k["titel"]), 40)
                 self.assertLessEqual(len(k["text"]), 180)
                 self.assertLessEqual(len(re.findall(r"[.!?](?:\s|$)", k["text"])), 2, "höchstens zwei Sätze")
@@ -70,6 +71,12 @@ class Karten(unittest.TestCase):
                 self.assertIn(f'"{k["zeichen"]}": \'', bilder)
                 self.assertIn(f'a[0] == "{k["befehl"][0]}"', befehle, "diesen Befehl kennt kniff nicht")
         self.assertEqual(len({k["id"] for k in self.karten}), len(self.karten))
+
+    @unittest.skipIf(rundgang is None, "PyQt6 fehlt")
+    def test_abgewaehltes_wird_nicht_vorgestellt(self):
+        with mock.patch.object(rundgang.system, "abgewaehlt", return_value={"backup"}):
+            da = {k["id"] for k in rundgang.lies_karten()}
+        self.assertEqual({k["id"] for k in self.karten} - da, {"backup"})
 
     def test_paket(self):
         s = (WURZEL / "paket/dateien.sh").read_text("utf-8")

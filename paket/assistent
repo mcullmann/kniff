@@ -1,0 +1,154 @@
+#!/bin/sh
+# Fragt beim Einrichten, welche Funktionen dazukommen: paket/assistent PAKETVERWALTUNG DATEI [--auswahl] [--text]
+# Liest KNIFF_OHNE (bisher Abgewähltes) und schreibt die neue Liste der abgewählten Kennungen in DATEI. Rückgabe 1 = abgebrochen.
+# Mit Bildschirm und zenity erscheinen Fenster, sonst Fragen im Terminal.
+system=$1 datei=$2
+gleich= fenster=1
+for a in "$@"; do case $a in --auswahl) gleich=1 ;; --text) fenster= ;; esac; done
+hier=$(cd "$(dirname "$0")" && pwd)
+liste=$hier/../kniff/daten/funktionen.txt
+ohne=" $KNIFF_OHNE "
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+zeilen() { grep -v '^#' "$liste" | sed 's/ *| */|/g'; }
+kennungen() { zeilen | cut -d'|' -f1; }
+ist_weg() { case $ohne in *" $1 "*) return 0 ;; esac; return 1; }
+namen_ohne() { zeilen | while IFS='|' read -r k n _; do if ist_weg "$k"; then printf '%s%s' "$t" "$n"; t=', '; fi; done; }
+fertig() { echo $ohne > "$datei"; exit 0; }
+abbruch() { exit 1; }
+
+uebersicht() {      # alles, was installiert würde, mit Zweck
+    echo "Das kommt auf den Rechner. Was schon da ist, wird nicht noch einmal geholt."
+    echo
+    echo "IMMER DABEI"
+    pakete kern
+    zeilen | while IFS='|' read -r k n wozu fehlt mb _; do
+        echo
+        echo "$n  (etwa $mb MB, abwählbar)"
+        echo "  $wozu."
+        echo "  Ohne das: $fehlt"
+        pakete "$k"
+    done
+    echo
+    echo "Das ganze Handbuch: https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
+}
+pakete() {
+    awk -F' *[|] *' -v f="$system" -v nur="$1" '
+        BEGIN { n = split("debian fedora arch suse void alpine", name, " "); for (i = 1; i <= n; i++) if (name[i] == f) s = i + 4 }
+        /^#/ || !NF || $3 != nur || $s ~ /^[-!]$/ { next }
+        { m = $4; p = $s; gsub(/ /, ", ", p); print "  - " p ": " m }' "$hier/../kniff/daten/bausteine.txt"
+}
+
+# ------------------------------------------------------------ Fenster
+# Startet das Skript als root oder ohne erreichbaren Bildschirm, meldet zenity das nur als Text; dann geht es im Terminal weiter.
+zeige() {
+    aus=$(zenity "$@" 2>"$tmp/fehler"); code=$?
+    if [ $code != 0 ] && grep -qi 'display' "$tmp/fehler"; then fenster=; return 2; fi
+    return $code
+}
+frage_fenster() {
+    bisher=$(namen_ohne)
+    if [ -n "$bisher" ]; then
+        erste="Wie beim letzten Mal" text="Beim letzten Mal hast du abgewählt: $bisher."
+    else
+        erste="Express" text="Express richtet alles Empfohlene ein. Das passt für die meisten."
+    fi
+    zeige --question --title="Kniff einrichten" --width=460 --no-markup --text="$text
+
+Oder wähle selbst, was dazukommt. Ändern lässt sich das später jederzeit." \
+        --ok-label="$erste" --cancel-label="Abbrechen" --extra-button="Genau ansehen" --extra-button="Selbst auswählen"
+    code=$?
+    if [ $code = 2 ] && [ -z "$fenster" ]; then return 2; fi
+    [ $code = 0 ] && fertig
+    case $aus in
+        "Genau ansehen")
+            uebersicht > "$tmp/uebersicht"
+            if zenity --text-info --title="Das wird installiert" --width=760 --height=620 --filename="$tmp/uebersicht" \
+                --ok-label="Selbst auswählen" --cancel-label="Zurück" 2>/dev/null; then waehle_fenster; else frage_fenster; fi ;;
+        "Selbst auswählen") waehle_fenster ;;
+        *) abbruch ;;
+    esac
+}
+waehle_fenster() {
+    set --
+    while IFS='|' read -r k n wozu fehlt mb _; do
+        if ist_weg "$k"; then an=FALSE; else an=TRUE; fi
+        set -- "$@" $an "$k" "$n" "$wozu" "$mb MB"
+    done <<LISTE
+$(zeilen)
+LISTE
+    zeige --list --checklist --title="Kniff einrichten" --width=900 --height=680 --text="Was soll dazukommen? Nimm das Häkchen weg, wo du etwas nicht brauchst." \
+        --column="" --column=Kennung --column=Funktion --column="Wozu" --column="Platz" --hide-column=2 --print-column=2 --separator=" " \
+        --ok-label="Weiter" --cancel-label="Abbrechen" "$@"
+    code=$?
+    if [ $code = 2 ] && [ -z "$fenster" ]; then return 2; fi
+    [ $code = 0 ] || abbruch
+    ohne=" "
+    for k in $(kennungen); do case " $aus " in *" $k "*) ;; *) ohne="$ohne$k " ;; esac; done
+    fertig
+}
+
+# ------------------------------------------------------------ Terminal
+# Beim Aufruf über eine Pipe ist die Eingabe das Skript selbst, deshalb direkt vom Terminal lesen.
+lies() { printf '%s' "$1"; read -r antwort </dev/tty || { echo; abbruch; }; }
+frage_text() {
+    while :; do
+        bisher=$(namen_ohne)
+        echo
+        echo "Kniff einrichten"
+        echo
+        if [ -n "$bisher" ]; then echo "  1  Wie beim letzten Mal (ohne: $bisher)"
+        else echo "  1  Express: alles Empfohlene, das passt für die meisten"; fi
+        echo "  2  Selbst auswählen, was dazukommt"
+        echo "  3  Erst genau ansehen, was installiert wird"
+        if [ -n "$bisher" ]; then echo "  4  Express: diesmal alles Empfohlene"; fi
+        echo "  0  Abbrechen"
+        echo
+        lies "Zahl eingeben (nur Enter bedeutet 1): "
+        case $antwort in
+            ""|1) fertig ;;
+            2) waehle_text ;;
+            3) uebersicht > "$tmp/uebersicht"
+               if command -v less >/dev/null 2>&1; then { echo "(Blättern mit den Pfeiltasten, zurück mit Q)"; echo; cat "$tmp/uebersicht"; } > "$tmp/seiten"; less "$tmp/seiten" </dev/tty; else cat "$tmp/uebersicht"; fi ;;
+            4) if [ -n "$bisher" ]; then ohne=" "; fertig; fi ;;
+            0) abbruch ;;
+            *) echo "Das habe ich nicht verstanden." ;;
+        esac
+    done
+}
+waehle_text() {
+    while :; do
+        echo
+        nr=0
+        while IFS='|' read -r k n wozu fehlt mb _; do
+            nr=$((nr + 1))
+            if ist_weg "$k"; then an=' '; else an=x; fi
+            printf ' [%s] %2d  %s (%s MB)\n         %s\n' "$an" $nr "$n" "$mb" "$wozu"
+        done <<LISTE
+$(zeilen)
+LISTE
+        echo
+        lies "Nummern eintippen, um Häkchen zu ändern, zum Beispiel: 2 5   Enter = weiter, 0 = abbrechen: "
+        [ -n "$antwort" ] || fertig
+        set -f
+        for a in $(echo "$antwort" | tr ',;' '  '); do
+            case $a in
+                0) abbruch ;;
+                *[!0-9]*) echo "„$a“ ist keine Nummer."; continue ;;
+            esac
+            k=$(kennungen | sed -n "${a}p")
+            if [ -z "$k" ]; then echo "Die Nummer $a gibt es nicht."
+            elif ist_weg "$k"; then ohne=$(echo "$ohne" | sed "s/ $k / /")
+            else ohne="$ohne$k "; fi
+        done
+        set +f
+    done
+}
+
+if [ -n "$fenster" ] && [ -n "$DISPLAY" ] && command -v zenity >/dev/null 2>&1; then
+    if [ -n "$gleich" ]; then waehle_fenster; else frage_fenster; fi
+fi
+# Hier geht es nur weiter, wenn es ohne Fenster sein muss.
+if ! ( : </dev/tty ) 2>/dev/null; then fertig; fi
+if [ -n "$gleich" ]; then waehle_text; else frage_text; fi

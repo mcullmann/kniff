@@ -1,6 +1,11 @@
 #!/bin/sh
 # Richtet Kniff ein oder entfernt es wieder:  ./installieren   |   ./installieren --zurueck
-# Mit --ja fragt das Skript nicht nach (für Fortgeschrittene und Prüfungen).
+# Zuerst fragt ein kurzer Assistent, ob alles Empfohlene kommen soll oder nur ein Teil. Für Fortgeschrittene:
+#   --auswahl        gleich zur Auswahl der Funktionen
+#   --express        alles Empfohlene, ohne Assistent
+#   --ohne ki,backup diese Funktionen weglassen, ohne Assistent (Kennungen: kniff/daten/funktionen.txt)
+#   --text           Assistent im Terminal statt im Fenster
+#   --ja             gar nichts fragen; es bleibt bei der letzten Auswahl, beim ersten Mal kommt alles Empfohlene
 # Die bisherige Oberfläche bleibt unverändert; Kniff steht danach zusätzlich im Anmeldebild zur Wahl.
 # Geht auch ohne vorheriges Herunterladen; dann holt sich das Skript den Rest selbst.
 set -e
@@ -48,14 +53,20 @@ weg_nach_liste() {
     mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff /usr/share/fonts/kniff
 }
 
-immer= zurueck=
+immer= zurueck= fragen=1 gewaehlt= assistent= naechstes=
 for a in "$@"; do
+    if [ -n "$naechstes" ]; then gewaehlt=$(echo "$a" | tr ',' ' '); naechstes=; continue; fi
     case $a in
         --ja) immer=1 ;;
         --zurueck) zurueck=1 ;;
-        *) stopp "Unbekannt: $a" "Aufruf: installieren [--zurueck] [--ja]" ;;
+        --express) fragen= gewaehlt= ohne_neu=1 ;;
+        --ohne) fragen= naechstes=1 ohne_neu=1 ;;
+        --ohne=*) fragen= gewaehlt=$(echo "${a#--ohne=}" | tr ',' ' ') ohne_neu=1 ;;
+        --auswahl|--text) assistent="$assistent $a" ;;
+        *) stopp "Unbekannt: $a" "Aufruf: installieren [--auswahl | --express | --ohne NAME,NAME] [--text] [--ja]   oder   installieren --zurueck [--ja]" ;;
     esac
 done
+[ -z "$naechstes" ] || stopp "Hinter --ohne fehlen die Namen, zum Beispiel: --ohne ki,backup"
 system=$(paketverwaltung)
 name=$( [ -r /etc/os-release ] && . /etc/os-release; echo "${PRETTY_NAME:-diesem System}" )
 
@@ -92,6 +103,28 @@ if [ -z "$hier" ] || ! [ -r "$hier/paket/dateien.sh" ]; then
     hier=$tmp/kniff-main
 fi
 
+# Welche Funktionen kommen dazu? Abgewähltes merkt sich das Paket selbst, damit es bei der nächsten Fassung dabei bleibt.
+bisher=$(cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
+bisher=$(echo $bisher)
+KNIFF_OHNE=$bisher
+export KNIFF_OHNE
+if [ -n "$ohne_neu" ]; then
+    KNIFF_OHNE=$(echo $gewaehlt)
+    for k in $KNIFF_OHNE; do
+        grep -q "^$k |" "$hier/kniff/daten/funktionen.txt" || stopp "Die Funktion „$k“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/kniff/daten/funktionen.txt" | tr '\n' ' ')"
+    done
+elif [ -n "$fragen" ] && [ "$immer" != 1 ]; then
+    sh "$hier/paket/assistent" $system "$tmp/ohne" $assistent || { echo "Es wurde nichts verändert."; exit 1; }
+    KNIFF_OHNE=$(cat "$tmp/ohne")
+fi
+# Was vorher abgewählt war und jetzt dazukommt. Die Paketverwaltungen holen Empfohlenes nur beim ersten Einrichten von selbst.
+neu=
+for k in $bisher; do
+    case " $KNIFF_OHNE " in *" $k "*) ;; *) neu="$neu $(sh "$hier/paket/bausteine" $system gut "$k" | tr '\n' ' ')" ;; esac
+done
+geaendert=
+if [ "$bisher" != "$KNIFF_OHNE" ]; then geaendert=1; fi
+
 # War picom vorher nicht da, soll es sich nicht in den anderen Oberflächen starten; im .deb erledigt das dessen postinst.
 picom_da=
 if hat picom; then picom_da=1; fi
@@ -103,7 +136,16 @@ debian)
     # Der Schalter „Ordner | Pfad“ im Dateiverwalter Nemo braucht dessen Python-Anbindung; ohne Nemo ist sie überflüssig.
     dazu=
     if dpkg -s nemo >/dev/null 2>&1; then dazu=nemo-python; fi
-    mit_eingabe mit_rechten apt-get install ${immer:+-y} "$tmp"/kniff_*.deb $dazu
+    da=$(dpkg-query -W -f '${Version}' kniff 2>/dev/null || true)
+    nochmal=
+    if [ -n "$geaendert" ] && [ "$da" = "$(cat "$hier/paket/fassung")" ]; then nochmal=--reinstall; fi
+    extra=
+    for p in $neu; do
+        if ! dpkg -s "$p" >/dev/null 2>&1 && apt-cache show "$p" >/dev/null 2>&1; then extra="$extra $p"; fi
+    done
+    mit_eingabe mit_rechten apt-get install $nochmal ${immer:+-y} "$tmp"/kniff_*.deb $dazu $extra
+    # Wie alles, was Kniff mitbringt: Es darf wieder gehen, wenn Kniff geht.
+    if [ -n "$extra" ]; then mit_rechten apt-mark auto $extra >/dev/null || true; fi
     ;;
 fedora)
     if ! hat rpmbuild; then
@@ -111,7 +153,10 @@ fedora)
         mit_eingabe mit_rechten dnf install ${immer:+-y} rpm-build
     fi
     sh "$hier/paket/rpm-bauen" fedora "$tmp" >/dev/null
-    mit_eingabe mit_rechten dnf install ${immer:+-y} "$tmp"/kniff-*.rpm
+    wie=install
+    if [ -n "$geaendert" ] && [ "$(rpm -q --qf '%{VERSION}' kniff 2>/dev/null)" = "$(cat "$hier/paket/fassung")" ]; then wie=reinstall; fi
+    mit_eingabe mit_rechten dnf $wie ${immer:+-y} "$tmp"/kniff-*.rpm
+    if [ -n "$neu" ]; then mit_eingabe mit_rechten dnf install ${immer:+-y} --skip-unavailable $neu; fi
     ;;
 suse)
     if ! hat rpmbuild; then
@@ -120,7 +165,7 @@ suse)
     fi
     sh "$hier/paket/rpm-bauen" suse "$tmp" >/dev/null
     # Das Paket ist selbst gebaut und deshalb nicht unterschrieben.
-    mit_eingabe mit_rechten zypper ${immer:+-n} install --allow-unsigned-rpm "$tmp"/kniff-*.rpm
+    mit_eingabe mit_rechten zypper ${immer:+-n} install ${geaendert:+--force} --allow-unsigned-rpm "$tmp"/kniff-*.rpm $neu
     ;;
 arch)
     sh "$hier/paket/pacman-bauen" "$tmp" >/dev/null
@@ -146,4 +191,8 @@ if [ "$system" != debian ] && [ -z "$picom_da" ]; then mit_rechten sh /usr/share
 echo
 /usr/bin/kniff pruefen || true
 echo
+if [ -n "$KNIFF_OHNE" ]; then
+    echo "Abgewählt und nicht eingerichtet: $KNIFF_OHNE. Ändern: installieren --auswahl; was dann fehlt, zeigt „kniff funktionen“."
+    if [ -n "$geaendert" ]; then echo "Pakete, die schon da waren, hat Kniff nicht gelöscht."; fi
+fi
 echo "Fertig. Jetzt abmelden und im Anmeldebild neben dem Namen die Sitzung „Kniff“ wählen."
