@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import tempfile
 import time
 import traceback
@@ -29,7 +30,9 @@ from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
+from .gesten import Gesten  # noqa: E402
 from .ideen import Ideen  # noqa: E402
+from .iphone import IPhone  # noqa: E402
 from .korb import Korb  # noqa: E402
 from .kinder import Kinder  # noqa: E402
 from .kistelle import KI  # noqa: E402
@@ -52,7 +55,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 
 KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki")
 # Was „kniff tue“ außer Tasten und Klappen noch annimmt
-WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
+WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
             "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
 TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
@@ -145,8 +148,10 @@ class Kern(QObject):
         self.spiel = Spielmodus(self)
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
+        self.gesten = Gesten(self)
         self.zappel = Schuetteln(self)
         self.werk = Werkstatt(self)
+        self.gesten.geaendert.connect(self.werk.tastenGeaendert)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
         if erster_start(self.e, bool(os.environ.get("KNIFF_NOTSTART"))):
@@ -200,6 +205,7 @@ class Kern(QObject):
         self.downloads = Downloads(self)
         self.korb = Korb(self)
         self.ki = KI(self)
+        self.iphone = IPhone(self, self.system_.dbus)
         self.rundgang = Rundgang(self)
         self.kinder = Kinder(self)
 
@@ -1244,6 +1250,12 @@ class Kern(QObject):
                 self.starte(t)
         elif art in ("weban", "webab"):
             self.hefte_webseite(rest, art == "weban")
+        elif aktion == "handy":
+            self.starte_kniff("handy")
+        elif aktion == "qr":
+            self.zeigeCode(0)
+        elif aktion == "iphone-koppeln":
+            self.iphone.kopple()
         elif art == "server":
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
@@ -1414,6 +1426,18 @@ class Kern(QObject):
             return
         self.nach_oben(z)
 
+    @pyqtSlot(int)
+    def zeigeCode(self, i):
+        """Kopierter Text als QR-Code, damit ihn das Handy lesen kann."""
+        self.klappe_zu()
+        z = self.ablage_.get(i)
+        if not z or not z["text"]:
+            self.selbstmeldung("QR-Code", "Kopiere zuerst einen Text oder Link, zum Beispiel mit Strg+C.")
+            return
+        p = subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", "--code", "-"], cwd=Path.home(), stdin=subprocess.PIPE, start_new_session=True)
+        # In einem eigenen Faden: Ein langer Text wartet sonst, bis das Fenster ihn liest.
+        threading.Thread(target=lambda: p.communicate(z["text"][:100_000].encode("utf-8", "replace")), daemon=True).start()
+
     def nach_oben(self, z):
         zeilen = [z] + [a for a in self.ablage_.zeilen if a["id"] != z["id"]]
         zahl = self.regelung("ablage.zahl")
@@ -1503,6 +1527,28 @@ class Kern(QObject):
         self.meldungen_.neu.emit(m)
         self.meldungen_.geaendert.emit()
 
+    def handymeldung(self, alt, programm, titel, text, knoepfe, still, wichtig):
+        """Meldung vom iPhone. alt: Nummer der Meldung, die sie ersetzt. knoepfe: [(Wort, Funktion)]. Gibt ihre Nummer zurück."""
+        b = self.meldungen_
+        if alt is None:
+            b.nummer += 1
+            alt = b.nummer
+        m = {"id": alt, "programm": programm, "bild": "kniff-handy", "titel": titel, "text": text, "tun": [{"id": f"handy-{i}", "name": k} for i, (k, _) in enumerate(knoepfe)],
+             "zeit": time.strftime("%H:%M"), "wichtig": wichtig, "fluechtig": False}
+        self.eigene_knoepfe.pop(alt, None)
+        if knoepfe:
+            self.eigene_knoepfe[alt] = {f"handy-{i}": f for i, (_, f) in enumerate(knoepfe)}
+        b.liste = [m] + [x for x in b.liste if x["id"] != alt][:49]
+        if not still:
+            b.neu.emit(m)
+        b.geaendert.emit()
+        return alt
+
+    def meldung_ohne_knoepfe(self, n):
+        if self.eigene_knoepfe.pop(n, None) is not None:
+            self.meldungen_.liste = [{**m, "tun": []} if m["id"] == n else m for m in self.meldungen_.liste]
+            self.meldungen_.geaendert.emit()
+
     @pyqtSlot(int)
     def meldungSchliessen(self, n):
         self.meldungen_.schliesse(n)
@@ -1517,6 +1563,8 @@ class Kern(QObject):
         if n in self.eigene_knoepfe:
             tun = self.eigene_knoepfe.pop(n)
             self.meldungen_.schliesse(n)
+            if isinstance(tun, dict):
+                tun = tun.get(was, lambda: None)
             tun()
             return
         self.meldungen_.tue(n, was)
@@ -1793,7 +1841,7 @@ def main():
         QTimer.singleShot(1000, lambda: k.selbstmeldung("Start mit Vorgaben", f"Mit deinen {'Widgets' if notstart.startswith('widgets') else 'Einstellungen'} ließ sich Kniff nicht starten. Sie liegen jetzt in {notstart} im Ordner ~/.config/kniff."))
     if os.environ.pop("KNIFF_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
-        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
+        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))
     code = app.exec()
     k.film.schluss()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind

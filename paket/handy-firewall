@@ -1,0 +1,35 @@
+#!/bin/sh
+# Lässt Handys aus dem Heimnetz durch die Firewall oder nimmt das zurück: handy-firewall auf|zu
+# Betroffen sind nur die Anschlüsse 1714 bis 1764 (KDE Connect und die Seite hinter dem QR-Code). Kniff ruft es nur auf Knopfdruck auf.
+set -e
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+netze="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
+was=$1
+case "$was" in auf | zu) ;; *) echo "Aufruf: $0 auf|zu" >&2; exit 2 ;; esac
+if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0 $was" >&2; exit 1; fi
+
+getan=
+if command -v ufw >/dev/null 2>&1 && grep -q '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null; then
+    for n in $netze; do
+        for p in tcp udp; do
+            if [ "$was" = auf ]; then ufw allow proto $p from "$n" to any port 1714:1764 comment 'Kniff: Handy'
+            else ufw delete allow proto $p from "$n" to any port 1714:1764 || true; fi
+        done
+    done
+    getan=1
+fi
+if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+    # Einmal sofort und einmal für den nächsten Start
+    for dauer in "" --permanent; do
+        for n in $netze; do
+            for p in tcp udp; do
+                regel="rule family=\"ipv4\" source address=\"$n\" port port=\"1714-1764\" protocol=\"$p\" accept"
+                if [ "$was" = auf ]; then firewall-cmd $dauer --add-rich-rule="$regel"
+                else firewall-cmd $dauer --remove-rich-rule="$regel" || true; fi
+            done
+        done
+    done
+    getan=1
+fi
+[ -n "$getan" ] || { echo "Hier läuft keine Firewall, die Kniff kennt." >&2; exit 3; }
