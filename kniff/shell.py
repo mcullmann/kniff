@@ -1300,6 +1300,9 @@ class Kern(QObject):
             self.ideen.ueberblick()
             return True
         self.ideen.wahl_zu()
+        if aktion.startswith("anordnung:"):
+            self.anzeige.nimmAnordnung(aktion.partition(":")[2])
+            return True
         if aktion.startswith("einstellungen"):
             self.oeffne_einstellungen(aktion.partition("-")[2])
             return True
@@ -1389,7 +1392,7 @@ class Kern(QObject):
         elif aktion == "bemalen":
             self.fotografiere("malen")
         elif aktion in ("lauter", "leiser"):
-            self.system_.ton_um(5 if aktion == "lauter" else -5)
+            self.system_.ton_um(self.regelung("ton.schritt") * (1 if aktion == "lauter" else -1))
         elif aktion == "stumm":
             self.system_.stumm()
         elif aktion in ("heller", "dunkler"):
@@ -1450,7 +1453,7 @@ class Kern(QObject):
     @staticmethod
     def kennt(aktion):
         art, _, rest = aktion.partition("-")
-        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu")
+        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or aktion.startswith("anordnung:") and len(aktion) > 10 or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu")
 
     def terminals(self):
         """Alle Terminals; Bekanntes steht vorn."""

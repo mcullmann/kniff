@@ -269,6 +269,42 @@ def picom_fassung():
     return int(m[0]) if m else 0
 
 
+# Farbfilter für Farbschwäche: Was jemand nicht unterscheiden kann, wandert in Farben, die er sieht (Verfahren nach Fidaner,
+# Farbschwäche nach Machado u. a. 2009, volle Stärke). Reihenfolge der Zahlen: Zeile für Zeile.
+FARBSCHWAECHE = {
+    "rot": ((.152286, 1.052583, -.204868, .114503, .786281, .099216, -.003882, -.048116, 1.051998), "vec3(0.0, 0.7 * f.r + f.g, 0.7 * f.r + f.b)"),
+    "gruen": ((.367322, .860646, -.227968, .280085, .672501, .047413, -.011820, .042940, .968881), "vec3(0.0, 0.7 * f.r + f.g, 0.7 * f.r + f.b)"),
+    "blau": ((1.255528, -.076749, -.178779, -.078411, .930809, .147602, .004733, .691367, .303900), "vec3(f.r + 0.7 * f.b, f.g + 0.7 * f.b, 0.0)")}
+
+
+def farbfilter(art):
+    """Programm für die Grafikkarte, mit dem picom jedes Fenster zeichnet; leer, wenn keines nötig ist."""
+    if art == "grau":
+        rechnung = "vec3 n = vec3(dot(l, vec3(0.2126, 0.7152, 0.0722)));"
+    elif art in FARBSCHWAECHE:
+        m, zu = FARBSCHWAECHE[art]
+        zeile = [f"dot(l, vec3({m[i]:.6f}, {m[i + 1]:.6f}, {m[i + 2]:.6f}))" for i in (0, 3, 6)]
+        rechnung = f"vec3 f = l - vec3({', '.join(zeile)});\n    vec3 n = l + {zu};"
+    else:
+        return ""
+    return f'''#version 330
+in vec2 texcoord;
+uniform sampler2D tex;
+vec4 default_post_processing(vec4 c);
+vec4 window_shader() {{
+    vec4 c = texelFetch(tex, ivec2(texcoord), 0);
+    float a = max(c.a, 0.001);
+    vec3 l = pow(clamp(c.rgb / a, 0.0, 1.0), vec3(2.2));
+    {rechnung}
+    return default_post_processing(vec4(pow(clamp(n, 0.0, 1.0), vec3(1.0 / 2.2)) * a, c.a));
+}}
+'''
+
+
+def filterdatei():
+    return ordner() / f"farbfilter-{WAHL.get('hilfe.farben')}.glsl"
+
+
 def picom(s, faktor=1, glx=True, schlicht=False, sofort=False):
     """schlicht und sofort: für den Spielmodus ohne Schatten, Rundungen und Blenden; ohne auf den Bildschirm zu warten.
     glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig.
@@ -289,6 +325,7 @@ def picom(s, faktor=1, glx=True, schlicht=False, sofort=False):
         return "[ " + ", ".join('"' + e.replace("\\", "\\\\").replace('"', '\\"') + '"' for e in x) + " ]"
     regel = regeln.picom(REGELN)
     durchsichtig = f"opacity-rule = {liste(['100:' + SPERRE] + regel)};\n" if regel else ""
+    filter_ = f'window-shader-fg = "{filterdatei()}";\n' if glx and picom_fassung() >= 10 and farbfilter(WAHL.get("hilfe.farben")) else ""
     return f'''backend = "{'glx' if glx else 'xrender'}";
 vsync = {"true" if WAHL.get("bild.takt", True) and not sofort else "false"};
 use-damage = {"true" if glx or picom_fassung() < 12 else "false"};
@@ -312,7 +349,7 @@ unredir-if-possible = {"true" if schlicht or WAHL.get("bild.spiele") else "false
 inactive-opacity = {v["ruhedeckkraft"] / 100:.2f};
 inactive-dim = {v["ruhedunkel"] / 100:.2f};
 focus-exclude = {liste(['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'", "window_type = 'notification'", SPERRE])};
-{durchsichtig}
+{durchsichtig}{filter_}
 ''' + (f'''blur-method = "dual_kawase";
 blur-strength = 6;
 blur-background-exclude = {liste(ohne)};
@@ -396,6 +433,8 @@ def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None, schlicht=Fals
         schreibe(thema / f"{n}.xbm", xbm(n, m))
     if schreibe(thema / "themerc", openbox_design(s, faktor)) | schreibe(o / "openbox.xml", openbox_regeln(schrift, faktor, s["werte"]["knopfstil"] == "ampel")):
         geaendert.add("openbox")
+    if farbfilter(WAHL.get("hilfe.farben")):
+        schreibe(filterdatei(), farbfilter(WAHL["hilfe.farben"]))
     ziel, text = o / "picom.conf", picom(s, faktor, glx, schlicht, sofort)
     if not ziel.exists() or ziel.read_text("utf-8") != text:
         vor_picom()         # picom bemerkt die neue Datei selbst und lädt sofort neu

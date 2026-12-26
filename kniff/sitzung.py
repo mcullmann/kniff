@@ -97,6 +97,11 @@ class Sitzung:
             os.environ["LANG"] = sprache
             os.environ["LANGUAGE"] = sprache[:2]
             os.environ.pop("LC_ALL", None)
+        formate = system.get("formate")
+        if isinstance(formate, str) and re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}\.UTF-8", formate):
+            for k in ("TIME", "NUMERIC", "MONETARY", "PAPER", "MEASUREMENT", "ADDRESS", "TELEPHONE"):
+                os.environ["LC_" + k] = formate
+            os.environ.pop("LC_ALL", None)
         w = design.WAHL
         if "maus.groesse" in w or "maus.bild" in w:
             groesse = w.get("maus.groesse", 24) * faktor

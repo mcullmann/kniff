@@ -6,6 +6,7 @@ Karte {
     id: karte
     required property string liste
     property string leer: ""
+    property bool alles: false          // auch Zeilen mit dem Merkmal „fein“ und technische Angaben zeigen
     property bool geladen: Auskunft.istGeladen(liste)
     readonly property var modell: Auskunft.liste(liste)
     readonly property bool zeigen: modell.count > 0 || leer !== "" || !geladen
@@ -16,7 +17,8 @@ Karte {
             required property var model
             required property int index
             width: karte.width
-            z_: model.z
+            visible: karte.alles || !model.z.fein
+            z_: karte.alles && model.z.technik ? Object.assign({}, model.z, { hilfe: [model.z.hilfe, model.z.technik].filter(t => t).join(" · ") }) : model.z
             wert: model.z.wert
             strich: index > 0
             onGeaendert: neu => Auskunft.tue(karte.liste, model.id, neu)

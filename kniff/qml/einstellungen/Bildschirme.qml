@@ -5,6 +5,7 @@ import ".."
 // Bildschirme mit der Maus oder den Pfeiltasten anordnen, darunter alles zum gewählten.
 Column {
     id: seite
+    property bool alles: false          // „Erweitert“; verstellte Werte sind auch ohne das zu sehen, sonst fände niemand zurück
     readonly property var liste: Schirme.liste
     property string wahl: ""
     readonly property var s: liste.find(x => x.name === wahl) || liste.find(x => x.haupt) || liste[0] || null
@@ -127,7 +128,7 @@ const n = modelData.platz;
         id: platz
         readonly property var p: seite.s && seite.s.an && !seite.s.gleich ? seite.s.platz : null
         readonly property var andere: tisch.an.filter(x => seite.s && x.name !== seite.s.name)
-        visible: !!p
+        visible: !!p && seite.alles
         enabled: !seite.gesperrt
         width: parent.width
         titel: seite.s ? "Platz von " + seite.s.nr : ""
@@ -191,20 +192,20 @@ const n = modelData.platz;
         }
         Stellzeile {
             width: parent.width; strich: seite.mehrere
-            visible: eines.s.an
+            visible: eines.s.an && (seite.alles || eines.s.modus !== eines.s.wunschmodus)
             z_: ({ name: "Auflösung", art: "wahl", werte: eines.s.aufloesungen.map(a => [a.kennung, a.text]) })
             wert: eines.s.modus
             onGeaendert: neu => eines.setze("modus", neu)
         }
         Stellzeile {
             width: parent.width; strich: true
-            visible: eines.s.an
+            visible: eines.s.an && seite.alles
             z_: ({ name: "Bilder pro Sekunde", hilfe: "Mehr ist flüssiger, kostet aber Akku.", art: eines.s.raten.length > 1 ? "wahl" : "info", werte: eines.s.raten.map(a => [a.kennung, a.text]) })
             wert: eines.s.raten.length > 1 ? eines.s.rate : eines.s.raten.length ? eines.s.raten[0].text : ""
             onGeaendert: neu => eines.setze("rate", neu)
         }
         Stellzeile {
-            width: parent.width; strich: true
+            width: parent.width; strich: seite.mehrere || seite.alles
             visible: eines.s.an && !eines.s.gleich
             z_: ({ name: "Größe der Anzeige", hilfe: "Macht alles größer oder kleiner. Neben 100 % wird das Bild etwas weicher; nur größere Schrift bleibt scharf.", art: "wahl",
                    werte: [...new Set([50, 75, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, eines.s.groesse])].sort((a, b) => a - b).map(g => [g, g + " %" + (g === eines.s.empfohlen ? "  (empfohlen)" : "")]) })
@@ -213,14 +214,14 @@ const n = modelData.platz;
         }
         Stellzeile {
             width: parent.width; strich: true
-            visible: eines.s.an && eines.s.kann_drehen === true
+            visible: eines.s.an && eines.s.kann_drehen === true && (seite.alles || eines.s.drehung !== "normal")
             z_: ({ name: "Drehen", art: "wahl", werte: [["normal", "Quer"], ["right", "Hochkant, nach rechts gedreht"], ["left", "Hochkant, nach links gedreht"], ["inverted", "Auf dem Kopf"]] })
             wert: eines.s.drehung
             onGeaendert: neu => eines.setze("drehung", neu)
         }
         Stellzeile {
             width: parent.width; strich: true
-            visible: eines.s.an && eines.s.kann_spiegeln === true
+            visible: eines.s.an && eines.s.kann_spiegeln === true && (seite.alles || eines.s.spiegel !== "normal")
             z_: ({ name: "Spiegeln", hilfe: "Für Beamer hinter der Leinwand.", art: "wahl", werte: [["normal", "Nein"], ["x", "Links und rechts vertauscht"], ["y", "Oben und unten vertauscht"], ["xy", "Beides"]] })
             wert: eines.s.spiegel
             onGeaendert: neu => eines.setze("spiegel", neu)
@@ -230,12 +231,14 @@ const n = modelData.platz;
     Knopf { visible: eines.s.an; text: "Nur die Schrift größer machen"; bild: "text"; onClicked: K.tue("einstellungen-schrift") }
 
     Karte {
-        visible: eines.s.an
+        id: licht
+        readonly property bool regelbar: eines.s.innen === true && K.system.hell >= 0
+        visible: eines.s.an && (seite.alles || regelbar || !!eines.s.profil || Object.keys(eines.s.farben).some(k => eines.s.farben[k] !== 100))
         width: parent.width
-        titel: "Helligkeit und Farben"
+        titel: seite.alles ? "Helligkeit und Farben" : "Helligkeit"
         Stellzeile {
             width: parent.width
-            visible: eines.s.innen === true && K.system.hell >= 0
+            visible: licht.regelbar
             z_: ({ name: "Helligkeit", art: "regler", von: 5, bis: 100, schritt: 1, einheit: "%", bild: "sonne" })
             wert: K.system.hell
             onGeaendert: neu => K.setzeHell(neu)
@@ -246,7 +249,8 @@ const n = modelData.platz;
             Stellzeile {
                 required property var modelData
                 required property int index
-                width: parent.width; strich: index > 0 || K.system.hell >= 0
+                width: parent.width; strich: index > 0 || licht.regelbar
+                visible: seite.alles || wert !== 100
                 z_: ({ name: modelData.name, hilfe: modelData.hilfe, art: "regler", von: modelData.von, bis: modelData.bis, schritt: 5, einheit: "%" })
                 wert: eines.s.farben[modelData.id] || 100
                 ruecksetzbar: wert !== 100
@@ -256,21 +260,51 @@ const n = modelData.platz;
         }
         Stellzeile {
             width: parent.width; strich: true
+            visible: seite.alles || wert !== ""
             z_: ({ name: "Farbprofil", hilfe: "Eine ICC-Datei vom Hersteller oder aus einer Messung. Damit stimmen Farben genau.", art: "wahl", werte: [["", "Keines"]].concat(Schirme.profile, [["?", "Datei wählen …"]]) })
             wert: eines.s.profil || ""
             onGeaendert: neu => { Schirme.setzeProfil(eines.s.name, neu); if (neu === "?") gezeigt = Qt.binding(() => wert); }
         }
     }
 
+    // Anordnungen mit Namen: ein Klick statt jedes Mal neu zu ziehen.
+    Karte {
+        visible: seite.alles || Schirme.anordnungen.length > 0
+        width: parent.width
+        titel: "Gespeicherte Anordnungen"
+        Repeater {
+            model: Schirme.anordnungen
+            Stellzeile {
+                required property var modelData
+                required property int index
+                width: parent.width; strich: index > 0
+                enabled: !seite.gesperrt
+                z_: ({ name: modelData.name, hilfe: modelData.passt ? modelData.text : "Dafür sind gerade andere Bildschirme angesteckt.", art: "info", bild: "monitor",
+                       knoepfe: (modelData.passt ? [{ id: "nimm", name: "Verwenden", bild: "haken" }] : []).concat([{ id: "weg", name: "Vergessen", bild: "muell", frage: "Diese Anordnung vergessen?" }]) })
+                wert: ""
+                onKnopf: k => k === "nimm" ? Schirme.nimmAnordnung(modelData.name) : Schirme.vergissAnordnung(modelData.name)
+            }
+        }
+        Item {
+            width: parent.width
+            height: neue.height + 24
+            RowLayout {
+                id: neue
+                anchors { left: parent.left; right: parent.right; margins: 16; verticalCenter: parent.verticalCenter }
+                spacing: 8
+                Eingabe { id: name; Layout.fillWidth: true; maximumLength: 40; placeholderText: "Name, zum Beispiel Büro"; Accessible.name: "Name der Anordnung"; onAccepted: merke.click() }
+                Knopf { id: merke; text: "Jetzige merken"; bild: "plus"; enabled: name.text.trim() !== "" && !Schirme.anders && !seite.gesperrt; onClicked: { Schirme.merkeAnordnung(name.text); name.text = ""; } }
+            }
+        }
+    }
+
     Column {
-        id: bastler
-        property bool offen: R.werte["kniff.erweitert"]
+        visible: seite.alles
         width: parent.width
         spacing: 8
-        Knopf { text: "Erweitert"; bild: bastler.offen ? "hoch" : "runter"; onClicked: bastler.offen = !bastler.offen }
         Karte {
-            visible: bastler.offen
             width: parent.width
+            titel: "Technik"
             Stellzeile {
                 width: parent.width
                 visible: eines.s.an && !eines.s.gleich

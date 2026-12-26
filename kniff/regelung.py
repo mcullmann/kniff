@@ -19,7 +19,7 @@ from Xlib.ext import screensaver, xinput
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import arbeitsplatz, design, fenster, schirme, skins, suchen, tasten  # noqa: E402
+from . import arbeitsplatz, design, fenster, hausmeister, schirme, skins, suchen, tasten  # noqa: E402
 from .programme import einfach  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
@@ -249,6 +249,7 @@ class Regelung(QObject):
         self.gemerkt = kern.e["system"]
         self.lies()
         self.offen, self.angefasst = set(), set()
+        self.haus = hausmeister.Hausmeister(kern, self)
         self.uhr = QTimer(self, singleShot=True, interval=120)
         self.uhr.timeout.connect(self.trage_auf)
         self.d = xdisplay.Display()
@@ -317,6 +318,11 @@ class Regelung(QObject):
     @pyqtProperty("QVariant", notify=werteGeaendert)
     def vorgaben(self):
         return self.vorgaben_
+
+    @pyqtProperty("QVariant", constant=True)
+    def geraete(self):
+        """Was dieser Rechner hat: Akku, Deckel, Touchpad (Merkmal „nur“ in system.json)."""
+        return hausmeister.geraete()
 
     @pyqtProperty(str, constant=True)
     def seiten(self):
@@ -415,6 +421,7 @@ class Regelung(QObject):
         self.tastatur()
         self.hilfen()
         self.energie()
+        self.haus.start()
         self.bildwechsel()
         if self.alle["tastatur.num"]:
             xkb(num=True)
@@ -443,7 +450,7 @@ class Regelung(QObject):
             self.eingabe(self.angefasst)
         if "fenster.flaechen" in self.angefasst:
             self.kern.x.melde(self.kern.x.wurzel, "_NET_NUMBER_OF_DESKTOPS", [self.alle["fenster.flaechen"]])
-        if gruppen & {"schrift", "design", "fenster", "flaeche", "maus", "bild"} or "hilfe.kontrast" in self.angefasst:
+        if gruppen & {"schrift", "design", "fenster", "flaeche", "maus", "bild"} or self.angefasst & {"hilfe.kontrast", "hilfe.farben"}:
             design.waehle(skins.bedienung(self.kern.e, self.kern.skins), self.kern.e["regeln"])
             self.kern.trage_auf()
         if self.angefasst & {"maus.groesse", "maus.bild"}:
@@ -461,8 +468,11 @@ class Regelung(QObject):
         if gruppen & {"strom", "sperre"}:
             self.energie()
             self.halte()
-        if "nacht" in gruppen:
+        if "nacht" in gruppen or "hilfe.farben" in self.angefasst:
             self.kern.anzeige.farben()
+        if "hilfe.farben" in self.angefasst and design.farbfilter(self.alle["hilfe.farben"]) and (os.environ.get("KNIFF_PICOM", "glx") != "glx" or design.picom_fassung() < 10):
+            self.kern.selbstmeldung("Farben ändern", "Das geht nur mit picom ab Fassung 10 und einer Grafikkarte, die OpenGL kann. Hier wirkt nur „Umkehren“.")
+        self.haus.geaendert(self.angefasst)
         if "fenster.teilung" in self.angefasst:
             self.kern.x.ordne_neu(self.angelegt)
         if "ecke" in gruppen:
@@ -599,6 +609,8 @@ class Regelung(QObject):
             if getattr(self.kern, "bildtext", None):
                 self.kern.bildtext.richte()
             self.kern.grund.sieh_nach()
+        if "OnBattery" in neu:
+            self.haus.stromquelle(self.akkubetrieb)
         if neu.get("LidIsClosed") and self.alle["strom.deckel"] != "system":
             self.klappe(self.alle["strom.deckel"])
 

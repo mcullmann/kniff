@@ -28,11 +28,11 @@ VORGABEN = {
     "regeln": [],           # Fensterregeln (regeln.py)
     "automatik": [],        # Wenn etwas passiert, tut Kniff etwas (regeln.py)
     "system": {},           # Systemeinstellungen, soweit sie von der Vorgabe abweichen (daten/system.json)
-    "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile
+    "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile, namen
 }
 # Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
 SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme")
-SYSTEMTEXTE = ("terminal", "sprache", "tastatur.belegung")
+SYSTEMTEXTE = ("terminal", "sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
 
@@ -112,7 +112,8 @@ def gueltig(gelesen):
             aus["system"][k] = v
     schirme = gelesen.get("bildschirme") if isinstance(gelesen.get("bildschirme"), dict) else {}
     formen = {"lagen": lage, "farben": lambda w: buch(w, lambda z: int(z) if ist_zahl(z) and 0 <= z <= 400 else None),
-              "werte": lambda w: buch(w, lambda t: t if ist_text(t) else None), "profile": lambda t: t if ist_text(t) else None}
+              "werte": lambda w: buch(w, lambda t: t if ist_text(t) else None),
+              "namen": lambda w: {"fuer": w["fuer"], "lage": l} if isinstance(w, dict) and ist_text(w.get("fuer")) and (l := lage(w.get("lage"))) else None, "profile": lambda t: t if ist_text(t) else None}
     aus["bildschirme"] = {k: b for k, b in ((k, buch(schirme.get(k), f)) for k, f in formen.items()) if b}
     eigene = [e for e in schirme.get("eigene", []) if isinstance(e, list) and len(e) == 4 and ist_text(e[0]) and all(type(z) is int for z in e[1:])] if isinstance(schirme.get("eigene"), list) else []
     if eigene:

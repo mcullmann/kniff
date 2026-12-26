@@ -2,15 +2,16 @@
   {"id": "start", "gruppe": "Rechner", "name": "Überblick", "bild": "stern", "text": "Das Wichtigste auf einen Blick", "worte": "startseite übersicht geändert",
    "teile": [{"block": "Start"}]},
   {"id": "bildschirm", "gruppe": "Rechner", "name": "Bildschirme", "bild": "monitor", "text": "Anordnung, Auflösung, Größe, Nachtlicht",
-   "worte": "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm höhe höhenunterschied versatz position reihenfolge links rechts oben unten farbprofil icc icm dpi zoll",
+   "worte": "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm höhe höhenunterschied versatz position reihenfolge links rechts oben unten farbprofil icc icm dpi zoll anordnung speichern büro profil",
    "teile": [
-    {"block": "Bildschirme"},
+    {"block": "Bildschirme", "mehr": true},
     {"titel": "Nachtlicht", "optionen": [
       {"id": "nacht.an", "name": "Nachtlicht", "hilfe": "Macht das Bild abends wärmer. Das ist angenehmer für die Augen.", "art": "schalter", "vor": false, "worte": "blaulicht blaufilter redshift"},
       {"id": "nacht.staerke", "name": "Stärke", "art": "regler", "von": 10, "bis": 100, "schritt": 5, "einheit": "%", "vor": 55, "wenn": "nacht.an"},
       {"id": "nacht.zeit", "name": "Wann?", "hilfe": "Den Sonnenstand rechnet Kniff aus der Zeitzone aus. Dafür braucht es kein Internet.", "art": "wahl", "werte": [["sonne", "Von Sonnenuntergang bis Sonnenaufgang"], ["uhr", "Zu festen Uhrzeiten"], ["immer", "Immer"]], "vor": "sonne", "wenn": "nacht.an"},
       {"id": "nacht.von", "name": "Beginnt um", "art": "zeit", "vor": "20:00", "wenn": "nacht.zeit=uhr"},
-      {"id": "nacht.bis", "name": "Endet um", "art": "zeit", "vor": "07:00", "wenn": "nacht.zeit=uhr"}]},
+      {"id": "nacht.bis", "name": "Endet um", "art": "zeit", "vor": "07:00", "wenn": "nacht.zeit=uhr"},
+      {"id": "nacht.weich", "fein": true, "name": "So langsam wird es wärmer", "hilfe": "So viele Minuten dauert der Übergang am Abend und am Morgen.", "art": "regler", "von": 0, "bis": 120, "schritt": 5, "einheit": "min", "vor": 30, "wenn": "nacht.an", "worte": "übergang dauer blende farbtemperatur"}]},
     {"titel": "Mehrere Bildschirme", "optionen": [
       {"id": "schirm.neu", "name": "Neuer Bildschirm angesteckt", "hilfe": "Bildschirme, die du schon einmal eingerichtet hast, erkennt Kniff wieder.", "art": "wahl", "werte": [["weiter", "Erweitern"], ["gleich", "Dasselbe zeigen"], ["fragen", "Mich fragen"], ["nichts", "Nichts tun"]], "vor": "weiter"},
       {"id": "schirm.fenster", "fein": true, "name": "Fenster merken sich ihren Platz", "hilfe": "Steckst du den Bildschirm wieder an, liegen alle Fenster wie vorher.", "art": "schalter", "vor": true, "worte": "docking position fensterposition"},
@@ -18,11 +19,14 @@
       {"id": "schirm.kante", "fein": true, "name": "Maus gleitet über versetzte Kanten", "hilfe": "Stehen Bildschirme verschieden hoch, bleibt die Maus nicht an der Ecke hängen.", "art": "schalter", "vor": true, "worte": "cursor mauszeiger übergang höhenunterschied versatz rand"}]}]},
   {"id": "ton", "gruppe": "Rechner", "name": "Ton", "bild": "ton", "text": "Lautsprecher, Mikrofon, Lautstärke je Programm", "worte": "audio sound lautstärke kopfhörer headset mikro ausgabe eingabe balance",
    "teile": [
-    {"titel": "Hören", "liste": "ton.aus"},
+    {"titel": "Hören", "liste": "ton.aus", "mehr": true},
     {"titel": "Sprechen", "liste": "ton.ein"},
     {"titel": "Programme mit Ton", "liste": "ton.programme", "leer": "Gerade spielt kein Programm Ton ab."},
     {"titel": "Mehr", "optionen": [
-      {"id": "ton.ueber", "name": "Lauter als 100 % erlauben", "hilfe": "Hilft bei leisen Videos. Es kann kratzig klingen.", "art": "schalter", "vor": false}]},
+      {"id": "ton.ueber", "name": "Lauter als 100 % erlauben", "hilfe": "Hilft bei leisen Videos. Es kann kratzig klingen.", "art": "schalter", "vor": false, "fein": true},
+      {"id": "ton.schritt", "fein": true, "name": "Schritt der Lautstärketasten", "hilfe": "Um so viel wird es bei jedem Druck lauter oder leiser.", "art": "regler", "von": 1, "bis": 20, "schritt": 1, "einheit": "%", "vor": 5},
+      {"id": "ton.alle", "fein": true, "name": "Auf allen Lautsprechern gleichzeitig", "hilfe": "Zum Beispiel über Lautsprecher und Kopfhörer. Der Ton kann etwas versetzt ankommen.", "art": "schalter", "vor": false, "worte": "combine sink mehrere geräte kombinieren zusammen"},
+      {"id": "ton.ruhig", "fein": true, "name": "Mikrofon ohne Rauschen und Echo", "hilfe": "Rechnet Lüfter und Hall heraus. Das kostet etwas Leistung.", "art": "schalter", "vor": false, "worte": "noise suppression echo cancel rauschunterdrückung geräuschunterdrückung lüfter"}]},
     {"titel": "Betriebsart der Geräte", "fein": true, "liste": "ton.karten", "leer": "Hier gibt es nichts umzuschalten."}]},
   {"id": "meldungen", "gruppe": "Rechner", "name": "Meldungen", "bild": "glocke", "text": "Nicht stören, Dauer, Platz", "worte": "benachrichtigungen ruhe fokus notification",
    "teile": [
@@ -44,17 +48,24 @@
     {"titel": "Akku", "liste": "strom.akku", "leer": "Dieser Rechner hat keinen Akku."},
     {"titel": "Akku schonen", "fein": true, "liste": "strom.schonen", "leer": "Dieser Akku lässt sich nicht begrenzen."},
     {"titel": "Leistung", "liste": "strom.profil", "leer": "Dieser Rechner bietet keine Leistungsstufen an."},
+    {"titel": "Beim Ab- und Anstecken des Ladekabels", "fein": true, "optionen": [
+      {"id": "strom.profil_netz", "name": "Leistung am Ladekabel", "art": "wahl", "werte": [["", "Nicht ändern"], ["power-saver", "Sparsam"], ["balanced", "Ausgewogen"], ["performance", "Schnell"]], "vor": "", "worte": "power profiles automatisch"},
+      {"id": "strom.profil_akku", "name": "Leistung im Akkubetrieb", "art": "wahl", "werte": [["", "Nicht ändern"], ["power-saver", "Sparsam"], ["balanced", "Ausgewogen"], ["performance", "Schnell"]], "vor": "", "worte": "power profiles automatisch sparsam"},
+      {"id": "strom.hell_akku", "name": "Helligkeit im Akkubetrieb höchstens", "hilfe": "Am Ladekabel kommt die alte Helligkeit zurück.", "art": "wahl", "werte": [[0, "Nicht ändern"], [20, "20 %"], [30, "30 %"], [40, "40 %"], [50, "50 %"], [60, "60 %"], [70, "70 %"], [80, "80 %"], [90, "90 %"]], "vor": 0, "worte": "dimmen display"}]},
     {"titel": "Bildschirm und Schlaf", "optionen": [
       {"id": "strom.aus_netz", "name": "Bildschirm aus am Ladekabel", "art": "minuten", "vor": 10},
-      {"id": "strom.aus_akku", "name": "Bildschirm aus im Akkubetrieb", "art": "minuten", "vor": 10},
+      {"id": "strom.aus_akku", "name": "Bildschirm aus im Akkubetrieb", "art": "minuten", "vor": 10, "nur": "akku"},
       {"id": "strom.schlaf_netz", "name": "Schlafen am Ladekabel", "art": "minuten", "vor": 0},
-      {"id": "strom.schlaf_akku", "name": "Schlafen im Akkubetrieb", "art": "minuten", "vor": 0},
+      {"id": "strom.schlaf_akku", "name": "Schlafen im Akkubetrieb", "art": "minuten", "vor": 0, "nur": "akku"},
       {"id": "strom.wach", "fein": true, "name": "Bei Videos wach bleiben", "hilfe": "Programme wie Firefox sagen Kniff Bescheid, wenn ein Video läuft.", "art": "schalter", "vor": true}]},
     {"titel": "Deckel und Knopf", "optionen": [
-      {"id": "strom.deckel", "name": "Laptop zuklappen", "hilfe": "Ist ein zweiter Bildschirm an, läuft der Rechner weiter.", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["schlaf", "Schlafen"], ["sperren", "Sperren"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
+      {"id": "strom.deckel", "name": "Laptop zuklappen", "hilfe": "Ist ein zweiter Bildschirm an, läuft der Rechner weiter.", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["schlaf", "Schlafen"], ["sperren", "Sperren"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system", "nur": "deckel"},
       {"id": "strom.taste", "fein": true, "name": "Einschaltknopf", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["fragen", "Fragen, was passieren soll"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
-      {"id": "strom.warnung", "fein": true, "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10}]}]},
-  {"id": "spiel", "gruppe": "Rechner", "name": "Spielmodus", "bild": "spielgeraet", "text": "Volle Leistung, nichts stört", "worte": "spiele gaming game mode zocken fps leistung performance ruckeln turbo gamemode",
+      {"id": "strom.warnung", "fein": true, "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10},
+      {"id": "strom.leer", "fein": true, "name": "Wenn der Akku fast leer ist", "hilfe": "Kniff kündigt es 30 Sekunden vorher an. Nicht Gespeichertes geht beim Ausschalten verloren.", "art": "wahl", "werte": [["nichts", "Nur warnen"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"]], "vor": "nichts", "worte": "kritisch critical battery"},
+      {"id": "strom.leer_bei", "fein": true, "name": "Fast leer heißt", "art": "regler", "von": 2, "bis": 20, "schritt": 1, "einheit": "%", "vor": 5, "wenn": "strom.leer!=nichts"}]}]},
+  {"id": "spiel", "gruppe": "Rechner", "name": "Spielmodus", "bild": "spielgeraet", "text": "Volle Leistung, nichts stört",
+   "worte": "spiele gaming game mode zocken fps leistung performance ruckeln turbo gamemode",
    "teile": [
     {"titel": "Jetzt", "liste": "spiel.jetzt"},
     {"titel": "Startet mit", "liste": "spiel.programme"},
@@ -81,9 +92,10 @@
       {"id": "spiel.takt", "fein": true, "name": "Nicht auf den Bildschirm warten", "hilfe": "Spiele im Fenster reagieren schneller. Das Bild kann dabei Risse bekommen.", "art": "schalter", "vor": false, "worte": "vsync tearing verzögerung"}]}]},
   {"id": "speicher", "gruppe": "Rechner", "name": "Speicherplatz", "bild": "platte", "text": "Was belegt den Platz? Papierkorb leeren", "worte": "festplatte ssd laufwerk voll platz papierkorb aufräumen",
    "teile": [
-    {"titel": "Laufwerke", "liste": "speicher.laufwerke"},
-    {"titel": "Deine Ordner", "liste": "speicher.ordner"}]},
-
+    {"titel": "Laufwerke", "liste": "speicher.laufwerke", "mehr": true},
+    {"titel": "Deine Ordner", "liste": "speicher.ordner"},
+    {"titel": "Papierkorb", "fein": true, "optionen": [
+      {"id": "speicher.papierkorb", "name": "Altes im Papierkorb von selbst löschen", "hilfe": "Löscht für immer, was länger im Papierkorb liegt. Gilt für deinen Papierkorb auf diesem Rechner, nicht für USB-Sticks.", "art": "wahl", "werte": [[0, "Nie"], [7, "Nach 7 Tagen"], [14, "Nach 14 Tagen"], [30, "Nach 30 Tagen"], [60, "Nach 60 Tagen"], [90, "Nach 90 Tagen"]], "vor": 0, "worte": "automatisch leeren aufräumen trash"}]}]},
   {"id": "backup", "gruppe": "Rechner", "name": "Backup", "bild": "schild", "text": "Dateien doppelt aufheben und zurückholen",
    "worte": "backup sicherung sichern datensicherung wiederherstellen zurückholen gelöscht verloren usb platte dateiversionsverlauf frühere fassung restic timeshift sicherungspunkt wiederherstellungspunkt rückweg update kaputt",
    "teile": [
@@ -111,14 +123,14 @@
       {"id": "maus.rollknopf", "fein": true, "name": "Rollen mit gedrückter Taste", "hilfe": "Taste halten und die Maus bewegen, statt am Rad zu drehen.", "art": "wahl", "werte": [["", "Aus"], ["2", "Mittlere Taste"], ["3", "Rechte Taste"], ["8", "Daumentaste hinten"], ["9", "Daumentaste vorn"]], "vor": "", "worte": "trackball trackpoint"},
       {"id": "maus.taste8", "fein": true, "name": "Daumentaste hinten", "hilfe": "Belegt heißt: Im Browser blättert sie nicht mehr zurück.", "art": "aktion", "vor": "", "worte": "seitentaste maustaste 8 zurück belegen"},
       {"id": "maus.taste9", "fein": true, "name": "Daumentaste vorn", "art": "aktion", "vor": "", "worte": "seitentaste maustaste 9 vor belegen"},
-      {"id": "maus.doppelklick", "name": "Zeit für einen Doppelklick", "art": "regler", "von": 200, "bis": 900, "schritt": 50, "einheit": "ms", "vor": 400}]},
+      {"id": "maus.doppelklick", "name": "Zeit für einen Doppelklick", "art": "regler", "von": 200, "bis": 900, "schritt": 50, "einheit": "ms", "vor": 400, "fein": true}]},
     {"titel": "Touchpad", "optionen": [
-      {"id": "pad.an", "name": "Touchpad", "art": "schalter", "vor": true},
+      {"id": "pad.an", "name": "Touchpad", "art": "schalter", "vor": true, "nur": "touchpad"},
       {"id": "pad.bei_maus", "fein": true, "name": "Aus, wenn eine Maus dran ist", "art": "schalter", "vor": false, "wenn": "pad.an"},
-      {"id": "pad.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0, "wenn": "pad.an"},
-      {"id": "pad.tippen", "name": "Tippen ist Klicken", "hilfe": "Mit zwei Fingern tippen ist ein Rechtsklick.", "art": "schalter", "vor": true, "wenn": "pad.an"},
+      {"id": "pad.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0, "wenn": "pad.an", "nur": "touchpad"},
+      {"id": "pad.tippen", "name": "Tippen ist Klicken", "hilfe": "Mit zwei Fingern tippen ist ein Rechtsklick.", "art": "schalter", "vor": true, "wenn": "pad.an", "nur": "touchpad"},
       {"id": "pad.ziehen", "fein": true, "name": "Doppelt tippen und ziehen", "art": "schalter", "vor": true, "wenn": "pad.an"},
-      {"id": "pad.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt den Fingern wie am Handy.", "art": "schalter", "vor": false, "wenn": "pad.an", "worte": "scrollen natürlich invertieren umgekehrt mac"},
+      {"id": "pad.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt den Fingern wie am Handy.", "art": "schalter", "vor": false, "wenn": "pad.an", "worte": "scrollen natürlich invertieren umgekehrt mac", "nur": "touchpad"},
       {"id": "pad.rollen", "fein": true, "name": "Rollen", "art": "wahl", "werte": [["zwei", "Mit zwei Fingern"], ["rand", "Am rechten Rand"], ["aus", "Aus"]], "vor": "zwei", "wenn": "pad.an"},
       {"id": "pad.quer", "fein": true, "name": "Auch seitwärts rollen", "art": "schalter", "vor": true, "worte": "horizontal"},
       {"id": "pad.weg", "fein": true, "name": "Weg bis zum Rollen", "hilfe": "Weniger heißt schneller rollen.", "art": "regler", "von": 10, "bis": 50, "schritt": 1, "vor": 15, "worte": "scrollgeschwindigkeit tempo"},
@@ -127,7 +139,7 @@
       {"id": "pad.klick", "fein": true, "name": "Rechtsklick beim Drücken", "art": "wahl", "werte": [["ecke", "Unten rechts drücken"], ["finger", "Mit zwei Fingern drücken"]], "vor": "ecke", "wenn": "pad.an"},
       {"id": "pad.schreiben", "fein": true, "name": "Beim Tippen auf der Tastatur ausschalten", "art": "schalter", "vor": true, "wenn": "pad.an"}]},
     {"titel": "Gesten auf dem Touchpad", "optionen": [
-      {"id": "pad.gesten", "name": "Mit drei und vier Fingern wischen", "hilfe": "Drei Finger wechseln die Arbeitsfläche oder zeigen alle Fenster. Vier Finger schieben das Fenster.", "art": "schalter", "vor": true, "wenn": "pad.an", "worte": "geste gesten wischen swipe trackpad arbeitsfläche multitouch"},
+      {"id": "pad.gesten", "name": "Mit drei und vier Fingern wischen", "hilfe": "Drei Finger wechseln die Arbeitsfläche oder zeigen alle Fenster. Vier Finger schieben das Fenster.", "art": "schalter", "vor": true, "wenn": "pad.an", "worte": "geste gesten wischen swipe trackpad arbeitsfläche multitouch", "nur": "touchpad"},
       {"id": "pad.gestenweg", "fein": true, "name": "So weit musst du wischen", "art": "wahl", "werte": [[150, "Ganz kurz"], [250, "Normal"], [450, "Weit"]], "vor": 250, "wenn": "pad.gesten", "worte": "geste empfindlichkeit weg"},
       {"id": "pad.wisch3links", "fein": true, "name": "Drei Finger nach links", "art": "aktion", "vor": "flaeche-vor", "wenn": "pad.gesten", "worte": "geste wischen"},
       {"id": "pad.wisch3rechts", "fein": true, "name": "Drei Finger nach rechts", "art": "aktion", "vor": "flaeche-zurueck", "wenn": "pad.gesten", "worte": "geste wischen"},
@@ -158,10 +170,14 @@
    "teile": [{"titel": "Verbinden", "liste": "handy"},
     {"titel": "iPhone", "optionen": [
       {"id": "handy.iphone", "name": "Meldungen vom iPhone zeigen", "hilfe": "Kommt über Bluetooth, ohne App. Koppeln kannst du oben unter „Handy verbinden“.", "art": "schalter", "vor": false, "worte": "ancs benachrichtigungen bluetooth"}]}]},
-  {"id": "drucker", "gruppe": "Geräte", "name": "Drucker", "bild": "drucker", "text": "Hinzufügen, Standard, Aufträge", "worte": "drucken scanner papier",
-   "teile": [{"titel": "Drucker", "liste": "drucker"}, {"titel": "Wird gerade gedruckt", "liste": "drucker.auftraege", "leer": "Kein Auftrag."}]},
-
-  {"id": "netz", "gruppe": "Netz", "name": "WLAN und Internet", "bild": "wlan", "text": "Verbinden, VPN, Flugmodus, Hotspot", "worte": "wifi netzwerk lan kabel ip adresse dns proxy vpn flugmodus hotspot internet",
+  {"id": "drucker", "gruppe": "Geräte", "name": "Drucker", "bild": "drucker", "text": "Hinzufügen, Standard, Aufträge",
+   "worte": "drucken scanner papier duplex beidseitig papier schwarzweiß farbe auflösung schacht",
+   "teile": [
+    {"titel": "Drucker", "liste": "drucker"},
+    {"titel": "Wird gerade gedruckt", "liste": "drucker.auftraege", "leer": "Kein Auftrag."},
+    {"titel": "Vorgaben des Standarddruckers", "fein": true, "liste": "drucker.vorgaben", "leer": "Der Standarddrucker verrät keine Vorgaben."}]},
+  {"id": "netz", "gruppe": "Netz", "name": "WLAN und Internet", "bild": "wlan", "text": "Verbinden, VPN, Flugmodus, Hotspot",
+   "worte": "wifi netzwerk lan kabel ip adresse dns proxy vpn flugmodus hotspot internet",
    "teile": [
     {"block": "Wlan"},
     {"titel": "Verbindung", "liste": "netz.jetzt", "leer": "Gerade nicht verbunden."},
@@ -184,8 +200,9 @@
       {"id": "skin.von", "name": "Hell ab", "art": "zeit", "vor": "07:00", "wenn": "skin.wann=uhr"},
       {"id": "skin.bis", "name": "Dunkel ab", "art": "zeit", "vor": "19:00", "wenn": "skin.wann=uhr"}]},
     {"titel": "Bedienung", "optionen": [
-      {"id": "skin.bedienung", "name": "Skins dürfen auch die Bedienung ändern", "hilfe": "„Ampel“ setzt zum Beispiel die Fensterknöpfe nach links und dreht das Rollen um. Was du selbst einstellst, gilt trotzdem.", "art": "schalter", "vor": true, "worte": "mac macos knöpfe links scrollen übernehmen"}]}]},
-  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Farben, Bewegung, Diashow", "worte": "wallpaper desktop schreibtisch foto wechseln",
+      {"id": "skin.bedienung", "name": "Skins dürfen auch die Bedienung ändern", "hilfe": "„Ampel“ setzt zum Beispiel die Fensterknöpfe nach links und dreht das Rollen um. Was du selbst einstellst, gilt trotzdem.", "art": "schalter", "vor": true, "worte": "mac macos knöpfe links scrollen übernehmen", "fein": true}]}]},
+  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Farben, Bewegung, Diashow",
+   "worte": "wallpaper desktop schreibtisch foto wechseln",
    "teile": [
     {"block": "Hintergrund"},
     {"block": "Bildfarben", "optionen": [
@@ -286,13 +303,21 @@
     {"titel": "Windows-Programme", "liste": "windows"},
     {"titel": "Neue Windows-Programme", "optionen": [
       {"id": "windows.hinweis", "name": "Hilfe nach dem Herunterladen", "hilfe": "Liegt eine .exe oder .msi neu im Ordner Downloads, bietet Kniff an, sie Schritt für Schritt zu öffnen.", "art": "schalter", "vor": true, "worte": "exe msi wine"}]},
-    {"titel": "So kommst du an neue Programme", "liste": "software.wege"}, {"titel": "Das hat Kniff mitgebracht", "liste": "software.funktionen"}, {"titel": "Weitere Wege", "fein": true, "liste": "software.bastler"}]},
-
-  {"id": "zeit", "gruppe": "Person und Zeit", "name": "Zeit und Sprache", "bild": "uhr", "text": "Zeitzone, Uhr stellen, Sprache", "worte": "uhrzeit datum zeitzone sprache region ntp land",
-   "teile": [{"titel": "Zeit", "liste": "zeit"}, {"titel": "Sprache", "liste": "sprache"}]},
-  {"id": "konto", "gruppe": "Person und Zeit", "name": "Konto", "bild": "person", "text": "Name, Bild, Passwort, andere Personen", "worte": "benutzer passwort profilbild anmeldung familie nutzer",
-   "teile": [{"titel": "Du", "liste": "konto"}, {"titel": "Alle Personen an diesem Rechner", "liste": "konto.alle"}]},
-  {"id": "kinder", "gruppe": "Person und Zeit", "name": "Kinder", "bild": "uhr", "text": "Bildschirmzeit und Schlafenszeit", "worte": "kind kinderkonto kindersicherung jugendschutz eltern bildschirmzeit zeitlimit limit schlafenszeit nachlegen",
+    {"titel": "So kommst du an neue Programme", "liste": "software.wege"},
+    {"titel": "Das hat Kniff mitgebracht", "liste": "software.funktionen"},
+    {"titel": "Weitere Wege", "fein": true, "liste": "software.bastler"}]},
+  {"id": "zeit", "gruppe": "Person und Zeit", "name": "Zeit und Sprache", "bild": "uhr", "text": "Zeitzone, Uhr stellen, Sprache",
+   "worte": "uhrzeit datum zeitzone sprache region ntp land format datumsformat komma währung maßeinheit dual boot hardwareuhr rtc utc",
+   "teile": [
+    {"titel": "Zeit", "liste": "zeit", "mehr": true},
+    {"titel": "Sprache", "liste": "sprache", "mehr": true}]},
+  {"id": "konto", "gruppe": "Person und Zeit", "name": "Konto", "bild": "person", "text": "Name, Bild, Passwort, andere Personen",
+   "worte": "benutzer passwort profilbild anmeldung familie nutzer",
+   "teile": [
+    {"titel": "Du", "liste": "konto"},
+    {"titel": "Alle Personen an diesem Rechner", "liste": "konto.alle"}]},
+  {"id": "kinder", "gruppe": "Person und Zeit", "name": "Kinder", "bild": "uhr", "text": "Bildschirmzeit und Schlafenszeit",
+   "worte": "kind kinderkonto kindersicherung jugendschutz eltern bildschirmzeit zeitlimit limit schlafenszeit nachlegen",
    "teile": [{"block": "Bildschirmzeit"}]},
   {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Verschlüsseln, Firewall, Zwischenablage", "worte": "verschlüsselung verschlüsseln geheimfach tresor passwort datenschutz sperre sperrbildschirm firewall verlauf privat",
    "teile": [
@@ -313,20 +338,26 @@
       {"id": "schrift.groesse", "wie": "schrift.groesse"},
       {"id": "maus.groesse", "wie": "maus.groesse"},
       {"id": "hilfe.kontrast", "name": "Starker Kontrast in Programmen", "art": "schalter", "vor": false},
-      {"id": "hilfe.ruhe", "name": "Weniger Bewegung", "hilfe": "Alles erscheint sofort, nichts gleitet.", "art": "schalter", "vor": false, "worte": "animationen"}]},
+      {"id": "hilfe.ruhe", "name": "Weniger Bewegung", "hilfe": "Alles erscheint sofort, nichts gleitet.", "art": "schalter", "vor": false, "worte": "animationen"},
+      {"id": "hilfe.farben", "name": "Farben ändern", "hilfe": "Hilft bei Farbschwäche oder Lichtempfindlichkeit.", "art": "wahl", "werte": [["", "Wie immer"], ["umkehren", "Umkehren: aus Hell wird Dunkel"], ["grau", "Nur Grautöne"], ["rot", "Rot und Grün besser trennen (Rotschwäche)"], ["gruen", "Rot und Grün besser trennen (Grünschwäche)"], ["blau", "Blau und Gelb besser trennen"]], "vor": "", "worte": "farbfilter farbenblind invertieren graustufen negativ protanopie deuteranopie tritanopie"}]},
     {"titel": "Tippen", "optionen": [
       {"id": "hilfe.einrasten", "name": "Tasten nacheinander drücken", "hilfe": "Umschalt, Strg und Alt rasten ein. So reicht ein Finger.", "art": "schalter", "vor": false, "worte": "einrastfunktion sticky keys"},
       {"id": "hilfe.langsam", "name": "Kurze Berührungen übergehen", "hilfe": "Eine Taste zählt erst, wenn du sie kurz hältst.", "art": "schalter", "vor": false, "worte": "anschlagverzögerung slow keys"},
       {"id": "hilfe.prellen", "fein": true, "name": "Doppelte Anschläge übergehen", "art": "schalter", "vor": false, "worte": "bounce zittern"},
       {"id": "hilfe.maustasten", "fein": true, "name": "Mauszeiger mit dem Ziffernblock bewegen", "art": "schalter", "vor": false}]},
     {"titel": "Hilfsprogramme", "liste": "hilfsprogramme"}]},
-  {"id": "tasten", "gruppe": "Kniff", "name": "Tasten und Tipps", "bild": "tipp", "text": "Alle Tastenkürzel, Lerntipps", "worte": "tastenkürzel shortcut tastenkombination lernen hinweise", "teile": [{"block": "Tasten"}]},
-  {"id": "info", "gruppe": "Kniff", "name": "Über diesen Rechner", "bild": "info", "text": "Gerät, System, Version", "worte": "name hostname prozessor speicher ram grafikkarte version kernel system",
+  {"id": "tasten", "gruppe": "Kniff", "name": "Tasten und Tipps", "bild": "tipp", "text": "Alle Tastenkürzel, Lerntipps",
+   "worte": "tastenkürzel shortcut tastenkombination lernen hinweise",
+   "teile": [{"block": "Tasten"}]},
+  {"id": "info", "gruppe": "Kniff", "name": "Über diesen Rechner", "bild": "info", "text": "Gerät, System, Version",
+   "worte": "name hostname prozessor speicher ram grafikkarte version kernel system bios uefi temperatur mesa treiber xorg",
    "teile": [
     {"titel": "Einstellungen", "optionen": [
       {"id": "kniff.erweitert", "name": "Für Experten: alles zeigen", "hilfe": "Blendet in jedem Bereich viele weitere Einstellungen ein.", "art": "schalter", "vor": false, "worte": "bastler experten profi erweitert advanced profi experte alle optionen"}]},
-    {"titel": "Gerät", "liste": "info.geraet"}, {"titel": "System", "liste": "info.system"}]},
-  {"id": "foto", "gruppe": "Für Experten", "fein": true, "name": "Bildschirmfoto", "bild": "bild", "text": "Ordner, Name, Format, Wartezeit", "worte": "screenshot aufnahme ausschnitt snipping",
+    {"titel": "Gerät", "liste": "info.geraet", "mehr": true},
+    {"titel": "System", "liste": "info.system", "mehr": true}]},
+  {"id": "foto", "gruppe": "Für Experten", "fein": true, "name": "Bildschirmfoto", "bild": "bild", "text": "Ordner, Name, Format, Wartezeit",
+   "worte": "screenshot aufnahme ausschnitt snipping",
    "teile": [
     {"titel": "Speichern", "optionen": [
       {"id": "foto.ordner", "name": "Ordner", "hilfe": "Leer heißt: „Bildschirmfotos“ bei deinen Bildern.", "art": "text", "vor": ""},

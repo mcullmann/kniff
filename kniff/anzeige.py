@@ -346,6 +346,51 @@ class Anzeige(QObject):
         self.schicke(liste, da)
         return True
 
+    # ------------------------------------------------------------ Anordnungen mit Namen
+    @pyqtProperty("QVariantList", notify=geaendert)
+    def anordnungen(self):
+        aus = []
+        for name, a in self.merk.get("namen", {}).items():
+            liste = self.benannte(name)
+            an = [s for s in liste or [] if s["an"]]
+            aus.append({"name": name, "passt": liste is not None, "text": ", ".join(f"{s['titel']} {s['modus'].replace('x', ' × ')}" for s in an)})
+        return aus
+
+    def benannte(self, name):
+        a = self.merk.get("namen", {}).get(name)
+        return schirme.gemerkt(self.schirme_, {a["fuer"]: a["lage"]}) if a else None
+
+    @pyqtSlot(str)
+    def merkeAnordnung(self, name):
+        name = name.strip()[:40]
+        da = [s for s in self.schirme_ if s["da"]]
+        if name and name.isprintable() and da and not self.anders:
+            self.merk.setdefault("namen", {})[name] = {"fuer": schirme.zusammenstellung(self.schirme_), "lage": schirme.kern(da)}
+            self.kern.speichern.start()
+            self.geaendert.emit()
+
+    @pyqtSlot(str)
+    def vergissAnordnung(self, name):
+        if self.merk.get("namen", {}).pop(name, None):
+            self.kern.speichern.start()
+            self.geaendert.emit()
+
+    @pyqtSlot(str)
+    def nimmAnordnung(self, name):
+        """Stellt eine gemerkte Anordnung her; auch hier kommt nach der Frist ohne Bestätigung das alte Bild zurück."""
+        if self.rest or self.beschaeftigt:
+            return
+        liste = self.benannte(name)
+        if not liste:
+            self.kern.selbstmeldung("Bildschirme", f"„{name}“ passt nicht zu den Bildschirmen, die gerade angesteckt sind." if name in self.merk.get("namen", {}) else f"Eine Anordnung „{name}“ gibt es nicht.")
+            return
+        self.entwurf_ = liste
+        self.beruehrt = True
+        self.geaendert.emit()
+        if self.anders:
+            self.kern.oeffne_einstellungen("bildschirm")     # dort steht die Frage, ob alles gut zu sehen ist
+            self.anwenden()
+
     # ------------------------------------------------------------ Besonderes je Treiber, eigene Auflösung
     @pyqtSlot(str, str, str)
     def setzeEigen(self, name, was, wert):
@@ -476,7 +521,7 @@ class Anzeige(QObject):
             auf, unter = self.sonnenzeiten()
         else:
             unter, auf = schirme.minuten(self.werte("nacht.von")), schirme.minuten(self.werte("nacht.bis"))
-        return schirme.nachtanteil(schirme.jetzt_in_minuten(), unter, auf)
+        return schirme.nachtanteil(schirme.jetzt_in_minuten(), unter, auf, self.werte("nacht.weich"))
 
     def sonnenzeiten(self):
         j = datetime.datetime.now().astimezone()
@@ -495,8 +540,9 @@ class Anzeige(QObject):
         kelvin = 6500 - 45 * self.werte("nacht.staerke") * self.nacht()
         eigene = self.merk.get("farben", {})
         profile = self.merk.get("profile", {})
-        soll = (round(kelvin), repr(eigene), repr(profile))
-        if soll == self.gesetzt and not immer or self.gesetzt is None and soll == (6500, "{}", "{}"):
+        umkehren = self.werte("hilfe.farben") == "umkehren"
+        soll = (round(kelvin), repr(eigene), repr(profile), umkehren)
+        if soll == self.gesetzt and not immer or self.gesetzt is None and soll == (6500, "{}", "{}", False):
             return
         self.gesetzt = soll
         try:
@@ -510,7 +556,7 @@ class Anzeige(QObject):
                 n = self.d.xrandr_get_crtc_gamma_size(i.crtc).size
                 if n > 1:
                     f = {**FARBEN, **eigene.get(i.name, {})}
-                    tabelle = schirme.rampe(n, schirme.lichtfarbe(kelvin), **f)
+                    tabelle = schirme.rampe(n, schirme.lichtfarbe(kelvin), umkehren=umkehren, **f)
                     kurven, daten = self.kurven(i.name)
                     self.d.xrandr_set_crtc_gamma(i.crtc, n, *(schirme.durch_kurve(tabelle, kurven) if kurven else tabelle))
                     # Hier suchen Bildbearbeitungen das Profil (ICC Profiles in X).

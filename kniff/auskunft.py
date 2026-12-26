@@ -3,7 +3,9 @@
 Jede Liste hat eine Funktion l_NAME, die Zeilen liefert, und meist t_NAME, die eine Änderung ausführt.
 Eine Zeile: id, name, hilfe, bild (Zeichen) oder symbol, art (info, schalter, regler, wahl, text, balken, knopf), wert, dazu knoepfe.
 """
+import datetime
 import json
+import locale
 import os
 import platform
 import pwd
@@ -96,6 +98,61 @@ def drucker_aus(text):
     alle = [(m[1], m[2]) for m in re.finditer(r"^printer (\S+) (.*?)(?:\.|$)", text, re.M)]
     m = re.search(r"^system default destination: (\S+)", text, re.M)
     return alle, m[1] if m else ""
+
+
+DRUCKVORGABEN = {"PageSize": "Papier", "media": "Papier", "Duplex": "Beidseitig", "sides": "Beidseitig", "ColorModel": "Farbe", "print-color-mode": "Farbe", "ColorMode": "Farbe",
+                 "InputSlot": "Fach", "MediaType": "Papiersorte", "cupsPrintQuality": "Güte", "print-quality": "Güte", "OutputMode": "Güte", "Resolution": "Auflösung"}
+DRUCKWERTE = {"None": "Nein", "DuplexNoTumble": "Ja, an der langen Seite drehen", "DuplexTumble": "Ja, an der kurzen Seite drehen", "one-sided": "Nein",
+              "two-sided-long-edge": "Ja, an der langen Seite drehen", "two-sided-short-edge": "Ja, an der kurzen Seite drehen", "Gray": "Grau", "RGB": "Bunt", "CMYK": "Bunt (CMYK)",
+              "monochrome": "Grau", "color": "Bunt", "Draft": "Entwurf", "Normal": "Normal", "High": "Hoch", "Auto": "Automatisch", "auto": "Automatisch"}
+
+
+def druckvorgaben(text):
+    """Antwort von `lpoptions -p NAME -l`, etwa „Duplex/2-Sided Printing: *None DuplexNoTumble“ -> Zeilen für die Einstellungen."""
+    aus = []
+    for z in text.splitlines():
+        m = re.match(r"([\w-]+)/([^:]*):\s*(.*)$", z)
+        werte = m[3].split() if m else []
+        if m and m[1] in DRUCKVORGABEN and len(werte) > 1:
+            jetzt = next((w[1:] for w in werte if w.startswith("*")), "")
+            werte = [w.lstrip("*") for w in werte if not w.lstrip("*").startswith("Custom.")]
+            aus.append({"id": m[1], "name": DRUCKVORGABEN[m[1]], "art": "wahl", "wert": jetzt, "werte": [[w, DRUCKWERTE.get(w, w)] for w in werte]})
+    return aus
+
+
+def beispiel(gebiet):
+    """Wie Datum und Zahl in diesem Gebiet aussehen, zum Beispiel „31.12.2026, 1.234,5“."""
+    try:
+        alt = locale.setlocale(locale.LC_TIME), locale.setlocale(locale.LC_NUMERIC)
+        try:
+            locale.setlocale(locale.LC_TIME, gebiet)
+            locale.setlocale(locale.LC_NUMERIC, gebiet)
+            return datetime.date(2026, 12, 31).strftime("%x") + "  " + locale.format_string("%.1f", 1234.5, grouping=True)
+        finally:
+            locale.setlocale(locale.LC_TIME, alt[0])
+            locale.setlocale(locale.LC_NUMERIC, alt[1])
+    except locale.Error:
+        return gebiet
+
+
+def xfassung(n):
+    """12101011 -> „21.1.11“, wie der X-Server sich selbst nennt"""
+    if n < 12100000:        # bis 1.20 stand die 1 noch vorn
+        return f"{n // 10000000}.{n // 100000 % 100}.{n // 1000 % 100}"
+    n -= 10000000
+    return f"{n // 100000}.{n // 1000 % 100}.{n % 1000}"
+
+
+def temperaturen(wurzel="/sys/class/hwmon"):
+    """[("Prozessor", 48)] aus den Fühlern, die der Kernel kennt; je Baustein der höchste Wert."""
+    namen = {"coretemp": "Prozessor", "k10temp": "Prozessor", "zenpower": "Prozessor", "cpu_thermal": "Prozessor", "amdgpu": "Grafik", "nouveau": "Grafik", "nvme": "SSD", "drivetemp": "Festplatte"}
+    aus = {}
+    for o in sorted(Path(wurzel).glob("hwmon*")):
+        name = namen.get(lies_datei(o / "name").strip())
+        werte = [int(t) for t in (lies_datei(p).strip() for p in o.glob("temp*_input")) if t.lstrip("-").isdigit()]
+        if name and werte:
+            aus[name] = max(aus.get(name, -99), round(max(werte) / 1000))
+    return list(aus.items())
 
 
 def kopfzahl(text, muster):
@@ -252,7 +309,7 @@ class Auskunft(QObject):
                     {"id": "laut", "name": "Lautstärke" if ausgabe else "Empfindlichkeit", "art": "regler", "von": 0, "bis": 150 if self.r("ton.ueber") else 100, "schritt": 1, "einheit": "%", "wert": self.laut(g)},
                     {"id": "stumm", "name": "Stumm", "art": "schalter", "wert": bool(g.get("mute"))},
                     ausgabe and l is not None and r is not None and
-                    {"id": "balance", "name": "Links oder rechts lauter", "art": "regler", "von": -100, "bis": 100, "schritt": 10, "einheit": "", "wert": 0 if max(l, r) == 0 else round(100 * (r - l) / max(l, r))},
+                    {"id": "balance", "name": "Links oder rechts lauter", "fein": True, "art": "regler", "von": -100, "bis": 100, "schritt": 10, "einheit": "", "wert": 0 if max(l, r) == 0 else round(100 * (r - l) / max(l, r))},
                     ausgabe and {"id": "test", "name": "Klingt es gut?", "art": "knopf", "wert": "Ton testen", "bild": "ton"}])
             self.b.los(["pactl", "get-default-" + wort], mit)
         self.pactl(was, da)
@@ -457,7 +514,7 @@ class Auskunft(QObject):
             ganz, frei = s.f_blocks * s.f_frsize, s.f_bavail * s.f_frsize
             if ganz:
                 p = round(100 * (ganz - frei) / ganz)
-                aus.append({"id": geraet, "name": "Dieser Rechner" if ort == "/" else Path(ort).name, "hilfe": f"{ort} · {art} · {geraet}", "art": "balken", "wert": p,
+                aus.append({"id": geraet, "name": "Dieser Rechner" if ort == "/" else Path(ort).name, "hilfe": "", "technik": f"{ort} · {art} · {geraet}", "art": "balken", "wert": p,
                             "text": f"{groesse(frei)} von {groesse(ganz)} frei", "bild": "platte", "rot": p >= 92})
         gib(aus)
 
@@ -580,6 +637,23 @@ class Auskunft(QObject):
 
     def t_drucker_auftraege(self, k, _v):
         self.los(["cancel", k.rpartition("/")[0]], "drucker.auftraege", "Drucker")
+
+    def l_drucker_vorgaben(self, gib):
+        """Was der Standarddrucker kann, laut seiner Beschreibung (PPD oder IPP)."""
+        def da(_c, aus, _f):
+            name = drucker_aus(aus)[1]
+            if name:
+                self.b.los(["lpoptions", "-p", name, "-l"], lambda _c, t, _f: gib(druckvorgaben(t)))
+            else:
+                gib([])
+        self.b.los(["lpstat", "-p", "-d"], da)
+
+    def t_drucker_vorgaben(self, k, v):
+        def da(_c, aus, _f):
+            name = drucker_aus(aus)[1]
+            if name and v in [w for z in self.liste("drucker.vorgaben").zeilen if z["id"] == k for w, _ in z["z"]["werte"]]:
+                self.los(["lpoptions", "-p", name, "-o", f"{k}={v}"], "drucker.vorgaben", "Drucker")
+        self.b.los(["lpstat", "-p", "-d"], da)
 
     # ------------------------------------------------------------ Backup
     def l_backup(self, gib):
@@ -977,13 +1051,16 @@ class Auskunft(QObject):
                 v = v[0] if v else {}
                 gib([v and {"id": "NTP", "name": "Uhr von selbst stellen", "hilfe": "Holt die genaue Zeit aus dem Internet.", "art": "schalter", "wert": bool(v.get("NTP")), "bild": "uhr", "aktiv": bool(v.get("CanNTP", True))},
                      v and not v.get("NTP") and {"id": "stellen", "name": "Uhr stellen", "hilfe": "Zum Beispiel: 2026-12-31 18:30", "art": "text", "wert": GLib.DateTime.new_now_local().format("%Y-%m-%d %H:%M")},
-                     v and {"id": "zone", "name": "Zeitzone", "art": "wahl", "wert": v.get("Timezone", ""), "bild": "welt", "werte": [[z, z.replace("_", " ").replace("/", " / ")] for z in alle]}])
+                     v and {"id": "zone", "name": "Zeitzone", "art": "wahl", "wert": v.get("Timezone", ""), "bild": "welt", "werte": [[z, z.replace("_", " ").replace("/", " / ")] for z in alle]},
+                     v and {"id": "LocalRTC", "fein": True, "name": "Uhr mit Windows teilen", "hilfe": "Gegen eine falsche Uhr, wenn auf diesem Rechner auch Windows startet. Die eingebaute Uhr läuft dann in Ortszeit.", "art": "schalter", "wert": bool(v.get("LocalRTC"))}])
             self.dbus(*self.ZEIT, EIGEN, "GetAll", GLib.Variant("(s)", (self.ZEIT[0],)), da)
         self.b.los(["timedatectl", "list-timezones"], zonen)
 
     def t_zeit(self, k, v):
         if k == "NTP":
             self.aendere(*self.ZEIT, self.ZEIT[0], "SetNTP", GLib.Variant("(bb)", (bool(v), True)), "zeit", "Uhr")
+        elif k == "LocalRTC":       # False: die Zeit stimmt schon, nur die eingebaute Uhr richtet sich danach
+            self.aendere(*self.ZEIT, self.ZEIT[0], "SetLocalRTC", GLib.Variant("(bbb)", (bool(v), False, True)), "zeit", "Uhr")
         elif k == "zone":
             self.aendere(*self.ZEIT, self.ZEIT[0], "SetTimezone", GLib.Variant("(sb)", (v, True)), "zeit", "Zeitzone")
         elif m := re.fullmatch(r"\s*(\d{4})-(\d\d?)-(\d\d?)\s+(\d\d?):(\d\d)\s*", v or ""):
@@ -998,14 +1075,17 @@ class Auskunft(QObject):
             namen = {"de": "Deutsch", "en": "English", "fr": "Français", "es": "Español", "it": "Italiano", "nl": "Nederlands", "pl": "Polski", "tr": "Türkçe", "pt": "Português", "ru": "Русский", "uk": "Українська"}
             alle = sorted({z.replace("utf8", "UTF-8") for z in aus.split() if z.lower().endswith(("utf8", "utf-8")) and not z.startswith("C.")})
             gib([{"id": "sprache", "name": "Sprache der Programme", "hilfe": "Gilt in Kniff nach der nächsten Anmeldung.", "art": "wahl", "bild": "welt", "wert": self.r.gemerkt.get("sprache", ""),
-                  "werte": [["", "Wie das System"]] + [[z, f"{namen.get(z[:2], z[:2])} ({z[3:5]})"] for z in alle]}] + self.werkzeug("sprache"))
+                  "werte": [["", "Wie das System"]] + [[z, f"{namen.get(z[:2], z[:2])} ({z[3:5]})"] for z in alle]},
+                 {"id": "formate", "fein": True, "name": "Datum, Zahlen und Papier", "hilfe": "Zum Beispiel Programme auf Englisch, aber Datum und Komma wie in Deutschland. Gilt nach der nächsten Anmeldung.", "art": "wahl", "wert": self.r.gemerkt.get("formate", ""),
+                  "werte": [["", "Wie die Sprache"]] + [[z, f"{namen.get(z[:2], z[:2])} ({z[3:5]}): {beispiel(z)}"] for z in alle]}] + self.werkzeug("sprache"))
         self.b.los(["locale", "-a"], da)
 
     def t_sprache(self, k, v):
         if not self.werkzeug_oeffnen(k):
-            self.r.gemerkt.pop("sprache", None)
+            k = "formate" if k == "formate" else "sprache"
+            self.r.gemerkt.pop(k, None)
             if v:
-                self.r.gemerkt["sprache"] = v
+                self.r.gemerkt[k] = v
             self.kern.speichern.start()
             self.lade("sprache")
 
@@ -1108,6 +1188,14 @@ class Auskunft(QObject):
                       modell and {"id": "modell", "name": "Gerät", "art": "info", "wert": modell},
                       {"id": "prozessor", "name": "Prozessor", "art": "info", "wert": re.sub(r"\((R|TM)\)", "", prozessor), "hilfe": f"{os.cpu_count()} Kerne"},
                       {"id": "ram", "name": "Arbeitsspeicher", "art": "info", "wert": groesse(ram)}, karte and {"id": "karte", "name": "Grafik", "art": "info", "wert": karte}]
+            bios = " vom ".join(t for t in (lies_datei("/sys/class/dmi/id/" + n).strip() for n in ("bios_version", "bios_date")) if t)
+            treiber = kopfzahl(aus, r"^OpenGL (?:core profile )?version string:\s*(.*)$")
+            x = self.r.d.display.info
+            zeilen += [bios and {"id": "bios", "fein": True, "name": "BIOS", "art": "info", "wert": bios},
+                       {"id": "start", "fein": True, "name": "Startart", "art": "info", "wert": "UEFI" if os.path.isdir("/sys/firmware/efi") else "BIOS (ohne UEFI)"},
+                       treiber and {"id": "treiber", "fein": True, "name": "Grafiktreiber", "art": "info", "wert": treiber},
+                       {"id": "xserver", "fein": True, "name": "X-Server", "art": "info", "wert": f"{x.vendor} {xfassung(x.release_number)}"}]
+            zeilen += [{"id": "warm:" + n, "fein": True, "name": "Temperatur " + n, "art": "info", "wert": f"{w} °C"} for n, w in temperaturen()]
             self.merke_info(zeilen)
             gib(zeilen)
         self.b.los(["glxinfo", "-B"], da)
@@ -1127,7 +1215,7 @@ class Auskunft(QObject):
         fassung = next((f.strip() for f in (lies_datei(Path(__file__).parent.parent / "paket/fassung"), lies_datei(Path(__file__).parent / "fassung")) if f.strip()), "?")
         sek = float((lies_datei("/proc/uptime") or "0").split()[0])
         zeilen = [{"id": "os", "name": "System", "art": "info", "wert": kopfzahl(os_, r'^PRETTY_NAME="?(.*?)"?$'), "bild": "info"},
-                  {"id": "kern", "name": "Kernel", "art": "info", "wert": platform.release()}, {"id": "kniff", "name": "Kniff", "art": "info", "wert": fassung},
+                  {"id": "kern", "fein": True, "name": "Kernel", "art": "info", "wert": platform.release()}, {"id": "kniff", "name": "Kniff", "art": "info", "wert": fassung},
                   {"id": "seit", "name": "Läuft seit", "art": "info", "wert": f"{int(sek // 3600)} Std. {int(sek % 3600 // 60)} Min."}]
         self.merke_info(zeilen)
         gib(zeilen + [{"id": "kopieren", "name": "Für eine Frage im Forum", "hilfe": "Kopiert diese Angaben ohne den Namen des Rechners.", "art": "knopf", "wert": "Kopieren", "bild": "stapel"}])

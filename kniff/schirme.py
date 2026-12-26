@@ -406,14 +406,15 @@ def lichtfarbe(k):
     return tuple(min(1, a / b) for a, b in zip(roh(k), roh(6500)))
 
 
-def rampe(n, farbe=(1, 1, 1), hell=100, kontrast=100, gamma=100):
+def rampe(n, farbe=(1, 1, 1), hell=100, kontrast=100, gamma=100, umkehren=False):
     """Farbtabelle der Grafikkarte; hell, kontrast und gamma in Prozent. Ganz schwarz wird es nie."""
     hell, kontrast, gamma = max(20, min(100, hell)) / 100, max(50, min(150, kontrast)) / 100, max(40, min(250, gamma)) / 100
     aus = []
     for anteil in farbe:
         w = []
         for i in range(n):
-            v = (i / (n - 1)) ** (1 / gamma)
+            v = i / (n - 1)
+            v = (1 - v if umkehren else v) ** (1 / gamma)
             v = max(0, min(1, (v - .5) * kontrast + .5))
             w.append(round(65535 * v * hell * anteil))
         aus.append(w)
@@ -534,7 +535,7 @@ def nachtanteil(jetzt, von, bis, weich=30):
     """0 bei Tag, 1 in der Nacht; am Anfang und am Ende gleitet der Wert, damit es niemand als Sprung bemerkt."""
     if von == bis or not in_spanne(jetzt, von, bis):
         return 0.0
-    weich = min(weich, ((bis - von) % 1440) / 2)
+    weich = min(max(weich, 1), ((bis - von) % 1440) / 2)
     return min(1.0, ((jetzt - von) % 1440 + 1) / weich, ((bis - jetzt) % 1440) / weich)
 
 

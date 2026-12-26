@@ -13,8 +13,10 @@ FocusScope {
     readonly property var katalog: JSON.parse(R.seiten)
     readonly property var skinoptionen: [].concat(...JSON.parse(K.optionen).map(g => g.optionen))
     readonly property var seiten: bastler ? katalog : katalog.filter(s => !s.fein || s.id === seite)
-    readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => teilFein(t) || (t.optionen || []).some(o => o.fein))
-    function teilFein(t) { return !!t.fein || !!t.optionen && t.optionen.every(o => o.fein); }
+    readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => !!t.mehr || teilFein(t) || (t.optionen || []).some(tief))
+    // Erweitert ist auch, was dieser Rechner nicht hat: Ohne Akku braucht niemand die Einstellungen für den Akkubetrieb.
+    function tief(o) { return !!o.fein || !!o.nur && !R.geraete[o.nur]; }
+    function teilFein(t) { return !!t.fein || !!t.optionen && t.optionen.every(tief); }
     property string seite: "start"
     property string gesucht: ""         // Einstellung, die aus der Suche kommt und kurz aufleuchtet
     readonly property var jetzt: seiten.find(s => s.id === seite) || seiten[0]
@@ -26,7 +28,7 @@ FocusScope {
         if (s) {
             seite = ziel;
             // Führt die Suche zu etwas Erweitertem, klappt es gleich auf.
-            if (option && s.teile.some(t => (t.optionen || []).some(o => (o.wie || o.id) === option && (o.fein || t.fein)) || (t.skinoptionen || []).includes(option.slice(5)) && t.fein)) mehr = true;
+            if (option && s.teile.some(t => (t.optionen || []).some(o => (o.wie || o.id) === option && (tief(o) || t.fein)) || (t.skinoptionen || []).includes(option.slice(5)) && t.fein)) mehr = true;
         }
         gesucht = option || "";
         eingabe.text = "";
@@ -213,6 +215,7 @@ FocusScope {
                     width: stapel.width
                     active: rahmen.alles || !rahmen.teilFein(modelData)
                     visible: active && (!item || item.zeigen !== false)
+                    onLoaded: if (modelData.mehr) item.alles = Qt.binding(() => rahmen.alles)
                     source: modelData.block ? modelData.block + ".qml" : ""
                     sourceComponent: modelData.block ? undefined : modelData.skinoptionen ? skinkarte : modelData.liste ? listenkarte : optionskarte
                     Component {
@@ -227,7 +230,7 @@ FocusScope {
                                     width: parent.width
                                     z_: modelData
                                     strich: index > 0
-                                    visible: (rahmen.alles || !modelData.fein) && rahmen.gilt(modelData.wenn)
+                                    visible: (rahmen.alles || !rahmen.tief(modelData)) && rahmen.gilt(modelData.wenn)
                                     wert: R.werte[modelData.id]
                                     ruecksetzbar: JSON.stringify(wert) !== JSON.stringify(R.vorgaben[modelData.id])
                                     gesucht: rahmen.gesucht === modelData.id

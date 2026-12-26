@@ -5,7 +5,7 @@
 - Umfangreiche feste Listen gehen als JSON-Text an QML (`pyqtProperty(str)`, `JSON.parse`): Qt 6.12 fragt sonst je gelesenem Eintrag erneut nach dem Ganzen.
 - Muss mit Qt 6.4 (Linux Mint 22) laufen: keine Eckradien je Ecke, radiale SVG-Verläufe immer mit `cx`, `cy`, `r`.
 - Keine Qt-Objekte aus Python mit eigenem Lesegerät (`QBuffer`) an Bildleser geben: Zwei Fäden blockieren sich sonst (`test/test_bilder.py`).
-- Vorgaben müssen ohne Einstellungen genügen. Neue Optionen gehören in `kniff/daten/optionen.json` und erscheinen nur unter „Anpassen“; Systemeinstellungen (Win+I) stehen in `kniff/daten/system.json`, gespeichert wird nur die Abweichung von der Vorgabe.
+- Vorgaben müssen ohne Einstellungen genügen. Neue Optionen gehören in `kniff/daten/optionen.json` und erscheinen nur unter „Anpassen“; Systemeinstellungen (Win+I) stehen in `kniff/daten/system.json`, gespeichert wird nur die Abweichung von der Vorgabe. In der einfachen Ansicht steht nur, was Laien brauchen: `"fein": true` (Option, Teil, Zeile einer Liste) zeigt etwas nur Experten, `"nur": "akku"` (`deckel`, `touchpad`) nur Rechnern mit diesem Bauteil.
 - „Backup“ überschreibt und löscht nichts ohne ausdrückliche Wahl; Änderungen daran mit `KNIFF_GANZ=1` prüfen (`docs/backup.md`).
 - Ein Lernhinweis nennt nur Tasten, die wirklich belegt sind (`test/test_kniff.py` prüft das).
 - Kniff verändert keine Einstellungen anderer Oberflächen. Eigene Werte liegen im dconf-Profil `kniff`, in `~/.config/kniff` und `~/.cache/kniff`.
