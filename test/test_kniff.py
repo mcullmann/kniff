@@ -263,7 +263,10 @@ class Tasten(unittest.TestCase):
         namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next", ".": "period", "Esc": "Escape"}
         for t in re.findall(r"tasten: (\[[^\]]+\])", self.tipps):
             t = json.loads(t)
-            if len(t) > 1:
+            if "Finger" in t[0]:        # Gesten auf dem Touchpad
+                r = {"←": "links", "→": "rechts", "↑": "hoch", "↓": "runter"}[t[1]]
+                self.assertIn(f'"pad.wisch{t[0][0]}{r}"', (WURZEL / "kniff/daten/system.json").read_text("utf-8"))
+            elif len(t) > 1:
                 letzte = namen.get(t[-1], t[-1].lower() if len(t[-1]) == 1 else t[-1])
                 self.assertIn("+".join(t[:-1] + [letzte]), belegt)
 
@@ -290,7 +293,7 @@ class Tasten(unittest.TestCase):
         zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
         zeichen = {a or b for a, b in zeichen}
         for datei in QML.rglob("*.qml"):
-            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name in ("dateien", "fresser", "umzug") else zeichen
+            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name in ("dateien", "fresser", "bemalen", "umzug") else zeichen
             for n in re.findall(r'(?:zeichen|bild): (?:[^;,{}\n]*\? )?"(\w+)"', datei.read_text("utf-8")):
                 self.assertIn(n, alle, datei.name)
 

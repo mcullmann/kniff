@@ -29,7 +29,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, programme, skins, zuruf  # noqa: E402
+from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, programme, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}</interface></node>"""
@@ -121,7 +121,7 @@ def gib(faeden, arbeit):
 class Liste(QAbstractListModel):
     """Die Einträge eines Ordners. Auswahl und Markierung stehen hier, damit auch große Ordner flink bleiben."""
     ROLLEN = ("uri", "name", "ordner", "umfang", "zeit", "typ", "gruppe", "endung", "farbe", "zeichen", "vorschau", "inhalt", "gewaehlt", "blass", "verweis", "ort", "fokus",
-              "erstellt", "rechte", "besitzer", "etikett", "git")
+              "erstellt", "rechte", "besitzer", "etikett", "git", "fund")
 
     def __init__(self, blick):
         super().__init__(blick)
@@ -661,6 +661,20 @@ class Blick(QObject):
 
         def arbeit():
             aus, geraet, ende = [], os.stat(pfad).st_dev, time.monotonic() + 25
+            # Wörter auf Fotos und Scans: Sie stehen im Verzeichnis und sind sofort da, der Gang durch die Ordner dauert länger.
+            bild = dict(bildtext.finde([s.inhalt] if s.inhalt else s.worte, pfad))
+            for p, fund in bild.items():
+                f = Gio.File.new_for_path(p)
+                try:
+                    z = self.d.zeile(f, f.query_info(FELDER, 0, None))
+                except GLib.Error:
+                    continue
+                if s.neben(z) and (not s.inhalt or s.zeile(z)):
+                    wo = os.path.dirname(p)
+                    aus.append({**z, "fund": fund, "ort": os.path.relpath(wo, pfad) if wo != pfad.rstrip("/") else ""})
+            schon = {z["uri"] for z in aus}
+            if aus:
+                self.d.rufe(lambda erste=aus[:]: self.gefunden(lauf, erste, False))
             for wo, ordner, dateien in os.walk(pfad):
                 if lauf != self.lauf:
                     return
@@ -675,7 +689,7 @@ class Blick(QObject):
                             z = self.d.zeile(f, f.query_info(FELDER, 0, None))
                         except GLib.Error:
                             continue
-                        if not s.zeile(z) or s.inhalt and (lauf != self.lauf or not s.text(os.path.join(wo, n))):
+                        if z["uri"] in schon or not s.zeile(z) or s.inhalt and (lauf != self.lauf or not s.text(os.path.join(wo, n))):
                             continue
                         z["ort"] = os.path.relpath(wo, pfad) if wo != pfad else ""
                         aus.append(z)
@@ -684,9 +698,12 @@ class Blick(QObject):
             self.d.rufe(lambda: self.gefunden(lauf, aus[:500]))
         gib(self.d.leser, arbeit)
 
-    def gefunden(self, lauf, zeilen):
+    def gefunden(self, lauf, zeilen, fertig=True):
         if lauf == self.lauf and self.suche_:
-            self.laeuft = False
+            if not fertig:      # was nach dem Namen passt, steht schon da und soll nicht kurz verschwinden
+                neu = {z["uri"] for z in zeilen}
+                zeilen = [z for z in self.liste_.zeilen if z["uri"] not in neu] + zeilen
+            self.laeuft = not fertig
             self.liste_.neu(self.sortiert(zeilen))
             self.nach_wechsel()
 
@@ -1014,7 +1031,7 @@ class Dateien(QObject):
                 "farbe": eigen or (besonders[2] if besonders else ""), "zeichen": besonders[1] if besonders else "", "vorschau": "", "inhalt": [],
                 "verweis": i.get_attribute_boolean("standard::is-symlink"), "erstelltsek": (erst := i.get_attribute_uint64("time::created")), "erstellt": zeitwort(erst),
                 "rechte": stat.filemode(i.get_attribute_uint32("unix::mode"))[1:] if i.has_attribute("unix::mode") else "", "besitzer": i.get_attribute_string("owner::user") or "",
-                "etikett": ", ".join(self.lies_etiketten(f)), "git": "", "ort": "", "ordnung": ordnung(besonders[0] if besonders else name)}
+                "etikett": ", ".join(self.lies_etiketten(f)), "git": "", "ort": "", "fund": "", "ordnung": ordnung(besonders[0] if besonders else name)}
 
     # ---- Seitenleiste und Startseite
     @pyqtProperty("QVariant", notify=orteGeaendert)
@@ -1318,6 +1335,13 @@ class Dateien(QObject):
             aus.append({"id": a.get_id(), "name": a.get_display_name(), "bild": bild.to_string() if bild else ""})
         return sorted(aus, key=lambda z: ordnung(z["name"])) if alle else aus
 
+    @pyqtSlot("QVariantList")
+    def ansHandy(self, uris):
+        """Legt die Dateien im Fenster „Handy“ bereit, wo das Handy sie per QR-Code abholt."""
+        pfade = [p for p in (Gio.File.new_for_uri(u).get_path() for u in uris) if p and os.path.isfile(p)]
+        if pfade:
+            subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", *pfade], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
     @pyqtSlot("QVariantList", str, str, bool)
     def oeffneMit(self, uris, kennung, mime, immer):
         try:
@@ -1330,6 +1354,12 @@ class Dateien(QObject):
             except GLib.Error as e:
                 self.meldung.emit(dateiarbeit.klartext(e), False)
         self._starte(a, [Gio.File.new_for_uri(u) for u in uris])
+
+    @pyqtSlot(str)
+    def bemale(self, uri):
+        """Öffnet ein Bild zum Bemalen und Zuschneiden."""
+        if p := lokal(uri):
+            subprocess.Popen([*zuruf.kniff(), "bemalen", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
     @pyqtSlot(str)
     def fresser(self, uri):

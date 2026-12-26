@@ -36,6 +36,11 @@ ZEICHEN = {
     "rechts": '<path d="M4.500 12H19M12.500 5.500L19 12l-6.500 6.500"/>', "stick": '<rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3.500h6V9M11 6h.01M13 6h.01"/>',
     "archiv": '<path d="M4 8.500h16V19a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 19zM3 4.500h18v4H3zM10 12.500h4"/>', "code": '<path d="M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 12l-4.500 4.500M13.500 5l-3 14"/>',
     "tabelle": '<rect x="3.500" y="4.500" width="17" height="15" rx="1.500"/><path d="M3.500 9.500h17M3.500 14.500h17M9.500 4.500v15"/>', "tafel": '<rect x="3" y="4.500" width="18" height="11.500" rx="1.500"/><path d="M12 16v3.500M8 20.500l4-3 4 3M8 12.500V10M12 12.500V7.500M16 12.500V9"/>',
+    "zeiger": '<path d="M6 3.500l12.500 8.200-5.600 1.300 3.300 6-2.600 1.400-3.200-6-4.400 3.700z"/>', "pfeil": '<path d="M4.500 19.500L19 5M10.500 4.500H19.500V13.500"/>',
+    "marker": '<path d="M9 14.500L17 3.500l4 3-8 11zM9 14.500l-2.500 3.500 1.500 1 5-1.500M3.500 21.500h10"/>', "rahmen": '<rect x="4" y="5.500" width="16" height="13" rx="1.500"/>', "kreis": '<circle cx="12" cy="12" r="8"/>',
+    "verdecken": '<path d="M4 5.500h16v13H4zM9.300 5.500v13M14.700 5.500v13M4 12h16"/><path fill="FARBE" stroke="none" d="M4 5.500h5.300V12H4zM9.300 12h5.400v6.500H9.300zM14.700 5.500H20V12h-5.300z"/>',
+    "zuschneiden": '<path d="M7 2.500V17h14.500M2.500 7H17v14.500"/>', "nummer": '<circle cx="12" cy="12" r="8.500"/><path d="M10 9.500L12.500 8v8"/>',
+    "sichern": '<path d="M4.500 4.500h12l3 3v12h-15zM8 4.500v5h7v-5M7.500 19.500V13.500h9v6"/>', "wiederholen": '<path d="M15.500 5l4 4-4 4M19.500 9H10a5 5 0 000 10h6"/>',
     "schriftart": '<path d="M5 19L11 5h1.500L19 19M7.500 14h9M3.500 19h4M15.500 19h5"/>', "zeilen": '<path d="M6.500 7h11M6.500 11h11M6.500 15h7"/>', "teilen": '<circle cx="6" cy="12" r="2.500"/><circle cx="17.500" cy="5.500" r="2.500"/><circle cx="17.500" cy="18.500" r="2.500"/><path d="M8.200 10.800l7-4M8.200 13.200l7 4"/>',
 }
 # Gruppe -> (Farbe, Zeichen, Bezeichnung)

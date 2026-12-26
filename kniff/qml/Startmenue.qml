@@ -31,6 +31,10 @@ Klappfenster {
 
     function kontext(wo, p) {
         const o = wo.mapToGlobal(wo.width / 2, wo.height / 2), kachel = K.istKachel(p.id), fest = K.istFest(p.id);
+        if (p.id.startsWith("datei:")) {
+            K.menueGezeigt({ zeilen: [{ name: "Öffnen", bild: "bild", tun: () => K.starte(p.id) }, { name: "Ordner dazu zeigen", bild: "ordner", tun: () => K.zeigeImOrdner(p.id) }] }, o.x, o.y);
+            return;
+        }
         K.menueGezeigt({ zeilen: [
             { name: kachel ? "Kachel entfernen" : "Als Kachel anheften", bild: "nadel", tun: () => K.kachel(p.id, !kachel) },
             { name: fest ? "Von der Leiste lösen" : "An die Leiste anheften", bild: "nadel", tun: () => K.hefteAn(p.id, !fest) }]
@@ -148,7 +152,7 @@ Klappfenster {
                             }
                         }
                     }
-                    Schrift { visible: liste.count === 0; x: 10; y: 10; text: "Dazu finde ich kein Programm."; color: Thema.neben }
+                    Schrift { visible: liste.count === 0; x: 10; y: 10; text: "Dazu finde ich nichts."; color: Thema.neben }
                 }
             }
             ColumnLayout {

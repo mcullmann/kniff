@@ -276,6 +276,7 @@ class Regelung(QObject):
         self.kern.system_.grenzen = (self.alle["strom.warnung"], 5)
         x = self.kern.x
         x.flaechen, x.andocken = self.alle["fenster.flaechen"], self.alle["fenster.andocken"]
+        x.mit_platzwahl = self.alle["fenster.platzwahl"]
         fenster.MASSE["teilung"] = self.alle["fenster.teilung"]
         knoepfe = {k: self.alle[f"maus.taste{k}"] for k in (8, 9) if self.alle[f"maus.taste{k}"]}
         if knoepfe != x.knoepfe:
@@ -441,6 +442,8 @@ class Regelung(QObject):
             self.kern.trage_auf()
         if self.angefasst & {"maus.groesse", "maus.bild"}:
             self.zeiger()
+        if self.angefasst & {"maus.schuetteln", "maus.schuettelsinn", "maus.schuettelgross"}:
+            self.kern.zappel.richte_ein()
         if "schirm.kante" in self.angefasst:
             self.kern.schirmwechsel.richte_maus()
         if "tastatur" in gruppen:
@@ -587,6 +590,8 @@ class Regelung(QObject):
             if self.gelesen:
                 self.kern.werk.geschieht("akku" if self.akkubetrieb else "netz")
             self.energie()
+            if getattr(self.kern, "bildtext", None):
+                self.kern.bildtext.richte()
         if neu.get("LidIsClosed") and self.alle["strom.deckel"] != "system":
             self.klappe(self.alle["strom.deckel"])
 

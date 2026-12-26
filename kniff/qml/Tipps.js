@@ -5,6 +5,7 @@
 //   name    so heißt er im Befehlsfeld und in der Sammlung
 //   text    Satz hinter den Tasten im Lerntipp
 //   ab      so viele offene Fenster müssen da sein, damit der Tipp gerade nützt
+//           „3 Finger“ steht für Gesten auf dem Touchpad; diese Tricks erscheinen nur mit passendem Gerät (gesten.py)
 //   nurSelbst  gilt nicht, solange sich die Fenster selbst ordnen
 //   aktion  was K.tue() ausführt; ohne sie erscheint er nicht im Befehlsfeld
 var alle = [
@@ -41,6 +42,8 @@ var alle = [
     { id: "zeit", tasten: ["Win", "C"], name: "Kalender, Wetter und Widgets", text: "zeigt Kalender, Wetter und deine Widgets", ab: 0, aktion: "zeit" },
     { id: "einstellungen", tasten: ["Win", "I"], name: "Einstellungen öffnen", text: "öffnet alle Einstellungen", ab: 0, aktion: "einstellungen" },
     { id: "ausschnitt", tasten: ["Win", "Umschalt", "S"], name: "Bildschirmfoto von einem Bereich", text: "fotografiert einen Bereich vom Bildschirm", ab: 0, aktion: "ausschnitt" },
+    { id: "bemalen", tasten: ["Win", "Umschalt", "M"], name: "Bildschirmfoto bemalen", text: "macht ein Foto, auf das du malen kannst", ab: 1, aktion: "bemalen" },
+    { id: "schirmmalen", tasten: ["Win", "Umschalt", "P"], name: "Auf dem Bildschirm malen", text: "lässt dich auf den Bildschirm malen", ab: 2, aktion: "schirmmalen" },
     { id: "film", tasten: ["Win", "Umschalt", "R"], name: "Bildschirm aufnehmen", text: "macht ein Video von deinem Bildschirm", ab: 1, aktion: "film" },
     { id: "dateien", tasten: ["Win", "E"], name: "Meine Dateien öffnen", text: "öffnet deine Dateien", ab: 0, aktion: "dateien" },
     { id: "terminal", tasten: ["Win", "T"], name: "Terminal öffnen", text: "öffnet ein Terminal für Befehle", ab: 99, aktion: "terminal" },
@@ -50,6 +53,9 @@ var alle = [
     { id: "zeichen", tasten: ["Win", "."], name: "Smileys und Zeichen", text: "zeigt Smileys und besondere Zeichen", ab: 1, aktion: "zeichen" },
     { id: "schnellmenue", tasten: ["Win", "X"], name: "Schnellmenü am Startknopf", text: "öffnet das Schnellmenü am Startknopf", ab: 99, aktion: "schnellmenue" },
     { id: "aufgaben", tasten: ["Strg", "Umschalt", "Esc"], name: "Laufende Programme beenden", text: "hilft, wenn ein Programm hängt", ab: 99, aktion: "aufgaben" },
+    { id: "wischflaeche", tasten: ["3 Finger", "←"], name: "Auf dem Touchpad: nächste Arbeitsfläche", text: "auf dem Touchpad wischen: nächste Arbeitsfläche", ab: 1 },
+    { id: "wischalle", tasten: ["3 Finger", "↑"], name: "Auf dem Touchpad: alle Fenster sehen", text: "auf dem Touchpad wischen: zeigt alle Fenster", ab: 2 },
+    { id: "wischfenster", tasten: ["4 Finger", "←"], name: "Auf dem Touchpad: Fenster nach links", text: "auf dem Touchpad wischen: schiebt das Fenster", ab: 1 },
     { id: "spielmodus", tasten: ["Win", "F"], name: "Spielmodus an und aus", text: "gibt volle Kraft zum Spielen, und nichts stört", ab: 99, aktion: "spielmodus" },
     { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" },
@@ -60,7 +66,8 @@ var alle = [
 ];
 
 // Tricks ohne eigene Aktion im Befehlsfeld, deren Taste sich trotzdem ändern lässt
-var tastenwie = { nummer: "programm-1", befehle: "befehle", diktieren: "diktieren", paare: "links" };
+var tastenwie = { nummer: "programm-1", befehle: "befehle", diktieren: "diktieren", paare: "links",
+    wischflaeche: "geste:flaeche-vor", wischalle: "geste:ueberblick", wischfenster: "geste:links" };       // nur mit passendem Touchpad (gesten.py)
 
 // Alle Tricks mit den Tasten, die gerade gelten (Werk.tasten: Aktion -> Tasten). Ohne Taste kein Lerntipp.
 function belegt(plan) {

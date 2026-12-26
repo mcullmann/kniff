@@ -217,6 +217,7 @@ Item {
                 required property bool fokus
                 required property string zeit
                 required property string git
+                required property string fund
                 readonly property bool heiss: maus.zeile === index || fl.zielzeile === index
                 width: fl.zellbreite; height: fl.zellhoehe
                 Rectangle { visible: k.git !== ""; z: 2; x: (parent.width + fl.groesse) / 2 - 8; y: 14; width: 12; height: 12; radius: 6; color: k.git === "neu" ? "#2ea043" : "#d29922"; border { width: 2; color: F.karte } }
@@ -248,9 +249,10 @@ Item {
                     x: (parent.width - width) / 2; y: 12 + fl.groesse + 4
                     width: fl.trefferbreite - 10
                     text: k.name; horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: .95
+                    wrapMode: Text.Wrap; maximumLineCount: k.fund ? 1 : 2; lineHeight: .95
                     opacity: k.blass ? .6 : 1
                 }
+                T { visible: k.fund !== "" && wort.visible; x: wort.x; y: wort.y + wort.height; width: wort.width; text: "„" + k.fund + "“"; horizontalAlignment: Text.AlignHCenter; color: F.akzentwort; font.pixelSize: 11 }
             }
         }
     }
@@ -275,6 +277,7 @@ Item {
                 required property bool fokus
                 required property string umfang
                 required property string zeit
+                required property string fund
                 readonly property bool heiss: maus.zeile === index || fl.zielzeile === index
                 width: fl.zellbreite; height: fl.zellhoehe
                 Component.onCompleted: fl.blick.brauchtVorschau(uri)
@@ -306,6 +309,12 @@ Item {
                         ordner: g.ordner; farbe: g.farbe; zeichen: g.zeichen; gruppe: g.gruppe; endung: g.endung; inhalt: g.inhalt; verweis: g.verweis; gehoben: g.heiss
                     }
                     Z { visible: foto.status === Image.Ready && g.gruppe === "film"; anchors.centerIn: foto; width: 40; height: 40; zeichen: "spiel"; farbe: "white"; strich: 2.4 }
+                    Rectangle {
+                        visible: g.fund !== ""
+                        x: 5; y: foto.y + foto.height - height; width: foto.width; height: 24
+                        color: Qt.alpha(F.karte, .92)
+                        T { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; text: "„" + g.fund + "“"; color: F.akzentwort; font.pixelSize: 11 }
+                    }
                     T { visible: fl.umbenannt !== g.index; x: 11; y: parent.height - 34; width: parent.width - 22 - gu.width - 8; height: 28; verticalAlignment: Text.AlignVCenter; text: g.name }
                     T { id: gu; visible: fl.umbenannt !== g.index; anchors { right: parent.right; rightMargin: 11 } y: parent.height - 34; height: 28; verticalAlignment: Text.AlignVCenter; text: g.umfang; color: F.neben; font.pixelSize: 11 }
                 }
@@ -347,6 +356,7 @@ Item {
                 required property string besitzer
                 required property string etikett
                 required property string git
+                required property string fund
                 readonly property bool heiss: maus.zeile === index
                 width: fl.breit; height: fl.zellhoehe
                 Component.onCompleted: fl.blick.brauchtVorschau(uri)
@@ -362,7 +372,7 @@ Item {
                 }
                 Symbol { x: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.min(34, fl.zellhoehe - 10); height: width; opacity: r.blass ? .5 : 1; ordner: r.ordner; farbe: r.farbe; gruppe: r.gruppe; endung: r.endung; vorschau: r.vorschau; verweis: r.verweis }
                 T { id: rn; visible: fl.umbenannt !== r.index; x: 50; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, fl.sName - 62); text: r.name; opacity: r.blass ? .6 : 1 }
-                T { visible: r.ort !== ""; x: rn.x + rn.width + 12; anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, fl.sName - x - 10); text: "in " + r.ort; color: F.neben; font.pixelSize: 11 }
+                T { visible: r.ort !== "" || r.fund !== ""; x: rn.x + rn.width + 12; anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, fl.sName - x - 10); text: r.fund ? "„" + r.fund + "“" : "in " + r.ort; color: r.fund ? F.akzentwort : F.neben; font.pixelSize: 11 }
                 Repeater {
                     model: fl.gezeigt
                     T { required property var modelData; x: modelData.x + (modelData.rechts ? 0 : 12); width: modelData.breite - (modelData.rechts ? 12 : 16); anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: modelData.rechts ? Text.AlignRight : Text.AlignLeft; text: r[modelData.k]; color: F.neben; font.family: modelData.k === "rechte" ? "monospace" : F.d.schrift }

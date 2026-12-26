@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bemalen
+GenericName=Bildschirmfotos und Bilder bemalen
+Comment=Malt Pfeile, Text und Textmarker auf ein Bild und schneidet es zu
+Exec=/usr/bin/kniff bemalen
+Icon=kniff-bemalen
+Categories=Graphics;
+Keywords=bildschirmfoto;screenshot;zeichnen;malen;pfeil;textmarker;markieren;beschriften;zuschneiden;schwärzen;verpixeln;paint;annotate;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-bemalen

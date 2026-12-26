@@ -72,6 +72,7 @@ QtObject {
             border.color: Thema.akzent
         }
     }
+    readonly property Window platzwahl: Platzwahl { objectName: "platzwahl" }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
     readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }
@@ -80,6 +81,7 @@ QtObject {
     readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
     readonly property Window filmzeichen: Filmzeichen { objectName: "filmzeichen"; lage: alles.lage }
     readonly property Window filmrahmen: Filmrahmen { objectName: "filmrahmen" }
+    readonly property Window zeiger: Zeiger { objectName: "zeiger" }
     readonly property Instantiator stapel: Instantiator {
         model: Ideen.reiter
         delegate: Reiter {

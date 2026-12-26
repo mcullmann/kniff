@@ -8,6 +8,8 @@ Braucht: xterm, xdotool, xclip und den Befehl kniff
 import json
 import os
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -380,6 +382,37 @@ def daneben(*n):
 def geordnet(an=True, *mehr):
     subprocess.run(["kniff", "einstellen", f"fenster.ordnen={'an' if an else ''}", *mehr], check=True)
     time.sleep(.3)
+
+
+@probe
+def platz_mit_der_maus_waehlen():
+    def zieh(px, py):
+        subprocess.run(["xdotool", "mousemove", str(px), str(py), "sleep", ".2"], check=True)
+    a, = fenster(1)
+    x.setze(a, (300, 300, 600, 400))
+    assert warte(lambda: x.rahmen(a)[1] == 300)
+    from kniff import platzwahl
+    from kniff.fenster import PLAETZE
+    wahl = platzwahl.auswahl(x.frei(0), PLAETZE)
+    mitte = wahl["lage"][0] + wahl["lage"][2] // 2
+    for karte, platz_ in ((1, "zweidrittel-links"), (3, "drittel-mitte"), (5, "untenrechts")):
+        fx, fy, fb, fh = next(r for n, r in wahl["karten"][karte][1] if n == platz_)
+        r = x.rahmen(a)
+        subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+        zieh(mitte, 300)        # Openbox zieht erst ab der zweiten Bewegung mit
+        zieh(mitte, 400)
+        zieh(mitte, 20)
+        zieh(fx + fb // 2, fy + fh // 2)
+        subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+        erwarte(a, platz_)
+    taste("super+Down")
+    taste("super+Down")
+    r = x.rahmen(a)
+    subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+    zieh(mitte, 300)
+    zieh(mitte, 0)
+    subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+    assert warte(lambda: x.liste[a]["gross"]), "am Rand losgelassen wird es nicht mehr groß"
 
 
 @probe
@@ -1752,6 +1785,148 @@ def gaeste_ueberleben_absturz():
             assert t.frage("echo $$") == wer
 
 
+@probe
+def foto_bemalen():
+    """Win+Umschalt+M: Bereich markieren, Pfeil malen, zuschneiden, speichern; danach „Gleich bemalen“ für jedes Foto."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-bemalen"), None)
+
+    def zieh(a, b):
+        maus(*a, "mousedown", "1")
+        for i in (1, 2, 3):
+            time.sleep(.05)
+            maus(a[0] + (b[0] - a[0]) * i / 3, a[1] + (b[1] - a[1]) * i / 3)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+        time.sleep(.2)
+
+    from PyQt6.QtGui import QImage
+    fenster(0)
+    with tempfile.TemporaryDirectory(dir=Path.home()) as t:
+        subprocess.run(["kniff", "einstellen", f"foto.ordner={t}"], check=True)
+        try:
+            time.sleep(1)
+            taste("super+shift+m")
+            assert warte(lambda: offen("Kniff-Aufnahme")), "das Markieren beginnt nicht"
+            time.sleep(.5)
+            zieh((200, 150), (800, 550))
+            assert warte(unserer, 12), "Bemalen geht nicht auf"
+            assert warte(lambda: x.aktiv == unserer()), "Bemalen ist nicht vorn"
+            time.sleep(1)
+            foto, = Path(t).glob("*.png")
+            vorher = foto.read_bytes()
+            fx, fy, fb, fh = x.rahmen(unserer())
+            mx, my = fx + fb / 2 + 50, fy + fh / 2 + 25
+            taste("p")
+            zieh((mx - 100, my - 50), (mx + 100, my + 50))
+            taste("ctrl+s")
+            bemalt = foto.with_name(foto.stem + " bemalt.png")
+            assert warte(bemalt.exists), "nicht gespeichert"
+            time.sleep(.5)
+            a, b = QImage(str(foto)), QImage(str(bemalt))
+            assert a.size() == b.size() and a != b, "es ist nichts gemalt"
+            taste("z")
+            zieh((mx - 120, my - 70), (mx + 120, my + 70))
+            taste("Return")
+            taste("ctrl+s")
+            assert warte(lambda: QImage(str(bemalt)).width() < a.width(), 6), "nicht zugeschnitten"
+            assert foto.read_bytes() == vorher, "das Original hat sich geändert"
+            taste("ctrl+w")
+            assert warte(lambda: not unserer()), "Fenster bleibt offen"
+            subprocess.run(["kniff", "einstellen", "foto.bemalen=an"], check=True)
+            time.sleep(1)
+            subprocess.run(["kniff", "tue", "foto"], check=True)
+            assert warte(unserer, 12), "„Gleich bemalen“ wirkt nicht"
+            time.sleep(1)
+            taste("ctrl+w")
+            assert warte(lambda: not unserer()), "Fenster ohne Änderung fragt nach"
+        finally:
+            subprocess.run(["kniff", "einstellen", "foto.ordner=", "foto.bemalen="], check=True)
+
+
+def sichtbar(titel):
+    """Wie offen(), aber auch für Flächen, die an der Fensterverwaltung vorbeigehen"""
+    return subprocess.run(["xdotool", "search", "--onlyvisible", "--name", f"^{titel}$"], capture_output=True).returncode == 0
+
+
+def bildpunkt(px, py):
+    r = x.wurzel.get_image(round(px), round(py), 1, 1, 2, 0xffffffff).data
+    return tuple(r[2::-1])
+
+
+@probe
+def auf_dem_bildschirm_malen():
+    """Win+Umschalt+P: malen, durch die Fläche hindurch bedienen, weitermalen, mit derselben Taste beenden."""
+    a, b = fenster(2)
+    taste("super+Left")
+    wahl_offen()
+    taste("Escape")
+    wahl_offen(False)
+    x.aktiviere(a)
+    assert warte(lambda: x.aktiv == a)
+    taste("super+Right")
+    erwarte(a, "rechts")
+    x.aktiviere(b)
+    assert warte(lambda: x.aktiv == b)
+    time.sleep(1)       # Fenster blenden ein
+
+    def bus():
+        return subprocess.run(["pgrep", "-f", "kniff schirmmalen"], capture_output=True).returncode == 0
+    fx, fy, fb, fh = x.rahmen(a)
+    mx, my = fx + fb / 2, fy + fh / 2 + 30
+    vorher = bildpunkt(mx, my)
+    taste("super+shift+p")
+    assert warte(lambda: sichtbar("Kniff-Malen"), 12), "die Malfläche erscheint nicht"
+    time.sleep(1)
+    taste("s")      # Stift
+    maus(mx - 80, my, "mousedown", "1")
+    for i in range(9):
+        time.sleep(.03)
+        maus(mx - 80 + 20 * i, my)
+    subprocess.run(["xdotool", "mouseup", "1"], check=True)
+    maus(mx, my + 90)
+    assert warte(lambda: bildpunkt(mx, my) != vorher), "der Strich ist nicht zu sehen"
+    gemalt = bildpunkt(mx, my)
+    taste("b")
+    time.sleep(.4)
+    klick((mx, my + 60))
+    assert warte(lambda: x.aktiv == a), "der Klick geht nicht hindurch"
+    assert bildpunkt(mx, my) == gemalt, "das Gemalte ist weg"
+    taste("super+shift+p")
+    time.sleep(.6)
+    assert bus(), "statt weiterzumalen ist Schluss"
+    taste("Delete")
+    assert warte(lambda: bildpunkt(mx, my) != gemalt), "Entf wischt nicht weg"
+    taste("super+shift+p")
+    assert warte(lambda: not bus()), "die Taste beendet es nicht"
+    assert warte(lambda: bildpunkt(mx, my) == vorher), "auf dem Bildschirm bleibt etwas zurück"
+
+
+@probe
+def zeiger_beim_schuetteln():
+    fenster(0)
+
+    def schuettle():
+        for i in range(24):     # nur die Bewegung um ein Stück sieht für den Grafikserver aus wie eine echte Maus
+            subprocess.run(["xdotool", "mousemove_relative", "--", str(-60 if i // 4 % 2 else 60), "0"], check=True)
+            time.sleep(.012)
+
+    def riesig():
+        return sichtbar("Kniff-Zeiger")
+    maus(640, 420)
+    time.sleep(1)
+    schuettle()
+    assert warte(riesig, 2), "der Zeiger wird nicht riesig"
+    time.sleep(.25)
+    assert warte(lambda: not riesig(), 3), "der Zeiger bleibt riesig"
+    subprocess.run(["kniff", "einstellen", "maus.schuetteln=aus"], check=True)
+    try:
+        time.sleep(1)
+        schuettle()
+        assert not warte(riesig, 1), "abgeschaltet und trotzdem riesig"
+    finally:
+        subprocess.run(["kniff", "einstellen", "maus.schuetteln="], check=True)
+
+
 def film_laeuft():
     return subprocess.run(["pgrep", "-f", "ffmpeg.*x11grab"], capture_output=True).returncode == 0
 
@@ -1895,6 +2070,30 @@ def webseite_als_programm():
 
 
 @probe
+def handy_und_code():
+    """Das Fenster „Handy“ öffnet sich auf Zuruf; Kopiertes wird mit Win+V und Q zum QR-Code."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-handy"]
+    try:
+        subprocess.run(["kniff", "tue", "handy"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(.5)
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+        subprocess.run(["xclip", "-selection", "clipboard"], input="https://example.org/probe", text=True, check=True)
+        time.sleep(.8)
+        taste("super+v")
+        time.sleep(1)
+        taste("q")
+        assert warte(offen_, 8), "Q zeigt keinen Code"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff handy"], check=False)
+
+
+@probe
 def ki_starten_und_not_aus():
     """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
     from kniff import ki
@@ -1995,6 +2194,128 @@ def spielmodus_und_zurueck():
         d.close()
         subprocess.run(["kniff", "einstellen", "spiel.selbst="], check=True)
         subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
+
+
+@probe
+def text_in_bildern_finden():
+    """Die Oberfläche liest ein neues Bild ein, findet das Wort darauf und vergisst beim Ausschalten alles."""
+    from kniff import bildtext
+    if not shutil.which("tesseract"):
+        return
+    ordner = Path(tempfile.mkdtemp(prefix="bildtext-", dir=Path.home()))
+    maler = f"""
+from PyQt6.QtGui import QFont, QGuiApplication, QImage, QPainter
+a = QGuiApplication([])
+b = QImage(900, 300, QImage.Format.Format_RGB32)
+b.fill(0xffffffff)
+m = QPainter(b)
+m.setFont(QFont("DejaVu Sans", 28))
+m.drawText(40, 150, "Wunderkerzen im Keller")
+m.end()
+b.save({str(ordner / 'zettel.png')!r})
+"""
+    try:
+        subprocess.run([sys.executable, "-c", maler], check=True, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        subprocess.run(["kniff", "einstellen", "bildtext.an=an", "bildtext.wo=heim"], check=True)
+        assert warte(lambda: bildtext.finde(["wunderkerze"], str(ordner)), 40), "das Wort auf dem Bild wird nicht gefunden"
+        subprocess.run(["kniff", "einstellen", "bildtext.an=aus"], check=True)
+        assert warte(lambda: not bildtext.ordner().exists(), 5), "das Verzeichnis bleibt nach dem Ausschalten liegen"
+    finally:
+        shutil.rmtree(ordner)
+        subprocess.run(["kniff", "einstellen", "bildtext.an=", "bildtext.wo="], check=True)
+
+
+class Touchpad:
+    """Bedient das nachgebaute Touchpad aus test/touchpad.conf; Xorg reicht die Gesten weiter wie die eines echten."""
+    def __init__(self, pfad):
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.settimeout(5)
+        self.s.connect(pfad)
+        self.s.sendall(struct.pack("=IIHH", 12, 0, 1, 1))
+        self.s.recv(12)
+
+    def melde(self, art, finger, dx=0, dy=0, abgebrochen=False):
+        self.s.sendall(struct.pack("=IIHHI4d", 48, 8, art, finger, abgebrochen, dx, dy, dx, dy))
+        self.s.sendall(struct.pack("=II", 8, 1))        # warten, bis Xorg alles verarbeitet hat
+        self.s.recv(8)
+
+    def wische(self, finger, dx, dy, abgebrochen=False, dauer=.4):
+        self.melde(30, finger)
+        for _ in range(10):
+            self.melde(31, finger, dx / 10, dy / 10)
+            time.sleep(dauer / 10)
+        self.melde(32, finger, abgebrochen=abgebrochen)
+
+
+@probe
+def gesten():
+    """Nur unter Xorg mit test/touchpad.conf; Xvfb kennt keine Touchpads."""
+    pfad = os.environ.get("KNIFF_PROBE_TOUCHPAD", "/tmp/kniff-touchpad")
+    if not Path(pfad).is_socket() or "Touchpad" not in subprocess.run(["xinput", "list", "--name-only"], capture_output=True, text=True).stdout.splitlines():
+        print("        ausgelassen: kein nachgebautes Touchpad")
+        return
+    pad = Touchpad(pfad)
+    a, b = fenster(2)
+    stand = lambda: [x.liste[n]["minimiert"] for n in (a, b)]       # noqa: E731
+    x.gehe(0)
+    assert warte(lambda: x.flaeche == 0)
+    pad.wische(3, -400, 30)
+    assert warte(lambda: x.flaeche == 1), "drei Finger nach links wechseln nicht"
+    time.sleep(.5)
+    lies()
+    assert x.flaeche == 1, "eine Geste wirkt mehrfach"
+    pad.wische(3, 400, 0)
+    assert warte(lambda: x.flaeche == 0), "drei Finger nach rechts gehen nicht zurück"
+    pad.wische(3, -160, 0, dauer=.05)
+    assert warte(lambda: x.flaeche == 1), "kurzer Schwung wirkt nicht"
+    pad.wische(3, 160, 0, dauer=.05)
+    assert warte(lambda: x.flaeche == 0)
+    for dx, dy, wie in ((-160, 0, {"dauer": .6}), (-160, 0, {"dauer": .05, "abgebrochen": True}), (-400, 380, {})):
+        pad.wische(3, dx, dy, **wie)
+        time.sleep(.4)
+        lies()
+        assert x.flaeche == 0 and stand() == [False, False], f"{dx}, {dy}, {wie} dürfte nichts tun"
+    x.aktiviere(b)
+    warte(lambda: x.aktiv == b)
+    pad.wische(4, -400, 0)
+    erwarte(b, "links")
+    pad.wische(4, 400, 0)
+    erwarte(b, "rechts")
+    taste("Escape")
+    pad.wische(3, 0, 400)
+    assert warte(lambda: stand() == [True, True]), "Schreibtisch erscheint nicht"
+    pad.wische(3, 0, -400)
+    assert warte(lambda: stand() == [False, False]), "hoch holt die Fenster nicht zurück"
+    pad.wische(3, 0, -400)
+    wahl_offen()
+    pad.wische(3, 0, 400)
+    wahl_offen(False)
+    assert stand() == [False, False], "runter soll nur den Überblick schließen"
+    from Xlib import X, display
+    d = display.Display()       # wer selbst alles festhält, etwa das Sperrbild, behält auch die Gesten
+    try:
+        assert d.screen().root.grab_pointer(False, 0, X.GrabModeAsync, X.GrabModeAsync, 0, 0, X.CurrentTime) == X.GrabSuccess
+        d.sync()
+        pad.wische(3, -400, 0)
+        time.sleep(.5)
+        lies()
+        assert x.flaeche == 0, "Geste wirkt trotz Sperrbild"
+    finally:
+        d.close()
+    try:
+        subprocess.run(["kniff", "einstellen", "pad.gesten=aus"], check=True)
+        time.sleep(1)
+        pad.wische(3, -400, 0)
+        time.sleep(.5)
+        lies()
+        assert x.flaeche == 0, "abgeschaltet und wirkt doch"
+        subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links=flaeche-3"], check=True)
+        time.sleep(1)
+        pad.wische(3, -400, 0)
+        assert warte(lambda: x.flaeche == 2), "eigene Belegung wirkt nicht"
+    finally:
+        subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links="], check=True)
+        x.gehe(0)
 
 
 if __name__ == "__main__":

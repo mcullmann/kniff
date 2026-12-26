@@ -128,6 +128,7 @@ Item {
             { name: "Öffnen", zeichen: ordner ? "ordner" : "blatt", taste: "Eingabe", fett: true, tu: () => oeffne(false) },
             eins && !ordner ? { name: "Öffnen mit", zeichen: "kacheln", unter: progs.map(p => ({ name: p.name, bild: D.symbol(p.bild), tu: () => D.oeffneMit(uris, p.id, z.mime, false) }))
                                 .concat([{ trenner: true }, { name: "Anderes Programm …", zeichen: "lupe", tu: () => oeffnenMit(z) }]) } : null,
+            z.gruppe === "bild" && eins && z.uri.startsWith("file:") ? { name: "Bemalen", zeichen: "stift", tu: () => D.bemale(z.uri) } : null,
             b.suche || b.etikett ? { name: "Ordner dazu zeigen", zeichen: "ordner", tu: () => b.zeigeImOrdner(z.uri) } : null,
             z.gruppe === "archiv" && eins && D.packen ? { name: "Hier auspacken", zeichen: "archiv", aus: !darf, tu: () => D.archiv(uris, true) } : null,
             { trenner: true },
@@ -144,6 +145,7 @@ Item {
                 ordner && eins ? { name: D.werte.favoriten.includes(z.uri) ? "Kein Lieblingsordner mehr" : "Zu den Lieblingsordnern", zeichen: "stern", tu: () => D.favorit(z.uri, !D.werte.favoriten.includes(z.uri)) } : null,
                 ordner ? { farben: f => D.faerbe(uris, f) } : null,
                 z.gruppe === "bild" && eins ? { name: "Als Hintergrundbild", zeichen: "bild", tu: () => D.alsHintergrund(z.uri) } : null,
+                !gewaehlt.some(e => e.ordner) ? { name: "Ans Handy schicken", zeichen: "handy", tu: () => D.ansHandy(uris) } : null,
                 D.packen ? { name: "Einpacken …", zeichen: "paket", tu: () => D.archiv(uris, false) } : null,
                 uris.every(u => u.startsWith("file:")) ? { name: "Verschlüsseln …", zeichen: "schloss", tu: () => D.verschluesseln(uris) } : null,
                 { name: "Pfad kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.pfadVon(u)).join("\n")) },
