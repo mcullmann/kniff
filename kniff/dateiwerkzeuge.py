@@ -72,6 +72,10 @@ class Suche:
     def zeile(self, z):
         return self.name(z["name"]) and all(r(z) for r in self.regeln)
 
+    def neben(self, z):
+        """Passt alles außer den Wörtern? Für Bilder, auf denen die Wörter stehen."""
+        return not self.fehler and all(m(einfach(z["name"])) for m in self.muster) and all(r(z) for r in self.regeln)
+
     def text(self, pfad, grenze=20_000_000):
         """Steht das gesuchte Wort in der Datei? Sehr große und binäre Dateien bleiben außen vor."""
         if not self.inhalt:

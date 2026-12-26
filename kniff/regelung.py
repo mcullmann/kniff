@@ -587,6 +587,8 @@ class Regelung(QObject):
             if self.gelesen:
                 self.kern.werk.geschieht("akku" if self.akkubetrieb else "netz")
             self.energie()
+            if getattr(self.kern, "bildtext", None):
+                self.kern.bildtext.richte()
         if neu.get("LidIsClosed") and self.alle["strom.deckel"] != "system":
             self.klappe(self.alle["strom.deckel"])
 

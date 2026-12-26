@@ -21,7 +21,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
+from . import bildtext, design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -189,6 +189,7 @@ class Kern(QObject):
         self.downloads = Downloads(self)
         self.korb = Korb(self)
         self.ki = KI(self)
+        self.bildtext = bildtext.Wache(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -900,6 +901,10 @@ class Kern(QObject):
         if k.startswith("webseite:"):
             self.starte_kniff("webseite", k[9:])
             return
+        if k.startswith("datei:"):
+            if not programme.oeffne(k[6:]):
+                self.selbstmeldung("Das lässt sich nicht öffnen", os.path.basename(k[6:]))
+            return
         self.startet[k] = (sum(self.programme.zu_fenster(f) == k for f in self.x.programme()), time.monotonic())
         self.lies_fenster()
         QTimer.singleShot(10_000, self.lies_fenster)      # Manche Programme öffnen nie ein Fenster.
@@ -992,7 +997,21 @@ class Kern(QObject):
 
     @pyqtSlot(str, result="QVariant")
     def suche(self, text):
-        return self.finde(text)
+        return self.finde(text) + self.finde_bilder(text)
+
+    @staticmethod
+    def finde_bilder(text):
+        """Fotos, Bildschirmfotos und Scans, auf denen die Wörter stehen; die neuesten fünf."""
+        if len(text.strip()) < 3:
+            return []
+        return [{"id": "datei:" + p, "name": os.path.basename(p), "text": "„" + fund + "“", "bild": "x-office-document" if p.lower().endswith(".pdf") else "image-x-generic"}
+                for p, fund in bildtext.finde(text.split(), grenze=5)]
+
+    @pyqtSlot(str)
+    def zeigeImOrdner(self, k):
+        """Zu einem Fund der Suche („datei:…“) den Ordner öffnen, in dem er liegt."""
+        self.klappe_zu()
+        self.starte_kniff("dateien", "--zeige", k.removeprefix("datei:"))
 
     def finde(self, text, nachsicht=True):
         """Aktionen, Programme und Einstellungen. Findet sich nichts, gilt das ähnlichste bekannte Wort."""
