@@ -256,7 +256,7 @@ class Feld(Gtk.Box):
         self.wartet, self.seit = False, time.monotonic()
         if self.server and self.server.get("ungefragt") and not self.start.get("befehl"):
             self.fraglich = True
-            self.vte.feed(("\r\n\x1b[1m Vorsicht: In der Datei zu diesem Server steht ein Befehl.\x1b[0m\r\n"
+            self.vte.feed(("\r\n\x1b[1m Vorsicht: In der Datei steht ein Befehl.\x1b[0m\r\n"
                            f" Er würde gleich auf {server.klar(server.adresse(self.server))} laufen:\r\n\r\n   {server.klar(self.server['befehl'])}\r\n\r\n"
                            " Du kennst ihn nicht? Dann nimm die Eingabetaste.\r\n\r\n Eingabe: nur verbinden\r\n J: Befehl immer erlauben\r\n Esc: schließen\r\n").encode())
             return
