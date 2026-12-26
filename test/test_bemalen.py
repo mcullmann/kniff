@@ -2,8 +2,10 @@ import os
 import stat
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 WURZEL = Path(__file__).resolve().parent.parent
@@ -302,6 +304,26 @@ class Schirm(MitFoto, unittest.TestCase):
         self.assertEqual(len(d.formen), 1)
         d.bediene(True)         # unter einer Tafel gäbe es nichts zu bedienen
         self.assertEqual(d.lage["tafel"], 0)
+
+    def test_misslungenes_foto_hinterlaesst_keine_leere_datei(self):
+        d, ziel = self.d, self.ort / "fotos"
+        d.fotoordner = str(ziel)
+        worte = []
+        d.meldung.connect(lambda t, _z: worte.append(t))
+
+        def mache():
+            worte.clear()
+            d.fotografiere()
+            ende = time.monotonic() + 5
+            while not worte and time.monotonic() < ende:
+                app.processEvents()
+                time.sleep(.01)
+        with mock.patch.object(schirmmalen.bemalen, "schreibe", side_effect=OSError(28, "Kein Platz")):
+            mache()
+        self.assertIn("Kein Platz", worte[0])
+        self.assertEqual(list(ziel.iterdir()), [])
+        mache()
+        self.assertEqual([p.stat().st_size > 0 for p in ziel.iterdir()], [True])
 
     def test_gemaltes_verschwindet_nach_seiner_zeit(self):
         d = self.d
