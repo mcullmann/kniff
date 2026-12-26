@@ -187,7 +187,8 @@ class Fresser(QObject):
         self.messung, self.hier, self.knoten, self.naechste = None, None, {}, 1
         self.takt = QTimer(self, interval=600)
         self.takt.timeout.connect(self.zeige)
-        self.wirft, self.ruecknahme = None, []
+        self.wirft, self.ruecknahme = None, []     # Rücknahmen: (Schritte, Knoten, Messung), das Jüngste zuletzt
+        self.holt, self.nochmal = False, 0
         # Programme
         self.vorgaenge, self.gruppen, self.folge, self.glatt = messen.Vorgaenge(), {}, [], {}
         p = programme.Programme()
@@ -281,7 +282,7 @@ class Fresser(QObject):
             self.messung.halt = True
         self.messung = m = messen.Messung(ort)
         self.hier, self.knoten, self.marken, self.wahl_ = m.wurzel, {}, [], ""
-        self.ruecknahme = []
+        self.ruecknahme = [(schritte, [], None) for schritte, _, _ in self.ruecknahme]     # die alten Kacheln braucht niemand mehr
 
         def arbeit():
             fehler = None
@@ -495,7 +496,7 @@ class Fresser(QObject):
             messen.Messung.nimm_weg(k)
         self.marken = [k for k in self.marken if k not in fort]
         if fort:
-            self.ruecknahme, self.wahl_ = [(a.zurueck, fort, self.messung)], ""
+            self.ruecknahme, self.wahl_ = self.ruecknahme[-29:] + [(a.zurueck, fort, self.messung)], ""
         self.zeige()
         if probleme or a.fehler:
             self.meldung.emit(probleme[0] if probleme else a.fehler, False)
@@ -504,11 +505,24 @@ class Fresser(QObject):
 
     @pyqtSlot()
     def nimmZurueck(self):
-        if not self.ruecknahme:
+        if self.holt:       # nacheinander, sonst käme der Inhalt vor seinem Ordner zurück
+            self.nochmal += 1
             return
+        if not self.ruecknahme:
+            self.meldung.emit("Es gibt nichts, was man rückgängig machen kann.", False)
+            return
+        self.holt = True
         schritte, knoten, messung = self.ruecknahme.pop()
 
         def fertig(a):
+            self.holt = False
+            zeige_ergebnis(a)
+            if self.nochmal:
+                self.nochmal -= 1
+                if self.ruecknahme:
+                    self.nimmZurueck()
+
+        def zeige_ergebnis(a):
             if a.fehler or fehler or a.abgebrochen:
                 self.meldung.emit((fehler or [a.fehler])[0], False)
                 self.neuMessen()        # was genau zurückkam, weiß nur die Platte
@@ -520,7 +534,9 @@ class Fresser(QObject):
             if messung is self.messung:
                 for k in knoten:
                     messen.Messung.lege_zurueck(k)
-            self.zeige()
+                self.zeige()
+            else:
+                self.neuMessen()
             self.meldung.emit("Alles wieder da.", False)
         fehler = []
 
