@@ -137,6 +137,13 @@ def ohne_grafikkarte():
         QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)
 
 
+def fotoordner(wert=""):
+    """Wohin Bildschirmfotos kommen; wert: die Einstellung foto.ordner"""
+    from gi.repository import GLib
+    ort = Path(wert.strip()).expanduser() if wert.strip() else Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or Path.home()) / "Bildschirmfotos"
+    return Path.home() / ort
+
+
 def lies_bild(pfad, breite=0, hoehe=0):
     """Lädt ein Bild so, dass es die gewünschte Fläche ganz füllt."""
     l = QImageReader(str(pfad))

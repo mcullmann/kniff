@@ -1293,6 +1293,12 @@ class Dateien(QObject):
         self._starte(a, [Gio.File.new_for_uri(u) for u in uris])
 
     @pyqtSlot(str)
+    def bemale(self, uri):
+        """Öffnet ein Bild zum Bemalen und Zuschneiden."""
+        if p := lokal(uri):
+            subprocess.Popen([*zuruf.kniff(), "bemalen", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot(str)
     def fresser(self, uri):
         """Zeigt als Bild, was in diesem Ordner den Platz füllt."""
         if p := lokal(uri):

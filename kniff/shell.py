@@ -22,7 +22,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
-from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
+from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -1212,6 +1212,8 @@ class Kern(QObject):
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
             self.fotografiere("foto" if aktion == "ausschnitt" else "")
+        elif aktion == "bemalen":
+            self.fotografiere("malen")
         elif aktion in ("lauter", "leiser"):
             self.system_.ton_um(5 if aktion == "lauter" else -5)
         elif aktion == "stumm":
@@ -1447,11 +1449,11 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text, knopf="", tun=None, bild=""):
-        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen."""
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", kurz=False):
+        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen, außer sie soll kurz sein."""
         self.meldungen_.nummer += 1
         m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": "default", "name": knopf}, {"id": "knopf", "name": knopf}] if knopf else [],
-             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf)}
+             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf) and not kurz}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
         self.meldungen_.liste.insert(0, m)
@@ -1574,8 +1576,8 @@ class Kern(QObject):
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):
-        """zweck: "foto", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
-        warten = self.regelung("foto.warten") if zweck in ("", "foto") else 0
+        """zweck: "foto", "malen", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
+        warten = self.regelung("foto.warten") if zweck in ("", "foto", "malen") else 0
         if warten:
             QTimer.singleShot(warten * 1000, lambda: self.knipse(zweck))
         else:
@@ -1606,12 +1608,11 @@ class Kern(QObject):
             if zweck == "text":
                 self.ideen.lies_text(bild)
             else:
-                self.speichere_foto(bild)
+                self.speichere_foto(bild, zweck == "malen")
 
-    def speichere_foto(self, bild):
+    def speichere_foto(self, bild, malen=False):
         r = self.regelung
-        ort = Path(r("foto.ordner").strip()).expanduser() if r("foto.ordner").strip() else Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or Path.home()) / "Bildschirmfotos"
-        ort = Path.home() / ort
+        ort = fotoordner(r("foto.ordner"))
         name = time.strftime(r("foto.name")).replace("/", "-").strip(" .") or time.strftime("Foto %Y-%m-%d %H-%M-%S")
         datei = ort / f"{name}.{r('foto.art')}"
         i = 2
@@ -1627,7 +1628,10 @@ class Kern(QObject):
         if not gut:
             self.selbstmeldung("Bildschirmfoto", f"In {ort} lässt sich nichts speichern." + (" Kopiert ist es." if r("foto.kopieren") else ""))
             return
-        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name}" + (" und kopiert. Einfügen mit Strg+V." if r("foto.kopieren") else "."))
+        if malen or r("foto.bemalen"):
+            self.starte_kniff("bemalen", str(datei))
+            return
+        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name}" + (" und kopiert. Einfügen mit Strg+V." if r("foto.kopieren") else "."), "Bemalen", lambda: self.starte_kniff("bemalen", str(datei)), kurz=True)
         if r("foto.oeffnen"):
             programme.oeffne(datei)
 

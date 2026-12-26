@@ -247,6 +247,7 @@
     {"titel": "Ablauf", "optionen": [
       {"id": "foto.warten", "name": "Vorher warten", "hilfe": "So kannst du noch ein Menü öffnen.", "art": "regler", "von": 0, "bis": 10, "schritt": 1, "einheit": "s", "vor": 0, "worte": "verzögerung timer"},
       {"id": "foto.kopieren", "name": "Gleich kopieren", "art": "schalter", "vor": true, "worte": "zwischenablage"},
+      {"id": "foto.bemalen", "name": "Gleich bemalen", "hilfe": "Öffnet jedes neue Foto mit Pfeilen, Text und Textmarker.", "art": "schalter", "vor": false, "worte": "zeichnen markieren beschriften pfeil"},
       {"id": "foto.oeffnen", "name": "Danach öffnen", "art": "schalter", "vor": false}]}]},
   {"id": "film", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmaufnahme", "bild": "aufnahme", "text": "Ton, Kamerabild, Ordner, Güte", "worte": "screencast video aufnehmen recording webcam mitschnitt film",
    "teile": [

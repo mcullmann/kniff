@@ -1507,6 +1507,64 @@ def gaeste_ueberleben_absturz():
             assert t.frage("echo $$") == wer
 
 
+@probe
+def foto_bemalen():
+    """Win+Umschalt+M: Bereich markieren, Pfeil malen, zuschneiden, speichern; danach „Gleich bemalen“ für jedes Foto."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-bemalen"), None)
+
+    def zieh(a, b):
+        maus(*a, "mousedown", "1")
+        for i in (1, 2, 3):
+            time.sleep(.05)
+            maus(a[0] + (b[0] - a[0]) * i / 3, a[1] + (b[1] - a[1]) * i / 3)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+        time.sleep(.2)
+
+    from PyQt6.QtGui import QImage
+    fenster(0)
+    with tempfile.TemporaryDirectory(dir=Path.home()) as t:
+        subprocess.run(["kniff", "einstellen", f"foto.ordner={t}"], check=True)
+        try:
+            time.sleep(1)
+            taste("super+shift+m")
+            assert warte(lambda: offen("Kniff-Aufnahme")), "das Markieren beginnt nicht"
+            time.sleep(.5)
+            zieh((200, 150), (800, 550))
+            assert warte(unserer, 12), "Bemalen geht nicht auf"
+            assert warte(lambda: x.aktiv == unserer()), "Bemalen ist nicht vorn"
+            time.sleep(1)
+            foto, = Path(t).glob("*.png")
+            vorher = foto.read_bytes()
+            fx, fy, fb, fh = x.rahmen(unserer())
+            mx, my = fx + fb / 2 + 50, fy + fh / 2 + 25
+            taste("p")
+            zieh((mx - 100, my - 50), (mx + 100, my + 50))
+            taste("ctrl+s")
+            bemalt = foto.with_name(foto.stem + " bemalt.png")
+            assert warte(bemalt.exists), "nicht gespeichert"
+            time.sleep(.5)
+            a, b = QImage(str(foto)), QImage(str(bemalt))
+            assert a.size() == b.size() and a != b, "es ist nichts gemalt"
+            taste("z")
+            zieh((mx - 120, my - 70), (mx + 120, my + 70))
+            taste("Return")
+            taste("ctrl+s")
+            assert warte(lambda: QImage(str(bemalt)).width() < a.width(), 6), "nicht zugeschnitten"
+            assert foto.read_bytes() == vorher, "das Original hat sich geändert"
+            taste("ctrl+w")
+            assert warte(lambda: not unserer()), "Fenster bleibt offen"
+            subprocess.run(["kniff", "einstellen", "foto.bemalen=an"], check=True)
+            time.sleep(1)
+            subprocess.run(["kniff", "tue", "foto"], check=True)
+            assert warte(unserer, 12), "„Gleich bemalen“ wirkt nicht"
+            time.sleep(1)
+            taste("ctrl+w")
+            assert warte(lambda: not unserer()), "Fenster ohne Änderung fragt nach"
+        finally:
+            subprocess.run(["kniff", "einstellen", "foto.ordner=", "foto.bemalen="], check=True)
+
+
 def film_laeuft():
     return subprocess.run(["pgrep", "-f", "ffmpeg.*x11grab"], capture_output=True).returncode == 0
 

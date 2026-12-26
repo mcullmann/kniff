@@ -25,6 +25,7 @@
   kniff ki aus                     beendet alle KI-Helfer und schaltet die KI ab
   kniff fresser [platte|ram|cpu] [ORDNER]
                                    zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
+  kniff bemalen [BILD]             malt Pfeile, Text und Textmarker auf ein Bild, schneidet es zu
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
@@ -91,6 +92,9 @@ def main(a):
     if a[0] == "fresser":
         from kniff import fresser
         return fresser.main(a[1:]) or 0
+    if a[0] == "bemalen":
+        from kniff import bemalen
+        return bemalen.main(a[1:]) or 0
     if a[0] == "tue" and len(a) == 2:
         ja = rufe("Tue", a[1])
         if not ja:

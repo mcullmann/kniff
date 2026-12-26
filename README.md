@@ -71,6 +71,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + Esc | Not-Aus: alle KI-Helfer beenden und die KI abschalten |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
+| Win + Umschalt + M | Bereich fotografieren und sofort bemalen |
 | Win + Umschalt + R | Bildschirm aufnehmen; dieselbe Tastenkombination beendet die Aufnahme |
 | Win + 1 … 9 | Programm an dieser Stelle der Leiste öffnen, wechseln oder verkleinern |
 
@@ -112,6 +113,14 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 **Fensterpaare.** Nach dem Andocken an die linke oder rechte Hälfte schlägt Kniff ein zweites Fenster für die andere Hälfte vor. Beide bilden ein Paar: Wird eines nach vorn geholt, folgt das andere. Der Vorschlag lässt sich unter „Fenster ordnen“ abschalten.
 
 **Text aus Bild.** Die Erkennung übernimmt Tesseract auf dem Rechner selbst. Das Paket `tesseract-ocr` wird als Empfehlung mitinstalliert.
+
+**Bemalen.** Nach jedem Bildschirmfoto bietet die Meldung „Bemalen“ an; Win + Umschalt + M führt ohne Umweg dorthin. Weitere Zugänge sind das Startmenü, das Kontextmenü eines Bildes in „Dateien“ und der Befehl `kniff bemalen BILD`. Das Fenster bietet acht Werkzeuge: Auswählen, Pfeil, Text, Textmarker, Stift, Rahmen, Verdecken und Zuschneiden. Gemaltes bleibt bis zum Schließen veränderbar; bis zu 200 Schritte lassen sich zurücknehmen. Gespeichert wird neben dem Original als „… bemalt“, das Original bleibt unverändert.
+
+![„Bemalen“ mit Pfeil, Text, Textmarker, Rahmen und verdeckter Stelle](docs/bilder/bemalen.png)
+
+„Verdecken“ füllt die Stelle mit Kästchen, deren Farben ausschließlich aus der unmittelbaren Umgebung und einer Zufallsfolge stammen. Im Unterschied zu einer echten Verpixelung geht der verdeckte Inhalt nicht in das Ergebnis ein und lässt sich daraus nicht zurückrechnen; ein Test vergleicht dazu zwei Fotos mit verschiedenem Inhalt. Das unveränderte Original enthält die verdeckten Angaben weiterhin.
+
+Der Schalter „Für Bastler“ ergänzt Linie, Kreis und fortlaufende Nummern, eine eigene Farbe, Dicke und Deckkraft, Pfeile mit zwei Spitzen, Text im Kasten, gefüllte Formen, einen anderen Zielordner sowie „Original ersetzen“; dabei gelangt das Original in den Papierkorb. „Gleich bemalen“ in den Einstellungen zum Bildschirmfoto öffnet jedes neue Foto unmittelbar.
 
 **Bildschirmaufnahme.** Win + Umschalt + R öffnet die Auswahl: ganzer Bildschirm, ein Fenster oder ein mit der Maus markierter Bereich, wahlweise mit dem Ton des Rechners, dem Mikrofon und einem Kamerabild. Nach drei Sekunden Vorlauf beginnt die Aufnahme; die Leiste zeigt währenddessen die verstrichene Zeit in Rot, ein Klick darauf beendet sie. Das Kamerabild liegt als verschiebbares Fenster auf dem Bildschirm und wird dadurch mit aufgezeichnet. Meldungen anderer Programme werden solange zurückgehalten, die automatische Sperre ruht. Ein aufgenommenes Fenster sollte an seinem Platz bleiben, da die Aufzeichnung den Bildschirmausschnitt und nicht das Fenster verfolgt.
 
@@ -315,7 +324,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
-| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
+| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
 ![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
 
@@ -401,6 +410,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
 | `kniff/aufnehmen.py`, `kniff/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
+| `kniff/bemalen.py`, `kniff/malen.py`, `kniff/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
@@ -440,6 +450,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
 - „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Strg + Z holt auch ohne den Dienst `gvfs` aus dem Papierkorb zurück; die Anzeige des Papierkorbs in „Dateien“ setzt ihn voraus.
+- „Bemalen“ ist unter Ubuntu 24.04 (Qt 6.4) auf virtuellem Bildschirm geprüft. Ungeprüft sind vergrößerte Anzeigen, Stift und Touchbildschirm, sehr große Fotos sowie das Zeichnen über die Grafikkarte. Drehen und das spätere Weiterbearbeiten bereits gespeicherter Formen sind nicht vorgesehen.
 - Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Kniff und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen.
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
 - Die Freigabestufen gelten nur für Helfer, die über Kniff gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte oder die Einstellungen und Hooks einer Git-Ablage (`.git`), sobald Git dort im Terminal oder in einer Entwicklungsumgebung ausgeführt wird. „Dateien“ fragt Git deshalb selbst nur abgeschottet ab. In der Stufe „Alles“ kann ein Helfer auch den Not-Aus umgehen, indem er seine Kennzeichnung entfernt.

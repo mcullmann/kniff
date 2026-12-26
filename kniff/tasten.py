@@ -16,7 +16,7 @@ VORGABE = {
     "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
-    "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal", "Win+t": "terminal",
+    "Win+Umschalt+s": "ausschnitt", "Win+Umschalt+m": "bemalen", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal", "Win+t": "terminal",
     "Win+j": "ki-start", "Win+Umschalt+j": "ki", "Win+Escape": "ki-aus",
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
@@ -53,7 +53,7 @@ AKTIONEN = [
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),
     ("Aufnehmen", [
-        ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
+        ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("bemalen", "Bildschirmfoto machen und bemalen"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
         ("text", "Text aus einem Bild kopieren"), ("film", "Bildschirm aufnehmen, noch einmal: beenden"),
         ("film-schirm", "Ganzen Bildschirm sofort aufnehmen"), ("film-fenster", "Fenster sofort aufnehmen"), ("film-bereich", "Bereich aufnehmen"),
         ("farbe", "Farbe vom Bildschirm kopieren"), ("diktieren", "Diktieren")]),

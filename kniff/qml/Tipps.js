@@ -38,6 +38,7 @@ var alle = [
     { id: "zeit", tasten: ["Win", "C"], name: "Kalender, Wetter und Widgets", text: "zeigt Kalender, Wetter und deine Widgets", ab: 0, aktion: "zeit" },
     { id: "einstellungen", tasten: ["Win", "I"], name: "Einstellungen öffnen", text: "öffnet alle Einstellungen", ab: 0, aktion: "einstellungen" },
     { id: "ausschnitt", tasten: ["Win", "Umschalt", "S"], name: "Bildschirmfoto von einem Bereich", text: "fotografiert einen Bereich vom Bildschirm", ab: 0, aktion: "ausschnitt" },
+    { id: "bemalen", tasten: ["Win", "Umschalt", "M"], name: "Bildschirmfoto bemalen", text: "macht ein Foto, auf das du malen kannst", ab: 1, aktion: "bemalen" },
     { id: "film", tasten: ["Win", "Umschalt", "R"], name: "Bildschirm aufnehmen", text: "macht ein Video von deinem Bildschirm", ab: 1, aktion: "film" },
     { id: "dateien", tasten: ["Win", "E"], name: "Meine Dateien öffnen", text: "öffnet deine Dateien", ab: 0, aktion: "dateien" },
     { id: "terminal", tasten: ["Win", "T"], name: "Terminal öffnen", text: "öffnet ein Terminal für Befehle", ab: 99, aktion: "terminal" },
