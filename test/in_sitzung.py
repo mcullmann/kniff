@@ -360,6 +360,20 @@ def endlosband():
 
 
 @probe
+def terminal_verliert_nichts():
+    """Kurz nach einem Befehl speichert die Oberfläche. Der nächste Befehl darf dabei nicht untergehen, gleich wie eng er folgt."""
+    datei = Path.home() / ".config/kniff/einstellungen.json"
+    for an, aus in ((["anpassen", "tippminuten=7"], ["zuruecksetzen", "tippminuten"]), (["einstellen", "foto.art=jpg"], ["einstellen", "foto.art="])):
+        name = an[1].partition("=")[0]
+        for ms in range(280, 430, 10):
+            subprocess.run(["kniff", *an], check=True)
+            time.sleep(ms / 1000)
+            subprocess.run(["kniff", *aus], check=True)
+            time.sleep(.55)
+            assert f'"{name}"' not in datei.read_text("utf-8"), f"{' '.join(aus)} ging nach {ms} ms verloren"
+
+
+@probe
 def startknopf_in_der_ecke():
     """Der Startknopf füllt in jedem Skin die Ecke unten links; liegt die Leiste oben oder rechts, die nächstgelegene Ecke."""
     fenster(1)

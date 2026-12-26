@@ -982,7 +982,9 @@ class Kern(QObject):
             antwort.return_value(None)
 
     def neu_lesen(self):
-        self.speichern.stop()
+        if self.speichern.isActive():       # eben erst hier geändert und noch nicht geschrieben
+            self.speichern.stop()
+            self.e.speichern()
         self.e = Einstellungen()
         for k in ("leiste", "kacheln"):
             self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()

@@ -1,4 +1,6 @@
 """Alles, was sich Kniff merkt: eine JSON-Datei unter ~/.config/kniff."""
+import contextlib
+import fcntl
 import json
 import math
 import os
@@ -148,6 +150,37 @@ def lege_beiseite(datei):
         return None
 
 
+@contextlib.contextmanager
+def allein(ordner):
+    """Oberfläche, Terminal und „Dateien“ schreiben dieselbe Datei; hier kommt immer nur einer dran."""
+    ordner.mkdir(parents=True, exist_ok=True)
+    fd = os.open(ordner, os.O_RDONLY)
+    try:
+        with contextlib.suppress(OSError):      # manche Netzlaufwerke können das nicht
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def fuehre_zusammen(eigen, basis, fremd):
+    """Übernimmt in „eigen“, was andere seit „basis“ geändert haben. Hat man selbst dieselbe Stelle geändert, gilt die eigene Fassung."""
+    fehlt = object()
+    for k in {*eigen, *basis, *fremd}:
+        e, b, f = eigen.get(k, fehlt), basis.get(k, fehlt), fremd.get(k, fehlt)
+        if isinstance(e, dict) and isinstance(f, dict):
+            fuehre_zusammen(e, b if isinstance(b, dict) else {}, f)
+        elif e is b or e == b:
+            if f is fehlt:
+                eigen.pop(k, None)
+            else:
+                eigen[k] = f
+
+
+def kopie(daten):
+    return json.loads(json.dumps(daten))
+
+
 class Einstellungen(dict):
     def __init__(self, datei=None):
         self.datei = Path(datei) if datei else ordner() / "einstellungen.json"
@@ -163,16 +196,28 @@ class Einstellungen(dict):
             lege_beiseite(self.datei)
             gelesen = {}
         super().__init__(gueltig(gelesen))
+        self.basis = kopie(self)        # zuletzt gelesener oder geschriebener Stand
 
     def speichern(self):
-        sichere(self.datei, self)
+        """Schreibt die eigenen Änderungen. Was andere inzwischen geändert haben, bleibt erhalten und gilt danach auch hier."""
+        with allein(self.datei.parent):
+            try:
+                gelesen = json.loads(self.datei.read_text("utf-8"))
+            except (OSError, ValueError, RecursionError):
+                gelesen = None
+            if isinstance(gelesen, dict):
+                fuehre_zusammen(self, self.basis, gueltig(gelesen))
+            sichere(self.datei, self)
+        self.basis = kopie(self)
 
     def uebernimm(self, neu):
         """Ersetzt alles durch einen geprüften Stand. Der bisherige liegt danach daneben."""
         sichere(self.datei.with_name("einstellungen.vorher.json"), self)
         self.clear()
-        self.update(neu)
-        self.speichern()
+        self.update(kopie(neu))
+        with allein(self.datei.parent):
+            sichere(self.datei, self)
+        self.basis = kopie(self)
 
     def lade_sicherung(self, datei):
         self.uebernimm(lies_sicherung(datei))

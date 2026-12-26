@@ -182,6 +182,37 @@ class Sichern(unittest.TestCase):
                         with contextlib.redirect_stdout(io.StringIO()):
                             regelung.gueltige(e["system"])
 
+    def test_gleichzeitig_geaendert(self):
+        """Oberfläche und Terminal ändern abwechselnd; keiner überschreibt mit seinem alten Stand die Änderung des anderen."""
+        with tempfile.TemporaryDirectory() as o:
+            neu = lambda: einstellungen.Einstellungen(f"{o}/einstellungen.json")     # noqa: E731
+            hier = neu()
+            hier["anpassungen"] = {"alle": {"band": "2"}, "papier": {"leuchten": 5}}
+            hier["leiste"] = ["a"]
+            hier.speichern()
+            hier["system"]["nacht.an"] = True       # hier geändert, noch nicht geschrieben
+            system = hier["system"]
+            dort = neu()
+            del dort["anpassungen"]["alle"]["band"]
+            dort["system"]["ecke.obenlinks"] = "start"
+            dort["leiste"] = ["a", "b"]
+            dort.speichern()
+            hier.speichern()
+            for e in (hier, neu()):
+                self.assertEqual(e["anpassungen"], {"alle": {}, "papier": {"leuchten": 5}})
+                self.assertEqual(e["system"], {"nacht.an": True, "ecke.obenlinks": "start"})
+                self.assertEqual(e["leiste"], ["a", "b"])
+            self.assertIs(hier["system"], system)       # regelung.py hält dieses Verzeichnis fest
+            del hier["system"]["ecke.obenlinks"]        # Gelöschtes bleibt gelöscht, bei Streit gilt der Letzte
+            hier["skin"] = "papier"
+            dort["skin"] = "glas"
+            hier.speichern()
+            dort.speichern()
+            self.assertEqual((neu()["system"], neu()["skin"]), ({"nacht.an": True}, "glas"))
+            Path(o, "einstellungen.json").unlink()
+            dort.speichern()
+            self.assertEqual(neu()["skin"], "glas")
+
     def test_beiseite_ueberschreibt_nichts(self):
         with tempfile.TemporaryDirectory() as o:
             for _ in range(2):
