@@ -167,6 +167,95 @@ class Schutz(unittest.TestCase):
             self.assertEqual(g(p), "", p)
 
 
+    def test_schluessel_und_papierkorb(self):
+        def g(p):
+            return messen.gesperrt(p, heim="/home/ich", punkte={"/": ("8:2", "/"), "/media/ich/Stick": ("8:17", "/")})
+        for p in (".ssh/id_ed25519", ".gnupg/private-keys-v1.d", ".password-store", ".password-store/bank.gpg", ".local/share/keyrings", ".local/share/keyrings/login.keyring"):
+            self.assertIn("Schlüssel", g("/home/ich/" + p), p)
+        for p in ("/media/ich/Stick/.Trash-1000", "/media/ich/Stick/.Trash-1000/files/x", "/media/ich/Stick/.Trash/1000", "/home/ich/.local/share/Trash"):
+            self.assertIn("Papierkorb", g(p), p)
+        for p in (".config/dconf", ".bashrc", ".mozilla/firefox"):
+            self.assertTrue(g("/home/ich/" + p), p)
+        self.assertEqual(g("/media/ich/Stick/.Trashcan"), "")
+        self.assertEqual(messen.entbehrlich(".Trash-1000", "Stick", "/media/ich/Stick/.Trash-1000", "/home/ich"), "korb")
+
+    def test_warnung(self):
+        for p in (".config/google-chrome/Default", ".mozilla/firefox/x.default", ".thunderbird/x", ".var/app/org.mozilla.firefox", "snap/firefox/common"):
+            self.assertIn("Lesezeichen", messen.warnung("/home/ich/" + p, "/home/ich"), p)
+        for p in (".var/app/org.gimp.GIMP", ".local/share/Steam", ".config/gimp"):
+            self.assertIn("von vorn", messen.warnung("/home/ich/" + p, "/home/ich"), p)
+        for p in ("Filme/x", ".cache/mozilla", "Projekt/.config/x"):
+            self.assertEqual(messen.warnung("/home/ich/" + p, "/home/ich"), "", p)
+
+    def test_verweise_umgehen_den_schutz_nicht(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t).resolve()
+            heim, platte = t / "ich", t / "platte"
+            for p in (heim / ".config/x", heim / ".ssh", heim / "Filme", platte / "mein/Dokumente/a", platte / "einstellungen"):
+                p.mkdir(parents=True)
+            (heim / "Dokumente").symlink_to(platte / "mein/Dokumente")
+            (heim / ".local").symlink_to(platte / "einstellungen")
+            (t / "weg").symlink_to(heim)
+
+            def g(p):
+                return messen.gesperrt(p, ordner=[str(heim / "Dokumente")], heim=str(heim), punkte={})
+            for p in (t / "weg/.config", t / "weg/.ssh", t / "weg/Dokumente", heim / "Dokumente", platte / "mein/Dokumente", platte / "mein", platte / "einstellungen", platte):
+                self.assertTrue(g(p), p)
+                self.assertNotIn("gehört zum System", g(p), p)
+            self.assertEqual(g(t / "weg/Filme"), "")
+            self.assertEqual(messen.gesperrt(t / "weg/Filme", heim=str(t / "weg"), punkte={}), "", "das Heim selbst ist ein Verweis")
+
+    def test_weggeworfenes_zaehlt_nicht_als_unlesbar(self):
+        with tempfile.TemporaryDirectory() as t:
+            m = messen.Messung(t)
+            m.ordner(m.wurzel, t + "/fort", {}, set(), "/", {})
+            self.assertEqual(m.gesperrt, 0)
+
+
+class Zurueckholen(unittest.TestCase):
+    def test_namen_die_kein_text_sind(self):
+        from unittest import mock
+
+        from kniff import dateiarbeit
+        for text, roh in ((r"/t/b\xff\x0a<b>x", b"/t/b\xff\n<b>x"), (r"/t/Gr\xc3\xb6\xc3\x9fe", "/t/Größe".encode()), (r"/t/a\x5cx41 b", b"/t/a\\x41 b"), (None, b"")):
+            i = mock.Mock(**{"get_attribute_as_string.return_value": text})
+            self.assertEqual(dateiarbeit.alter_platz(i), os.fsdecode(roh))
+
+    def test_ausgetauscht_wird_nicht_weggeworfen(self):
+        from kniff import fresser
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "a"
+            p.mkdir()
+            (p / "x").write_bytes(b"x" * 9000)
+            m = messen.Messung(t).lies()
+            k = next(k for k in m.wurzel.kinder)
+            p.rename(Path(t) / "b")
+            p.mkdir()
+            probleme = []
+
+            def frage(a, daten):
+                probleme.append(daten["text"])
+                a.antworte("nein")
+            a = fresser.Wegwerfen({k.pfad(): k}, frage=frage)
+            a.run()
+            self.assertTrue(p.exists())
+            self.assertEqual(a.zurueck, [])
+            self.assertIn("inzwischen etwas anderes", probleme[0])
+
+    def test_belegter_platz_wird_genannt(self):
+        from kniff import dateiarbeit
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "korb").mkdir()
+            (Path(t) / "korb/profil").write_text("alt")
+            (Path(t) / "profil").write_text("neu")
+            g = dateiarbeit.Gio.File.new_for_path
+            a = dateiarbeit.Zuruecknehmen([("bewegen", g(t + "/korb/profil"), g(t + "/profil"))])
+            a.run()
+            self.assertEqual((Path(t) / "profil").read_text(), "neu")
+            self.assertIn(a.daneben[0], dateiarbeit.daneben(a))
+            self.assertEqual((Path(t) / a.daneben[0]).read_text(), "alt")
+
+
 class Programme(unittest.TestCase):
     def test_deuten(self):
         for (comm, exe, zeile), soll in {
@@ -216,9 +305,10 @@ class Programme(unittest.TestCase):
             self.assertNotIn(p.pid, [t["nr"] for g in messen.Vorgaenge().miss() for t in g["teile"]])
 
     def test_system_wird_nicht_beendet(self):
-        for n in ("openbox", "Xorg", "picom", "systemd-logind", "pipewire-pulse", "kniff", "gvfsd-trash", "xdg-desktop-portal-gtk"):
+        for n in ("openbox", "Xorg", "picom", "systemd-logind", "pipewire-pulse", "kniff", "gvfsd-trash", "xdg-desktop-portal-gtk", "ibus-daemon", "fcitx5", "nm-applet", "blueman-applet", "obexd", "goa-daemon",
+                  "evolution-source-registry", "dunst", "lightdm-session", "Xsession", "cinnamon", "cinnamon-session-binary", "gnome-shell", "plasmashell", "kwin_x11", "csd-power"):
             self.assertTrue(messen.SYSTEM.match(n), n)
-        for n in ("firefox", "kniff-dateien", "kniff-terminal", "loginator", "initiative"):
+        for n in ("firefox", "kniff-dateien", "kniff-terminal", "loginator", "initiative", "cinnamon-settings", "fcitx5-configtool", "blueman-manager", "gnome-terminal-server", "evolution"):
             self.assertFalse(messen.SYSTEM.match(n), n)
 
 

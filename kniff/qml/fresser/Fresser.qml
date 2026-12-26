@@ -16,10 +16,11 @@ Window {
     minimumWidth: 640; minimumHeight: 460
     color: F.rahmen
     Component.onCompleted: {    // erst die Größe, dann zeigen: Sonst rückt die Fensterverwaltung ein winziges Fenster in die Mitte
-        width = Math.min(D.werte.fenster[0], Screen.width - 20);
-        height = Math.min(D.werte.fenster[1], Screen.height - 80);
-        x = Screen.virtualX + (Screen.width - width) / 2;
-        y = Screen.virtualY + Math.max(30, (Screen.height - height) / 2 - 20);
+        const f = D.frei, titel = 34;       // die Titelleiste gehört nicht zur Höhe des Fensters
+        width = Math.min(D.werte.fenster[0], f.width - 20);
+        height = Math.min(D.werte.fenster[1], f.height - titel - 6, Screen.height - 80);
+        x = f.x + (f.width - width) / 2;
+        y = f.y + titel + Math.max(0, (f.height - titel - height) / 2 - 10);
         show();
     }
     onClosing: { if (visibility === Window.Windowed && height < Screen.desktopAvailableHeight - 90) D.setze("fenster", [width, height]); Qt.quit(); }

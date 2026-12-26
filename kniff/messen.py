@@ -71,7 +71,7 @@ GRUENDE = {"korb": "Liegt im Papierkorb. Der Platz wird erst frei, wenn du ihn l
            "bausteine": "Bausteine fürs Programmieren. Sie lassen sich wieder herunterladen oder neu bauen."}
 
 
-VERSTAENDLICH = {".cache": "Zwischenspeicher", ".config": "Einstellungen", ".local": "Programmdaten", ".local/share/Trash": "Papierkorb", ".var": "Flatpak-Programme"}
+VERSTAENDLICH = {".cache": "Zwischenspeicher", ".config": "Einstellungen", ".local": "Programmdaten", ".local/share": "Daten der Programme", ".local/state": "Merkzettel der Programme", ".local/share/Trash": "Papierkorb", ".var": "Flatpak-Programme"}
 
 
 def art_von(name):
@@ -86,7 +86,7 @@ def art_von(name):
 
 
 class Knoten:
-    __slots__ = ("name", "eltern", "groesse", "laenge", "anzahl", "zeit", "art", "ordner", "kinder", "rest", "grund", "nr", "zu")
+    __slots__ = ("name", "eltern", "groesse", "laenge", "anzahl", "zeit", "art", "ordner", "kinder", "rest", "grund", "nr", "zu", "ausweis")
 
     def __init__(self, name, eltern=None, ordner=False, groesse=0, laenge=0, zeit=0, art="sonst"):
         self.name, self.eltern, self.ordner, self.groesse, self.laenge, self.zeit, self.art = name, eltern, ordner, groesse, laenge, zeit, art
@@ -96,6 +96,7 @@ class Knoten:
         self.grund = ""                     # warum das meist entbehrlich ist, siehe GRUENDE
         self.nr = 0
         self.zu = False                     # durfte nicht gelesen werden
+        self.ausweis = None                 # Laufwerk und Nummer darauf: Ist es beim Wegwerfen noch dasselbe?
 
     def pfad(self):
         teile, k = [], self
@@ -155,6 +156,8 @@ def fremd(pfad, start, punkte):
 
 def entbehrlich(name, eltern, pfad, heim):
     """Schlüssel aus GRUENDE für Ordner, die sich meist gefahrlos leeren lassen; nur im eigenen Bereich."""
+    if MUELL.match(name):
+        return "korb"
     if not pfad.startswith(heim + "/"):
         return ""
     if pfad == heim + "/.local/share/Trash":
@@ -178,6 +181,7 @@ class Messung:
         self.gesperrt = 0
         self.funde, self.grosse = [], []        # Entbehrliches; die größten Dateien
         self.schritte = 0
+        self.geraete = {}                       # jede Laufwerksnummer nur einmal im Speicher
 
     def lies(self):
         punkte = einhaengungen()
@@ -206,7 +210,7 @@ class Messung:
 
     def ordner(self, knoten, pfad, arten, gesehen, start, punkte):
         """Liest einen Ordner und gibt die Ordner darin zurück."""
-        unter, summe, laenge, zahl = [], 0, 0, 0
+        unter, summe, laenge, zahl, geraete = [], 0, 0, 0, self.geraete
         try:
             with os.scandir(pfad) as eintraege:
                 for e in eintraege:
@@ -217,6 +221,7 @@ class Messung:
                             if p in punkte and fremd(p, start, punkte) or e.name in SCHNAPPSCHUESSE:
                                 continue
                             k = Knoten(e.name, knoten, True, s.st_blocks * 512, 0, 0)
+                            k.ausweis = (geraete.setdefault(s.st_dev, s.st_dev), s.st_ino)
                             k.grund = "" if knoten.grund else entbehrlich(e.name, os.path.basename(pfad), p, self.heim)
                             unter.append(k)
                             summe += k.groesse
@@ -231,6 +236,7 @@ class Messung:
                     a = art_von(e.name)
                     arten[a] = arten.get(a, 0) + platz
                     k = Knoten(e.name, knoten, False, platz, s.st_size, s.st_mtime, a)
+                    k.ausweis = (geraete.setdefault(s.st_dev, s.st_dev), s.st_ino)
                     knoten.kinder.append(k)
                     knoten.zeit = max(knoten.zeit, s.st_mtime)
                     if platz >= 50_000_000:
@@ -238,6 +244,8 @@ class Messung:
                         if len(self.grosse) > 60:
                             heapq.heappop(self.grosse)
                     summe, laenge, zahl = summe + platz, laenge + s.st_size, zahl + 1
+        except (FileNotFoundError, NotADirectoryError):     # inzwischen gelöscht oder weggeworfen
+            pass
         except OSError:
             knoten.zu = True
             self.gesperrt += 1
@@ -296,27 +304,62 @@ class Messung:
         k.eltern.zaehle(k.groesse, k.laenge, k.anzahl)
 
 
+MUELL = re.compile(r"\.Trash(-\d+)?$")      # so heißt der Papierkorb auf Datenträgern
+ABLAGEN = (".config", ".local", ".local/share", ".local/state", ".local/bin", ".cache", ".mozilla", ".mozilla/firefox", ".thunderbird", ".var", ".var/app", "snap", ".config/kniff", ".config/dconf",
+           ".bashrc", ".profile", ".bash_profile", ".zshrc", ".xprofile", ".xsessionrc", ".pam_environment")
+SCHLUESSEL = (".ssh", ".gnupg", ".password-store", ".pki", ".local/share/keyrings", ".local/share/kwalletd", ".local/share/gnupg", ".local/share/pki")
+SURFER = re.compile(r"(\.mozilla/|\.thunderbird/|\.config/(google-chrome|chromium|BraveSoftware|microsoft-edge|vivaldi|opera|Signal|Element)|\.var/app/[^/]*(firefox|chrom|brave|edge|vivaldi|opera|thunderbird|signal)|"
+                    r"snap/(firefox|chromium|brave|thunderbird|opera))", re.I)
+DATEN = re.compile(r"(\.config|\.local/share|\.var/app|snap)/.")
+
+
+def ort_von(pfad):
+    """Der wirkliche Ort: Verweise auf dem Weg dorthin sind aufgelöst, ein Verweis am Ende bleibt er selbst."""
+    pfad = os.path.abspath(pfad)
+    return os.path.join(os.path.realpath(os.path.dirname(pfad)), os.path.basename(pfad)) if pfad != "/" else pfad
+
+
+def in_(pfad, ordner):
+    return pfad == ordner or pfad.startswith(ordner.rstrip("/") + "/")
+
+
 def gesperrt(pfad, ordner=(), heim=None, punkte=None):
     """Warum Kniff das nicht wegwirft, oder "" wenn es geht. ordner: die besonderen Ordner wie „Dokumente“."""
-    pfad = os.path.abspath(pfad)
-    heim = os.path.abspath(heim or Path.home())
+    heim = str(heim or Path.home())
+    pfad = ort_von(pfad)
     punkte = einhaengungen() if punkte is None else punkte
-    if heim == pfad or heim.startswith(pfad.rstrip("/") + "/"):
+
+    def orte(liste):        # der Eintrag selbst und, falls er ein Verweis ist, sein Ziel
+        return {f(o) for o in liste for f in (ort_von, os.path.realpath)}
+    if any(in_(h, pfad) for h in orte([heim])):
         return "Darin liegt dein persönlicher Ordner."
-    if any(p == pfad or p.startswith(pfad.rstrip("/") + "/") for p in punkte):
+    if any(in_(p, pfad) for p in punkte):
         return "Das ist ein Laufwerk oder enthält eins."
-    if pfad in {os.path.abspath(o) for o in ordner}:
+    if any(MUELL.match(t) for t in pfad.split("/")) or any(in_(pfad, o) for o in orte([os.path.join(heim, ".local/share/Trash")])):
+        return "Das liegt schon im Papierkorb. Leere ihn, dann wird der Platz frei."
+    schluessel = orte(os.path.join(heim, a) for a in SCHLUESSEL)
+    if any(in_(pfad, o) for o in schluessel):
+        return "Das sind deine Schlüssel und Passwörter. Ohne sie kommst du an manches nicht mehr heran."
+    besondere = orte(ordner)
+    if pfad in besondere:
         return "Diesen Ordner braucht dein Rechner. Sieh lieber hinein."
-    if pfad.startswith(heim + "/"):
-        innen = pfad[len(heim) + 1:]
-        if innen.startswith(".local/share/Trash"):
-            return "Das liegt schon im Papierkorb. Leere ihn, dann wird der Platz frei."
-        if innen in (".config", ".local", ".local/share", ".local/state", ".local/bin", ".cache", ".ssh", ".gnupg", ".mozilla", ".thunderbird", ".var", ".var/app", "snap", ".config/kniff"):
-            return "Darin merken sich Programme wichtige Dinge."
-        return ""
-    if pfad.split("/")[1] in ("media", "mnt") or pfad.startswith("/run/media/"):
+    ablagen = orte(os.path.join(heim, a) for a in ABLAGEN)
+    if pfad in ablagen:
+        return "Darin merken sich Programme wichtige Dinge."
+    if any(in_(o, pfad) for o in schluessel | besondere | ablagen):     # etwa der Ordner auf der Datenplatte, in dem „Dokumente“ wirklich liegt
+        return "Darin liegen Ordner, die dein Rechner braucht. Sieh lieber hinein."
+    if in_(pfad, os.path.realpath(heim)) or pfad.split("/")[1] in ("media", "mnt") or pfad.startswith("/run/media/"):
         return ""
     return "Das gehört zum System. Ohne diese Dateien startet dein Rechner vielleicht nicht mehr."
+
+
+def warnung(pfad, heim=None):
+    """Was mit verloren ginge, wenn hier ein Programm seine Daten ablegt; sonst ""."""
+    pfad, heim = ort_von(pfad), os.path.realpath(heim or Path.home())
+    innen = pfad[len(heim) + 1:] if pfad.startswith(heim + "/") else ""
+    if SURFER.match(innen):
+        return "Hier liegen Lesezeichen, Passwörter und Nachrichten von einem Programm. Wirfst du das weg, sind sie dort verschwunden."
+    return "Hier merkt sich ein Programm deine Daten. Wirfst du das weg, fängt es von vorn an." if DATEN.match(innen) else ""
 
 
 # ------------------------------------------------------------ Programme
@@ -326,7 +369,12 @@ DEUTER = re.compile(r"(python[\d.]*|node|nodejs|perl|ruby[\d.]*|gjs(-console)?|p
 HELFER = re.compile(r"(WebKit\w*Process|bwrap|xdg-dbus-proxy|\S*crash\S*handler|glycin-\S+)$")
 # Ohne diese Vorgänge gäbe es keinen Bildschirm, keinen Ton oder keine Anmeldung.
 SYSTEM = re.compile(r"(systemd\S*|\(sd-pam\)|init|dbus-\S+|Xorg|Xwayland|openbox|picom|xsettingsd|xss-lock|i3lock|pipewire\S*|wireplumber|pulseaudio|gvfs\S*|at-spi\S*|"
-                    r"dconf-service|gnome-keyring\S*|ssh-agent|gpg-agent|xdg-\S*portal\S*|xdg-document-portal|xdg-permission-store|lxpolkit|\S*polkit\S*|lightdm|gdm\S*|sddm\S*|login|kniff)$")
+                    r"ibus-(daemon|x11|portal|dconf|memconf|ui-gtk3|extension-gtk3|engine-\S+)|fcitx5?|nm-applet|blueman-(applet|tray)|obexd|mpris-proxy|goa-\S+|evolution-(source-registry|addressbook-factory|calendar-factory|alarm-notify)|"
+                    r"dunst|Xsession|Xephyr|tracker-(miner|extract)\S*|localsearch\S*|gcr-\S+|"
+                    # andere Oberflächen, falls „Fresser“ dort läuft
+                    r"cinnamon(-session\S*|-launcher|-screensaver\S*|-killer-daemon)?|[cg]sd-\S+|gnome-(shell|session)\S*|mutter\S*|muffin|metacity|plasmashell|plasma_session|startplasma\S*|kwin\S*|ksmserver|kded\d|"
+                    r"kglobalaccel\S*|xembedsniproxy|kwalletd\d|xfce4-(session|panel)|xfwm4|xfdesktop|xfsettingsd|mate-(session|panel|settings-daemon)|marco|lxqt-(session|panel)|lxsession|nemo-desktop|"
+                    r"dconf-service|gnome-keyring\S*|ssh-agent|gpg-agent|xdg-\S*portal\S*|xdg-document-portal|xdg-permission-store|lxpolkit|\S*polkit\S*|lightdm(-session|-gtk-greeter)?|gdm\S*|sddm\S*|login|kniff)$")
 KERN = "linux"
 
 

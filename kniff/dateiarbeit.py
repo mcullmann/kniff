@@ -124,6 +124,7 @@ class Auftrag(threading.Thread):
         self.abgebrochen = False
         self.fehler = ""
         self.neu = []                   # was entstanden ist, zum Markieren
+        self.daneben = []               # was unter neuem Namen zurückkam, weil am alten Platz schon etwas liegt
         self.zurueck = []               # (Art, Datei, Ziel) zum Rückgängigmachen, in umgekehrter Reihenfolge anzuwenden
         self.antworten = {}
         self._antwort, self._da = None, threading.Event()
@@ -376,8 +377,7 @@ class Auftrag(threading.Thread):
 
     def _zurueckholen(self, q):
         """Aus dem Papierkorb an den alten Platz."""
-        i = q.query_info("trash::orig-path", FOLGE, self.halt)
-        pfad = i.get_attribute_byte_string("trash::orig-path")
+        pfad = alter_platz(q.query_info("trash::orig-path", FOLGE, self.halt))
         if not pfad:
             raise GLib.Error.new_literal(Gio.io_error_quark(), "Der alte Platz ist nicht bekannt.", IOF.FAILED)
         self.hole(q, Gio.File.new_for_path(pfad))
@@ -388,6 +388,7 @@ class Auftrag(threading.Thread):
             eltern.make_directory_with_parents(self.halt)
         if da(n):
             n = eltern.get_child(freier_name(eltern, n.get_basename(), art(q) == Gio.FileType.DIRECTORY))
+            self.daneben.append(n.get_basename())
         try:
             q.move(n, KOPIE, self.halt, None, None)
         except GLib.Error as e:
@@ -430,6 +431,20 @@ class Zuruecknehmen(Auftrag):
             self.hole(fund, f)
 
 
+def daneben(a):
+    """Hinweis, wenn etwas nicht unter seinem alten Namen zurückkam, sonst ""."""
+    if not a.daneben:
+        return ""
+    name = a.daneben[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+    return f"Am alten Platz liegt schon etwas Neues. Das Zurückgeholte heißt jetzt „{name}“." if len(a.daneben) == 1 else f"An {len(a.daneben)} alten Plätzen liegt schon etwas Neues. Das Zurückgeholte liegt mit einer Nummer daneben."
+
+
+def alter_platz(i):
+    """Woher etwas im Papierkorb stammt, oder "". Auch Namen, die kein UTF-8 sind: get_attribute_byte_string() scheitert an ihnen."""
+    text = i.get_attribute_as_string("trash::orig-path") or ""      # alles außer einfachem ASCII steht darin als \\xNN
+    return os.fsdecode(re.sub(rb"\\x([0-9a-fA-F]{2})", lambda m: bytes([int(m[1], 16)]), text.encode("ascii", "replace")))
+
+
 def im_papierkorb(f, seit):
     """Findet im Papierkorb, was seit einem Zeitpunkt von diesem Platz dorthin kam."""
     pfad = f.get_path()
@@ -437,7 +452,7 @@ def im_papierkorb(f, seit):
     korb = Gio.File.new_for_uri("trash:///")
     e = korb.enumerate_children("standard::name,trash::orig-path,trash::deletion-date", FOLGE, None)
     while i := e.next_file(None):
-        if i.get_attribute_byte_string("trash::orig-path") != pfad:
+        if alter_platz(i) != pfad:
             continue
         d = i.get_attribute_string("trash::deletion-date") or ""
         if d >= wann and d >= time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seit)):
