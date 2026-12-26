@@ -29,6 +29,7 @@ from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
+from .gesten import Gesten  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .korb import Korb  # noqa: E402
 from .kistelle import KI  # noqa: E402
@@ -138,7 +139,9 @@ class Kern(QObject):
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
+        self.gesten = Gesten(self)
         self.werk = Werkstatt(self)
+        self.gesten.geaendert.connect(self.werk.tastenGeaendert)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
         if self.e["leiste"] is None:
@@ -1723,7 +1726,7 @@ def main():
         QTimer.singleShot(1000, lambda: k.selbstmeldung("Start mit Vorgaben", f"Mit deinen {'Widgets' if notstart.startswith('widgets') else 'Einstellungen'} ließ sich Kniff nicht starten. Sie liegen jetzt in {notstart} im Ordner ~/.config/kniff."))
     if os.environ.pop("KNIFF_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
-        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
+        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))
     code = app.exec()
     k.film.schluss()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind

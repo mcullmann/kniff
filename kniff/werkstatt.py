@@ -252,7 +252,7 @@ class Werkstatt(QObject):
     @pyqtProperty("QVariant", notify=tastenGeaendert)
     def tasten(self):
         """Aktion -> Tasten, wie sie in Tipps und Hilfen stehen."""
-        return tasten.tipptasten(self.plan)
+        return tasten.tipptasten(self.plan) | self.k.gesten.tipps()
 
     @pyqtProperty(int, notify=tastenGeaendert)
     def eigeneTasten(self):

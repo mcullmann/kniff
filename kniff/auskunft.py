@@ -735,7 +735,7 @@ class Auskunft(QObject):
 
     def l_autostart(self, gib):
         aus = self.r.gemerkt.get("autostart.aus", [])
-        zeilen = [{"id": n, "name": i.get_display_name(), "hilfe": i.get_description() or "", "symbol": i.get_icon().to_string() if i.get_icon() else "application-x-executable",
+        zeilen = [{"id": n, "name": i.get_display_name(), "hilfe": "Ruht: Kniff kümmert sich selbst um die Gesten" if self.kern.gesten.da and programme.macht_gesten(i) else i.get_description() or "", "symbol": i.get_icon().to_string() if i.get_icon() else "application-x-executable",
                    "art": "schalter", "wert": n not in aus} for n, i in programme.autostartliste()]
         for k in self.start_dazu:
             if k in self.kern.programme.alle:
