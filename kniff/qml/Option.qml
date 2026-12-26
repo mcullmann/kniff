@@ -17,14 +17,15 @@ ColumnLayout {
     RowLayout {
         spacing: 10
         Schrift {
-            Layout.preferredWidth: 200
+            Layout.preferredWidth: zeile.option.bild ? 120 : 200
+            Layout.alignment: zeile.option.bild ? Qt.AlignTop : Qt.AlignVCenter
             text: zeile.option.name
             wrapMode: Text.WordWrap
             font.weight: zeile.eigen ? Font.Bold : Font.Normal
         }
         Loader {
             Layout.fillWidth: true
-            sourceComponent: ({ regler: regler, farbe: farbwahl, schalter: schalter, wahl: auswahl })[zeile.option.art]
+            sourceComponent: zeile.option.bild ? platz : ({ regler: regler, farbe: farbwahl, schalter: schalter, wahl: auswahl })[zeile.option.art]
         }
         Bildknopf {
             opacity: zeile.eigen ? 1 : 0
@@ -93,6 +94,7 @@ ColumnLayout {
             onActivated: i => zeile.gewaehlt(paare[i].kennung)
         }
     }
+    Component { id: platz; Leistenplatz {} }
     Component {
         id: farbwahl
         Farbwahl {
