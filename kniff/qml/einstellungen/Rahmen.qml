@@ -72,7 +72,7 @@ FocusScope {
 
     Rectangle {
         id: spalte
-        width: rahmen.schmal ? 60 : 262
+        width: rahmen.schmal ? 60 : 278
         height: parent.height
         color: Qt.alpha(Thema.text, .045)
         ColumnLayout {

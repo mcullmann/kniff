@@ -382,6 +382,45 @@ class Auskunft(QObject):
     def t_spiel_jetzt(self, _k, v):
         self.kern.spiel.setze(bool(v))
 
+    def l_spiel_programme(self, gib):
+        s, alle = self.kern.spiel, self.kern.programme
+        zeilen = []
+        for k in s.programme:
+            z = alle.zeile(k) if k in alle.alle else {"name": k, "bild": "application-x-executable"}
+            zeilen.append({"id": k, "name": z["name"], "hilfe": "" if k in alle.alle else "Dieses Programm gibt es hier nicht mehr.", "symbol": z["bild"], "art": "info", "wert": "",
+                           "knoepfe": [{"id": "weg", "name": "Entfernen", "bild": "zu"}]})
+        gib([*zeilen, {"id": "+", "name": "Noch eins" if zeilen else "Programm auswählen", "hilfe": "" if zeilen else "Es startet, sobald du den Spielmodus einschaltest.", "art": "wahl", "wert": "", "bild": "plus",
+                       "werte": [["", "Auswählen …"]] + [[p["id"], p["name"]] for p in alle.liste() if p["id"] not in s.programme]}])
+
+    def t_spiel_programme(self, k, v):
+        s = self.kern.spiel
+        if k == "+" and v in self.kern.programme.alle:
+            s.merke([*s.programme, v])
+        elif k.endswith("/weg"):
+            s.merke([n for n in s.programme if n != k.removesuffix("/weg")])
+        self.auffrischen("spiel.")
+
+    def l_spiel_vorschlaege(self, gib, weitere=False):
+        """Was da ist, lässt sich gleich hinzufügen. Von dem, was fehlt, sehen alle nur das Bekannteste."""
+        zeilen = []
+        for v in self.kern.spiel.vorschlaege():
+            if v["da"] in self.kern.spiel.programme or weitere != (not v["da"] and not v.get("bekannt")):
+                continue
+            zeilen.append({"id": v["da"] or "holen:" + v["flathub"], "name": v["name"], "hilfe": v["text"], "art": "knopf", "wert": "Hinzufügen" if v["da"] else "Holen …",
+                           **({"symbol": self.kern.programme.zeile(v["da"])["bild"]} if v["da"] else {"bild": "runterladen"})})
+        gib(sorted(zeilen, key=lambda z: z["id"].startswith("holen:")))
+
+    def l_spiel_mehr(self, gib):
+        self.l_spiel_vorschlaege(gib, True)
+
+    def t_spiel_vorschlaege(self, k, _v):
+        if k.startswith("holen:"):
+            self.oeffne_adresse("https://flathub.org/de/apps/" + k[6:])
+        else:
+            self.t_spiel_programme("+", k)
+
+    t_spiel_mehr = t_spiel_vorschlaege
+
     # ------------------------------------------------------------ Akku schonen
     def l_strom_schonen(self, gib):
         def da(v, _f):

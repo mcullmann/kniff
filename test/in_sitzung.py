@@ -2352,6 +2352,52 @@ def spielmodus_und_zurueck():
 
 
 @probe
+def spielmodus_skin_und_programme():
+    """Der Skin zum Spielen liegt nur darüber, eine eigene Wahl geht vor, und ein gemerktes Programm startet einmal mit."""
+    from kniff.__main__ import rufe
+    fenster(0)
+    ordner = Path.home() / ".local/share/applications"
+    ordner.mkdir(parents=True, exist_ok=True)
+    eintrag = ordner / "kniff-probespiel.desktop"
+
+    def bildschirm():
+        """Ein Stück Hintergrund und eins vom Rand der Leiste, ohne die Uhr."""
+        g = x.wurzel.get_geometry()
+        return bytes(x.wurzel.get_image(g.width // 3, g.height // 3, 200, 200, 2, 0xffffffff).data) + bytes(x.wurzel.get_image(g.width // 2, g.height - 8, 40, 8, 2, 0xffffffff).data)
+
+    def proben():
+        return [f for f in x.programme() if f["klasse"] == "Probespiel"]
+    e = Einstellungen()
+    alt, neu = e["skin"], "papier" if e["skin"] != "papier" else "graphit"
+    try:
+        eintrag.write_text("[Desktop Entry]\nType=Application\nName=Probespiel\nExec=xterm -class Probespiel -e cat\nStartupWMClass=Probespiel\n", "utf-8")
+        time.sleep(2)
+        subprocess.run(["kniff", "einstellen", f"spiel.skin={neu}", "spiel.zu=an"], check=True)
+        e = Einstellungen()
+        e["system"]["spiel.programme"] = ["kniff-probespiel"]
+        e.speichern()
+        rufe("NeuLesen")
+        time.sleep(1.5)
+        vorher, gemerkt = bildschirm(), e.datei.read_bytes()
+        subprocess.run(["kniff", "tue", "spiel-an"], check=True)
+        assert warte(lambda: len(proben()) == 1, 8), "das Programm startet nicht mit"
+        time.sleep(1.5)
+        assert bildschirm() != vorher, "der Skin zum Spielen erscheint nicht"
+        assert Einstellungen()["skin"] == alt and e.datei.read_bytes() == gemerkt, "der Spielmodus hat Einstellungen verändert"
+        subprocess.run(["kniff", "tue", "spiel-aus"], check=True)
+        assert warte(lambda: not proben(), 8), "das Programm bleibt offen"
+        assert warte(lambda: bildschirm() == vorher, 8), "danach sieht nicht alles aus wie vorher"
+    finally:
+        subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
+        eintrag.unlink(missing_ok=True)
+        e = Einstellungen()
+        for k in ("spiel.programme", "spiel.skin", "spiel.zu"):
+            e["system"].pop(k, None)
+        e.speichern()
+        rufe("NeuLesen")
+
+
+@probe
 def text_in_bildern_finden():
     """Die Oberfläche liest ein neues Bild ein, findet das Wort darauf und vergisst beim Ausschalten alles."""
     from kniff import bildtext

@@ -1,5 +1,6 @@
 """Spielmodus: Was er überlagert, wie er an- und ausgeht und dass danach alles ist wie vorher."""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace as N
@@ -29,6 +30,15 @@ class Zeichnen(unittest.TestCase):
         self.assertEqual(design.picom(SKIN), vorher)
 
 
+class Farben(unittest.TestCase):
+    def test_eigene_farbe_waehrend_ein_anderer_skin_zu_sehen_ist(self):
+        """Die Farben vom Hintergrundbild gehen auf beide Skins über, jede auf ihren."""
+        e = {"skin": "papier", "anpassungen": {"bild": {"akzent": "#111111"}}, "system": {"grund.farben": "an"}}
+        self.assertFalse(skins.selbst_gewaehlt(e, ["hoehe"], {"glas": {"akzent": "#222222"}}))
+        self.assertTrue(skins.selbst_gewaehlt(e, ["akzent"], {"glas": {"akzent": "#222222"}}))
+        self.assertEqual(e, {"skin": "papier", "anpassungen": {"papier": {"akzent": "#111111"}, "glas": {"akzent": "#222222"}}, "system": {}})
+
+
 @unittest.skipIf(spielmodus is None, "ohne PyQt6")
 class Ablauf(unittest.TestCase):
     def setUp(self):
@@ -36,16 +46,29 @@ class Ablauf(unittest.TestCase):
 
         class Signale(QObject):
             werteGeaendert, geaendert, gefangen = pyqtSignal(), pyqtSignal(), pyqtSignal(str)
-        self.werte = {"spiel.leistung": True, "spiel.effekte": True, "spiel.meldungen": True, "spiel.wach": True, "spiel.selbst": False, "spiel.wintaste": False, "spiel.takt": False}
+        self.werte = {"spiel.leistung": True, "spiel.effekte": True, "spiel.meldungen": True, "spiel.wach": True, "spiel.selbst": False, "spiel.wintaste": False, "spiel.takt": False,
+                      "spiel.skin": "", "spiel.pause": 0, "spiel.nacht": False, "spiel.maus": False, "spiel.pad": False, "spiel.auch": "", "spiel.warten": 3,
+                      "spiel.start_selbst": False, "spiel.zu": False}
         self.zeit = 100.0
         k = QObject()
         self.signale = Signale()
-        r = mock.Mock(side_effect=self.werte.__getitem__, werteGeaendert=self.signale.werteGeaendert)
+        r = mock.Mock(side_effect=self.werte.__getitem__, werteGeaendert=self.signale.werteGeaendert, gemerkt={})
         self.x = N(geaendert=self.signale.geaendert, gefangen=self.signale.gefangen, liste={}, aktiv=0, faengt=False, normal=lambda f: True)
         self.x.vollbild = lambda: bool(self.x.liste.get(self.x.aktiv, {}).get("voll"))
         k.regelung, k.x, k.gesperrt = r, self.x, False
         k.system_, k.auftragen, k.einblendung, k.werk = N(dbus=mock.Mock()), mock.Mock(), mock.Mock(), mock.Mock()
-        k.programme = N(alle={"tux": N(get_categories=lambda: "Game;ArcadeGame;")}, zu_fenster=lambda f: f["klasse"])
+        def programm(name, kategorien):
+            return N(get_categories=lambda: kategorien, get_display_name=lambda: name)
+        k.programme = N(alle={"tux": programm("Tux", "Game;ArcadeGame;"), "steam": programm("Steam", "Network;"), "mc": programm("Minecraft Launcher", "")}, zu_fenster=lambda f: f["klasse"])
+        self.x.programme = lambda: [{"nr": n, **f} for n, f in self.x.liste.items()]
+        self.x.schliesse = mock.Mock()
+        k.e, k.skins = {"skin": "papier"}, [{"id": "papier"}, {"id": "graphit"}, {"id": "glas"}]
+        k.zeige_skin, k.starte, k.speichern, k.anzeige, k.selbstmeldung = mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock()
+        ordner = tempfile.TemporaryDirectory()
+        self.addCleanup(ordner.cleanup)
+        umgebung = mock.patch.dict("os.environ", XDG_RUNTIME_DIR=ordner.name)
+        umgebung.start()
+        self.addCleanup(umgebung.stop)
         self.k, self.s = k, spielmodus.Spielmodus(k)
         self.rufe = []
         self.s.rufe = lambda was, werte, da: self.rufe.append((was, werte.unpack(), da))
@@ -161,6 +184,144 @@ class Ablauf(unittest.TestCase):
         self.fenster()
         self.s.spiel_zu_ende()
         self.assertTrue(self.s.an)
+
+    def test_eigener_skin_und_zurueck(self):
+        self.werte["spiel.skin"] = "graphit"
+        self.signale.werteGeaendert.emit()
+        self.assertEqual(self.s.ueberzogen, "", "ohne Spielmodus ändert sich nichts")
+        self.s.setze(True)
+        self.assertEqual((self.s.ueberzogen, self.k.e["skin"]), ("graphit", "papier"))
+        self.k.zeige_skin.assert_called_once_with(False)    # False: nichts davon in die Datei
+        self.werte["spiel.skin"] = "glas"
+        self.signale.werteGeaendert.emit()
+        self.assertEqual(self.s.ueberzogen, "glas")
+        self.s.setze(False)
+        self.assertEqual((self.s.ueberzogen, self.k.e["skin"], self.k.zeige_skin.call_count), ("", "papier", 3))
+
+    def test_ein_geloeschter_skin_stoert_nicht(self):
+        self.werte["spiel.skin"] = "eigen-weg"
+        self.s.setze(True)
+        self.assertEqual(self.s.ueberzogen, "")
+        self.k.zeige_skin.assert_not_called()
+
+    def test_selbst_gewaehlter_skin_geht_vor(self):
+        self.werte["spiel.skin"] = "graphit"
+        self.s.setze(True)
+        self.k.e["skin"] = "glas"           # wie „kniff setze skin=glas“
+        self.s.skin_gewechselt()
+        self.signale.werteGeaendert.emit()
+        self.assertEqual(self.s.ueberzogen, "")
+        self.s.setze(False)
+        self.assertEqual(self.k.e["skin"], "glas")
+        self.s.setze(True)
+        self.assertEqual(self.s.ueberzogen, "graphit", "beim nächsten Mal gilt er wieder")
+
+    def test_programme_starten_mit(self):
+        self.s.merke(["steam", "tux", "steam", "gibtsnicht"])
+        self.assertEqual(self.s.programme, ["steam", "tux", "gibtsnicht"])
+        self.fenster(f1=("tux", False))
+        self.s.setze(True)
+        self.k.starte.assert_called_once_with("steam")      # das andere ist schon offen
+        self.s.setze(False)
+        self.s.setze(True)
+        self.k.starte.assert_called_once()                  # Steam hat nur noch kein Fenster
+        self.zeit += 60
+        self.s.setze(False)
+        self.s.setze(True)
+        self.assertEqual(self.k.starte.call_count, 2)
+        self.x.schliesse.assert_not_called()
+
+    def test_schliesst_nur_was_er_gestartet_hat(self):
+        self.werte["spiel.zu"] = True
+        self.s.merke(["steam", "tux"])
+        self.fenster(f1=("tux", False))
+        self.s.setze(True)
+        self.fenster(f1=("tux", False), f2=("steam", False), f3=("Firefox", False))
+        self.s.setze(False)
+        self.x.schliesse.assert_called_once_with(2)
+
+    def test_von_selbst_startet_nichts_mit(self):
+        self.werte["spiel.selbst"] = True
+        self.s.merke(["steam"])
+        self.fenster(f1=("tux", True))
+        self.assertTrue(self.s.an)
+        self.k.starte.assert_not_called()
+        self.fenster()
+        self.s.spiel_zu_ende()
+        self.werte["spiel.start_selbst"] = True
+        self.fenster(f2=("tux", True))
+        self.k.starte.assert_called_once_with("steam")
+
+    def test_maus_und_touchpad(self):
+        self.werte.update({"spiel.maus": True, "spiel.pad": True})
+        self.s.setze(True)
+        self.assertEqual(self.s.zeiger, {"maus.profil": False, "pad.an": False})
+        self.k.regelung.eingabe.assert_called_with({"maus.profil", "pad.an"})
+        self.assertTrue(spielmodus.zettel().exists())
+        self.s.setze(False)
+        self.assertEqual((self.s.zeiger, spielmodus.zettel().exists()), ({}, False))
+        self.k.regelung.eingabe.assert_called_with({"maus.profil", "pad.an"})
+        self.assertEqual(self.k.regelung.eingabe.call_count, 2)
+
+    def test_so_kommt_es_bei_der_maus_an(self):
+        """Hat jemand nichts eingestellt, wird trotzdem umgestellt und am Ende zurückgestellt; eine eigene Wahl kehrt wieder."""
+        from kniff import regelung
+        maus = "libinput Accel Profile Enabled (300):\t1, 0\n"
+        vor = {k: o["vor"] for k, o in regelung.OPTIONEN.items()}
+        for eigene, danach in (({}, ["1", "0"]), ({"maus.profil": False}, ["0", "1"])):
+            befehle, kern = [], N(spiel=self.s)
+            r = N(alle=vor | eigene, eigene=eigene, kern=kern, fuehre_aus=befehle.extend)
+            kern.befehle = N(los=lambda b, da: da(0, "7" if b[1] == "list" else maus, ""))
+            for an in (True, False):
+                self.s.zeiger = {"maus.profil": False} if an else {}
+                regelung.Regelung.eingabe(r, {"maus.profil"})
+            self.assertEqual([b[-2:] for b in befehle], [["0", "1"], danach])
+        self.s.zeiger = {}
+
+    def test_nach_einem_absturz(self):
+        self.werte["spiel.maus"] = True
+        self.s.setze(True)
+        self.assertEqual(self.s.liegengeblieben(), {"maus.profil"})
+        self.assertEqual(self.s.liegengeblieben(), set())
+        spielmodus.zettel().write_bytes(b"\xff\x00")
+        self.assertEqual(self.s.liegengeblieben(), set())
+
+    def test_nachtlicht(self):
+        self.werte["spiel.nacht"] = True
+        self.s.setze(True)
+        self.s.setze(False)
+        self.assertEqual(self.k.anzeige.farben.call_count, 2)
+
+    def test_pausen(self):
+        self.werte["spiel.pause"] = 60
+        self.s.setze(True)
+        self.assertEqual((self.s.pausenuhr.isActive(), self.s.pausenuhr.interval()), (True, 3600000))
+        self.zeit += 3601
+        self.s.pause()
+        self.assertIn("seit einer Stunde.", self.k.selbstmeldung.call_args[0][1])
+        self.k.gesperrt = True
+        self.s.pause()
+        self.assertEqual(self.k.selbstmeldung.call_count, 1)
+        self.s.setze(False)
+        self.assertFalse(self.s.pausenuhr.isActive())
+        self.assertEqual([spielmodus.dauer(m * 60) for m in (1, 30, 60, 90, 120, 150, 240)],
+                         ["einer halben Stunde", "einer halben Stunde", "einer Stunde", "eineinhalb Stunden", "2 Stunden", "2½ Stunden", "4 Stunden"])
+
+    def test_vorschlaege(self):
+        liste = self.s.vorschlaege()
+        self.assertEqual((liste[0]["name"], liste[0]["da"]), ("Steam", "steam"))
+        self.assertFalse(any(v["da"] for v in liste[1:]))
+        for v in liste:
+            self.assertRegex(v["flathub"], r"^[A-Za-z][\w-]*(\.[\w-]+){2,}$")
+            self.assertTrue(v["text"].endswith("."), v["name"])
+            self.assertLess(len(v["text"]), 90, v["name"])
+
+    def test_eigene_liste_von_spielen(self):
+        self.werte.update({"spiel.selbst": True, "spiel.auch": "minecraft launcher, Emulator"})
+        self.fenster(f1=("mc", True))
+        self.assertTrue(self.s.an)
+        self.assertTrue(spielmodus.ist_spiel("emulator", auch="Emulator"))
+        self.assertFalse(spielmodus.ist_spiel("", auch=" , "))
 
     def test_was_ein_spiel_ist(self):
         for k, g in (("steam_app_620", ""), ("gamescope", ""), ("Witcher3.exe", ""), ("x", "Game;Sports;")):

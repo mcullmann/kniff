@@ -188,7 +188,15 @@ Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4
 
 Jeder Punkt ist einzeln abschaltbar. Der Spielmodus überlagert die Einstellungen nur und speichert keine Änderung. Die Leistungsstufe ist geliehen: Endet die Verbindung, etwa durch einen Absturz der Oberfläche, nimmt der Dienst sie selbst zurück. Eine währenddessen von Hand gewählte Stufe hat Vorrang. Fehlt ein solcher Dienst oder kennt der Rechner keine Stufe „performance“, wirken die übrigen Punkte unverändert.
 
-Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm füllt, und etwa drei Sekunden nach dessen Ende wieder aus. Als Spiel gelten Fenster von Steam-Spielen, Gamescope und Windows-Programmen sowie Programme der Kategorie „Game“. Für Startoptionen und Skripte gibt es `kniff tue spiel-an` und `kniff tue spiel-aus`, für eigene Befehle die Ereignisse „Spielmodus geht an“ und „Spielmodus geht aus“ in der Automatik.
+**Mitstartende Programme.** Beim Einschalten von Hand startet Kniff die unter „Startet mit“ gewählten Programme, sofern noch kein Fenster von ihnen offen ist. Als Vorschläge erscheinen Steam, Heroic, Lutris und Discord, unter „Erweitert“ elf weitere. Ist ein vorgeschlagenes Programm installiert, genügt „Hinzufügen“; andernfalls führt „Holen …“ auf seine Seite bei Flathub. Schaltet sich der Spielmodus selbst ein, startet nichts mit, damit sich kein Fenster vor das Spiel schiebt.
+
+![Mitstartende Programme, Vorschläge und Skin im Spielmodus](docs/bilder/spielmodus-programme.png)
+
+**Skin im Spielmodus.** Für die Dauer des Spielmodus lässt sich ein eigener Skin festlegen. Er liegt nur über dem gewählten; dieser bleibt gespeichert und kehrt danach zurück. Fensterknöpfe, Rollrichtung und andere Bedienung richten sich weiterhin nach dem gewählten Skin, ebenso die Farben in bereits geöffneten Fenstern eigenständiger Programme wie „Dateien“ und „Terminal“. Wählt jemand währenddessen selbst einen Skin, gilt diese Wahl. Anpassungen betreffen den gezeigten Skin.
+
+**Weitere Optionen.** Auf Wunsch erinnert eine Meldung in festen Abständen an eine Pause. Unter „Erweitert“ lassen sich im Spielmodus das Nachtlicht, die Mausbeschleunigung und das Touchpad abschalten, mitgestartete Programme am Ende schließen, weitere Programme als Spiel benennen und die Wartezeit nach dem Spielende festlegen. Maus und Touchpad stellt Kniff nach einem Absturz beim nächsten Start der Oberfläche zurück.
+
+Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm füllt, und nach dessen Ende wieder aus, ab Werk nach drei Sekunden. Als Spiel gelten Fenster von Steam-Spielen, Gamescope und Windows-Programmen sowie Programme der Kategorie „Game“. Für Startoptionen und Skripte gibt es `kniff tue spiel-an` und `kniff tue spiel-aus`, für eigene Befehle die Ereignisse „Spielmodus geht an“ und „Spielmodus geht aus“ in der Automatik.
 
 Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-daemon` 0.21 und dessen Prüftreiber. Nicht untersucht sind der Gewinn an Bildrate, echte Spiele und echte Hardware.
 
@@ -423,13 +431,13 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Experten mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Experten mit zusammen 214 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 125 der 185 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 142 der 214 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
-| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren); Backup (Stand der Sicherungen, Rückweg nach Updates) |
+| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, eigener Skin, mitstartende Programme, Pausen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren); Backup (Stand der Sicherungen, Rückweg nach Updates) |
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
@@ -533,7 +541,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/schirmmalen.py` | Malen direkt auf dem Bildschirm (eigener Vorgang), nutzt die Werkzeuge von „Bemalen“ |
 | `kniff/schuetteln.py`, `kniff/qml/Zeiger.qml` | großer Mauszeiger beim Schütteln |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
-| `kniff/spielmodus.py` | Spielmodus: überlagert Einstellungen auf Zeit |
+| `kniff/spielmodus.py`, `kniff/daten/spiele.json` | Spielmodus: überlagert Einstellungen auf Zeit, startet Programme mit; vorgeschlagene Programme |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/bildfarben.py` | Prägende Farben eines Bildes, Übertragung auf den Skin, Lesbarkeit über dem Bild |
 | `kniff/grund.py`, `kniff/bewegung.py`, `kniff/daten/bewegung.json` | Skin nach Tageszeit, Anhalten der Bewegung; Ebenen und Motive der bewegten Hintergründe |

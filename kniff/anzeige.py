@@ -467,7 +467,7 @@ class Anzeige(QObject):
 
     def nacht(self):
         """Wie stark das Nachtlicht gerade ist, 0 bis 1."""
-        if not self.werte("nacht.an"):
+        if not self.werte("nacht.an") or self.kern.spiel.gilt("nacht"):
             return 0.0
         art = self.werte("nacht.zeit")
         if art == "immer":

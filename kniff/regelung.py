@@ -59,6 +59,8 @@ def ist_symboldesign(name):
 
 def listen(art):
     """Auswahlen, die davon abhängen, was installiert ist."""
+    if art == "spielskins":
+        return [["", "Bleibt, wie er ist"], *listen("skins")]
     if art == "zeiger":
         return [["", "Wie das System"]] + [[n, n] for n in designs("icons", "cursors")]
     if art == "skins":
@@ -409,7 +411,7 @@ class Regelung(QObject):
     # ------------------------------------------------------------ Anwenden
     def start(self):
         """Nach der Anmeldung: alles herstellen, was von der Vorgabe abweicht."""
-        self.eingabe()
+        self.eingabe(self.kern.spiel.liegengeblieben())
         self.tastatur()
         self.hilfen()
         self.energie()
@@ -478,14 +480,14 @@ class Regelung(QObject):
             self.kern.befehle.los(liste[0], lambda *_: self.fuehre_aus(liste[1:]))
 
     def eingabe(self, dazu=()):
-        eigene = {k for k in self.alle if k in self.eigene or self.alle[k] != OPTIONEN[k]["vor"]} | set(dazu)
+        eigene = {k for k in self.alle if k in self.eigene or self.alle[k] != OPTIONEN[k]["vor"]} | set(dazu) | set(self.kern.spiel.zeiger)
         if not any(k.startswith(("maus.", "pad.")) for k in eigene):
             return
 
         def geraete(_c, aus, _f):
             for nr in aus.split():
                 self.kern.befehle.los(["xinput", "list-props", nr],
-                                      lambda c, t, _e, nr=nr: c == 0 and "XTEST" not in t and self.fuehre_aus(zeigerbefehle(nr, t, self.alle, eigene)))
+                                      lambda c, t, _e, nr=nr: c == 0 and "XTEST" not in t and self.fuehre_aus(zeigerbefehle(nr, t, self.alle | self.kern.spiel.zeiger, eigene)))
         self.kern.befehle.los(["xinput", "list", "--id-only"], geraete)
 
     def neues_geraet(self):

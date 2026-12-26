@@ -163,7 +163,7 @@ class Kern(QObject):
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
             self.e["kacheln"] = self.programme.vorschlag()
-        self.bildquelle, self.bildinhalt, self.bildtoene_ = None, ([], []), []
+        self.bildquelle, self.bildinhalt, self.bildtoene_, self.spielfarben = None, ([], []), [], {}
         self.grund = Grund(self)
         self.grund.vor_dem_start()
         self.rechne_skin()
@@ -235,12 +235,20 @@ class Kern(QObject):
     def skin_mit(self, kennung):
         return next((s for s in self.skins if s["id"] == kennung), self.skins[-1])
 
+    def gezeigter(self):
+        """Der Skin, der gerade zu sehen ist: der gewählte oder der, den der Spielmodus darüberlegt."""
+        return next((s for s in self.skins if s["id"] == self.spiel.ueberzogen), None) or self.skin_mit(self.e["skin"])
+
+    def anpassungen(self):
+        """Die Farben aus dem Hintergrundbild gehören zum gezeigten Skin; die des Spielmodus stehen in keiner Datei."""
+        return {**self.e["anpassungen"], "bild": self.spielfarben} if self.spiel.ueberzogen else self.e["anpassungen"]
+
     def rechne_skin(self):
-        grund = self.skin_mit(self.e["skin"])
-        self.e["skin"] = grund["id"]
+        self.e["skin"] = self.skin_mit(self.e["skin"])["id"]
+        grund = self.gezeigter()
         self.faerbe(grund)
         gueltig = {}
-        for k, v in skins.eigene(self.e["anpassungen"], grund["id"]).items():
+        for k, v in skins.eigene(self.anpassungen(), grund["id"]).items():
             try:
                 gueltig[k] = skins.pruefe(k, v, self.skins)
             except ValueError as f:
@@ -276,8 +284,11 @@ class Kern(QObject):
                 self.bildtoene_ = self.bildinhalt[0]
                 eigene = skins.aussehen({**self.e["anpassungen"], "bild": {}}, grund["id"])
                 neu = bildfarben.werte(grund, eigene, self.bildinhalt, wie, self.regelung("grund.farbkraft"), self.regelung("grund.farbwahl"))
-        if neu == self.e["anpassungen"].get("bild", {}):
+        if neu == self.anpassungen().get("bild", {}):
             return False
+        if self.spiel.ueberzogen:
+            self.spielfarben = neu
+            return True
         self.e["anpassungen"].pop("bild", None)
         if neu:
             self.e["anpassungen"]["bild"] = neu
@@ -289,11 +300,12 @@ class Kern(QObject):
         return self.bildtoene_
 
     def lade_hintergrund(self):
-        pfad = self.hintergrundpfad(self.skin_mit(self.e["skin"]))
+        pfad = self.hintergrundpfad(self.gezeigter())
         g = self.app.primaryScreen().size()
         self.bilder.setze_hintergrund(pfad, g.width() * self.faktor, g.height() * self.faktor)
 
-    def zeige_skin(self):
+    def zeige_skin(self, merken=True):
+        self.spiel.skin_gewechselt()
         self.rechne_skin()
         self.grund.skin_gezeigt()
         self.regelung.skin_gewechselt()
@@ -302,7 +314,8 @@ class Kern(QObject):
         self.richte_ein()
         self.lies_fenster()
         self.auftragen.start()
-        self.speichern.start()
+        if merken:
+            self.speichern.start()
 
     def trage_auf(self):
         """Gibt den Skin an Fensterrahmen, Schatten und Programme weiter."""
@@ -367,8 +380,8 @@ class Kern(QObject):
     @pyqtSlot(str, result=bool)
     def skinMerken(self, name):
         """Das jetzige Aussehen als eigener Skin. Ein Name, den es schon gibt, bekommt eine Zahl."""
-        grund = self.skin_mit(self.e["skin"])
-        werte = {**grund.get("vorgabe", {}), **skins.aussehen(self.e["anpassungen"], grund["id"])}
+        grund = self.gezeigter()
+        werte = {**grund.get("vorgabe", {}), **skins.aussehen(self.anpassungen(), grund["id"])}
         kurz, i = skins.kennung(name), 2
         while (skins.ordner() / f"{kurz}.json").exists():
             kurz, i = f"{skins.kennung(name)}-{i}", i + 1
@@ -434,12 +447,12 @@ class Kern(QObject):
         return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or str(Path.home())
 
     def lege_skin_ab(self, ordner):
-        grund = self.skin_mit(self.e["skin"])
+        grund = self.gezeigter()
         name = skins.kennung(grund["name"])
         ziel = next(z for z in (ordner / f"kniff-skin-{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
         try:
             einstellungen.sichere(ziel, {"name": grund["name"], "basis": grund.get("basis", grund["id"]),
-                                         "werte": {**grund.get("vorgabe", {}), **skins.aussehen(self.e["anpassungen"], grund["id"])}})
+                                         "werte": {**grund.get("vorgabe", {}), **skins.aussehen(self.anpassungen(), grund["id"])}})
         except OSError as f:
             return f"Das hat nicht geklappt: {f.strerror}"
         return f"Gespeichert: {ziel}"
@@ -521,6 +534,7 @@ class Kern(QObject):
     def skinSetzen(self, kennung):
         if any(s["id"] == kennung for s in self.skins):
             self.e["skin"] = kennung
+            self.spiel.skin_von_hand()
             self.zeige_skin()
 
     @pyqtSlot(str, "QVariant")
@@ -530,7 +544,8 @@ class Kern(QObject):
     @pyqtSlot("QVariantMap")
     def anpassenAlle(self, werte):
         """Mehrere Optionen auf einmal, damit die Oberfläche nur einmal neu zeichnet."""
-        vorgabe = skins.standard(self.skin_mit(self.e["skin"]))
+        grund = self.gezeigter()
+        vorgabe = skins.standard(grund)
         self.ab_jetzt_selbst(werte)
         for option, wert in werte.items():
             try:
@@ -538,9 +553,9 @@ class Kern(QObject):
             except ValueError as f:
                 print("kniff:", f)
                 continue
-            jetzt = {**vorgabe, **skins.eigene(self.e["anpassungen"], self.e["skin"])}
+            jetzt = {**vorgabe, **skins.eigene(self.anpassungen(), grund["id"])}
             for o, w in {option: wert, **skins.gekoppelt(option, wert, jetzt)}.items():
-                eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], o)
+                eigen = skins.merkort(self.e["anpassungen"], grund["id"], o)
                 if vorgabe.get(o) == w:
                     eigen.pop(o, None)
                 else:
@@ -548,14 +563,14 @@ class Kern(QObject):
         self.zeige_skin()
 
     def ab_jetzt_selbst(self, optionen):
-        if skins.selbst_gewaehlt(self.e, optionen):
+        if skins.selbst_gewaehlt(self.e, optionen, {self.spiel.ueberzogen: self.spielfarben} if self.spiel.ueberzogen else None):
             self.regelung.uebernimm()
 
     @pyqtSlot(str)
     def zuruecksetzen(self, option):
         self.ab_jetzt_selbst([option] if option else list(skins.OPTIONEN))
         for o in [option] if option else list(skins.OPTIONEN):
-            skins.merkort(self.e["anpassungen"], self.e["skin"], o).pop(o, None)
+            skins.merkort(self.e["anpassungen"], self.gezeigter()["id"], o).pop(o, None)
         self.zeige_skin()
 
     @pyqtSlot()
@@ -678,10 +693,11 @@ class Kern(QObject):
 
     def richte_ein(self):
         """Setzt die Maße der Leisten und meldet dem Fensterverwalter, wie viel Platz sie brauchen."""
-        if self.faerbe(self.skin_mit(self.e["skin"])):      # neues Bild, neue Farben
+        if self.faerbe(self.gezeigter()):      # neues Bild, neue Farben
             self.rechne_skin()
             self.auftragen.start()
-            self.speichern.start()
+            if not self.spiel.ueberzogen:
+                self.speichern.start()
         self.durchsichtig = self.x.hat_schatten()
         self.lade_hintergrund()
         self.bilder.stand += 1
@@ -1068,6 +1084,7 @@ class Kern(QObject):
     # ------------------------------------------------------------ Programme und Suche
     def lies_programme(self):
         self.programme.lies()
+        self.auskunft.auffrischen("spiel.")
         for k in list(self.webwunsch):
             if k in self.programme.alle:
                 self._hefte("leiste", k, True)

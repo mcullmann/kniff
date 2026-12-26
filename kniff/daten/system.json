@@ -57,13 +57,26 @@
   {"id": "spiel", "gruppe": "Rechner", "name": "Spielmodus", "bild": "spielgeraet", "text": "Volle Leistung, nichts stört", "worte": "spiele gaming game mode zocken fps leistung performance ruckeln turbo gamemode",
    "teile": [
     {"titel": "Jetzt", "liste": "spiel.jetzt"},
+    {"titel": "Startet mit", "liste": "spiel.programme"},
+    {"titel": "Vorschläge", "liste": "spiel.vorschlaege"},
+    {"titel": "Noch mehr Vorschläge", "liste": "spiel.mehr", "fein": true},
+    {"block": "Spielskin", "optionen": [
+      {"id": "spiel.skin", "name": "Skin im Spielmodus", "hilfe": "Gilt nur, solange der Spielmodus an ist. Danach kommt dein gewohnter Skin zurück.", "art": "wahl", "werte": "spielskins", "vor": "", "worte": "design thema aussehen theme gaming"}]},
     {"titel": "Was passiert im Spielmodus?", "optionen": [
       {"id": "spiel.leistung", "name": "Volle Leistung", "hilfe": "Der Rechner wird schneller, aber auch wärmer und lauter. Der Akku ist früher leer.", "art": "schalter", "vor": true, "worte": "performance prozessor cpu energieprofil"},
       {"id": "spiel.effekte", "name": "Effekte ausschalten", "hilfe": "Fenster ohne Schatten und runde Ecken, nichts gleitet.", "art": "schalter", "vor": true, "worte": "compositor picom animationen transparenz"},
       {"id": "spiel.meldungen", "name": "Meldungen zurückhalten", "hilfe": "Sie warten bei der Uhr. Nur Wichtiges erscheint sofort.", "art": "schalter", "vor": true, "worte": "nicht stören benachrichtigungen"},
-      {"id": "spiel.wach", "name": "Bildschirm bleibt an", "hilfe": "Auch wenn du lange keine Taste drückst. Er sperrt sich dann nicht von selbst.", "art": "schalter", "vor": true, "worte": "schlafen sperren controller gamepad"}]},
+      {"id": "spiel.wach", "name": "Bildschirm bleibt an", "hilfe": "Auch wenn du lange keine Taste drückst. Er sperrt sich dann nicht von selbst.", "art": "schalter", "vor": true, "worte": "schlafen sperren controller gamepad"},
+      {"id": "spiel.pause", "name": "An Pausen erinnern", "hilfe": "Eine kurze Meldung, solange der Spielmodus an ist.", "art": "wahl", "werte": [[0, "Nie"], [30, "Jede halbe Stunde"], [60, "Jede Stunde"], [90, "Alle eineinhalb Stunden"], [120, "Alle zwei Stunden"]], "vor": 0, "worte": "erinnerung wecker zeit augen"},
+      {"id": "spiel.nacht", "fein": true, "name": "Ohne Nachtlicht", "hilfe": "Das Spiel zeigt abends seine echten Farben.", "art": "schalter", "vor": false, "worte": "blaulicht farben redshift"},
+      {"id": "spiel.maus", "fein": true, "name": "Maus ohne Beschleunigung", "hilfe": "Gleicher Weg der Hand, gleicher Weg im Spiel. Das hilft beim Zielen.", "art": "schalter", "vor": false, "worte": "mausbeschleunigung aim zielen präzision"},
+      {"id": "spiel.pad", "fein": true, "name": "Touchpad ausschalten", "hilfe": "Der Handballen stört dann nicht. Du brauchst eine Maus oder ein Spielgerät.", "art": "schalter", "vor": false, "worte": "tastfeld laptop"}]},
     {"titel": "Bedienung", "optionen": [
       {"id": "spiel.selbst", "name": "Von selbst einschalten", "hilfe": "Sobald ein Spiel den ganzen Bildschirm füllt. Ist es zu Ende, geht der Spielmodus wieder aus.", "art": "schalter", "vor": false, "worte": "automatisch steam"},
+      {"id": "spiel.auch", "fein": true, "name": "Zählt auch als Spiel", "hilfe": "Mit Komma getrennt, zum Beispiel: Minecraft, RetroArch. Es gilt der Name des Programms oder seine Fensterklasse.", "art": "text", "vor": "", "wenn": "spiel.selbst", "worte": "ausnahme fensterklasse emulator"},
+      {"id": "spiel.warten", "fein": true, "name": "Nach dem Spiel noch warten", "hilfe": "Erst dann geht er von selbst aus. Länger hilft, wenn du oft zwischen Spielen wechselst.", "art": "regler", "von": 3, "bis": 120, "schritt": 1, "einheit": "s", "vor": 3, "wenn": "spiel.selbst", "worte": "verzögerung ende"},
+      {"id": "spiel.start_selbst", "fein": true, "name": "Programme auch dabei mitstarten", "hilfe": "Auch wenn der Spielmodus von selbst angeht. Ihre Fenster können sich vor das Spiel schieben.", "art": "schalter", "vor": false, "wenn": "spiel.selbst", "worte": "autostart steam"},
+      {"id": "spiel.zu", "fein": true, "name": "Mitgestartete Programme danach schließen", "hilfe": "Was schon vorher offen war, bleibt offen. Manche laufen neben der Uhr weiter.", "art": "schalter", "vor": false, "worte": "beenden programme steam discord"},
       {"id": "spiel.wintaste", "fein": true, "name": "Win-Taste allein tut nichts", "hilfe": "Dann öffnet sich mitten im Spiel nicht das Startmenü.", "art": "schalter", "vor": false, "worte": "windows taste sperren"},
       {"id": "spiel.takt", "fein": true, "name": "Nicht auf den Bildschirm warten", "hilfe": "Spiele im Fenster reagieren schneller. Das Bild kann dabei Risse bekommen.", "art": "schalter", "vor": false, "worte": "vsync tearing verzögerung"}]}]},
   {"id": "speicher", "gruppe": "Rechner", "name": "Speicherplatz", "bild": "platte", "text": "Was belegt den Platz? Papierkorb leeren", "worte": "festplatte ssd laufwerk voll platz papierkorb aufräumen",

@@ -1,0 +1,17 @@
+[
+ {"name": "Steam", "flathub": "com.valvesoftware.Steam", "kennungen": ["steam", "steam_steam", "steam-native"], "text": "Der größte Laden für Spiele. Viele Windows-Spiele laufen darin auch unter Linux.", "bekannt": true},
+ {"name": "Heroic", "flathub": "com.heroicgameslauncher.hgl", "kennungen": ["heroic"], "text": "Startet deine Spiele von Epic, GOG und Amazon.", "bekannt": true},
+ {"name": "Lutris", "flathub": "net.lutris.Lutris", "kennungen": ["lutris"], "text": "Sammelt Spiele aus vielen Läden und richtet auch alte ein.", "bekannt": true},
+ {"name": "Discord", "flathub": "com.discordapp.Discord", "kennungen": ["discord", "discord_discord"], "text": "Sprechen und schreiben mit Freunden.", "bekannt": true},
+ {"name": "Bottles", "flathub": "com.usebottles.bottles", "kennungen": [], "text": "Hält Windows-Spiele voneinander getrennt."},
+ {"name": "Prism Launcher", "flathub": "org.prismlauncher.PrismLauncher", "kennungen": [], "text": "Mehrere Fassungen von Minecraft, jede mit eigenen Erweiterungen."},
+ {"name": "RetroArch", "flathub": "org.libretro.RetroArch", "kennungen": ["retroarch", "com.libretro.RetroArch", "retroarch_retroarch"], "text": "Spiele von alten Konsolen."},
+ {"name": "itch", "flathub": "io.itch.itch", "kennungen": ["itch"], "text": "Kleine Spiele von unabhängigen Leuten, viele kostenlos."},
+ {"name": "Cartridges", "flathub": "page.kramo.Cartridges", "kennungen": [], "text": "Zeigt alle deine Spiele in einem Regal."},
+ {"name": "ProtonUp-Qt", "flathub": "net.davidotek.pupgui2", "kennungen": [], "text": "Holt neuere Fassungen von Proton, mit dem Windows-Spiele laufen."},
+ {"name": "TeamSpeak", "flathub": "com.teamspeak.TeamSpeak", "kennungen": [], "text": "Sprechen in der Gruppe über einen eigenen Server."},
+ {"name": "Mumble", "flathub": "info.mumble.Mumble", "kennungen": [], "text": "Sprechen in der Gruppe, frei und mit wenig Verzögerung."},
+ {"name": "Vesktop", "flathub": "dev.vencord.Vesktop", "kennungen": ["vesktop"], "text": "Eine andere Oberfläche für Discord."},
+ {"name": "OBS Studio", "flathub": "com.obsproject.Studio", "kennungen": ["obs-studio_obs-studio"], "text": "Spiele aufnehmen oder live ins Internet übertragen."},
+ {"name": "Moonlight", "flathub": "com.moonlight_stream.Moonlight", "kennungen": ["moonlight"], "text": "Spielt Spiele, die auf einem anderen Rechner im Haus laufen."}
+]

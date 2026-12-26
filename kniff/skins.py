@@ -138,13 +138,18 @@ def aussehen(anpassungen, kennung):
     return {**anpassungen.get(kennung, {}), **anpassungen.get("bild", {})}
 
 
-def selbst_gewaehlt(e, optionen):
-    """Wer eine Farbe ändert, die gerade vom Hintergrundbild kommt, bestimmt ab jetzt selbst. Die übrigen Farben bleiben, wie sie sind."""
-    vom_bild = e["anpassungen"].get("bild", {})
-    if not set(optionen) & set(vom_bild) - {"deckkraft"}:
+def selbst_gewaehlt(e, optionen, gezeigt=None):
+    """Wer eine Farbe ändert, die gerade vom Hintergrundbild kommt, bestimmt ab jetzt selbst. Die übrigen Farben bleiben, wie sie sind.
+
+    gezeigt: {Kennung: Farben vom Bild}, wenn gerade ein anderer Skin als der gewählte zu sehen ist."""
+    gemerkt = e["anpassungen"].get("bild", {})
+    sichtbar = {e["skin"]: gemerkt} if gezeigt is None else gezeigt
+    if not set(optionen) & {k for farben in sichtbar.values() for k in farben} - {"deckkraft"}:
         return False
-    e["anpassungen"].setdefault(e["skin"], {}).update(vom_bild)
-    e["anpassungen"].pop("bild")
+    for kennung, farben in {e["skin"]: gemerkt, **sichtbar}.items():
+        if farben:
+            e["anpassungen"].setdefault(kennung, {}).update(farben)
+    e["anpassungen"].pop("bild", None)
     e["system"].pop("grund.farben", None)
     return True
 

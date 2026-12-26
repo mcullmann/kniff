@@ -1,6 +1,6 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.38.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.41.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
 
 ## Kurzfassung
 
