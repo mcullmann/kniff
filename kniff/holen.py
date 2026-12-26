@@ -27,6 +27,7 @@ from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from kniff import messen  # noqa: E402
 from kniff.kalender import Kalender  # noqa: E402
 
 WETTER, ORTE = "https://api.open-meteo.com/v1/forecast", "https://geocoding-api.open-meteo.com/v1/search"
@@ -715,7 +716,15 @@ def fotos(a):
     return {"bilder": random.sample(aus, min(len(aus), 60))}
 
 
-AUFTRAEGE = {f.__name__: f for f in (orte, wetter, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, vergiss, fotos)}
+def fresser(a):
+    """Was in einem Ordner am meisten Platz braucht."""
+    ort = os.path.expanduser(a.get("ordner") or "~")
+    if not os.path.isdir(ort):
+        raise Fehler("Diesen Ordner gibt es nicht.")
+    return messen.ueberblick(ort)
+
+
+AUFTRAEGE = {f.__name__: f for f in (orte, wetter, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, vergiss, fotos, fresser)}
 
 
 def main():

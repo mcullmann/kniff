@@ -418,7 +418,8 @@ class Auskunft(QObject):
                 (D.DIRECTORY_PICTURES, "Bilder", "bild"), (D.DIRECTORY_VIDEOS, "Videos", "film"), (D.DIRECTORY_MUSIC, "Musik", "note"))]
         orte += [(str(Path(GLib.get_user_cache_dir())), "Zwischenspeicher der Programme", "platte"), (str(Path(GLib.get_user_data_dir()) / "Trash"), "Papierkorb", "muell")]
         orte = [(o, n, b) for o, n, b in orte if o and os.path.isdir(o) and Path(o) != Path.home()]
-        zeilen = {o: {"id": o, "name": n, "bild": b, "art": "info", "wert": "wird gezählt …",
+        bild = {"fresser": {"id": "fresser", "name": "Was braucht am meisten Platz?", "bild": "gitter", "art": "info", "wert": "", "knoepfe": [{"id": "zeigen", "name": "Als Bild zeigen", "bild": "auge"}]}}
+        zeilen = bild | {o: {"id": o, "name": n, "bild": b, "art": "info", "wert": "wird gezählt …",
                       "knoepfe": [{"id": "leeren", "name": "Leeren", "bild": "muell", "frage": "Alles im Papierkorb für immer löschen?"}] if n == "Papierkorb"
                       else [{"id": "oeffnen", "name": "Öffnen", "bild": "ordner"}]} for o, n, b in orte}
         gib(list(zeilen.values()))
@@ -431,7 +432,9 @@ class Auskunft(QObject):
 
     def t_speicher_ordner(self, k, _v):
         ort, _, was = k.rpartition("/")
-        if was == "leeren":
+        if ort == "fresser":
+            self.kern.starte_kniff("fresser", "platte")
+        elif was == "leeren":
             self.los(["gio", "trash", "--empty"], "speicher.ordner", "Papierkorb")
         else:
             programme.oeffne(ort)

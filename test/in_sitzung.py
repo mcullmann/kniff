@@ -455,6 +455,35 @@ def dateimanager():
 
 
 @probe
+def fresser():
+    """„Fresser“ zeigt einen Ordner; Entf wirft in den Papierkorb, Strg+Z holt zurück, ein zweiter Aufruf nimmt dasselbe Fenster."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["titel"] == "Fresser"), None)
+    with tempfile.TemporaryDirectory(dir=Path.home()) as t:     # im eigenen Ordner, sonst gibt es keinen Papierkorb
+        dick = Path(t) / "dick.bin"
+        dick.write_bytes(b"x" * 3_000_000)
+        subprocess.Popen(["kniff", "fresser", "platte", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert warte(unserer, 10), "Fresser geht nicht auf"
+        assert warte(lambda: x.aktiv == unserer()), "Fresser ist nicht vorn"
+        time.sleep(2)
+        taste("Right")
+        time.sleep(.3)
+        taste("Delete")
+        assert warte(lambda: not dick.exists(), 6), "nicht im Papierkorb"
+        time.sleep(1)
+        taste("ctrl+z")
+        assert warte(dick.exists, 6), "nicht zurückgeholt"
+        assert dick.stat().st_size == 3_000_000
+        subprocess.run(["kniff", "tue", "fresser-cpu"], check=True)
+        time.sleep(1.5)
+        assert sum(e["titel"] == "Fresser" for e in x.liste.values()) == 1, "zweites Fenster statt des ersten"
+        taste("alt+2")
+        time.sleep(1)
+        taste("ctrl+w")
+        assert warte(lambda: not unserer()), "Fenster bleibt offen"
+
+
+@probe
 def dateimanager_erweitert():
     """Werkzeuge für Bastler: Fenster teilen, in die andere Hälfte kopieren, Befehlspalette, Befehlszeile."""
     def unserer():

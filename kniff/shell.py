@@ -966,7 +966,12 @@ class Kern(QObject):
             self.e.speichern()
             self.app.exit(9)        # alles außer 0 heißt für die Sitzung: noch einmal starten
         elif aktion == "aufgaben":
-            self.starte_eines(AUFGABEN, "Laufende Programme", "Dafür fehlt noch ein Programm, zum Beispiel „Systemüberwachung“ (gnome-system-monitor).")
+            if any(k in self.programme.alle for k in AUFGABEN):
+                self.starte_eines(AUFGABEN, "", "")
+            else:
+                self.starte_kniff("fresser", "cpu")
+        elif art == "fresser":
+            self.starte_kniff("fresser", *([rest] if rest in ("platte", "ram", "cpu") else []))
         elif aktion == "lupe":
             self.starte_eines(("magnus", "org.kde.kmag", "kmag"), "Lupe", "Dafür fehlt noch das Programm „magnus“ aus der Softwareverwaltung.")
         elif aktion == "terminal":
@@ -1021,7 +1026,7 @@ class Kern(QObject):
         rechts, oben = self.lage["seite"] == "rechts", self.lage["seite"] == "oben"
         zeilen = [("Alle Einstellungen", "zahnrad", "einstellungen"), ("Bildschirme", "monitor", "einstellungen-bildschirm"),
                   ("WLAN, Ton und Helligkeit", "regler", "schnell"), None,
-                  ("Laufende Programme beenden", "gitter", "aufgaben"), ("Terminal", "terminal", "terminal"), ("Meine Dateien", "ordner", "dateien"), None,
+                  ("Was füllt den Rechner?", "gitter", "fresser"), ("Laufende Programme beenden", "zu", "aufgaben"), ("Terminal", "terminal", "terminal"), ("Meine Dateien", "ordner", "dateien"), None,
                   ("Bildschirm sperren", "schloss", "sperren"), ("Ausschalten …", "aus", "ausschalten")]
         self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen]},
                                s["x"] + s["width"] if rechts else f["x"], f["y"] if oben else f["y"] + f["height"])
@@ -1044,7 +1049,7 @@ class Kern(QObject):
     @staticmethod
     def kennt(aktion):
         art, _, rest = aktion.partition("-")
-        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest))
+        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu")
 
     def terminals(self):
         """Alle Terminals; Bekanntes steht vorn."""

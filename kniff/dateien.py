@@ -1291,6 +1291,12 @@ class Dateien(QObject):
         self._starte(a, [Gio.File.new_for_uri(u) for u in uris])
 
     @pyqtSlot(str)
+    def fresser(self, uri):
+        """Zeigt als Bild, was in diesem Ordner den Platz füllt."""
+        if p := lokal(uri):
+            subprocess.Popen([*zuruf.kniff(), "fresser", "platte", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot(str)
     def terminal(self, uri):
         p = lokal(uri)
         for k in (self.e["terminal"], *programme.WUNSCH_NAMEN[0]):
@@ -1994,19 +2000,7 @@ class Dateien(QObject):
     @pyqtSlot(str, result=str)
     def symbol(self, name):
         """Symbol eines Programms als Bilddatei."""
-        for n in name.split(" "):
-            if n in (".", "GThemedIcon"):
-                continue
-            if n.startswith("/"):
-                return QUrl.fromLocalFile(n).toString()
-            i = QIcon.fromTheme(n)
-            if not i.isNull():
-                ziel = design.ordner() / "programmsymbole" / (re.sub(r"[^\w.-]", "_", f"{QIcon.themeName()}-{n}") + ".png")
-                if not ziel.exists():
-                    ziel.parent.mkdir(parents=True, exist_ok=True)
-                    i.pixmap(48, 48).save(str(ziel))
-                return QUrl.fromLocalFile(str(ziel)).toString()
-        return ""
+        return dateibilder.programmbild(name)
 
     @pyqtSlot(int)
     def fensterzahl(self, n):

@@ -1,6 +1,7 @@
 """Bilder für den Dateimanager: Ordner, Blätter, Zeichen und Vorschaubilder."""
 import hashlib
 import os
+import re
 import shlex
 import subprocess
 import tempfile
@@ -8,11 +9,11 @@ from configparser import ConfigParser, Error
 from html import escape
 from pathlib import Path
 
-from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QImage, QImageReader
+from PyQt6.QtCore import QSize, Qt, QUrl
+from PyQt6.QtGui import QIcon, QImage, QImageReader
 from PyQt6.QtQuick import QQuickImageProvider
 
-from . import bilder
+from . import bilder, design
 from .skins import helligkeit, misch
 
 ZEICHEN = {
@@ -109,6 +110,23 @@ def blatt_svg(g, endung=""):
     return aus
 
 
+def programmbild(name):
+    """Adresse einer Bilddatei zum Symbol eines Programms. name: Name aus dem Symboldesign, Pfad oder Text eines GIcon."""
+    for n in name.split(" "):
+        if n in (".", "GThemedIcon", ""):
+            continue
+        if n.startswith("/"):
+            return QUrl.fromLocalFile(n).toString()
+        i = QIcon.fromTheme(n)
+        if not i.isNull():
+            ziel = design.ordner() / "programmsymbole" / (re.sub(r"[^\w.-]", "_", f"{QIcon.themeName()}-{n}") + ".png")
+            if not ziel.exists():
+                ziel.parent.mkdir(parents=True, exist_ok=True)
+                i.pixmap(48, 48).save(str(ziel))
+            return QUrl.fromLocalFile(str(ziel)).toString()
+    return ""
+
+
 class Dateibilder(QQuickImageProvider):
     """image://datei/ART/..."""
 
@@ -125,6 +143,8 @@ class Dateibilder(QQuickImageProvider):
             bild = bilder.aus_svg(blatt_svg(t[1], t[2] if len(t) > 2 else ""), g, g, "0 0 96 96")
         elif t[0] == "zeichen":
             bild = bilder.aus_svg(glyphe(t[1], "#" + t[2], t[3] if len(t) > 3 else 1.7), g, g)
+        elif t[0] == "schraffur":
+            bild = bilder.aus_svg(f'<path d="M-2 2L2 -2M0 12L12 0M10 14L14 10" stroke="#{t[1]}" stroke-width="2"/>', 12, 12, "0 0 12 12")
         elif t[0] == "grund":
             bild = self.grund
         else:

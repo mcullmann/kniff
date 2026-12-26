@@ -82,6 +82,7 @@ Flickable {
                                     s.menue.zeige([{ name: "Öffnen", zeichen: "ordner", fett: true, tu: () => s.fenster.oeffneEintrag(d, false) }, { name: "In neuem Reiter öffnen", zeichen: "neureiter", tu: () => s.fenster.oeffneEintrag(d, true) },
                                                    { name: "In neuem Fenster öffnen", zeichen: "fenster", tu: () => D.fensterFuer(d.uri) },
                                                    d.favorit ? { name: "Kein Lieblingsordner mehr", zeichen: "stern", tu: () => D.favorit(d.uri, false) } : null,
+                                                   d.voll !== undefined ? { name: "Was füllt das Laufwerk?", zeichen: "kacheln", tu: () => D.fresser(d.uri) } : null,
                                                    d.raus ? { name: "Auswerfen", zeichen: "auswerfen", tu: () => D.wirfAus(d.uri) } : null], p.x, p.y);
                                 } else {
                                     s.fenster.oeffneEintrag(d, m.button === Qt.MiddleButton);

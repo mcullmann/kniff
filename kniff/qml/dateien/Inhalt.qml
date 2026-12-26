@@ -98,7 +98,7 @@ Item {
     function mehrmenue() {
         const m = id => befehle.menue(id);
         return [{ name: "Alles auswählen", zeichen: "haken", taste: "Strg+A", aus: start, tu: () => blick.waehleAlle() },
-                Object.assign(m("fensterneu"), {}), Object.assign(m("versteckte"), { zeichen: "", haken: D.werte.versteckte }), { trenner: true }]
+                Object.assign(m("fensterneu"), {}), Object.assign(m("versteckte"), { zeichen: "", haken: D.werte.versteckte }), m("fresser"), { trenner: true }]
             .concat(bastler ? [m("palette"), Object.assign(m("geteilt"), { name: fenster.geteilt ? "Fenster nicht mehr teilen" : "Fenster teilen" }), fenster.geteilt ? m("vergleich") : null,
                                { name: "Werkzeuge", zeichen: "zahnrad", unter: ["filter", "muster", "umkehren", "doppelte", "zeile", "terminal", "spalten", "server", "verwalter"].map(m) }, { trenner: true }] : [])
             .concat([m("hilfe"), Object.assign(m("erweitert"), { name: "Erweitert …" })]);

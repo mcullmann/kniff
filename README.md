@@ -64,7 +64,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + . | Smileys und Sonderzeichen suchen und einsetzen |
 | Win + X | Schnellmenü am Startknopf |
 | Win + + | Bildschirmlupe, sofern „magnus“ oder KMag eingerichtet ist |
-| Strg + Umschalt + Esc | laufende Programme beenden (über die Systemüberwachung des Rechners) |
+| Strg + Umschalt + Esc | laufende Programme beenden (Systemüberwachung des Rechners; fehlt sie, „Fresser“) |
 | Win + T, Strg + Alt + T | Terminal |
 | Win + Strg + 1 … 9 | Server mit dieser Nummer öffnen oder nach vorn holen |
 | Win + J, Win + Umschalt + J | KI-Helfer starten, Freigabe der KI wählen (ab Werk aus) |
@@ -102,7 +102,7 @@ Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4
 
 **Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
 
-**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
 
@@ -139,6 +139,28 @@ Eigene Aktionen und die Befehlszeile ersetzen `%f` (erste gewählte Datei), `%F`
 Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:pdf`, `größe:>10mb`, `seit:7t`, `vor:2025`, `inhalt:Wort` und `re:Ausdruck`; mehrere Angaben gelten gemeinsam.
 
 „Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
+
+**Fresser.** Das Programm „Fresser“ stellt dar, was Speicherplatz, Arbeitsspeicher und Prozessor belegt. Jede Kachel steht für einen Ordner, eine Datei oder ein Programm; ihre Fläche entspricht dem Anteil am Gesamtwert (verschachtelte Flächenkarte nach dem Verfahren „squarified treemap“). Vorbild der Ansicht für den Speicherplatz ist [Disktree](https://github.com/tobi/disktree) von Tobias Lütke, enthalten in Omarchy 4.5; Programmtext wurde nicht übernommen. Die Ansichten für Arbeitsspeicher und Prozessor übertragen das Prinzip auf laufende Programme.
+
+![„Fresser“: Speicherplatz, Arbeitsspeicher, Prozessor und Widget](docs/bilder/fresser.png)
+
+| Ansicht | Messgröße | Handlung |
+|---|---|---|
+| Speicherplatz | belegte Blöcke je Datei wie bei `du -x`; feste Verknüpfungen zählen einmal, andere Laufwerke nicht | Vormerken mit der Leertaste, Entf wirft in den Papierkorb, Strg + Z holt zurück |
+| Arbeitsspeicher | anteilig aufgeteilter Speicher (PSS) aller Vorgänge eines Programms; bei fremden Vorgängen näherungsweise ohne gemeinsam genutzten Speicher | Programm beenden |
+| Prozessor | Rechenzeit im Verhältnis zur Leistung aller Kerne, geglättet | Programm beenden |
+
+Schraffierte Kacheln kennzeichnen Zwischenspeicher, Papierkorb und Programmbausteine wie `node_modules`, die sich in der Regel ohne Verlust entfernen lassen. Die Fläche „Frei“ ist im Arbeitsspeicher zugunsten der Lesbarkeit auf etwa ein Drittel der Breite begrenzt; das unverzerrte Verhältnis zeigt der Balken darüber.
+
+Nicht löschbar sind Systemdateien, eingebundene Laufwerke, der persönliche Ordner, seine Standardordner und die Ablagen der Programmeinstellungen; ihr Inhalt lässt sich einzeln vormerken. Endgültig löscht „Fresser“ nichts. Platz wird deshalb erst frei, wenn der Papierkorb geleert ist. Beim Beenden werden Programme mit Fenster zum Schließen aufgefordert und können nach ungesicherten Dateien fragen; Programme ohne Fenster erhalten SIGTERM. Reagiert ein Programm nicht, erscheint „Sofort beenden“ (SIGKILL). Bestandteile des Systems und von Kniff sind davon ausgenommen.
+
+Aufzurufen ist „Fresser“ über das Startmenü, Win + X, das Kontextmenü eines Ordners oder Laufwerks in „Dateien“, Einstellungen → Speicherplatz und das gleichnamige Widget. Mit dem Schalter „Für Bastler“ kommen Kachelgröße nach Dateilänge oder Anzahl, Farbe nach Alter, bis zu vier Ebenen und die Liste einzelner Vorgänge hinzu. Eine eigene Taste lässt sich unter Einstellungen → Tasten und Tipps vergeben.
+
+```sh
+kniff fresser                          # zuletzt gezeigte Ansicht
+kniff fresser platte ~/Bilder          # Speicherplatz in diesem Ordner
+kniff fresser ram                      # Arbeitsspeicher; ebenso: cpu
+```
 
 **Terminal.** Win + T öffnet das eigene Programm „Terminal“. Seine Reiter verhalten sich wie in einem Browser: Sie lassen sich umsortieren, mit der Maus zu einem eigenen Fenster herausziehen und in die Reiterreihe eines anderen Fensters zurücklegen. Wird ein Reiter über der Fläche eines Terminals losgelassen, teilt er sie; eine Markierung zeigt vorher die Seite an. Die Knöpfe neben den Reitern halbieren oder vierteln das Fenster. Beim Zurückschalten wird jedes überzählige Terminal zu einem Reiter und kehrt beim nächsten Teilen an seinen Platz zurück. Laufende Programme bleiben bei allen Umzügen erhalten, weil sämtliche Fenster zu einem Vorgang gehören.
 
@@ -262,7 +284,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
 
-**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 125 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 126 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
@@ -355,6 +377,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
+| `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
@@ -376,6 +399,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 ## Grenzen
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Das Zurückholen aus dem Papierkorb setzt den Dienst `gvfs` voraus, in „Dateien“ ebenso.
 - Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Kniff und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen.
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
 - Die Freigabestufen gelten nur für Helfer, die über Kniff gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte.

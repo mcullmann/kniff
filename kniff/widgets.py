@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import time
 import uuid
 from datetime import date, datetime, timedelta
@@ -20,7 +21,7 @@ from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, py
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, holen, programme, rechnen  # noqa: E402
+from . import design, einstellungen, holen, messen, programme, rechnen  # noqa: E402
 from .dienste import rufe  # noqa: E402
 from .kalender import LAENDER, feiertage  # noqa: E402
 from .modell import Zeilen  # noqa: E402
@@ -32,7 +33,7 @@ JEDES = {"name": "", "farbe": "", "immer": False}       # hat jedes Widget
 ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": "DE", "bastler": False}
 ANFANG = [["uhr", "wetter", "dateien"], ["kalender", "meldungen"], [], [], []]
 FARBEN = ["#3b82f6", "#e0533d", "#2ba56b", "#b45ad6", "#e39a13", "#17a2b8", "#d6457f", "#7a7f87"]
-FRISCH = {"wetter": 1800, "nachrichten": 1800, "dateien": 180, "fotos": 86400, "kalender": 900, "quellen": 60}      # Sekunden
+FRISCH = {"wetter": 1800, "nachrichten": 1800, "dateien": 180, "fotos": 86400, "fresser": 86400, "kalender": 900, "quellen": 60}      # Sekunden
 STAEDTE = [("London", "Europe/London"), ("Lissabon", "Europe/Lisbon"), ("Athen", "Europe/Athens"), ("Istanbul", "Europe/Istanbul"),
            ("Kairo", "Africa/Cairo"), ("Nairobi", "Africa/Nairobi"), ("Kapstadt", "Africa/Johannesburg"), ("Dubai", "Asia/Dubai"),
            ("Neu-Delhi", "Asia/Kolkata"), ("Bangkok", "Asia/Bangkok"), ("Singapur", "Asia/Singapore"), ("Peking", "Asia/Shanghai"),
@@ -97,6 +98,8 @@ def bereinigt(o, art):
             o[m["id"]] = NACH_ART[art]["vorgabe"][m["id"]]
     for k, (a, b) in grenzen.items():
         o[k] = min(max(o[k], a), b)
+    if art == "fresser" and o["was"] not in ("platte", "ram", "cpu"):
+        o["was"] = "ram"
     if "ort" in o and not hat(o["ort"], name=str, breite=(int, float), laenge=(int, float)):
         o["ort"] = None
     for k, felder in (("staedte", ("name", "zone")), ("liste", ("text",))):
@@ -187,6 +190,8 @@ class Widgets(QObject):
     quellenGeaendert = pyqtSignal()
     musikGeaendert = pyqtSignal()
     rechnerGeaendert = pyqtSignal()
+    fresserGeaendert = pyqtSignal()
+    _gemessen = pyqtSignal(object)
     aufbauGeaendert = pyqtSignal()
     verbunden = pyqtSignal(str, str)        # wofür, Fehlertext (leer: hat geklappt)
     orteGefunden = pyqtSignal(str, "QVariant")
@@ -219,6 +224,10 @@ class Widgets(QObject):
         self.uhr.start()
         self.messung = QTimer(self, interval=2000)
         self.messung.timeout.connect(self.miss)
+        self.vorgaenge, self.fresser_, self.fressermisst = messen.Vorgaenge(), {}, False
+        self.fresseruhr = QTimer(self, interval=5000)
+        self.fresseruhr.timeout.connect(self.miss_fresser)
+        self._gemessen.connect(self.fresser_da)
         self.musikuhr = QTimer(self, singleShot=True, interval=120)
         self.musikuhr.timeout.connect(self.lies_musik)
         for schnitt in ("org.freedesktop.DBus.Properties", "org.freedesktop.DBus"):
@@ -449,6 +458,8 @@ class Widgets(QObject):
             return
         w["o"][was] = wert
         self.geaendert()
+        if was == "was":
+            self.frische_auf(w)
         if was in ("ort", "adresse", "ordner", "quelle", "quelle2") or any(m["id"] == was and m.get("holt") for m in NACH_ART[w["art"]]["mehr"]):
             for teil in ("",) if was == "quelle" else ("/2",) if was == "quelle2" else ("", "/2"):      # andere Quelle, andere Daten
                 self.daten_.pop(kennung + teil, None)
@@ -516,6 +527,8 @@ class Widgets(QObject):
             return [("", {"was": "nachrichten", "adresse": o["adresse"], "weitere": o["weitere"].split()}, frist or FRISCH["nachrichten"])]
         if art == "foto":
             return [("", {"was": "fotos", "ordner": o["ordner"]}, FRISCH["fotos"])]
+        if art == "fresser" and o["was"] == "platte":
+            return [("", {"was": "fresser", "ordner": o["ordner"]}, FRISCH["fresser"])]
         if art == "dateien":
             hier = [("", o["quelle"])] + ([("/2", o["quelle2"])] if o["zwei"] else [])
             return [(teil, {"was": "dateien", "liste": liste, "nur": o["nur"], "ohne": o["ohne"]}, frist or FRISCH["dateien"])
@@ -1030,12 +1043,60 @@ class Widgets(QObject):
         return self.rechner_
 
     def stelle_messung(self):
+        self.stelle_fresser()
         takte = [w["o"]["takt"] for w in self.sichtbare() if w["art"] == "rechner"]
         if not takte:
             self.messung.stop()
         elif not self.messung.isActive() or self.messung.interval() != max(1, min(takte)) * 1000:
             self.messung.start(max(1, min(takte)) * 1000)
             self.miss()
+
+    # ------------------------------------------------------------ Fresser
+    fresser = pyqtProperty("QVariant", lambda s: s.fresser_, notify=fresserGeaendert)
+
+    def stelle_fresser(self):
+        takte = [w["o"]["takt"] for w in self.sichtbare() if w["art"] == "fresser" and w["o"]["was"] != "platte"]
+        if not takte:
+            self.fresseruhr.stop()
+        elif not self.fresseruhr.isActive() or self.fresseruhr.interval() != min(takte) * 1000:
+            self.fresseruhr.start(min(takte) * 1000)
+            self.miss_fresser()
+            QTimer.singleShot(1200, self.miss_fresser)      # der Anteil am Prozessor braucht zwei Messungen
+
+    def miss_fresser(self):
+        """In einem Hintergrundfaden, damit die Leiste auch bei vielen Programmen nicht stockt."""
+        if self.fressermisst:
+            return
+        self.fressermisst = True
+
+        def arbeit():
+            try:
+                aus = self.vorgaenge.miss()
+            except Exception as f:      # noqa: BLE001  Ohne Antwort bliebe das Widget für immer stehen.
+                print("kniff: Programme nicht lesbar:", repr(f), file=sys.stderr)
+                aus = None
+            self._gemessen.emit(aus)
+        threading.Thread(target=arbeit, daemon=True).start()
+
+    def fresser_da(self, liste):
+        self.fressermisst = False
+        if liste is None:
+            return
+        nenne = messen.benenner(self.k.programme.alle, self.k.programme.zuordnung)
+        aus = {}
+        for was, feld, ab in (("ram", "ram", 2e6), ("cpu", "last", .1)):
+            eigene = sorted((g for g in liste if not g["system"] and g[feld] > ab), key=lambda g: -g[feld])[:20]
+            aus[was] = [{"name": nenne(g["programm"])[0], "bild": nenne(g["programm"])[1], "wert": g[feld]} for g in eigene]
+            aus[was + "alle"] = sum(g[feld] for g in liste)
+        self.fresser_ = {**aus, "zahlen": self.vorgaenge.zahlen}
+        self.fresserGeaendert.emit()
+
+    @pyqtSlot("QVariantList", float, float, result="QVariant")
+    def kacheln(self, werte, breite, hoehe):
+        """Teilt eine Fläche nach Werten auf: je Wert [x, y, Breite, Höhe]."""
+        folge = sorted(range(len(werte)), key=lambda i: -werte[i])
+        plaetze = dict(zip(folge, messen.kacheln([max(float(werte[i]), 1e-6) for i in folge], 0, 0, breite, hoehe)))
+        return [list(plaetze[i]) for i in range(len(werte))]
 
     def miss(self):
         alt, neu = self.rechner_, {}
