@@ -345,9 +345,12 @@ Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sec
 
 **Bewegte Hintergründe.** Unter „Hintergrundbild“ lässt sich das Bild in Bewegung setzen; ab Werk ist dies ausgeschaltet. „Das Bild selbst“ zerlegt die mitgelieferten Zeichnungen in Ebenen, die gegeneinander schwingen. Eigene Fotos erhalten eine langsame Kamerafahrt, GIF- und WebP-Dateien mit mehreren Einzelbildern werden abgespielt. Sieben Motive (Lichtwellen, Polarlicht, Sterne, Glühwürmchen, Seifenblasen, Schnee, Blätter) laufen über jedem Bild. Alle Zeichnungen sind eigene und stehen unter der Lizenz von Kniff. Die Bewegung hält an, sobald Fenster den Schreibtisch eines Bildschirms vollständig verdecken, ferner im Akkubetrieb (abschaltbar), bei gesperrtem oder abgeschaltetem Bildschirm, im Spielmodus und wenn Bewegungen unter „Leichter bedienen“ ausgeschaltet sind. Tempo, Menge, Stärke und Bildrate sind unter „Für Bastler“ einstellbar. Fehlt eine Grafikkarte, begrenzt Kniff die Bildrate auf fünf Bilder je Sekunde. Videodateien werden nicht unterstützt.
 
+**Farben aus dem Hintergrundbild.** Unter „Hintergrundbild“ übernimmt der Skin auf Wunsch die Farben eines Fotos, entweder nur für Knöpfe und Hervorhebungen oder zusätzlich für Leiste, Menüs, Fenstertitel und Lichtkanten. Kniff ordnet die Bildpunkte im Farbraum OKLCH nach Farbwinkel und gewichtet sie mit Fläche und Buntheit; bis zu fünf gefundene Farben stehen zur Wahl. Leiste und Fenstertitel behalten annähernd die Helligkeit des Skins und übernehmen nur den Farbton. Die Schrift erreicht dabei einen Kontrast von mindestens 4,5 : 1 (Nebentext 3 : 1) nach WCAG 2.2; eine durchscheinende Leiste wird so weit gedeckt, dass dies auch über der hellsten und der dunkelsten Stelle des Bildes gilt. Bilder ohne nennenswerte Farbe lassen den Skin unverändert. Wer eine der Farben selbst ändert, beendet die Übernahme; die übrigen Farben bleiben stehen.
+
 ```sh
 kniff einstellen skin.tageszeit=an           # tagsüber hell, abends dunkel
 kniff einstellen skin.nacht=graphit          # welcher Skin abends gilt
+kniff einstellen grund.farben=alles          # aus, akzent, alles
 kniff einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, sterne, funken, blasen, schnee, blaetter
 ```
 
@@ -412,7 +415,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
-| Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
+| Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
@@ -514,6 +517,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/spielmodus.py` | Spielmodus: überlagert Einstellungen auf Zeit |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
+| `kniff/bildfarben.py` | Prägende Farben eines Bildes, Übertragung auf den Skin, Lesbarkeit über dem Bild |
 | `kniff/grund.py`, `kniff/bewegung.py`, `kniff/daten/bewegung.json` | Skin nach Tageszeit, Anhalten der Bewegung; Ebenen und Motive der bewegten Hintergründe |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
 | `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |

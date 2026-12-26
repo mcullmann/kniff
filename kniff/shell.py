@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
+from . import bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -162,6 +162,7 @@ class Kern(QObject):
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
             self.e["kacheln"] = self.programme.vorschlag()
+        self.bildquelle, self.bildinhalt, self.bildtoene_ = None, ([], []), []
         self.grund = Grund(self)
         self.grund.vor_dem_start()
         self.rechne_skin()
@@ -235,6 +236,7 @@ class Kern(QObject):
     def rechne_skin(self):
         grund = self.skin_mit(self.e["skin"])
         self.e["skin"] = grund["id"]
+        self.faerbe(grund)
         gueltig = {}
         for k, v in skins.eigene(self.e["anpassungen"], grund["id"]).items():
             try:
@@ -245,14 +247,47 @@ class Kern(QObject):
         self.lage_ = self.leisten_ = None
         self.bilder.skin = self.skin_
 
-    def lade_hintergrund(self):
-        wahl = self.skin_["werte"]["hintergrund"]
-        pfad = self.e["eigenesBild"] if wahl == "bleibt" and self.e["eigenesBild"] else None
-        if not pfad or not os.path.exists(pfad):
-            pfad = skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else self.skin_.get('basis', self.skin_['id'])}.svg"
+    def hintergrundpfad(self, grund):
+        """Die Datei des Hintergrundbilds, das mit diesem Skin zu sehen ist."""
         if self.regelung("grund.lage") == "farbe":
             pfad = design.ordner() / f"farbe-{self.regelung('grund.farbe')[1:]}.svg"
             design.schreibe(pfad, f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="{self.regelung("grund.farbe")}"/></svg>')
+            return pfad
+        wahl = {**skins.standard(grund), **skins.eigene(self.e["anpassungen"], grund["id"])}["hintergrund"]
+        if wahl == "bleibt" and self.e["eigenesBild"] and os.path.exists(self.e["eigenesBild"]):
+            return self.e["eigenesBild"]
+        return skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else grund.get('basis', grund['id'])}.svg"
+
+    def faerbe(self, grund):
+        """Holt die Farben aus dem Hintergrundbild, wenn das gewünscht ist. Das eigene Bild des Skins passt schon. Antwortet, ob sich etwas geändert hat."""
+        wie, neu = self.regelung("grund.farben"), {}
+        self.bildtoene_ = []
+        if wie != "aus":
+            pfad = self.hintergrundpfad(grund)
+            try:
+                stand = (str(pfad), os.stat(pfad).st_mtime_ns)
+            except OSError:
+                stand = (str(pfad), 0)
+            if self.bildquelle != stand:
+                self.bildquelle, self.bildinhalt = stand, bildfarben.lies(pfad)
+            if Path(pfad) != skins.DATEN / f"skins/hintergrund/{grund.get('basis', grund['id'])}.svg":
+                self.bildtoene_ = self.bildinhalt[0]
+                eigene = skins.aussehen({**self.e["anpassungen"], "bild": {}}, grund["id"])
+                neu = bildfarben.werte(grund, eigene, self.bildinhalt, wie, self.regelung("grund.farbkraft"), self.regelung("grund.farbwahl"))
+        if neu == self.e["anpassungen"].get("bild", {}):
+            return False
+        self.e["anpassungen"].pop("bild", None)
+        if neu:
+            self.e["anpassungen"]["bild"] = neu
+        return True
+
+    @pyqtProperty("QVariantList", notify=skinGeaendert)
+    def bildtoene(self):
+        """Die Farben, die Kniff im Hintergrundbild gefunden hat; leer auch dann, wenn der Skin sein eigenes Bild zeigt."""
+        return self.bildtoene_
+
+    def lade_hintergrund(self):
+        pfad = self.hintergrundpfad(self.skin_mit(self.e["skin"]))
         g = self.app.primaryScreen().size()
         self.bilder.setze_hintergrund(pfad, g.width() * self.faktor, g.height() * self.faktor)
 
@@ -331,7 +366,7 @@ class Kern(QObject):
     def skinMerken(self, name):
         """Das jetzige Aussehen als eigener Skin. Ein Name, den es schon gibt, bekommt eine Zahl."""
         grund = self.skin_mit(self.e["skin"])
-        werte = {**grund.get("vorgabe", {}), **self.e["anpassungen"].get(grund["id"], {})}
+        werte = {**grund.get("vorgabe", {}), **skins.aussehen(self.e["anpassungen"], grund["id"])}
         kurz, i = skins.kennung(name), 2
         while (skins.ordner() / f"{kurz}.json").exists():
             kurz, i = f"{skins.kennung(name)}-{i}", i + 1
@@ -402,7 +437,7 @@ class Kern(QObject):
         ziel = next(z for z in (ordner / f"kniff-skin-{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
         try:
             einstellungen.sichere(ziel, {"name": grund["name"], "basis": grund.get("basis", grund["id"]),
-                                         "werte": {**grund.get("vorgabe", {}), **self.e["anpassungen"].get(grund["id"], {})}})
+                                         "werte": {**grund.get("vorgabe", {}), **skins.aussehen(self.e["anpassungen"], grund["id"])}})
         except OSError as f:
             return f"Das hat nicht geklappt: {f.strerror}"
         return f"Gespeichert: {ziel}"
@@ -487,6 +522,7 @@ class Kern(QObject):
     def anpassenAlle(self, werte):
         """Mehrere Optionen auf einmal, damit die Oberfläche nur einmal neu zeichnet."""
         vorgabe = skins.standard(self.skin_mit(self.e["skin"]))
+        self.ab_jetzt_selbst(werte)
         for option, wert in werte.items():
             try:
                 wert = skins.pruefe(option, wert, self.skins)
@@ -502,8 +538,13 @@ class Kern(QObject):
                     eigen[o] = w
         self.zeige_skin()
 
+    def ab_jetzt_selbst(self, optionen):
+        if skins.selbst_gewaehlt(self.e, optionen):
+            self.regelung.uebernimm()
+
     @pyqtSlot(str)
     def zuruecksetzen(self, option):
+        self.ab_jetzt_selbst([option] if option else list(skins.OPTIONEN))
         for o in [option] if option else list(skins.OPTIONEN):
             skins.merkort(self.e["anpassungen"], self.e["skin"], o).pop(o, None)
         self.zeige_skin()
@@ -628,6 +669,10 @@ class Kern(QObject):
 
     def richte_ein(self):
         """Setzt die Maße der Leisten und meldet dem Fensterverwalter, wie viel Platz sie brauchen."""
+        if self.faerbe(self.skin_mit(self.e["skin"])):      # neues Bild, neue Farben
+            self.rechne_skin()
+            self.auftragen.start()
+            self.speichern.start()
         self.durchsichtig = self.x.hat_schatten()
         self.lade_hintergrund()
         self.bilder.stand += 1

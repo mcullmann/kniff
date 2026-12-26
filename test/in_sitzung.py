@@ -2475,6 +2475,40 @@ def skin_nach_tageszeit():
         assert warte(lambda: skin() == "graphit", 9), "der Abend kommt nicht"
 
 
+@probe
+def farben_aus_dem_bild():
+    """Ein neues Foto färbt die Oberfläche; wer selbst eine Farbe wählt, behält das letzte Wort."""
+    from PyQt6.QtGui import QColor, QImage
+    from kniff import bildfarben
+    from kniff.__main__ import rufe
+    fenster(0)
+    e = Einstellungen()
+    vorher, eigenes = e["anpassungen"], e["eigenesBild"]
+    winkel = lambda f: bildfarben.zerlegt(f)[2]
+    vom_bild = lambda: Einstellungen()["anpassungen"].get("bild", {})
+    with tempfile.TemporaryDirectory() as t, Eingestellt(grund_farben="alles"):
+        try:
+            for farbe in ("#c02040", "#2060c0"):
+                b = QImage(640, 400, QImage.Format.Format_RGB32)
+                b.fill(QColor(farbe))
+                b.save(f"{t}/{farbe[1:]}.png")
+                e = Einstellungen()
+                e["eigenesBild"] = f"{t}/{farbe[1:]}.png"
+                e["anpassungen"].setdefault(e["skin"], {})["hintergrund"] = "bleibt"
+                e.speichern()
+                rufe("NeuLesen")
+                assert warte(lambda: "akzent" in vom_bild() and bildfarben.abstand(winkel(vom_bild()["akzent"]), winkel(farbe)) < 12, 6), f"{farbe} kommt nicht an: {vom_bild()}"
+            subprocess.run(["kniff", "anpassen", "akzent=#118833"], check=True)
+            assert warte(lambda: not vom_bild(), 6), "das Bild überstimmt die eigene Wahl"
+            e = Einstellungen()
+            assert e["anpassungen"][e["skin"]]["akzent"] == "#118833" and "grund.farben" not in e["system"], "die eigene Farbe gilt nicht"
+        finally:
+            e = Einstellungen()
+            e["anpassungen"], e["eigenesBild"] = vorher, eigenes
+            e.speichern()
+            rufe("NeuLesen")
+
+
 if __name__ == "__main__":
     schlecht = 0
     subprocess.run(["kniff", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem

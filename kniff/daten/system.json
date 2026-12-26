@@ -167,9 +167,14 @@
       {"id": "skin.bis", "name": "Dunkel ab", "art": "zeit", "vor": "19:00", "wenn": "skin.wann=uhr"}]},
     {"titel": "Bedienung", "optionen": [
       {"id": "skin.bedienung", "name": "Skins dürfen auch die Bedienung ändern", "hilfe": "„Ampel“ setzt zum Beispiel die Fensterknöpfe nach links und dreht das Rollen um. Was du selbst einstellst, gilt trotzdem.", "art": "schalter", "vor": true, "worte": "mac macos knöpfe links scrollen übernehmen"}]}]},
-  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Bewegung, Diashow, einfarbig", "worte": "wallpaper desktop schreibtisch foto wechseln",
+  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Farben, Bewegung, Diashow", "worte": "wallpaper desktop schreibtisch foto wechseln",
    "teile": [
     {"block": "Hintergrund"},
+    {"block": "Bildfarben", "optionen": [
+      {"id": "grund.farben", "name": "Farben aus dem Hintergrundbild", "art": "wahl", "werte": [["aus", "Wie im Skin"], ["akzent", "Nur Knöpfe"], ["alles", "Alles"]], "vor": "aus", "worte": "akzent passend foto material you dynamisch anpassen automatisch"}]},
+    {"titel": "Feinheiten der Farben", "fein": true, "optionen": [
+      {"id": "grund.farbkraft", "fein": true, "name": "Wie kräftig", "hilfe": "Die Schrift bleibt immer lesbar.", "art": "regler", "von": 20, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100, "worte": "sättigung bunt"},
+      {"id": "grund.farbwahl", "fein": true, "name": "Welche Farbe", "hilfe": "Die Farben sind nach ihrer Wirkung im Bild geordnet.", "art": "wahl", "werte": [[0, "Von selbst"], [1, "Die erste"], [2, "Die zweite"], [3, "Die dritte"], [4, "Die vierte"], [5, "Die fünfte"]], "vor": 0}]},
     {"block": "Bewegung", "optionen": [
       {"id": "grund.bewegt", "name": "Bewegter Hintergrund", "art": "wahl", "werte": [["aus", "Nichts"], ["bild", "Das Bild selbst"], ["wellen", "Lichtwellen"], ["polarlicht", "Polarlicht"], ["sterne", "Sterne"], ["funken", "Glühwürmchen"], ["blasen", "Seifenblasen"], ["schnee", "Schnee"], ["blaetter", "Blätter"]], "vor": "aus", "worte": "live wallpaper animation animiert gif video schneeflocken"}]},
     {"titel": "Feinheiten der Bewegung", "fein": true, "optionen": [

@@ -205,7 +205,7 @@ class Sitzung:
         still("xdg-user-dirs-update")       # legt bei neuen Konten Dokumente, Bilder usw. an; braucht die Sprache von oben
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
-            skin = skins.fertig(grund, e["anpassungen"].get(grund["id"], {}))
+            skin = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
         except (ValueError, TypeError, KeyError):
             skin = skins.fertig(grund, {})
         glx = beschleunigt() if not design.WAHL.get("bild.art") else design.WAHL["bild.art"] == "glx"

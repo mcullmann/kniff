@@ -129,8 +129,24 @@ def merkort(anpassungen, kennung, option):
 
 
 def eigene(anpassungen, kennung):
-    """Alle Anpassungen, die bei diesem Skin gelten."""
-    return {**anpassungen.get("alle", {}), **anpassungen.get(kennung, {})}
+    """Alle Anpassungen, die bei diesem Skin gelten. Unter "bild" stehen die Farben aus dem Hintergrundbild (bildfarben.py)."""
+    return {**anpassungen.get("alle", {}), **anpassungen.get(kennung, {}), **anpassungen.get("bild", {})}
+
+
+def aussehen(anpassungen, kennung):
+    """Was zu sehen ist, ohne das, was für alle Skins gilt: So wird daraus ein eigener Skin."""
+    return {**anpassungen.get(kennung, {}), **anpassungen.get("bild", {})}
+
+
+def selbst_gewaehlt(e, optionen):
+    """Wer eine Farbe ändert, die gerade vom Hintergrundbild kommt, bestimmt ab jetzt selbst. Die übrigen Farben bleiben, wie sie sind."""
+    vom_bild = e["anpassungen"].get("bild", {})
+    if not set(optionen) & set(vom_bild) - {"deckkraft"}:
+        return False
+    e["anpassungen"].setdefault(e["skin"], {}).update(vom_bild)
+    e["anpassungen"].pop("bild")
+    e["system"].pop("grund.farben", None)
+    return True
 
 
 def pruefe(schluessel, wert, skins):

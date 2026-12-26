@@ -199,6 +199,7 @@ def main(a):
             print(f"{'*' if k in eigen else ' '} {k:16} {skins.zeige(v):12} {skins.OPTIONEN[k]['name']}")
         return 0
     elif a[0] == "anpassen":
+        skins.selbst_gewaehlt(e, [t.partition("=")[0] for t in a[1:]])
         for teil in a[1:]:
             k, gleich, v = teil.partition("=")
             if not gleich:
@@ -215,6 +216,7 @@ def main(a):
             if k not in skins.OPTIONEN:
                 print(f"Diese Option gibt es nicht: {k}", file=sys.stderr)
                 return 1
+        skins.selbst_gewaehlt(e, a[1:] or eigen)
         for k in a[1:] or list(eigen):
             skins.merkort(e["anpassungen"], skin["id"], k).pop(k, None)
     else:
