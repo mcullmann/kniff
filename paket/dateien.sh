@@ -15,6 +15,8 @@ install -m 644 "$q/paket/kniff-mimeapps.list" "$z/usr/share/applications/kniff-m
 install -m 644 "$q/paket/kniff-dateien.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-dateien.svg"
 install -m 644 "$q/paket/kniff-windows.desktop" "$z/usr/share/applications/kniff-windows.desktop"
 install -m 644 "$q/paket/kniff-windows.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-windows.svg"
+install -m 644 "$q/paket/kniff-umzug.desktop" "$z/usr/share/applications/kniff-umzug.desktop"
+install -m 644 "$q/paket/kniff-umzug.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-umzug.svg"
 install -m 644 "$q/paket/kniff-webseiten.desktop" "$z/usr/share/applications/kniff-webseiten.desktop"
 install -m 644 "$q/paket/kniff-webseiten.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-webseiten.svg"
 install -m 644 "$q/paket/kniff-fresser.desktop" "$z/usr/share/applications/kniff-fresser.desktop"
