@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,23 @@ class Bausteine(unittest.TestCase):
         for b in system.bausteine():
             for p in b["pakete"]["debian"]:
                 self.assertRegex(bau, rf"[ ,]{re.escape(p)}[ ,\n]")
+
+    def test_fremdes_python(self):
+        """Ein Modul, das da ist, aber nicht zum Python passt, ist kein fehlendes Paket."""
+        with tempfile.TemporaryDirectory() as o:
+            (Path(o) / "kniffprobe").mkdir()
+            (Path(o) / "kniffprobe/__init__.py").write_text("")
+            (Path(o) / "kniffprobe/kern.py").write_text("import kniffprobe.sip")
+            sys.path.insert(0, o)
+            try:
+                self.assertIn("kniffprobe.sip", system.ladefehler("kniffprobe.kern"))
+                self.assertEqual(system.ladefehler("kniffprobe.gibtsnicht"), "")
+                self.assertEqual(system.ladefehler("kniffgibtsnicht"), "")
+                self.assertFalse(system.vorhanden("py:kniffprobe.kern"))
+                b = {"probe": "py:kniffprobe.kern", "rang": "muss"}
+                self.assertIn("mit diesem Python", system.falsches_python([b]))
+            finally:
+                sys.path.remove(o)
 
     def test_befehl(self):
         b = [x for x in system.bausteine() if x["probe"] == "bef:picom"]

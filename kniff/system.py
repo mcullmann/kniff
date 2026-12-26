@@ -92,12 +92,31 @@ def qt_ort(was):
         return None
 
 
+def ladefehler(modul):
+    """Warum sich ein eingerichtetes Modul nicht laden lässt; "" wenn es geht oder gar nicht da ist.
+
+    Zeigt /usr/bin/python3 auf ein anderes Python als das der Distribution, liegen die Module da, passen aber nicht dazu.
+    """
+    try:
+        importlib.import_module(modul)
+    except Exception as f:
+        try:
+            da = importlib.util.find_spec(modul.partition(".")[0]) is not None
+        except (ImportError, ValueError):
+            da = False
+        # Fehlt das Modul selbst oder ein anderer Baustein (QtQuick braucht QtGui, auf Void ein eigenes Paket), fehlt nur ein Paket.
+        eigene = [modul] + [b["probe"][3:] for b in bausteine() if b["probe"].startswith("py:")]
+        return f"{type(f).__name__}: {f}" if da and getattr(f, "name", None) not in eigene else ""
+    return ""
+
+
 def vorhanden(probe):
     art, _, was = probe.partition(":")
     if art == "py":
         try:
-            return importlib.util.find_spec(was) is not None
-        except (ImportError, ValueError):
+            importlib.import_module(was)
+            return True
+        except Exception:       # auch ein Modul, das für ein anderes Python gebaut ist, nützt nichts
             return False
     if art == "bef":
         orte = os.environ.get("PATH", "") + ":/usr/bin:/usr/sbin:/usr/libexec:/usr/lib/xorg"
@@ -122,6 +141,17 @@ def fehlende(rang=None):
     return [b for b in bausteine() if rang in (None, b["rang"]) and not vorhanden(b["probe"])]
 
 
+def falsches_python(fehlt):
+    """Der Grund, wenn nötige Module zwar da sind, dieses Python sie aber nicht laden kann. Pakete nachzuholen hülfe dann nicht."""
+    for b in fehlt:
+        art, _, was = b["probe"].partition(":")
+        grund = ladefehler(was) if art == "py" and b["rang"] == "muss" else ""
+        if grund:
+            return (f"{was} ist eingerichtet, lässt sich mit diesem Python aber nicht laden ({grund}).\n"
+                    f"Kniff braucht das Python deines Systems. {sys.executable} ist hier Python {platform.python_version()}, vermutlich ein anderes.")
+    return ""
+
+
 def befehl_fuer(fehlt, f=None):
     """Der Befehl, der die fehlenden Bausteine holt, oder "" auf unbekannten Systemen."""
     f = familie() if f is None else f
@@ -138,8 +168,13 @@ def pruefen():
     """Für „kniff pruefen“: Rückgabe 0 = vollständig, 1 = es fehlt etwas Nötiges, 2 = nur einzelne Funktionen fehlen."""
     f = familie()
     print(f"Kniff {fassung()} auf {name()} (Python {platform.python_version()}, {sys.executable})")
+    alle = bausteine()
+    fremd = falsches_python(alle)
     fehlt = []
-    for b in bausteine():
+    for b in alle:
+        if fremd and b["probe"].startswith(("py:", "qml:", "svg:")) and not vorhanden(b["probe"]):
+            print(f"  ? {kurzname(b['probe']):24} {b['wozu']}  – lässt sich mit diesem Python nicht prüfen")
+            continue
         da = vorhanden(b["probe"])
         gibts = f not in b["nirgends"]
         if not da and gibts:
@@ -148,10 +183,14 @@ def pruefen():
         print(f"  {'✓' if da else '✗' if gibts else '–'} {was:24} {b['wozu']}" + ("" if da else "  – gibt es für dieses System nicht" if not gibts else "  – fehlt" + (", nötig" if b["rang"] == "muss" else "")))
     if not f:
         print("Diese Paketverwaltung kennt Kniff nicht. Fehlendes bitte unter ähnlichem Namen suchen.")
+    if fremd:
+        print(fremd)
     if fehlt:
         b = befehl_fuer(fehlt, f)
         print(f"Es fehlen {len(fehlt)} Bausteine." if len(fehlt) > 1 else "Ein Baustein fehlt." , f"Im Terminal nachholen:\n  {b}" if b else "")
-        return 1 if any(b["rang"] == "muss" for b in fehlt) else 2
+        return 1 if fremd or any(b["rang"] == "muss" for b in fehlt) else 2
+    if fremd:
+        return 1
     print("Alles da.")
     return 0
 
@@ -159,9 +198,14 @@ def pruefen():
 def melde_fehlende(grund=""):
     """Sagt im Anmeldebild gestarteten Leuten, warum Kniff nicht aufgeht, statt sie wortlos zurückzuwerfen."""
     fehlt = fehlende("muss")
+    fremd = falsches_python(fehlt)
+    if fremd:
+        fehlt, grund = [], fremd
     b = befehl_fuer(fehlt)
-    text = "Kniff kann nicht starten, weil etwas fehlt:\n\n" + ("\n".join(f"• {kurzname(x['probe'])} ({x['wozu']})" for x in fehlt) or grund)
+    text = ("Kniff kann nicht starten, weil etwas fehlt:\n\n" if fehlt else "Kniff kann nicht starten:\n\n") + ("\n".join(f"• {kurzname(x['probe'])} ({x['wozu']})" for x in fehlt) or grund)
     text += "\n\nWähle im Anmeldebild deine andere Oberfläche und öffne dort ein Terminal." + (f"\nDieser Befehl holt alles nach:\n\n{b}" if b else "")
+    if grund in text:
+        grund = ""
     print(text + (f"\n\n{grund}" if grund else ""), file=sys.stderr)
     ort = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff"
     try:
