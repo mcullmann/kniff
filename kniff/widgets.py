@@ -323,16 +323,22 @@ class Widgets(QObject):
     # Der ganze Aufbau als Datei, zum Aufheben oder für einen anderen Rechner
     @pyqtSlot()
     def aufbauSichern(self):
+        """Fragt nur nach dem Ordner; der Name enthält den Tag, und eine vorhandene Datei bleibt immer stehen."""
         def da(code, aus, _f):
-            if code == 0 and aus.strip():
-                ziel = Path(aus.strip())
-                ziel = ziel if ziel.suffix else ziel.with_suffix(".json")
-                try:
-                    einstellungen.sichere(ziel, {"kniff-widgets": 1, **{k: self.d[k] for k in ("spalten", "allgemein", "eigene")}})
-                    self.k.selbstmeldung("Widgets", f"Gespeichert: {ziel}")
-                except OSError as e:
-                    self.k.selbstmeldung("Widgets", f"Das Speichern hat nicht geklappt: {e.strerror}")
-        self.k.befehle.los(["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Aufbau speichern", f"--filename={Path.home()}/kniff-widgets.json"], da)
+            if code == 0 and os.path.isdir(aus.strip()):
+                self.k.selbstmeldung("Widgets", self.lege_ab(Path(aus.strip())))
+            if not self.offen:
+                self.k.zeige("zeit")
+        self.k.befehle.los(["zenity", "--file-selection", "--directory", "--title=Wohin mit dem Aufbau?", "--filename=" + (holen.ordner_namens("DOCUMENTS") or str(Path.home()))], da)
+
+    def lege_ab(self, ordner):
+        name = f"kniff-widgets-{date.today()}"
+        ziel = next(z for z in (ordner / f"{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
+        try:
+            einstellungen.sichere(ziel, {"kniff-widgets": 1, **{k: self.d[k] for k in ("spalten", "allgemein", "eigene")}})
+        except OSError as e:
+            return f"Das Speichern hat nicht geklappt: {e.strerror}"
+        return f"Gespeichert: {ziel}"
 
     @pyqtSlot()
     def aufbauLaden(self):
@@ -341,7 +347,7 @@ class Widgets(QObject):
                 self.k.selbstmeldung("Widgets", self.uebernimm(Path(aus.strip())))
             if not self.offen:
                 self.k.zeige("zeit")
-        self.k.befehle.los(["zenity", "--file-selection", "--title=Aufbau laden", f"--filename={Path.home()}/", "--file-filter=Aufbau | *.json"], da)
+        self.k.befehle.los(["zenity", "--file-selection", "--title=Aufbau laden", f"--filename={holen.ordner_namens('DOCUMENTS') or Path.home()}/", "--file-filter=Aufbau | *.json"], da)
 
     def uebernimm(self, datei):
         """Lädt einen Aufbau. Der bisherige bleibt als Datei daneben liegen, und fremde Befehle laufen erst nach Erlaubnis."""

@@ -369,6 +369,16 @@ class Aufbau(unittest.TestCase):
             datei.write_text("{}")
             self.assertIn("kein gespeicherter Aufbau", widgets.Widgets.uebernimm(w, datei))
 
+    def test_aufbau_ueberschreibt_nichts(self):
+        with tempfile.TemporaryDirectory() as o:
+            w = mock.MagicMock(d={**widgets.gueltig({}), "speicher": [{"id": "s"}]})
+            for _ in range(3):
+                self.assertIn("Gespeichert", widgets.Widgets.lege_ab(w, Path(o)))
+            dateien = sorted(Path(o).iterdir())
+            self.assertEqual(len(dateien), 3)
+            self.assertNotIn("speicher", json.loads(dateien[0].read_text()))
+            self.assertIn("nicht geklappt", widgets.Widgets.lege_ab(w, dateien[0] / "x"))
+
     def test_eigene_termine(self):
         t = widgets.eigene_termine([{"id": "1", "tag": "2016-02-29", "titel": "Geburtstag", "jedesjahr": True}, {"id": "2", "tag": "2026-05-01", "uhr": "10:00", "titel": "Los"}, {"id": "3", "tag": "??"}],
                                    date(2026, 1, 1), date(2028, 12, 31))
