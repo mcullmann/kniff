@@ -399,7 +399,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 28 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 30 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
 **Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 125 der 185 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
