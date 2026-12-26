@@ -2,17 +2,29 @@
   {"gruppe": "Schnell", "optionen": [
     {"id": "akzent", "name": "Akzentfarbe", "art": "farbe", "einfach": true},
     {"id": "effekte", "name": "Alle Effekte", "hilfe": "Macht Licht, Glanz und Schatten gemeinsam schwächer oder stärker.", "art": "regler", "von": 0, "bis": 200, "schritt": 5, "einheit": "%"},
-    {"id": "hoehe", "name": "Größe der Leiste", "art": "regler", "von": 36, "bis": 110, "schritt": 2, "einheit": "px", "einfach": true},
+    {"id": "hoehe", "name": "Größe der Leiste", "art": "regler", "von": 28, "bis": 140, "schritt": 2, "einheit": "px", "einfach": true},
     {"id": "hintergrund", "name": "Hintergrundbild", "art": "wahl", "werte": {"bleibt": "Mein eigenes Bild behalten"}, "einfach": true}
+  ]},
+  {"gruppe": "Platz und Form", "optionen": [
+    {"id": "seite", "name": "Platz der Leiste", "hilfe": "Klick auf den kleinen Bildschirm: Dort steht dann die Leiste.", "art": "wahl", "bild": true, "werte": {"unten": "Unten", "oben": "Oben", "links": "Links", "rechts": "Rechts"}, "einfach": true},
+    {"id": "leistenlaenge", "name": "Länge der Leiste", "art": "wahl", "werte": {"voll": "Ganze Kante", "inhalt": "So lang wie nötig", "anteil": "Selbst einstellen"}, "vor": "voll"},
+    {"id": "leistenanteil", "name": "Länge in Prozent", "hilfe": "Wirkt bei „Selbst einstellen“.", "art": "regler", "von": 20, "bis": 100, "schritt": 1, "einheit": "%", "vor": 70},
+    {"id": "leistenort", "name": "Stelle an der Kante", "hilfe": "Wirkt, wenn die Leiste kürzer ist als die Kante.", "art": "wahl", "werte": {"anfang": "Am Anfang", "mitte": "In der Mitte", "ende": "Am Ende"}, "vor": "mitte"},
+    {"id": "leistenversatz", "name": "Von dort verschieben", "art": "regler", "von": -1000, "bis": 1000, "schritt": 5, "einheit": "px", "vor": 0},
+    {"id": "schwebend", "name": "Leiste schwebt", "hilfe": "Dann ist ringsum etwas Platz und die Ecken können rund sein.", "art": "schalter"},
+    {"id": "leistenabstand", "name": "Abstand zum Rand", "hilfe": "Wirkt, wenn die Leiste schwebt.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "px", "vor": 8},
+    {"id": "leistenecken", "name": "Runde Ecken", "hilfe": "Rund wird nur, was frei steht.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "px"},
+    {"id": "fensterplatz", "name": "Fenster und Leiste", "art": "wahl", "werte": {"platz": "Fenster machen Platz", "darueber": "Leiste liegt über Fenstern", "darunter": "Fenster dürfen sie verdecken"}, "vor": "platz"},
+    {"id": "leistenschirme", "name": "Bei mehreren Bildschirmen", "art": "wahl", "werte": {"haupt": "Nur auf dem ersten", "alle": "Auf allen", "neben": "Nur auf den anderen"}, "vor": "haupt"},
+    {"id": "zweitleiste", "name": "Zweite, schmale Leiste", "hilfe": "Sie zeigt das Programm, das gerade vorn ist, dazu Uhr, Netz, Ton und Akku.", "art": "wahl", "werte": {"aus": "Keine", "oben": "Oben", "unten": "Unten", "links": "Links", "rechts": "Rechts"}, "vor": "aus"},
+    {"id": "zweithoehe", "name": "Größe der zweiten Leiste", "art": "regler", "von": 22, "bis": 90, "schritt": 1, "einheit": "px", "vor": 30},
+    {"id": "leisteziehen", "name": "Leiste mit der Maus verschieben", "hilfe": "Fass die Leiste an einer freien Stelle an und zieh sie an eine andere Kante.", "art": "schalter", "vor": false}
   ]},
   {"gruppe": "Leiste", "optionen": [
     {"id": "knopfform", "name": "Form der Knöpfe", "hilfe": "Alle drei lassen sich bis zum letzten Bildpunkt am Rand anklicken.", "art": "wahl", "werte": {"durchgehend": "Aus einem Guss", "laschen": "Laschen, oben rund", "inseln": "Inseln, rundum rund"}, "vor": "durchgehend"},
     {"id": "leistenfarbe", "name": "Farbe", "hilfe": "Die Schriftfarbe passt sich an, damit alles lesbar bleibt.", "art": "farbe"},
     {"id": "deckkraft", "name": "Deckkraft", "hilfe": "Weniger heißt durchsichtiger.", "art": "regler", "von": 20, "bis": 100, "schritt": 5, "einheit": "%"},
     {"id": "unschaerfe", "name": "Milchglas hinter der Leiste", "art": "schalter"},
-    {"id": "seite", "name": "Platz der Leiste", "art": "wahl", "werte": {"unten": "Unten", "oben": "Oben", "links": "Links", "rechts": "Rechts"}, "einfach": true},
-    {"id": "schwebend", "name": "Leiste schwebt", "art": "schalter"},
-    {"id": "leistenecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 36, "schritt": 1, "einheit": "px"},
     {"id": "suche", "name": "Suche", "art": "wahl", "werte": {"feld": "Feld", "symbol": "Nur Lupe", "keine": "Ausblenden"}},
     {"id": "ausrichtung", "name": "Programme in der Leiste", "art": "wahl", "werte": {"links": "Am Anfang", "mitte": "In der Mitte"}, "vor": "links"},
     {"id": "knopfabstand", "name": "Abstand der Knöpfe", "art": "regler", "von": 0, "bis": 24, "schritt": 1, "einheit": "px", "vor": 0},

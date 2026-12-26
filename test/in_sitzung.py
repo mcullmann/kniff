@@ -381,7 +381,7 @@ def terminal_verliert_nichts():
 
 @probe
 def startknopf_in_der_ecke():
-    """Der Startknopf füllt in jedem Skin die Ecke unten links; liegt die Leiste oben oder rechts, die nächstgelegene Ecke."""
+    """Der Startknopf füllt die Ecke unten links; liegt die Leiste oben oder rechts, die nächstgelegene Ecke. Nur Ampel hat stattdessen ein Dock."""
     fenster(1)
     sx, sy, sb, sh = x.schirme()[0]
 
@@ -399,7 +399,7 @@ def startknopf_in_der_ecke():
         taste("Escape")
         assert warte(lambda: not start_offen(), 2), f"{wo}: Startmenü bleibt offen"
     try:
-        for nummer in range(1, 13):
+        for nummer in range(1, 12):
             subprocess.run(["kniff", "setze", str(nummer)], check=True)
             pruefe(f"Skin {nummer}")
         for seite, ex, ey in (("oben", 0, 0), ("rechts", 1, 1), ("links", 0, 1)):
@@ -408,6 +408,44 @@ def startknopf_in_der_ecke():
     finally:
         subprocess.run(["kniff", "zuruecksetzen", "seite"], check=True)
         subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+
+
+@probe
+def leiste_an_jeder_kante():
+    """Ein ganz großes Fenster endet an jeder Leiste, wo und wie sie auch steht; angelegte Fenster rücken nach."""
+    a, b = fenster(2)
+    sx, sy, sb, sh = x.schirme()[0]
+    namen = ("seite", "zweitleiste", "zweithoehe", "hoehe", "schwebend", "leistenabstand", "leistenlaenge", "fensterplatz")
+
+    def stelle(**w):
+        subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in w.items())], check=True)
+    try:
+        x.aktiviere(b)
+        assert warte(lambda: x.aktiv == b)
+        taste("super+Right")
+        time.sleep(.5)
+        taste("Escape")
+        x.aktiviere(a)
+        assert warte(lambda: x.aktiv == a)
+        taste("super+Up")
+        assert warte(lambda: x.liste[a]["gross"]), "nicht groß"
+        for seite in ("unten", "links", "oben", "rechts"):
+            for zweit, schwebt, art in (("aus", "aus", "voll"), ("oben", "an", "inhalt"), ("rechts", "aus", "inhalt")):
+                stelle(seite=seite, zweitleiste=zweit, zweithoehe=30, hoehe=60, schwebend=schwebt, leistenabstand=10, leistenlaenge=art)
+                r = dict.fromkeys(("links", "oben", "rechts", "unten"), 0)
+                r[seite] += 80 if schwebt == "an" else 60
+                if zweit != "aus":
+                    r[zweit] += 30
+                soll = (sx + r["links"], sy + r["oben"], sb - r["links"] - r["rechts"], sh - r["oben"] - r["unten"])
+                wo = f"{seite}, zweite {zweit}, {art}"
+                assert warte(lambda: x.frei(0) == soll), f"{wo}: frei ist {x.frei(0)} statt {soll}"
+                assert warte(lambda: x.rahmen(a) == soll), f"{wo}: das große Fenster liegt auf {x.rahmen(a)} statt {soll}"
+                assert warte(lambda: platz(b) == "rechts"), f"{wo}: das rechte Fenster liegt auf {x.rahmen(b)}"
+        stelle(fensterplatz="darunter")
+        assert warte(lambda: x.rahmen(a) == (sx, sy, sb, sh)), "das große Fenster lässt noch Platz"
+    finally:
+        for n in namen:
+            subprocess.run(["kniff", "zuruecksetzen", n], check=True)
 
 
 @probe

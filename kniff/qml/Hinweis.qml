@@ -20,8 +20,8 @@ Item {
         active: false
         sourceComponent: Window {
             id: fenster
-            readonly property var l: K.lage
             readonly property point p: hinweis.wo.mapToGlobal(0, 0)
+            readonly property var l: K.leisteBei(p.x + hinweis.wo.width / 2, p.y + hinweis.wo.height / 2)
             flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.BypassWindowManagerHint | Qt.WindowTransparentForInput
             color: "transparent"
             width: wort.width + 24 + 48

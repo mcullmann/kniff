@@ -8,21 +8,54 @@ QtObject {
     readonly property var lage: K.lage
 
     readonly property Window grund: Schreibtisch { objectName: "grund" }
-    readonly property Window leiste: Window {
-        objectName: "leiste"
-        title: "Kniff-Leiste"
-        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
-        color: "transparent"
-        Item {
-            anchors.fill: parent
-            HoverHandler { id: drauf }      // außerhalb der Leiste, weil sie sich verstecken und dabei wegfahren kann
-            Leiste { anchors.fill: parent; lage: alles.lage; vorschau: alles.vorschau; drauf: drauf.hovered }
+    // Je Leiste ein Fenster: auf mehreren Bildschirmen und für die zweite, schmale Leiste
+    // Eine Liste statt einer Zahl als Modell: Kommt eine Leiste dazu, bleiben die übrigen Fenster bestehen.
+    readonly property ListModel leistenliste: ListModel {}
+    readonly property int leistenzahl: K.leistenzahl
+    onLeistenzahlChanged: {
+        while (leistenliste.count < leistenzahl) leistenliste.append({});
+        while (leistenliste.count > leistenzahl) leistenliste.remove(leistenliste.count - 1);
+    }
+    readonly property Instantiator leisten: Instantiator {
+        model: alles.leistenliste
+        onObjectAdded: (nr, fenster) => K.leisteDa(nr, fenster)
+        onObjectRemoved: nr => K.leisteWeg(nr)
+        delegate: Window {
+            id: rahmen
+            required property int index
+            readonly property var lage: K.leisten[index] || K.leisten[0]
+            readonly property alias inhalt: leiste
+            readonly property alias drauf: drauf.hovered
+            title: "Kniff-Leiste"
+            flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+            color: "transparent"
+            Item {
+                anchors.fill: parent
+                HoverHandler { id: drauf }      // außerhalb der Leiste, weil sie sich verstecken und dabei wegfahren kann
+                Leiste { id: leiste; anchors.fill: parent; lage: rahmen.lage; vorschau: alles.vorschau; drauf: drauf.hovered }
+            }
         }
     }
-    readonly property Window vorschau: Vorschau { objectName: "vorschau"; lage: alles.lage }
-    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.lage }
-    readonly property Window start: Startmenue { objectName: "start"; lage: alles.lage }
-    readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage }
+    // Eine Klappe öffnet sich an der Leiste, auf der die Maus steht; sonst dort, wo ihr Knopf ist, zuerst auf dem Hauptbildschirm.
+    property int klappennr: -1
+    readonly property var klappenlage: K.leisten[klappennr] || K.lage
+    property var anker: null
+    function finde(modus) {
+        const f = [];
+        for (let i = 0; i < leisten.count; i++) if (leisten.objectAt(i)) f.push(leisten.objectAt(i));
+        const wert = r => (r.drauf ? 4 : 0) + (r.inhalt.anker(modus) ? 2 : 0) + (r.lage.schirmnr === K.lage.schirmnr && r.lage.teil === "haupt" ? 1 : 0);
+        return f.reduce((a, b) => !a || wert(b) > wert(a) ? b : a, null);
+    }
+    function richteKlappe() {
+        const r = K.modus === "" ? null : finde(K.modus);
+        if (!r) return;
+        anker = r.inhalt.anker(K.modus);
+        klappennr = r.lage.nr;
+    }
+    readonly property Window vorschau: Vorschau { objectName: "vorschau" }
+    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.klappenlage; anker: alles.anker }
+    readonly property Window start: Startmenue { objectName: "start"; lage: alles.klappenlage; anker: alles.anker }
+    readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage; knopf: modus => { const r = alles.finde(modus); return r && r.inhalt.anker(modus); } }
     readonly property Window hilfe: Tastenhilfe { objectName: "hilfe"; lage: alles.lage }
     readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.lage }
     readonly property Window einblendung: Einblendung { objectName: "einblendung"; lage: alles.lage }
@@ -57,6 +90,9 @@ QtObject {
     }
     readonly property Connections horcher: Connections {
         target: K
+        function onOffenGeaendert() { alles.richteKlappe(); }
+        // Wer bei offener Klappe die Leiste verstellt, sieht beides gemeinsam wandern.
+        function onLageGeaendert() { Qt.callLater(() => { const r = K.modus === "" ? null : alles.leisten.objectAt(alles.klappennr); if (r) alles.anker = r.inhalt.anker(K.modus); else if (K.modus !== "") alles.richteKlappe(); }); }
         function onKanteGezeigt(r) {
             if (r) {
                 alles.kante.x = r.x; alles.kante.y = r.y; alles.kante.width = r.width; alles.kante.height = r.height;

@@ -4,7 +4,7 @@ import QtQuick.Window
 // Kleine Bilder der offenen Fenster über dem Knopf eines Programms. Ein Klick holt das Fenster, das Kreuz schließt es.
 Window {
     id: vorschau
-    required property var lage
+    property var lage: K.lage           // Leiste, aus der der Knopf stammt
     property Item wo: null              // Knopf in der Leiste, unter dem die Maus steht
     property var fenster: []
     property var karten: []
@@ -46,6 +46,7 @@ Window {
         karten = Ideen.vorschauen(fenster);
         if (karten.length === 0) { zu(); return; }
         ort = wo.mapToGlobal(wo.width / 2, wo.height / 2);
+        lage = K.leisteBei(ort.x, ort.y);
         visible = true;
     }
     Timer { id: bald; interval: 380; onTriggered: vorschau.oeffne() }

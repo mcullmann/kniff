@@ -21,7 +21,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
+from . import design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -91,6 +91,9 @@ class Kern(QObject):
         self.faktor = max(1, round(app.primaryScreen().devicePixelRatio()))
         self._w = {"modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
         self.fensterobjekte = {}
+        self.leistenfenster, self.leisten_zu, self.leistenlaengen = {}, set(), {}     # je Nummer der Leiste
+        self.laengenuhr = QTimer(self, singleShot=True, interval=0)
+        self.laengenuhr.timeout.connect(self.richte_leisten)
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
@@ -205,6 +208,7 @@ class Kern(QObject):
             except ValueError as f:
                 print("kniff:", f)
         self.skin_ = skins.fertig(grund, gueltig)
+        self.lage_ = self.leisten_ = None
         self.bilder.skin = self.skin_
 
     def lade_hintergrund(self):
@@ -441,16 +445,23 @@ class Kern(QObject):
 
     @pyqtSlot(str, "QVariant")
     def anpassen(self, option, wert):
-        try:
-            wert = skins.pruefe(option, wert, self.skins)
-        except ValueError as f:
-            print("kniff:", f)
-            return
-        eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], option)
-        if skins.standard(self.skin_mit(self.e["skin"])).get(option) == wert:
-            eigen.pop(option, None)
-        else:
-            eigen[option] = wert
+        self.anpassenAlle({option: wert})
+
+    @pyqtSlot("QVariantMap")
+    def anpassenAlle(self, werte):
+        """Mehrere Optionen auf einmal, damit die Oberfläche nur einmal neu zeichnet."""
+        vorgabe = skins.standard(self.skin_mit(self.e["skin"]))
+        for option, wert in werte.items():
+            try:
+                wert = skins.pruefe(option, wert, self.skins)
+            except ValueError as f:
+                print("kniff:", f)
+                continue
+            eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], option)
+            if vorgabe.get(option) == wert:
+                eigen.pop(option, None)
+            else:
+                eigen[option] = wert
         self.zeige_skin()
 
     @pyqtSlot(str)
@@ -518,90 +529,160 @@ class Kern(QObject):
         f = self.faktor
         return {"x": r[0] // f, "y": r[1] // f, "width": r[2] // f, "height": r[3] // f}
 
-    @pyqtProperty("QVariant", notify=lageGeaendert)
-    def lage(self):
-        """Bildschirm, Fenster der Leiste und ihr sichtbarer Kasten darin. „tisch“: alle Bildschirme, gemessen im Fenster des Schreibtischs."""
+    def leistenluft(self):
+        """So viele Bildpunkte ragt das Fenster einer Leiste zum Schreibtisch hin über sie hinaus."""
+        return leisten.SCHATTEN if self.skin_["leiste"]["schatten"] > 0 and self.durchsichtig else 0
+
+    def plane_leisten(self):
+        """Rechnet Platz und Größe aller Leisten neu aus. Gemerkt, weil QML sehr oft danach fragt."""
         haupt = self.app.primaryScreen()
-        g, n = haupt.geometry(), haupt.devicePixelRatio()
+        n = haupt.devicePixelRatio()
         # Qt gibt die Ecke eines Bildschirms in echten, seine Größe in vergrößerten Punkten an.
         orte = [s.geometry() for s in self.app.screens()]
+        nr = self.app.screens().index(haupt)
         links, oben = min(o.x() for o in orte), min(o.y() for o in orte)
-        tisch = [{"x": (o.x() - links) / n, "y": (o.y() - oben) / n, "width": o.width(), "height": o.height(), "echtx": o.x(), "echty": o.y()} for o in orte]
-        vorn = tisch[self.app.screens().index(haupt)]
-        l = self.skin_["leiste"]
-        m = 8 if l["schwebend"] else 0
-        s = 24 if l["schatten"] > 0 and self.durchsichtig else 0    # Platz für den Schatten über der Leiste
-        d = l["hoehe"]
-        dick = d + 2 * m
-        seite = l["seite"]
-        if seite in ("unten", "oben"):
-            fb, fh = g.width(), d + m + max(s, m)
-            fx, fy = g.x(), g.y() + (g.height() - fh if seite == "unten" else 0)
-            kasten = (m, fh - m - d if seite == "unten" else m, g.width() - 2 * m, d)
-        else:
-            fb, fh = d + m + max(s, m), g.height()
-            fx, fy = g.x() + (g.width() - fb if seite == "rechts" else 0), g.y()
-            kasten = (fb - m - d if seite == "rechts" else m, m, d, g.height() - 2 * m)
-        rand = dict(zip(("left", "right", "top", "bottom"), (0,) * 4))
-        rand[{"unten": "bottom", "oben": "top", "links": "left", "rechts": "right"}[seite]] = dick
-        return {"schirm": {"x": g.x(), "y": g.y(), "width": g.width(), "height": g.height()},
-                "fenster": {"x": fx, "y": fy, "width": fb, "height": fh},
-                "kasten": {"x": kasten[0], "y": kasten[1], "width": kasten[2], "height": kasten[3]},
-                "frei": {"x": g.x() + rand["left"], "y": g.y() + rand["top"], "width": g.width() - rand["left"] - rand["right"],
-                         "height": g.height() - rand["top"] - rand["bottom"]},
-                "tisch": tisch, "tischx": vorn["x"] + rand["left"], "tischy": vorn["y"] + rand["top"],
-                "seite": seite, "dicke": dick, "stand": self.bilder.stand}
+        plan, frei = leisten.plane([{"x": o.x(), "y": o.y(), "width": o.width(), "height": o.height()} for o in orte], nr,
+                                   self.skin_["leiste"], self.skin_["werte"], self.leistenlaengen, self.leistenluft())
+        tisch = [{"x": (o.x() - links) / n, "y": (o.y() - oben) / n, "width": o.width(), "height": o.height(), "echtx": o.x(), "echty": o.y(), "frei": f}
+                 for o, f in zip(orte, frei)]
+        vorn = tisch[nr]
+        dazu = {"tisch": tisch, "tischx": vorn["x"] + frei[nr]["x"] - orte[nr].x(), "tischy": vorn["y"] + frei[nr]["y"] - orte[nr].y(),
+                "stand": self.bilder.stand, "bild": self.leistenstand}
+        self.leisten_ = [{**l, **dazu} for l in plan]
+        # Was keine eigene Leiste hat (Schreibtisch, Einblendungen), richtet sich nach dem Hauptbildschirm.
+        self.lage_ = next((l for l in self.leisten_ if l["schirmnr"] == nr), {**self.leisten_[0], "schirm": vorn | {"x": orte[nr].x(), "y": orte[nr].y()}, "frei": frei[nr]})
+
+    @pyqtProperty("QVariant", notify=lageGeaendert)
+    def lage(self):
+        """Die Leiste des Hauptbildschirms: sein Rechteck, das Fenster der Leiste und ihr sichtbarer Kasten darin. „tisch“: alle Bildschirme, gemessen im Fenster des Schreibtischs."""
+        if self.lage_ is None:
+            self.plane_leisten()
+        return self.lage_
+
+    @pyqtProperty("QVariant", notify=lageGeaendert)
+    def leisten(self):
+        """Alle Leisten in derselben Form wie „lage“. „teil“ ist haupt oder zweit."""
+        if self.leisten_ is None:
+            self.plane_leisten()
+        return self.leisten_
+
+    @pyqtProperty(int, notify=lageGeaendert)
+    def leistenzahl(self):
+        return len(self.leisten)
+
+    @pyqtSlot(int, int, result="QVariant")
+    def leisteBei(self, x, y):
+        """Die Leiste, zu der ein Punkt auf dem Bildschirm gehört."""
+        for l in self.leisten:
+            f, k = l["fenster"], l["klick"]
+            if f["x"] + k["x"] <= x < f["x"] + k["x"] + k["width"] and f["y"] + k["y"] <= y < f["y"] + k["y"] + k["height"]:
+                return l
+        return self.lage
 
     def richte_ein(self):
-        """Setzt die Maße der Leiste und meldet dem Fensterverwalter, wie viel Platz sie braucht."""
+        """Setzt die Maße der Leisten und meldet dem Fensterverwalter, wie viel Platz sie brauchen."""
         self.durchsichtig = self.x.hat_schatten()
         self.lade_hintergrund()
-        l = self.lage
-        f, k, s = l["fenster"], l["kasten"], l["schirm"]
-        self.bilder.leiste_masse = {"breite": f["width"], "hoehe": f["height"], "kasten": tuple(k.values()),
-                                    "ort": (f["x"] - s["x"], f["y"] - s["y"]), "durchsichtig": self.durchsichtig}
         self.bilder.stand += 1
-        self.lageGeaendert.emit()
+        self.richte_leisten()
         self.skinGeaendert.emit()
-        self.stelle_leiste()
         grund = self.fensterobjekte.get("grund")
         if grund:
             grund.setGeometry(self.app.primaryScreen().virtualGeometry())
             QTimer.singleShot(150, lambda: self.x.ueber_alles(int(grund.winId())))      # erst nach Qt, damit es dabei bleibt
 
-    def stelle_leiste(self):
-        """Platz, freigehaltener Rand und Klickfläche der Leiste."""
-        l = self.lage
-        f, k, s, n = l["fenster"], l["kasten"], l["schirm"], self.faktor
-        leiste = self.fensterobjekte.get("leiste")
-        if leiste:
-            leiste.setGeometry(QRect(f["x"], f["y"], f["width"], f["height"]))
-            strut = [0] * 12
-            i = {"links": 0, "rechts": 1, "oben": 2, "unten": 3}[l["seite"]]
-            strut[i] = 0 if self.skin_["werte"]["verstecken"] else l["dicke"] * n
-            anfang, laenge = (s["y"], s["height"]) if i < 2 else (s["x"], s["width"])
-            strut[4 + 2 * i], strut[5 + 2 * i] = anfang * n, (anfang + laenge) * n - 1
-            # Klicks neben dem Kasten (Schatten) gehören den Fenstern dahinter; der Bildschirmrand gehört zur Leiste.
-            e = [k["x"], k["y"], k["width"], k["height"]]
-            if l["seite"] == "unten":
-                e = [0, k["y"], f["width"], f["height"] - k["y"]]
-            elif l["seite"] == "oben":
-                e = [0, 0, f["width"], k["y"] + k["height"]]
-            elif l["seite"] == "links":
-                e = [0, 0, k["x"] + k["width"], f["height"]]
-            else:
-                e = [k["x"], 0, f["width"] - k["x"], f["height"]]
-            if self.leiste_zu:      # versteckt: nur die äußersten Bildpunkte wecken sie
-                e = {"unten": [0, f["height"] - 2, f["width"], 2], "oben": [0, 0, f["width"], 2],
-                     "links": [0, 0, 2, f["height"]], "rechts": [f["width"] - 2, 0, 2, f["height"]]}[l["seite"]]
-            self.x.als_leiste(int(leiste.winId()), strut, [v * n for v in e])
+    def richte_leisten(self):
+        self.leistenstand += 1
+        self.plane_leisten()
+        self.bilder.leisten_masse = {l["nr"]: {"breite": l["fenster"]["width"], "hoehe": l["fenster"]["height"], "kasten": tuple(l["kasten"].values()),
+                                               "ort": (l["fenster"]["x"] - l["schirm"]["x"], l["fenster"]["y"] - l["schirm"]["y"]),
+                                               "schirm": (l["schirm"]["width"], l["schirm"]["height"]), "durchsichtig": self.durchsichtig,
+                                               "form": {k: l[k] for k in ("seite", "schwebend", "teilweise")} | {"liegt": l["rand"]}} for l in self.leisten_}
+        # Hat eine Leiste jetzt eine andere Größe oder Seite, rücken alle angeordneten Fenster gemeinsam nach.
+        angelegt = self.x.angelegte() if self.bereit and self.raender != self.rechne_raender() else []
+        for nr, fenster in self.leistenfenster.items():
+            if nr >= len(self.leisten_):        # Qt schließt das Fenster erst später; sein Rand darf nicht so lange weiter gelten
+                self.x.ohne_rand(int(fenster.winId()))
+        self.lageGeaendert.emit()       # danach kennt QML die neuen Leisten und hat überzählige geschlossen
+        self.stelle_leiste()
+        self.x.ordne_neu(angelegt)
 
-    @pyqtSlot(bool)
-    def leisteZu(self, zu):
-        self.leiste_zu = zu
+    def rechne_raender(self):
+        """Je Leiste, wie viel Rand Fenster frei lassen."""
+        w = self.skin_["werte"]
+        ohne = lambda l: w["fensterplatz"] != "platz" or w["verstecken"] and l["teil"] == "haupt"
+        return {l["nr"]: [0] * 12 if ohne(l) else leisten.strut(l, self.faktor, self.x.flaechenmass()) for l in self.leisten}
+
+    def stelle_leiste(self):
+        """Platz, freigehaltener Rand und Klickfläche jeder Leiste."""
+        n, w = self.faktor, self.skin_["werte"]
+        raender = self.raender = self.rechne_raender()
+        schirme = [{"x": s["echtx"], "y": s["echty"], "width": s["width"], "height": s["height"]} for s in self.lage["tisch"]]
+        innen = {l["nr"]: leisten.ragt_hinein(raender[l["nr"]], n, l["schirm"], schirme) for l in self.leisten}
+        self.x.innenraender = any(innen.values())
+        self.x.leisten.clear()
+        for l in self.leisten:
+            leiste = self.leistenfenster.get(l["nr"])
+            if not leiste:
+                continue
+            f, k = l["fenster"], l["klick"]
+            leiste.setGeometry(QRect(f["x"], f["y"], f["width"], f["height"]))
+            e = [k["x"], k["y"], k["width"], k["height"]]
+            if l["nr"] in self.leisten_zu:      # versteckt: nur die äußersten Bildpunkte wecken sie
+                e = {"unten": [k["x"], f["height"] - 2, k["width"], 2], "oben": [k["x"], 0, k["width"], 2],
+                     "links": [0, k["y"], 2, k["height"]], "rechts": [f["width"] - 2, k["y"], 2, k["height"]]}[l["seite"]]
+            self.x.als_leiste(int(leiste.winId()), raender[l["nr"]], innen[l["nr"]], [v * n for v in e], w["fensterplatz"] == "darunter")
+
+    @pyqtSlot(int, QObject)
+    def leisteDa(self, nr, fenster):
+        """QML hat das Fenster einer Leiste angelegt."""
+        self.leistenfenster[nr] = fenster
+        if self.bereit:
+            self.stelle_leiste()
+            fenster.show()
+
+    @pyqtSlot(int)
+    def leisteWeg(self, nr):
+        self.leistenfenster.pop(nr, None)
+        self.leisten_zu.discard(nr)
+        self.leistenlaengen.pop(nr, None)
+
+    @pyqtSlot(int, int)
+    def leisteLang(self, nr, laenge):
+        """So lang wäre die Leiste gern, damit alles darin Platz hat."""
+        if self.leistenlaengen.get(nr) != laenge:
+            self.leistenlaengen[nr] = laenge
+            if self.skin_["werte"]["leistenlaenge"] == "inhalt" and self.bereit:
+                self.laengenuhr.start()
+
+    @pyqtSlot(int, bool)
+    def leisteZu(self, nr, zu):
+        (self.leisten_zu.add if zu else self.leisten_zu.discard)(nr)
         self.stelle_leiste()
 
-    leiste_zu = False
+    @pyqtSlot(int, int, int, bool)
+    def leisteZiehen(self, nr, x, y, fertig):
+        """Zeigt beim Ziehen, an welche Kante die Leiste käme, und stellt sie beim Loslassen dorthin."""
+        l = next((l for l in self.leisten if l["nr"] == nr), self.lage)
+        s, d, w = l["schirm"], self.skin_["leiste"]["hoehe"], self.skin_["werte"]
+        zweit = l["teil"] == "zweit"
+        seite, ort = leisten.ablegen(s, x, y)
+        if fertig:
+            self.kanteGezeigt.emit(None)
+            self.anpassenAlle({"zweitleiste": seite} if zweit else {"seite": seite} | ({"leistenort": ort, "leistenversatz": 0} if w["leistenlaenge"] != "voll" else {}))
+            return
+        d = w["zweithoehe"] if zweit else d
+        self.kanteGezeigt.emit({"x": s["x"] + (s["width"] - d if seite == "rechts" else 0), "y": s["y"] + (s["height"] - d if seite == "unten" else 0),
+                                "width": d if seite in leisten.STEHT else s["width"], "height": s["height"] if seite in leisten.STEHT else d})
+
+    @pyqtSlot()
+    def zeigeKeineKante(self):
+        self.kanteGezeigt.emit(None)
+
+    lage_ = leisten_ = None
+    raender = None      # je Leiste, was Fenster zuletzt frei lassen sollten
+    leistenstand = 0
+    bereit = False      # erst wenn der Schreibtisch steht, zeigen sich die Leisten
     durchsichtig = False
     gesperrt = False
 
@@ -609,6 +690,11 @@ class Kern(QObject):
     @pyqtProperty(QObject, constant=True)
     def leiste(self):
         return self.leiste_
+
+    @pyqtProperty(str, notify=fensterGeaendert)
+    def vorn(self):
+        """Name des Programms, das gerade vorn ist."""
+        return next((z["name"] for z in map(self.leiste_.get, range(self.leiste_.rowCount())) if z["aktiv"]), "Schreibtisch")
 
     def lies_fenster(self):
         offen = {}
@@ -1024,14 +1110,11 @@ class Kern(QObject):
 
     def schnellmenue(self):
         """Wie Win+X in Windows: die wichtigsten Wege, gleich neben dem Startknopf."""
-        s, f = self.lage["schirm"], self.lage["frei"]
-        rechts, oben = self.lage["seite"] == "rechts", self.lage["seite"] == "oben"
         zeilen = [("Alle Einstellungen", "zahnrad", "einstellungen"), ("Bildschirme", "monitor", "einstellungen-bildschirm"),
                   ("WLAN, Ton und Helligkeit", "regler", "schnell"), None,
                   ("Was füllt den Rechner?", "gitter", "fresser"), ("Laufende Programme beenden", "zu", "aufgaben"), ("Terminal", "terminal", "terminal"), ("Meine Dateien", "ordner", "dateien"), None,
                   ("Bildschirm sperren", "schloss", "sperren"), ("Ausschalten …", "aus", "ausschalten")]
-        self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen]},
-                               s["x"] + s["width"] if rechts else f["x"], f["y"] if oben else f["y"] + f["height"])
+        self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen], "bei": "start"}, 0, 0)
 
     @pyqtProperty(str, constant=True)
     def zeichen(self):
@@ -1458,11 +1541,14 @@ def main():
     wurzel = maschine.rootObjects()[0]
     for w in wurzel.findChildren(QQuickWindow):
         k.fensterobjekte[w.objectName()] = w
-    grund, leiste = k.fensterobjekte["grund"], k.fensterobjekte["leiste"]
+    grund = k.fensterobjekte["grund"]
     k.x.als_schreibtisch(int(grund.winId()))
     k.richte_ein()
     grund.show()
-    leiste.show()
+    k.bereit = True
+    k.richte_leisten()
+    for leiste in list(k.leistenfenster.values()):
+        leiste.show()
     for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
