@@ -5,6 +5,7 @@ Nur in einer Testumgebung starten: Das Programm öffnet und schließt Fenster un
 Aufruf in der Sitzung:  python3 test/in_sitzung.py [NAME …]
 Braucht: xterm, xdotool, xclip und den Befehl kniff
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -429,6 +430,52 @@ def dateimanager():
     while n := unserer():
         x.schliesse(n)
         assert warte(lambda: n not in x.liste), "Fenster bleibt offen"
+
+
+@probe
+def dateimanager_erweitert():
+    """Werkzeuge für Bastler: Fenster teilen, in die andere Hälfte kopieren, Befehlspalette, Befehlszeile."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-dateien"), None)
+    datei = Path.home() / ".config/kniff/dateien.json"
+    vorher = datei.read_text("utf-8") if datei.exists() else "{}"
+    try:
+        time.sleep(1)       # der letzte Vorgang schreibt beim Beenden noch
+        datei.write_text(json.dumps({**json.loads(vorher), "bastler": True, "befehlszeile": False, "ansicht": "liste", "tasten": {}}), "utf-8")
+        with tempfile.TemporaryDirectory() as t:
+            wo = Path(t)
+            (wo / "ziel").mkdir()
+            (wo / "zettel.txt").write_text("1")
+            subprocess.Popen(["kniff", "dateien", t], stderr=subprocess.DEVNULL)      # der erste Aufruf bleibt offen
+            assert warte(lambda: any(e["titel"] == wo.name for e in x.liste.values()), 10), "Ordner geht nicht auf"
+            time.sleep(1)
+            taste("F3")         # rechte Hälfte ist jetzt vorn
+            time.sleep(.6)
+            taste("Home")
+            taste("Return")
+            time.sleep(.8)
+            taste("F6")
+            time.sleep(.3)
+            taste("End")
+            taste("shift+F5")
+            assert warte(lambda: (wo / "ziel/zettel.txt").exists()), "nicht in die andere Hälfte kopiert"
+            taste("ctrl+shift+p")
+            time.sleep(.6)
+            subprocess.run(["xdotool", "type", "befehlszeile"], check=True)
+            taste("Return")
+            time.sleep(.8)
+            taste("ctrl+period")
+            time.sleep(.4)
+            subprocess.run(["xdotool", "type", "touch gemacht"], check=True)
+            taste("Return")
+            assert warte(lambda: (wo / "gemacht").exists()), "Befehl nicht ausgeführt"
+            taste("alt+F4")
+            while n := unserer():
+                x.schliesse(n)
+                assert warte(lambda: n not in x.liste), "Fenster bleibt offen"
+    finally:
+        time.sleep(1.5)
+        datei.write_text(vorher, "utf-8")
 
 
 @probe

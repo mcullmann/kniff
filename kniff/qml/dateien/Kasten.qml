@@ -10,7 +10,8 @@ Popup {
     property string fehler: ""
     property bool beantwortet: false
     signal zu()
-    function auf(a, daten) { art = a; f = daten; fehler = ""; beantwortet = false; feld.text = ""; open(); Qt.callLater(() => (feld.visible ? feld : lader.item && lader.item.erstes ? lader.item.erstes : ja.visible ? ja : inn).forceActiveFocus()); }
+    property var befehle
+    function auf(a, daten) { art = a; f = daten; fehler = ""; beantwortet = false; feld.text = daten.wert || ""; open(); if (daten.wert) feld.selectAll(); Qt.callLater(() => (feld.visible ? feld : lader.item && lader.item.erstes ? lader.item.erstes : ja.visible ? ja : inn).forceActiveFocus()); }
     function frage(d) { auf("frage", d); }
     function eigenschaften(uri) { auf("eigenschaften", { titel: "Eigenschaften", uri: uri, ja: "Fertig" }); }
     function programme(uris, mime, name) { auf("programme", { titel: "Womit soll „" + name + "“ aufgehen?", uris: uris, mime: mime }); }
@@ -26,7 +27,7 @@ Popup {
 
     parent: V.Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(art === "tasten" ? 620 : art === "frage" ? 420 : 470, parent ? parent.width - 40 : 400)
+    width: Math.min(art === "tasten" ? 640 : art === "eigenschaften" && D.werte.bastler ? 860 : art === "frage" ? 420 : 470, parent ? parent.width - 40 : 400)
     padding: 22
     modal: true
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer } NumberAnimation { property: "scale"; from: .94; to: 1; duration: F.dauer; easing.type: Easing.OutCubic } }
@@ -51,12 +52,16 @@ Popup {
         Row {
             anchors.right: parent.right; spacing: 8
             Knopf { visible: p.art !== "eigenschaften" && p.art !== "tasten"; text: "Abbrechen"; onClicked: p.close() }
-            Knopf { id: ja; visible: !!p.f.ja; text: p.f.ja || ""; betont: true; rot: !!p.f.rot; enabled: !p.f.feld || feld.text.trim() !== ""; onClicked: p.bestaetige() }
+            Knopf { id: ja; visible: !!p.f.ja; text: p.f.ja || ""; betont: true; rot: !!p.f.rot; enabled: !p.f.feld || !!p.f.leer || feld.text.trim() !== ""; onClicked: p.bestaetige() }
         }
     }
     Component {
         id: eig
-        Column {
+        Row {
+            id: beide
+            spacing: 30
+            Column {
+            width: D.werte.bastler ? (beide.width - 30) * .46 : beide.width
             spacing: 14
             Auskunft { id: aus; uri: p.f.uri || ""; warten: 1 }
             Row {
@@ -71,6 +76,8 @@ Popup {
                 Knopf { text: "Pfad kopieren"; onClicked: D.kopiereText(aus.d.pfad) }
                 Knopf { visible: !!aus.d && !aus.d.ordner; text: "Öffnen mit …"; onClicked: { const d = aus.d, u = p.f.uri; p.close(); Qt.callLater(() => p.programme([u], d.mime, d.name)); } }
             }
+            }
+            Rechte { visible: D.werte.bastler; width: (beide.width - 30) * .54; uri: p.f.uri || ""; d: aus.d; onGeaendert: aus.neu() }
         }
     }
     Component {
@@ -104,9 +111,9 @@ Popup {
         Grid {
             columns: 2; columnSpacing: 26; rowSpacing: 7
             Repeater {
-                model: [["Eingabe", "Öffnen"], ["Leertaste", "Schnell ansehen"], ["Rücktaste, Alt+←", "Zurück"], ["Alt+↑", "Eine Ebene höher"], ["Strg+L", "Pfad eintippen"], ["Strg+F", "Suchen"], ["F2", "Umbenennen"], ["Entf", "In den Papierkorb"],
-                        ["Strg+C, X, V", "Kopieren, Ausschneiden, Einfügen"], ["Strg+Z", "Rückgängig"], ["Strg+A", "Alles auswählen"], ["Strg+Umschalt+N", "Neuer Ordner"], ["Strg+T, Strg+W", "Reiter auf, Reiter zu"], ["Strg+Tab", "Nächster Reiter"],
-                        ["Strg+1, 2, 3", "Kacheln, Liste, große Bilder"], ["Strg+H", "Versteckte Dateien"], ["Alt+P", "Vorschau an der Seite"], ["Alt+Eingabe", "Eigenschaften"]]
+                readonly property var b: p.befehle
+                model: [["Eingabe", "Öffnen"], ["Leertaste", "Schnell ansehen"], ["Rücktaste", "Zurück"], ["F2", "Umbenennen"], ["Entf", "In den Papierkorb"], ["Strg+C, X, V", "Kopieren, Ausschneiden, Einfügen"], ["Strg+Z", "Rückgängig"], ["Strg+A", "Alles auswählen"], ["Alt+Eingabe", "Eigenschaften"]]
+                    .concat(b.gueltig.filter(x => b.taste(x.id) && !["reiterwieder", "zurueck", "vor", "neuladen", "ganz", "hilfe", "groesser", "kleiner"].includes(x.id)).map(x => [b.taste(x.id), x.name]))
                 Row {
                     required property var modelData
                     width: (p.width - 44 - 26) / 2; spacing: 10

@@ -6,7 +6,8 @@ Item {
     id: fl
     property var inhalt
     property var blick
-    readonly property string art: D.werte.ansicht
+    property int nummer: 0
+    readonly property string art: blick ? blick.ansicht : D.werte.ansicht
     readonly property bool liste: art === "liste"
     readonly property var sicht: lader.item
     readonly property int groesse: D.werte.groesse
@@ -15,7 +16,7 @@ Item {
     readonly property int kopfhoehe: liste ? 38 : 0
     readonly property int spalten: liste ? 1 : Math.max(1, Math.floor(breit / (art === "galerie" ? 230 : groesse + 40)))
     readonly property real zellbreite: liste ? breit : Math.floor(breit / spalten)
-    readonly property int zellhoehe: liste ? 38 : art === "galerie" ? Math.round(zellbreite * .72) + 44 : groesse + 54
+    readonly property int zellhoehe: liste ? ({ eng: 28, weit: 50 }[D.werte.dichte] || 38) : art === "galerie" ? Math.round(zellbreite * .72) + 44 : groesse + 54
     readonly property int trefferbreite: liste ? breit : art === "galerie" ? zellbreite - 14 : Math.min(zellbreite - 6, groesse + 40)
     property int zielzeile: -1                      // Ordner unter einer gezogenen Datei
     property string zielwort: ""
@@ -63,13 +64,15 @@ Item {
         target: fl.blick
         function onZeige(i) { Qt.callLater(fl.zeige, i); }
         function onUmbenennen(i) { Qt.callLater(fl.benenne, i); }
-        function onOrtGeaendert() { fl.umbenannt = -1; lauf.stop(); auftritt.restart(); if (!fl.inhalt.start) fl.inhalt.fokus(); }
+        function onOrtGeaendert() { fl.umbenannt = -1; lauf.stop(); auftritt.restart(); if (fl.visible && fl.inhalt.blick === fl.blick) fl.inhalt.fokus(); }
     }
     ParallelAnimation {
         id: auftritt
         NumberAnimation { target: lader; property: "opacity"; from: 0; to: 1; duration: F.dauer }
         NumberAnimation { target: schub; property: "y"; from: 14; to: 0; duration: F.dauer * 1.4; easing.type: Easing.OutCubic }
     }
+
+    onActiveFocusChanged: if (activeFocus && inhalt.fenster && inhalt.fenster.geteilt) inhalt.fenster.seite = nummer
 
     // ---- Tasten
     Keys.onPressed: e => {
@@ -96,7 +99,7 @@ Item {
         case Qt.Key_Backspace: b.zurueckMoeglich ? b.zurueck() : b.hoch(); return;
         case Qt.Key_Delete: inhalt.loesche(!!um); return;
         case Qt.Key_F2: inhalt.benenne(); return;
-        case Qt.Key_Escape: if (b.suche) b.setzeSuche(""); else b.waehle(-1, "allein"); return;
+        case Qt.Key_Escape: if (b.suche || b.sonderliste) b.setzeSuche(""); else if (b.filter) b.setzeFilter(""); else b.waehle(-1, "allein"); return;
         case Qt.Key_Menu: menueAmFokus(); return;
         case Qt.Key_F10: if (um) { menueAmFokus(); return; } break;
         }
@@ -104,10 +107,9 @@ Item {
             switch (e.key) {
             case Qt.Key_A: b.waehleAlle(); return;
             case Qt.Key_C: D.kopiere(inhalt.uris, false); return;
-            case Qt.Key_X: if (inhalt.darf) D.kopiere(inhalt.uris, true); return;
+            case Qt.Key_X: if (inhalt.aendern) D.kopiere(inhalt.uris, true); return;
             case Qt.Key_V: if (inhalt.darf) D.fuegeEin(b); return;
             case Qt.Key_Z: D.nimmZurueck(); return;
-            case Qt.Key_I: b.kehreUm(); return;
             case Qt.Key_Space: b.waehle(b.fokus, "um"); return;
             }
         } else if (!alt && e.key === Qt.Key_Space && !getippt) {
@@ -130,10 +132,17 @@ Item {
     }
 
     // ---- Spaltenköpfe der Liste
-    readonly property int sName: breit - sZeit - sTyp - sUmfang
-    readonly property int sZeit: breit < 520 ? 0 : 160
-    readonly property int sTyp: breit < 700 ? 0 : 150
-    readonly property int sUmfang: breit < 380 ? 0 : 92
+    readonly property var moeglich: ({ zeit: ["Geändert", D.werte.zeitgenau ? 170 : 160], erstellt: ["Erstellt", D.werte.zeitgenau ? 170 : 160], typ: ["Art", 150], endung: ["Endung", 80], umfang: ["Größe", 92],
+                                       rechte: ["Rechte", 100], besitzer: ["Besitzer", 100], etikett: ["Etikett", 130] })
+    // Von rechts nach links fallen Spalten weg, bis für den Namen genug bleibt; die Größe bleibt am längsten.
+    readonly property var gezeigt: {
+        let l = D.werte.spalten.slice();
+        const summe = () => l.reduce((a, k) => a + moeglich[k][1], 0);
+        while (l.length && breit - summe() < (l.length > 1 ? 260 : 165)) { const k = l.filter(x => x !== "umfang"); const weg = k.length ? k[k.length - 1] : l[0]; l = l.filter(x => x !== weg); }
+        let x = breit - summe();
+        return l.map(k => { const s = { k: k, name: moeglich[k][0], breite: moeglich[k][1], x: x, rechts: k === "umfang" }; x += s.breite; return s; });
+    }
+    readonly property int sName: gezeigt.length ? gezeigt[0].x : breit
     Item {
         id: kopf
         visible: fl.liste
@@ -141,7 +150,7 @@ Item {
         z: 3
         Row {
             Repeater {
-                model: [["name", "Name", fl.sName], ["zeit", "Geändert", fl.sZeit], ["typ", "Art", fl.sTyp], ["umfang", "Größe", fl.sUmfang]]
+                model: [["name", "Name", fl.sName]].concat(fl.gezeigt.map(s => [s.k, s.name, s.breite]))
                 Rectangle {
                     required property var modelData
                     readonly property bool an: D.werte.spalte === modelData[0]
@@ -207,8 +216,10 @@ Item {
                 required property bool verweis
                 required property bool fokus
                 required property string zeit
+                required property string git
                 readonly property bool heiss: maus.zeile === index || fl.zielzeile === index
                 width: fl.zellbreite; height: fl.zellhoehe
+                Rectangle { visible: k.git !== ""; z: 2; x: (parent.width + fl.groesse) / 2 - 8; y: 14; width: 12; height: 12; radius: 6; color: k.git === "neu" ? "#2ea043" : "#d29922"; border { width: 2; color: F.karte } }
                 Component.onCompleted: fl.blick.brauchtVorschau(uri)
                 onZeitChanged: fl.blick.brauchtVorschau(uri)
                 Accessible.role: Accessible.ListItem
@@ -331,6 +342,11 @@ Item {
                 required property string typ
                 required property string umfang
                 required property string ort
+                required property string erstellt
+                required property string rechte
+                required property string besitzer
+                required property string etikett
+                required property string git
                 readonly property bool heiss: maus.zeile === index
                 width: fl.breit; height: fl.zellhoehe
                 Component.onCompleted: fl.blick.brauchtVorschau(uri)
@@ -344,12 +360,14 @@ Item {
                     border.color: fl.zielzeile === r.index || r.gewaehlt ? F.akzent : F.neben
                     Rectangle { visible: r.gewaehlt; width: 3; height: 18; radius: 1.5; color: F.akzent; anchors.verticalCenter: parent.verticalCenter }
                 }
-                Symbol { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; opacity: r.blass ? .5 : 1; ordner: r.ordner; farbe: r.farbe; gruppe: r.gruppe; endung: r.endung; vorschau: r.vorschau; verweis: r.verweis }
-                T { id: rn; visible: fl.umbenannt !== r.index; x: 48; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, fl.sName - 60); text: r.name; opacity: r.blass ? .6 : 1 }
+                Symbol { x: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.min(34, fl.zellhoehe - 10); height: width; opacity: r.blass ? .5 : 1; ordner: r.ordner; farbe: r.farbe; gruppe: r.gruppe; endung: r.endung; vorschau: r.vorschau; verweis: r.verweis }
+                T { id: rn; visible: fl.umbenannt !== r.index; x: 50; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, fl.sName - 62); text: r.name; opacity: r.blass ? .6 : 1 }
                 T { visible: r.ort !== ""; x: rn.x + rn.width + 12; anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, fl.sName - x - 10); text: "in " + r.ort; color: F.neben; font.pixelSize: 11 }
-                T { x: fl.sName + 12; width: fl.sZeit - 16; visible: fl.sZeit; anchors.verticalCenter: parent.verticalCenter; text: r.zeit; color: F.neben }
-                T { x: fl.sName + fl.sZeit + 12; width: fl.sTyp - 16; visible: fl.sTyp; anchors.verticalCenter: parent.verticalCenter; text: r.typ; color: F.neben }
-                T { x: fl.breit - fl.sUmfang; width: fl.sUmfang - 12; visible: fl.sUmfang; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; text: r.umfang; color: F.neben }
+                Repeater {
+                    model: fl.gezeigt
+                    T { required property var modelData; x: modelData.x + (modelData.rechts ? 0 : 12); width: modelData.breite - (modelData.rechts ? 12 : 16); anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: modelData.rechts ? Text.AlignRight : Text.AlignLeft; text: r[modelData.k]; color: F.neben; font.family: modelData.k === "rechte" ? "monospace" : F.d.schrift }
+                }
+                Rectangle { visible: r.git !== ""; x: 1; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: r.git === "neu" ? "#2ea043" : "#d29922" }
             }
         }
     }
@@ -422,10 +440,13 @@ Item {
             const i = hier(m);
             if (m.button === Qt.RightButton) { const p = mapToItem(null, m.x, m.y); fl.inhalt.menue(p.x, p.y); }
             else if (m.button === Qt.MiddleButton) { const e = fl.blick.eintrag(i); if (e && e.ordner) fl.inhalt.fenster.neuerReiter(e.uri, true); }
-            else if (spaeter && i >= 0) fl.blick.waehle(i, "allein");
+            else {
+                if (spaeter && i >= 0) fl.blick.waehle(i, "allein");
+                if (D.werte.einklick && i >= 0 && i === unten && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) fl.inhalt.oeffne(false);
+            }
         }
         onDoubleClicked: m => {
-            if (m.button !== Qt.LeftButton || m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) return;
+            if (D.werte.einklick || m.button !== Qt.LeftButton || m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) return;
             if (hier(m) >= 0) fl.inhalt.oeffne(false); else fl.blick.hoch();
         }
         onWheel: w => {
@@ -448,7 +469,7 @@ Item {
             const e = fl.blick.eintrag(i);
             let was = e && e.ordner ? D.zugart(d.urls, e.uri, 0) : "";
             fl.zielzeile = was ? i : -1;
-            if (!was && fl.inhalt.darf) was = D.zugart(d.urls, fl.blick.uri, 0);
+            if (!was && fl.blick.schreibbar) was = D.zugart(d.urls, fl.blick.uri, 0);
             fl.zielwort = !was ? "" : (was === "kopieren" ? "Hierher kopieren" : was === "papierkorb" ? "In den Papierkorb" : "Hierher verschieben");
             if (fl.zielzeile >= 0) { fl.zielwort = (was === "kopieren" ? "Kopieren nach „" : "Verschieben nach „") + e.name + "“"; aufspringen.restart(); } else aufspringen.stop();
         }
@@ -522,7 +543,7 @@ Item {
             }
         }
         T { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 17; font.weight: Font.DemiBold; text: !fl.blick ? "" : fl.blick.laedt ? "Einen Moment …" : fl.blick.fehler ? "Das geht gerade nicht" : fl.blick.suche ? "Nichts gefunden" : fl.blick.papierkorb ? "Der Papierkorb ist leer" : fl.blick.uri.startsWith("network:") ? "Keine anderen Computer gefunden" : "Hier ist noch nichts" }
-        T { anchors.horizontalCenter: parent.horizontalCenter; color: F.neben; text: !fl.blick || fl.blick.laedt ? "" : fl.blick.fehler || (fl.blick.suche ? "Versuch ein anderes Wort." : fl.inhalt.darf ? "Zieh Dateien hierher oder klick oben auf „Neu“." : "") }
+        T { anchors.horizontalCenter: parent.horizontalCenter; color: F.neben; text: !fl.blick || fl.blick.laedt ? "" : fl.blick.fehler || (fl.blick.sonderliste ? "Hier liegt nichts doppelt." : fl.blick.filter ? "Der Filter lässt gerade nichts durch." : fl.blick.suche ? "Versuch ein anderes Wort." : fl.blick.schreibbar ? "Zieh Dateien hierher oder klick oben auf „Neu“." : "") }
     }
     Timer {
         id: warte

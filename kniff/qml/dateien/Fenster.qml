@@ -8,7 +8,13 @@ Window {
     property int versatz: 0
     property var reiter: []
     property int aktuell: 0
-    readonly property var blick: reiter[aktuell] || null
+    readonly property var reiterblick: reiter[aktuell] || null
+    property var zweiter: null              // die rechte Hälfte, wenn das Fenster geteilt ist
+    property int seite: 0
+    readonly property bool geteilt: zweiter !== null
+    readonly property var blick: seite && zweiter ? zweiter : reiterblick
+    readonly property var drueben: seite ? reiterblick : zweiter
+    property var geschlossen: []
     readonly property bool gross: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property bool schmal: width < 760
     signal zu()
@@ -27,12 +33,26 @@ Window {
     function schliesseReiter(i) {
         if (reiter.length < 2) { close(); return; }
         const b = reiter[i];
+        geschlossen = geschlossen.concat([b.uri]).slice(-20);
         const neu = i < aktuell || aktuell === reiter.length - 1 ? aktuell - 1 : aktuell;
         reiter = reiter.filter((_, k) => k !== i);
         aktuell = Math.max(0, neu);
         D.schliesse(b);
         inhalt.fokus();
     }
+    function wiederReiter() {
+        if (!geschlossen.length) return;
+        neuerReiter(geschlossen[geschlossen.length - 1]);
+        geschlossen = geschlossen.slice(0, -1);
+    }
+    function teile() {
+        const b = zweiter;
+        seite = 0;
+        zweiter = b ? null : D.blick(reiterblick.uri);
+        if (b) D.schliesse(b); else seite = 1;
+        inhalt.fokus();
+    }
+    Connections { target: D; function onWerteGeaendert() { if (w.geteilt && !D.werte.bastler) w.teile(); } }
     function wechsle(um) { aktuell = (aktuell + um + reiter.length) % reiter.length; }
     function oeffneEintrag(e, neu) {
         if (e.uri.startsWith("laufwerk:"))
@@ -54,11 +74,12 @@ Window {
     onClosing: {
         if (!gross && height < Screen.desktopAvailableHeight - 90)      // eine angedockte Hälfte ist keine Wunschgröße
             D.setze("fenster", [width, height]);
-        for (const b of reiter)
+        D.merkeReiter(reiter.map(b => b.uri));
+        for (const b of reiter.concat(zweiter ? [zweiter] : []))
             D.schliesse(b);
         zu();
     }
-    onAktuellChanged: inhalt.fokus()
+    onAktuellChanged: { seite = 0; inhalt.fokus(); }
     onActiveChanged: if (active && !(activeFocusItem && activeFocusItem.activeFocus && activeFocusItem !== contentItem)) inhalt.fokus()
 
     // Der Hintergrund: das Bild des Schreibtischs, stark getönt
@@ -68,7 +89,7 @@ Window {
         fillMode: Image.PreserveAspectCrop
         smooth: true
     }
-    Rectangle { anchors.fill: parent; color: F.rahmen; opacity: F.d.grund ? (F.dunkel ? .80 : .82) : 1 }
+    Rectangle { anchors.fill: parent; color: F.rahmen; opacity: F.d.grund ? 1 - D.werte.grundstaerke / 100 : 1 }
     Rectangle {
         width: parent.width; height: 190
         gradient: Gradient {
@@ -107,7 +128,7 @@ Window {
                     Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
                     Schatten { visible: r.an; ecke: r.radius; staerke: .6; tief: 1 }
                     Rectangle { visible: r.an; width: 26; height: 3; radius: 1.5; color: F.akzent; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } }
-                    Z { id: rz; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: r.modelData && r.modelData.start ? "heim" : r.modelData && r.modelData.papierkorb ? "muell" : "ordner"; farbe: r.an ? F.akzent : F.neben }
+                    Z { id: rz; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: r.modelData && r.modelData.start ? "heim" : r.modelData && r.modelData.papierkorb ? "muell" : r.modelData && r.modelData.etikett ? "fahne" : "ordner"; farbe: r.an ? F.akzent : F.neben }
                     T { anchors { left: rz.right; leftMargin: 8; right: rx.left; verticalCenter: parent.verticalCenter } text: r.modelData ? r.modelData.titel : ""; color: r.an ? F.text : F.neben; font.weight: r.an ? Font.DemiBold : Font.Normal }
                     MouseArea {
                         id: rm
@@ -205,25 +226,4 @@ Window {
             onPressed: w.startSystemResize(modelData)
         }
     }
-
-    Shortcut { sequence: "Ctrl+T"; onActivated: w.neuerReiter(w.blick.uri) }
-    Shortcut { sequence: "Ctrl+W"; onActivated: w.schliesseReiter(w.aktuell) }
-    Shortcut { sequence: "Ctrl+N"; onActivated: D.fensterFuer(w.blick.uri) }
-    Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: w.wechsle(1) }
-    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+Backtab", "Ctrl+PgUp"]; onActivated: w.wechsle(-1) }
-    Shortcut { sequences: ["Alt+Left", "Back"]; onActivated: w.blick.zurueck() }
-    Shortcut { sequences: ["Alt+Right", "Forward"]; onActivated: w.blick.vor() }
-    Shortcut { sequence: "Alt+Up"; onActivated: w.blick.hoch() }
-    Shortcut { sequence: "Alt+Home"; onActivated: w.blick.gehe("kniff:start") }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: w.blick.neuLaden() }
-    Shortcut { sequences: ["Ctrl+L", "F4", "Alt+D"]; onActivated: inhalt.tippePfad() }
-    Shortcut { sequences: ["Ctrl+F", "F3"]; onActivated: inhalt.sucheAn() }
-    Shortcut { sequence: "Ctrl+H"; onActivated: D.setze("versteckte", !D.werte.versteckte) }
-    Shortcut { sequence: "Ctrl+1"; onActivated: D.setze("ansicht", "kacheln") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: D.setze("ansicht", "liste") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: D.setze("ansicht", "galerie") }
-    Shortcut { sequence: "Alt+P"; onActivated: D.setze("blick", !D.werte.blick) }
-    Shortcut { sequences: ["Ctrl++", "Ctrl+="]; onActivated: D.setze("groesse", Math.min(256, D.werte.groesse + 16)) }
-    Shortcut { sequence: "Ctrl+-"; onActivated: D.setze("groesse", Math.max(48, D.werte.groesse - 16)) }
-    Shortcut { sequence: "F11"; onActivated: w.gross ? w.showNormal() : w.showMaximized() }
 }

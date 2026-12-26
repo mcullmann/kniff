@@ -25,6 +25,7 @@ ZEICHEN = {
     "kacheln": '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
     "galerie": '<rect x="3" y="4" width="18" height="11.500" rx="2"/><path d="M4 19.500h2.500M9 19.500h2.500M14 19.500h2.500M19 19.500h1M3.500 13l4.500-4 3.500 3 3-2.500 5.500 4"/>',
     "seitenblick": '<rect x="3" y="4.500" width="18" height="15" rx="2"/><path d="M14.500 4.500v15M17 9h1.500M17 12h1.500"/>',
+    "geteilt": '<path d="M4 5h16v14H4zM12 5v14"/>',
     "mehr": '<path stroke-width="2.600" d="M5.500 12h.01M12 12h.01M18.500 12h.01"/>',
     "klein": '<path d="M6 12.500h12"/>', "gross": '<rect x="6" y="6" width="12" height="12" rx="1.500"/>',
     "normal": '<rect x="5" y="8.500" width="10.500" height="10.500" rx="1.500"/><path d="M8.500 8V6.500A1.500 1.500 0 0110 5h7.500A1.500 1.500 0 0119 6.500V14a1.500 1.500 0 01-1.500 1.500H16"/>',

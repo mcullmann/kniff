@@ -8,7 +8,7 @@ import unittest.mock as mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from gi.repository import Gio  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
 
 from kniff import dateiarbeit as da  # noqa: E402
 
@@ -118,6 +118,23 @@ class Arbeit(unittest.TestCase):
         self.tu("loeschen", ["a"])
         self.assertFalse((self.o / "a").exists())
         self.assertEqual((self.o / "b/eins.txt").read_text(), "alt")
+
+    def test_neuere_nehmen(self):
+        for alter, soll in ((100, "alt"), (10**9 * 3, "neu")):
+            q, z = self.o / f"q{alter}", self.o / f"z{alter}"
+            q.mkdir(), z.mkdir()
+            (q / "a").write_text("neu"), (z / "a").write_text("alt")
+            os.utime(q / "a", (alter, alter))
+            self.tu("kopieren", [f"q{alter}/a"], f"z{alter}", "neuere")
+            self.assertEqual((z / "a").read_text(), soll)
+
+    def test_fehler_in_klaren_worten(self):
+        def fehler(text, k):
+            return da.klartext(GLib.Error.new_literal(Gio.io_error_quark(), text, k))
+        verboten = fehler("x", Gio.IOErrorEnum.PERMISSION_DENIED)
+        self.assertIn("gehört jemand anderem", verboten)
+        self.assertEqual(fehler(f"Unable to trash file /a: {os.strerror(13)}", Gio.IOErrorEnum.FAILED), verboten)
+        self.assertEqual(fehler("Unbekanntes", Gio.IOErrorEnum.FAILED), "Unbekanntes")
 
     def test_namen(self):
         self.assertEqual(da.teile("Bild.tar.gz"), ("Bild", ".tar.gz"))

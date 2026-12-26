@@ -1,0 +1,224 @@
+"""Werkzeuge von „Dateien“, die ohne Fenster auskommen: Suchausdrücke, Umbenennen nach Muster, Doppelte, Vergleich, Prüfsummen, Rechte."""
+import fnmatch
+import hashlib
+import os
+import re
+import shlex
+import stat
+import time
+from datetime import datetime, timedelta
+
+from .programme import einfach
+
+ARTEN = {"bild": "bild", "foto": "bild", "film": "film", "video": "film", "musik": "musik", "ton": "musik", "pdf": "pdf", "text": "text", "dokument": "dokument", "tabelle": "tabelle",
+         "folien": "folien", "praesentation": "folien", "archiv": "archiv", "zip": "archiv", "code": "code", "programm": "programm", "schrift": "schrift", "ordner": "ordner"}
+EINHEITEN = {"": 1, "b": 1, "k": 1e3, "kb": 1e3, "m": 1e6, "mb": 1e6, "g": 1e9, "gb": 1e9, "t": 1e12, "tb": 1e12}
+SPANNEN = {"t": 1, "tag": 1, "tage": 1, "w": 7, "woche": 7, "wochen": 7, "m": 30, "monat": 30, "monate": 30, "j": 365, "jahr": 365, "jahre": 365}
+
+
+def zeitpunkt(text, jetzt=None):
+    """„7t“, „heute“, „gestern“, „2 wochen“, „2025“, „12.2025“, „24.12.2025“ oder „2025-12-24“ -> Sekunden; None, wenn es kein Datum ist."""
+    jetzt = jetzt or datetime.now()
+    heute = jetzt.replace(hour=0, minute=0, second=0, microsecond=0)
+    text = einfach(text)
+    if text in ("heute", "gestern"):
+        return (heute - timedelta(days=text == "gestern")).timestamp()
+    if m := re.fullmatch(r"(\d*)\s*([a-z]+)", text):
+        return (jetzt - timedelta(days=int(m[1] or 1) * SPANNEN[m[2]])).timestamp() if m[2] in SPANNEN and len(m[1]) < 5 else None
+    for form in ("%Y", "%m.%Y", "%d.%m.%Y", "%Y-%m", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(text, form).timestamp()
+        except (ValueError, OverflowError):
+            pass
+    return None
+
+
+class Suche:
+    """Ein Suchausdruck. Wörter müssen im Namen vorkommen; dazu gibt es *.jpg, typ:, endung:, größe:, seit:, vor:, inhalt: und re:"""
+
+    def __init__(self, text):
+        self.worte, self.muster, self.regeln, self.inhalt, self.fehler = [], [], [], "", ""
+        teile = [(m[1] or "", m[2] if m[2] is not None else m[3]) for m in re.finditer(r'(\w+:)?(?:"([^"]*)"?|(\S+))', text)]
+        for schluessel, wert in teile:
+            k = einfach(schluessel)
+            if k == "re:":
+                try:
+                    self.muster.append(re.compile(wert, re.I).search)
+                except re.error:
+                    self.fehler = "Dieses Muster ist unvollständig."
+            elif k in ("typ:", "art:"):
+                g = ARTEN.get(einfach(wert))
+                self.regeln.append(lambda z, g=g: z["gruppe"] == g)
+            elif k in ("endung:", "ext:"):
+                self.regeln.append(lambda z, e=tuple("." + x.strip(".").lower() for x in wert.split(",") if x): not z["ordner"] and z["name"].lower().endswith(e))
+            elif k in ("große:", "grosse:", "size:") and (m := re.fullmatch(r"([<>]?)=?([\d.,]+)([a-z]*)", wert.lower())) and m[3] in EINHEITEN and re.fullmatch(r"\d+([.,]\d+)?", m[2]):
+                n = float(m[2].replace(",", ".")) * EINHEITEN[m[3]]
+                self.regeln.append((lambda z, n=n: not z["ordner"] and z["byte"] < n) if m[1] == "<" else lambda z, n=n: not z["ordner"] and z["byte"] >= n)
+            elif k in ("seit:", "vor:") and (t := zeitpunkt(wert)) is not None:
+                self.regeln.append((lambda z, t=t: z["sek"] >= t) if k == "seit:" else lambda z, t=t: z["sek"] < t)
+            elif k == "inhalt:":
+                self.inhalt = wert
+            elif "*" in wert or "?" in wert:
+                self.muster.append(re.compile(fnmatch.translate(einfach(schluessel + wert))).match)
+            elif schluessel + wert:
+                self.worte.append(einfach(schluessel + wert))
+        self.leer = not (self.worte or self.muster or self.regeln or self.inhalt)
+
+    def name(self, name):
+        n = einfach(name)
+        return not self.fehler and all(w in n for w in self.worte) and all(m(n) for m in self.muster)
+
+    def zeile(self, z):
+        return self.name(z["name"]) and all(r(z) for r in self.regeln)
+
+    def text(self, pfad, grenze=20_000_000):
+        """Steht das gesuchte Wort in der Datei? Sehr große und binäre Dateien bleiben außen vor."""
+        if not self.inhalt:
+            return True
+        try:
+            if not stat.S_ISREG(os.lstat(pfad).st_mode) or os.path.getsize(pfad) > grenze:
+                return False
+            with open(pfad, "rb") as d:
+                roh = d.read()
+        except OSError:
+            return False
+        return b"\0" not in roh[:4096] and einfach(self.inhalt) in einfach(roh.decode("utf-8", "replace"))
+
+
+# ---------------------------------------------------------------- Umbenennen nach Muster
+def neue_namen(eintraege, o):
+    """eintraege: [(Stamm, Endung, Sekunden, Ordnername)]. Gibt [(neuer Name)] oder einen Satz mit dem Fehler zurück."""
+    suche = o.get("suchen", "")
+    if suche:
+        try:
+            muster = re.compile(suche if o.get("regex") else re.escape(suche), 0 if o.get("genau") else re.I)
+            ersatz = o.get("ersetzen", "") if o.get("regex") else o.get("ersetzen", "").replace("\\", r"\\")
+            muster.sub(ersatz, "")
+        except (re.error, IndexError) as e:
+            return f"Das Muster stimmt nicht: {e}"
+    form = o.get("form") or "{name}"
+    ab, schritt = int(o.get("ab", 1)), int(o.get("schritt", 1))
+    stellen = int(o.get("stellen", 0)) or len(str(ab + schritt * (len(eintraege) - 1)))
+    aus = []
+    for k, (stamm, endung, sek, ordner) in enumerate(eintraege):
+        if suche:
+            try:
+                stamm = muster.sub(ersatz, stamm)
+            except (re.error, IndexError) as e:
+                return f"Das Muster stimmt nicht: {e}"
+        d = datetime.fromtimestamp(sek)
+        werte = {"name": stamm, "nr": f"{ab + k * schritt:0{stellen}}", "datum": f"{d:%Y-%m-%d}", "zeit": f"{d:%H-%M}", "ordner": ordner}
+        n = re.sub(r"\{(\w+)\}", lambda m: str(werte.get(m[1], m[0])), form)
+        gross = o.get("gross", "")
+        n = n.lower() if gross == "klein" else n.upper() if gross == "gross" else n[:1].upper() + n[1:].lower() if gross == "satz" else n
+        aus.append(n.strip() + (endung.lower() if o.get("endungklein") else endung))
+    return aus
+
+
+# ---------------------------------------------------------------- Doppelte, Vergleich, Größe
+def _summe(pfad, grenze=None):
+    h = hashlib.sha256()
+    with open(pfad, "rb") as d:
+        while block := d.read(min(1 << 20, grenze or 1 << 20)):
+            h.update(block)
+            if grenze:
+                break
+    return h.digest()
+
+
+def doppelte(pfad, weiter=lambda: True, versteckte=False):
+    """Gruppen inhaltsgleicher Dateien, die älteste zuerst. Leere Dateien und feste Verweise auf dieselbe Datei zählen nicht."""
+    nach = {}
+    geraet = os.stat(pfad).st_dev
+    for wo, ordner, dateien in os.walk(pfad):
+        if not weiter():
+            return []
+        ordner[:] = [o for o in ordner if (versteckte or o[0] != ".") and os.lstat(os.path.join(wo, o)).st_dev == geraet]
+        for n in dateien:
+            if versteckte or n[0] != ".":
+                p = os.path.join(wo, n)
+                try:
+                    s = os.lstat(p)
+                except OSError:
+                    continue
+                if stat.S_ISREG(s.st_mode) and s.st_size:
+                    nach.setdefault(s.st_size, {}).setdefault(s.st_ino, (s.st_mtime, p))
+    gruppen = [list(g.values()) for g in nach.values() if len(g) > 1]
+    for grenze in (65536, None):
+        neu = []
+        for g in gruppen:
+            gleich = {}
+            for t, p in g:
+                if not weiter():
+                    return []
+                try:
+                    gleich.setdefault(_summe(p, grenze), []).append((t, p))
+                except OSError:
+                    continue
+            neu += [x for x in gleich.values() if len(x) > 1]
+        gruppen = neu
+    return sorted(([p for _, p in sorted(g)] for g in gruppen), key=lambda g: -os.path.getsize(g[0]) * (len(g) - 1))
+
+
+def unterschiede(a, b):
+    """Namen in Ordner a, die in b fehlen, dort älter sind oder bei gleichem Datum eine andere Größe haben."""
+    def lies(o):
+        return {e.name: e for e in os.scandir(o)}
+    dort, aus = lies(b), []
+    for n, e in lies(a).items():
+        if n not in dort:
+            aus.append(n)
+        elif e.is_file() and dort[n].is_file():
+            s, t = e.stat(), dort[n].stat()
+            if s.st_mtime > t.st_mtime + 2 or abs(s.st_mtime - t.st_mtime) <= 2 and s.st_size != t.st_size:
+                aus.append(n)
+    return aus
+
+
+def ordnergroesse(pfad, weiter=lambda: True, frist=60):
+    n = 0
+    ende = time.monotonic() + frist
+    for wo, _o, dateien in os.walk(pfad):
+        if not weiter() or time.monotonic() > ende:
+            return None
+        for d in dateien:
+            try:
+                n += os.lstat(os.path.join(wo, d)).st_size
+            except OSError:
+                pass
+    return n
+
+
+def pruefsummen(pfad, weiter=lambda: True):
+    hs = {n: hashlib.new(n) for n in ("md5", "sha1", "sha256", "sha512")}
+    with open(pfad, "rb") as d:
+        while block := d.read(1 << 20):
+            if not weiter():
+                return None
+            for h in hs.values():
+                h.update(block)
+    return {n: h.hexdigest() for n, h in hs.items()}
+
+
+# ---------------------------------------------------------------- Rechte und Befehle
+def setze_rechte(pfad, modus, rekursiv=False):
+    """Bei Ordnern mit Inhalt bekommt nur, wer lesen darf, auch das Recht zum Betreten; Dateien werden dadurch nie ausführbar."""
+    def ordnermodus(m):
+        return m | (m & 0o444) >> 2
+    os.chmod(pfad, modus)
+    if not rekursiv or os.path.islink(pfad) or not os.path.isdir(pfad):
+        return
+    for wo, ordner, dateien in os.walk(pfad):
+        for n in ordner:
+            if not os.path.islink(os.path.join(wo, n)):
+                os.chmod(os.path.join(wo, n), ordnermodus(modus))
+        for n in dateien:
+            p = os.path.join(wo, n)
+            if not os.path.islink(p):
+                os.chmod(p, modus & ~0o111 | os.stat(p).st_mode & 0o111)
+
+
+def befehl(vorlage, pfade, ordner):
+    """Setzt Pfade in einen Befehl ein: %f erste Datei, %F alle, %n Name, %d Ordner, %% Prozentzeichen. Alles kommt geschützt an."""
+    werte = {"f": shlex.quote(pfade[0]) if pfade else "", "F": " ".join(map(shlex.quote, pfade)), "n": shlex.quote(os.path.basename(pfade[0])) if pfade else "", "d": shlex.quote(ordner), "%": "%"}
+    return re.sub(r"%([fFnd%])", lambda m: werte[m[1]], vorlage)

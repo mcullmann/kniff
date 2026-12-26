@@ -9,7 +9,7 @@ Column {
     readonly property var stand: D.auftraege
     property string nummern: stand.map(x => x.nr).join()
     readonly property var fragen: ({
-        doppelt: ["Das gibt es dort schon", [["beide", "Beide behalten"], ["ersetzen", "Ersetzen"], ["ueberspringen", "Auslassen"]]],
+        doppelt: ["Das gibt es dort schon", [["beide", "Beide behalten"], ["ersetzen", "Ersetzen"]].concat(D.werte.bastler ? [["neuere", "Neuere nehmen"]] : []).concat([["ueberspringen", "Auslassen"]])],
         verschieden: ["Dort gibt es schon etwas mit diesem Namen", [["beide", "Beide behalten"], ["ueberspringen", "Auslassen"]]],
         ordner: ["Diesen Ordner gibt es dort schon", [["ersetzen", "Zusammenlegen"], ["beide", "Beide behalten"], ["ueberspringen", "Auslassen"]]],
         fehler: ["Das hat nicht geklappt", [["nochmal", "Noch einmal"], ["ueberspringen", "Auslassen"]]],
@@ -38,6 +38,7 @@ Column {
                 }
                 T { width: parent.width; text: k.frage ? "„" + k.frage.name + "“" : k.x_.name || "Wird vorbereitet …"; color: k.frage ? F.text : F.neben; elide: Text.ElideMiddle }
                 T { visible: !!k.frage && !!k.frage.text; width: parent.width; text: k.frage && k.frage.text || ""; color: F.neben; wrapMode: Text.Wrap; maximumLineCount: 3 }
+                T { visible: !!k.frage && !!k.frage.genau; width: parent.width; text: k.frage && k.frage.genau || ""; color: F.neben; font.pixelSize: 10; wrapMode: Text.Wrap; maximumLineCount: 2 }
                 Row {
                     visible: !!k.frage && !!k.frage.neu; spacing: 24
                     Repeater {

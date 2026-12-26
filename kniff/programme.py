@@ -63,7 +63,10 @@ class Programme:
     def zeile(self, k):
         i = self.alle[k]
         bild = i.get_icon()
-        return {"id": k, "name": i.get_display_name(), "text": i.get_description() or i.get_generic_name() or "",
+        name = i.get_display_name()
+        if k in DATEIMANAGER and "kniff-dateien" in self.alle and name == self.alle["kniff-dateien"].get_display_name():
+            name += f" ({k.split('.')[-1].capitalize()})"       # sonst stünden zwei Einträge „Dateien“ untereinander
+        return {"id": k, "name": name, "text": i.get_description() or i.get_generic_name() or "",
                 "bild": bild.to_string() if bild else "application-x-executable"}
 
     def liste(self):

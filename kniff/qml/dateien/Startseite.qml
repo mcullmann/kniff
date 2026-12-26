@@ -6,6 +6,8 @@ Flickable {
     id: s
     property var blick
     property var fenster
+    property int nummer: 0
+    function nimm() { if (fenster.geteilt) fenster.seite = nummer; }
     property var zuletzt: []
     contentHeight: sp.height + 48
     boundsBehavior: Flickable.StopAtBounds
@@ -44,7 +46,7 @@ Flickable {
                     Symbol { x: parent.width - width - 10; y: km.containsMouse ? 1 : 4; width: 68; height: 68; ordner: true; farbe: k.modelData.farbe; zeichen: k.modelData.zeichen; Behavior on y { NumberAnimation { duration: F.dauer; easing.type: Easing.OutBack } } }
                     T { x: 16; y: parent.height - 50; width: parent.width - 32; text: k.modelData.name; font.pixelSize: 15; font.weight: Font.DemiBold }
                     T { x: 16; y: parent.height - 28; text: k.modelData.text; color: F.neben; font.pixelSize: 12 }
-                    MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => s.fenster.oeffneEintrag(k.modelData, m.button === Qt.MiddleButton) }
+                    MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => { s.nimm(); s.fenster.oeffneEintrag(k.modelData, m.button === Qt.MiddleButton); } }
                     DropArea { id: dz; anchors.fill: parent; onDropped: d => { D.abgelegt(d.urls, k.modelData.uri, 0); d.accept(Qt.CopyAction); } }
                 }
             }
@@ -72,7 +74,7 @@ Flickable {
                         Rectangle { height: 7; radius: 3.5; width: Math.max(7, parent.width * (l.modelData.voll || 0)); color: l.modelData.voll > .9 ? "#e5484d" : F.akzent }
                     }
                     T { x: 74; y: l.modelData.voll === undefined ? 40 : 50; width: parent.width - 88; text: l.modelData.frei || (l.modelData.zu ? "Zum Öffnen anklicken" : "Verbunden"); color: F.neben; font.pixelSize: 12 }
-                    MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: s.fenster.oeffneEintrag(l.modelData, false) }
+                    MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: { s.nimm(); s.fenster.oeffneEintrag(l.modelData, false); } }
                 }
             }
         }
@@ -91,7 +93,7 @@ Flickable {
                     Symbol { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 42; height: 42; gruppe: z.modelData.gruppe; endung: z.modelData.endung; vorschau: z.modelData.vorschau }
                     T { x: 62; y: 11; width: parent.width - 70; text: z.modelData.name }
                     T { x: 62; y: 31; width: parent.width - 70; text: z.modelData.ort + "  ·  " + z.modelData.zeit; color: F.neben; font.pixelSize: 12 }
-                    MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: D.oeffne([z.modelData.uri]) }
+                    MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onClicked: D.oeffne([z.modelData.uri]) }
                 }
             }
         }

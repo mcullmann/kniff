@@ -3,6 +3,7 @@
 Grundsatz: Eine Quelle verschwindet erst, wenn ihr Ziel vollständig geschrieben ist, und nichts wird ohne Antwort ersetzt.
 Jeder Auftrag merkt sich, wie er sich rückgängig machen lässt.
 """
+import errno
 import os
 import re
 import threading
@@ -42,6 +43,27 @@ def kinder(f, halt=None):
         aus.append((f.get_child(i.get_name()), i))
     e.close(None)
     return aus
+
+
+def klartext(e):
+    """Was schiefging, in einem Satz, den auch ein Kind versteht; sonst die Meldung des Systems."""
+    saetze = {IOF.PERMISSION_DENIED: "Das gehört jemand anderem oder ist geschützt. Du darfst es nicht ändern.",
+              IOF.READ_ONLY: "Hier kann man nur lesen, nichts ändern.",
+              IOF.NO_SPACE: "Hier ist kein Platz mehr. Lösche erst etwas anderes.",
+              IOF.NOT_FOUND: "Das gibt es nicht mehr. Vielleicht wurde es schon verschoben oder gelöscht.",
+              IOF.BUSY: "Ein anderes Programm benutzt das gerade. Schließe es und versuch es noch einmal.",
+              IOF.FILENAME_TOO_LONG: "Der Name ist zu lang.",
+              IOF.INVALID_FILENAME: "Dieser Name geht hier nicht.",
+              IOF.TIMED_OUT: "Der andere Computer antwortet nicht.",
+              IOF.HOST_NOT_FOUND: "Den anderen Computer gibt es im Netz gerade nicht.",
+              IOF.HOST_UNREACHABLE: "Der andere Computer ist gerade nicht erreichbar.",
+              IOF.CONNECTION_REFUSED: "Der andere Computer lässt keine Verbindung zu."}
+    for k, satz in saetze.items():
+        if ist(e, k):
+            return satz
+    # Der Papierkorb meldet fehlende Rechte nur als allgemeinen Fehler, der Grund steht allein im Text.
+    grund = {os.strerror(n): k for n, k in ((errno.EACCES, IOF.PERMISSION_DENIED), (errno.EPERM, IOF.PERMISSION_DENIED), (errno.EROFS, IOF.READ_ONLY), (errno.ENOSPC, IOF.NO_SPACE))}
+    return next((saetze[k] for text, k in grund.items() if text in e.message), e.message)
 
 
 def teile(name, ordner=False):
@@ -167,7 +189,7 @@ class Auftrag(threading.Thread):
                 if ist(e, IOF.CANCELLED):
                     raise Abbruch from None
                 f = werte[0]
-                if self.frag("fehler", name=f.get_basename() or "", text=e.message) != "nochmal":
+                if self.frag("fehler", name=f.get_basename() or "", text=klartext(e), genau="" if klartext(e) == e.message else e.message) != "nochmal":
                     return None
 
     # ---- Kopieren und Verschieben
@@ -242,7 +264,7 @@ class Auftrag(threading.Thread):
             was = self.frag("doppelt" if gleich_art else "verschieden", name=q.get_basename(), alt=self.kurz(n), neu=self.kurz(q))
             if was == "beide":
                 n = n.get_parent().get_child(freier_name(n.get_parent(), n.get_basename(), ordner))
-            elif was == "ersetzen" and gleich_art:
+            elif gleich_art and (was == "ersetzen" or was == "neuere" and self.sekunden(q) > self.sekunden(n)):
                 ersetzen = True
             else:
                 self.uebersprungen(q)
@@ -272,6 +294,9 @@ class Auftrag(threading.Thread):
                 self.zaehler_vor(k)
         else:
             self.geschafft += i.get_size()
+
+    def sekunden(self, f):
+        return f.query_info("time::modified", FOLGE, self.halt).get_attribute_uint64("time::modified")
 
     def kurz(self, f):
         try:
@@ -430,7 +455,7 @@ def umbenennen(uri, name):
     try:
         return f.set_display_name(name, None).get_uri(), ""
     except GLib.Error as e:
-        return "", e.message
+        return "", klartext(e)
 
 
 def neuer_ordner(ordner, name="Neuer Ordner"):

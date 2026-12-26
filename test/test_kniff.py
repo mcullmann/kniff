@@ -192,7 +192,7 @@ class Tasten(unittest.TestCase):
         zeichen = {a or b for a, b in zeichen}
         for datei in QML.rglob("*.qml"):
             alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name == "dateien" else zeichen
-            for n in re.findall(r'(?:zeichen|bild): (?:.*\? )?"(\w+)"', datei.read_text("utf-8")):
+            for n in re.findall(r'(?:zeichen|bild): (?:[^;,{}\n]*\? )?"(\w+)"', datei.read_text("utf-8")):
                 self.assertIn(n, alle, datei.name)
 
 

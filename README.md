@@ -100,6 +100,28 @@ Kopieren, Verschieben und Löschen laufen im Hintergrund mit Fortschrittsanzeige
 
 ![Der Dateimanager in drei Skins: Startseite, große Bilder, Kacheln und Liste](docs/bilder/dateien.png)
 
+In der Grundeinstellung zeigt die Werkzeugleiste ausschließlich Schaltflächen, die sich auf die aktuelle Auswahl anwenden lassen, und das Kontextmenü beschränkt sich auf die gebräuchlichen Befehle; alles Übrige liegt unter „Weitere“.
+
+**Erweitert.** Der Eintrag „Erweitert …“ im Menü „⋯“ (Strg + Komma) enthält Einstellungen zu Anzeige und Bedienung: Spalten, Zeilenabstand, Dateiendungen, Öffnen mit einem Klick, Ansicht je Ordner, Wiederherstellen der Reiter und weitere. Der Schalter „Werkzeuge für Bastler“ ist ab Werk ausgeschaltet und ergänzt:
+
+| Funktion | Aufruf |
+|---|---|
+| Geteiltes Fenster; Kopieren und Verschieben in die andere Hälfte; Vergleich beider Ordner | F3; Umschalt + F5, Umschalt + F6; Menü „⋯“ |
+| Befehlspalette mit allen Befehlen und Schaltern | Strg + Umschalt + P |
+| Filter für den gezeigten Ordner, Auswahl nach Muster | Strg + Umschalt + F, Strg + S |
+| Umbenennen nach Muster mit Vorschau: Platzhalter, Suchen und Ersetzen, reguläre Ausdrücke | Umschalt + F2 |
+| Befehlszeile im gezeigten Ordner, Terminal | Strg + Punkt, Umschalt + F4 |
+| Übergeordnete Ordner als Spalten | Strg + 4 |
+| Etiketten im erweiterten Attribut `user.xdg.tags` | Strg + E |
+| Rechte (auch oktal und rekursiv) und Prüfsummen (MD5, SHA-1, SHA-256, SHA-512) | Eigenschaften |
+| Doppelte Dateien suchen; vorgewählt sind alle Exemplare außer dem ältesten | Menü „⋯“ → Werkzeuge |
+| Verknüpfungen, Verbindung zu Servern, Öffnen mit Verwaltungsrechten, Stand von Git | Menüs, Befehlspalette |
+| Eigene Aktionen im Kontextmenü, frei belegbare Tasten | „Erweitert …“ |
+
+![„Erweitert“: geteiltes Fenster, Umbenennen nach Muster, Einstellungen und Befehlspalette](docs/bilder/dateien-erweitert.png)
+
+Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:pdf`, `größe:>10mb`, `seit:7t`, `vor:2025`, `inhalt:Wort` und `re:Ausdruck`; mehrere Angaben gelten gemeinsam.
+
 „Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
 
 ## Anpassen
@@ -211,7 +233,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
-| `kniff/dateien.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
+| `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
@@ -228,7 +250,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 ## Grenzen
 
-- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Die Suche vergleicht Dateinamen, nicht Inhalte, und endet nach 500 Treffern oder 25 Sekunden.
+- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten, die Verbindung zu Servern und die Anzeige von Git in der Oberfläche. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
