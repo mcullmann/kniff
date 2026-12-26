@@ -30,6 +30,8 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
 gi.require_version("Vte", "2.91")
 from gi.repository import Gdk, GdkX11, Gio, GLib, GObject, Gtk, Pango, Vte  # noqa: E402
+from Xlib import X, display  # noqa: E402
+from Xlib.protocol import event as xevent  # noqa: E402
 
 from . import arbeitsplatz, dateiverwalter, design, einstellungen, regelung, server, skins  # noqa: E402
 from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL, TUEXML, kniff, rufe  # noqa: E402
@@ -109,6 +111,22 @@ def punkt(farbe):
     p = Gtk.Label(use_markup=True, label=f'<span foreground="{farbe}">●</span>')
     p.get_style_context().add_class("punkt")
     return p
+
+
+def nach_vorn(fenster):
+    """Holt ein Fenster nach vorn, das von außen bestellt wurde, etwa mit einem Klick in den Einstellungen.
+
+    Openbox hält es sonst für aufdringlich, wenn in der letzten Sekunde ein anderes Fenster bedient wurde, und lässt es dahinter."""
+    nr = nummer(fenster)
+    if not nr:
+        return
+    d = display.Display()
+    try:
+        w = d.create_resource_object("window", nr)
+        d.screen().root.send_event(xevent.ClientMessage(window=w, client_type=d.intern_atom("_NET_ACTIVE_WINDOW"), data=(32, [2, X.CurrentTime, 0, 0, 0])),
+                                   event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+    finally:
+        d.close()
 
 
 class Feld(Gtk.Box):
@@ -1497,7 +1515,10 @@ class Terminal(Gtk.Application):
             f.uebernimm(was)
         else:
             f.dazu(Blatt(self, was))
-        f.present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+        zeit = Gtk.get_current_event_time()
+        f.present_with_time(zeit or Gdk.CURRENT_TIME)
+        if not zeit:
+            self.nach(lambda: nach_vorn(f))
         return f
 
     def do_window_added(self, f):

@@ -8,10 +8,9 @@ FocusScope {
     readonly property int breite: 480
     readonly property int hoehe: Math.min(spalte.implicitHeight + 36, K.lage.frei.height - 16)
     property bool sicher: false         // fragt vor „Alles“ nach
-    property bool waehlt: false         // Liste der Programme ist offen
     readonly property var stufen: [
         { id: "reden", name: "Nur reden", text: "Antwortet dir. Sieht keine Dateien." },
-        { id: "ordner", name: "Ein Ordner", text: "Liest und ändert nur, was in deinem gewählten Ordner liegt." },
+        { id: "ordner", name: "Bestimmte Ordner", text: "Liest und ändert nur, was in deinen gewählten Ordnern liegt." },
         { id: "programme", name: "Bestimmte Programme", text: "Bedient nur Programme von deiner Liste, auf einem eigenen Bildschirm." },
         { id: "alles", name: "Alles", text: "Darf alles, was du auch darfst. Hier sperrt Kniff nichts ab." }
     ]
@@ -79,7 +78,6 @@ FocusScope {
                         text: stufe.modelData.name + ". " + stufe.modelData.text
                         highlighted: stufe.gewaehlt
                         onClicked: {
-                            feld.waehlt = false;
                             feld.sicher = stufe.modelData.id === "alles" && !stufe.gewaehlt;
                             if (!feld.sicher) Ki.setzeStufe(stufe.modelData.id);
                         }
@@ -108,50 +106,17 @@ FocusScope {
                         Knopf { text: "Ja, alles"; onClicked: { feld.sicher = false; Ki.setzeStufe("alles"); } }
                         Knopf { text: "Nein"; betont: true; onClicked: feld.sicher = false }
                     }
-                    RowLayout {
-                        visible: stufe.gewaehlt && (stufe.modelData.id === "ordner" || stufe.modelData.id === "programme")
-                        Layout.leftMargin: 38
-                        spacing: 8
-                        Bild { Layout.preferredWidth: 18; Layout.preferredHeight: 18; zeichen: "ordner" }
-                        Schrift {
-                            Layout.fillWidth: true
-                            elide: Text.ElideMiddle
-                            textFormat: Text.PlainText
-                            text: feld.s.ordner || (stufe.modelData.id === "ordner" ? "Noch kein Ordner gewählt" : "Kein Ordner freigegeben")
-                        }
-                        Knopf { text: feld.s.ordner ? "Ändern" : "Ordner wählen"; betont: !feld.s.ordner && stufe.modelData.id === "ordner"; onClicked: Ki.waehleOrdner() }
-                    }
-                    Flow {
+                    KiProgramme {
                         visible: stufe.gewaehlt && stufe.modelData.id === "programme"
                         Layout.fillWidth: true
                         Layout.leftMargin: 38
-                        spacing: 6
-                        Repeater {
-                            model: feld.s.programme
-                            Knopf {
-                                required property var modelData
-                                text: modelData.name + "  ×"
-                                Accessible.name: modelData.name + " nicht mehr erlauben"
-                                onClicked: Ki.programm(modelData.id, false)
-                            }
-                        }
-                        Knopf { text: feld.waehlt ? "Fertig" : "Programm erlauben"; bild: feld.waehlt ? "" : "plus"; betont: feld.s.programme.length === 0; onClicked: feld.waehlt = !feld.waehlt }
                     }
-                    ListView {
-                        visible: stufe.gewaehlt && stufe.modelData.id === "programme" && feld.waehlt
+                    KiOrdner {
+                        visible: stufe.gewaehlt && (stufe.modelData.id === "ordner" || stufe.modelData.id === "programme")
                         Layout.fillWidth: true
                         Layout.leftMargin: 38
-                        Layout.preferredHeight: 190
-                        clip: true
-                        model: visible ? K.alleProgramme : []
-                        delegate: Zeile {
-                            required property var modelData
-                            readonly property bool drin: feld.s.programme.some(p => p.id === modelData.id)
-                            width: ListView.view.width
-                            text: (drin ? "✓  " : "") + modelData.name
-                            highlighted: drin
-                            onClicked: Ki.programm(modelData.id, !drin)
-                        }
+                        klappe: true
+                        noetig: stufe.modelData.id === "ordner"
                     }
                     Schrift {
                         visible: stufe.gewaehlt && stufe.modelData.id === "programme"
@@ -172,13 +137,13 @@ FocusScope {
                 color: Thema.neben
                 text: "Was die KI lesen darf, geht an ihren Anbieter."
             }
-            Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: feld.s.meldung || (feld.s.an ? feld.s.fehlt || feld.s.ordnerfehler : "") }
+            Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: feld.s.meldung || (feld.s.an ? feld.s.fehlt : "") }
             Flow {
                 visible: feld.s.an
                 Layout.fillWidth: true
                 spacing: 8
                 Knopf { visible: !feld.s.fehlt; betont: true; text: feld.s.helfer + " starten"; bild: "ki"; onClicked: Ki.starte() }
-                Knopf { visible: feld.s.fehlt !== "" && feld.s.seite !== ""; betont: true; text: "So installierst du " + feld.s.helfer; onClicked: Ki.oeffneSeite(feld.s.seite) }
+                Knopf { visible: feld.s.fehlt !== "" && feld.s.seite !== ""; betont: true; text: feld.s.helfer + " einrichten"; bild: "runterladen"; onClicked: Ki.richteEin(feld.s.kennung) }
                 Knopf { visible: feld.s.laeuft.length > 0; text: "Not-Aus"; bild: "aus"; onClicked: Ki.notaus() }
                 Knopf { text: "Protokoll"; onClicked: Ki.protokoll() }
                 Knopf { text: "Anderer Helfer"; onClicked: K.tue("einstellungen-ki") }

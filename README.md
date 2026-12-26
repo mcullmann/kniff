@@ -331,18 +331,22 @@ kniff terminal -- htop                 # Befehl in einem eigenen Fenster
 
 ## KI-Helfer
 
-Kniff enthält keine eigene KI, sondern startet einen vorhandenen Helfer im Terminal: Claude Code, Codex, Antigravity, OpenCode oder einen selbst eingetragenen Befehl. Die Funktion ist ab Werk ausgeschaltet. Die meisten Helfer setzen ein eigenes Konto voraus und können Kosten verursachen.
+Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude Code, Codex, GitHub Copilot, Antigravity, Mistral Vibe, OpenCode, in der Expertenansicht auch Grok Build, Qwen Code oder einen selbst eingetragenen Befehl. Die Funktion ist ab Werk ausgeschaltet. Die meisten Helfer setzen ein eigenes Konto voraus und können Kosten verursachen.
 
 ![Freigabestufen der KI](docs/bilder/ki.png)
 
-**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ein Wechsel der Stufe oder des Ordners beendet laufende Helfer.
+**Einrichtung.** Die Einstellungsseite „KI-Helfer“ zeigt je Helfer, ob er installiert und, soweit erkennbar, angemeldet ist und welches Konto er voraussetzt. „Einrichten“ öffnet ein Terminal mit zwei Schritten: Nach Anzeige der Herkunft und ausdrücklicher Zustimmung lädt Kniff das Installationsprogramm des Herstellers vollständig herunter und führt es ohne Verwaltungsrechte aus; anschließend beginnt die Anmeldung beim Anbieter. Der Inhalt des Installationsprogramms wird von Kniff nicht geprüft. Die Anmeldung ist auch dann einmal erforderlich, wenn der Helfer außerhalb von Kniff bereits benutzt wird, weil er in der Abschottung einen eigenen persönlichen Ordner besitzt. In der Stufe „Alles“ gilt dagegen die vorhandene Anmeldung. Weitere Schritte oder ein Neustart sind nicht notwendig. Zugangsdaten verarbeitet allein der Helfer.
+
+![Auswahl der KI-Helfer](docs/bilder/ki-helfer.png)
+
+**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start.
 
 | Stufe | Umfang | Durchsetzung |
 |---|---|---|
 | Aus | kein Start; laufende Helfer werden beendet | Kniff |
 | Nur reden | Antworten; kein Zugriff auf persönliche Dateien und laufende Programme | Abschottung durch Kniff |
-| Ein Ordner | zusätzlich Lesen und Schreiben im gewählten Ordner | Abschottung durch Kniff |
-| Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen, unsichtbaren Bildschirm | Abschottung durch Kniff |
+| Bestimmte Ordner | zusätzlich Lesen und Schreiben in den gewählten Ordnern | Abschottung durch Kniff |
+| Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen Bildschirm; freigegebene Ordner gelten auch hier | Abschottung durch Kniff |
 | Alles | sämtliche Rechte der angemeldeten Person | keine; es gelten nur die Rückfragen des Helfers selbst |
 
 **Abschottung.** Der Helfer läuft mit [bubblewrap](https://github.com/containers/bubblewrap) in eigenen Namensräumen mit eigenem persönlichen Ordner (`~/.local/share/kniff/ki`). Verbindungen führen ausschließlich über einen Vermittler von Kniff, der öffentliche Adressen an den Ports 80 und 443 zulässt und das Heimnetz sperrt. Verweigert das System die Abschottung, startet der Helfer nicht; `kniff ki pruefen` nennt den Grund. Freigegebene Programme starten ohne die Anmeldungen, Lesezeichen und Dateien der angemeldeten Person. Umgebungsvariablen und Kernel-Schlüsselbund der Sitzung bleiben dem Helfer verborgen, ausgenommen die Zugangsschlüssel, die er selbst benötigt (etwa `ANTHROPIC_API_KEY`).
@@ -356,6 +360,9 @@ Kniff enthält keine eigene KI, sondern startet einen vorhandenen Helfer im Term
 ```sh
 kniff ki stufe reden                   # aus, reden, ordner, programme, alles
 kniff ki                               # Helfer starten
+kniff ki helfer                        # Helfer und ihr Stand
+kniff ki einrichten vibe               # installieren und anmelden
+kniff ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
 kniff ki aus                           # Not-Aus
 kniff ki pruefen                       # prüft, ob die Abschottung möglich ist
 ```
@@ -584,7 +591,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
-| `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
+| `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kiholen.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
 | `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/handy.py`, `kniff/handyweb.py`, `kniff/qr.py`, `kniff/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
@@ -617,7 +624,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
 - Die Freigabestufen gelten nur für Helfer, die über Kniff gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte oder die Einstellungen und Hooks einer Git-Ablage (`.git`), sobald Git dort im Terminal oder in einer Entwicklungsumgebung ausgeführt wird. „Dateien“ fragt Git deshalb selbst nur abgeschottet ab. In der Stufe „Alles“ kann ein Helfer auch den Not-Aus umgehen, indem er seine Kennzeichnung entfernt.
 - Der Vermittler sperrt private Adressen, nicht jedoch die öffentliche Adresse des eigenen Anschlusses. Hinter einem vorgeschalteten Proxy lassen sich Namen, die nur dieser auflöst, nicht prüfen.
-- KI-Helfer sind in einer Umgebung mit Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Skins, Regeln und Absturzhilfe mit einem nachgebildeten Helfer und nachgebildeten Absturzmeldungen. Claude Code und Codex starten in der Abschottung bis zur Anmeldung. Ungeprüft sind Antworten mit echten Konten, Antigravity, echte Einträge von `systemd-coredump` sowie Linux Mint, wo das System die Abschottung untersagen kann.
+- KI-Helfer sind in einer Umgebung mit Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Skins, Regeln und Absturzhilfe mit einem nachgebildeten Helfer und nachgebildeten Absturzmeldungen. Claude Code, Codex, GitHub Copilot, Mistral Vibe, OpenCode, Grok Build und Qwen Code starten in der Abschottung bis zur Anmeldung. Ungeprüft sind Anmeldungen und Antworten mit echten Konten, die Installationsprogramme der Hersteller, Antigravity, echte Einträge von `systemd-coredump` sowie Linux Mint, wo das System die Abschottung untersagen kann.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Bewegte Hintergründe sind nur mit Zeichnung durch den Prozessor geprüft. Stromverbrauch und Bildrate mit Grafikkarte sowie mehrere Bildschirme sind ungeprüft.

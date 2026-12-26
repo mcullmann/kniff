@@ -139,7 +139,7 @@ Nichts davon gehört zu Express. Kniff fragt vorher und verlangt, wo Verwaltungs
 | Handy verbinden | KDE Connect und `sshfs` | etwa 200 MB | „Handy verbinden“; Austausch per QR-Code geht ohne |
 | Sprachmodell für das Diktieren | whisper.cpp und Modell „small“, von PyPI und Hugging Face, mit Prüfsummen | etwa 195 MB im eigenen Konto | erstes Diktat |
 | Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `kniff schriften holen` oder Einstellungen |
-| KI-Helfer | nichts; Kniff nutzt vorhandene Programme wie Claude Code oder Codex | – | eigene Installation |
+| KI-Helfer | nichts bei der Einrichtung von Kniff; später auf Wunsch das Installationsprogramm des Herstellers (Einstellungen, „KI-Helfer“) | – | ausdrückliche Zustimmung im Terminal; setzt `curl` voraus |
 | Ordner in Cloud-Speichern | nichts; Kniff nutzt vorhandenes `rclone` | – | eigene Installation |
 
 Auf Rechnern mit dem Dateiverwalter Nemo (Linux Mint) richtet das Skript zusätzlich `nemo-python` ein. Es wird für den Schalter „Ordner | Pfad“ in Nemo gebraucht. Auf Fedora und openSUSE kommt `rpm-build` hinzu, mit dem das Skript das Paket baut; es darf danach entfernt werden.

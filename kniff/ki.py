@@ -3,6 +3,9 @@
   kniff ki                 startet den gewählten Helfer
   kniff ki stufe           zeigt die Freigabestufe
   kniff ki stufe NAME      ändert sie: aus, reden, ordner, programme, alles
+  kniff ki helfer          zeigt alle Helfer und welche schon da sind
+  kniff ki einrichten NAME installiert einen Helfer und meldet ihn an, Schritt für Schritt
+  kniff ki ordner          zeigt die freigegebenen Ordner; mit dazu PFAD oder weg PFAD ändert es sie
   kniff ki aus             Not-Aus: beendet alle Helfer und schaltet die KI ab
   kniff ki pruefen         sagt, ob die Abschottung auf diesem Rechner funktioniert
 
@@ -34,18 +37,49 @@ import tty
 from pathlib import Path
 
 DATEN = Path(__file__).resolve().parent / "daten/ki"
-STUFEN = {"aus": "Aus", "reden": "Nur reden", "ordner": "Ein Ordner", "programme": "Bestimmte Programme", "alles": "Alles"}
+STUFEN = {"aus": "Aus", "reden": "Nur reden", "ordner": "Bestimmte Ordner", "programme": "Bestimmte Programme", "alles": "Alles"}
 # befehl: Programm; still: Argumente für eine einzelne Frage, die Frage selbst folgt; kasten: Argumente, wenn schon Kniff abschottet;
-# anleitung: wo der Helfer im Heimordner nachliest; schluessel: Umgebungsvariablen, die er braucht; seite: wo es ihn gibt
+# anleitung: wo der Helfer im Heimordner nachliest; schluessel: Umgebungsvariablen, die er braucht; seite: wo es ihn gibt.
+# Für die Einrichtung (kiholen.py): von: Anbieter; text, konto: Erklärungen; skript: Installationsprogramm des Herstellers; anmelden: Argumente
+# für die Anmeldung ohne Browser im Kasten (leer: Er fragt beim ersten Start selbst); ausweis: Datei, die nach der Anmeldung da ist, soweit
+# bekannt; tipp: was beim ersten Start zu tun ist, wenn anmelden leer ist; orte: Programmdateien neben dem Befehl; fein: nur für Experten.
 HELFER = {
     "claude": {"name": "Claude Code", "befehl": "claude", "still": ["--tools", "", "--no-session-persistence", "-p"], "kasten": [],
-               "anleitung": ".claude/CLAUDE.md", "schluessel": ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"], "seite": "https://code.claude.com/docs/en/setup"},
+               "anleitung": ".claude/CLAUDE.md", "schluessel": ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"], "seite": "https://code.claude.com/docs/en/setup",
+               "von": "Anthropic", "text": "Gut im Erklären, Schreiben und Programmieren.", "konto": "Braucht ein Claude-Konto, das Geld kostet. Das kostenlose reicht nicht.",
+               "skript": "https://claude.ai/install.sh", "anmelden": ["auth", "login"], "ausweis": ".claude/.credentials.json"},
     "codex": {"name": "Codex", "befehl": "codex", "still": ["exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox"], "kasten": ["--sandbox", "danger-full-access"],
-              "anleitung": ".codex/AGENTS.md", "schluessel": ["OPENAI_API_KEY", "CODEX_API_KEY"], "seite": "https://developers.openai.com/codex/cli/"},
+              "anleitung": ".codex/AGENTS.md", "schluessel": ["OPENAI_API_KEY", "CODEX_API_KEY"], "seite": "https://learn.chatgpt.com/docs/codex/cli",
+              "von": "OpenAI", "text": "Der Helfer von ChatGPT.", "konto": "Braucht ein ChatGPT-Konto. Mit dem kostenlosen ist früher Schluss.",
+              "skript": "https://chatgpt.com/codex/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ".codex/auth.json"},
+    "copilot": {"name": "GitHub Copilot", "befehl": "copilot", "still": ["-s", "--no-auto-update", "-p"], "kasten": ["--no-auto-update"],
+                "anleitung": ".copilot/copilot-instructions.md", "schluessel": ["COPILOT_GITHUB_TOKEN"], "seite": "https://docs.github.com/en/copilot/how-tos/copilot-cli",
+                "von": "GitHub", "text": "Lässt dich zwischen Modellen mehrerer Anbieter wählen.", "konto": "Braucht ein GitHub-Konto. Das kostenlose reicht für den Anfang.",
+                "skript": "https://gh.io/copilot-install", "anmelden": ["login", "--device-code"], "ausweis": ""},
     "agy": {"name": "Antigravity", "befehl": "agy", "still": ["-p"], "kasten": [],
-            "anleitung": ".gemini/GEMINI.md", "schluessel": ["GEMINI_API_KEY"], "seite": "https://antigravity.google/"},
+            "anleitung": ".gemini/GEMINI.md", "schluessel": ["GEMINI_API_KEY"], "seite": "https://antigravity.google/",
+            "von": "Google", "text": "Arbeitet mit Gemini.", "konto": "Braucht ein Google-Konto.",
+            "tipp": "Öffne die Adresse, melde dich bei Google an und füge den Code von dort hier ein.",
+            "skript": "https://antigravity.google/cli/install.sh", "anmelden": [], "ausweis": ".gemini/antigravity-cli/antigravity-oauth-token"},
+    "vibe": {"name": "Mistral Vibe", "befehl": "vibe", "still": ["--trust", "--output", "text", "-p"], "kasten": [],
+             "anleitung": ".vibe/AGENTS.md", "schluessel": ["MISTRAL_API_KEY"], "seite": "https://docs.mistral.ai/",
+             "von": "Mistral", "text": "Kommt aus Frankreich.", "konto": "Braucht ein Mistral-Konto.",
+             "tipp": "Drück Enter und wähle „Sign in with a device code“.",
+             "skript": "https://mistral.ai/vibe/install.sh", "anmelden": [], "ausweis": ""},
     "opencode": {"name": "OpenCode", "befehl": "opencode", "still": ["run"], "kasten": [],
-                 "anleitung": ".config/opencode/AGENTS.md", "schluessel": ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"], "seite": "https://opencode.ai/docs/"},
+                 "anleitung": ".config/opencode/AGENTS.md", "schluessel": ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"], "seite": "https://opencode.ai/docs/",
+                 "von": "OpenCode", "text": "Freie Software, die mit vielen Anbietern spricht. Einige Modelle sind kostenlos.",
+                 "konto": "Braucht ein OpenCode-Konto oder einen Schlüssel von einem Anbieter. Manche kostenlosen Modelle lernen aus dem, was du schreibst.",
+                 "tipp": "Tippe /connect und drück Enter. Dann wählst du „OpenCode“ oder deinen Anbieter.",
+                 "skript": "https://opencode.ai/v2/install", "anmelden": [], "ausweis": ""},
+    "grok": {"name": "Grok Build", "befehl": "grok", "still": ["--output-format", "plain", "-p"], "kasten": [], "fein": True,
+             "anleitung": ".grok/AGENTS.md", "schluessel": ["XAI_API_KEY"], "seite": "https://x.ai/cli",
+             "von": "xAI", "text": "Vor allem zum Programmieren.", "konto": "Braucht ein Konto bei xAI.",
+             "skript": "https://x.ai/cli/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ""},
+    "qwen": {"name": "Qwen Code", "befehl": "qwen", "still": [], "kasten": [], "fein": True,
+             "anleitung": ".qwen/QWEN.md", "schluessel": ["DASHSCOPE_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL"], "seite": "https://github.com/QwenLM/qwen-code",
+             "von": "Alibaba", "text": "Freie Software, vor allem zum Programmieren.", "konto": "Braucht ein Qwen-Konto mit Abo oder einen Schlüssel (API-Key), der nach Verbrauch Geld kostet.", "tipp": "Such in der Liste deinen Anbieter aus und folge den Schritten.",
+             "skript": "https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh", "anmelden": [], "ausweis": "", "orte": [".local/lib/qwen-code"]},
 }
 ETC = ("ssl", "ca-certificates", "pki", "crypto-policies", "alternatives", "fonts", "nsswitch.conf", "localtime", "ld.so.cache", "ld.so.conf", "ld.so.conf.d", "mime.types", "passwd", "group",
        "terminfo", "gtk-3.0", "gtk-4.0", "xdg/openbox")
@@ -67,9 +101,12 @@ def einstellung():
 
     def text(k, vor=""):
         return s[k] if isinstance(s.get(k), str) else vor
-    p = s.get("ki.programme")
+
+    def liste(k):
+        v = [s[k]] if isinstance(s.get(k), str) and s[k] else s.get(k)      # bis 0.37 gab es nur einen Ordner, als Text
+        return [t for t in v if isinstance(t, str)] if isinstance(v, list) else []
     return {"stufe": text("ki.stufe", "aus") if text("ki.stufe", "aus") in STUFEN else "aus", "helfer": text("ki.helfer", "claude"), "befehl": text("ki.befehl"),
-            "ordner": text("ki.ordner"), "programme": [t for t in p if isinstance(t, str)] if isinstance(p, list) else []}
+            "ordner": liste("ki.ordner"), "programme": liste("ki.programme")}
 
 
 def konfig():
@@ -141,11 +178,22 @@ def pruefe_ordner(pfad):
     return p
 
 
+def pruefe_alle(pfade):
+    """([freigegebene Ordner], [Gründe für die übrigen]). Einer, den es gerade nicht gibt (etwa auf einem Stick), hält die anderen nicht auf."""
+    gut, falsch = [], []
+    for p in pfade:
+        try:
+            gut.append(pruefe_ordner(p))
+        except Nein as f:
+            falsch.append(str(f))
+    return list(dict.fromkeys(gut)), falsch
+
+
 # ------------------------------------------------------------------ Helfer finden
 def suchpfad():
     h = str(Path.home())
     return ":".join(dict.fromkeys([t for t in os.environ.get("PATH", "/usr/bin:/bin").split(":") if t.startswith("/")]
-                                  + [h + "/.local/bin", h + "/bin", h + "/.npm-global/bin", h + "/.opencode/bin", h + "/.bun/bin", "/usr/local/bin", "/usr/bin", "/bin"]))
+                                  + [h + "/.local/bin", h + "/bin", h + "/.npm-global/bin", h + "/.opencode/bin", h + "/.grok/bin", h + "/.bun/bin", "/usr/local/bin", "/usr/bin", "/bin"]))
 
 
 def helfer(e):
@@ -163,7 +211,7 @@ def helfer(e):
         a = [z["befehl"]]
     wo = shutil.which(a[0], path=suchpfad())
     if not wo:
-        raise Nein(f"{z['name']} ist noch nicht installiert." + (f" So geht es: {z['seite']}" if z["seite"] else ""))
+        raise Nein(f"{z['name']} ist noch nicht installiert." + (f" So geht es: kniff ki einrichten {e['helfer']}" if z.get("skript") else ""))
     return z["name"], [wo, *a[1:]], z
 
 
@@ -179,6 +227,16 @@ def programmordner(wo):
             aus.append(Path(*teile[:i + 1]))
         elif p.is_relative_to("/opt") and len(teile) > 3:
             aus.append(Path(*teile[:3]))
+        elif "/standalone/releases/" in str(p.parent):      # Codex: ~/.codex/packages/standalone/releases/FASSUNG/bin/codex
+            aus.append(Path(*teile[:teile.index("releases") + 2]))
+        elif (p.parent.parent / "pyvenv.cfg").is_file() and not Path.home().is_relative_to(p.parent.parent):        # Python-Umgebung (uv, pipx), dazu das Python, auf dem sie aufbaut
+            aus.append(p.parent.parent)
+            try:
+                m = re.search(r"^home\s*=\s*(/.+)$", (p.parent.parent / "pyvenv.cfg").read_text("utf-8"), re.M)
+            except (OSError, ValueError):
+                m = None
+            if m and "python" in Path(m[1].strip()).parent.name:
+                aus += [Path(m[1].strip()).parent, Path(m[1].strip()).parent.resolve()]
         elif not p.is_symlink():
             aus.append(p)
     return list(dict.fromkeys(p for p in aus if not p.is_relative_to("/usr")))
@@ -201,8 +259,8 @@ def node_fuer(echt):
 
 
 # ------------------------------------------------------------------ Abschottung
-def kasten(heimordner, dienst, frei=None, lesbar=(), umgebung=None, anzeige=None):
-    """(Aufruf von bubblewrap bis vor den Befehl, Umgebung). dienst: Ordner mit den Sockets, die der Helfer benutzen darf.
+def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None):
+    """(Aufruf von bubblewrap bis vor den Befehl, Umgebung). dienst: Ordner mit den Sockets, die der Helfer benutzen darf; frei: Ordner zum Lesen und Schreiben, im ersten beginnt er.
 
     Schon bubblewrap selbst muss mit dieser Umgebung starten: Es ist Vorgang 1 im Kasten, und /proc/1/environ ist dort lesbar.
     Auf die Befehlszeile gehört sie nicht, die können alle Personen am Rechner sehen."""
@@ -223,15 +281,15 @@ def kasten(heimordner, dienst, frei=None, lesbar=(), umgebung=None, anzeige=None
     if anzeige:
         nummer, ausweis = anzeige
         b += ["--ro-bind", f"/tmp/.X11-unix/X{nummer}", f"/tmp/.X11-unix/X{nummer}", "--ro-bind", str(ausweis), "/run/xauth"]
-    if frei:
-        b += ["--bind", str(frei), str(frei)]
+    for o in frei:
+        b += ["--bind", str(o), str(o)]
     netz = f"http://127.0.0.1:{HAFEN}"
     werte = {"HOME": "/home/ki", "USER": "ki", "LOGNAME": "ki", "SHELL": "/bin/bash", "PATH": "/run/kniff/bin:/usr/local/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": "/run",
              **{k: netz for k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")}, "NO_PROXY": "localhost,127.0.0.1", "no_proxy": "localhost,127.0.0.1",
              **{k: os.environ[k] for k in ("LANG", "LANGUAGE", "LC_ALL", "TERM", "COLORTERM", "TZ") if k in os.environ}, **(umgebung or {})}
     if anzeige:
         werte |= {"DISPLAY": f":{anzeige[0]}", "XAUTHORITY": "/run/xauth"}
-    return b + ["--chdir", str(frei or "/home/ki"), "--", "/usr/bin/python3", "-I", "/run/kniff-daten/drin.py", str(HAFEN)], werte
+    return b + ["--chdir", str(frei[0] if frei else "/home/ki"), "--", "/usr/bin/python3", "-I", "/run/kniff-daten/drin.py", str(HAFEN)], werte
 
 
 def kasten_geht():
@@ -515,9 +573,9 @@ class Lauf:
         if self.stufe == "aus" or e["stufe"] == "aus":
             raise Nein("KI ist ausgeschaltet. Mit Win + Umschalt + J schaltest du sie ein.")
         self.name, self.befehl, self.z = helfer(e)
-        self.frei = None
-        if self.stufe == "ordner" or self.stufe == "programme" and e["ordner"]:
-            self.frei = pruefe_ordner(e["ordner"])
+        self.frei, self.fehlt = pruefe_alle(e["ordner"]) if self.stufe in ("ordner", "programme") else ([], [])
+        if self.stufe == "ordner" and not self.frei:
+            raise Nein(self.fehlt[0] if self.fehlt else "Es ist noch kein Ordner gewählt. Drück Win + Umschalt + J und füg einen hinzu.")
         if self.stufe != "alles":
             grund = kasten_geht()
             if grund:
@@ -533,7 +591,7 @@ class Lauf:
         schreibe_protokoll(f"{self.name}: {text}")
 
     def umgebung(self):
-        return {"KNIFF_KI_STUFE": self.stufe, "KNIFF_KI_HELFER": self.name, **({"KNIFF_KI_ORDNER": str(self.frei)} if self.frei else {}),
+        return {"KNIFF_KI_STUFE": self.stufe, "KNIFF_KI_HELFER": self.name, **({"KNIFF_KI_ORDNER": "\n".join(map(str, self.frei))} if self.frei else {}),
                 **{k: os.environ[k] for k in self.z["schluessel"] if k in os.environ}}
 
     def dienste(self):
@@ -583,12 +641,12 @@ class Lauf:
             self.verwaltung()
             umgebung = {**os.environ, **self.umgebung(), "PATH": f"{self.dienst}/bin:{suchpfad()}", "KNIFF_KI_HAND": str(self.dienst / "hand"),
                         "KNIFF_KI_ANLEITUNG": str(DATEN / "anleitung.md")}
-            a = ["--append-system-prompt", (DATEN / "anleitung.md").read_text("utf-8")] if self.z is HELFER["claude"] else []
+            a = ["--append-system-prompt", (DATEN / "anleitung.md").read_text("utf-8")] if self.z is HELFER["claude"] and not mehr else []
             return [*self.befehl, *a, *mehr], umgebung, str(Path.home())
         skript(self.dienst / "bin/kniff-ki", ruf.format("/run/kniff-daten"))
         wo = self.befehl[0]
         echt = os.path.realpath(wo)
-        lesbar = programmordner(wo)
+        lesbar = programmordner(wo) + [p for p in (Path.home() / o for o in self.z.get("orte", ())) if p.is_dir()]
         node = node_fuer(echt)
         if node:
             (self.dienst / "bin/node").symlink_to(node)
@@ -606,11 +664,11 @@ class Lauf:
             skript(self.dienst / "bin/pkexec", 'exec "$(dirname "$0")/sudo" "$@"\n')
 
     def wache(self):
-        """Stufe oder Ordner geändert? Dann endet der Helfer sofort, auch wenn die Oberfläche gerade nicht läuft."""
+        """Stufe geändert oder einen Ordner entzogen? Dann endet der Helfer sofort, auch wenn die Oberfläche gerade nicht läuft."""
         while True:
             time.sleep(.4)
             j = einstellung()
-            if j["stufe"] != self.e["stufe"] or j["ordner"] != self.e["ordner"]:
+            if j["stufe"] != self.e["stufe"] or self.frei and not set(self.e["ordner"]) <= set(j["ordner"]):
                 self.melde("beendet, weil sich die Freigabe geändert hat")
                 self.vorbei = f"Freigabestufe geändert ({STUFEN[j['stufe']]}). {self.name} wurde beendet."
                 beende_baum(os.getpid(), selbst=False)
@@ -635,18 +693,19 @@ def uebernimm_waisen():
     ctypes.CDLL(None).prctl(36, 1)
 
 
-def starte():
-    """Der Helfer in diesem Terminal. Er bekommt ein eigenes Pseudoterminal, damit er keine Eingaben in das äußere schieben kann."""
+def starte(mehr=()):
+    """Der Helfer in diesem Terminal, mehr: Argumente statt der üblichen. Er bekommt ein eigenes Pseudoterminal, damit er keine Eingaben in das äußere schieben kann."""
     lauf = Lauf(einstellung())
     uebernimm_waisen()
     alt = termios.tcgetattr(0) if os.isatty(0) else None
     for s in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, lambda *_: sys.exit(1))
     try:
-        befehl, umgebung, ort = lauf.aufruf()
+        befehl, umgebung, ort = lauf.aufruf(mehr)
         lauf.trage_ein()
-        lauf.melde(f"startet, Stufe „{STUFEN[lauf.stufe]}“" + (f", Ordner {lauf.frei}" if lauf.frei else ""))
-        print(f"\033]0;{lauf.name}\a\033[1m{lauf.name}\033[0m, Freigabe: \033[1m{STUFEN[lauf.stufe]}\033[0m" + (f" ({lauf.frei})" if lauf.frei else "") + ". Not-Aus: Win + Esc\n", flush=True)
+        orte = ", ".join(map(str, lauf.frei))
+        lauf.melde(f"startet, Stufe „{STUFEN[lauf.stufe]}“" + (f", Ordner {orte}" if orte else ""))
+        print(f"\033]0;{lauf.name}\a\033[1m{lauf.name}\033[0m, Freigabe: \033[1m{STUFEN[lauf.stufe]}\033[0m" + (f" ({orte})" if orte else "") + ". Not-Aus: Win + Esc\n" + "".join(f"Nicht dabei: {f}\n" for f in lauf.fehlt), flush=True)
         haupt, neben = pty.openpty()
 
         def groesse(*_):
@@ -680,8 +739,9 @@ def starte():
                     lesen.remove(0)
         code = p.wait()
     finally:
-        if alt:
-            termios.tcsetattr(0, termios.TCSAFLUSH, alt)
+        with contextlib.suppress(OSError, termios.error):       # das Terminalfenster kann schon zu sein
+            if alt:
+                termios.tcsetattr(0, termios.TCSAFLUSH, alt)
         lauf.raeume()
     lauf.melde("beendet")
     if lauf.vorbei:
@@ -771,14 +831,35 @@ def verwaltungsfrage():
     return 0 if gut else 1
 
 
-def setze_stufe(stufe):
+def setze(name, wert, vorgabe):
+    """Ändert eine Einstellung und sagt der Oberfläche Bescheid."""
+    from .__main__ import rufe
     from .einstellungen import Einstellungen
     e = Einstellungen()
-    if stufe == "aus":
-        e["system"].pop("ki.stufe", None)
+    if wert == vorgabe:
+        e["system"].pop(name, None)
     else:
-        e["system"]["ki.stufe"] = stufe
+        e["system"][name] = wert
     e.speichern()
+    rufe("NeuLesen")
+
+
+def ordner(a):
+    """kniff ki ordner: zeigt, ergänzt oder entfernt freigegebene Ordner."""
+    da = einstellung()["ordner"]
+    if len(a) == 2 and a[0] in ("dazu", "weg"):
+        p = os.path.abspath(os.path.expanduser(a[1]))
+        neu = [o for o in da if o not in (a[1], p, os.path.realpath(p))]
+        if a[0] == "dazu":
+            neu.append(str(pruefe_ordner(p)))
+        elif neu == da:
+            raise Nein(f"Dieser Ordner ist nicht freigegeben: {a[1]}")
+        setze("ki.ordner", neu, [])
+    elif a:
+        raise Nein("So geht es: kniff ki ordner, kniff ki ordner dazu PFAD, kniff ki ordner weg PFAD")
+    else:
+        print("\n".join(da) or "Kein Ordner ist freigegeben.")
+    return 0
 
 
 def main(a):
@@ -801,15 +882,18 @@ def main(a):
             if a[-1] == "aus":      # erst beenden: Eine volle Platte darf den Not-Aus nicht aufhalten
                 notaus()
             try:
-                setze_stufe(a[-1])
+                setze("ki.stufe", a[-1], "aus")
             except OSError as f:
                 raise Nein(f"Die Freigabestufe ließ sich nicht speichern ({f.strerror})." + (" Laufende Helfer sind beendet, aber die KI ist nach der nächsten Anmeldung wieder an." if a[-1] == "aus" else "")) from None
             finally:
                 if a[-1] == "aus":
                     notaus()        # was dazwischen noch gestartet ist
-            from .__main__ import rufe
-            rufe("NeuLesen")
             return 0
+        if a[0] == "ordner":
+            return ordner(a[1:])
+        if a[0] in ("helfer", "einrichten", "anmelden"):
+            from . import kiholen
+            return kiholen.main(a)
     except Nein as f:
         print(f, file=sys.stderr)
         if not a and os.isatty(0) and os.environ.get("KNIFF_KI_WARTE"):

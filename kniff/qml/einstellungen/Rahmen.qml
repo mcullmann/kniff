@@ -217,6 +217,7 @@ FocusScope {
                     visible: active && (!item || item.zeigen !== false)
                     onLoaded: if (modelData.mehr) item.alles = Qt.binding(() => rahmen.alles)
                     source: modelData.block ? modelData.block + ".qml" : ""
+                    onLoaded: if (modelData.block && "alles" in item) item.alles = Qt.binding(() => rahmen.alles)
                     sourceComponent: modelData.block ? undefined : modelData.skinoptionen ? skinkarte : modelData.liste ? listenkarte : optionskarte
                     Component {
                         id: optionskarte

@@ -11,9 +11,10 @@ import sys
 import time
 from pathlib import Path
 
+from gi.repository import GLib
 from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QProcessEnvironment, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
-from . import einstellungen, ki, programme, regeln, skins
+from . import einstellungen, ki, kiholen, programme, regeln, skins
 from .regelung import OPTIONEN
 
 ABSTURZ = "fc2e22bc6ee647b6b90729ab34a250b1"      # Kennung, unter der systemd-coredump einen Absturz ins Journal schreibt
@@ -114,6 +115,11 @@ def beschreibe(r):
     return f"{r['klasse'] or r['titel']}: " + (", ".join(t) or "keine Wirkung")
 
 
+def kurz(pfad):
+    h = str(Path.home())
+    return "~" + pfad[len(h):] if pfad.startswith(h + "/") else pfad
+
+
 class KI(QObject):
     geaendert = pyqtSignal()
 
@@ -155,21 +161,46 @@ class KI(QObject):
     @pyqtProperty("QVariant", notify=geaendert)
     def stand(self):
         r, stufe = self.r, self.r("ki.stufe")
-        e = ki.einstellung() | {"helfer": r("ki.helfer"), "befehl": r("ki.befehl"), "ordner": r("ki.ordner")}
+        e = ki.einstellung() | {"helfer": r("ki.helfer"), "befehl": r("ki.befehl")}
         try:
             name, fehlt = ki.helfer(e)[0], ""
         except ki.Nein as f:
             name, fehlt = ki.HELFER.get(e["helfer"], {"name": "Eigener Helfer"})["name"], str(f)
-        ordner, falsch = "", ""
-        if r("ki.ordner"):
+        ordner, falsch = [], ""
+        for p in self.ordnerliste():
             try:
-                ordner = str(ki.pruefe_ordner(r("ki.ordner"))).replace(str(Path.home()), "~", 1)
+                ki.pruefe_ordner(p)
+                ordner.append({"id": p, "name": kurz(p), "fehler": ""})
             except ki.Nein as f:
                 falsch = str(f)
+                ordner.append({"id": p, "name": kurz(p), "fehler": falsch})
         return {"stufe": stufe, "stufenname": ki.STUFEN[stufe], "an": stufe != "aus", "knopf": r("ki.knopf"), "helfer": name, "fehlt": fehlt,
-                "seite": ki.HELFER.get(e["helfer"], {}).get("seite", ""), "ordner": ordner, "ordnerfehler": falsch, "programme": [self.k.programme.zeile(p) for p in self.erlaubte()],
+                "kennung": e["helfer"], "ordner": ordner, "bereit": any(not o["fehler"] for o in ordner), "vorschlaege": self.vorschlaege(), "ordnerfehler": falsch, "programme": [self.k.programme.zeile(p) for p in self.erlaubte()],
                 "laeuft": [z for z in self.laeuft if not z.get("still")], "arbeit": self.arbeit, "meldung": self.meldung, "antwort": self.antwort,
                 "neu": self.neu["text"] if self.neu else "", "absturz": self.absturz or {}, "kann_fragen": e["helfer"] != "eigener"}
+
+    @pyqtProperty(str, notify=geaendert)
+    def helferliste(self):
+        aus = []
+        for k, z in ki.HELFER.items():
+            aus.append({"id": k, **{n: z.get(n, "") for n in ("name", "von", "text", "konto", "seite")}, "fein": z.get("fein", False), **kiholen.stand(k, self.r("ki.stufe"))})
+        return json.dumps(aus)
+
+    def ordnerliste(self):
+        v = self.r.gemerkt.get("ki.ordner", [])
+        return v if isinstance(v, list) else []
+
+    def vorschlaege(self):
+        """Dokumente, Bilder und Downloads zum Hinzufügen mit einem Klick, soweit es sie gibt und sie noch fehlen."""
+        aus, da = [], {os.path.realpath(p) for p in self.ordnerliste()}
+        for art in ("DOCUMENTS", "PICTURES", "DOWNLOAD"):
+            p = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + art))
+            try:
+                if p and os.path.realpath(p) not in da:
+                    aus.append({"id": str(ki.pruefe_ordner(p)), "name": Path(p).name})
+            except ki.Nein:
+                pass
+        return aus
 
     def erlaubte(self):
         return [p for p in self.r.gemerkt.get("ki.programme", []) if p in self.k.programme.alle]
@@ -221,40 +252,69 @@ class KI(QObject):
     @pyqtSlot()
     def starte(self):
         s = self.stand
-        ohne_ordner = s["stufe"] == "ordner" and not s["ordner"]
+        ohne_ordner = s["stufe"] == "ordner" and not s["bereit"]
         if not s["an"] or s["fehlt"] or ohne_ordner:
-            self.meldung = "" if not s["an"] else s["fehlt"] or s["ordnerfehler"] or "Wähle zuerst einen Ordner."
+            self.meldung = "" if not s["an"] else s["fehlt"] or s["ordnerfehler"] or "Füg zuerst einen Ordner hinzu."
             self.geaendert.emit()
             if self.k._w["modus"] != "ki":
                 self.k.zeige("ki")
             return
         self.k.klappe_zu()
-        kniff = shutil.which("kniff") or "/usr/bin/kniff"
-        self.k.starte_kniff("terminal", "--", "env", "KNIFF_KI_WARTE=1", kniff, "ki")
+        self.im_terminal()
 
-    @pyqtSlot()
-    def waehleOrdner(self):
+    def merke(self, name, liste):
+        """Speichert eine Freigabeliste sofort: Laufende Helfer lesen sie von der Platte und verlieren, was nicht mehr darin steht."""
+        self.r.gemerkt[name] = liste
+        self.k.speichern.stop()
+        try:
+            self.k.e.speichern()
+        except OSError as f:
+            self.meldung = f"Das ließ sich nicht speichern ({f.strerror})."
+        self.geaendert.emit()
+
+    @pyqtSlot(bool)
+    def waehleOrdner(self, klappe):
         def da(code, aus, _f):
-            if code == 0 and aus.strip():
-                try:
-                    self.r.setze("ki.ordner", str(ki.pruefe_ordner(aus.strip())))
-                    self.meldung = ""
-                    self.k.speichern.stop()
-                    self.k.e.speichern()
-                except ki.Nein as f:
-                    self.meldung = str(f)
-            self.geaendert.emit()
-            self.k.zeige("ki")
-        self.k.klappe_zu()
-        self.k.befehle.los(["zenity", "--file-selection", "--directory", "--title=Welchen Ordner darf die KI benutzen?", f"--filename={self.k.dokumente()}/"], da)
+            for p in aus.splitlines() if code == 0 else []:
+                self.ordner(p, True)
+            if klappe:
+                self.k.zeige("ki")
+        if klappe:
+            self.k.klappe_zu()
+        self.k.befehle.los(["zenity", "--file-selection", "--directory", "--multiple", "--separator=\n", "--title=Welche Ordner darf die KI benutzen?", f"--filename={self.k.dokumente()}/"], da)
+
+    @pyqtSlot(str, bool)
+    def ordner(self, pfad, an):
+        self.meldung = ""
+        liste = [p for p in self.ordnerliste() if p != pfad]
+        if an:
+            try:
+                pfad = str(ki.pruefe_ordner(pfad))
+            except ki.Nein as f:
+                self.meldung = str(f)
+                self.geaendert.emit()
+                return
+            liste = [p for p in liste if p != pfad] + [pfad]
+        self.merke("ki.ordner", liste)
 
     @pyqtSlot(str, bool)
     def programm(self, kennung, an):
-        liste = [p for p in self.erlaubte() if p != kennung] + ([kennung] if an and kennung in self.k.programme.alle else [])
-        self.r.gemerkt["ki.programme"] = liste
-        self.k.speichern.stop()
-        self.k.e.speichern()
-        self.geaendert.emit()
+        self.merke("ki.programme", [p for p in self.erlaubte() if p != kennung] + ([kennung] if an and kennung in self.k.programme.alle else []))
+
+    @pyqtSlot(str)
+    def waehleHelfer(self, kennung):
+        self.meldung = ""
+        self.r.setze("ki.helfer", kennung)
+
+    @pyqtSlot(str)
+    def richteEin(self, kennung):
+        """Öffnet ein Terminal, das den Helfer Schritt für Schritt installiert und anmeldet."""
+        if kennung in ki.HELFER:
+            self.k.klappe_zu()
+            self.im_terminal("einrichten", kennung)
+
+    def im_terminal(self, *a):
+        self.k.starte_kniff("terminal", "--", "env", "KNIFF_KI_WARTE=1", shutil.which("kniff") or "/usr/bin/kniff", "ki", *a)
 
     @pyqtSlot()
     def protokoll(self):

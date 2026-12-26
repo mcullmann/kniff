@@ -26,6 +26,9 @@
   kniff handy --code               zeigt den kopierten Text als QR-Code (mit „-“ dahinter: den Text aus der Eingabe)
   kniff ki                         startet den KI-Helfer mit der gewählten Freigabestufe
   kniff ki stufe [NAME]            zeigt oder ändert sie: aus, reden, ordner, programme, alles
+  kniff ki helfer                  zeigt alle KI-Helfer und welche schon installiert sind
+  kniff ki einrichten NAME         installiert einen KI-Helfer und meldet ihn an, Schritt für Schritt
+  kniff ki ordner [dazu|weg PFAD]  zeigt oder ändert die Ordner, die der KI-Helfer benutzen darf
   kniff ki aus                     beendet alle KI-Helfer und schaltet die KI ab
   kniff fresser [platte|ram|cpu] [ORDNER]
                                    zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt

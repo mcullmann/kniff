@@ -31,7 +31,7 @@ VORGABEN = {
     "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile, namen
 }
 # Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
-SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme")
+SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner")
 SYSTEMTEXTE = ("terminal", "sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
@@ -105,6 +105,8 @@ def gueltig(gelesen):
     aus["automatik"] = regeln.gueltige(gelesen.get("automatik"), regeln.automatik)
     system = gelesen.get("system") if isinstance(gelesen.get("system"), dict) else {}
     for k, v in system.items():     # die Einstellungen aus system.json prüft regelung.gueltige() noch genauer
+        if k == "ki.ordner" and isinstance(v, str):     # bis 0.37 nur einer, als Text
+            v = [v] if v else []
         if k in SYSTEMLISTEN:
             if isinstance(v, list):
                 aus["system"][k] = texte(v)

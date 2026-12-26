@@ -2249,6 +2249,24 @@ def backup_fenster():
 
 
 @probe
+def terminal_kommt_nach_vorn():
+    """Auch wenn eben noch in ein anderes Fenster geklickt wurde, liegt ein neues Terminal vorn und hat die Tastatur."""
+    vorn = lambda: x.liste.get(x.aktiv, {}).get("klasse")     # noqa: E731
+    neu = lambda: subprocess.Popen(["kniff", "terminal"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)      # noqa: E731
+    try:
+        neu()       # Der Vorgang läuft danach schon, das nächste Fenster kommt schnell.
+        assert warte(lambda: vorn() == "kniff-terminal", 12), "kein Terminal"
+        nr, = fenster(1)
+        assert warte(lambda: x.aktiv == nr), "das andere Fenster kommt nicht nach vorn"
+        g = x.rahmen(nr)
+        klick((g[0] + g[2] // 2, g[1] + g[3] // 2))
+        neu()
+        assert warte(lambda: vorn() == "kniff-terminal", 6), "das Terminal bleibt hinten"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff terminal"], check=False)
+
+
+@probe
 def ki_starten_und_not_aus():
     """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
     from kniff import ki

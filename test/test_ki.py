@@ -1,5 +1,7 @@
 import json
 import os
+import pty
+import select
 import socket
 import subprocess
 import sys
@@ -12,7 +14,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import einstellungen, ki, kihand, kinetz, regeln, skins  # noqa: E402
+from kniff import einstellungen, ki, kihand, kiholen, kinetz, regeln, skins  # noqa: E402
 
 
 class Heim(unittest.TestCase):
@@ -46,6 +48,73 @@ class Heim(unittest.TestCase):
         return subprocess.run([sys.executable, "-m", "kniff", "ki", *a], capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL, **k)
 
 
+class Einrichten(Heim):
+    def terminal(self, antworten, *a):
+        """Führt „kniff ki …“ an einem Pseudoterminal aus und beantwortet jede Frage mit dem nächsten Buchstaben."""
+        haupt, neben = pty.openpty()
+        p = subprocess.Popen([sys.executable, "-m", "kniff", "ki", *a], stdin=neben, stdout=neben, stderr=neben, start_new_session=True)
+        os.close(neben)
+        aus, offen, ende = b"", list(antworten), time.monotonic() + 40
+        while select.select([haupt], [], [], max(0, ende - time.monotonic()))[0]:
+            try:
+                aus += os.read(haupt, 65536)
+            except OSError:
+                break
+            if aus.endswith(b"[j/n] "):
+                os.write(haupt, (offen.pop(0) if offen else "n").encode() + b"\n")
+        os.close(haupt)
+        p.kill() if time.monotonic() > ende else None
+        return p.wait(10), aus.decode("utf-8", "replace")
+
+    def werkzeug(self, skript):
+        """Ein falsches curl, das dieses Installationsprogramm liefert."""
+        d = self.heim / ".local/bin/curl"
+        (self.heim / "skript").write_text(skript)
+        d.write_text(f'#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\ncp {self.heim}/skript "$2"\n')
+        d.chmod(0o755)
+        os.environ["PATH"] = f"{self.heim}/.local/bin:/usr/bin:/bin"
+
+    def test_tabelle_ist_vollstaendig(self):
+        for k, z in ki.HELFER.items():
+            self.assertTrue(z["skript"].startswith("https://") and z["seite"].startswith("https://"), k)
+            self.assertTrue(z["konto"] and z["text"] and z["von"], k)
+            self.assertTrue(z["anmelden"] or z.get("tipp"), k)
+            self.assertEqual(ki.richte_heim(z, z["name"]).name, kiholen.heimname(z))
+
+    def test_nein_aendert_nichts(self):
+        self.werkzeug("#!/bin/sh\ntouch ~/lief\n")
+        code, aus = self.terminal("n", "einrichten", "vibe")
+        self.assertEqual(code, 0, aus)
+        self.assertIn("https://mistral.ai/vibe/install.sh", aus)
+        self.assertFalse((self.heim / "lief").exists() or (self.heim / ".config/kniff/einstellungen.json").exists())
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_von_nichts_bis_angemeldet(self):
+        self.werkzeug("#!/bin/bash\nprintf '#!/bin/sh\\nmkdir -p ~/.codex; echo Aufruf: $@; touch ~/.codex/auth.json\\n' > ~/.local/bin/codex; chmod +x ~/.local/bin/codex\n")
+        self.assertEqual(kiholen.stand("codex"), {"installiert": False, "angemeldet": "nein"})
+        code, aus = self.terminal("jjn", "einrichten", "codex")
+        self.assertEqual(code, 0, aus)
+        self.assertIn("Aufruf: login --device-auth", aus)
+        self.assertEqual(kiholen.stand("codex"), {"installiert": True, "angemeldet": "ja"})
+        self.assertEqual((ki.einstellung()["helfer"], ki.einstellung()["stufe"]), ("codex", "reden"))
+        self.assertFalse((self.heim / ".codex").exists(), "die Anmeldung gehört in den Heimordner des Helfers")
+
+    def test_kein_programm_unter_der_adresse(self):
+        self.werkzeug("<html>Fehler</html>")
+        code, aus = self.terminal("j", "einrichten", "claude")
+        self.assertEqual(code, 1)
+        self.assertIn("kein Installationsprogramm", aus)
+
+    def test_python_umgebung_kommt_mit(self):
+        h = self.heim / ".local/share/uv"
+        for o in ("tools/vibe/bin", "python/cpython-3.14/bin"):
+            (h / o).mkdir(parents=True)
+        (h / "tools/vibe/pyvenv.cfg").write_text(f"home = {h}/python/cpython-3.14/bin\n")
+        (h / "tools/vibe/bin/vibe").write_text("#!/bin/sh\n")
+        (self.heim / ".local/bin/vibe").symlink_to(h / "tools/vibe/bin/vibe")
+        self.assertEqual(ki.programmordner(str(self.heim / ".local/bin/vibe")), [h / "tools/vibe", h / "python/cpython-3.14"])
+
+
 class Freigabe(Heim):
     def test_aus_ist_vorgabe(self):
         self.assertEqual(ki.einstellung()["stufe"], "aus")
@@ -64,6 +133,21 @@ class Freigabe(Heim):
         self.assertEqual(ki.pruefe_ordner(str(h / "Bilder/Urlaub")), h / "Bilder/Urlaub")
         with mock.patch.object(Path, "is_dir", side_effect=PermissionError(13, "zu")), self.assertRaises(ki.Nein):
             ki.pruefe_ordner(str(h / "zu/drin"))
+
+    def test_mehrere_ordner(self):
+        h = self.heim
+        (h / "Musik").mkdir()
+        self.stelle(ordner=str(h / "Musik"))        # so stand es bis 0.37 in der Datei
+        self.assertEqual(ki.einstellung()["ordner"], [str(h / "Musik")])
+        self.assertEqual(einstellungen.Einstellungen()["system"]["ki.ordner"], [str(h / "Musik")])
+        self.assertEqual(self.kniff("ordner", "dazu", str(h / "Bilder")).returncode, 0)
+        self.assertEqual(self.kniff("ordner").stdout.splitlines(), [str(h / "Musik"), str(h / "Bilder")])
+        self.assertEqual(self.kniff("ordner", "dazu", str(h / ".ssh")).returncode, 1)
+        self.assertEqual(self.kniff("ordner", "weg", str(h / "Musik")).returncode, 0)
+        self.assertEqual(self.kniff("ordner", "weg", str(h / "Musik")).returncode, 1)
+        self.assertEqual(ki.einstellung()["ordner"], [str(h / "Bilder")])
+        gut, falsch = ki.pruefe_alle([str(h / "fort"), str(h / "Bilder"), str(h / "Bilder")])
+        self.assertEqual((gut, len(falsch)), ([h / "Bilder"], 1))
 
     def test_fremde_sicherung_schaltet_nichts_ein(self):
         d = self.heim / "fremd.json"
@@ -112,6 +196,31 @@ class Abschottung(Heim):
         self.assertNotIn("streng geheim", r.stdout)
         self.assertNotIn(".ssh", r.stdout)
 
+    def test_mehrere_ordner(self):
+        (self.heim / "Musik").mkdir()
+        self.helfer('for o in $(echo "$KNIFF_KI_ORDNER"); do echo da > "$o/neu.txt"; done; pwd')
+        self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=[str(self.heim / "Bilder/Urlaub"), str(self.heim / "fort"), str(self.heim / "Musik")])
+        r = self.kniff()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(all((self.heim / o / "neu.txt").exists() for o in ("Bilder/Urlaub", "Musik")), r.stdout)
+        self.assertIn("Nicht dabei", r.stdout)
+
+    def test_entzogener_ordner_beendet(self):
+        (self.heim / "Musik").mkdir()
+        beide = [str(self.heim / "Bilder/Urlaub"), str(self.heim / "Musik")]
+        self.helfer("sleep 20")
+        self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=beide[:1])
+        p = subprocess.Popen([sys.executable, "-m", "kniff", "ki"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        try:
+            time.sleep(2)
+            self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=beide)
+            time.sleep(1.2)
+            self.assertIsNone(p.poll(), "ein weiterer Ordner beendet den Helfer")
+            self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=beide[1:])
+            self.assertIn("wurde beendet", p.communicate(timeout=8)[0])
+        finally:
+            p.kill()
+
     def test_fremder_schluesselbund(self):
         """Der Helfer bekommt einen eigenen Sitzungsschlüsselbund des Kernels."""
         nummer = {"x86_64": 250, "aarch64": 219}.get(os.uname().machine)
@@ -142,7 +251,7 @@ class Abschottung(Heim):
 class NotAus(Heim):
     def test_beendet_auch_ohne_speichern(self):
         """Eine volle Platte darf den Not-Aus nicht aufhalten."""
-        with mock.patch.object(ki, "setze_stufe", side_effect=OSError(28, "voll")), mock.patch.object(ki, "notaus") as n, mock.patch("sys.stderr"):
+        with mock.patch.object(ki, "setze", side_effect=OSError(28, "voll")), mock.patch.object(ki, "notaus") as n, mock.patch("sys.stderr"):
             self.assertEqual(ki.main(["aus"]), 1)
         self.assertEqual(n.call_count, 2)
 
