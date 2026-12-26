@@ -281,7 +281,7 @@ kniff anpassen verstecken=an versteckwann=beruehrt            # Leiste weicht Fe
 
 Die zweite, schmale Leiste führt eine eigene Reihenfolge (`zweitinhalt`). Ein dort eingetragener Baustein entfällt in der ersten Leiste; nur freier Platz und Trennstriche dürfen in beiden stehen. Eine laufende Bildschirmaufnahme und eine eingeschaltete KI zeigen sich unabhängig von der gewählten Reihenfolge.
 
-Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Ist „Weniger Bewegung“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
+Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Eine Meldung bietet nach dem Ablegen an, die Dateien zurückzuholen. Persönliche Hauptordner, Schlüssel, Laufwerke und Systemdateien nimmt der Papierkorb der Leiste nicht an. Ist „Weniger Bewegung“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
 
 **Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
 

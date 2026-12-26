@@ -49,7 +49,7 @@ Item {
             const p = korb.mapToGlobal(0, 0);
             K.menueGezeigt({ zeilen: [
                 { name: "Öffnen", bild: "ordner", tun: () => Korb.oeffne() },
-                { name: "Papierkorb leeren", bild: "muell", aktiv: Korb.voll, unter: Korb.voll ? [{ name: "Ja, alles endgültig löschen", bild: "muell", tun: () => Korb.leere() }] : [] }
+                { name: "Papierkorb leeren", bild: "muell", aktiv: Korb.voll, frage: true, unter: Korb.voll ? [{ name: "Ja, alles endgültig löschen", bild: "muell", tun: () => Korb.leere() }] : [] }
             ] }, p.x, p.y);
         }
     }
@@ -57,7 +57,8 @@ Item {
         id: ziel
         anchors.fill: parent
         keys: ["text/uri-list"]
-        onDropped: d => { if (Korb.wirf(d.urls.map(String))) d.accept(Qt.MoveAction); }
+        // Kein „Verschieben“: Sonst löscht manches Programm die Datei selbst, bevor sie im Papierkorb liegt.
+        onDropped: d => { Korb.wirf(d.urls.map(String)); d.accept(Qt.CopyAction); }
     }
     Hinweis { wo: korb; ueber: korb.effekt === "lupe" ? Math.max(0, korb.g * (korb.leiste.w.lupenstaerke / 100 - 1) - (korb.leiste.dicke - korb.g) / 2) : 0; zeigen: maus.containsMouse && K.modus === ""; text: Korb.voll ? "Papierkorb" : "Papierkorb (leer)" }
 }

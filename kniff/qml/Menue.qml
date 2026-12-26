@@ -21,8 +21,18 @@ Window {
         for (const i of pfad) {
             z = z[i].unter;
         }
-        return pfad.length ? [{ name: "Zurück", bild: "zurueck", heim: true }].concat(z) : z;
+        const heim = { name: "Zurück", bild: "zurueck", heim: true };
+        return !pfad.length ? z : frage ? z.concat([heim]) : [heim].concat(z);
     }
+    // Eine Rückfrage vor etwas Endgültigem: Das Menü geht an derselben Stelle auf. Ein Doppelklick darf deshalb nicht gleich
+    // „Ja“ treffen; „Zurück“ steht unten, und Klicks zählen erst nach einem Augenblick.
+    readonly property bool frage: {
+        let z = menue ? menue.zeilen : [], ja = false;
+        for (const i of pfad) { ja = z[i].frage === true; z = z[i].unter; }
+        return ja;
+    }
+    onPfadChanged: ruhe.restart()
+    Timer { id: ruhe; interval: 700 }
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
     color: "transparent"
     title: "Kniff-Menü"
@@ -71,13 +81,13 @@ Window {
     }
     function nimm(i) {
         const z = zeilen[i];
-        if (!z || z.trenner || z.aktiv === false) {
+        if (!z || z.trenner || z.aktiv === false || frage && ruhe.running) {
             return;
         }
         if (z.heim) {
             pfad = pfad.slice(0, -1);
         } else if (z.unter && z.unter.length) {
-            pfad = pfad.concat([pfad.length ? i - 1 : i]);
+            pfad = pfad.concat([pfad.length && !frage ? i - 1 : i]);
         } else {
             visible = false;
             if (menue.art === "info") {

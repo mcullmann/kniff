@@ -795,6 +795,35 @@ def zweite_leiste_bestuecken():
 
 
 @probe
+def papierkorb_fragt_nach():
+    """Ein Doppelklick auf „Papierkorb leeren“ öffnet nur die Rückfrage und beantwortet sie nicht gleich mit."""
+    korb = Path.home() / ".local/share/Trash"
+    neu = [korb / "files/kniff-probe", korb / "info/kniff-probe.trashinfo"]
+    for f in neu:
+        f.parent.mkdir(parents=True, exist_ok=True)
+    neu[0].write_text("Probe")
+    neu[1].write_text("[Trash Info]\nPath=/tmp/kniff-probe\nDeletionDate=2026-01-01T00:00:00\n")
+    sx, sy, sb, sh = x.schirme()[0]
+    y = leiste()(0)[1]
+    try:
+        with Leistenwerte(inhalt="papierkorb,luft,programme"):
+            klick((sx + 30, y), "3")
+            assert warte(lambda: offen("Kniff-Menü")), "kein Menü"
+            time.sleep(.4)
+            n = next(f["nr"] for f in x.liste.values() if f["titel"] == "Kniff-Menü")
+            mx, my, mb, mh = x.rahmen(n)
+            maus(mx + mb // 2, my + mh - 24 - 6 - 17)       # die letzte Zeile
+            time.sleep(.2)
+            subprocess.run(["xdotool", "click", "--repeat", "2", "--delay", "180", "1"], check=True)
+            time.sleep(.6)
+            assert offen("Kniff-Menü"), "der Doppelklick hat die Rückfrage beantwortet"
+            assert neu[0].exists(), "der Papierkorb ist leer"
+    finally:
+        for f in neu:
+            f.unlink(missing_ok=True)
+
+
+@probe
 def fenster_einzeln_in_der_leiste():
     """Ein Knopf je Fenster: Jeder holt genau seines."""
     fenster(0)
@@ -1390,6 +1419,7 @@ def reiter_ziehen():
         x.aktiviere(n)
         assert warte(lambda: x.aktiv == n)
         taste("alt+1")
+        time.sleep(.2)      # sonst geht Strg+W noch ins Terminal
         taste("ctrl+w")
         subprocess.run(["kniff", "dateien", "/"], check=True)
         assert warte(lambda: len(dateifenster()) == 2 and x.aktiv != n), "kein zweites Fenster"

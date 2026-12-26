@@ -5,13 +5,54 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
+from . import dateiarbeit, messen
+
+
+def besondere_ordner():
+    """„Dokumente“, „Bilder“ und die anderen festen Ordner der Person."""
+    arten = (getattr(GLib.UserDirectory, a) for a in dir(GLib.UserDirectory) if a.startswith("DIRECTORY_"))
+    return [d for d in map(GLib.get_user_special_dir, arten) if d]
+
+
+class Still:
+    """Fragt niemanden: Was nicht geht, bleibt liegen und steht hinterher mit seinem Grund in „nicht“."""
+    def __init__(self, *was, **mehr):
+        super().__init__(*was, frage=self.beantworte, **mehr)
+        self.nicht = []
+
+    def beantworte(self, _auftrag, daten):
+        grund = "Hier gibt es keinen Papierkorb. Lösche es in „Dateien“." if daten["art"] == "endgueltig" else daten.get("text", "")
+        self.nicht.append(f"{daten.get('name', '')}: {grund}")
+        self.antworte("weiter")
+
+
+class Wurf(Still, dateiarbeit.Auftrag):
+    """Wirft Dateien weg, aber nichts, was der Rechner oder die Person dringend braucht."""
+    def __init__(self, adressen, **mehr):
+        super().__init__("papierkorb", adressen, **mehr)
+
+    def _papierkorb(self, q):
+        pfad = q.get_path()
+        grund = messen.gesperrt(pfad, besondere_ordner()) if pfad else "Das liegt nicht auf diesem Rechner."
+        if grund:
+            self.nicht.append(f"{q.get_basename() or q.get_uri()}: {grund}")
+        else:
+            super()._papierkorb(q)
+
+
+class Zurueck(Still, dateiarbeit.Zuruecknehmen):
+    pass
+
 
 class Korb(QObject):
     geaendert = pyqtSignal()
+    ergebnis = pyqtSignal(object)       # aus dem Hintergrundfaden
 
     def __init__(self, kern):
         super().__init__(kern)
         self.k = kern
+        self.auftraege = set()
+        self.ergebnis.connect(self.fertig)
         self.ordner = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Trash/files"
         self.voll_ = False
         self.uhr = QTimer(self, singleShot=True, interval=300)
@@ -64,16 +105,27 @@ class Korb(QObject):
             self.uhr.start()
         self.k.befehle.los(["gio", "trash", "--empty"], da)
 
-    @pyqtSlot("QStringList", result=bool)
+    @pyqtSlot("QStringList")
     def wirf(self, adressen):
-        fehler = []
-        for a in adressen:
-            f = Gio.File.new_for_uri(a)
-            try:
-                f.trash(None)
-            except GLib.Error as e:
-                fehler.append(f"{f.get_basename()}: {e.message}")
-        if fehler:
-            self.k.selbstmeldung("Papierkorb", "Nicht alles ließ sich wegwerfen.\n" + "\n".join(fehler[:3]))
+        self.starte(Wurf(adressen, fertig=self.ergebnis.emit))
+
+    def starte(self, auftrag):
+        self.auftraege.add(auftrag)
+        auftrag.start()
+
+    def fertig(self, a):
+        """Ein Auftrag ist zu Ende; hier wieder im Faden der Oberfläche."""
+        self.auftraege.discard(a)
         self.uhr.start()
-        return len(fehler) < len(adressen)
+        nicht = "\n".join(a.nicht[:3]) + (f"\nund {len(a.nicht) - 3} weitere" if len(a.nicht) > 3 else "")
+        if isinstance(a, Zurueck):
+            if nicht or a.fehler:
+                self.k.selbstmeldung("Papierkorb", "Nicht alles kam zurück.\n" + (nicht or a.fehler))
+            return
+        if a.zurueck:
+            weg = [f.get_basename() for _, f, _ in a.zurueck]
+            text = f"„{weg[0]}“ liegt jetzt im Papierkorb." if len(weg) == 1 else f"{len(weg)} Dinge liegen jetzt im Papierkorb."
+            self.k.selbstmeldung("Papierkorb", text + ("\nNicht weggeworfen:\n" + nicht if nicht else ""), "Zurückholen",
+                                 lambda: self.starte(Zurueck(a.zurueck, fertig=self.ergebnis.emit)))
+        elif nicht or a.fehler:
+            self.k.selbstmeldung("Papierkorb", nicht or a.fehler)
