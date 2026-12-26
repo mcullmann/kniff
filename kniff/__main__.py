@@ -108,7 +108,7 @@ def main(a):
     if a[0] == "fresser":
         from kniff import fresser
         return fresser.main(a[1:]) or 0
-    if a[0] in ("verschluesseln", "verschlüsseln"):
+    if a[0] == "verschluesseln" or a[0] == "verschlüsseln":
         from kniff import verschluesseln
         return verschluesseln.main(a[1:]) or 0
     if a[0] == "bemalen":

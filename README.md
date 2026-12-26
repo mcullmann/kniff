@@ -124,6 +124,10 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 ![Umzugshelfer: Platte wählen, Auswahl, Ergebnis](docs/bilder/umzug.png)
 
+**Verschlüsseln.** „Verschlüsseln“ im Startmenü legt Geheimfächer an (Ordner mit Passwort), verschlüsselt USB-Sticks und externe Platten und packt Dateien verschlüsselt zum Verschicken. Zu jedem Fach und Laufwerk gehört ein Rettungszettel, mit dem sich ein vergessenes Passwort ersetzen lässt. Ordner lassen sich jederzeit nachträglich verschlüsseln, Laufwerke werden dabei geleert, die Systemplatte nur bei einer Neuinstallation. Verfahren, Bedrohungsmodell, Grenzen und Prüfstand: [Verschlüsselung](docs/verschluesselung.md).
+
+![Verschlüsseln: Überblick, Rettungszettel, Geheimfach in „Dateien“](docs/bilder/verschluesselung.png)
+
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
 **Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (echte Handys sind noch nicht geprüft): [Handy und Rechner verbinden](docs/handy.md).
@@ -521,6 +525,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/handy.py`, `kniff/handyweb.py`, `kniff/qr.py`, `kniff/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
 | `kniff/iphone.py` | Meldungen vom iPhone über Bluetooth (ANCS), läuft in der Oberfläche |
 | `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
+| `kniff/verschluesseln.py`, `kniff/geheim.py`, `kniff/laufwerke.py`, `kniff/rettung.py`, `kniff/qml/verschluesseln/`, `paket/laufwerk-schloss` | „Verschlüsseln“ (eigener Vorgang); Geheimfächer mit gocryptfs; Laufwerke lesen und öffnen; Rettungsschlüssel und Zettel; Helfer mit Verwaltungsrechten für LUKS |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
@@ -538,6 +543,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 ## Grenzen
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- „Verschlüsseln“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Laufwerke mit nachgebildeten USB-Sticks in einer virtuellen Maschine. Ungeprüft sind echte Datenträger, BitLocker, eine verschlüsselte Systemplatte und der Ausdruck des Rettungszettels.
 - „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Strg + Z holt auch ohne den Dienst `gvfs` aus dem Papierkorb zurück; die Anzeige des Papierkorbs in „Dateien“ setzt ihn voraus.
 - Das Malen auf dem Bildschirm und der große Mauszeiger sind unter Ubuntu 24.04 auf einem virtuellen Bildschirm mit simulierter Maus geprüft. Ungeprüft sind mehrere Bildschirme, vergrößerte Anzeigen, Touchpad, Stift und echte Mäuse. Über einem Programm, das die Tastatur für sich beansprucht, erreichen Tasten die Malfläche nicht; die Werkzeugleiste bleibt bedienbar.
 - „Bemalen“ ist unter Ubuntu 24.04 (Qt 6.4) auf virtuellem Bildschirm geprüft. Ungeprüft sind vergrößerte Anzeigen, Stift und Touchbildschirm, sehr große Fotos sowie das Zeichnen über die Grafikkarte. Drehen und das spätere Weiterbearbeiten bereits gespeicherter Formen sind nicht vorgesehen.

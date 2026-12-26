@@ -1450,6 +1450,53 @@ def windows_programm():
 
 
 @probe
+def geheimfach():
+    """Ein Geheimfach öffnet sich mit dem Passwort, zeigt sich in „Dateien“, behält Gelöschtes und Vorschauen bei sich und schließt sich beim Sperren."""
+    from kniff import geheim
+    fenster(0)
+    p = "Kniff Probe 4711"
+    with tempfile.TemporaryDirectory() as t:
+        ort = geheim.lege_an("Kniffprobe", p, wo=t)
+        try:
+            geheim.merke(ort, beim_sperren=True)
+            los = subprocess.Popen(["kniff", "verschluesseln", "--oeffne", ort], stderr=subprocess.DEVNULL)
+
+            def da():
+                return [f for f in x.programme() if f["klasse"] == "kniff-verschluesseln"]
+            assert warte(da, 8), "das Fenster öffnet sich nicht"
+            assert warte(lambda: x.aktiv == da()[0]["nr"])
+            time.sleep(1)
+            subprocess.run(["xdotool", "type", "--delay", "15", "falsch"], check=True)
+            taste("Return")
+            time.sleep(2.5)
+            assert not geheim.finde(ort)["offen"], "ein falsches Passwort öffnet"
+            taste("ctrl+a")
+            subprocess.run(["xdotool", "type", "--delay", "15", p], check=True)
+            taste("Return")
+            assert warte(lambda: geheim.finde(ort)["offen"], 10), "das richtige Passwort öffnet nicht"
+            offen = Path(geheim.finde(ort)["offen"])
+            assert warte(lambda: los.poll() == 0, 6), "nach dem Öffnen bleibt das Fenster stehen"
+            assert warte(lambda: any(f["klasse"] == "kniff-dateien" for f in x.programme()), 8), "„Dateien“ zeigt das Fach nicht"
+            (offen / "geheim.txt").write_text("x")
+            Gio.File.new_for_path(str(offen / "geheim.txt")).trash(None)
+            assert list(offen.glob(".Trash-*/files/geheim.txt")), "Gelöschtes verlässt das Fach"
+            from kniff.dateibilder import vorschau
+            bild = Path(__file__).resolve().parent.parent / "docs/bilder"
+            shutil.copy(next(bild.glob("*.png")), offen / "bild.png")
+            v = vorschau((offen / "bild.png").as_uri(), str(offen / "bild.png"), 1, "image/png")
+            assert v.startswith(os.environ["XDG_RUNTIME_DIR"]), f"die Vorschau liegt auf der Festplatte: {v}"
+            subprocess.run(["kniff", "verschluesseln", "--sperren"], check=True)
+            assert not geheim.finde(ort)["offen"] and not offen.exists() and not Path(v).exists(), "beim Sperren bleibt es offen"
+        finally:
+            o = (geheim.finde(ort) or {}).get("offen")
+            if o:
+                geheim.schliesse(o, True)
+            geheim.vergiss(ort)
+            for f in x.programme():
+                x.schliesse(f["nr"])
+
+
+@probe
 def umzug_von_windows():
     """Der Umzugshelfer holt mit der Tastatur Dateien aus der Kopie eines Windows-Kontos und ersetzt dabei nichts."""
     fenster(0)

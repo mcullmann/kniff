@@ -30,8 +30,9 @@ Window {
     color: F.rahmen
     visible: true
     onClosing: e => { if (laeuft) { e.accepted = false; D.halteAn(); hinweis.zeige(stand === "arbeit" ? "Einen Moment noch. Kniff bringt das sauber zu Ende." : "Einen Moment noch.", false); } else Qt.quit(); }
-    Component.onCompleted: { height = Math.min(height, Screen.desktopAvailableHeight - 60); richte(); }
+    Component.onCompleted: { height = Math.min(D.kurz ? minimumHeight : height, Screen.desktopAvailableHeight - 60); richte(); }
     onStandChanged: richte()
+    onLaeuftChanged: if (!laeuft && stand === "oeffnen") Qt.callLater(() => { auf.forceActiveFocus(); auf.selectAll(); });     // gleich noch einmal tippen können
     Connections {
         target: D
         function onMeldung(text, zurueck) { hinweis.zeige(text, zurueck); }

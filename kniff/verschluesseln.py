@@ -60,6 +60,8 @@ def verpacke(pfade, passwort, art="7z"):
     pfade = [Path(os.path.abspath(p)) for p in pfade]
     if weg := next((p for p in pfade if not p.exists()), None):
         raise geheim.Fehler(f"„{weg.name}“ gibt es nicht mehr.")
+    if art == "zip" and not passwort.isascii():      # das Format sagt nicht, wie Umlaute gemeint sind; 7-Zip lehnt sie ab
+        raise geheim.Fehler("Bei ZIP darf das Passwort kein ä, ö, ü oder ß haben. Nimm ein anderes oder das Format 7z.")
     ordner = pfade[0].parent
     if not os.access(ordner, os.W_OK):
         raise geheim.Fehler("In diesem Ordner darfst du nichts ablegen. Kopiere die Dateien zuerst woandershin.")
@@ -197,6 +199,7 @@ def helfer_klasse():
         farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
         w = pyqtProperty("QVariant", lambda s: s.w_, notify=geaendert)
         stand = pyqtProperty(str, lambda s: s.w_["stand"], notify=standGeaendert)
+        kurz = pyqtProperty(bool, lambda s: s.gleich_weg, constant=True)      # nur nach dem Passwort fragen
         bastler = pyqtProperty(bool, lambda s: s.bastler_, constant=True)
 
         def setze(self, **neu):
@@ -264,7 +267,7 @@ def helfer_klasse():
                     if fehler:
                         self.setze(stand=vorher, zeile=fehler, laeuft=False, faecher=geheim.liste())
                     else:
-                        self.w_["laeuft"] = False
+                        self.setze(laeuft=False)      # melden, sonst weigert sich das Fenster noch, zuzugehen
                         danach(erg)
                 self._ruf.emit(da)
             threading.Thread(target=los, daemon=True).start()

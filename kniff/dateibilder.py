@@ -195,9 +195,9 @@ def vorschau(uri, pfad, zeit, mime):
         return str(pfad)
     lager = vorschauordner()
     if geheim.im_fach(pfad):        # sonst läge ein lesbares Abbild auf der Festplatte; dieser Ordner lebt nur im Arbeitsspeicher
-        if not os.path.isdir(os.environ.get("XDG_RUNTIME_DIR", "")):
+        if not geheim.vorschauen():
             return ""
-        lager = Path(os.environ["XDG_RUNTIME_DIR"]) / "kniff-vorschau"
+        lager = Path(geheim.vorschauen())
     name = hashlib.md5(uri.encode()).hexdigest() + ".png"
     ziel = lager / "x-large" / name
     for alt in (ziel, lager / "large" / name) if not mime.startswith("image/") else (ziel,):

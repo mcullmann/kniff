@@ -351,6 +351,12 @@ def benutzer(ort, wurzel="/proc"):
     return sorted(aus)
 
 
+def vorschauen():
+    """Vorschaubilder aus offenen Fächern liegen hier im Arbeitsspeicher, nicht auf der Festplatte. Leer, wenn es dafür keinen Ort gibt."""
+    o = os.environ.get("XDG_RUNTIME_DIR", "")
+    return os.path.join(o, "kniff-vorschau") if os.path.isdir(o) else ""
+
+
 def schliesse(offen, trotzdem=False):
     """Schließt ein offenes Fach. trotzdem: auch wenn ein Programm noch etwas darin offen hat."""
     for versuch in range(4):
@@ -362,6 +368,7 @@ def schliesse(offen, trotzdem=False):
         p = benutzer(offen)
         raise Belegt("Das Fach ist noch in Benutzung" + (f": {', '.join(p)}." if p else ".") + " Speichere und schließe dort alles.", p)
     raeume(offen)
+    shutil.rmtree(vorschauen(), ignore_errors=True)
 
 
 def schliesse_alle(nur_sperren=False, trotzdem=False):
