@@ -12,6 +12,7 @@ Bildschirm, ihren Sitzungsbus oder das Heimnetz. Was fehlt, wird nie stillschwei
 import concurrent.futures
 import contextlib
 import ctypes
+import errno
 import fcntl
 import json
 import os
@@ -113,18 +114,30 @@ def pruefe_ordner(pfad):
     """Der freigegebene Ordner, aufgelöst; Nein bei allem, womit der Helfer aus der Abschottung heraus wirken könnte."""
     if not pfad:
         raise Nein("Es ist noch kein Ordner gewählt. Drück Win + Umschalt + J und such einen aus.")
-    p, h = Path(pfad).expanduser().resolve(), Path.home().resolve()
-    if not p.is_dir():
-        raise Nein(f"Diesen Ordner gibt es nicht: {p}")
+    try:
+        p, h = Path(pfad).expanduser().resolve(), Path.home().resolve()
+        da = p.is_dir() and os.access(p, os.R_OK | os.X_OK)
+    except (OSError, RuntimeError, ValueError):
+        da = False
+    if not da:
+        raise Nein(f"Diesen Ordner gibt es nicht, oder du darfst ihn nicht öffnen: {pfad}")
     if p == h or p in h.parents:
         raise Nein("Das sind alle deine Dateien. Bitte wähle einen einzelnen Ordner darin.")
     if p.is_relative_to(h):
         if any(t.startswith(".") for t in p.relative_to(h).parts):
             raise Nein("In versteckten Ordnern liegen Einstellungen und Schlüssel. Bitte wähle einen anderen.")
-        if p == h / "bin":
-            raise Nein("Aus diesem Ordner startet dein Rechner Programme. Bitte wähle einen anderen.")
+        if p.is_relative_to(h / "snap"):
+            raise Nein("Hier speichern Programme ihre Einstellungen und Anmeldungen. Bitte wähle einen anderen Ordner.")
     elif not p.is_relative_to("/media") and not p.is_relative_to("/mnt") and not p.is_relative_to("/run/media") and not p.is_relative_to("/srv") and not (p.is_relative_to("/home") and len(p.parts) > 3):
         raise Nein("Dieser Ordner gehört zum System. Bitte wähle einen von deinen.")
+    for o in {*suchpfad().split(":"), str(h / "go/bin")}:
+        o = Path(os.path.realpath(o))
+        if p.is_relative_to(o) or o.is_relative_to(p):
+            raise Nein("Aus diesem Ordner startet dein Rechner Programme. Bitte wähle einen anderen.")
+    for n in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
+        o = os.path.realpath(os.environ.get(n) or h / ".config")
+        if p.is_relative_to(o) or Path(o).is_relative_to(p):
+            raise Nein("Hier liegen Einstellungen von Programmen. Bitte wähle einen anderen Ordner.")
     return p
 
 
@@ -189,7 +202,10 @@ def node_fuer(echt):
 
 # ------------------------------------------------------------------ Abschottung
 def kasten(heimordner, dienst, frei=None, lesbar=(), umgebung=None, anzeige=None):
-    """Der Aufruf von bubblewrap bis vor den Befehl. dienst: Ordner mit den Sockets, die der Helfer benutzen darf."""
+    """(Aufruf von bubblewrap bis vor den Befehl, Umgebung). dienst: Ordner mit den Sockets, die der Helfer benutzen darf.
+
+    Schon bubblewrap selbst muss mit dieser Umgebung starten: Es ist Vorgang 1 im Kasten, und /proc/1/environ ist dort lesbar.
+    Auf die Befehlszeile gehört sie nicht, die können alle Personen am Rechner sehen."""
     b = [shutil.which("bwrap") or "/usr/bin/bwrap", "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try",
          "--die-with-parent", "--cap-drop", "ALL", "--hostname", "kniff-ki", "--ro-bind", "/usr", "/usr"]
     for o in ("bin", "sbin", "lib", "lib32", "lib64", "libx32"):
@@ -215,10 +231,7 @@ def kasten(heimordner, dienst, frei=None, lesbar=(), umgebung=None, anzeige=None
              **{k: os.environ[k] for k in ("LANG", "LANGUAGE", "LC_ALL", "TERM", "COLORTERM", "TZ") if k in os.environ}, **(umgebung or {})}
     if anzeige:
         werte |= {"DISPLAY": f":{anzeige[0]}", "XAUTHORITY": "/run/xauth"}
-    b.append("--clearenv")
-    for k, v in werte.items():
-        b += ["--setenv", k, v]
-    return b + ["--chdir", str(frei or "/home/ki"), "--", "/usr/bin/python3", "-I", "/run/kniff-daten/drin.py", str(HAFEN)]
+    return b + ["--chdir", str(frei or "/home/ki"), "--", "/usr/bin/python3", "-I", "/run/kniff-daten/drin.py", str(HAFEN)], werte
 
 
 def kasten_geht():
@@ -305,9 +318,33 @@ def notaus():
     for z in alle:
         beende_baum(z["pid"])
         shutil.rmtree(laufordner() / str(z["pid"]), ignore_errors=True)
+    if verwaiste := beende_verwaiste():
+        alle.append({"name": f"{verwaiste} verwaiste Vorgänge"})
     if alle:
         schreibe_protokoll("Not-Aus: beendet " + ", ".join(z["name"] for z in alle))
     return len(alle)
+
+
+def beende_verwaiste():
+    """In „Alles“ kann ein Helfer seinen Starter beenden. Seine Vorgänge tragen dann noch die Kennzeichnung in ihrer Umgebung."""
+    eigene, fertig = {os.getpid(), os.getppid()}, set()
+    for _ in range(20):
+        neu = []
+        for p in Path("/proc").iterdir():
+            if p.name.isdigit() and int(p.name) not in eigene | fertig:
+                try:
+                    if p.stat().st_uid == os.getuid() and any(t.startswith(b"KNIFF_KI_STUFE=") for t in (p / "environ").read_bytes().split(b"\0")):
+                        neu.append(int(p.name))
+                except OSError:
+                    pass
+        if not neu:
+            break
+        for s in (signal.SIGSTOP, signal.SIGKILL):
+            for p in neu:
+                with contextlib.suppress(OSError):
+                    os.kill(p, s)
+        fertig |= set(neu)
+    return len(fertig)
 
 
 def horche(pfad):
@@ -331,6 +368,7 @@ class Schirm:
         self.dienst, self.privat, self.frei = dienst, privat, frei
         self.ausweis = privat / "xauth"
         self.nummer, self.hand_, self.vorgaenge = None, None, []
+        self.offen = []         # (Kennung, Vorgang) der geöffneten Programme
         # Alles startet aus einem Faden, der bleibt: Das Ende seines Elternfadens beendet ein Kind (PR_SET_PDEATHSIG), nicht erst das des Vorgangs.
         self.faden = concurrent.futures.ThreadPoolExecutor(1)
 
@@ -375,14 +413,23 @@ class Schirm:
 
     def _im_kasten(self, befehl, bus=True):
         lesbar = [p for p in ("/opt",) if os.path.isdir(p)]
-        b = kasten(heim("programme"), self.dienst, self.frei, lesbar, {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1"}, (self.nummer, self.ausweis))
+        b, umgebung = kasten(heim("programme"), self.dienst, self.frei, lesbar, {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1"}, (self.nummer, self.ausweis))
         if bus and shutil.which("dbus-run-session"):
             b += ["dbus-run-session", "--"]
-        self.vorgaenge.append(subprocess.Popen(b + befehl, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=stirb_mit))
+        p = subprocess.Popen(b + befehl, env=umgebung, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=allein)
+        self.vorgaenge.append(p)
+        return p
 
-    def oeffne(self, befehl):
+    def oeffne(self, kennung, befehl):
         self.starte()
-        self.faden.submit(self._im_kasten, befehl).result()
+        self.offen.append((kennung, self.faden.submit(self._im_kasten, befehl).result()))
+
+    def entziehe(self, erlaubt):
+        """Schließt Programme, die nicht mehr freigegeben sind."""
+        for k, p in list(self.offen):
+            if p.poll() is not None or k not in erlaubt:
+                self.offen.remove((k, p))
+                p.kill()        # mit bubblewrap endet alles in diesem Kasten
 
     def hand(self):
         from .kihand import Hand
@@ -433,6 +480,16 @@ def aufruf(zeile, datei):
 def stirb_mit():
     """Im Kind vor dem Start: Endet Kniffs Starter, endet auch dieses Programm."""
     ctypes.CDLL(None).prctl(1, signal.SIGKILL)
+
+
+def allein():
+    """Wie stirb_mit, dazu ein leerer Schlüsselbund des Kernels: Im bisherigen können Schlüssel der Person liegen."""
+    stirb_mit()
+    nummer = {"x86_64": 250, "aarch64": 219, "riscv64": 219, "loongarch64": 219, "i686": 288, "armv7l": 311, "ppc64le": 271, "s390x": 280}.get(os.uname().machine)
+    if struct.calcsize("P") == 4 and os.uname().machine in ("x86_64", "aarch64"):       # 32-Bit-Python auf 64-Bit-Kern
+        nummer = {"x86_64": 288, "aarch64": 311}[os.uname().machine]
+    if nummer and ctypes.CDLL(None, use_errno=True).syscall(nummer, 1, None) < 0 and ctypes.get_errno() != errno.ENOSYS:
+        raise OSError(ctypes.get_errno(), "neuer Schlüsselbund")
 
 
 def richte_heim(z, name):
@@ -497,7 +554,7 @@ class Lauf:
                 wo = shutil.which(b[0])
                 if not wo or not os.path.realpath(wo).startswith(("/usr/", "/opt/")) or Path(b[0]).name in ("flatpak", "snap") or "/snap/" in wo:
                     raise ValueError("Dieses Programm (etwa aus Flatpak oder Snap) läuft nicht im abgeschotteten Bildschirm.")
-                self.schirm.oeffne([wo, *b[1:]])
+                self.schirm.oeffne(k, [wo, *b[1:]])
             hand = self.schirm.hand
         elif self.stufe == "alles" and os.environ.get("DISPLAY"):
             da = []
@@ -536,8 +593,8 @@ class Lauf:
         if node:
             (self.dienst / "bin/node").symlink_to(node)
             lesbar.append(node)
-        b = kasten(richte_heim(self.z, self.name), self.dienst, self.frei, lesbar, self.umgebung())
-        return [*b, echt, *self.befehl[1:], *(mehr or self.z["kasten"])], None, None
+        b, umgebung = kasten(richte_heim(self.z, self.name), self.dienst, self.frei, lesbar, self.umgebung())
+        return [*b, echt, *self.befehl[1:], *(mehr or self.z["kasten"])], umgebung, None
 
     def verwaltung(self):
         """sudo und pkexec fragen in einem Fenster, das Helfer und Befehl nennt. Gemerkt wird die Erlaubnis nicht."""
@@ -558,6 +615,8 @@ class Lauf:
                 self.vorbei = f"Freigabestufe geändert ({STUFEN[j['stufe']]}). {self.name} wurde beendet."
                 beende_baum(os.getpid(), selbst=False)
                 return
+            if self.schirm:
+                self.schirm.entziehe(j["programme"])
 
     vorbei = ""
 
@@ -596,7 +655,7 @@ def starte():
         groesse()
 
         def vorher():
-            stirb_mit()
+            stirb_mit() if lauf.stufe == "alles" else allein()
             os.setsid()
             fcntl.ioctl(0, termios.TIOCSCTTY, 0)
         p = subprocess.Popen(befehl, stdin=neben, stdout=neben, stderr=neben, env=umgebung, cwd=ort, preexec_fn=vorher)
@@ -636,10 +695,10 @@ def frage_still(text, frist=240):
     uebernimm_waisen()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
-        befehl, _, _ = lauf.aufruf([*lauf.z["still"], text])
+        befehl, umgebung, _ = lauf.aufruf([*lauf.z["still"], text])
         lauf.trage_ein(still=True)
         lauf.melde("beantwortet eine Frage von Kniff")
-        p = subprocess.Popen(befehl, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=stirb_mit)
+        p = subprocess.Popen(befehl, env=umgebung, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=allein)
         lauf.dienste()
         threading.Thread(target=lauf.wache, daemon=True).start()
         try:
@@ -739,9 +798,15 @@ def main(a):
             print(einstellung()["stufe"])
             return 0
         if a == ["aus"] or len(a) == 2 and a[0] == "stufe" and a[1] in STUFEN:
-            setze_stufe(a[-1])
-            if a[-1] == "aus":
+            if a[-1] == "aus":      # erst beenden: Eine volle Platte darf den Not-Aus nicht aufhalten
                 notaus()
+            try:
+                setze_stufe(a[-1])
+            except OSError as f:
+                raise Nein(f"Die Freigabestufe ließ sich nicht speichern ({f.strerror})." + (" Laufende Helfer sind beendet, aber die KI ist nach der nächsten Anmeldung wieder an." if a[-1] == "aus" else "")) from None
+            finally:
+                if a[-1] == "aus":
+                    notaus()        # was dazwischen noch gestartet ist
             from .__main__ import rufe
             rufe("NeuLesen")
             return 0

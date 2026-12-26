@@ -1,8 +1,10 @@
 """Werkzeuge von „Dateien“, die ohne Fenster auskommen: Suchausdrücke, Umbenennen nach Muster, Doppelte, Vergleich, Prüfsummen, Rechte."""
 import fnmatch
+import functools
 import hashlib
 import os
 import re
+import shutil
 import stat
 import time
 from datetime import datetime, timedelta
@@ -277,6 +279,36 @@ def befehl(vorlage, pfade, ordner, nur_allein=False):
             i += 1
     name = os.path.basename(pfade[0]) if pfade else ""
     return ["bash", "-c", "".join(aus), "kniff", pfade[0] if pfade else "", name, ordner, "./" + name if name[:1] == "-" else name, *pfade]
+
+
+@functools.cache
+def _bwrap():
+    from . import ki
+    return "" if ki.kasten_geht() else shutil.which("bwrap")
+
+
+def git_kasten(wurzel):
+    """(Vorspann, Umgebung), damit git und alles, was die Ablage starten lässt, nur lesen kann: ohne Internet, ohne die übrigen Dateien."""
+    if not _bwrap():
+        return [], None
+    b = [_bwrap(), "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--ro-bind", "/usr", "/usr"]
+    for o in ("bin", "sbin", "lib", "lib32", "lib64"):
+        if os.path.islink("/" + o):
+            b += ["--symlink", os.readlink("/" + o), "/" + o]
+        elif os.path.isdir("/" + o):
+            b += ["--ro-bind", "/" + o, "/" + o]
+    for p in ("/etc/gitconfig", "/etc/passwd", "/etc/alternatives", os.path.expanduser("~/.gitconfig"), os.path.expanduser("~/.config/git")):
+        b += ["--ro-bind-try", p, p]
+    b += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    try:        # Zweitordner einer Ablage („git worktree“): Die Daten liegen in der Ablage selbst
+        with open(os.path.join(wurzel, ".git"), encoding="utf-8") as f:
+            ziel = os.path.realpath(os.path.join(wurzel, f.read(5000).removeprefix("gitdir:").strip()))
+        if "/.git/" in ziel:
+            ablage = ziel[:ziel.index("/.git/") + 5]
+            b += ["--ro-bind", ablage, ablage]
+    except (OSError, ValueError):
+        pass
+    return [*b, "--ro-bind", wurzel, wurzel, "--"], {"HOME": os.path.expanduser("~"), "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8"}
 
 
 def git_wurzel(pfad):

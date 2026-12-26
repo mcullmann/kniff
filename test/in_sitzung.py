@@ -1439,6 +1439,23 @@ def ki_starten_und_not_aus():
         assert warte(lambda: ki.einstellung()["stufe"] == "aus"), "die KI bleibt an"
         taste("Escape")
         assert warte(lambda: not terminals()), "das Fenster bleibt offen"
+        # Ein offenes Menü hat die Tastatur für sich; der Not-Aus gilt trotzdem.
+        subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+        time.sleep(.5)
+        taste("super+j")
+        assert warte(lebt, 8), "der Helfer startet kein zweites Mal"
+        from Xlib import X, display
+        d = display.Display()
+        try:
+            assert d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime) == X.GrabSuccess
+            d.sync()
+            taste("super+Escape")
+            assert warte(lambda: not lebt()), "der Not-Aus kommt bei belegter Tastatur nicht an"
+        finally:
+            d.close()
+        assert warte(lambda: ki.einstellung()["stufe"] == "aus"), "die KI bleibt an"
+        taste("Escape")
+        assert warte(lambda: not terminals()), "das Fenster bleibt offen"
     finally:
         geheim.unlink()
         subprocess.run(["kniff", "ki", "aus"], check=False)

@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -55,10 +56,14 @@ class Freigabe(Heim):
     def test_ordner(self):
         h = self.heim
         (h / "umweg").symlink_to(h / ".ssh")
-        for nein in ("", h, h.parent, "/", h / ".ssh", h / ".config", h / "umweg", "/etc", "/usr", "/tmp", h / "gibt-es-nicht", h / "Bilder/.."):
+        for o in ("snap/browser", "go/bin", "zu/drin"):
+            (h / o).mkdir(parents=True)
+        for nein in ("", h, h.parent, "/", h / ".ssh", h / ".config", h / "umweg", "/etc", "/usr", "/tmp", h / "gibt-es-nicht", h / "Bilder/..", h / "snap/browser", h / "go", h / "go/bin"):
             with self.assertRaises(ki.Nein, msg=str(nein)):
                 ki.pruefe_ordner(str(nein))
         self.assertEqual(ki.pruefe_ordner(str(h / "Bilder/Urlaub")), h / "Bilder/Urlaub")
+        with mock.patch.object(Path, "is_dir", side_effect=PermissionError(13, "zu")), self.assertRaises(ki.Nein):
+            ki.pruefe_ordner(str(h / "zu/drin"))
 
     def test_fremde_sicherung_schaltet_nichts_ein(self):
         d = self.heim / "fremd.json"
@@ -82,7 +87,7 @@ class Freigabe(Heim):
 @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
 class Abschottung(Heim):
     PROBE = ('echo "stufe=$KNIFF_KI_STUFE"; cat {h}/geheim.txt {h}/Bilder/Urlaub/flucht; ls -a {h}; touch {h}/Bilder/Urlaub/neu && echo geschrieben; touch /usr/neu; '
-             'echo "anzeige=$DISPLAY bus=$DBUS_SESSION_BUS_ADDRESS"; echo "geheim=$MEIN_TOKEN"; kniff-ki liste; ls /run/user; grep -c @ /proc/net/unix; exit 7')
+             'echo "anzeige=$DISPLAY bus=$DBUS_SESSION_BUS_ADDRESS"; echo "geheim=$MEIN_TOKEN"; kniff-ki liste; cat /proc/1/environ; ls /run/user; grep -c @ /proc/net/unix; exit 7')
 
     def laufe(self, stufe):
         self.helfer(self.PROBE.format(h=self.heim))
@@ -107,6 +112,21 @@ class Abschottung(Heim):
         self.assertNotIn("streng geheim", r.stdout)
         self.assertNotIn(".ssh", r.stdout)
 
+    def test_fremder_schluesselbund(self):
+        """Der Helfer bekommt einen eigenen Sitzungsschlüsselbund des Kernels."""
+        nummer = {"x86_64": 250, "aarch64": 219}.get(os.uname().machine)
+        if not nummer:
+            self.skipTest("Rechnerart ohne bekannte Nummer")
+        frage = f"import ctypes; print('bund', ctypes.CDLL(None).syscall({nummer}, 0, -3, 0))"
+        hier = subprocess.run([sys.executable, "-c", frage], capture_output=True, text=True).stdout
+        if "bund -1" in hier:
+            self.skipTest("kein Schlüsselbund in dieser Umgebung")
+        self.helfer(f'/usr/bin/python3 -c "{frage}"')
+        self.stelle(stufe="reden", helfer="eigener", befehl="probehelfer")
+        dort = self.kniff().stdout
+        self.assertIn("bund ", dort)
+        self.assertNotIn(hier.strip(), dort)
+
     def test_aus(self):
         r = self.laufe("aus")
         self.assertEqual(r.returncode, 1)
@@ -117,6 +137,32 @@ class Abschottung(Heim):
         self.helfer("echo gestartet")
         with mock.patch.object(ki, "kasten_geht", return_value="geht nicht"), self.assertRaises(ki.Nein):
             ki.Lauf(ki.einstellung())
+
+
+class NotAus(Heim):
+    def test_beendet_auch_ohne_speichern(self):
+        """Eine volle Platte darf den Not-Aus nicht aufhalten."""
+        with mock.patch.object(ki, "setze_stufe", side_effect=OSError(28, "voll")), mock.patch.object(ki, "notaus") as n, mock.patch("sys.stderr"):
+            self.assertEqual(ki.main(["aus"]), 1)
+        self.assertEqual(n.call_count, 2)
+
+    def test_findet_verwaiste(self):
+        p = subprocess.Popen(["sleep", "300"], env={**os.environ, "KNIFF_KI_STUFE": "alles"}, start_new_session=True)
+        fremd = subprocess.Popen(["sleep", "300"], start_new_session=True)
+        self.addCleanup(lambda: (fremd.kill(), fremd.wait()))
+        time.sleep(.2)
+        ki.notaus()
+        self.assertEqual(p.wait(5), -9)
+        self.assertIsNone(fremd.poll())
+
+    def test_entzogenes_programm_endet(self):
+        s = ki.Schirm(None, Path("/"), None)
+        a, b = mock.Mock(**{"poll.return_value": None}), mock.Mock(**{"poll.return_value": None})
+        s.offen = [("a", a), ("b", b)]
+        s.entziehe(["b"])
+        a.kill.assert_called_once()
+        b.kill.assert_not_called()
+        self.assertEqual(s.offen, [("b", b)])
 
 
 class Netz(unittest.TestCase):

@@ -148,6 +148,8 @@ class Ordner(unittest.TestCase):
         blick.d.e["gitvertraut"].append(str(o.resolve()))
         dateien.Blick.lies_git(blick, 1, str(o / "tief"))
         self.assertEqual(([z["git"] for z in zeilen], blick.zweig_), (["geändert", "neu"], "main"))
+        if w.git_kasten(str(o))[0]:     # abgeschottet richtet auch eine nachträglich geänderte Einstellung nichts an
+            self.assertFalse((self.o / "gestartet").exists())
 
     def test_pruefsummen(self):
         (self.o / "p").write_text("abc")

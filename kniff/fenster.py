@@ -99,6 +99,7 @@ class Tastenwache(threading.Thread):
         self.haupt, self.zuhoerer = xdisplay.Display(), xdisplay.Display()
         self.super = {c for s in SUPER for c, _ in self.haupt.keysym_to_keycodes(s)}
         self.unten, self.sauber = False, False
+        self.immer = {}             # (Taste, Zusatztasten): Aktion, die auch gilt, wenn ein Menü die Tastatur hat
 
     def run(self):
         ctx = self.zuhoerer.record_create_context(0, [record.AllClients], [{
@@ -121,6 +122,8 @@ class Tastenwache(threading.Thread):
                 self.melde("win-allein" if self.sauber else "win-oben")
                 self.unten = self.sauber = False
             elif e.type in (X.KeyPress, X.ButtonPress):
+                if e.type == X.KeyPress and self.immer.get((e.detail, e.state & sum(MODS.values()))):
+                    self.melde("immer:" + self.immer[(e.detail, e.state & sum(MODS.values()))])
                 if self.unten and self.sauber:
                     self.sauber = False
                     self.melde("win-mit")
@@ -187,6 +190,7 @@ class Fenster(QObject):
     def starte_wache(self):
         try:
             self.wachposten = Tastenwache(self.wache.emit)
+            self.merke_immer()
             self.wachposten.start()
         except Exception as e:      # ohne RECORD-Erweiterung fehlen nur "Win allein" und die Tastenhilfe
             print("kniff: Win-Taste allein ist hier nicht erkennbar:", e)
@@ -403,7 +407,12 @@ class Fenster(QObject):
             else:
                 self.belegt[(c, maske)] = kennung
         self.d.flush()
+        self.merke_immer()
         return vergeben
+
+    def merke_immer(self):
+        if self.wachposten:
+            self.wachposten.immer = {t: k for t, k in self.belegt.items() if k == "ki-aus"}
 
     angemeldet = None
 

@@ -859,7 +859,9 @@ class Kern(QObject):
             self.winGeaendert.emit()
 
     def wache(self, was):
-        if was == "win-unten":
+        if was == "immer:ki-aus":
+            QTimer.singleShot(150, self.ki.mitgehoert)
+        elif was == "win-unten":
             if self.skin_["werte"]["tastenhilfe"]:
                 self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
         elif was in ("win-allein", "win-oben", "win-mit"):

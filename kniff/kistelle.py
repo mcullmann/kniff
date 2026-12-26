@@ -185,16 +185,29 @@ class KI(QObject):
         self.r.setze("ki.stufe", stufe)
         # Sofort auf die Platte: Laufende Helfer lesen die Stufe dort und enden, wenn sie nicht mehr stimmt.
         self.k.speichern.stop()
-        self.k.e.speichern()
+        try:
+            self.k.e.speichern()
+        except OSError as f:
+            self.k.selbstmeldung("Freigabe nicht gespeichert", f"{f.strerror}. Bis du dich abmeldest, gilt: {ki.STUFEN[stufe]}. Danach gilt wieder die alte Freigabe.")
+            print("kniff:", f)
         self.geaendert.emit()
 
     @pyqtSlot()
     def notaus(self):
+        self.gedrueckt = time.monotonic()
+        n = ki.notaus()         # zuerst beenden, alles andere kann warten oder scheitern
         self.brich_ab()
         self.setzeStufe("aus")
-        n = ki.notaus()
+        n += ki.notaus()        # was dazwischen noch gestartet ist
         self.lies()
         self.k.selbstmeldung("KI ist aus", f"{n} Helfer wurde{'n' if n > 1 else ''} beendet." if n else "Es lief kein KI-Helfer.")
+
+    gedrueckt = -9
+
+    def mitgehoert(self):
+        """Not-Aus trotz offenem Menü: Dort hat ein anderes Programm die Tastatur, die angemeldete Taste kommt nicht an."""
+        if time.monotonic() - self.gedrueckt > 1:
+            self.notaus()
 
     def tue(self, aktion):
         if aktion == "ki-aus":

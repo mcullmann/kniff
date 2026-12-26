@@ -479,7 +479,8 @@ class Blick(QObject):
 
     def lies_git(self, lauf, pfad):
         # Eine Ablage kann über ihre Einstellungen Programme starten lassen (fsmonitor, Filter). Deshalb läuft git nur nach
-        # Zustimmung und nur mit genau dieser Ablage, nicht mit einer anderen, die weiter unten versteckt liegt.
+        # Zustimmung und nur mit genau dieser Ablage, nicht mit einer anderen, die weiter unten versteckt liegt. Ein KI-Helfer kann die
+        # Einstellungen auch nach der Zustimmung ändern; wo es geht, läuft git deshalb abgeschottet.
         wurzel = dateiwerkzeuge.git_wurzel(pfad)
         if not wurzel:
             return
@@ -491,8 +492,9 @@ class Blick(QObject):
             self.d.rufe(fremd)
             return
         git = ["git", f"--git-dir={wurzel}/.git", f"--work-tree={wurzel}", "-C", pfad, "-c", "core.fsmonitor=false"]
-        e = subprocess.run([*git, "--no-optional-locks", "status", "--porcelain=v1", "--branch", "-z", "--ignored=no", "--ignore-submodules=dirty", "."],
-                           capture_output=True, timeout=20)
+        kasten, umgebung = dateiwerkzeuge.git_kasten(wurzel)
+        e = subprocess.run([*kasten, *git, "--no-optional-locks", "status", "--porcelain=v1", "--branch", "-z", "--ignored=no", "--ignore-submodules=dirty", "."],
+                           capture_output=True, stdin=subprocess.DEVNULL, timeout=20, env=umgebung)
         if e.returncode:
             return
         teile = e.stdout.decode("utf-8", "replace").split("\0")
