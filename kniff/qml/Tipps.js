@@ -49,6 +49,7 @@ var alle = [
     { id: "aufgaben", tasten: ["Strg", "Umschalt", "Esc"], name: "Laufende Programme beenden", text: "hilft, wenn ein Programm hängt", ab: 99, aktion: "aufgaben" },
     { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" },
+    { id: "rundgang", tasten: [], name: "Rundgang noch einmal machen", text: "", ab: 99, aktion: "rundgang" },
     { id: "ki", tasten: ["Win", "Umschalt", "J"], name: "KI: was darf sie?", text: "", ab: 99, aktion: "ki" },
     { id: "kistart", tasten: ["Win", "J"], name: "KI-Helfer starten", text: "", ab: 99, aktion: "ki-start" },
     { id: "kiaus", tasten: ["Win", "Esc"], name: "KI sofort ausschalten", text: "", ab: 99, aktion: "ki-aus" },
