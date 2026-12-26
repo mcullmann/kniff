@@ -21,7 +21,7 @@ VORGABEN = {
     "leiste": None,         # angeheftete Programme (Kennungen der .desktop-Dateien); None: noch nie festgelegt
     "kacheln": None,
     "schublade": "",        # Programm, das Win+^ öffnet
-    "willkommen": False,
+    "rundgang": "",         # rundgang.py: offen, bis ihn jemand beendet; leer, wer Kniff schon vorher hatte
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
     "terminal": False,      # dasselbe für „Terminal“
     "tasten": {},           # eigene Belegung, soweit sie von tasten.VORGABE abweicht

@@ -1049,7 +1049,7 @@ class Dateien(QObject):
             self.vorgaenge[uri] = m
             fern = not uri.startswith("file:")
             aus.append({"name": m.get_name(), "uri": uri, "zeichen": "welt" if fern else "stick" if m.can_eject() else "platte", "farbe": "#17a2a8" if fern else "#f0872c",
-                        "raus": raus, **({} if fern else self.platz(m.get_root()))})
+                        "raus": raus, "windows": not fern and os.path.isdir(os.path.join(m.get_root().get_path() or "/", "Windows/System32")), **({} if fern else self.platz(m.get_root()))})
         for n, v in enumerate(self.laufwerke.get_volumes()):
             if v.get_mount() is None and v.can_mount():
                 kennung = f"laufwerk:{n}:{v.get_name()}"
@@ -1303,6 +1303,12 @@ class Dateien(QObject):
         """Zeigt als Bild, was in diesem Ordner den Platz füllt."""
         if p := lokal(uri):
             subprocess.Popen([*zuruf.kniff(), "fresser", "platte", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot(str)
+    def umzug(self, uri):
+        """Holt Dateien und Lesezeichen von dieser Windows-Platte."""
+        if p := lokal(uri):
+            subprocess.Popen([*zuruf.kniff(), "umzug", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
     @pyqtSlot(str)
     def terminal(self, uri):

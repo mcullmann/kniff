@@ -8,5 +8,7 @@
 - Vorgaben müssen ohne Einstellungen genügen. Neue Optionen gehören in `kniff/daten/optionen.json` und erscheinen nur unter „Anpassen“; Systemeinstellungen (Win+I) stehen in `kniff/daten/system.json`, gespeichert wird nur die Abweichung von der Vorgabe.
 - Ein Lernhinweis nennt nur Tasten, die wirklich belegt sind (`test/test_kniff.py` prüft das).
 - Kniff verändert keine Einstellungen anderer Oberflächen. Eigene Werte liegen im dconf-Profil `kniff`, in `~/.config/kniff` und `~/.cache/kniff`.
+- Ein frisches Konto beginnt mit dem Rundgang; in Testsitzungen schließt ihn `kniff tue rundgang-zu` für immer (`test/in_sitzung.py` tut das selbst).
+- Was die Dateien schützt, stellt sich im Rundgang mit einer Karte aus `kniff/daten/rundgang.json` vor. Form und Länge prüft `test/test_rundgang.py`.
 - Vor dem Abschluss: `python3 -m unittest discover test`, danach `test/in_sitzung.py` in einer Testsitzung. Ungeprüftes als ungeprüft benennen.
 - Keine Passwörter, Tokens oder Anmelde-Links in Dateien.

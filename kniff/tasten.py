@@ -52,7 +52,7 @@ AKTIONEN = [
         + [(f"flaeche-{i}", f"Zur Arbeitsfläche {i}") for i in range(1, 10)] + [(f"bringe-{i}", f"Fenster auf Arbeitsfläche {i} legen") for i in range(1, 10)]),
     ("Öffnen", [
         ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"),
-        ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("zeichen", "Smileys und Zeichen"),
+        ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("rundgang", "Rundgang"), ("zeichen", "Smileys und Zeichen"),
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
