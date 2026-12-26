@@ -40,6 +40,7 @@
                                    legt Zeit nach; 0 nimmt für heute alles Nachgelegte zurück
   sudo kniff kinderzeit aus [NAME] schaltet die Grenze aus
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
+  kniff funktionen                 zeigt, was beim Einrichten dazukam, was abgewählt ist und welche Pakete dazugehören
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
@@ -75,6 +76,8 @@ def main(a):
         return 0
     if a[0] in ("pruefen", "prüfen"):
         return system.pruefen()
+    if a[0] == "funktionen":
+        return system.zeige_funktionen()
     if a[0] == "sitzung":
         try:
             import PyQt6.sip  # noqa: F401

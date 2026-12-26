@@ -61,7 +61,10 @@ class Platte(unittest.TestCase):
         with open(self.ort / "loch.img", "wb") as f:        # belegt nichts, ist aber lang
             f.truncate(50_000_000)
         m = messen.Messung(self.ort).lies()
-        du = int(subprocess.run(["du", "-s", "--block-size=1", str(self.ort)], capture_output=True, text=True).stdout.split()[0])
+        lauf = subprocess.run(["du", "-s", "--block-size=1", str(self.ort)], capture_output=True, text=True)
+        if lauf.returncode:
+            self.skipTest("dieses du kennt --block-size nicht (BusyBox)")
+        du = int(lauf.stdout.split()[0])
         eigen = os.stat(self.ort).st_blocks * 512           # du zählt den Startordner selbst mit
         self.assertEqual(m.wurzel.groesse, du - eigen)
         self.assertTrue(m.fertig)

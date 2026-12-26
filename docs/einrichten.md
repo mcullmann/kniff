@@ -14,6 +14,8 @@ wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | 
 curl -fsSL https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
 ```
 
+Ein Assistent bietet zuerst „Express“ mit der empfohlenen Auswahl oder das Abwählen einzelner Funktionen an; deren Pakete kommen dann nicht mit. Was jedes Paket leistet und was ohne es fehlt, beschreibt das [Handbuch zur Installation](installation.md).
+
 Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es der Paketverwaltung. Diese zeigt die Bausteine an und fragt vor der Einrichtung nach. Danach abmelden und im Anmeldebild die Sitzung „Kniff“ wählen. Die bisherige Oberfläche bleibt unverändert.
 
 Wer das Skript vorher lesen möchte, was grundsätzlich zu empfehlen ist:
@@ -23,6 +25,8 @@ wget -qO- https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz | ta
 less kniff-main/installieren
 kniff-main/installieren
 ```
+
+Ohne Rückfragen: `--ja`. Ohne einzelne Funktionen: `--ohne ki,backup`. Auswahl später ändern: `--auswahl`. Weitere Schalter nennt das [Handbuch](installation.md#1-assistent).
 
 Entfernen: `kniff-main/installieren --zurueck` oder über die Paketverwaltung, etwa `sudo apt remove kniff`.
 
@@ -52,6 +56,7 @@ Die Prüfung erfolgte am 26. Dezember 2026 in Containern mit virtuellem Bildschi
 
 Einschränkungen der Prüfung:
 
+- Fassung 0.36 mit Assistent und abwählbaren Funktionen: in Containern von Ubuntu 24.04, Debian 13, Fedora 45, Arch Linux, Alpine Linux und Void Linux geprüft. Einrichten mit Abwahl, Beibehalten der Auswahl, Nachholen und Entfernen gelingen auf allen sechs. Von den Bedienproben ließen sich „geheimfach“ (kein FUSE im Container) und, unter Ubuntu und Arch, einzelne Proben gemischter Reiter (kein Browser im Container) dort nicht prüfen. Unter Fedora schloss das Einstellungsfenster in einem Lauf nicht, während mehrere Prüfungen gleichzeitig liefen, und sechs Folgeproben scheiterten; einzeln wiederholt, bestanden alle sieben. Die Fenster des Assistenten sind unter Ubuntu 24.04 geprüft, auf echtem Linux Mint nicht.
 - Die Tabelle gilt für Fassung 0.10. Fassung 0.11 mit dem Terminal (Bausteine VTE und OpenSSH) wurde unter Ubuntu 24.04, Fedora 45, Arch Linux und Alpine Linux 3.25 mit 37 Bedienproben geprüft. Einrichtung, Terminal und Serverzugriff arbeiten auf allen vier Systemen. Debian 13 und Void Linux sind mit 0.11 nicht erneut geprüft. Fehlt VTE, bleibt Kniff ohne dieses Programm voll nutzbar.
 - Die Probe `skinwechsel_ohne_schwarz` besteht seit 0.13.1 unter Ubuntu 24.04 (picom 10), Alpine (picom 12.5 im geprüften Abbild 3.23), Arch und Fedora (picom 13). Zuvor wurde der gesamte Bildschirm ab picom 12 bei jedem Skinwechsel für etwa 50 ms schwarz, weil picom nach dem Neuladen ein erstes Bild ohne Fenster zeichnet. Unter Alpine, Arch und Fedora bestand der Stand vor der Zusammenführung mit 0.12 und 0.13 alle 37 Bedienproben. Unter Ubuntu verteilt sich der Nachweis auf zwei Testsysteme, da jedem einzelne Voraussetzungen fehlen.
 - Das verwendete Abbild `linuxmintd/mint22.3-amd64` enthält nur das Grundsystem von Ubuntu 24.04 und meldet sich auch so; die Mint-eigene Paketquelle war in der Prüfumgebung nicht erreichbar. Cinnamon und die Programme von Mint waren damit nicht Teil der Prüfung.

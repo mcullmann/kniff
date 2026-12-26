@@ -24,6 +24,8 @@ Ein Befehl genügt auf allen unterstützten Distributionen. Im Terminal des Rech
 wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
 ```
 
+Ein Assistent bietet „Express“ mit der empfohlenen Auswahl oder das Abwählen einzelner Funktionen an, deren Pakete dann nicht mitkommen. Das [Handbuch zur Installation](docs/installation.md) nennt jedes Paket mit Zweck und Folgen des Weglassens.
+
 Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es der Paketverwaltung, die vor der Einrichtung nachfragt. Danach abmelden, im Anmeldebild die Sitzung „Kniff“ wählen und anmelden. `kniff pruefen` nennt fehlende Bausteine und den Befehl, der sie nachholt.
 
 | System | Stand der Prüfung |
@@ -514,6 +516,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 |---|---|
 | `kniff/sitzung.py` | startet und überwacht die Bestandteile der Sitzung |
 | `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
+| `installieren`, `paket/assistent`, `kniff/daten/funktionen.txt` | Einrichtung, Auswahl der Funktionen, `kniff funktionen` |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
 | `kniff/platzwahl.py` | Aufteilungen zur Wahl beim Ziehen nach oben |

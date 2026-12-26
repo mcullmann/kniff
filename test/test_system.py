@@ -1,5 +1,6 @@
 """Prüft Erkennung der Distribution, Bausteinliste und Wege zu Programmen ohne Bildschirm."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -28,7 +29,7 @@ class Bausteine(unittest.TestCase):
     def test_tabelle(self):
         for z in (WURZEL / "kniff/daten/bausteine.txt").read_text("utf-8").splitlines():
             if z and not z.startswith("#"):
-                self.assertEqual(len(z.split("|")), 3 + len(system.FAMILIEN), z)
+                self.assertEqual(len(z.split("|")), 4 + len(system.FAMILIEN), z)
         for b in system.bausteine():
             self.assertIn(b["rang"], ("muss", "gut"))
 
@@ -38,10 +39,42 @@ class Bausteine(unittest.TestCase):
             self.assertEqual(aus, list(dict.fromkeys(p for b in system.bausteine() for p in b["pakete"][f])))
 
     def test_debian_paket_nennt_alles(self):
+        """Nötiges steht fest in deb-bauen, alles Übrige übernimmt das Skript aus der Tabelle."""
         bau = (WURZEL / "paket/deb-bauen").read_text("utf-8")
         for b in system.bausteine():
+            for p in b["pakete"]["debian"] if b["rang"] == "muss" else ():
+                self.assertRegex(bau, rf"[ ,=]{re.escape(p)}[ ,\n]")
+        self.assertIn('bausteine" debian gut', bau)
+
+    def test_funktionen(self):
+        """Jede Funktion bringt Pakete mit, nichts Nötiges ist abwählbar, und Abgewähltes fehlt in der Paketliste."""
+        kennungen = {z["id"] for z in system.funktionen()}
+        self.assertEqual(kennungen, {b["funktion"] for b in system.bausteine()} - {"kern"})
+        for b in system.bausteine():
+            if b["funktion"] != "kern":
+                self.assertEqual(b["rang"], "gut", b["probe"])
+        for f in system.FAMILIEN:
+            aus = subprocess.run(["sh", str(WURZEL / "paket/bausteine"), f], capture_output=True, text=True, check=True, env={**os.environ, "KNIFF_OHNE": " ".join(kennungen)}).stdout.split()
+            self.assertEqual(aus, list(dict.fromkeys(p for b in system.bausteine() if b["funktion"] == "kern" for p in b["pakete"][f])))
+
+    def test_abgewaehltes_fehlt_im_startmenue(self):
+        with tempfile.TemporaryDirectory() as o:
+            for ohne, da in (("", True), ("terminal ki", False)):
+                z = Path(o) / (ohne or "alles")
+                subprocess.run(["sh", str(WURZEL / "paket/dateien.sh"), str(WURZEL), str(z)], check=True, env={**os.environ, "KNIFF_OHNE": ohne})
+                self.assertEqual((z / "usr/share/applications/kniff-terminal.desktop").exists(), da)
+                self.assertTrue((z / "usr/share/applications/kniff-backup.desktop").exists())
+                merk = z / "usr/share/kniff/abgewaehlt"
+                self.assertEqual(merk.read_text("utf-8").split() if merk.exists() else [], ohne.split())
+
+    def test_handbuch_nennt_jedes_paket(self):
+        """docs/installation.md erklärt alles, was dazukommt, und seine Tabellen stimmen mit den Daten überein."""
+        text = (WURZEL / "docs/installation.md").read_text("utf-8")
+        for b in system.bausteine():
             for p in b["pakete"]["debian"]:
-                self.assertRegex(bau, rf"[ ,]{re.escape(p)}[ ,\n]")
+                self.assertIn(f"`{p}`", text)
+        tabelle = subprocess.run([sys.executable, str(WURZEL / "paket/handbuchtabelle")], capture_output=True, text=True, check=True).stdout
+        self.assertIn(tabelle, text, "Tabelle neu einsetzen: python3 paket/handbuchtabelle --einsetzen")
 
     def test_fremdes_python(self):
         """Ein Modul, das da ist, aber nicht zum Python passt, ist kein fehlendes Paket."""

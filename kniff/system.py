@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+HANDBUCH = "https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
+AENDERN = "wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh -s -- --auswahl"
 ANLEITUNG = "https://github.com/mcullmann/kniff/blob/main/docs/software-installieren.md"
 DATEN = Path(__file__).resolve().parent / "daten"
 FAMILIEN = ("debian", "fedora", "arch", "suse", "void", "alpine")
@@ -78,10 +80,43 @@ def bausteine():
     aus = []
     for z in (DATEN / "bausteine.txt").read_text("utf-8").splitlines():
         if z and not z.startswith("#"):
-            rang, probe, wozu, *pakete = [t.strip() for t in z.split("|")]
-            aus.append({"rang": rang, "probe": probe, "wozu": wozu, "pakete": {f: [p for p in t.split() if p not in "-!"] for f, t in zip(FAMILIEN, pakete)},
+            rang, probe, funktion, wozu, *pakete = [t.strip() for t in z.split("|")]
+            aus.append({"rang": rang, "probe": probe, "funktion": funktion, "wozu": wozu, "pakete": {f: [p for p in t.split() if p not in "-!"] for f, t in zip(FAMILIEN, pakete)},
                         "nirgends": [f for f, t in zip(FAMILIEN, pakete) if t == "!"]})
     return aus
+
+
+def abgewaehlt():
+    """Kennungen der Funktionen, die beim Einrichten abgewählt wurden."""
+    try:
+        return set((DATEN.parent.parent / "abgewaehlt").read_text("utf-8").split())
+    except OSError:
+        return set()
+
+
+def funktionen():
+    """Was sich beim Einrichten abwählen lässt, mit Stand: „da“, „weg“ (abgewählt), „rest“ (abgewählt, Pakete aber noch vorhanden) oder „fehlt“."""
+    ohne, aus = abgewaehlt(), []
+    for z in (DATEN / "funktionen.txt").read_text("utf-8").splitlines():
+        if z and not z.startswith("#"):
+            k, titel, wozu, fehlt, mb, _starter = [t.strip() for t in z.split("|")]
+            teile = [b for b in bausteine() if b["funktion"] == k]
+            da = all(vorhanden(b["probe"]) or familie() in b["nirgends"] for b in teile)
+            aus.append({"id": k, "name": titel, "wozu": wozu, "ohne": fehlt, "mb": int(mb), "teile": teile, "stand": ("rest" if da else "weg") if k in ohne else "da" if da else "fehlt"})
+    return aus
+
+
+def zeige_funktionen():
+    """Für „kniff funktionen“."""
+    f = familie()
+    for z in funktionen():
+        print(f"{ {'da': '✓', 'weg': '–', 'rest': '–', 'fehlt': '✗'}[z['stand']]} {z['name']}" + {"da": "", "weg": "  (abgewählt)", "rest": "  (abgewählt, die Pakete sind noch da)", "fehlt": "  (es fehlt etwas)"}[z["stand"]])
+        print(f"    {z['wozu']}.")
+        if z["stand"] in ("weg", "fehlt"):
+            print(f"    {z['ohne']}")
+        print(f"    Pakete: {', '.join(p for b in z['teile'] for p in b['pakete'].get(f, [])) or 'unbekannt'}")
+    print(f"\nAuswahl ändern, im Terminal:\n  {AENDERN}\n\nHandbuch zu jedem Paket: {HANDBUCH}")
+    return 0
 
 
 def qt_ort(was):
@@ -136,6 +171,12 @@ def vorhanden(probe):
             return any(was in z if was else "emoji" not in z for z in arten)
         except (OSError, subprocess.SubprocessError):
             return False
+    if art == "thema":
+        return any(Path(o, was).is_dir() for o in ("/usr/share/themes", "/usr/local/share/themes"))
+    if art == "dienst":
+        return Path(f"/usr/share/dbus-1/services/{was}.service").exists()
+    if art == "gvfs":       # sftp steht für die Zusatzteile, die manche Distributionen getrennt ausliefern
+        return any(Path(o, "gvfsd-sftp").exists() for o in ("/usr/libexec", "/usr/libexec/gvfs", "/usr/lib/gvfs", "/usr/lib", "/usr/lib64/gvfs"))
     if art == "gl":
         return any(True for ort in GRAFIKTREIBER for _ in Path("/usr").glob(ort))
     ort = qt_ort("QmlImportsPath" if art == "qml" else "PluginsPath")
@@ -168,14 +209,14 @@ def befehl_fuer(fehlt, f=None):
 
 def kurzname(probe):
     art, _, was = probe.partition(":")
-    return {"svg": "Qt-SVG", "rechtefrage": "Rechteabfrage", "gl": "Grafiktreiber", "schrift": "Smiley-Schrift" if was == "emoji" else f"Schrift {was.title()}".strip()}.get(art) or was.split("/")[0 if art == "bef" else -1]
+    return {"svg": "Qt-SVG", "gvfs": "gvfs", "dienst": "Dateiauswahl", "thema": f"Aussehen {was}", "rechtefrage": "Rechteabfrage", "gl": "Grafiktreiber", "schrift": "Smiley-Schrift" if was == "emoji" else f"Schrift {was.title()}".strip()}.get(art) or was.split("/")[0 if art == "bef" else -1]
 
 
 def pruefen():
     """Für „kniff pruefen“: Rückgabe 0 = vollständig, 1 = es fehlt etwas Nötiges, 2 = nur einzelne Funktionen fehlen."""
     f = familie()
     print(f"Kniff {fassung()} auf {name()} (Python {platform.python_version()}, {sys.executable})")
-    alle = bausteine()
+    alle, ohne = bausteine(), abgewaehlt()
     fremd = falsches_python(alle)
     fehlt = []
     for b in alle:
@@ -184,9 +225,12 @@ def pruefen():
             continue
         da = vorhanden(b["probe"])
         gibts = f not in b["nirgends"]
+        was = kurzname(b["probe"])
+        if not da and b["funktion"] in ohne:
+            print(f"  – {was:24} {b['wozu']}  – abgewählt")
+            continue
         if not da and gibts:
             fehlt.append(b)
-        was = kurzname(b["probe"])
         print(f"  {'✓' if da else '✗' if gibts else '–'} {was:24} {b['wozu']}" + ("" if da else "  – gibt es für dieses System nicht" if not gibts else "  – fehlt" + (", nötig" if b["rang"] == "muss" else "")))
     if not f:
         print("Diese Paketverwaltung kennt Kniff nicht. Fehlendes bitte unter ähnlichem Namen suchen.")
@@ -198,7 +242,7 @@ def pruefen():
         return 1 if fremd or any(b["rang"] == "muss" for b in fehlt) else 2
     if fremd:
         return 1
-    print("Alles da.")
+    print("Alles da." if not ohne else "Alles da, was du haben wolltest. Die ganze Auswahl zeigt: kniff funktionen")
     return 0
 
 

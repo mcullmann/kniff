@@ -1,6 +1,6 @@
 #!/bin/sh
 # Baut das Paket für Linux Mint, Ubuntu und Debian: paket/deb-bauen [ZIELORDNER]
-# Braucht nur dpkg-deb; das Paket gilt für alle Prozessoren.
+# Braucht nur dpkg-deb; das Paket gilt für alle Prozessoren. Mit KNIFF_OHNE="ki backup" bleiben diese Funktionen weg.
 set -e
 hier=$(cd "$(dirname "$0")/.." && pwd)
 ziel=${1:-$hier}
@@ -9,6 +9,18 @@ bau=$(mktemp -d)
 trap 'rm -rf "$bau"' EXIT
 sh "$hier/paket/dateien.sh" "$hier" "$bau"
 mkdir -p "$bau/DEBIAN"
+noetig="python3 (>= 3.9), python3-pyqt6, python3-pyqt6.qtquick, python3-xlib, python3-gi, gir1.2-glib-2.0,
+ qt6-svg-plugins | libqt6svg6 (<< 6.7), qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-layouts,
+ qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript,
+ openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, xinput, procps, fontconfig, libgl1-mesa-dri, mesa-utils,
+ lxpolkit | polkit-1-auth-agent, xdg-user-dirs, xdg-utils"
+# Empfohlen ist alles Übrige aus bausteine.txt, soweit nicht abgewählt; die Paketverwaltung richtet es mit ein.
+empfohlen=xserver-xorg
+for p in $(sh "$hier/paket/bausteine" debian gut); do
+    case " $(echo $noetig | tr ',|' '  ') " in *" $p "*) continue ;; esac
+    if [ $p = 7zip ]; then p="7zip | p7zip-full"; fi       # ältere Fassungen kennen nur p7zip-full
+    empfohlen="$empfohlen, $p"
+done
 cat > "$bau/DEBIAN/control" <<ENDE
 Package: kniff
 Version: $fassung
@@ -18,12 +30,8 @@ Section: x11
 Priority: optional
 Homepage: https://github.com/mcullmann/kniff
 Installed-Size: $(du -sk "$bau/usr" | cut -f1)
-Depends: python3 (>= 3.9), python3-pyqt6, python3-pyqt6.qtquick, python3-xlib, python3-gi, gir1.2-glib-2.0,
- qt6-svg-plugins | libqt6svg6 (<< 6.7), qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-layouts,
- qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript,
- gir1.2-vte-2.91, openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, xinput, procps, fontconfig, libgl1-mesa-dri, mesa-utils,
- lxpolkit | polkit-1-auth-agent, xdg-user-dirs, xdg-utils
-Recommends: xserver-xorg, bubblewrap, gocryptfs, fuse3, cryptsetup-bin, dmsetup, fdisk, udisks2, 7zip | p7zip-full, xserver-xephyr, fonts-dejavu-core, fonts-noto-color-emoji, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation, tesseract-ocr, tesseract-ocr-deu, python3-numpy, network-manager, pulseaudio-utils, upower, zenity, gvfs, ffmpeg, restic, openssh-client, libglib2.0-bin, gnome-themes-extra, xdg-desktop-portal-gtk
+Depends: $noetig
+Recommends: $empfohlen
 Suggests: nemo-python, systemd-coredump
 Description: Oberfläche im Stil von Windows 10 mit klugen Tasten
  Kniff ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben

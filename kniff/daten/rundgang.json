@@ -1,6 +1,6 @@
 {
  "karten": [
-  {"id": "backup", "zeichen": "schild", "titel": "Heb deine Dateien doppelt auf", "text": "Geht der Rechner kaputt, holst du sie aus dem Backup zurück. Du brauchst nur eine USB-Platte.", "knopf": "Einrichten", "befehl": ["backup"]},
-  {"id": "verschluesselung", "zeichen": "schloss", "titel": "Geheimes sicher aufheben", "text": "Lege Ordner und USB-Sticks hinter ein Passwort. Ein Zettel hilft dir, wenn du es vergisst.", "knopf": "Ansehen", "befehl": ["verschluesseln"]}
+  {"id": "backup", "funktion": "backup", "zeichen": "schild", "titel": "Heb deine Dateien doppelt auf", "text": "Geht der Rechner kaputt, holst du sie aus dem Backup zurück. Du brauchst nur eine USB-Platte.", "knopf": "Einrichten", "befehl": ["backup"]},
+  {"id": "verschluesselung", "funktion": "schloss", "zeichen": "schloss", "titel": "Geheimes sicher aufheben", "text": "Lege Ordner und USB-Sticks hinter ein Passwort. Ein Zettel hilft dir, wenn du es vergisst.", "knopf": "Ansehen", "befehl": ["verschluesseln"]}
  ]
 }

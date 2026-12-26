@@ -890,6 +890,23 @@ class Auskunft(QObject):
     def l_software_bastler(self, gib):
         gib(list(self.wegzeilen(True)))
 
+    def l_software_funktionen(self, gib):
+        """Was beim Einrichten dazukam. Abgewähltes bleibt sichtbar, damit klar ist, warum etwas nicht geht."""
+        zeilen = [{"id": z["id"], "name": z["name"], "hilfe": {"da": z["wozu"] + ".", "rest": "Du hast es abgewählt. Die Pakete dafür sind noch auf dem Rechner."}.get(z["stand"], z["ohne"]), "art": "info",
+                   "wert": {"da": "Ist da", "weg": "Abgewählt", "rest": "Abgewählt", "fehlt": "Fehlt"}[z["stand"]]} for z in system.funktionen()]
+        gib([*zeilen, {"id": "aendern", "name": "Auswahl ändern", "hilfe": "Dafür braucht es ein Terminal. Der Befehl fragt noch einmal, was du haben möchtest.", "art": "knopf", "wert": "Befehl kopieren", "bild": "runterladen"},
+             {"id": "handbuch", "name": "Handbuch zur Installation", "hilfe": "Jedes Paket, wozu es da ist und was ohne es fehlt. Öffnet sich im Internet.", "art": "knopf", "wert": "Lesen", "bild": "text"}])
+
+    def t_software_funktionen(self, k, _v):
+        if k == "handbuch":
+            self.oeffne_adresse(system.HANDBUCH)
+        elif k == "aendern":
+            self.kopiere_befehl(system.AENDERN)
+
+    def kopiere_befehl(self, befehl):
+        self.kern.zwischenablage.setText(befehl)
+        self.kern.selbstmeldung("Befehl kopiert", "Öffne ein Terminal mit Strg + Alt + T und füge ihn dort mit Strg + Umschalt + V ein.")
+
     def t_software_wege(self, k, _v):
         if k == "anleitung":
             self.oeffne_adresse(system.ANLEITUNG)
@@ -900,8 +917,7 @@ class Auskunft(QObject):
         if w.get("oeffnen") and w["da"]:
             self.oeffne_adresse(w["oeffnen"])
         elif befehl := w.get("befehl") if w["da"] else w.get("einrichten"):
-            self.kern.zwischenablage.setText(befehl)
-            self.kern.selbstmeldung("Befehl kopiert", "Öffne ein Terminal mit Strg + Alt + T und füge ihn dort mit Strg + Umschalt + V ein.")
+            self.kopiere_befehl(befehl)
 
     t_software_bastler = t_software_wege
 

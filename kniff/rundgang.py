@@ -3,14 +3,16 @@ import json
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
-from . import skins
+from . import skins, system
 
 OFFEN, FERTIG = "offen", "fertig"
 
 
 def lies_karten():
-    """Die Karten der Seite „Deine Dateien“. Jeder Teil von Kniff trägt seine eigene in daten/rundgang.json ein."""
-    return json.loads((skins.DATEN / "rundgang.json").read_text("utf-8"))["karten"]
+    """Die Karten der Seite „Deine Dateien“. Jeder Teil von Kniff trägt seine eigene in daten/rundgang.json ein.
+    Gehört sie zu einer Funktion, die beim Einrichten abgewählt wurde, bleibt sie weg."""
+    ohne = system.abgewaehlt()
+    return [k for k in json.loads((skins.DATEN / "rundgang.json").read_text("utf-8"))["karten"] if k.get("funktion") not in ohne]
 
 
 def erster_start(e, notstart=False):
