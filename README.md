@@ -1,8 +1,8 @@
 # Kniff
 
-Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, elf umschaltbaren Skins und dezenten Lernhinweisen.
+Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, zwölf umschaltbaren Skins und dezenten Lernhinweisen.
 
-![Alle elf Skins](docs/bilder/alle-skins.png)
+![Alle zwölf Skins](docs/bilder/alle-skins.png)
 
 ## Zielsetzung
 
@@ -171,6 +171,17 @@ kniff terminal -- htop                 # Befehl in einem eigenen Fenster
 
 Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ (derselbe wie „Für Bastler“ in den Einstellungen) öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
 
+**Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`kniff einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
+
+```sh
+kniff einstellen fenster.knoepfe=links       # Fensterknöpfe links
+kniff einstellen maus.natuerlich=an          # Rollrichtung der Maus umkehren
+kniff einstellen pad.natuerlich=an           # Rollrichtung des Touchpads umkehren
+kniff anpassen knopfstil=ampel               # Fensterknöpfe als bunte Punkte
+```
+
+Fensterrahmen zeichnet Openbox ohne Kantenglättung; die Punkte wirken dort bei einfacher Auflösung etwas kantiger als in „Dateien“, „Terminal“ und GTK-Programmen. Programme mit vollständig eigenem Fensterrahmen (etwa einige Browser und Electron-Programme) bestimmen Form und Lage ihrer Knöpfe selbst. Eine gemeinsame Menüzeile aller Programme am oberen Bildschirmrand ist nicht enthalten.
+
 **Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
 
 **Eigene Regeln.** Der Ordner `~/.config/kniff/eigenes` nimmt Ergänzungen auf, die Kniff an seine Einrichtung anhängt: `tasten.xml` und `fenster.xml` (Openbox), `picom.conf` und `gtk.css`. Gespeicherte Änderungen gelten ohne Neuanmeldung. Fehlerhaftes XML wird übergangen, die übrige Einrichtung bleibt wirksam; `picom.conf` und `gtk.css` werden nicht geprüft.
@@ -190,9 +201,9 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 25 Bereiche für alle und 6 weitere für Bastler mit zusammen 133 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 25 Bereiche für alle und 6 weitere für Bastler mit zusammen 135 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 88 der 133 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 88 der 135 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|

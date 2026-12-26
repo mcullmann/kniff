@@ -159,5 +159,21 @@ FocusScope {
                 }
             }
         }
+        // Manche Skins ändern auch die Bedienung; das soll niemanden überraschen.
+        RowLayout {
+            visible: !wahl.offen && !!wahl.skin && !!wahl.skin.bringt
+            spacing: 10
+            Schrift {
+                Layout.fillWidth: true
+                text: visible ? "„" + wahl.skin.name + "“ ändert auch die Bedienung: " + wahl.skin.bringt + "." : ""
+                wrapMode: Text.WordWrap
+                color: Thema.neben
+            }
+            Haken {
+                checked: R.werte["skin.bedienung"]
+                Accessible.name: "Skins dürfen auch die Bedienung ändern"
+                onToggled: R.setze("skin.bedienung", checked)
+            }
+        }
     }
 }

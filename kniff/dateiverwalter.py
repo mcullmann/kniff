@@ -170,7 +170,22 @@ window.background headerbar button.suggested-action label {{ color: {f["akzentte
 window.background headerbar button.titlebutton:not(.suggested-action):not(.destructive-action) {{ background: transparent; min-width: 30px; min-height: 28px; padding: 0 4px; margin: 0; }}
 window.background headerbar button.titlebutton:not(.suggested-action):not(.destructive-action):hover {{ background: {getoent(an, text, .16, text)}; }}
 window.background headerbar button.titlebutton.close:not(.suggested-action):not(.destructive-action):hover {{ background: #c42b1c; color: #ffffff; }}
-'''
+''' + (ampel_css(s) if s["werte"]["knopfstil"] == "ampel" else "")
+
+
+def ampel_css(s):
+    """Fensterknöpfe als bunte Punkte, für GTK-Programme mit eigener Kopfzeile. Das Zeichen erscheint unter der Maus."""
+    w = s["fenster"]
+    k = "window.background headerbar{} button.titlebutton{}:not(.suggested-action):not(.destructive-action)"
+    # Kleiner als die Punkte sollen die Knöpfe nicht sein; der Rand rundum gehört nicht zur Farbe.
+    aus = f"""{k.format("", "")} {{ min-width: 14px; min-height: 14px; padding: 0; margin: 0 4px; border: none; border-radius: 50%; color: transparent; -gtk-icon-transform: scale(.7); }}
+"""
+    for name, c in (("close", "#f0594f"), ("minimize", "#f3b02f"), ("maximize", "#3dbb58")):
+        aus += f"""{k.format("", "." + name)} {{ background: {c}; }}
+{k.format(":backdrop", "." + name)} {{ background: {misch(w["titel"], w["titelText"], .3)}; color: transparent; }}
+{k.format("", "." + name)}:hover {{ background: {c}; color: #1c1c1e; }}
+"""
+    return aus
 
 
 def menue_css(s):

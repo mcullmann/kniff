@@ -66,7 +66,7 @@
       {"id": "maus.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0},
       {"id": "maus.profil", "fein": true, "name": "Bei schnellen Bewegungen weiter springen", "hilfe": "Aus ist genauer beim Spielen.", "art": "schalter", "vor": true, "worte": "beschleunigung"},
       {"id": "maus.links", "name": "Für die linke Hand", "hilfe": "Tauscht die linke und die rechte Taste.", "art": "schalter", "vor": false},
-      {"id": "maus.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt dem Rad wie am Handy.", "art": "schalter", "vor": false, "worte": "scrollen natürlich"},
+      {"id": "maus.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt dem Rad wie am Handy.", "art": "schalter", "vor": false, "worte": "scrollen natürlich invertieren umgekehrt mac"},
       {"id": "maus.mitte", "fein": true, "name": "Links und rechts zugleich ist Mitte", "art": "schalter", "vor": false},
       {"id": "maus.fein", "fein": true, "name": "Mausrad fein auflösen", "hilfe": "Rollt sanfter bei Mäusen, die das können.", "art": "schalter", "vor": true, "worte": "hires scrollen hochauflösend"},
       {"id": "maus.rollknopf", "fein": true, "name": "Rollen mit gedrückter Taste", "hilfe": "Taste halten und die Maus bewegen, statt am Rad zu drehen.", "art": "wahl", "werte": [["", "Aus"], ["2", "Mittlere Taste"], ["3", "Rechte Taste"], ["8", "Daumentaste hinten"], ["9", "Daumentaste vorn"]], "vor": "", "worte": "trackball trackpoint"},
@@ -79,7 +79,7 @@
       {"id": "pad.tempo", "name": "Tempo", "art": "regler", "von": -100, "bis": 100, "schritt": 5, "einheit": "", "vor": 0, "wenn": "pad.an"},
       {"id": "pad.tippen", "name": "Tippen ist Klicken", "hilfe": "Mit zwei Fingern tippen ist ein Rechtsklick.", "art": "schalter", "vor": true, "wenn": "pad.an"},
       {"id": "pad.ziehen", "fein": true, "name": "Doppelt tippen und ziehen", "art": "schalter", "vor": true, "wenn": "pad.an"},
-      {"id": "pad.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt den Fingern wie am Handy.", "art": "schalter", "vor": false, "wenn": "pad.an", "worte": "scrollen natürlich"},
+      {"id": "pad.natuerlich", "name": "Andersherum rollen", "hilfe": "Der Inhalt folgt den Fingern wie am Handy.", "art": "schalter", "vor": false, "wenn": "pad.an", "worte": "scrollen natürlich invertieren umgekehrt mac"},
       {"id": "pad.rollen", "fein": true, "name": "Rollen", "art": "wahl", "werte": [["zwei", "Mit zwei Fingern"], ["rand", "Am rechten Rand"], ["aus", "Aus"]], "vor": "zwei", "wenn": "pad.an"},
       {"id": "pad.quer", "fein": true, "name": "Auch seitwärts rollen", "art": "schalter", "vor": true, "worte": "horizontal"},
       {"id": "pad.weg", "fein": true, "name": "Weg bis zum Rollen", "hilfe": "Weniger heißt schneller rollen.", "art": "regler", "von": 10, "bis": 50, "schritt": 1, "vor": 15, "worte": "scrollgeschwindigkeit tempo"},
@@ -118,7 +118,9 @@
       {"id": "proxy.rechner", "name": "Rechner und Anschluss", "hilfe": "Zum Beispiel: proxy.schule.de:3128", "art": "text", "vor": "", "wenn": "proxy.art=manual"},
       {"id": "proxy.ohne", "name": "Ohne Proxy erreichen", "hilfe": "Mit Komma trennen.", "art": "text", "vor": "localhost, 127.0.0.0/8", "wenn": "proxy.art=manual"}]}]},
 
-  {"id": "aussehen", "gruppe": "Aussehen", "name": "Skins", "bild": "pinsel", "text": "Alle Skins, Farben, Leiste, Licht und Schatten", "worte": "design thema dunkel hell farbe akzent taskleiste startmenü effekte transparenz personalisierung", "teile": [{"block": "Skins"}]},
+  {"id": "aussehen", "gruppe": "Aussehen", "name": "Skins", "bild": "pinsel", "text": "Alle Skins, Farben, Leiste, Licht und Schatten", "worte": "design thema dunkel hell farbe akzent taskleiste startmenü effekte transparenz personalisierung", "teile": [{"block": "Skins"},
+    {"titel": "Bedienung", "optionen": [
+      {"id": "skin.bedienung", "name": "Skins dürfen auch die Bedienung ändern", "hilfe": "„Ampel“ setzt zum Beispiel die Fensterknöpfe nach links und dreht das Rollen um. Was du selbst einstellst, gilt trotzdem.", "art": "schalter", "vor": true, "worte": "mac macos knöpfe links scrollen übernehmen"}]}]},
   {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Diashow, einfarbig", "worte": "wallpaper desktop schreibtisch foto wechseln",
    "teile": [
     {"block": "Hintergrund"},
@@ -145,7 +147,7 @@
   {"id": "fenster", "gruppe": "Aussehen", "name": "Fenster", "bild": "fenster", "text": "Knöpfe, Klicks, Arbeitsflächen", "worte": "titelleiste minimieren maximieren schließen fokus arbeitsfläche virtueller desktop anordnen",
    "teile": [
     {"titel": "Titelleiste", "optionen": [
-      {"id": "fenster.knoepfe", "name": "Knöpfe zum Schließen", "art": "wahl", "werte": [["rechts", "Rechts wie bei Windows"], ["links", "Links wie beim Mac"]], "vor": "rechts"},
+      {"id": "fenster.knoepfe", "name": "Knöpfe zum Schließen", "art": "wahl", "werte": [["rechts", "Rechts wie bei Windows"], ["links", "Links wie beim Mac"]], "vor": "rechts", "worte": "macos vertauschen schließen minimieren maximieren"},
       {"id": "fenster.doppelklick", "fein": true, "name": "Doppelklick auf die Titelleiste", "art": "wahl", "werte": [["gross", "Macht das Fenster groß"], ["rollen", "Rollt das Fenster ein"], ["klein", "Legt es in die Leiste"], ["nichts", "Tut nichts"]], "vor": "gross"},
       {"id": "fenster.mitte", "fein": true, "name": "Mittelklick auf die Titelleiste", "art": "wahl", "werte": [["nichts", "Nichts"], ["hinten", "Nach hinten legen"], ["rollen", "Einrollen"], ["zu", "Schließen"]], "vor": "nichts"},
       {"id": "fenster.rad", "fein": true, "name": "Mausrad auf der Titelleiste rollt das Fenster ein", "art": "schalter", "vor": false},

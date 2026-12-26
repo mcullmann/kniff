@@ -259,7 +259,7 @@ Window {
         }
         Row {
             id: reiterreihe
-            x: 10; y: 7; spacing: 4
+            x: F.d.links ? rahmenknoepfe.width + 22 : 10; y: 7; spacing: 4
             readonly property real breite: Math.min(214, (kopf.width - 238) / Math.max(1, w.reiter.length) - 4)
             Repeater {
                 model: w.reiter.length      // nicht die Liste selbst: Sonst entstünden beim Verschieben alle Schilder neu, und die Maus verlöre den Reiter
@@ -331,18 +331,39 @@ Window {
             Taster { id: dazu; anchors.verticalCenter: parent.verticalCenter; hoehe: 30; implicitWidth: 24; zeichen: "runter"; hilfe: "Terminal oder Browser als Reiter"; onClicked: { const p = mapToGlobal(0, height + 5); w.neumenue(p.x, p.y); } }
         }
         Row {
-            anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            id: rahmenknoepfe
+            HoverHandler { id: knopfmaus }
+            readonly property bool ampel: F.d.ampel.length > 0
+            x: F.d.links ? (ampel ? 12 : 6) : parent.width - width - (ampel ? 12 : 6)
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Repeater {
-                model: [["klein", "Verkleinern"], [w.gross ? "normal" : "gross", w.gross ? "Wieder kleiner" : "Vergrößern"], ["zu", "Schließen"]]
+                // rechts wie bei Windows, links wie beim Mac: Schließen liegt immer außen
+                model: F.d.links ? [2, 0, 1] : [0, 1, 2]
                 Rectangle {
-                    required property var modelData
-                    required property int index
-                    width: 42; height: 32; radius: F.klein
-                    color: km.containsMouse ? (index === 2 ? "#c42b1c" : Qt.alpha(F.text, .1)) : "transparent"
+                    required property int modelData
+                    readonly property int index: modelData
+                    readonly property var art: [["klein", "Verkleinern"], [w.gross ? "normal" : "gross", w.gross ? "Wieder kleiner" : "Vergrößern"], ["zu", "Schließen"]][index]
+                    readonly property bool ampel: rahmenknoepfe.ampel
+                    width: ampel ? 22 : 42; height: ampel ? 26 : 32; radius: F.klein
+                    color: ampel || !km.containsMouse ? "transparent" : index === 2 ? "#c42b1c" : Qt.alpha(F.text, .1)
                     Accessible.role: Accessible.Button
-                    Accessible.name: modelData[1]
-                    Z { anchors.centerIn: parent; width: 16; height: 16; zeichen: modelData[0]; farbe: index === 2 && km.containsMouse ? "white" : F.text }
+                    Accessible.name: art[1]
+                    Rectangle {
+                        visible: parent.ampel
+                        anchors.centerIn: parent
+                        width: 14; height: 14; radius: 7
+                        readonly property color ton: parent.ampel ? F.d.ampel[[1, 2, 0][parent.index]] : "transparent"
+                        color: w.active || knopfmaus.hovered ? (km.pressed ? Qt.darker(ton, 1.2) : ton) : Qt.alpha(F.text, .2)
+                        border.width: 1; border.color: Qt.rgba(0, 0, 0, .12)
+                    }
+                    Z {
+                        visible: !parent.ampel || knopfmaus.hovered
+                        anchors.centerIn: parent
+                        width: parent.ampel ? 11 : 16; height: width; strich: parent.ampel ? 3 : 1.7
+                        zeichen: parent.art[0]
+                        farbe: parent.ampel ? "#1c1c1e" : parent.index === 2 && km.containsMouse ? "white" : F.text
+                    }
                     MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; onClicked: index === 0 ? w.showMinimized() : index === 2 ? w.close() : w.gross ? w.showNormal() : w.showMaximized() }
                 }
             }

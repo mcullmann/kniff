@@ -317,5 +317,17 @@ def fertig(skin, werte):
     return s
 
 
+def mitgebracht(skin, gemerkt):
+    """Systemeinstellungen, die der Skin mitbringt. Wer nur das Aussehen will, schaltet sie mit skin.bedienung ab."""
+    return dict(skin.get("system", {})) if gemerkt.get("skin.bedienung") is not False else {}
+
+
+def bedienung(e, alle=None):
+    """Die gemerkten Systemeinstellungen, ergänzt um die des gewählten Skins. Die eigene Wahl geht immer vor."""
+    alle = alle or alle_skins()
+    grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+    return {**mitgebracht(grund, e["system"]), **e["system"]}
+
+
 def zeige(wert):
     return {True: "an", False: "aus"}.get(wert, str(wert)) if isinstance(wert, bool) else str(wert)

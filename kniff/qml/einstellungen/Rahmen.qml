@@ -229,7 +229,7 @@ FocusScope {
                                     strich: index > 0
                                     visible: (rahmen.alles || !modelData.fein) && rahmen.gilt(modelData.wenn)
                                     wert: R.werte[modelData.id]
-                                    ruecksetzbar: JSON.stringify(wert) !== JSON.stringify(modelData.vor)
+                                    ruecksetzbar: JSON.stringify(wert) !== JSON.stringify(R.vorgaben[modelData.id])
                                     gesucht: rahmen.gesucht === modelData.id
                                     onGeaendert: neu => R.setze(modelData.id, neu)
                                     onZurueck: R.zuruecksetzen(modelData.id)

@@ -907,7 +907,8 @@ class Dateien(QObject):
                         "fensterecke": w["radius"] if os.environ.get("KNIFF_PICOM", "glx") == "glx" else 0,
                         "licht": skins.farbe(w["lichtkante"])[0] if w.get("lichtkante") else "", "lichtdeckung": skins.farbe(w["lichtkante"])[1] if w.get("lichtkante") else 0,
                         "kante": skins.misch(f["rahmen"], f["text"], .22), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift,
-                        "ordner": self.ordnerton(f["akzent"])}
+                        "ordner": self.ordnerton(f["akzent"]),
+                        "links": skins.bedienung(e, alle).get("fenster.knoepfe") == "links", "ampel": list(design.AMPEL.values()) if s["werte"]["knopfstil"] == "ampel" else []}
         wahl = s["werte"]["hintergrund"]
         pfad = e["eigenesBild"] if wahl == "bleibt" and e["eigenesBild"] and os.path.exists(e["eigenesBild"]) else skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else s.get('basis', s['id'])}.svg"
         if self.grund_ != str(pfad):

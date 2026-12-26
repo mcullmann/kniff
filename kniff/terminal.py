@@ -712,12 +712,20 @@ class Fenster(Gtk.ApplicationWindow):
             kopf.pack_start(self.teiler[n], False, False, 0)
         self.mehrknopf = knopf("⋯", "Mehr", self.mehr)
         kopf.pack_start(self.mehrknopf, False, False, 0)
+        self.rahmenknoepfe = Gtk.Box(spacing=1)
+        self.rahmenknoepfe.get_style_context().add_class("rahmenknoepfe")
         for t, h, tun, k in (("–", "Verkleinern", self.iconify, "klein"), (teilbild(1, 10, 9), "Vergrößern", self.gross, "gross"), ("×", "Schließen", self.close, "zu")):
-            kopf.pack_start(knopf(t, h, tun, "rahmenknopf", k), False, False, 0)
-        kopf.show_all()
+            self.rahmenknoepfe.pack_start(knopf(t, h, tun, "rahmenknopf", k), False, False, 0)
         self.kopf = kopf
+        kopf.show_all()
+        self.rahmenknoepfe.show_all()
         self.zeige_teiler()
         self.buch.set_action_widget(kopf, Gtk.PackType.END)
+        self.vorne = Gtk.Box()          # bleibt immer stehen: Ein Notebook gibt seinen Zusatz nicht wieder her
+        self.vorne.show()
+        self.buch.set_action_widget(self.vorne, Gtk.PackType.START)
+        self.links = None
+        self.setze_rahmenknoepfe()
         self.buch.set_margin_start(self.RAND)
         self.buch.set_margin_end(self.RAND)
         self.buch.set_margin_bottom(self.RAND)
@@ -754,6 +762,24 @@ class Fenster(Gtk.ApplicationWindow):
 
     def blaetter(self):
         return [self.buch.get_nth_page(i) for i in range(self.buch.get_n_pages())]
+
+    def setze_rahmenknoepfe(self):
+        """Rechts wie bei Windows oder links wie beim Mac; Schließen liegt immer außen."""
+        links = design.WAHL.get("fenster.knoepfe") == "links"
+        if links == self.links:
+            return
+        self.links, k = links, self.rahmenknoepfe
+        if k.get_parent():
+            k.get_parent().remove(k)
+        klein, gross, zu = sorted(k.get_children(), key=lambda b: next(i for i, n in enumerate(("klein", "gross", "zu")) if b.get_style_context().has_class(n)))
+        for i, b in enumerate((zu, klein, gross) if links else (klein, gross, zu)):
+            k.reorder_child(b, i)
+        if links:
+            self.vorne.pack_start(k, False, False, 0)
+        else:
+            self.kopf.pack_end(k, False, False, 0)
+        self.breite_ = 0
+        self.app.nach(self.reiterbreite)
 
     def zeige_teiler(self, blatt=None):
         """Nur Knöpfe, die gerade etwas tun."""
@@ -825,7 +851,7 @@ class Fenster(Gtk.ApplicationWindow):
         n = self.buch.get_n_pages()
         if not n:
             return
-        platz = self.buch.get_allocated_width() - self.kopf.get_preferred_width()[1] - 78
+        platz = self.buch.get_allocated_width() - self.kopf.get_preferred_width()[1] - self.vorne.get_preferred_width()[1] - 78
         b = max(64, min(190, platz // n - 22))
         if b != self.breite_:
             self.breite_ = b
@@ -934,7 +960,7 @@ class Fenster(Gtk.ApplicationWindow):
         px, py = ox + e.x - wx, oy + e.y - wy
         a = self.kopf.get_allocation()
         kx, _ky = self.kopf.translate_coordinates(self, 0, 0)
-        if py > y + max(a.height, 34) + 4 or px >= kx:
+        if py > y + max(a.height, 34) + 4 or px >= kx or px < x + self.vorne.get_allocated_width():
             return False
         for b in self.blaetter():
             t = b.schildrahmen
@@ -1328,8 +1354,8 @@ class Terminal(Gtk.Application):
         e = einstellungen.Einstellungen()
         g = regelung.gueltige(e["system"])
         self.werte = {k: g.get(k, o["vor"]) for k, o in regelung.OPTIONEN.items() if k.startswith("terminal.") or k == "schrift.fest"}
-        design.waehle(e["system"])
         alle = skins.alle_skins()
+        design.waehle(skins.bedienung(e, alle))
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
             s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
@@ -1345,7 +1371,27 @@ class Terminal(Gtk.Application):
                        "kante": skins.misch(c["rahmen"], text if s["dunkel"] else c["text"], .22)}
         r = dateiverwalter.ecken(s)
         k = max(r - 4, 3)
-        self.css.load_from_data(self.stil(self.farben, r, k).encode())
+        ampel = self.ampelstil(self.farben) if s["werte"]["knopfstil"] == "ampel" else ""
+        self.css.load_from_data((self.stil(self.farben, r, k) + ampel).encode())
+        for f in self.reihenfolge:
+            f.setze_rahmenknoepfe()
+
+    @staticmethod
+    def ampelstil(c):
+        """Fensterknöpfe als bunte Punkte; das Zeichen erscheint unter der Maus."""
+        w = ".kniff-terminal"
+        aus = f'''
+{w} .rahmenknoepfe {{ padding: 0 7px; }}
+{w} button.rahmenknopf {{ min-width: 14px; min-height: 14px; margin: 9px 3px; border-radius: 50%; }}
+{w} button.rahmenknopf label {{ font-size: 11px; font-weight: bold; margin: -6px 0; }}
+{w} button.rahmenknopf .teil {{ border-color: #1c1c1e; margin: 0 1px; }}
+{w} button.rahmenknopf > * {{ opacity: 0; color: #1c1c1e; }}
+{w} .rahmenknoepfe:hover button.rahmenknopf > *, {w} button.rahmenknopf:hover > * {{ opacity: 1; }}
+'''
+        for name, ton in zip(("zu", "klein", "gross"), design.AMPEL.values()):
+            aus += (f"{w} button.rahmenknopf.{name}, {w} button.rahmenknopf.{name}:hover {{ background: {ton}; }}\n"
+                    f"{w} button.rahmenknopf.{name}:backdrop {{ background: {skins.misch(c['rahmen'], c['text'], .22)}; }}\n")
+        return aus
 
     def stil(self, c, r, k):
         w = ".kniff-terminal"
@@ -1374,7 +1420,7 @@ window{w}.maximized, window{w}.fullscreen, window{w}.gast {{ border: none; }}
 {w} button.mini {{ min-width: 20px; min-height: 20px; color: {c["neben"]}; }}
 {w} button.rahmenknopf {{ min-width: 38px; }}
 {w} button.rahmenknopf label {{ font-size: 16px; }}
-{w} button.klein {{ margin-left: 10px; }}
+{w} .kopfknoepfe .rahmenknoepfe {{ margin-left: 10px; }}
 {w} button.zu:hover {{ background: #c42b1c; color: #ffffff; }}
 {w} .teil {{ border: 1px solid {c["text"]}; margin: 0; }}
 {w} .kopfknoepfe {{ padding: 0 3px 3px 46px; }}
