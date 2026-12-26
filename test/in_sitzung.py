@@ -1108,6 +1108,21 @@ def mausrad_auf_programm():
             vorn = x.aktiv
             klick(wo, knopf)
             assert warte(lambda: x.aktiv in (a, b) and x.aktiv != vorn), "blättert nicht"
+        # Schnell gedreht darf keine Raste verloren gehen: Mit drei Fenstern führen drei Rasten zum Ausgangspunkt, vier eins weiter.
+        fenster(3)
+        klick(wo, "5")
+        time.sleep(1)
+        lies()
+        vorn = x.aktiv
+        klick(wo, "5", "--repeat", "3", "--delay", "25")
+        time.sleep(1)
+        lies()
+        assert x.aktiv == vorn, "schnelles Drehen verliert Rasten"
+        klick(wo, "5", "--repeat", "4", "--delay", "25")
+        time.sleep(1)
+        lies()
+        assert x.aktiv != vorn, "vier Rasten bei drei Fenstern stehen am Anfang"
+        a, b = fenster(2)
         subprocess.run(["kniff", "anpassen", "radprogramm=klein"], check=True)
         time.sleep(1)
         klick(wo, "5")

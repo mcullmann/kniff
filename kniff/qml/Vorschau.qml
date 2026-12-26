@@ -20,8 +20,10 @@ Window {
     color: "transparent"
     title: "Kniff-Vorschau"
     visible: false
-    width: reihe.width + 12 + 48
-    height: reihe.height + 12 + 48
+    // Selbst gerechnet: Die Reihe kennt ihre Breite erst, wenn das Fenster schon zu sehen ist. Beim ersten Öffnen läge es sonst
+    // einen Augenblick lang über dem Knopf und finge Klicks und Mausrad ab.
+    width: Math.max(1, karten.length) * (breit + 16) + 12 + 48
+    height: hoch + 44 + 12 + 48
     x: quer ? Math.max(lage.schirm.x - 24, Math.min(ort.x - width / 2, lage.schirm.x + lage.schirm.width - width + 24))
             : lage.seite === "links" ? lage.frei.x - 18 + ueber : lage.frei.x + lage.frei.width - width + 18 - ueber
     y: !quer ? Math.max(lage.schirm.y - 24, Math.min(ort.y - height / 2, lage.schirm.y + lage.schirm.height - height + 24))

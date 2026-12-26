@@ -755,6 +755,8 @@ class Kern(QObject):
         return next((z["name"] for z in map(self.leiste_.get, range(self.leiste_.rowCount())) if z["aktiv"]), "Schreibtisch")
 
     def lies_fenster(self):
+        if self.x.aktiv == self.geblaettert[0]:
+            self.geblaettert = (0, 0.)
         w = self.skin_["werte"]
         offen = {}
         for f in self.x.programme():
@@ -874,7 +876,21 @@ class Kern(QObject):
             else:
                 self.x.aktiviere(self.nach_gebrauch(fs)[0])
         else:
-            self.x.aktiviere(fs[(fs.index(self.x.aktiv) + (1 if um > 0 else -1)) % len(fs)] if self.x.aktiv in fs else self.nach_gebrauch(fs)[0])
+            self.blaettere(fs, um)
+
+    geblaettert = (0, 0.)       # Fenster, zu dem das Mausrad zuletzt gewechselt hat, und wann
+
+    def blaettere(self, fs, um):
+        """Wechselt um so viele Fenster weiter, wie das Rad Rasten gedreht wurde.
+
+        Der Fensterverwalter meldet den Wechsel erst etwas später. Bis dahin zählt die nächste Raste vom gewünschten
+        Fenster aus weiter; vom gemeldeten aus träfe sie dasselbe noch einmal.
+        """
+        ziel, wann = self.geblaettert
+        von = ziel if ziel in fs and time.monotonic() - wann < 2 else self.x.aktiv
+        ziel = fs[(fs.index(von) + um) % len(fs)] if von in fs else self.nach_gebrauch(fs)[0]
+        self.geblaettert = (ziel, time.monotonic())
+        self.x.aktiviere(ziel)
 
     @pyqtSlot("QVariantList")
     def fensterKlein(self, nummern):
@@ -893,7 +909,7 @@ class Kern(QObject):
         elif was == "fenster":
             alle = [n for z in self.leiste_.zeilen for n in z["fenster"]]
             if alle:
-                self.x.aktiviere(alle[(alle.index(self.x.aktiv) + (1 if um > 0 else -1)) % len(alle)] if self.x.aktiv in alle else self.nach_gebrauch(alle)[0])
+                self.blaettere(alle, um)
 
     @pyqtSlot(int)
     def geheFlaeche(self, i):
