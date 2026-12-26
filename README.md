@@ -125,6 +125,8 @@ Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4
 - hält Meldungen zurück, die nicht als wichtig gekennzeichnet sind; sie sammeln sich hinter der Uhr,
 - unterbindet Bildschirmabschaltung, Ruhezustand nach Zeit und automatische Sperre. Nach einer Sperre von Hand gelten die üblichen Fristen.
 
+![Spielmodus in den Einstellungen und als Zeichen in der Leiste](docs/bilder/spielmodus.png)
+
 Jeder Punkt ist einzeln abschaltbar. Der Spielmodus überlagert die Einstellungen nur und speichert keine Änderung. Die Leistungsstufe ist geliehen: Endet die Verbindung, etwa durch einen Absturz der Oberfläche, nimmt der Dienst sie selbst zurück. Eine währenddessen von Hand gewählte Stufe hat Vorrang. Fehlt ein solcher Dienst oder kennt der Rechner keine Stufe „performance“, wirken die übrigen Punkte unverändert.
 
 Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm füllt, und etwa drei Sekunden nach dessen Ende wieder aus. Als Spiel gelten Fenster von Steam-Spielen, Gamescope und Windows-Programmen sowie Programme der Kategorie „Game“. Für Startoptionen und Skripte gibt es `kniff tue spiel-an` und `kniff tue spiel-aus`, für eigene Befehle die Ereignisse „Spielmodus geht an“ und „Spielmodus geht aus“ in der Automatik.

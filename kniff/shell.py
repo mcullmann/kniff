@@ -1566,13 +1566,13 @@ class Kern(QObject):
         bild.save(str(datei))
         def offen(code, _a, _f):
             self.gesperrt = False
-            self.regelung.energie()     # im Spielmodus bleibt der Bildschirm nur ungesperrt an
+            self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
             if not code:
                 self.werk.geschieht("entsperren")
             if code:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt = True
-        self.regelung.energie()
+        self.spiel.wende_an()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
