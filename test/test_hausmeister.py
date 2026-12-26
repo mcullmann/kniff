@@ -52,6 +52,19 @@ class Hausmeister(unittest.TestCase):
             self.assertTrue((fremd / "bleibt.txt").exists())
             self.assertEqual(hausmeister.raeume_korb(Path(t) / "fehlt", 30, jetzt), 0)
 
+    def test_papierkorb_loescht_nie_sich_selbst(self):
+        """Befund des Prüfmeisters: Ein Zettel namens „...trashinfo“ zeigt auf den Papierkorb selbst."""
+        with tempfile.TemporaryDirectory() as t:
+            korb = Path(t) / "Trash"
+            for o in ("files", "info"):
+                (korb / o).mkdir(parents=True)
+            (korb / "files/frisch").write_text("x")
+            for n in (".trashinfo", "..trashinfo", "...trashinfo"):
+                (korb / "info" / n).write_text("[Trash Info]\nPath=/x\nDeletionDate=2020-01-01T00:00:00\n")
+            self.assertEqual(hausmeister.raeume_korb(korb, 7), 0)
+            self.assertTrue((korb / "files/frisch").exists())
+            self.assertEqual(len(list((korb / "info").iterdir())), 3)
+
     def test_geraete(self):
         with tempfile.TemporaryDirectory() as t:
             w = Path(t)
