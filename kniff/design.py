@@ -335,7 +335,7 @@ def xsettings(s, schrift, faktor=1, gtk=None):
             f'Gtk/CursorThemeSize {WAHL.get("maus.groesse", 24) * faktor}\n' + (f'Gtk/CursorThemeName "{WAHL["maus.bild"]}"\n' if WAHL.get("maus.bild") else ''))
 
 
-def anwenden(s, faktor, schrift, glx=True):
+def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None):
     """Schreibt alles und sagt laufenden Programmen Bescheid. Gibt zurück, was sich geändert hat."""
     o = ordner()
     thema = o / "daten/themes/Kniff/openbox-3"
@@ -344,7 +344,10 @@ def anwenden(s, faktor, schrift, glx=True):
         schreibe(thema / f"{n}.xbm", xbm(n, m))
     if schreibe(thema / "themerc", openbox_design(s, faktor)) | schreibe(o / "openbox.xml", openbox_regeln(schrift, faktor)):
         geaendert.add("openbox")
-    if schreibe(o / "picom.conf", picom(s, faktor, glx)):
+    ziel, text = o / "picom.conf", picom(s, faktor, glx)
+    if not ziel.exists() or ziel.read_text("utf-8") != text:
+        vor_picom()         # picom bemerkt die neue Datei selbst und lädt sofort neu
+        schreibe(ziel, text)
         geaendert.add("picom")
     gtk = dateiverwalter.schreibe_design(o / "daten/themes", s, programmdesign(s)[0], themenorte(), eigenes("gtk.css"))
     if WAHL.get("hilfe.kontrast") or WAHL.get("design.programme"):

@@ -241,6 +241,8 @@ class Sitzung:
                 del self.teile[name]
                 if name == "oberflaeche" and p.returncode == 9:      # „neu laden“ ist kein Absturz
                     zeiten = []
+                if name == "picom" and p.returncode == -signal.SIGUSR1:     # beim Neuladen von einem Signal getroffen: einfach neu starten
+                    zeiten = [float("-inf")]
                 oft = len(zeiten) >= 4 and time.monotonic() - zeiten[-4] < 40
                 print(f"kniff: {name} endete mit {p.returncode}", flush=True)
                 if name == "picom" and "xrender" not in befehl and time.monotonic() - zeiten[-1] < 15:

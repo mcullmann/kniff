@@ -992,6 +992,34 @@ class Fenster(QObject):
             luecke[0] = g
             self.ordne_neu(liegt)
 
+    # ---- Vorhang: ein Standbild des Bildschirms, das Klicks durchlässt. Es verdeckt, dass ohne Compositor alles Durchsichtige schwarz ist.
+    vorhang = None
+
+    def vorhang_zu(self):
+        """Der X-Server kopiert den Bildschirm selbst; so kostet es auch bei großen Bildschirmen kaum Zeit."""
+        if self.vorhang:        # Der Compositor setzt vielleicht gerade aus, ein neues Bild wäre schwarz.
+            return
+        w = self.wurzel
+        g = w.get_geometry()
+        bild = w.create_pixmap(g.width, g.height, g.depth)
+        gc = w.create_gc(subwindow_mode=X.IncludeInferiors, graphics_exposures=False)
+        bild.copy_area(gc, w, 0, 0, g.width, g.height, 0, 0)
+        v = w.create_window(0, 0, g.width, g.height, 0, g.depth, background_pixmap=bild, override_redirect=True)
+        v.set_wm_class("kniff", "kniff")        # davon nimmt picom Schatten und Überblenden aus
+        v.set_wm_name("Kniff-Vorhang")
+        v.shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0, [])
+        v.map()
+        gc.free()
+        bild.free()
+        self.d.sync()
+        self.vorhang = v
+
+    def vorhang_auf(self):
+        if self.vorhang:
+            self.vorhang.destroy()
+            self.vorhang = None
+            self.d.flush()
+
     def als_schreibtisch(self, nummer):
         w = self.fenster(nummer)
         w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DESKTOP")])

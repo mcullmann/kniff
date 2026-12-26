@@ -212,11 +212,9 @@ class Kern(QObject):
     def trage_auf(self):
         """Gibt den Skin an Fensterrahmen, Schatten und Programme weiter."""
         glx = os.environ.get("KNIFF_PICOM", "glx") == "glx"
-        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx)
+        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten)
         if "openbox" in neu:
             self.befehle.los(["openbox", "--reconfigure"])
-        if "picom" in neu:
-            self.befehle.los(["pkill", "-USR1", "-U", str(os.getuid()), "-x", "picom"])
         if "xsettingsd" in neu:
             self.befehle.los(["pkill", "-HUP", "-U", str(os.getuid()), "-x", "xsettingsd"])
         for b in design.gsettings(self.skin_, self.schrift):
@@ -226,6 +224,25 @@ class Kern(QObject):
             QIcon.setThemeName(thema)
             self.bilder.toene.clear()
             self.neuer_bildstand()
+
+    def ueberbruecke_schatten(self):
+        """picom setzt für einen Moment aus, wenn es seine Einrichtung neu liest. So lange steht ein Standbild davor.
+
+        Neu lesen will es von selbst, sobald sich die Datei ändert. Ein Signal dazu (SIGUSR1) beendet es, wenn es gerade dabei ist."""
+        if self.x.hat_schatten() and not self.gesperrt:
+            self.x.vorhang_zu()
+            self.vorhangzeit = (time.monotonic(), 0)
+            QTimer.singleShot(40, self.pruefe_vorhang)
+
+    def pruefe_vorhang(self):
+        """Weg damit, sobald picom eine Weile ohne Unterbrechung da ist, spätestens nach zwei Sekunden."""
+        jetzt, (anfang, da) = time.monotonic(), self.vorhangzeit
+        da = (da or jetzt) if self.x.hat_schatten() else 0
+        self.vorhangzeit = (anfang, da)
+        if self.gesperrt or jetzt - anfang > 2 or da and jetzt - da > .4:
+            self.x.vorhang_auf()
+        else:
+            QTimer.singleShot(15, self.pruefe_vorhang)
 
     def neuer_bildstand(self):
         self._w["bildstand"] += 1

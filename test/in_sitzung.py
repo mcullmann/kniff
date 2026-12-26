@@ -838,6 +838,35 @@ def jede_seite_der_einstellungen():
     assert warte(lambda: not any(f["titel"] == "Einstellungen" and not f["minimiert"] for f in x.liste.values()))
 
 
+@probe
+def skinwechsel_ohne_schwarz():
+    """picom setzt beim Wechsel kurz aus. Neben der Leiste, wo ihr Schatten liegt, darf dabei nie ein schwarzer Streifen stehen."""
+    fenster(0)
+    sx, sy, sb, sh = x.schirme()[0]
+    leer = 0
+
+    def schattenzeichner():
+        return subprocess.run(["pgrep", "-x", "picom"], capture_output=True, text=True).stdout
+    vorher = schattenzeichner()
+    try:
+        for i, nummer in enumerate((8, 9, 8, 9, 4, 11, 1, 2, 11)):
+            subprocess.run(["kniff", "setze", str(nummer)], check=True)
+            ende, bilder = time.monotonic() + (1.8 if i % 3 else .6), 0         # mal in Ruhe, mal dicht hintereinander
+            while time.monotonic() < ende:
+                fx, fy, fb, fh = x.frei(0)
+                for px, py in ((sx + sb // 2, fy + fh - 4), (fx + 4, sy + sh // 2)):
+                    punkt = bytes(x.wurzel.get_image(px, py, 1, 1, 2, 0xffffffff).data)[:3]
+                    leer += punkt == bytes(3)
+                bilder += 1
+            assert bilder > 20, f"zu wenige Aufnahmen: {bilder}"
+        assert not leer, f"{leer} schwarze Bildpunkte beim Wechsel"
+        rest = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Vorhang$"], capture_output=True, text=True).stdout.split()
+        assert not rest, "Das Standbild bleibt stehen"
+        assert vorher and schattenzeichner() == vorher, "picom ist beim Wechsel abgestürzt"
+    finally:
+        subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+
+
 if __name__ == "__main__":
     schlecht = 0
     for f in proben:
