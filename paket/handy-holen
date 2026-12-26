@@ -1,0 +1,29 @@
+#!/bin/sh
+# Richtet „KDE Connect“ aus den Quellen der Distribution ein, den Dienst für die gleichnamige Handy-App.
+# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/handy-holen
+set -e
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+hat() { command -v "$1" >/dev/null 2>&1; }
+if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0" >&2; exit 1; fi
+
+# sshfs zeigt die Dateien des Handys.
+if hat apt-get; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -q -o DPkg::Lock::Timeout=300 update || echo "Eine Paketquelle antwortet nicht. Es geht mit den übrigen weiter."
+    apt-get install -y -q -o DPkg::Lock::Timeout=300 kdeconnect sshfs
+elif hat dnf; then
+    dnf install -y kde-connect fuse-sshfs
+elif hat pacman; then
+    pacman -S --needed --noconfirm kdeconnect sshfs || {
+        echo "Vermutlich ist das System nicht aktuell. Erst alles aktualisieren: sudo pacman -Syu" >&2; exit 4; }
+elif hat zypper; then
+    zypper --non-interactive install kdeconnect-kde sshfs
+elif hat xbps-install; then
+    xbps-install -Sy kdeconnect fuse-sshfs
+elif hat apk; then
+    apk add kdeconnect sshfs
+else
+    echo "Diese Paketverwaltung kennt Kniff nicht. Bitte „KDE Connect“ von Hand installieren." >&2
+    exit 5
+fi

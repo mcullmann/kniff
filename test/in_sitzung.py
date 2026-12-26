@@ -385,6 +385,37 @@ def geordnet(an=True, *mehr):
 
 
 @probe
+def platz_mit_der_maus_waehlen():
+    def zieh(px, py):
+        subprocess.run(["xdotool", "mousemove", str(px), str(py), "sleep", ".2"], check=True)
+    a, = fenster(1)
+    x.setze(a, (300, 300, 600, 400))
+    assert warte(lambda: x.rahmen(a)[1] == 300)
+    from kniff import platzwahl
+    from kniff.fenster import PLAETZE
+    wahl = platzwahl.auswahl(x.frei(0), PLAETZE)
+    mitte = wahl["lage"][0] + wahl["lage"][2] // 2
+    for karte, platz_ in ((1, "zweidrittel-links"), (3, "drittel-mitte"), (5, "untenrechts")):
+        fx, fy, fb, fh = next(r for n, r in wahl["karten"][karte][1] if n == platz_)
+        r = x.rahmen(a)
+        subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+        zieh(mitte, 300)        # Openbox zieht erst ab der zweiten Bewegung mit
+        zieh(mitte, 400)
+        zieh(mitte, 20)
+        zieh(fx + fb // 2, fy + fh // 2)
+        subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+        erwarte(a, platz_)
+    taste("super+Down")
+    taste("super+Down")
+    r = x.rahmen(a)
+    subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+    zieh(mitte, 300)
+    zieh(mitte, 0)
+    subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+    assert warte(lambda: x.liste[a]["gross"]), "am Rand losgelassen wird es nicht mehr groß"
+
+
+@probe
 def ordnen_sich_selbst():
     """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
     a, = fenster(1)
@@ -2036,6 +2067,30 @@ def webseite_als_programm():
         webseiten.raeume_bilder()
         dienst.shutdown()
         subprocess.run(["pkill", "-f", "kniff webseite"], check=False)
+
+
+@probe
+def handy_und_code():
+    """Das Fenster „Handy“ öffnet sich auf Zuruf; Kopiertes wird mit Win+V und Q zum QR-Code."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-handy"]
+    try:
+        subprocess.run(["kniff", "tue", "handy"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(.5)
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+        subprocess.run(["xclip", "-selection", "clipboard"], input="https://example.org/probe", text=True, check=True)
+        time.sleep(.8)
+        taste("super+v")
+        time.sleep(1)
+        taste("q")
+        assert warte(offen_, 8), "Q zeigt keinen Code"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff handy"], check=False)
 
 
 @probe

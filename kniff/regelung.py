@@ -276,6 +276,7 @@ class Regelung(QObject):
         self.kern.system_.grenzen = (self.alle["strom.warnung"], 5)
         x = self.kern.x
         x.flaechen, x.andocken = self.alle["fenster.flaechen"], self.alle["fenster.andocken"]
+        x.mit_platzwahl = self.alle["fenster.platzwahl"]
         fenster.MASSE["teilung"] = self.alle["fenster.teilung"]
         knoepfe = {k: self.alle[f"maus.taste{k}"] for k in (8, 9) if self.alle[f"maus.taste{k}"]}
         if knoepfe != x.knoepfe:

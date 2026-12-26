@@ -1279,6 +1279,13 @@ class Dateien(QObject):
             aus.append({"id": a.get_id(), "name": a.get_display_name(), "bild": bild.to_string() if bild else ""})
         return sorted(aus, key=lambda z: ordnung(z["name"])) if alle else aus
 
+    @pyqtSlot("QVariantList")
+    def ansHandy(self, uris):
+        """Legt die Dateien im Fenster „Handy“ bereit, wo das Handy sie per QR-Code abholt."""
+        pfade = [p for p in (Gio.File.new_for_uri(u).get_path() for u in uris) if p and os.path.isfile(p)]
+        if pfade:
+            subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", *pfade], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
     @pyqtSlot("QVariantList", str, str, bool)
     def oeffneMit(self, uris, kennung, mime, immer):
         try:

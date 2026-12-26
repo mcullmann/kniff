@@ -1,0 +1,446 @@
+import QtQuick
+import QtQuick.Window
+import QtQuick.Layouts
+import "../dateien"
+
+// Handy und Rechner verbinden. Die Startseite fragt, was man möchte, nicht, welche Technik dahintersteckt.
+Window {
+    id: fenster
+    readonly property var w: D.w
+    readonly property string seite: w.seite
+    readonly property var geraete: JSON.parse(D.geraete)
+    readonly property var gekoppelt: geraete.filter(g => g.gekoppelt)
+    readonly property var geraet: geraete.find(g => g.id === w.ziel) || null
+    readonly property bool apfel: w.welches === "iphone"
+    property bool trennen: false
+    property bool mehr: false
+    title: "Handy"
+    width: 660
+    minimumWidth: 560
+    height: 600
+    minimumHeight: 420
+    color: F.rahmen
+    visible: true
+    onClosing: Qt.quit()
+    onSeiteChanged: { roller.contentY = 0; trennen = false; mehr = false; }
+
+    Shortcut { sequence: "Esc"; onActivated: fenster.seite === "start" ? fenster.close() : D.oeffne("start") }
+    Shortcut { sequence: "Alt+Left"; enabled: fenster.seite !== "start"; onActivated: D.oeffne("start") }
+
+    component Absatz: T { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: 14; lineHeight: 1.15 }
+    component Neben: Absatz { color: F.neben; font.pixelSize: 13 }
+    component Titel: Absatz { font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
+    component Fett: Absatz { font.pixelSize: 16; font.weight: Font.DemiBold; lineHeight: 1 }
+    component Karte: Rectangle {
+        default property alias kinder: innen.data
+        property bool wichtig: false
+        Layout.fillWidth: true
+        implicitHeight: innen.implicitHeight + 28
+        radius: F.ecke; color: F.karte
+        border { color: wichtig ? F.akzent : F.linie; width: wichtig ? 2 : 1 }
+        ColumnLayout { id: innen; x: 16; y: 14; width: parent.width - 32; spacing: 10 }
+    }
+    // Große Fläche der Startseite: Zeichen, Frage, ein Satz, Knöpfe
+    component Weg: Karte {
+        id: weg
+        property string zeichen
+        property string name
+        property string text
+        property list<Item> knoepfe
+        property bool ohne: false
+        RowLayout {
+            spacing: 16
+            Rectangle {
+                Layout.alignment: Qt.AlignTop
+                implicitWidth: 52; implicitHeight: 52; radius: 26; color: Qt.alpha(F.akzent, .16)
+                Z { anchors.centerIn: parent; width: 28; height: 28; zeichen: weg.zeichen; farbe: F.akzentwort }
+            }
+            ColumnLayout {
+                spacing: 6
+                Fett { text: weg.name }
+                Neben { text: weg.text }
+                Row { visible: weg.knoepfe.length > 0 && !weg.ohne; Layout.topMargin: 6; spacing: 10; children: weg.knoepfe }
+            }
+        }
+    }
+    component Schritt: RowLayout {
+        id: schritt
+        property int nr
+        property string text
+        property bool getan: false
+        default property alias kinder: rest.data
+        spacing: 12
+        Rectangle {
+            Layout.alignment: Qt.AlignTop
+            implicitWidth: 28; implicitHeight: 28; radius: 14; color: schritt.getan ? F.akzent : Qt.alpha(F.akzent, .18)
+            T { visible: !schritt.getan; anchors.centerIn: parent; text: schritt.nr; font.pixelSize: 14; font.weight: Font.Bold; color: F.akzentwort }
+            Z { visible: schritt.getan; anchors.centerIn: parent; zeichen: "haken"; farbe: F.akzenttext; strich: 2.4 }
+        }
+        ColumnLayout {
+            id: rest
+            Layout.topMargin: 4
+            spacing: 10
+            Absatz { text: schritt.text }
+        }
+    }
+    component Code: Rectangle {
+        property alias source: muster.source
+        implicitWidth: 236; implicitHeight: width; radius: 10; color: "white"
+        border.color: F.linie
+        Accessible.role: Accessible.Graphic
+        Accessible.name: "QR-Code für die Kamera des Handys"
+        Image { id: muster; anchors.fill: parent; anchors.margins: 4; sourceSize: Qt.size(width * 2, height * 2); smooth: false; fillMode: Image.PreserveAspectFit }
+    }
+    component Lampe: RowLayout {
+        id: lampe
+        property bool an
+        property string text
+        spacing: 8
+        Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 5; color: lampe.an ? "#22b573" : Qt.alpha(F.text, .28) }
+        Absatz { text: lampe.text }
+    }
+    component Firewallkarte: Karte {
+        visible: w.firewall !== ""
+        wichtig: true
+        Fett { text: "Die Firewall lässt dein Handy noch nicht herein" }
+        Absatz { text: "Soll Kniff sie dafür öffnen? Das gilt nur für Geräte in deinem Heimnetz und nur für die Verbindung mit dem Handy." }
+        Row { spacing: 10; Knopf { text: "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
+    }
+
+    Flickable {
+        id: roller
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: fuss.top }
+        contentHeight: inhalt.implicitHeight + 44
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ColumnLayout {
+            id: inhalt
+            x: 24; y: 22
+            width: parent.width - 48
+            spacing: 14
+
+            Karte {
+                visible: w.zeile !== ""
+                Absatz { text: w.zeile; font.weight: Font.DemiBold; color: F.akzentwort }
+                RowLayout {
+                    visible: w.befehl !== ""
+                    Absatz { text: w.befehl; font.family: "monospace" }
+                    Knopf { text: "Kopieren"; onClicked: D.kopiere(w.befehl) }
+                }
+            }
+
+            // ==================================================== Start
+            Titel { visible: fenster.seite === "start"; text: "Was möchtest du mit deinem Handy machen?" }
+            Repeater {
+                model: fenster.seite === "start" ? fenster.gekoppelt : []
+                Karte {
+                    id: eigen
+                    required property var modelData
+                    RowLayout {
+                        spacing: 12
+                        Z { width: 26; height: 26; zeichen: "handy"; farbe: F.akzentwort; Layout.preferredWidth: 26; Layout.preferredHeight: 26 }
+                        ColumnLayout {
+                            spacing: 1
+                            Fett { text: eigen.modelData.name }
+                            Neben { text: !eigen.modelData.nah ? "Gerade nicht erreichbar" : "Verbunden" + (eigen.modelData.akku >= 0 ? " · Akku " + eigen.modelData.akku + " %" + (eigen.modelData.laedt ? ", lädt" : "") : "") }
+                        }
+                        Knopf { visible: eigen.modelData.nah; text: "Datei schicken"; betont: true; onClicked: D.schicke(eigen.modelData.id) }
+                        Knopf { text: "Mehr"; Accessible.name: "Mehr zu " + eigen.modelData.name; onClicked: D.zeigeGeraet(eigen.modelData.id) }
+                    }
+                }
+            }
+            Repeater {
+                model: fenster.geraete.filter(g => g.fragt)
+                Karte {
+                    id: anfrage
+                    required property var modelData
+                    wichtig: true
+                    Fett { text: "„" + anfrage.modelData.name + "“ möchte sich verbinden" }
+                    Absatz { text: anfrage.modelData.code ? "Steht auf dem Handy derselbe Code?" : "Ist das dein Handy?" }
+                    T { visible: text !== ""; text: anfrage.modelData.code; font.pixelSize: 26; font.weight: Font.Bold; font.letterSpacing: 3 }
+                    Row {
+                        spacing: 10
+                        Knopf { text: "Ja, verbinden"; betont: true; onClicked: D.antworte(anfrage.modelData.id, true) }
+                        Knopf { text: "Nein"; onClicked: D.antworte(anfrage.modelData.id, false) }
+                    }
+                }
+            }
+            Weg {
+                visible: fenster.seite === "start"
+                zeichen: "bild"; name: "Fotos und Dateien schicken"
+                text: "Geht mit jedem Handy und ohne App, in beide Richtungen. Du liest nur einen Code mit der Kamera."
+                knoepfe: [Knopf { text: "Code zeigen"; betont: true; focus: true; onClicked: D.oeffne("teilen") }]
+            }
+            Weg {
+                visible: fenster.seite === "start"
+                zeichen: "glocke"; name: "Meldungen vom Handy hier lesen"
+                text: "Nachrichten und Anrufe erscheinen auf dem Bildschirm des Rechners."
+                knoepfe: [Knopf { text: "Ich habe ein iPhone"; onClicked: D.oeffne("iphone") }, Knopf { text: "Ich habe Android"; onClicked: D.waehle("android") }]
+            }
+            Weg {
+                visible: fenster.seite === "start"
+                zeichen: "runterladen"; name: "Mit dem Kabel"
+                text: w.kabel.length ? "Angeschlossen: " + w.kabel.join(", ") : "Für viele Fotos auf einmal. Stecke das Handy an und entsperre es. Tippe dann auf „Vertrauen“ (iPhone) oder auf „Dateien übertragen“ (Android)."
+                ohne: w.kabel.length === 0
+                knoepfe: [Knopf { text: "Handy öffnen"; betont: true; onClicked: D.oeffneKabel(0) }]
+            }
+
+            // ==================================================== Ohne App
+            Titel { visible: fenster.seite === "teilen"; text: w.da ? "Dein Handy ist da" : "Lies den Code mit der Kamera deines Handys" }
+            Karte {
+                visible: fenster.seite === "teilen" && !w.netz
+                wichtig: true
+                Fett { text: "Der Rechner ist in keinem Heimnetz" }
+                Absatz { text: "Verbinde ihn mit demselben WLAN wie dein Handy und versuche es noch einmal." }
+                Row { Knopf { text: "Noch einmal"; betont: true; onClicked: D.oeffne("teilen") } }
+            }
+            Firewallkarte { visible: fenster.seite === "teilen" && w.firewall !== "" }
+            RowLayout {
+                visible: fenster.seite === "teilen" && w.netz
+                spacing: 22
+                Code { Layout.alignment: Qt.AlignTop; source: w.code }
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 12
+                    Schritt { nr: 1; text: "Handy ins selbe WLAN wie der Rechner bringen."; getan: w.da }
+                    Schritt { nr: 2; text: "Kamera öffnen, auf den Code halten und den Link antippen."; getan: w.da }
+                    Schritt { nr: 3; text: "Auf dem Handy Fotos oder Dateien aussuchen."; getan: w.angekommen.length > 0 }
+                    Neben { text: "Das geht nur, solange diese Seite offen ist. Zeige den Code niemandem, dem du nichts schicken willst." }
+                }
+            }
+            Karte {
+                visible: fenster.seite === "teilen" && (w.laeuft !== "" || w.angekommen.length > 0)
+                Fett { text: w.laeuft !== "" ? "Kommt gerade an" : w.angekommen.length === 1 ? "1 Datei ist angekommen" : w.angekommen.length + " Dateien sind angekommen" }
+                Neben { text: w.laeuft || w.angekommen[w.angekommen.length - 1] || ""; wrapMode: Text.NoWrap; elide: Text.ElideMiddle }
+                Rectangle {
+                    visible: w.laeuft !== ""
+                    Layout.fillWidth: true
+                    implicitHeight: 8; radius: 4; color: Qt.alpha(F.text, .12)
+                    Rectangle { width: parent.width * w.anteil; height: 8; radius: 4; color: F.akzent }
+                }
+                Row { visible: w.angekommen.length > 0; Knopf { text: "Ordner öffnen"; betont: true; onClicked: D.oeffneOrdner() } }
+            }
+            Karte {
+                visible: fenster.seite === "teilen" && w.text !== ""
+                Fett { text: "Text vom Handy" }
+                Absatz { text: w.text; maximumLineCount: 8; elide: Text.ElideRight }
+                Row { Knopf { text: "Kopieren"; betont: true; onClicked: D.kopiere(w.text) } }
+            }
+            Karte {
+                visible: fenster.seite === "teilen" && w.netz
+                Fett { text: "Vom Rechner aufs Handy" }
+                Neben { text: w.gaben.length || w.gabetext ? "Das liegt auf der Seite im Handy bereit:" : "Ziehe Dateien hierher oder suche sie aus. Sie erscheinen dann auf der Seite im Handy." }
+                Repeater {
+                    model: w.gaben
+                    RowLayout {
+                        required property var modelData
+                        Absatz { text: modelData.name; wrapMode: Text.NoWrap; elide: Text.ElideMiddle }
+                        Knopf { text: "Entfernen"; Accessible.name: modelData.name + " entfernen"; onClicked: D.nimmWeg(modelData.nr) }
+                    }
+                }
+                Absatz { visible: w.gabetext !== ""; text: "„" + w.gabetext + "“"; maximumLineCount: 2; elide: Text.ElideRight }
+                Row {
+                    spacing: 10
+                    Knopf { text: "Dateien aussuchen"; onClicked: D.gibDateien() }
+                    Knopf { text: w.gabetext ? "Text wegnehmen" : "Kopierten Text dazulegen"; onClicked: D.gibText() }
+                }
+            }
+            Karte {
+                visible: fenster.seite === "teilen" && w.netz && !w.da
+                T { text: fenster.mehr ? "Es klappt nicht" : "Es klappt nicht?"; font.pixelSize: 14; color: F.akzentwort
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: fenster.mehr = !fenster.mehr } }
+                Absatz { visible: fenster.mehr; text: "Ist das Handy wirklich im WLAN und nicht nur im Mobilfunk? Im Gäste-WLAN dürfen Geräte meist nicht miteinander reden. Ein VPN auf dem Handy stört ebenfalls, schalte es kurz aus." }
+            }
+            Karte {
+                visible: fenster.seite === "teilen" && D.erweitert
+                T { text: "Für Bastler"; color: F.neben }
+                RowLayout {
+                    Absatz { text: "Sachen vom Handy landen in\n" + w.ordner }
+                    Knopf { text: "Anderer Ordner"; onClicked: D.andererOrdner() }
+                }
+                RowLayout {
+                    visible: w.adresse !== ""
+                    Absatz { text: "Übertragen wird im Heimnetz unverschlüsselt (http), geschützt durch den Schlüssel in der Adresse." }
+                    Knopf { text: "Adresse kopieren"; onClicked: D.kopiere(w.adresse) }
+                }
+                Flow {
+                    visible: w.orte.length > 1
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: w.orte
+                        Knopf { required property var modelData; text: modelData.name + " · " + modelData.ip; betont: modelData.ip === w.ip; onClicked: D.anderesNetz(modelData.ip) }
+                    }
+                }
+                Row { visible: w.geoeffnet; Knopf { text: "Firewall wieder schließen"; onClicked: D.firewallAuf(false) } }
+            }
+
+            // ==================================================== Text als Code
+            Titel { visible: fenster.seite === "code"; text: w.codebild ? "Lies den Code mit der Kamera deines Handys" : w.codetext ? "Für einen Code ist der Text zu lang" : "Kopiere zuerst einen Text oder Link" }
+            Code { visible: fenster.seite === "code" && w.codebild !== ""; Layout.alignment: Qt.AlignHCenter; implicitWidth: 330; source: w.codebild }
+            Karte {
+                visible: fenster.seite === "code"
+                Absatz { visible: w.codetext !== ""; text: w.codetext; maximumLineCount: 4; elide: Text.ElideRight }
+                Neben { text: w.codebild ? "Das Handy zeigt den Text oder öffnet den Link. Dafür braucht es kein gemeinsames WLAN." : w.codetext ? "Kniff kann ihn auf die Seite legen, die dein Handy öffnet." : "Zum Beispiel mit Strg + C. Klicke danach auf „Kopiertes zeigen“." }
+                Row {
+                    visible: w.codebild === ""
+                    spacing: 10
+                    Knopf { visible: w.codetext !== "" && !w.codebild; text: "So schicken"; betont: true; onClicked: D.codeStattdessen() }
+                    Knopf { visible: w.codetext === ""; text: "Kopiertes zeigen"; betont: true; onClicked: D.zeigeCode(D.kopiertesJetzt()) }
+                }
+            }
+
+            // ==================================================== App KDE Connect
+            Titel { visible: fenster.seite === "kde"; text: fenster.apfel ? "iPhone mit der App „KDE Connect“" : "Android mit dem Rechner verbinden" }
+            Neben { visible: fenster.seite === "kde" && fenster.apfel; text: "Die App teilt Dateien und Zwischenablage, aber nur, solange sie auf dem iPhone offen ist. Meldungen kann sie nicht weitergeben, das erlaubt Apple Apps nicht." }
+            Neben { visible: fenster.seite === "kde" && !fenster.apfel; text: "Danach siehst du Meldungen am Rechner, schickst Dateien hin und her und teilst die Zwischenablage. Die App ist kostenlos und ohne Werbung." }
+            Schritt {
+                visible: fenster.seite === "kde"
+                nr: 1; text: "Hilfsprogramm am Rechner einrichten"; getan: w.dienst
+                Neben { visible: !w.dienst; text: w.holt ? "Wird eingerichtet. Das dauert ein paar Minuten …" : "Kniff holt „KDE Connect“ und fragt dich nach deinem Passwort." }
+                Row { visible: !w.dienst; Knopf { text: "Einrichten"; betont: true; enabled: !w.holt; onClicked: D.richteEin() } }
+            }
+            Schritt {
+                visible: fenster.seite === "kde"
+                nr: 2; text: "App „KDE Connect“ auf dem Handy holen. Der Code führt dich hin."
+                RowLayout {
+                    spacing: 14
+                    Code { implicitWidth: 150; source: D.laeden[fenster.apfel ? "iphone" : "android"].bild }
+                    Neben { text: fenster.apfel ? "App Store" : "Google Play. Ohne Google gibt es sie auch bei F-Droid." }
+                }
+            }
+            Firewallkarte { visible: fenster.seite === "kde" && w.dienst && w.firewall !== "" }
+            Schritt {
+                visible: fenster.seite === "kde" && w.dienst
+                nr: 3; text: "App öffnen. Dein Handy erscheint hier, sobald es im selben WLAN ist."; getan: fenster.gekoppelt.some(g => g.nah)
+                Repeater {
+                    model: fenster.geraete.filter(g => !g.fragt)
+                    Karte {
+                        id: nachbar
+                        required property var modelData
+                        wichtig: modelData.wartet
+                        RowLayout {
+                            Fett { text: nachbar.modelData.name }
+                            T { visible: nachbar.modelData.gekoppelt; text: nachbar.modelData.nah ? "Verbunden" : "Nicht erreichbar"; color: F.neben }
+                            Knopf { visible: !nachbar.modelData.gekoppelt && !nachbar.modelData.wartet; text: "Verbinden"; betont: true; Accessible.name: "Mit " + nachbar.modelData.name + " verbinden"; onClicked: D.kopple(nachbar.modelData.id) }
+                            Knopf { visible: nachbar.modelData.wartet; text: "Abbrechen"; onClicked: D.antworte(nachbar.modelData.id, false) }
+                        }
+                        Absatz { visible: nachbar.modelData.wartet; text: "Nimm die Anfrage jetzt auf dem Handy an." + (nachbar.modelData.code ? " Dort muss derselbe Code stehen:" : "") }
+                        T { visible: nachbar.modelData.wartet && text !== ""; text: nachbar.modelData.code; font.pixelSize: 26; font.weight: Font.Bold; font.letterSpacing: 3 }
+                    }
+                }
+            }
+            Schritt {
+                visible: fenster.seite === "kde" && w.dienst && !fenster.apfel && fenster.gekoppelt.length > 0
+                nr: 4; text: "Damit Meldungen ankommen: Öffne in der App dein Rechner-Symbol und erlaube dort den Zugriff auf Benachrichtigungen."
+            }
+
+            // ==================================================== iPhone
+            Titel { visible: fenster.seite === "iphone"; text: "Meldungen vom iPhone" }
+            Absatz { visible: fenster.seite === "iphone"; text: "Das iPhone schickt sie über Bluetooth, wie an eine Uhr. Du brauchst keine App. Lesen kannst du alles, antworten nicht: Das lässt Apple nicht zu." }
+            Karte {
+                visible: fenster.seite === "iphone" && w.bluetooth.bluetooth === "fehlt"
+                wichtig: true
+                Fett { text: "Dieser Rechner hat kein Bluetooth" }
+                Absatz { text: "Ein kleiner Bluetooth-Stecker für USB rüstet es nach. Fotos und Dateien gehen auch ohne." }
+            }
+            Schritt {
+                visible: fenster.seite === "iphone" && w.bluetooth.bluetooth !== "fehlt"
+                nr: 1; getan: w.bluetooth.name !== ""
+                text: w.koppelt ? "Öffne am iPhone „Einstellungen“ und dann „Bluetooth“. Tippe auf „" + (w.bluetooth.rechner || w.rechner) + "“ und vergleiche die Zahl auf beiden Bildschirmen." : w.bluetooth.name !== "" ? "Gekoppelt mit „" + w.bluetooth.name + "“" : "Klicke auf „iPhone koppeln“. Der Rechner ist dann drei Minuten lang für dein iPhone zu sehen."
+                Row { visible: w.bluetooth.name === ""; Knopf { text: w.koppelt ? "Der Rechner ist sichtbar …" : "iPhone koppeln"; betont: true; enabled: !w.koppelt; onClicked: D.kopplePhone() } }
+            }
+            Schritt {
+                visible: fenster.seite === "iphone" && w.bluetooth.bluetooth !== "fehlt"
+                nr: 2; getan: w.bluetooth.meldet
+                text: "Fragt das iPhone, ob es Mitteilungen teilen darf, tippe auf „Erlauben“. Später findest du das unter „Bluetooth“ beim ⓘ neben dem Rechner: „Systemmitteilungen teilen“."
+            }
+            Karte {
+                visible: fenster.seite === "iphone" && w.bluetooth.name !== ""
+                RowLayout {
+                    Absatz { text: "Meldungen vom iPhone zeigen" }
+                    Schalter { an: w.iphonean; Accessible.name: "Meldungen vom iPhone zeigen"; onGeklickt: D.iphoneAn(!an) }
+                }
+                Lampe { visible: w.iphonean; an: w.bluetooth.meldet; text: w.bluetooth.meldet ? "Läuft. Neue Meldungen erscheinen hier am Rechner." : w.bluetooth.verbunden ? "Verbunden, aber das iPhone teilt noch keine Mitteilungen." : "Wartet, bis das iPhone in der Nähe ist." }
+            }
+            Karte {
+                visible: fenster.seite === "iphone"
+                Fett { text: "Was mit dem iPhone geht" }
+                Repeater {
+                    model: [[true, "Fotos, Videos und Dateien schicken, in beide Richtungen, ohne App"], [true, "Meldungen am Rechner lesen, über Bluetooth"],
+                            [true, "Fotos mit dem Kabel holen"], [false, "Auf Nachrichten am Rechner antworten"], [false, "AirDrop"]]
+                    RowLayout {
+                        required property var modelData
+                        spacing: 10
+                        Z { zeichen: modelData[0] ? "haken" : "zu"; farbe: modelData[0] ? "#22b573" : F.neben; strich: 2.2; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
+                        Absatz { text: modelData[1]; color: modelData[0] ? F.text : F.neben }
+                    }
+                }
+                Row {
+                    spacing: 10
+                    Knopf { text: "Fotos schicken"; onClicked: D.oeffne("teilen") }
+                    Knopf { visible: D.erweitert; text: "App „KDE Connect“"; onClicked: D.waehle("iphone") }
+                }
+            }
+
+            // ==================================================== Ein verbundenes Handy
+            Titel { visible: fenster.seite === "geraet"; text: fenster.geraet ? fenster.geraet.name : "Handy" }
+            Flow {
+                visible: fenster.seite === "geraet" && fenster.geraet !== null && fenster.geraet.nah
+                Layout.fillWidth: true
+                spacing: 10
+                Knopf { text: "Datei schicken"; betont: true; onClicked: D.schicke(w.ziel) }
+                Knopf { text: "Dateien auf dem Handy ansehen"; onClicked: D.durchsuche(w.ziel) }
+                Knopf { text: "Handy klingeln lassen"; onClicked: D.klingle(w.ziel) }
+            }
+            Neben { visible: fenster.seite === "geraet" && fenster.geraet !== null && !fenster.geraet.nah; text: "Gerade nicht erreichbar. Ist das Handy im selben WLAN?" }
+            Karte {
+                visible: fenster.seite === "geraet" && w.rechte.length > 0
+                Fett { text: "Was es darf" }
+                Repeater {
+                    model: w.rechte.filter((r, i) => i < 6 || D.erweitert || r.id === "kdeconnect_mousepad")
+                    RowLayout {
+                        id: recht
+                        required property var modelData
+                        spacing: 12
+                        ColumnLayout {
+                            spacing: 1
+                            Absatz { text: recht.modelData.name }
+                            Neben { visible: text !== ""; text: recht.modelData.hilfe }
+                        }
+                        Schalter { an: recht.modelData.an; Accessible.name: recht.modelData.name; onGeklickt: D.erlaube(w.ziel, recht.modelData.id, !an) }
+                    }
+                }
+            }
+            Karte {
+                visible: fenster.seite === "geraet"
+                Absatz { text: fenster.trennen ? "Wirklich trennen? Danach müsst ihr euch neu verbinden." : "Dieses Handy soll nicht mehr verbunden sein." }
+                Row {
+                    spacing: 10
+                    Knopf { text: "Trennen"; rot: true; betont: fenster.trennen; onClicked: { if (fenster.trennen) D.trenne(w.ziel); else fenster.trennen = true; } }
+                    Knopf { visible: fenster.trennen; text: "Doch nicht"; onClicked: fenster.trennen = false }
+                }
+            }
+        }
+    }
+    DropArea {
+        anchors.fill: roller
+        enabled: fenster.seite === "teilen"
+        onDropped: e => { if (e.hasUrls) D.gezogen(e.urls); }
+        Rectangle { anchors.fill: parent; anchors.margins: 6; visible: parent.containsDrag; radius: F.ecke; color: Qt.alpha(F.akzent, .12); border { color: F.akzent; width: 3 } }
+    }
+
+    // Unten rechts immer derselbe Platz
+    Rectangle {
+        id: fuss
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 62; color: F.karte
+        Rectangle { width: parent.width; height: 1; color: F.linie }
+        RowLayout {
+            anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
+            Item { Layout.fillWidth: true }
+            Knopf { visible: fenster.seite !== "start"; text: "Zurück"; onClicked: D.oeffne("start") }
+            Knopf { text: "Schließen"; onClicked: fenster.close() }
+        }
+    }
+}

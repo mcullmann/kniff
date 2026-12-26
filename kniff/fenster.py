@@ -13,7 +13,7 @@ from Xlib.ext import record, shape, xinerama, xtest
 from Xlib.protocol import event as xevent
 from Xlib.protocol import rq
 
-from . import leisten
+from . import leisten, platzwahl
 
 SUPER = (0xFFEB, 0xFFEC)
 XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, "XF86AudioMute": 0x1008FF12,
@@ -143,11 +143,14 @@ class Fenster(QObject):
     taste = pyqtSignal(str)             # eine angemeldete Tastenkombination
     wache = pyqtSignal(str)             # Meldungen der Tastenwache
     kante = pyqtSignal(object)          # Vorschau beim Ziehen an den Bildschirmrand: Rechteck oder None
+    platzwahl = pyqtSignal(object)      # Auswahl der Aufteilungen beim Ziehen nach oben oder None
+    platzfeld = pyqtSignal(int, int)    # getroffenes Feld darin: Karte, Feld; -1, -1 für keines
     abgelegt = pyqtSignal(int, str)     # Fenster liegt jetzt auf einem Platz
     gefangen = pyqtSignal(str)          # beim Belegen gedrückte Tastenkombination; leer: abgebrochen
     stapelGeaendert = pyqtSignal()      # Reiter neu zeichnen
 
     andocken = True                     # rastet beim Ziehen an den Bildschirmrand ein
+    mit_platzwahl = True                # zeigt beim Ziehen nach oben die Aufteilungen
     flaechen = 4                        # Zahl der Arbeitsflächen
     ordner = None                       # ordnet neue Fenster von selbst ein, siehe selbstordnen.py
 
@@ -949,6 +952,8 @@ class Fenster(QObject):
                 self.zieher.start()
         elif was == "maus-oben" and self.zieher.isActive():
             self.zieher.stop()
+            if self.gezogen and self.gezogen.get("wahl"):
+                self.platzwahl.emit(None)
             if self.gezogen and self.gezogen.get("ziel"):
                 self.kante.emit(None)
             if self.gezogen and self.gezogen.get("platz"):
@@ -971,9 +976,13 @@ class Fenster(QObject):
         if self.gezogen is None:
             if self.aktiv not in self.liste or not self.normal(self.liste[self.aktiv]):
                 return      # der Klick macht das Fenster vielleicht gerade erst aktiv
-            self.gezogen = {"nr": self.aktiv, "start": self.rahmen(self.aktiv), "platz": None, "zieht": False}
+            self.gezogen = {"nr": self.aktiv, "start": self.rahmen(self.aktiv), "platz": None, "zieht": False,
+                            "ab": self.wurzel.query_pointer().root_y}
             return
         g = self.gezogen
+        p = self.wurzel.query_pointer()
+        x, y = p.root_x, p.root_y
+        g["ab"] = max(g["ab"], y)       # tiefster Punkt; von dort zählt der Weg nach oben
         if not g["zieht"]:
             r = self.rahmen(g["nr"])
             if r[2:] != g["start"][2:]:         # Größe ändern ist kein Ziehen
@@ -994,8 +1003,6 @@ class Fenster(QObject):
             return
         if not self.andocken:
             return
-        p = self.wurzel.query_pointer()
-        x, y = p.root_x, p.root_y
         s = self.schirme()
         i = next((k for k, (sx, sy, b, h) in enumerate(s) if sx <= x < sx + b and sy <= y < sy + h), 0)
         sx, sy, b, h = s[i]
@@ -1007,9 +1014,32 @@ class Fenster(QObject):
             platz = (i, "obenrechts" if y < sy + ecke else "untenrechts" if y > sy + h - ecke else "rechts")
         elif y <= sy + 2:
             platz = "gross"
+        platz = self.waehle_platz(g, i, x, y) or platz
         if platz != g["platz"]:
             g["platz"] = platz
             self.kante.emit(None if platz is None else self.frei(i) if platz == "gross" else platz_in(platz[1], self.frei(i)))
+
+    def waehle_platz(self, g, i, x, y):
+        """Zeigt oben am Bildschirm die Aufteilungen und nennt den Platz unter der Maus."""
+        wahl, mass = g.get("wahl"), self.reiterhoehe / REITER
+        if wahl:
+            if wahl["schirm"] != i or y > wahl["lage"][1] + wahl["lage"][3] + 50 * mass:
+                g["wahl"] = None
+                self.platzwahl.emit(None)
+                return None
+        elif self.mit_platzwahl and y < self.schirme()[i][1] + self.schirme()[i][3] // 4:
+            frei = self.frei(i)
+            if platzwahl.erscheint(y, g["ab"], frei[1], mass):
+                wahl = g["wahl"] = {**platzwahl.auswahl(frei, PLAETZE, mass), "schirm": i, "feld": None}
+                self.platzwahl.emit(wahl)
+        if not wahl:
+            return None
+        feld = platzwahl.treffer(wahl, x, y)
+        if feld != wahl["feld"]:
+            wahl["feld"] = feld
+            self.neues_feld = feld or (-1, -1)
+            QTimer.singleShot(0, lambda: self.platzfeld.emit(*self.neues_feld))       # nach der Vorschau, damit die Auswahl darüber liegt
+        return (i, wahl["karten"][feld[0]][1][feld[1]][0]) if feld else None
 
     def ordne_neu(self, angelegt):
         for n, schirm, platz in angelegt:

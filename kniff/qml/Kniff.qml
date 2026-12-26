@@ -72,6 +72,7 @@ QtObject {
             border.color: Thema.akzent
         }
     }
+    readonly property Window platzwahl: Platzwahl { objectName: "platzwahl" }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
     readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }
