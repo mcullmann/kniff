@@ -55,6 +55,9 @@ class Korb(QObject):
 
     @pyqtSlot()
     def leere(self):
+        if not self.alle:       # Ohne gvfs meldet gio Erfolg und tut nichts.
+            self.k.selbstmeldung("Papierkorb", "Zum Leeren fehlt das Paket „gvfs“. Du kannst den Papierkorb öffnen und die Dateien dort löschen.")
+            return
         def da(code, _aus, fehler):
             if code:
                 self.k.selbstmeldung("Papierkorb", "Das Leeren hat nicht geklappt. " + fehler.strip()[:200])
