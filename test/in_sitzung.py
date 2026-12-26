@@ -781,7 +781,7 @@ def eigene_belegung():
         neu.write_text(json.dumps({**stand, "tasten": {"Win+j": "links", "Win+Left": "", "Win+b": f"befehl:touch {spur}"},
                                    "regeln": [{"klasse": "XTerm", "titel": "zwei", "lage": "rechts"}]}), "utf-8")
         try:
-            subprocess.run(["kniff", "laden", str(neu)], check=True)
+            subprocess.run(["kniff", "laden", str(neu), "--mit-befehlen"], check=True)
             time.sleep(1.5)
             a, b = fenster(2)
             erwarte(b, "rechts")

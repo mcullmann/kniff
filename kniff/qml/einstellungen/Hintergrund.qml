@@ -13,7 +13,7 @@ Column {
         columns: Math.max(2, Math.floor((width + 12) / 190))
         spacing: 12
         Repeater {
-            model: (K.eigenesBild ? [{ id: "bleibt", name: "Mein Bild" }] : []).concat(K.alleSkins)
+            model: (K.eigenesBild ? [{ id: "bleibt", name: "Mein Bild" }] : []).concat(K.alleSkins.filter(s => !s.basis))     // eigene Skins haben das Bild ihrer Grundlage
             Rectangle {
                 id: kachel
                 required property var modelData

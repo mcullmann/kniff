@@ -1,9 +1,13 @@
 """Alles, was sich Kniff merkt: eine JSON-Datei unter ~/.config/kniff."""
 import json
+import math
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
+
+from . import regeln, skins, tasten
 
 VORGABEN = {
     "skin": "lichtkante",
@@ -21,8 +25,13 @@ VORGABEN = {
     "regeln": [],           # Fensterregeln (regeln.py)
     "automatik": [],        # Wenn etwas passiert, tut Kniff etwas (regeln.py)
     "system": {},           # Systemeinstellungen, soweit sie von der Vorgabe abweichen (daten/system.json)
-    "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene
+    "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile
 }
+# Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
+SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu")
+SYSTEMTEXTE = ("terminal", "sprache", "tastatur.belegung")
+LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
+        "groesse": (int, float), "gleich": bool}
 
 
 def ordner():
@@ -37,36 +46,133 @@ def sichere(datei, daten):
     os.replace(t.name, datei)
 
 
+def ist_text(v):
+    """Ein Text, der sich auch als Dateiname und in UTF-8 schreiben lässt."""
+    return isinstance(v, str) and "\0" not in v and not re.search("[\ud800-\udfff]", v)
+
+
+def ist_zahl(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and abs(v) < 1e6
+
+
+def texte(v):
+    return [t for t in v if ist_text(t)] if isinstance(v, list) else []
+
+
+def buch(v, form):
+    """Ein Verzeichnis {Text: Wert}, ohne die Einträge, für die form() nichts liefert."""
+    return {k: w for k, w in ((k, form(w)) for k, w in v.items() if ist_text(k)) if w is not None} if isinstance(v, dict) else {}
+
+
+def lage(v):
+    def passt(g):
+        return isinstance(g, dict) and "name" in g and all(ist_zahl(w) if LAGE[k] == (int, float) else ist_text(w) if LAGE[k] is str else isinstance(w, bool) for k, w in g.items() if k in LAGE)
+    return [{k: w for k, w in g.items() if k in LAGE} for g in v] if isinstance(v, list) and v and all(map(passt, v)) else None
+
+
+def gueltig(gelesen):
+    """Die Vorgaben, ergänzt um alles Brauchbare aus einer gelesenen Datei. Eine von Hand veränderte Datei darf die Anmeldung nie verhindern."""
+    aus = json.loads(json.dumps(VORGABEN))
+    gelesen = gelesen if isinstance(gelesen, dict) else {}
+    for k, vor in VORGABEN.items():
+        v = gelesen.get(k, vor)
+        if isinstance(vor, bool):
+            aus[k] = v if isinstance(v, bool) else vor
+        elif isinstance(vor, str):
+            aus[k] = v if ist_text(v) else vor
+    aus["gelernt"] = texte(gelesen.get("gelernt"))
+    for k in ("leiste", "kacheln"):
+        if isinstance(gelesen.get(k), list):
+            aus[k] = texte(gelesen[k])
+    alle = skins.lade_skins()
+
+    def option(k, v):
+        try:
+            return skins.pruefe(k, v, alle)
+        except ValueError as f:
+            print("kniff:", f, file=sys.stderr)
+    aus["anpassungen"] = buch(gelesen.get("anpassungen"), lambda w: {k: x for k, x in ((k, option(k, v)) for k, v in w.items()) if x is not None} if isinstance(w, dict) else None)
+    aus["tasten"] = buch(gelesen.get("tasten"), lambda w: w if ist_text(w) else None)
+    aus["regeln"] = regeln.gueltige(gelesen.get("regeln"), regeln.regel)
+    aus["automatik"] = regeln.gueltige(gelesen.get("automatik"), regeln.automatik)
+    system = gelesen.get("system") if isinstance(gelesen.get("system"), dict) else {}
+    for k, v in system.items():     # die Einstellungen aus system.json prüft regelung.gueltige() noch genauer
+        if k in SYSTEMLISTEN:
+            if isinstance(v, list):
+                aus["system"][k] = texte(v)
+        elif ist_text(v) or k not in SYSTEMTEXTE and (isinstance(v, bool) or ist_zahl(v)):
+            aus["system"][k] = v
+    schirme = gelesen.get("bildschirme") if isinstance(gelesen.get("bildschirme"), dict) else {}
+    formen = {"lagen": lage, "farben": lambda w: buch(w, lambda z: int(z) if ist_zahl(z) and 0 <= z <= 400 else None),
+              "werte": lambda w: buch(w, lambda t: t if ist_text(t) else None), "profile": lambda t: t if ist_text(t) else None}
+    aus["bildschirme"] = {k: b for k, b in ((k, buch(schirme.get(k), f)) for k, f in formen.items()) if b}
+    eigene = [e for e in schirme.get("eigene", []) if isinstance(e, list) and len(e) == 4 and ist_text(e[0]) and all(type(z) is int for z in e[1:])] if isinstance(schirme.get("eigene"), list) else []
+    if eigene:
+        aus["bildschirme"]["eigene"] = eigene
+    return aus
+
+
+def befehle(daten):
+    """Alle Befehle, die mit diesen Einstellungen einmal laufen würden: [(wann, Befehl)]"""
+    stellen = [(" + ".join(tasten.zeige(k)), a) for k, a in tasten.gueltige(daten["tasten"]).items()]
+    stellen += [(regeln.EREIGNISSE[a["wann"]], a["was"]) for a in daten["automatik"]]
+    stellen += [("Bildschirmecke" if k.startswith("ecke.") else "Maustaste", a) for k, a in daten["system"].items() if k.startswith(("ecke.", "maus.taste"))]
+    return [(wo, a[7:]) for wo, a in stellen if isinstance(a, str) and a.startswith("befehl:")]
+
+
+def ohne_befehle(daten):
+    def harmlos(a):
+        return not (isinstance(a, str) and a.startswith("befehl:"))
+    return {**daten, "tasten": {k: a for k, a in daten["tasten"].items() if harmlos(a)}, "automatik": [a for a in daten["automatik"] if harmlos(a["was"])],
+            "system": {k: a for k, a in daten["system"].items() if harmlos(a)}}
+
+
+def lies_sicherung(datei):
+    """Liest eine gesicherte Datei, ohne etwas zu ändern."""
+    try:
+        gelesen = json.loads(Path(datei).read_text("utf-8"))
+    except RecursionError:
+        gelesen = None
+    if not isinstance(gelesen, dict) or not set(gelesen) & {"skin", "system", "anpassungen"}:
+        raise ValueError("In dieser Datei stehen keine Einstellungen von Kniff.")
+    return gueltig(gelesen)
+
+
+def lege_beiseite(datei):
+    """Benennt eine unbrauchbare Datei um, ohne eine frühere zu überschreiben. Gibt den neuen Ort zurück."""
+    ziel = next(z for z in (datei.with_name(f"{datei.stem}.defekt{n}") for n in ["", *(f"-{i}" for i in range(2, 1000))]) if not z.exists())
+    try:
+        datei.replace(ziel)
+        return ziel
+    except OSError:
+        return None
+
+
 class Einstellungen(dict):
     def __init__(self, datei=None):
-        super().__init__(json.loads(json.dumps(VORGABEN)))
         self.datei = Path(datei) if datei else ordner() / "einstellungen.json"
+        gelesen = {}
         try:
             gelesen = json.loads(self.datei.read_text("utf-8"))
-            # Falsche Typen (von Hand verändert) dürfen den Start nicht verhindern.
-            for k, v in gelesen.items():
-                if k in VORGABEN and (VORGABEN[k] is None or isinstance(v, type(VORGABEN[k]))):
-                    self[k] = v
+            if not isinstance(gelesen, dict):
+                raise ValueError("kein Verzeichnis")
         except FileNotFoundError:
             pass
-        except (OSError, ValueError, AttributeError) as e:
+        except (OSError, ValueError, RecursionError) as e:
             print(f"kniff: {self.datei} ist nicht lesbar, es gelten die Vorgaben: {e}", file=sys.stderr)
-            try:
-                self.datei.replace(self.datei.with_suffix(".defekt"))
-            except OSError:
-                pass
+            lege_beiseite(self.datei)
+            gelesen = {}
+        super().__init__(gueltig(gelesen))
 
     def speichern(self):
         sichere(self.datei, self)
 
-    def lade_sicherung(self, datei):
-        """Übernimmt alles aus einer gesicherten Datei. Der bisherige Stand liegt danach daneben."""
-        gelesen = json.loads(Path(datei).read_text("utf-8"))
-        if not isinstance(gelesen, dict) or not set(gelesen) & {"skin", "system", "anpassungen"}:
-            raise ValueError("In dieser Datei stehen keine Einstellungen von Kniff.")
+    def uebernimm(self, neu):
+        """Ersetzt alles durch einen geprüften Stand. Der bisherige liegt danach daneben."""
         sichere(self.datei.with_name("einstellungen.vorher.json"), self)
-        neu = json.loads(json.dumps(VORGABEN))
-        neu |= {k: v for k, v in gelesen.items() if k in VORGABEN and (VORGABEN[k] is None or isinstance(v, type(VORGABEN[k])))}
         self.clear()
         self.update(neu)
         self.speichern()
+
+    def lade_sicherung(self, datei):
+        self.uebernimm(lies_sicherung(datei))

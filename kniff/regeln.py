@@ -35,7 +35,7 @@ def regel(r):
 
 def automatik(a):
     """Eine Automatik {wann, um, was, nach (Sekunden Wartezeit), an} oder None."""
-    if not isinstance(a, dict) or a.get("wann") not in EREIGNISSE:
+    if not isinstance(a, dict) or not isinstance(a.get("wann"), str) or a["wann"] not in EREIGNISSE:
         return None
     um = a.get("um") or "08:00"
     try:

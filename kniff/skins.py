@@ -154,7 +154,7 @@ def pruefe(schluessel, wert, skins):
         return wert
     try:
         zahl = round(float(wert))
-    except (ValueError, OverflowError):
+    except (ValueError, TypeError, OverflowError):
         raise ValueError(f"{schluessel}: bitte eine Zahl angeben, nicht {wert}") from None
     if not o["von"] <= zahl <= o["bis"]:
         raise ValueError(f"{schluessel}: möglich ist {o['von']} bis {o['bis']}")

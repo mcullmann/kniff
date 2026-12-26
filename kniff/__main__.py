@@ -12,7 +12,8 @@
   kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
   kniff neustart                   lädt die Oberfläche neu, offene Programme bleiben offen
   kniff sichern DATEI              alle Einstellungen in eine Datei schreiben
-  kniff laden DATEI                gesicherte Einstellungen übernehmen
+  kniff laden DATEI                gesicherte Einstellungen übernehmen; bringt die Datei Befehle mit, fragt Kniff vorher
+  kniff laden DATEI --mit-befehlen dasselbe ohne Rückfrage, für eigene Skripte
   kniff dateien [ORDNER ...]       öffnet den Dateimanager
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
@@ -22,7 +23,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from kniff import skins  # noqa: E402
-from kniff.einstellungen import Einstellungen, sichere  # noqa: E402
+from kniff.einstellungen import Einstellungen, befehle, lies_sicherung, ohne_befehle, sichere  # noqa: E402
 
 
 def rufe(was, *werte):
@@ -58,12 +59,23 @@ def main(a):
     if a[0] == "neustart":
         return main(["tue", "neustart"])
     alle, e = skins.alle_skins(), Einstellungen()
-    if a[0] in ("sichern", "laden") and len(a) == 2:
+    mit_befehlen = a[0] == "laden" and a[2:] == ["--mit-befehlen"]
+    if a[0] in ("sichern", "laden") and (len(a) == 2 or mit_befehlen):
         try:
             if a[0] == "sichern":
                 sichere(Path(a[1]).absolute(), e)
             else:
-                e.lade_sicherung(a[1])
+                neu = lies_sicherung(a[1])
+                bekannt = {b for _, b in befehle(e)}
+                fremde = [z for z in befehle(neu) if z[1] not in bekannt]
+                if fremde and not mit_befehlen:
+                    print("Diese Datei bringt Befehle mit:")
+                    for wo, b in fremde:
+                        print(f"  {wo}: {b}")
+                    if not sys.stdin.isatty() or input("Mit diesen Befehlen laden? [j/N] ").strip().lower() not in ("j", "ja"):
+                        neu = ohne_befehle(neu)
+                        print("Geladen wird ohne Befehle.")
+                e.uebernimm(neu)
                 rufe("NeuLesen")
         except OSError as f:
             print(f"Diese Datei kann Kniff nicht {'schreiben' if a[0] == 'sichern' else 'lesen'}: {f.filename}", file=sys.stderr)

@@ -10,10 +10,11 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 from . import anzeige, design, skins, werkstatt
-from .einstellungen import Einstellungen
+from .einstellungen import Einstellungen, lege_beiseite
 
 HIER = Path(__file__).resolve().parent.parent
 RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-agent-1",
@@ -58,6 +59,8 @@ class Sitzung:
         self.teile = {}         # Name -> (Befehl, Prozess, Startzeiten)
         self.ende = False
         self.dazu = {}          # eigene Umgebungsvariablen
+        self.vorher = {}        # deren Werte vor der Anmeldung
+        self.beiseite = None    # (Einstellungsdatei, wohin sie im Notstart kam)
         self.log = None
         self.datenorte = os.environ.get("XDG_DATA_DIRS")
 
@@ -141,13 +144,42 @@ class Sitzung:
         os.dup2(self.log.fileno(), 1)
         os.dup2(self.log.fileno(), 2)
         self.umgebung()
+        try:
+            self.bereite_vor()
+        except Exception:       # lieber eine Anmeldung mit Vorgaben als gar keine
+            traceback.print_exc()
+            if not self.notstart():
+                raise
+            self.bereite_vor()
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(s, lambda *_: setattr(self, "ende", True))
+        self.wache()
+        self.raeume_auf()
+
+    def notstart(self):
+        """Legt die Einstellungen beiseite, damit es mit den Vorgaben weitergeht. Das versucht die Sitzung nur einmal."""
+        datei = Einstellungen().datei
+        if self.beiseite or not datei.exists():
+            return False
+        ziel = lege_beiseite(datei)
+        if not ziel:
+            return False
+        self.beiseite = datei, ziel
+        print(f"kniff: Notstart mit Vorgaben, die bisherigen Einstellungen liegen in {ziel}", flush=True)
+        return True
+
+    def bereite_vor(self):
+        """Von den Einstellungen bis zu den laufenden Teilen."""
+        o = design.ordner()
         e = Einstellungen()
         design.waehle(e["system"], e["regeln"])
         faktor = self.geraete(e)
         self.eigenes(faktor, e["system"])
         if faktor > 1:
             os.environ["GDK_SCALE"] = str(faktor)
-        self.dazu = werkstatt.lies_umgebung(werkstatt.umgebungsdatei().read_text("utf-8", "replace")) if werkstatt.umgebungsdatei().is_file() else {}
+        if not self.dazu and werkstatt.umgebungsdatei().is_file():
+            self.dazu = werkstatt.lies_umgebung(werkstatt.umgebungsdatei().read_text("utf-8", "replace"))
+            self.vorher = {k: os.environ[k] for k in self.dazu if k in os.environ}
         os.environ.update({k: v for k, v in self.dazu.items() if not k.startswith(("KNIFF_", "PYTHON"))})
         still("dbus-update-activation-environment", "--systemd", *[v for v in (*WEITERGEBEN, *self.dazu) if v in os.environ])
         alle = skins.alle_skins()
@@ -173,10 +205,6 @@ class Sitzung:
         self.starte("oberflaeche", [sys.executable, "-m", "kniff.shell"], shell)
         if shutil.which("xss-lock"):
             self.starte("sperre", ["xss-lock", "--", sys.executable, str(HIER / "kniff/__main__.py"), "tue", "sperren"])
-        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
-            signal.signal(s, lambda *_: setattr(self, "ende", True))
-        self.wache()
-        self.raeume_auf()
 
     def wache(self):
         """Startet abgestürzte Teile neu. Beendet sich die Oberfläche von selbst, ist das die Abmeldung."""
@@ -189,6 +217,8 @@ class Sitzung:
                     self.ende = True
                     break
                 del self.teile[name]
+                if name == "oberflaeche" and p.returncode == 9:      # „neu laden“ ist kein Absturz
+                    zeiten = []
                 oft = len(zeiten) >= 4 and time.monotonic() - zeiten[-4] < 40
                 print(f"kniff: {name} endete mit {p.returncode}", flush=True)
                 if name == "picom" and "xrender" not in befehl and time.monotonic() - zeiten[-1] < 15:
@@ -197,19 +227,26 @@ class Sitzung:
                     oft = False
                 elif name in ("rechtefrage", "sperre") and p.returncode == 0:
                     continue
+                if oft and name == "oberflaeche" and self.notstart():
+                    self.starte(name, befehl, {**umgebung, "KNIFF_NOTSTART": self.beiseite[1].name})
+                    continue
                 if oft:
+                    if name == "oberflaeche" and self.beiseite:      # an den Einstellungen lag es also nicht
+                        self.beiseite[1].replace(self.beiseite[0])
                     print(f"kniff: {name} bleibt aus", flush=True)
                     if name in ("oberflaeche", "openbox"):
                         self.ende = True
                     continue
                 self.teile[name] = (befehl, p, zeiten, umgebung)
                 if umgebung:
-                    umgebung = {k: v for k, v in umgebung.items() if k != "KNIFF_AUTOSTART"}
+                    umgebung = {k: v for k, v in umgebung.items() if k not in ("KNIFF_AUTOSTART", "KNIFF_NOTSTART")}
                 self.starte(name, befehl, umgebung)
 
     def raeume_auf(self):
         still("systemctl", "--user", "unset-environment", "DCONF_PROFILE", "GDK_SCALE", "XDG_CURRENT_DESKTOP", *self.dazu,
               *([] if self.datenorte else ["XDG_DATA_DIRS"]))
+        for k, v in self.vorher.items():
+            still("systemctl", "--user", "set-environment", f"{k}={v}")
         if self.datenorte:
             still("systemctl", "--user", "set-environment", f"XDG_DATA_DIRS={self.datenorte}")
         for name in ("sperre", "oberflaeche", "rechtefrage", "picom", "xsettingsd", "openbox"):

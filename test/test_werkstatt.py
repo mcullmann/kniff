@@ -1,4 +1,6 @@
 """Tasten, Fensterregeln, Automatik und Sichern, soweit es ohne Bildschirm geht."""
+import contextlib
+import io
 import json
 import re
 import sys
@@ -9,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import design, einstellungen, regeln, skins, tasten  # noqa: E402
+from kniff import design, einstellungen, regeln, schirme, skins, tasten  # noqa: E402
 
 try:
     from kniff import fenster, regelung, werkstatt
@@ -139,6 +141,62 @@ class Sichern(unittest.TestCase):
             self.assertFalse(Path(o, "einstellungen.vorher.json").exists())
 
 
+    def test_falsche_innere_typen(self):
+        """Jeder Wert einer gültigen Datei, ersetzt durch Unsinn: Heraus kommt immer etwas, mit dem die Oberfläche starten kann."""
+        lage = {"name": "eDP-1", "an": True, "haupt": True, "x": 0, "y": 0, "modus": "1920x1080", "rate": 60.0, "drehung": "normal", "spiegel": "normal", "groesse": 100, "gleich": False}
+        self.assertEqual(set(lage), set(schirme.FELDER))
+        gut = {"skin": "papier", "anpassungen": {"lichtkante": {"leuchten": 40, "akzent": "#ff8800"}, "alle": {"tippminuten": 5}}, "leiste": ["firefox"], "kacheln": ["xterm"],
+               "tasten": {"Win+b": "links"}, "regeln": [{"klasse": "xterm", "deckkraft": 80}], "automatik": [{"wann": "anmelden", "was": "links"}], "gelernt": ["start"],
+               "system": {"nacht.an": True, "autostart.aus": ["a.desktop"], "terminal": "xterm", "sprache": "de_DE.UTF-8", "ecke.obenlinks": "start"},
+               "bildschirme": {"lagen": {"a": [lage]}, "farben": {"eDP-1": {"gamma": 90}}, "werte": {"eDP-1": {"x": "y"}}, "profile": {"eDP-1": "/a.icc"}, "eigene": [["eDP-1", 1600, 900, 60]]}}
+        fertig = einstellungen.gueltig(gut)
+        self.assertEqual(einstellungen.gueltig(json.loads(json.dumps(fertig))), fertig)
+        for k in ("anpassungen", "leiste", "kacheln", "tasten", "gelernt", "system", "bildschirme"):
+            self.assertEqual(fertig[k], gut[k], k)
+
+        def stellen(d, weg=()):
+            for k in d if isinstance(d, dict) else range(len(d)) if isinstance(d, list) else ():
+                yield (*weg, k)
+                yield from stellen(d[k], (*weg, k))
+        for weg in list(stellen(gut)):
+            for unsinn in (5, -1e300, float("inf"), None, True, "x\0", "\ud800", [], [1, {"a": 2}], {}, {"a": 5}, {"a": [{}]}):
+                neu = json.loads(json.dumps(gut))
+                d = neu
+                for k in weg[:-1]:
+                    d = d[k]
+                d[weg[-1]] = unsinn
+                with contextlib.redirect_stderr(io.StringIO()), self.subTest(weg=weg, unsinn=unsinn):
+                    e = einstellungen.gueltig(neu)
+                    json.dumps(e, ensure_ascii=False).encode()
+                    self.assertEqual({k: type(v) for k, v in e.items()} | {"leiste": 0, "kacheln": 0}, {k: type(v) for k, v in fertig.items()} | {"leiste": 0, "kacheln": 0})
+                    for s in skins.lade_skins():
+                        skins.fertig(s, skins.eigene(e["anpassungen"], s["id"]))
+                    self.assertTrue(all(isinstance(t, str) for t in (e["leiste"] or []) + (e["kacheln"] or [])))
+                    tasten.plan(e["tasten"])
+                    einstellungen.befehle(e)
+                    b = e["bildschirme"]
+                    self.assertTrue(all(isinstance(b.get(t, {}), dict) for t in ("lagen", "farben", "werte", "profile")))
+                    if regelung:
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            regelung.gueltige(e["system"])
+
+    def test_beiseite_ueberschreibt_nichts(self):
+        with tempfile.TemporaryDirectory() as o:
+            for _ in range(2):
+                Path(o, "einstellungen.json").write_text("kaputt")
+                with contextlib.redirect_stderr(io.StringIO()):
+                    einstellungen.Einstellungen(f"{o}/einstellungen.json")
+            self.assertEqual(len(list(Path(o).iterdir())), 2)
+
+    def test_befehle_erkennen_und_weglassen(self):
+        e = einstellungen.gueltig({"tasten": {"Win+b": "befehl:rm x", "Win+Umschalt+b": "links"}, "automatik": [{"wann": "sperren", "was": "befehl:a"}, {"wann": "sperren", "was": "farbe"}],
+                                   "system": {"ecke.obenlinks": "befehl:b", "maus.taste8": "befehl:c", "nacht.an": True}})
+        self.assertEqual({b for _, b in einstellungen.befehle(e)}, {"rm x", "a", "b", "c"})
+        ohne = einstellungen.ohne_befehle(e)
+        self.assertEqual(einstellungen.befehle(ohne), [])
+        self.assertEqual((ohne["tasten"], len(ohne["automatik"]), ohne["system"]), ({"Win+Umschalt+b": "links"}, 1, {"nacht.an": True}))
+
+
 class Einfach(unittest.TestCase):
     def test_grundansicht_bleibt_klein(self):
         """Was dazukommt, gehört in der Regel unter „Erweitert“ (Merkmal „fein“)."""
@@ -162,6 +220,13 @@ class Werkstatt(unittest.TestCase):
 
     def test_umgebung(self):
         self.assertEqual(werkstatt.lies_umgebung('A=1\nexport B="x y"\n# C=1\nDISPLAY=:9\nLD_PRELOAD=x\nD=a=b\nkaputt'), {"A": "1", "B": "x y", "D": "a=b"})
+
+    def test_umgebung_loest_namen_auf(self):
+        da = {"HOME": "/home/a", "PATH": "/usr/bin:/bin"}
+        lies = lambda t: werkstatt.lies_umgebung(t, da)     # noqa: E731
+        self.assertEqual(lies("PATH=$HOME/bin:$PATH")["PATH"], "/home/a/bin:/usr/bin:/bin")
+        self.assertEqual(lies("PATH=~/bin")["PATH"], "/home/a/bin:/usr/bin:/bin")
+        self.assertEqual(lies("A=x\nB=\"${A}y$A\"\nC='$A'\nD=$FEHLT/z"), {"A": "x", "B": "xyx", "C": "$A", "D": "/z"})
 
     def test_luecke_und_teilung(self):
         alt = fenster.luecke[0], fenster.MASSE["teilung"]

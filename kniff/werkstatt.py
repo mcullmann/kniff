@@ -19,17 +19,28 @@ UMGEBUNG = """# Umgebungsvariablen für Programme, die in Kniff starten. Eine je
 #
 # MOZ_USE_XINPUT2=1
 # EDITOR=nano
+# PATH=$HOME/bin:$PATH
 """
 
 
-def lies_umgebung(text):
-    """NAME=Wert je Zeile. Was die Anmeldung selbst setzt oder zum Aussperren taugt, bleibt außen vor."""
+def lies_umgebung(text, bisher=None):
+    """NAME=Wert je Zeile, mit $NAME, ${NAME} und ~ wie in der Shell. Was die Anmeldung selbst setzt oder zum Aussperren taugt, bleibt außen vor."""
+    bisher = os.environ if bisher is None else bisher
     aus = {}
+
+    def loese(w):
+        w = re.sub(r"(^|(?<=:))~(?=/|:|$)", lambda _: bisher.get("HOME", "~"), w)
+        return re.sub(r"\$(?:(\w+)|\{(\w+)\})", lambda m: aus.get(m[1] or m[2], bisher.get(m[1] or m[2], "")), w)
     for z in text.splitlines():
         m = re.fullmatch(r"\s*(?:export\s+)?([A-Za-z_]\w*)=(.*?)\s*", z)
         if m and m[1] not in ("DISPLAY", "XAUTHORITY", "HOME", "USER", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "DCONF_PROFILE", "PYTHONPATH", "PYTHONHOME", "LD_PRELOAD"):
             w = m[2]
-            aus[m[1]] = w[1:-1] if len(w) > 1 and w[0] == w[-1] and w[0] in "\"'" else w
+            in_strichen = len(w) > 1 and w[0] == w[-1] and w[0] in "\"'"
+            w = w[1:-1] if w[:1] == "'" and in_strichen else loese(w[1:-1] if in_strichen else w)
+            if m[1] in ("PATH", "XDG_DATA_DIRS"):       # ohne die bisherigen Ordner fände die Sitzung ihre eigenen Programme nicht
+                teile = [t for t in w.split(":") if t]
+                w = ":".join(dict.fromkeys(teile + [t for t in bisher.get(m[1], "").split(":") if t]))
+            aus[m[1]] = w
     return aus
 
 
@@ -61,6 +72,7 @@ class Werkstatt(QObject):
     automatikGeaendert = pyqtSignal()
     geaendertGeaendert = pyqtSignal()
     profileGeaendert = pyqtSignal()
+    fremdGeaendert = pyqtSignal()
 
     def __init__(self, kern):
         super().__init__(kern)
@@ -81,6 +93,7 @@ class Werkstatt(QObject):
         self.schirmzahl = None
         kern.anzeige.geaendert.connect(self.schirme_gezaehlt)
         self.wachgehalten = False
+        self.fremd_ = None          # geladene Datei, die noch auf eine Antwort wartet
         self.r.werteGeaendert.connect(self.geaendertGeaendert)
         self.lies()
 
@@ -514,8 +527,16 @@ class Werkstatt(QObject):
 
     @pyqtSlot(str)
     def merkeProfil(self, name):
-        name = re.sub(r"[^\w -]", "", name).strip()[:40]
+        """Ein neues Profil. Einen Namen, den es schon gibt, ergänzt eine Zahl."""
+        name = re.sub(r"[^\w -]", "", name).strip()[:40].strip()
         if name:
+            da = {p.casefold() for p in self.profile}
+            self.schreibeProfil(next(n for n in [name, *(f"{name} {i}" for i in range(2, 10000))] if n.casefold() not in da), True)
+
+    @pyqtSlot(str)
+    def schreibeProfil(self, name, neu=False):
+        """Legt den jetzigen Stand unter diesem Namen ab, auch über einen vorhandenen."""
+        if neu or name in self.profile:
             einstellungen.sichere(self.profilordner / f"{name}.json", self.k.e)
             self.profileGeaendert.emit()
 
@@ -551,15 +572,52 @@ class Werkstatt(QObject):
     def lade(self):
         def da(code, aus, _f):
             if code == 0 and aus.strip():
-                self.uebernimm(aus.strip())
+                self.pruefe_fremde(aus.strip())
         self.k.befehle.los(["zenity", "--file-selection", "--title=Gesicherte Einstellungen öffnen", "--file-filter=Einstellungen | *.json"], da)
 
-    def uebernimm(self, pfad):
-        self.k.speichern.stop()
+    def lies_datei(self, pfad):
         try:
-            self.k.e.lade_sicherung(pfad)
+            return einstellungen.lies_sicherung(pfad)
         except (OSError, ValueError) as e:
             self.k.selbstmeldung("Laden klappt nicht", str(e) if type(e) is ValueError else "Diese Datei kann Kniff nicht lesen.")
+
+    def pruefe_fremde(self, pfad):
+        """Bringt eine Datei Befehle mit, die es hier noch nicht gibt, entscheidet erst der Mensch."""
+        neu = self.lies_datei(pfad)
+        if neu is None:
+            return
+        bekannt = {b for _, b in einstellungen.befehle(self.k.e)}
+        fremde = [[wo, b] for wo, b in einstellungen.befehle(neu) if b not in bekannt]
+        if fremde:
+            self.fremd_ = {"name": Path(pfad).name, "befehle": fremde, "daten": neu}
+            self.fremdGeaendert.emit()
+        else:
+            self.uebernimm(neu)
+
+    @pyqtProperty("QVariant", notify=fremdGeaendert)
+    def fremd(self):
+        """Wartet eine Datei mit Befehlen? {name, befehle: [[wann, Befehl]]}"""
+        return {k: self.fremd_[k] for k in ("name", "befehle")} if self.fremd_ else None
+
+    @pyqtSlot(str)
+    def fremdeAntwort(self, was):
+        """„mit“ oder „ohne“ Befehle übernehmen, sonst gar nicht."""
+        f, self.fremd_ = self.fremd_, None
+        self.fremdGeaendert.emit()
+        if f and was in ("mit", "ohne"):
+            self.uebernimm(f["daten"] if was == "mit" else einstellungen.ohne_befehle(f["daten"]))
+
+    def uebernimm(self, neu):
+        """Übernimmt einen Stand oder eine eigene Datei von Kniff."""
+        if not isinstance(neu, dict):
+            neu = self.lies_datei(neu)
+        if neu is None:
+            return
+        self.k.speichern.stop()
+        try:
+            self.k.e.uebernimm(neu)
+        except OSError as e:
+            self.k.selbstmeldung("Laden klappt nicht", e.strerror or str(e))
             return
         self.k.neu_lesen()
         self.k.selbstmeldung("Übernommen", "Alle Einstellungen sind geladen. Der Stand davor liegt in einstellungen.vorher.json.")
