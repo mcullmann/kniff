@@ -288,7 +288,7 @@ def fensterstapel():
     taste("super+Next")
     assert warte(lambda: x.aktiv == c), "Bild ab blättert"
     taste("super+Right")
-    assert warte(lambda: x.eigener_rahmen(c)[0] == x.eigener_rahmen(b)[0] > 700), "Der ganze Stapel zieht um"
+    assert warte(lambda: x.eigener_rahmen(c)[0] == x.eigener_rahmen(b)[0] >= x.schirme()[0][2] // 2 - 20), "Der ganze Stapel zieht um"
     warte(lambda: offen("Kniff-Fensterwahl"), 1)
     taste("Escape")
     x.aktiviere(c)
@@ -575,7 +575,8 @@ def vorschaufenster():
 def vorschau_ueber_der_leiste():
     """Die Maus über einem offenen Programm zeigt sein Fenster; ein Klick auf das kleine Bild holt es nach vorn."""
     a, b = fenster(2)
-    wo = leiste()(len(eintraege()))
+    xterm = [i for i, k in enumerate(eintraege()) if "xterm" in k.lower()]     # angeheftet steht es weiter links
+    wo = leiste()(xterm[0] if xterm else len(eintraege()))
     maus(wo[0], wo[1] - 300)
     time.sleep(.3)
     maus(*wo)
@@ -648,6 +649,19 @@ def viele_programme():
         taste("Escape")
         time.sleep(.3)
     assert offen("Kniff-Menü"), "„Mehr“ fehlt"
+
+    def menue_bei():
+        lies()
+        n = next((n for n, f in x.liste.items() if f["klasse"] == "kniff" and f["titel"] == "Kniff-Menü" and not f["minimiert"]), None)
+        return x.eigener_rahmen(n)[0] + 24 if n else None
+    # Abwechselnd mit einem zweiten Menü anderer Breite: Jedes gehört an seinen Knopf.
+    for wo, knopf in ((leiste()(6)[0], "3"), (px, "1"), (leiste()(8)[0], "3"), (px, "1")):
+        taste("Escape")
+        time.sleep(.4)
+        maus(wo, y)
+        time.sleep(.2)
+        subprocess.run(["xdotool", "click", knopf], check=True)
+        assert warte(lambda: menue_bei() is not None and abs(menue_bei() - wo) < 60, 2), f"Menü bei {menue_bei()} statt {wo}"
     vorn = x.aktiv
     taste("Down", "Return")
     assert warte(lambda: x.aktiv != vorn and x.liste.get(x.aktiv, {}).get("titel", "").startswith("p")), "Auswahl holt kein Fenster"

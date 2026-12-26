@@ -22,10 +22,25 @@ Window {
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
     color: "transparent"
     title: "Kniff-Menü"
-    width: spalte.implicitWidth + 60
-    height: Math.min(spalte.implicitHeight, lage.schirm.height - 20) + 60
-    x: Math.max(lage.schirm.x, Math.min(ort.x, lage.schirm.x + lage.schirm.width - width + 48)) - 24
-    y: Math.max(lage.schirm.y, ort.y + height - 48 > lage.frei.y + lage.frei.height ? Math.min(ort.y, lage.frei.y + lage.frei.height) - height + 48 : ort.y) - 24
+    // Wie bei den Klappen: Der Fensterverwalter meldet manchmal noch die alte Lage und überschreibt damit die neue.
+    // Deshalb gilt "soll", und richte() stellt es wieder her.
+    readonly property rect soll: {
+        const s = lage.schirm, f = lage.frei, b = Math.ceil(spalte.implicitWidth) + 60, h = Math.ceil(Math.min(spalte.implicitHeight, s.height - 20)) + 60;
+        const oben = ort.y + h - 48 > f.y + f.height ? Math.min(ort.y, f.y + f.height) - h + 48 : ort.y;
+        return Qt.rect(Math.round(Math.max(s.x, Math.min(ort.x, s.x + s.width - b + 48))) - 24, Math.round(Math.max(s.y, oben)) - 24, b, h);
+    }
+    function richte() {
+        if (x !== soll.x) x = soll.x;
+        if (y !== soll.y) y = soll.y;
+        if (width !== soll.width) width = soll.width;
+        if (height !== soll.height) height = soll.height;
+    }
+    onSollChanged: { richte(); nachher.restart(); }
+    onXChanged: nachher.restart()
+    onYChanged: nachher.restart()
+    onWidthChanged: nachher.restart()
+    onHeightChanged: nachher.restart()
+    Timer { id: nachher; interval: 30; onTriggered: fenster.richte() }
     onActiveChanged: {
         if (active) {
             warAktiv = true;
@@ -42,7 +57,9 @@ Window {
             fenster.wahl = -1;
             fenster.menue = m;
             fenster.ort = Qt.point(x, y);
+            fenster.richte();
             fenster.visible = true;
+            nachher.restart();
             K.holeVor("menue");
         }
         function onOffenGeaendert() { if (K.modus !== "") fenster.visible = false; }

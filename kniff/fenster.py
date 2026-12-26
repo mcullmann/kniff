@@ -360,6 +360,8 @@ class Fenster(QObject):
             codes = {c for c, i in self.d.keysym_to_keycodes(sym) if i < 2 or not mods}
             if taste == "asciicircum":      # gemeint ist die Taste links neben der 1, wie immer sie belegt ist
                 codes = {49}
+            if taste == "plus":             # auf manchen Tastaturen, etwa der amerikanischen, liegt es nur mit Umschalt; dazu das vom Ziffernblock
+                codes = {c for s in (sym, XK.string_to_keysym("KP_Add")) for c, i in self.d.keysym_to_keycodes(s) if i < 2}
             maske = 0
             for m in mods:
                 maske |= MODS[m]

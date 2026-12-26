@@ -296,7 +296,8 @@ class Kern(QObject):
             if code == 0 and aus.strip():
                 self.skin_aus_datei(Path(aus.strip()))
         self.klappe_zu()
-        self.befehle.los(["zenity", "--file-selection", "--title=Skin aus einer Datei holen", "--file-filter=Kniff-Skins | *.json"], da)
+        neueste = max(Path(self.dokumente()).glob("kniff-skin-*.json"), key=lambda p: p.stat().st_mtime, default=f"{self.dokumente()}/")
+        self.befehle.los(["zenity", "--file-selection", "--title=Skin aus einer Datei holen", f"--filename={neueste}", "--file-filter=Kniff-Skins | *.json"], da)
 
     def skin_aus_datei(self, pfad):
         with tempfile.TemporaryDirectory() as t:
@@ -311,25 +312,35 @@ class Kern(QObject):
         kurz, i = skins.kennung(neu[0]["name"]), 2
         while (skins.ordner() / f"{kurz}.json").exists():
             kurz, i = f"{skins.kennung(neu[0]['name'])}-{i}", i + 1
-        einstellungen.sichere(skins.ordner() / f"{kurz}.json", {"name": neu[0]["name"], "basis": neu[0]["basis"], "werte": neu[0]["vorgabe"]})
+        # Zwei Skins mit gleichem Namen könnte niemand auseinanderhalten.
+        da = {s["name"] for s in self.skins}
+        name = next(n for n in (neu[0]["name"] + z for z in ["", *(f" {i}" for i in range(2, 10000))]) if n not in da)
+        einstellungen.sichere(skins.ordner() / f"{kurz}.json", {"name": name, "basis": neu[0]["basis"], "werte": neu[0]["vorgabe"]})
         self.skins_neu("eigen-" + kurz)
 
     @pyqtSlot()
     def skinGeben(self):
-        """Schreibt das jetzige Aussehen in eine Datei zum Weitergeben."""
-        grund = self.skin_mit(self.e["skin"])
-        daten = {"name": grund["name"], "basis": grund.get("basis", grund["id"]),
-                 "werte": {**grund.get("vorgabe", {}), **self.e["anpassungen"].get(grund["id"], {})}}
-
+        """Fragt nur nach dem Ordner; den Namen bildet der Skin, und eine vorhandene Datei bleibt immer stehen."""
         def da(code, aus, _f):
-            if code == 0 and aus.strip():
-                try:
-                    Path(aus.strip()).write_text(json.dumps(daten, ensure_ascii=False, indent=1), "utf-8")
-                except OSError as f:
-                    self.selbstmeldung("Skin weitergeben", f"Das hat nicht geklappt: {f.strerror}")
+            if code == 0 and os.path.isdir(aus.strip()):
+                self.selbstmeldung("Skin weitergeben", self.lege_skin_ab(Path(aus.strip())))
         self.klappe_zu()
-        self.befehle.los(["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Skin weitergeben",
-                          f"--filename={Path.home()}/{skins.kennung(grund['name'])}.kniff.json"], da)
+        self.befehle.los(["zenity", "--file-selection", "--directory", "--title=Wohin mit dem Skin?", f"--filename={self.dokumente()}/"], da)
+
+    @staticmethod
+    def dokumente():
+        return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or str(Path.home())
+
+    def lege_skin_ab(self, ordner):
+        grund = self.skin_mit(self.e["skin"])
+        name = skins.kennung(grund["name"])
+        ziel = next(z for z in (ordner / f"kniff-skin-{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
+        try:
+            einstellungen.sichere(ziel, {"name": grund["name"], "basis": grund.get("basis", grund["id"]),
+                                         "werte": {**grund.get("vorgabe", {}), **self.e["anpassungen"].get(grund["id"], {})}})
+        except OSError as f:
+            return f"Das hat nicht geklappt: {f.strerror}"
+        return f"Gespeichert: {ziel}"
 
     # ---- Eigene Regeln
     @pyqtSlot()
