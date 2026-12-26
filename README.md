@@ -182,6 +182,23 @@ kniff anpassen knopfstil=ampel               # Fensterknöpfe als bunte Punkte
 
 Fensterrahmen zeichnet Openbox ohne Kantenglättung; die Punkte wirken dort bei einfacher Auflösung etwas kantiger als in „Dateien“, „Terminal“ und GTK-Programmen. Programme mit vollständig eigenem Fensterrahmen (etwa einige Browser und Electron-Programme) bestimmen Form und Lage ihrer Knöpfe selbst. Eine gemeinsame Menüzeile aller Programme am oberen Bildschirmrand ist nicht enthalten.
 
+**Inhalt und Verhalten der Leiste.** Ein Rechtsklick auf die freie Leiste und „Leiste einrichten …“ öffnet die zugehörigen Gruppen. Alle Angaben gelten je Skin.
+
+| Gruppe | Umfang |
+|---|---|
+| Inhalt | 25 Bausteine in freier Reihenfolge, durch Ziehen oder Pfeile geordnet: Startknopf, Suche, Programme, Lerntipps, freier Platz, Trennstrich, Zwischenablage, Infobereich, Netz/Ton/Akku, Uhr, Arbeitsflächen, Fenstertitel, Musiksteuerung, Papierkorb sowie einzelne Knöpfe, etwa für Bildschirmfoto oder Ausschalten |
+| Programme | Fenster zusammengefasst, einzeln oder einzeln bis zum Platzmangel; Text neben dem Symbol; Trennstrich vor nur geöffneten Programmen; Fenster aller Arbeitsflächen; Zahl der Fenster; Symbole bunt, grau oder einfarbig; Verhalten bei Aufmerksamkeit und beim Start |
+| Maus | Wirkung unter der Maus (Heben, Lupe mit mitwachsenden Nachbarn, Wachsen, Hüpfen, Wackeln, keine); Klick auf das vordere Programm und bei mehreren Fenstern; Mausrad auf Programmen, freier Leiste und Netz/Ton/Akku; Doppel- und Mittelklick auf die freie Leiste; Verzögerung und Größe der Fensterbilder |
+| Verstecken | immer, nur wenn ein Fenster den Platz beansprucht, oder nur bei maximierten Fenstern; Wartezeiten für Aus- und Einblenden |
+
+```sh
+kniff anpassen inhalt=start,programme,luft,papierkorb,uhr     # Bausteine und Reihenfolge
+kniff anpassen mauseffekt=lupe lupenstaerke=180               # Lupe wie in einem Dock
+kniff anpassen verstecken=an versteckwann=beruehrt            # Leiste weicht Fenstern aus
+```
+
+Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Ist „Bewegungen verringern“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
+
 **Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
 
 **Eigene Regeln.** Der Ordner `~/.config/kniff/eigenes` nimmt Ergänzungen auf, die Kniff an seine Einrichtung anhängt: `tasten.xml` und `fenster.xml` (Openbox), `picom.conf` und `gtk.css`. Gespeicherte Änderungen gelten ohne Neuanmeldung. Fehlerhaftes XML wird übergangen, die übrige Einrichtung bleibt wirksam; `picom.conf` und `gtk.css` werden nicht geprüft.

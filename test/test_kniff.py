@@ -125,6 +125,35 @@ class Skins(unittest.TestCase):
             finally:
                 os.environ.pop("XDG_CONFIG_HOME") if alt is None else os.environ.update(XDG_CONFIG_HOME=alt)
 
+    def test_bausteine_der_leiste(self):
+        """Doppeltes entfällt, Lücken und Striche dürfen sich wiederholen, Unbekanntes fällt auf."""
+        self.assertEqual(skins.pruefe("inhalt", " uhr, luft,start,,luft,uhr", SKINS), "uhr,luft,start,luft")
+        self.assertEqual(skins.pruefe("inhalt", "", SKINS), "")
+        with self.assertRaises(ValueError):
+            skins.pruefe("inhalt", "start,quatsch", SKINS)
+        ab_werk = skins.OPTIONEN["inhalt"]["vor"]
+        self.assertEqual(skins.pruefe("inhalt", ab_werk, SKINS), ab_werk)
+        # Jeder Baustein kommt in der Leiste wirklich vor.
+        text = (QML / "Leiste.qml").read_text("utf-8")
+        for k in skins.OPTIONEN["inhalt"]["werte"]:
+            self.assertTrue(re.search(rf'"{k}"|\b{k}: \{{', text), k)
+
+    def test_abgeschaltetes_kommt_mit_seinem_baustein_zurueck(self):
+        jetzt = {**skins.standard(SKINS[10]), "inhalt": "start,programme,uhr", "ablagezahl": 0}      # Lichtkante bringt die Suche nicht mit
+        self.assertEqual(skins.gekoppelt("inhalt", "start,suche,programme,ablage,uhr", jetzt), {"suche": "symbol", "ablagezahl": 4})
+        self.assertEqual(skins.gekoppelt("inhalt", "start,uhr", jetzt), {})
+        self.assertEqual(skins.gekoppelt("suche", "feld", jetzt), {"inhalt": "start,suche,programme,uhr"})
+        self.assertEqual(skins.gekoppelt("ablagezahl", 3, jetzt), {"inhalt": "start,programme,ablage,uhr"})
+        self.assertEqual(skins.gekoppelt("suche", "keine", jetzt), {})
+
+    def test_bedingungen_der_optionen(self):
+        """„wenn“ nennt eine Option, die es gibt, und Werte, die sie annehmen kann."""
+        for k, o in skins.OPTIONEN.items():
+            if "wenn" in o:
+                wer, werte = o["wenn"].split("=")
+                moeglich = {"schalter": ["true", "false"]}.get(skins.OPTIONEN[wer]["art"]) or list(skins.OPTIONEN[wer]["werte"])
+                self.assertLessEqual(set(werte.split("|")), set(moeglich), k)
+
     def test_einfache_ansicht_bleibt_kurz(self):
         o = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
         self.assertLessEqual(sum(bool(x.get("einfach")) for g in o for x in g["optionen"]), 7)
