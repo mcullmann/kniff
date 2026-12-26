@@ -55,6 +55,6 @@ Rollfeld {
                 }
             }
         }
-        Knopf { visible: !Widgets.allgemein.bastler; text: "Noch eins für Bastler"; bild: "runter"; onClicked: Widgets.allgemeinSetzen("bastler", true) }
+        Knopf { visible: !Widgets.allgemein.bastler; text: "Noch eins für Experten"; bild: "runter"; onClicked: Widgets.allgemeinSetzen("bastler", true) }
     }
 }

@@ -31,7 +31,7 @@ Jeder der acht Blöcke des Schlüssels ist durch 11 teilbar. Der Helfer prüft d
 | eigene Ordner einer Platte ohne Windows, etwa `D:` | `~/Von Windows/NAME` |
 | Lesezeichen aus Firefox, Chrome, Edge, Brave, Vivaldi, Opera, Chromium; Favoriten des Internet Explorers | Ordner „Von Windows“ in der Lesezeichenleiste des gewählten Browsers |
 
-Mit dem Schalter „Für Bastler“ stehen zusätzlich zur Wahl: Ordner mit führendem Punkt, die Profile von Thunderbird und Firefox als Kopie, eigene Ordner unmittelbar auf `C:`, das Ablegen aller Dateien in `~/Von Windows` sowie Verknüpfungen und Hilfsdateien (`*.lnk`, `desktop.ini`, `Thumbs.db`).
+Mit dem Schalter „Für Experten“ stehen zusätzlich zur Wahl: Ordner mit führendem Punkt, die Profile von Thunderbird und Firefox als Kopie, eigene Ordner unmittelbar auf `C:`, das Ablegen aller Dateien in `~/Von Windows` sowie Verknüpfungen und Hilfsdateien (`*.lnk`, `desktop.ini`, `Thumbs.db`).
 
 Nicht übernommen werden Programme, Einstellungen und in Chrome oder Edge gespeicherte Passwörter; Letztere sind an das Windows-Konto gebunden verschlüsselt.
 

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Widgets, die unter „Für Bastler“ dauerhaft auf den Schreibtisch gelegt wurden, von rechts oben an.
+// Widgets, die unter „Für Experten“ dauerhaft auf den Schreibtisch gelegt wurden, von rechts oben an.
 Item {
     id: feld
     readonly property int breite: Widgets.allgemein.breite

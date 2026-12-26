@@ -1,6 +1,6 @@
 import QtQuick
 
-// Alle Befehle an einer Stelle: Tasten, Befehlspalette und Menüs lesen von hier. „nerd“ gibt es erst mit den Werkzeugen für Bastler.
+// Alle Befehle an einer Stelle: Tasten, Befehlspalette und Menüs lesen von hier. „nerd“ gibt es erst mit den Werkzeugen für Experten.
 QtObject {
     id: b
     property var i                  // der Inhalt des Fensters
@@ -100,7 +100,7 @@ QtObject {
             { k: "wiederoeffnen", name: "Beim Start die letzten Reiter öffnen", art: "schalter" },
             { k: "startort", name: "Neue Fenster beginnen bei", art: "ort" }] },
         { seite: "Werkzeuge", liste: [
-            { k: "bastler", name: "Werkzeuge für Bastler", hilfe: "Geteiltes Fenster, Befehlspalette, Umbenennen mit Mustern, Rechte, Etiketten, doppelte Dateien und mehr. Der Schalter gilt für ganz Kniff, auch für die Einstellungen.", art: "schalter" },
+            { k: "bastler", name: "Werkzeuge für Experten", hilfe: "Geteiltes Fenster, Befehlspalette, Umbenennen mit Mustern, Rechte, Etiketten, doppelte Dateien und mehr. Der Schalter gilt für ganz Kniff, auch für die Einstellungen.", art: "schalter" },
             { k: "elternspalten", nerd: true, name: "Übergeordnete Ordner als Spalten", art: "schalter" },
             { k: "befehlszeile", nerd: true, name: "Befehlszeile unter den Dateien", art: "schalter" },
             { k: "git", nerd: true, name: "Stand von Git anzeigen", hilfe: "Zeigt Zweig und geänderte Dateien. Jedem Ordner musst du einmal zustimmen, denn git kann darin hinterlegte Befehle starten", art: "schalter" },

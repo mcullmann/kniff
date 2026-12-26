@@ -74,9 +74,9 @@ Passwörter und Schlüssel werden den Werkzeugen über die Standardeingabe oder 
 
 Schreibende Zugriffe auf Laufwerke führt allein der Helfer `laufwerk-schloss` aus. Er vergleicht unmittelbar vor dem Löschen Größe, Seriennummer, die vom Kern vergebene laufende Nummer des Mediums (`diskseq`, ab Linux 5.15) sowie Kennungen von Partitionen und Dateisystemen mit dem Stand der Auswahl. Ein zwischenzeitlich gewechselter Datenträger wird dadurch auch ohne eigene Seriennummer erkannt, etwa im Kartenleser. Der Helfer verweigert Laufwerke, die eingehängte Systemteile, Auslagerungsspeicher oder Teile eines Verbunds (LVM, RAID, ZFS) enthalten.
 
-### 4.1 Optionen für Bastler
+### 4.1 Optionen für Experten
 
-Mit dem Schalter „Für Bastler“ in den Einstellungen erscheinen:
+Mit dem Schalter „Für Experten“ in den Einstellungen erscheinen:
 
 - **Geheimfach:** Speicherort (auch in einem Cloud-Ordner), XChaCha20-Poly1305 oder AES-SIV-512, scrypt-Aufwand bis 2²⁰, lesbare Dateinamen, nur lesend öffnen, Passwort im Schlüsselbund, Verzicht auf den Rettungszettel
 - **Laufwerk:** ext4, Btrfs, XFS, exFAT; AES-128, Adiantum, Serpent, Twofish; LUKS1; Argon2id mit 128 MB bis 2 GB; Sektorgröße; vorheriges Überschreiben; interne Laufwerke

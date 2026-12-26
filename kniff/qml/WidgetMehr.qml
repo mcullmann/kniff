@@ -1,13 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 
-// „Für Bastler“ in den Einstellungen eines Widgets. Welche Felder es gibt, steht in daten/widgets.json.
+// „Für Experten“ in den Einstellungen eines Widgets. Welche Felder es gibt, steht in daten/widgets.json.
 ColumnLayout {
     id: feld
     required property var karte
     readonly property bool offen: Widgets.allgemein.bastler
     spacing: 8
-    Knopf { text: "Für Bastler"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
+    Knopf { text: "Für Experten"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
     Loader {
         Layout.fillWidth: true
         active: feld.offen

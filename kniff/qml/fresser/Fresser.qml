@@ -136,7 +136,7 @@ Window {
             }
             Taster { visible: w.s.misst; hoehe: 32; zeichen: "zu"; hilfe: "Messen anhalten"; onClicked: D.halteAn() }
             Taster { visible: !w.s.misst; hoehe: 32; zeichen: "neustart"; hilfe: "Neu messen (F5)"; onClicked: D.neuMessen() }
-            Taster { id: mehr; visible: w.bastler; hoehe: 32; zeichen: "regler"; hilfe: "Für Bastler"
+            Taster { id: mehr; visible: w.bastler; hoehe: 32; zeichen: "regler"; hilfe: "Für Experten"
                 onClicked: {
                     const p = mapToItem(null, 0, height + 5), v = D.werte, e = (k, x, n) => ({ name: n, haken: v[k] === x, tu: () => D.setze(k, x) });
                     menue.zeige([{ name: "Kacheln so groß wie", aus: true }, e("was", "groesse", "der belegte Platz"), e("was", "laenge", "die Länge der Dateien"), e("was", "anzahl", "die Zahl der Dateien"), { trenner: true },

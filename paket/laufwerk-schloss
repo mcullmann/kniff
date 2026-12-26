@@ -26,7 +26,7 @@ CHIFFREN = {"aes": ("aes-xts-plain64", 512), "aes128": ("aes-xts-plain64", 256),
 FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS,SERIAL,RO,UUID,PTUUID,PARTUUID"
 
 
-OHNE_ZETTEL = "Das alte Format LUKS1 merkt sich nicht, welcher Schlüssel zum Zettel gehört. Deshalb gibt es hier keinen Rettungszettel. Trage stattdessen unter „Für Bastler“ einen weiteren Schlüssel ein."
+OHNE_ZETTEL = "Das alte Format LUKS1 merkt sich nicht, welcher Schlüssel zum Zettel gehört. Deshalb gibt es hier keinen Rettungszettel. Trage stattdessen unter „Für Experten“ einen weiteren Schlüssel ein."
 
 
 class Fehler(Exception):

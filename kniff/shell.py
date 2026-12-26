@@ -349,7 +349,7 @@ class Kern(QObject):
 
     @pyqtProperty(bool, notify=tippsGeaendert)
     def erweitert(self):
-        """Derselbe Schalter wie „Für Bastler“ in den Einstellungen."""
+        """Derselbe Schalter wie „Für Experten“ in den Einstellungen."""
         return self.regelung("kniff.erweitert")
 
     @erweitert.setter

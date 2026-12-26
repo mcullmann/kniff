@@ -23,7 +23,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 from . import bilder, dateibilder, dateiverwalter, design, einstellungen, malen, skins, zuruf  # noqa: E402
 
-# Kennung, Name, Zeichen, Taste, Erklärung, nur für Bastler
+# Kennung, Name, Zeichen, Taste, Erklärung, nur für Experten
 WERKZEUGE = (
     ("wahl", "Auswählen", "zeiger", "A", "Etwas Gemaltes anklicken, verschieben, ändern oder löschen", False),
     ("pfeil", "Pfeil", "pfeil", "P", "Maustaste halten und dorthin ziehen, wo die Spitze hin soll", False),
@@ -762,7 +762,7 @@ class Bemalen(QObject):
 
     @pyqtSlot()
     def ersetzeOriginal(self):
-        """Für Bastler: Das Original wandert in den Papierkorb, das bemalte Bild bekommt seinen Namen."""
+        """Für Experten: Das Original wandert in den Papierkorb, das bemalte Bild bekommt seinen Namen."""
         if not self.bild or not self.pfad or self.pfad.suffix[1:].lower() not in SCHREIBBAR:
             return
         ziel, bild = self.pfad, self.ergebnis()
@@ -788,7 +788,7 @@ class Bemalen(QObject):
 
     @pyqtSlot()
     def speichereUnter(self):
-        """Für Bastler: Ordner wählen"""
+        """Für Experten: Ordner wählen"""
         def da(wo):
             if not wo:
                 return

@@ -147,6 +147,6 @@
   ]},
   {"gruppe": "Fenster ordnen", "optionen": [
     {"id": "partner", "name": "Zweites Fenster vorschlagen", "hilfe": "Liegt ein Fenster links oder rechts, fragt Kniff, was daneben soll. Gilt für alle Skins.", "art": "schalter", "immer": true},
-    {"id": "band", "name": "Endlosband", "hilfe": "Für Bastler: Alle Fenster liegen in einer langen Reihe. Win und Pfeil blättert. Gilt für alle Skins.", "art": "wahl", "werte": {"aus": "Aus", "2": "2 Fenster zu sehen", "3": "3 Fenster zu sehen"}, "immer": true}
+    {"id": "band", "name": "Endlosband", "hilfe": "Für Experten: Alle Fenster liegen in einer langen Reihe. Win und Pfeil blättert. Gilt für alle Skins.", "art": "wahl", "werte": {"aus": "Aus", "2": "2 Fenster zu sehen", "3": "3 Fenster zu sehen"}, "immer": true}
   ]}
 ]

@@ -57,7 +57,7 @@ restic -r "PFAD/Kniff-Backup" restore latest --target "ZIELORDNER"
 
 ### Für Fortgeschrittene
 
-Der Schalter „Für Bastler“ in den Einstellungen blendet ein: eigene Ausschlussmuster, Regeln zum Entfernen alter Stände, Umfang der Probe, Abstand der Prüfungen und Erinnerungen, Verdichtung, Tempogrenzen, Akkubetrieb sowie eigene Befehle vor und nach der Sicherung. Schlägt der vorherige Befehl fehl, unterbleibt die Sicherung.
+Der Schalter „Für Experten“ in den Einstellungen blendet ein: eigene Ausschlussmuster, Regeln zum Entfernen alter Stände, Umfang der Probe, Abstand der Prüfungen und Erinnerungen, Verdichtung, Tempogrenzen, Akkubetrieb sowie eigene Befehle vor und nach der Sicherung. Schlägt der vorherige Befehl fehl, unterbleibt die Sicherung.
 
 ```sh
 kniff backup hilfe                     # alle Befehle

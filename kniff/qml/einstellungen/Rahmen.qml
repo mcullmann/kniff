@@ -6,7 +6,7 @@ import ".."
 // Links Suche und Bereiche, rechts der gewählte Bereich. Wer lostippt, sucht.
 FocusScope {
     id: rahmen
-    // Bastler sehen alles. Für alle anderen bleibt es übersichtlich; „Erweitert“ zeigt den Rest einer Seite.
+    // Experten sehen alles. Für alle anderen bleibt es übersichtlich; „Erweitert“ zeigt den Rest einer Seite.
     readonly property bool bastler: R.werte["kniff.erweitert"]
     property bool mehr: false           // „Erweitert“ auf dieser Seite aufgeklappt
     readonly property bool alles: bastler || mehr || !!jetzt.fein
@@ -152,8 +152,8 @@ FocusScope {
             Umschalter {
                 id: bastelschalter
                 Layout.leftMargin: rahmen.schmal ? 0 : 8
-                text: rahmen.schmal ? "" : "Für Bastler: alles zeigen"
-                Accessible.name: "Für Bastler: alles zeigen"
+                text: rahmen.schmal ? "" : "Für Experten: alles zeigen"
+                Accessible.name: "Für Experten: alles zeigen"
                 checked: rahmen.bastler
                 onToggled: R.setze("kniff.erweitert", checked)
                 Connections { target: rahmen; function onBastlerChanged() { bastelschalter.checked = rahmen.bastler; } }

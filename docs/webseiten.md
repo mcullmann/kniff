@@ -13,7 +13,7 @@ Eine Webseite lässt sich in Kniff wie ein Programm verwenden: mit eigenem Fenst
 | Anlegen im Terminal | `kniff webseite wikipedia.org` |
 | Ändern, entfernen | Rechtsklick auf das Symbol → „Webseite ändern oder entfernen“ |
 | Zweites Konto auf derselben Seite | die Seite noch einmal anlegen |
-| Browser je Seite wählen, eigene Anmeldung | im selben Fenster, mit „Für Bastler“ |
+| Browser je Seite wählen, eigene Anmeldung | im selben Fenster, mit „Für Experten“ |
 
 Kniff ermittelt Namen und Symbol aus der Seite; beides lässt sich ändern. Antwortet die Seite nicht, entsteht ein Symbol mit dem Anfangsbuchstaben. Liegt beim Öffnen des Assistenten eine Adresse in der Zwischenablage, ist sie bereits eingetragen.
 

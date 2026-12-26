@@ -368,7 +368,7 @@ class Widgets(QObject):
 
     @pyqtSlot(str)
     def zuruecksetzen(self, kennung):
-        """Stellt alles auf Anfang, was unter „Für Bastler“ steht; Inhalte wie Notizen und Aufgaben bleiben."""
+        """Stellt alles auf Anfang, was unter „Für Experten“ steht; Inhalte wie Notizen und Aufgaben bleiben."""
         w = self.finde(kennung)[2]
         if w:
             vorgabe = widget(w["art"])["o"]

@@ -4,7 +4,7 @@ Ein Vorgang für alle Fenster. Nur deshalb kann ein laufendes Terminal zwischen 
 Die Anzeige selbst übernimmt VTE (GTK 3), derselbe Baustein wie im GNOME-Terminal.
 
   Fenster   ein Fenster mit einer Reihe Reiter
-  Blatt     der Inhalt eines Reiters: ein bis vier Felder, für Bastler auch mehr
+  Blatt     der Inhalt eines Reiters: ein bis vier Felder, für Experten auch mehr
   Feld      ein Terminal
 
 Gemischte Reiter: In einem Fenster von „Dateien“ stehen Terminals neben Ordnern und Browser. Dort steckt je Reiter ein „Gastfenster“,

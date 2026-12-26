@@ -183,7 +183,7 @@ Programme ohne Installation starten beim nächsten Doppelklick sofort, sofern de
 |---|---|
 | Anleitung und Dateiauswahl | Startmenü → „Windows-Programme“ |
 | Programm entfernen | dort „Programme entfernen“ |
-| Einstellungen von Wine | dort „Wine einstellen“ (mit „Für Bastler“) |
+| Einstellungen von Wine | dort „Wine einstellen“ (mit „Für Experten“) |
 | Meldung nach dem Herunterladen abschalten | Einstellungen → „Updates und Programme“ → „Hilfe nach dem Herunterladen“ |
 | Protokoll | `~/.cache/kniff/windows.log` |
 

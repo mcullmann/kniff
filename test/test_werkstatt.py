@@ -238,6 +238,11 @@ class Einfach(unittest.TestCase):
                 sichtbar = [o for t in s["teile"] if not t.get("fein") for o in t.get("optionen", []) if not o.get("fein") and "wenn" not in o]
                 self.assertLessEqual(len(sichtbar), 11, s["id"])
 
+    def test_experten_statt_bastler(self):
+        """Wunsch von Michael (26.12.2026): Die erweiterte Ansicht heißt überall „Für Experten“."""
+        for p in (*(WURZEL / "kniff").rglob("*.qml"), *(WURZEL / "kniff/daten").rglob("*.json"), *(WURZEL / "kniff").glob("*.py"), *(WURZEL / "docs").glob("*.md"), WURZEL / "README.md"):
+            self.assertNotRegex(p.read_text("utf-8"), r"[Ff]ür Bastler", p.name)
+
     def test_bastlerseiten_stehen_hinten(self):
         fein = [bool(s.get("fein")) for s in KATALOG]
         self.assertEqual(fein, sorted(fein))

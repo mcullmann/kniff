@@ -310,9 +310,9 @@
   {"id": "info", "gruppe": "Kniff", "name": "Über diesen Rechner", "bild": "info", "text": "Gerät, System, Version", "worte": "name hostname prozessor speicher ram grafikkarte version kernel system",
    "teile": [
     {"titel": "Einstellungen", "optionen": [
-      {"id": "kniff.erweitert", "name": "Für Bastler: alles zeigen", "hilfe": "Blendet in jedem Bereich viele weitere Einstellungen ein.", "art": "schalter", "vor": false, "worte": "erweitert advanced profi experte alle optionen"}]},
+      {"id": "kniff.erweitert", "name": "Für Experten: alles zeigen", "hilfe": "Blendet in jedem Bereich viele weitere Einstellungen ein.", "art": "schalter", "vor": false, "worte": "bastler experten profi erweitert advanced profi experte alle optionen"}]},
     {"titel": "Gerät", "liste": "info.geraet"}, {"titel": "System", "liste": "info.system"}]},
-  {"id": "foto", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmfoto", "bild": "bild", "text": "Ordner, Name, Format, Wartezeit", "worte": "screenshot aufnahme ausschnitt snipping",
+  {"id": "foto", "gruppe": "Für Experten", "fein": true, "name": "Bildschirmfoto", "bild": "bild", "text": "Ordner, Name, Format, Wartezeit", "worte": "screenshot aufnahme ausschnitt snipping",
    "teile": [
     {"titel": "Speichern", "optionen": [
       {"id": "foto.ordner", "name": "Ordner", "hilfe": "Leer heißt: „Bildschirmfotos“ bei deinen Bildern.", "art": "text", "vor": ""},
@@ -326,7 +326,7 @@
       {"id": "foto.oeffnen", "name": "Danach öffnen", "art": "schalter", "vor": false}]},
     {"titel": "Auf dem Bildschirm malen", "optionen": [
       {"id": "malen.weg", "name": "Gemaltes verschwindet von selbst", "art": "wahl", "werte": [[0, "Nie"], [3, "Nach 3 Sekunden"], [6, "Nach 6 Sekunden"], [15, "Nach 15 Sekunden"]], "vor": 0, "worte": "verblassen vorführen erklären"}]}]},
-  {"id": "film", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmaufnahme", "bild": "aufnahme", "text": "Ton, Kamerabild, Ordner, Güte", "worte": "screencast video aufnehmen recording webcam mitschnitt film",
+  {"id": "film", "gruppe": "Für Experten", "fein": true, "name": "Bildschirmaufnahme", "bild": "aufnahme", "text": "Ton, Kamerabild, Ordner, Güte", "worte": "screencast video aufnehmen recording webcam mitschnitt film",
    "teile": [
     {"titel": "Was kommt mit aufs Video?", "optionen": [
       {"id": "film.ton", "name": "Ton vom Rechner", "art": "schalter", "vor": true, "worte": "audio musik"},
@@ -346,8 +346,8 @@
       {"id": "film.guete", "name": "Güte", "art": "wahl", "werte": [["klein", "Kleine Datei"], ["normal", "Normal"], ["scharf", "Sehr scharf, große Datei"]], "vor": "normal", "worte": "qualität bitrate"},
       {"id": "film.ordner", "name": "Ordner", "hilfe": "Leer heißt: „Bildschirmaufnahmen“ bei deinen Videos.", "art": "text", "vor": ""},
       {"id": "film.name", "name": "Name", "hilfe": "%Y Jahr, %m Monat, %d Tag, %H Stunde, %M Minute, %S Sekunde", "art": "text", "vor": "Aufnahme %Y-%m-%d %H-%M-%S"}]}]},
-  {"id": "regeln", "gruppe": "Für Bastler", "fein": true, "name": "Fensterregeln", "bild": "stapel", "text": "Wo und wie bestimmte Programme aufgehen", "worte": "window rules platz arbeitsfläche immer vorn rahmen deckkraft durchsichtig", "teile": [{"block": "Regeln"}]},
-  {"id": "ecken", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmecken", "bild": "monitor", "text": "Maus in die Ecke löst etwas aus", "worte": "hot corners heiße ecken aktive ecken",
+  {"id": "regeln", "gruppe": "Für Experten", "fein": true, "name": "Fensterregeln", "bild": "stapel", "text": "Wo und wie bestimmte Programme aufgehen", "worte": "window rules platz arbeitsfläche immer vorn rahmen deckkraft durchsichtig", "teile": [{"block": "Regeln"}]},
+  {"id": "ecken", "gruppe": "Für Experten", "fein": true, "name": "Bildschirmecken", "bild": "monitor", "text": "Maus in die Ecke löst etwas aus", "worte": "hot corners heiße ecken aktive ecken",
    "teile": [
     {"titel": "Maus in die Ecke", "optionen": [
       {"id": "ecke.obenlinks", "name": "Oben links", "art": "aktion", "vor": ""},
@@ -355,9 +355,9 @@
       {"id": "ecke.untenlinks", "name": "Unten links", "art": "aktion", "vor": ""},
       {"id": "ecke.untenrechts", "name": "Unten rechts", "art": "aktion", "vor": ""},
       {"id": "ecke.warten", "name": "Wartezeit", "hilfe": "So lange muss die Maus dort bleiben.", "art": "regler", "von": 0, "bis": 1500, "schritt": 50, "einheit": "ms", "vor": 250}]}]},
-  {"id": "automatik", "gruppe": "Für Bastler", "fein": true, "name": "Automatik", "bild": "wecker", "text": "Wenn etwas passiert, tut Kniff etwas", "worte": "skript hook ereignis uhrzeit zeitplan befehl beim anmelden sperren tag nacht hell dunkel", "teile": [{"block": "Automatik"}]},
-  {"id": "sichern", "gruppe": "Für Bastler", "fein": true, "name": "Sichern und übertragen", "bild": "runterladen", "text": "Alle Einstellungen in eine Datei", "worte": "export import backup umziehen zurücksetzen werkseinstellungen", "teile": [{"block": "Sichern"}]},
-  {"id": "werkstatt", "gruppe": "Für Bastler", "fein": true, "name": "Unter der Haube", "bild": "chip", "text": "Grafik, Umgebung, Protokoll", "worte": "picom openbox opengl vsync umgebungsvariablen log fehler debug neu starten",
+  {"id": "automatik", "gruppe": "Für Experten", "fein": true, "name": "Automatik", "bild": "wecker", "text": "Wenn etwas passiert, tut Kniff etwas", "worte": "skript hook ereignis uhrzeit zeitplan befehl beim anmelden sperren tag nacht hell dunkel", "teile": [{"block": "Automatik"}]},
+  {"id": "sichern", "gruppe": "Für Experten", "fein": true, "name": "Sichern und übertragen", "bild": "runterladen", "text": "Alle Einstellungen in eine Datei", "worte": "export import backup umziehen zurücksetzen werkseinstellungen", "teile": [{"block": "Sichern"}]},
+  {"id": "werkstatt", "gruppe": "Für Experten", "fein": true, "name": "Unter der Haube", "bild": "chip", "text": "Grafik, Umgebung, Protokoll", "worte": "picom openbox opengl vsync umgebungsvariablen log fehler debug neu starten",
    "teile": [
     {"titel": "Grafik", "optionen": [
       {"id": "bild.art", "name": "Fenster zeichnen mit", "hilfe": "Gilt nach der nächsten Anmeldung.", "art": "wahl", "werte": [["", "Automatisch"], ["glx", "Grafikkarte (OpenGL)"], ["xrender", "Einfach (XRender)"]], "vor": "", "worte": "picom compositor"},

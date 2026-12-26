@@ -29,7 +29,7 @@ Die Unterschiede beruhen auf Vorgaben von Apple: iOS erlaubt Apps weder das Lese
 | Meldungen von Android | „Ich habe Android“; das Fenster führt durch Einrichten, App und Koppeln |
 | Kabel | Handy anstecken, entsperren, „Vertrauen“ (iPhone) oder „Dateien übertragen“ (Android) wählen |
 
-Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für Bastler“ erscheinen zusätzlich die Wahl von Ordner und Netzwerkschnittstelle, die Adresse im Klartext sowie weitere Rechte des verbundenen Handys.
+Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für Experten“ erscheinen zusätzlich die Wahl von Ordner und Netzwerkschnittstelle, die Adresse im Klartext sowie weitere Rechte des verbundenen Handys.
 
 ## 3 Umsetzung
 

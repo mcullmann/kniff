@@ -683,7 +683,7 @@ def helfer_klasse():
         def zeige(self, pfad):
             zeige_ordner(pfad, os.path.isfile(pfad) or pfad.endswith(geheim.ENDUNG))
 
-        # ---- Schlüssel eines Laufwerks (für Bastler)
+        # ---- Schlüssel eines Laufwerks (für Experten)
         def helfe(self, was, danach, **mehr):
             self.tue("Einen Moment …", lambda: laufwerke.Auftrag(was, self.w_["laufwerk"]["teil"], **mehr).lauf(), danach, hier=True)
 

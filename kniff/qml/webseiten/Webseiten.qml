@@ -203,7 +203,7 @@ Window {
             }
             Karte {
                 visible: fenster.stand === "frage" && D.erweitert && fenster.alleBrowser.length > 0
-                T { text: "Für Bastler"; color: F.neben }
+                T { text: "Für Experten"; color: F.neben }
                 Absatz { text: "Welcher Browser zeigt die Seite?" }
                 Flow {
                     Layout.fillWidth: true

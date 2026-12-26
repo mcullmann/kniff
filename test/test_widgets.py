@@ -339,7 +339,7 @@ class Aufbau(unittest.TestCase):
                         self.assertIn(str(v), m["werte"])
 
     def test_alter_stand_bleibt(self):
-        """Ein Aufbau aus Fassung 0.3.3 kannte weder zwei Hälften noch Optionen für Bastler."""
+        """Ein Aufbau aus Fassung 0.3.3 kannte weder zwei Hälften noch Optionen für Experten."""
         d = widgets.gueltig({"spalten": [[{"id": "d", "art": "dateien", "o": {"quelle": "ordner:/x"}}], [], []], "eigene": [{"id": "1", "tag": "2020-05-01", "titel": "a", "jedesjahr": True}]})
         o = d["spalten"][0][0]["o"]
         self.assertEqual((o["quelle"], o["zwei"], o["anzahl"]), ("ordner:/x", False, 6))

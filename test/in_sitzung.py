@@ -751,7 +751,7 @@ def fresser():
 
 @probe
 def dateimanager_erweitert():
-    """Werkzeuge für Bastler: Fenster teilen, in die andere Hälfte kopieren, Befehlspalette, Befehlszeile."""
+    """Werkzeuge für Experten: Fenster teilen, in die andere Hälfte kopieren, Befehlspalette, Befehlszeile."""
     def unserer():
         return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-dateien"), None)
     datei = Path.home() / ".config/kniff/dateien.json"
@@ -1392,7 +1392,7 @@ def skin_bringt_bedienung_mit():
 
 @probe
 def jede_seite_der_einstellungen():
-    """Jeder Bereich öffnet sich und bleibt stehen, auch wenn Bastlerseiten verborgen sind."""
+    """Jeder Bereich öffnet sich und bleibt stehen, auch wenn Expertenseiten verborgen sind."""
     katalog = json.loads((Path(__file__).resolve().parent.parent / "kniff/daten/system.json").read_text("utf-8"))
     protokoll = Path.home() / ".cache/kniff/sitzung.log"
     vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0

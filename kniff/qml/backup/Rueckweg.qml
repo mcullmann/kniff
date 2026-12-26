@@ -67,7 +67,7 @@ ColumnLayout {
     Karte {
         visible: D.w.bastler && r.s.selbst
         abstand: 12
-        T { text: "Für Bastler"; font.pixelSize: 16; font.weight: Font.DemiBold }
+        T { text: "Für Experten"; font.pixelSize: 16; font.weight: Font.DemiBold }
         Zeilenwahl { name: "So viele Punkte vor Updates bleiben"; Taster { wort: r.s.behalten; klappt: true; enabled: !r.zu; onClicked: { const q = mapToItem(null, 0, height + 4); r.fenster.menue.zeige([1, 2, 3, 5, 10, 20].map(n => ({ name: String(n), haken: r.s.behalten === n, tu: () => D.rueck("behalten", String(n)) })), q.x, q.y); } } }
         Zeilenwahl { name: "Mindestabstand"; hilfe: "Mehrere Updates kurz nacheinander teilen sich einen Punkt."; Taster { wort: r.s.pause ? r.s.pause + " Stunden" : "Keiner"; klappt: true; enabled: !r.zu; onClicked: { const q = mapToItem(null, 0, height + 4); r.fenster.menue.zeige([0, 1, 6, 24, 72].map(n => ({ name: n ? n + " Stunden" : "Keiner", haken: r.s.pause === n, tu: () => D.rueck("pause", String(n)) })), q.x, q.y); } } }
         Absatz { color: F.neben; font.pixelSize: 12; text: "Alles Weitere (Zeitpläne, andere Platte, Ausnahmen) stellst du in „Timeshift“ selbst ein. Kniff hält sich daran. Im Terminal: sudo /usr/share/kniff/rueckweg" }

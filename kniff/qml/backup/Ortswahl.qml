@@ -46,7 +46,7 @@ ColumnLayout {
     Karte {
         visible: o.andere
         abstand: 8
-        T { text: "Speicher im Netz (für Bastler)"; font.weight: Font.DemiBold }
+        T { text: "Speicher im Netz (für Experten)"; font.weight: Font.DemiBold }
         Feld { id: adresse; Layout.fillWidth: true; placeholderText: "sftp:name@server:/backup  ·  rest:https://…  ·  s3:…  ·  b2:…  ·  rclone:…"; onTextChanged: o.merke() }
         Rectangle {
             Layout.fillWidth: true; implicitHeight: 62; radius: F.klein; color: F.karte; border.width: schluessel.activeFocus ? 2 : 1; border.color: schluessel.activeFocus ? F.akzent : F.linie

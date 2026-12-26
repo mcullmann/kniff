@@ -268,7 +268,7 @@ Window {
             }
             Karte {
                 visible: fenster.stand === "auswahl" && D.erweitert
-                Absatz { font.weight: Font.DemiBold; text: "Für Bastler" }
+                Absatz { font.weight: Font.DemiBold; text: "Für Experten" }
                 Wahl { an: w.eigener; text: "Alles in den Ordner „Von Windows“ legen"; hilfe: "Statt in Dokumente, Bilder und so weiter"; onGeklickt: D.stelle("eigener", !w.eigener) }
                 Wahl { an: w.kram; text: "Auch Verknüpfungen und Hilfsdateien"; hilfe: "*.lnk, desktop.ini, Thumbs.db, ~$…"; onGeklickt: D.stelle("kram", !w.kram) }
             }

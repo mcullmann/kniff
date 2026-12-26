@@ -253,7 +253,7 @@ Window {
             }
             Karte {
                 visible: fenster.seite === "teilen" && D.erweitert
-                T { text: "Für Bastler"; color: F.neben }
+                T { text: "Für Experten"; color: F.neben }
                 RowLayout {
                     Absatz { text: "Sachen vom Handy landen in\n" + w.ordner }
                     Knopf { text: "Anderer Ordner"; onClicked: D.andererOrdner() }

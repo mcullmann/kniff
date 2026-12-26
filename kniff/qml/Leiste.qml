@@ -37,7 +37,7 @@ Item {
     readonly property int endluft: Math.round(Math.min(endecke / 3, 12))
     readonly property int ecke: guss ? 0 : inseln ? Math.max(6, Math.min(skin.symbole.radius, 12)) : Math.min(skin.symbole.radius, 12)
 
-    // ---- Leiste versteckt sich (Bastler): Sie fährt aus dem Bild und lässt nur einen schmalen Streifen für die Maus übrig.
+    // ---- Leiste versteckt sich (Experten): Sie fährt aus dem Bild und lässt nur einen schmalen Streifen für die Maus übrig.
     property bool drauf: false
     readonly property bool gebraucht: !w.verstecken || zweit || w.versteckwann !== "immer" && !K.bedeckteLeisten.includes(nr) || lange || K.modus !== "" || K.winGehalten || (vorschau !== null && vorschau.visible)
     property bool zu: false

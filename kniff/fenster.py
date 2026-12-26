@@ -886,7 +886,7 @@ class Fenster(QObject):
                         self.setze_eines(n, (x, y + self.reiterhoehe, b, h - self.reiterhoehe))
                 self.stapelGeaendert.emit()
 
-    # ------------------------------------------------------------ Endlosband (nur für Bastler, ab Werk aus)
+    # ------------------------------------------------------------ Endlosband (nur für Experten, ab Werk aus)
     def ordne_band(self):
         """Alle Fenster liegen in einer langen Reihe; zu sehen ist immer der Teil mit dem aktiven Fenster.
         Was links oder rechts davon liegt, wartet verdeckt unter dem äußersten Fenster."""

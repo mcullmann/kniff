@@ -827,7 +827,7 @@ class Blick(QObject):
 
 
 def merke_bastler(an):
-    """Der Schalter „Für Bastler“ gilt für ganz Kniff und steht deshalb bei den gemeinsamen Einstellungen."""
+    """Der Schalter „Für Experten“ gilt für ganz Kniff und steht deshalb bei den gemeinsamen Einstellungen."""
     e = einstellungen.Einstellungen()
     if (e["system"].get("kniff.erweitert") is True) == an:
         return
@@ -1858,7 +1858,7 @@ class Dateien(QObject):
         except OSError as e:
             self.meldung.emit(e.strerror, False)
 
-    # ---- Werkzeuge für Bastler
+    # ---- Werkzeuge für Experten
     @pyqtSlot(int, int, result=str)
     def tastenname(self, taste, dazu):
         """Der Name einer gedrückten Taste, wie ihn QML für Tastenkürzel braucht: „Ctrl+Shift+D“."""

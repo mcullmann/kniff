@@ -1,4 +1,4 @@
-"""Für Bastler: eigene Tasten, Fensterregeln, Bildschirmecken, Automatik, Sichern und Übertragen. Als „Werk“ in QML."""
+"""Für Experten: eigene Tasten, Fensterregeln, Bildschirmecken, Automatik, Sichern und Übertragen. Als „Werk“ in QML."""
 import json
 import os
 import re

@@ -31,7 +31,7 @@ ARTEN = [("web", "Internet", "welt", ("x-scheme-handler/http", "x-scheme-handler
          ("kalender", "Kalender", "kalender", ("text/calendar",)), ("archiv", "Gepackte Dateien", "paket", ("application/zip", "application/x-compressed-tar", "application/x-7z-compressed"))]
 WERKZEUGE = {
     "updates": [("mintupdate", "Aktualisierungsverwaltung öffnen"), ("update-manager", "Aktualisierungen öffnen"), ("gnome-software --mode=updates", "Aktualisierungen öffnen"), ("plasma-discover --mode update", "Aktualisierungen öffnen")],
-    "software": [("mintinstall", "Programme finden und entfernen"), ("gnome-software", "Programme finden und entfernen"), ("plasma-discover", "Programme finden und entfernen"), ("synaptic-pkexec", "Alle Pakete (für Bastler)")],
+    "software": [("mintinstall", "Programme finden und entfernen"), ("gnome-software", "Programme finden und entfernen"), ("plasma-discover", "Programme finden und entfernen"), ("synaptic-pkexec", "Alle Pakete (für Experten)")],
     "quellen": [("pkexec mintsources", "Woher Programme kommen"), ("software-properties-gtk", "Woher Programme kommen")],
     "treiber": [("mintdrivers", "Treiber, etwa für Nvidia"), ("driver-manager", "Treiber, etwa für Nvidia"), ("software-properties-gtk --open-tab=4", "Treiber, etwa für Nvidia")],
     "sicherung": [("timeshift-launcher", "Sicherungen des Systems"), ("mintbackup", "Eigene Dateien sichern")],

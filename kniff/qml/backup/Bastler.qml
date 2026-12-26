@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../dateien"
 
-// Alles, was Laien nicht brauchen. Erscheint mit dem Schalter „Für Bastler“ in den Einstellungen.
+// Alles, was Laien nicht brauchen. Erscheint mit dem Schalter „Für Experten“ in den Einstellungen.
 Karte {
     id: b
     readonly property var e: D.w.e
@@ -21,7 +21,7 @@ Karte {
         Taster { hoehe: 28; zeichen: "plus"; enabled: zr.wert < zr.bis; onClicked: zr.neu(Math.min(zr.bis, zr.wert + zr.sprung)) }
     }
     component Text1: Feld { property string schluessel; Layout.fillWidth: true; font.family: "monospace"; text: b.e[schluessel]; onEditingFinished: if (text !== b.e[schluessel]) D.stelle(schluessel, text) }
-    T { text: "Für Bastler"; font.pixelSize: 16; font.weight: Font.DemiBold }
+    T { text: "Für Experten"; font.pixelSize: 16; font.weight: Font.DemiBold }
     Zeilenwahl { name: "Alte Stände von selbst entfernen"; hilfe: "Aus heißt: Jeder Stand bleibt. An gelten die Zahlen darunter. Ist ein Backup plötzlich viel kleiner, entfernt Kniff nichts."; Schalter { an: b.e.ausduennen; onGeklickt: D.stelle("ausduennen", !an) } }
     GridLayout {
         columns: 2; columnSpacing: 26; rowSpacing: 4

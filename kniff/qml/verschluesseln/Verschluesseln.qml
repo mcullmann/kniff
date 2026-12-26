@@ -21,7 +21,7 @@ Window {
     property bool mitZettel: true
     readonly property bool zettelDazu: mitZettel && !(neuesLaufwerk && b.typ === "luks1")
     readonly property bool luks1: platte && w.laufwerk.version === "1"      // merkt sich nicht, welcher Schlüssel zum Zettel gehört
-    property bool offenLegen: false     // Einstellungen für Bastler aufgeklappt
+    property bool offenLegen: false     // Einstellungen für Experten aufgeklappt
     property var b: ({})                // deren Werte
     property string packart: "7z"
     property bool merken: false
@@ -335,7 +335,7 @@ Window {
             }
             Karte {
                 visible: fenster.stand === "neu" && D.bastler
-                Wahl { text: "Für Bastler"; hilfe: "Verfahren, Speicherort und mehr. Die Vorgaben sind gut."; an: fenster.offenLegen; onGeklickt: fenster.offenLegen = !fenster.offenLegen }
+                Wahl { text: "Für Experten"; hilfe: "Verfahren, Speicherort und mehr. Die Vorgaben sind gut."; an: fenster.offenLegen; onGeklickt: fenster.offenLegen = !fenster.offenLegen }
                 Wahl { visible: fenster.offenLegen && !(fenster.neuesLaufwerk && fenster.b.typ === "luks1"); text: "Mit Rettungszettel"; hilfe: "Ohne ihn ist bei vergessenem Passwort alles verloren."; an: fenster.mitZettel; onGeklickt: fenster.mitZettel = !fenster.mitZettel }
 
                 // Geheimfach
@@ -514,7 +514,7 @@ Window {
             }
             Karte {
                 visible: fenster.stand === "laufwerk" && D.bastler && fenster.w.laufwerk.schlossart === "LUKS"
-                T { text: "Für Bastler"; color: F.neben }
+                T { text: "Für Experten"; color: F.neben }
                 Absatz { visible: !!d.version; readonly property var d: fenster.w.schluessellager; text: "LUKS" + d.version + ", " + d.chiffre + ", " + d.bits + " Bit" + (d.sektor ? ", Sektoren mit " + d.sektor + " Byte" : "") }
                 Liste {
                     model: fenster.stand === "laufwerk" && fenster.w.schluessellager.slots || []

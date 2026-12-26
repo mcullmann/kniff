@@ -276,7 +276,7 @@ def helfer_klasse():
 
         @pyqtSlot(str, "QVariant")
         def stelle(self, was, wert):
-            """markenAn und ziel für die Lesezeichen; eigener und kram für Bastler"""
+            """markenAn und ziel für die Lesezeichen; eigener und kram für Experten"""
             if was in ("markenAn", "ziel"):
                 self.setze(**{was: wert})
                 self.rechne()

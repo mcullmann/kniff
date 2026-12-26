@@ -338,7 +338,7 @@ class Fresser(QObject):
         return self.knoten.get(int(kennung)) if kennung.isdigit() else None
 
     def name(self, k):
-        """Versteckte Ordner heißen für Laien nach dem, was darin liegt; Bastler sehen den echten Namen."""
+        """Versteckte Ordner heißen für Laien nach dem, was darin liegt; Experten sehen den echten Namen."""
         if not self.bastler and k.eltern and k.ordner:
             wort = "Papierkorb" if messen.MUELL.match(k.name) else messen.VERSTAENDLICH.get(os.path.relpath(k.pfad(), Path.home())) if k.name[0] == "." or k.name in ("Trash", "share", "state") else None
             if wort:
