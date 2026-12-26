@@ -1,6 +1,6 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.36.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.38.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
 
 ## Kurzfassung
 
@@ -14,16 +14,26 @@ wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | 
 
 ## 1 Assistent
 
-Das Skript lädt Kniff und stellt eine Frage. Mit Bildschirm und `zenity` (unter Linux Mint vorhanden) erscheint ein Fenster, sonst eine Abfrage im Terminal.
+Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet daraus eine Empfehlung ab. Jede Wahl ist mit Zweck, Zielgruppe, Platzbedarf und Rat erläutert. Mit Bildschirm und `zenity` (unter Linux Mint vorhanden) erscheint ein Fenster, sonst eine Abfrage im Terminal.
 
 | Wahl | Wirkung |
 |---|---|
-| Express | alles Empfohlene, also Grundausstattung und alle zehn Funktionen |
-| Selbst auswählen | Liste mit Häkchen; ohne Häkchen kommt die Funktion samt Paketen nicht mit |
+| Express | was für diesen Rechner empfohlen ist, in der Regel Grundausstattung und alle zehn Funktionen |
+| Selbst auswählen | Liste mit Häkchen; ohne Häkchen kommt die Funktion samt Paketen nicht mit. Bleibt „Diktieren“ angekreuzt, folgt die Wahl der Spracherkennung, sofern mehrere zur Verfügung stehen |
 | Genau ansehen | nennt jedes Paket mit Zweck, bevor etwas geschieht |
 | Abbrechen | beendet ohne Änderung |
 
-![Assistent: erste Frage und Auswahl der Funktionen](bilder/installation.png)
+![Assistent: Empfehlung und Auswahl der Funktionen](bilder/installation.png)
+
+**Grundlage der Empfehlung.**
+
+| Merkmal | Folge |
+|---|---|
+| weniger als 5 GB frei | „Bildschirm aufnehmen“ ist nicht empfohlen |
+| weniger als 4 GB frei | auch „Diktieren“ ist nicht empfohlen, weil das Sprachmodell hinzukommt |
+| Arbeitsspeicher | bestimmt die empfohlene Spracherkennung, sofern mehrere zur Verfügung stehen; Grenzen und Werte stehen in [`kniff/daten/diktatmodelle.txt`](../kniff/daten/diktatmodelle.txt) |
+
+Die Platzgrenzen sind gesetzte Reserven und nicht aus Messungen abgeleitet. Ist Kniff bereits eingerichtet, ändert die Empfehlung nichts von selbst. Die Spracherkennung wird erst beim ersten Diktieren und nach Zustimmung geladen; die Wahl im Assistenten gilt als Vorschlag für alle Konten des Rechners.
 
 Danach zeigt die Paketverwaltung ihre eigene Liste und fragt nach dem Einverständnis. Bis dahin wird am System nichts verändert.
 
@@ -41,11 +51,12 @@ Neu Gewähltes wird nachgeholt. Neu Abgewähltes verschwindet aus dem Startmenü
 
 | Schalter | Wirkung |
 |---|---|
-| `--express` | alles Empfohlene |
+| `--express` | was für diesen Rechner empfohlen ist |
+| `--diktat whisper` | Spracherkennung vorgeben; Kennungen in `kniff/daten/diktatmodelle.txt` |
 | `--ohne ki,backup` | diese Funktionen weglassen; Kennungen siehe Abschnitt 3 |
 | `--auswahl` | gleich zur Liste mit Häkchen |
 | `--text` | Abfrage im Terminal statt im Fenster |
-| `--ja` | keine Rückfragen; es gilt die letzte Auswahl, beim ersten Mal alles Empfohlene |
+| `--ja` | keine Rückfragen; es gilt die letzte Auswahl, beim ersten Mal die Empfehlung |
 | `--zurueck` | Kniff entfernen |
 
 Wer die fertige `.deb`-Datei unmittelbar installiert, erhält alles Empfohlene. `sudo apt install --no-install-recommends ./kniff_….deb` beschränkt sich auf das Nötige.

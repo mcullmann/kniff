@@ -55,6 +55,7 @@ if [ -n "$KNIFF_OHNE" ]; then
         for d in $(sed -n "s/^$k |.*| *//p" "$q/kniff/daten/funktionen.txt"); do rm -f "$z/usr/share/applications/$d.desktop"; done
     done > "$z/usr/share/kniff/abgewaehlt"
 fi
+if [ -n "$KNIFF_DIKTAT" ]; then echo "$KNIFF_DIKTAT" > "$z/usr/share/kniff/diktatmodell"; fi
 # Ersatz für „Aptos“, die Standardschrift von Word seit 2023. Die Lizenz (OFL) liegt daneben.
 mkdir -p "$z/usr/share/fonts/kniff" "$z/etc/fonts/conf.d"
 install -m 644 "$q"/paket/schriften/* "$z/usr/share/fonts/kniff/"

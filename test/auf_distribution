@@ -35,12 +35,12 @@ bildschirm() {    # Neuere Xvfb melden immer 1280x1024, egal wie groß die Fläc
 }
 python=/usr/bin/python3
 schritt "Prüfwerkzeug holen" werkzeug
-schritt "Einrichten mit Abwahl" sh "$quelle/installieren" --ohne ki,backup --ja
+schritt "Einrichten mit Abwahl" sh "$quelle/installieren" --ohne ki,backup --diktat whisper --ja
 schritt "Abgewähltes ist nicht da" sh -c '! command -v restic && ! command -v Xephyr && [ ! -e /usr/share/applications/kniff-backup.desktop ] &&
-    [ "$(sort /usr/share/kniff/abgewaehlt | xargs)" = "backup ki" ] && kniff pruefen >/dev/null'
-schritt "Auswahl bleibt beim nächsten Mal" sh -c 'sh "$1/installieren" --ja >/dev/null 2>&1; ! command -v restic && grep -q backup /usr/share/kniff/abgewaehlt' sh "$quelle"
+    [ "$(sort /usr/share/kniff/abgewaehlt | xargs)" = "backup ki" ] && [ "$(cat /usr/share/kniff/diktatmodell)" = whisper ] && kniff pruefen >/dev/null'
+schritt "Auswahl bleibt beim nächsten Mal" sh -c 'sh "$1/installieren" --ja >/dev/null 2>&1; ! command -v restic && grep -q backup /usr/share/kniff/abgewaehlt && grep -q whisper /usr/share/kniff/diktatmodell' sh "$quelle"
 schritt "Abgewähltes nachholen" sh "$quelle/installieren" --express --ja
-schritt "Nachgeholtes ist da" sh -c 'command -v restic && command -v Xephyr && [ -e /usr/share/applications/kniff-backup.desktop ] && [ ! -s /usr/share/kniff/abgewaehlt ]'
+schritt "Nachgeholtes ist da" sh -c 'command -v restic && command -v Xephyr && [ -e /usr/share/applications/kniff-backup.desktop ] && [ ! -s /usr/share/kniff/abgewaehlt ] && [ ! -e /usr/share/kniff/diktatmodell ]'
 schritt "Bausteine vollständig" kniff pruefen
 schritt "Fassung" sh -c '[ "$(kniff --version)" = "Kniff $(cat '"$quelle"'/paket/fassung)" ]'
 schritt "Autostart anderer Oberflächen unverändert" sh -c 'for d in /etc/xdg/autostart/picom.desktop /etc/xdg/autostart/lxpolkit.desktop; do
