@@ -49,6 +49,8 @@ def altes(korb, tage, jetzt):
     except OSError:
         return []
     for z in zettel:
+        if z.name.removesuffix(".trashinfo") in ("", ".", ".."):       # träfe den Papierkorb selbst statt einer Datei darin
+            continue
         try:
             m = re.search(r"^DeletionDate=(\S+)\s*$", z.read_text("utf-8", "replace"), re.M)
             wann = datetime.datetime.fromisoformat(m[1]).replace(tzinfo=None) if m else None
