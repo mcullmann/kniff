@@ -1464,6 +1464,9 @@ class Kern(QObject):
 
     def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True, kurz=False):
         """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen, außer sie soll kurz sein. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
+        self.meldungen_.nummer += 1
+        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": k, "name": knopf} for k in (("default", "knopf") if ueberall else ("knopf",))] if knopf else [],
+             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf) and not kurz}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
         self.meldungen_.liste.insert(0, m)
