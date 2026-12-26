@@ -9,6 +9,11 @@ Window {
     readonly property var w: D.w
     readonly property string stand: D.stand
     readonly property bool laeuft: w.laeuft === true
+    // Über Text, damit die Listen nur bei echten Änderungen neu entstehen
+    readonly property string faecherText: JSON.stringify(w.faecher)
+    readonly property string laufwerkeText: JSON.stringify(w.laufwerke)
+    readonly property var faecher: JSON.parse(faecherText)
+    readonly property var laufwerke: JSON.parse(laufwerkeText)
     readonly property bool platte: w.laufwerk.teil !== undefined && w.fach.ort === undefined
     readonly property string worum: w.fach.name || w.laufwerk.anzeige || w.laufwerk.name || ""
     readonly property bool neuesLaufwerk: w.zweck === "laufwerk"
@@ -128,6 +133,17 @@ Window {
         }
         RowLayout { id: rechts; spacing: 7 }
     }
+    // Wiederholtes gehört in Column, Row oder Flow, nie unmittelbar in ein Layout: Qt 6.4 stürzt ab, wenn darin ein Eintrag verschwindet, während die Seite verborgen ist.
+    // Das model soll erst gefüllt sein, wenn die Seite zu sehen ist; sonst bleibt die Höhe beim ersten Zeigen 0.
+    component Liste: Column {
+        property alias model: wieder.model
+        property alias delegate: wieder.delegate
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1    // sonst hinge die Breite an den Einträgen und deren Breite an ihr
+        visible: wieder.count > 0
+        spacing: 10
+        Repeater { id: wieder }
+    }
     component Punkt: RowLayout {
         property string text
         property string nr
@@ -183,12 +199,13 @@ Window {
                     zeichen: "schloss"; ton: F.akzentwort
                     text: "Geheimfach"
                     hilfe: "Ein Ordner mit Passwort, für Tagebuch, Ausweise oder Verträge."
-                    Knopf { text: "Neues Fach"; betont: fenster.w.faecher.length === 0; enabled: !fenster.w.fehlt.includes("fach"); onClicked: D.neu("") }
+                    Knopf { text: "Neues Fach"; betont: fenster.faecher.length === 0; enabled: !fenster.w.fehlt.includes("fach"); onClicked: D.neu("") }
                 }
-                Repeater {
-                    model: fenster.w.faecher
-                    ColumnLayout {
+                Liste {
+                    model: fenster.stand === "start" ? fenster.faecher : []
+                    delegate: ColumnLayout {
                         id: fz
+                        width: parent.width
                         required property var modelData
                         spacing: 10
                         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: F.linie }
@@ -207,11 +224,12 @@ Window {
 
             Karte {
                 visible: fenster.stand === "start"
-                Sache { zeichen: "stick"; ton: "#f0872c"; text: "USB-Stick oder externe Platte"; hilfe: fenster.w.laufwerke.length ? "Beim Verschlüsseln wird das Laufwerk geleert." : "Stecke das Laufwerk an, dann erscheint es hier." }
-                Repeater {
-                    model: fenster.w.laufwerke
-                    ColumnLayout {
+                Sache { zeichen: "stick"; ton: "#f0872c"; text: "USB-Stick oder externe Platte"; hilfe: fenster.laufwerke.length ? "Beim Verschlüsseln wird das Laufwerk geleert." : "Stecke das Laufwerk an, dann erscheint es hier." }
+                Liste {
+                    model: fenster.stand === "start" ? fenster.laufwerke : []
+                    delegate: ColumnLayout {
                         id: lz
+                        width: parent.width
                         required property var modelData
                         readonly property var schloss: modelData.schloesser[0]
                         spacing: 10
@@ -237,7 +255,7 @@ Window {
                     zeichen: "laptop"; ton: st === "ja" ? "#2f9e62" : "#8a5cf0"
                     text: "Dieser Rechner"
                     hilfe: ({ ja: "Die Festplatte ist verschlüsselt. Sehr gut!", nein: "Die Festplatte ist nicht verschlüsselt.", teils: "Nur ein Teil der Festplatte ist verschlüsselt.", unklar: "Ob die Festplatte verschlüsselt ist, kann Kniff hier nicht erkennen.", "": "Kniff sieht nach …" })[st]
-                    Knopf { text: parent.parent.st === "ja" ? "Mehr" : "Was heißt das?"; onClicked: D.gehe("rechner") }
+                    Knopf { text: fenster.w.rechner.stand === "ja" ? "Mehr" : "Was heißt das?"; onClicked: D.gehe("rechner") }
                 }
             }
             Karte {
@@ -263,9 +281,12 @@ Window {
                     zeichen: "stick"; ton: "#e5484d"
                     text: (fenster.w.laufwerk.name || "") + ", " + (fenster.w.laufwerk.umfang || "")
                     hilfe: (fenster.w.laufwerk.inhaltstext ? "Darauf liegt jetzt: " + fenster.w.laufwerk.inhaltstext : fenster.w.laufwerk.schloesser && fenster.w.laufwerk.schloesser.length ? "Es ist schon verschlüsselt." : "Kniff hat nichts darauf erkannt.") + (D.bastler ? "  (" + fenster.w.laufwerk.geraet + ")" : "")
-                    Repeater {
-                        model: (fenster.w.laufwerk.inhalt || []).filter(i => i.ort)
-                        Knopf { required property var modelData; text: "Nachsehen"; onClicked: D.zeige(modelData.ort) }
+                    Row {
+                        spacing: 7
+                        Repeater {
+                            model: (fenster.w.laufwerk.inhalt || []).filter(i => i.ort)
+                            Knopf { required property var modelData; text: "Nachsehen"; onClicked: D.zeige(modelData.ort) }
+                        }
                     }
                 }
                 Absatz { text: "Alles auf diesem Laufwerk geht verloren. Brauchst du davon noch etwas, kopiere es zuerst auf den Rechner und danach zurück." }
@@ -283,6 +304,12 @@ Window {
                 Feld { id: name; Layout.fillWidth: true; implicitHeight: 40; font.pixelSize: 15; maximumLength: 60; placeholderText: fenster.neuesLaufwerk ? "Zum Beispiel: Fotos" : "Zum Beispiel: Tagebuch"; Accessible.name: "Name"; onAccepted: neues.erstes.forceActiveFocus() }
                 Absatz { color: F.neben; font.pixelSize: 12; text: "Den Namen kann jeder sehen. Schreib nichts Geheimes hinein." }
             }
+            Titel { visible: fenster.stand === "vergessen"; text: "Neues Passwort mit dem Rettungszettel" }
+            Absatz { visible: fenster.stand === "vergessen"; text: "Hol den Zettel für „" + fenster.worum + "“ und tippe den Schlüssel ab. Striche und große Buchstaben macht Kniff von selbst richtig." }
+            Titel { visible: fenster.stand === "aendern"; text: "Passwort ändern" }
+            Titel { visible: fenster.stand === "verschicken"; text: "Passwort für die verschlüsselte Datei" }
+            Absatz { visible: fenster.stand === "verschicken"; text: "Nimm ein anderes Passwort als sonst, denn du sagst es ja weiter. Einen Rettungszettel gibt es hier nicht: Das Original bleibt bei dir liegen." }
+            Titel { visible: fenster.stand === "fach" || fenster.stand === "laufwerk"; text: fenster.worum }
             Karte {
                 visible: ["neu", "vergessen", "aendern", "verschicken"].includes(fenster.stand) || fenster.stand === "laufwerk" && fenster.offenLegen
                 T { visible: rettung.visible; text: "Schlüssel vom Rettungszettel"; color: F.neben }
@@ -296,7 +323,7 @@ Window {
                     Accessible.name: "Schlüssel vom Rettungszettel"
                     onAccepted: neues.erstes.forceActiveFocus()
                 }
-                Absatz { visible: rettung.visible && rettung.text !== ""; readonly property string grund: D.pruefeSchluessel(rettung.text); color: grund ? F.neben : (F.dunkel ? "#6fd39a" : "#1f7a48"); font.pixelSize: 12; text: grund || "Stimmt, richtig abgetippt." }
+                Absatz { visible: rettung.visible && rettung.text !== ""; readonly property string mangel: D.pruefeSchluessel(rettung.text); color: mangel ? F.neben : (F.dunkel ? "#6fd39a" : "#1f7a48"); font.pixelSize: 12; text: mangel || "Stimmt, richtig abgetippt." }
                 T { visible: altes.visible; text: "Jetziges Passwort"; color: F.neben }
                 Geheimfeld { id: altes; visible: fenster.stand === "aendern" || fenster.stand === "laufwerk"; Layout.fillWidth: true; Accessible.name: "Jetziges Passwort"; text: jetzt.text; onTextEdited: jetzt.text = text; onAccepted: neues.erstes.forceActiveFocus() }
                 Neues { id: neues; Layout.fillWidth: true; titel: fenster.stand === "neu" || fenster.stand === "verschicken" ? "Passwort" : "Neues Passwort"; onFertig: fenster.los() }
@@ -342,9 +369,10 @@ Window {
             Absatz { visible: fenster.stand === "zettel"; text: "Vergisst du das Passwort, ist dieser Schlüssel der einzige Weg zurück. Schreib ihn ab oder drucke ihn, und lege ihn zu wichtigen Papieren. Nicht neben den Rechner!" }
             Karte {
                 visible: fenster.stand === "zettel"
-                GridLayout {
+                Grid {
+                    id: gitter
                     Layout.fillWidth: true
-                    columns: 4; columnSpacing: 8; rowSpacing: 8
+                    columns: 4; spacing: 8
                     Accessible.role: Accessible.StaticText
                     Accessible.name: fenster.w.schluessel.join("-")
                     Repeater {
@@ -352,8 +380,8 @@ Window {
                         Rectangle {
                             required property string modelData
                             required property int index
-                            Layout.fillWidth: true
-                            implicitHeight: 66; radius: F.klein; color: Qt.alpha(F.text, .055)
+                            width: (gitter.width - 24) / 4
+                            height: 66; radius: F.klein; color: Qt.alpha(F.text, .055)
                             T { x: 9; y: 5; text: index + 1; color: F.neben; font.pixelSize: 11 }
                             T { anchors.centerIn: parent; anchors.verticalCenterOffset: 5; text: modelData; font { family: "DejaVu Sans Mono"; pixelSize: 24; weight: Font.Bold; letterSpacing: 1 } }
                         }
@@ -385,9 +413,6 @@ Window {
             }
 
             // ================================================================ Vergessen, ändern, neuer Zettel
-            Titel { visible: fenster.stand === "vergessen"; text: "Neues Passwort mit dem Rettungszettel" }
-            Absatz { visible: fenster.stand === "vergessen"; text: "Hol den Zettel für „" + fenster.worum + "“ und tippe den Schlüssel ab. Striche und große Buchstaben macht Kniff von selbst richtig." }
-            Titel { visible: fenster.stand === "aendern"; text: "Passwort ändern" }
             Titel { visible: fenster.stand === "zettelneu"; text: "Neuer Rettungszettel" }
             Absatz { visible: fenster.stand === "zettelneu"; text: "Den alten Zettel verloren, oder es gab nie einen? Kniff macht einen neuen. Ein alter von Kniff gilt danach nicht mehr." }
             Absatz { visible: fenster.stand === "zettelneu" && fenster.w.laufwerk.zettelart === "rechner"; color: F.neben; text: "Gemeint ist das Passwort, das der Rechner gleich nach dem Einschalten verlangt." }
@@ -396,20 +421,18 @@ Window {
             Titel { visible: fenster.stand === "dateien"; text: fenster.w.dateien.length === 1 ? "„" + fenster.w.dateien[0] + "“ verschlüsseln" : fenster.w.dateien.length + " Dinge verschlüsseln" }
             Karte {
                 visible: fenster.stand === "dateien"
-                Sache { zeichen: "schloss"; ton: F.akzentwort; text: "Für mich: ins Geheimfach legen"; hilfe: fenster.w.faecher.length ? "Kniff kopiert es hinein und prüft jede Datei." : "Du hast noch keins. Kniff legt mit dir eins an." }
+                Sache { zeichen: "schloss"; ton: F.akzentwort; text: "Für mich: ins Geheimfach legen"; hilfe: fenster.faecher.length ? "Kniff kopiert es hinein und prüft jede Datei." : "Du hast noch keins. Kniff legt mit dir eins an." }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 8
-                    Repeater { model: fenster.w.faecher.filter(f => f.da && !f.nurlesen); Knopf { required property var modelData; text: modelData.name; betont: true; onClicked: D.insFach(modelData.ort) } }
-                    Knopf { text: "Neues Fach …"; betont: fenster.w.faecher.length === 0; enabled: !fenster.w.fehlt.includes("fach"); onClicked: D.neu("") }
+                    Repeater { model: fenster.faecher.filter(f => f.da && !f.nurlesen); Knopf { required property var modelData; text: modelData.name; betont: true; onClicked: D.insFach(modelData.ort) } }
+                    Knopf { text: "Neues Fach …"; betont: fenster.faecher.length === 0; enabled: !fenster.w.fehlt.includes("fach"); onClicked: D.neu("") }
                 }
             }
             Karte {
                 visible: fenster.stand === "dateien"
                 Sache { zeichen: "brief"; ton: "#e0559a"; text: "Für andere: zum Verschicken"; hilfe: "Eine Datei mit Passwort, die auch an Windows und Mac aufgeht."; Knopf { text: "Weiter"; enabled: !fenster.w.fehlt.includes("senden"); onClicked: D.gehe("verschicken") } }
             }
-            Titel { visible: fenster.stand === "verschicken"; text: "Passwort für die verschlüsselte Datei" }
-            Absatz { visible: fenster.stand === "verschicken"; text: "Nimm ein anderes Passwort als sonst, denn du sagst es ja weiter. Einen Rettungszettel gibt es hier nicht: Das Original bleibt bei dir liegen." }
             Karte {
                 visible: fenster.stand === "verschicken" && D.bastler
                 Auswahl { text: "Format"; hilfe: "7z versteckt auch die Dateinamen. ZIP mit AES-256 zeigt sie, und der Explorer von Windows kann es nicht öffnen, 7-Zip schon."; werte: [["7z", "7z (AES-256)"], ["zip", "ZIP (AES-256)"]]; wert: fenster.packart; onGewaehlt: v => fenster.packart = v }
@@ -457,14 +480,13 @@ Window {
             }
 
             // ================================================================ Ein Fach verwalten
-            Titel { visible: fenster.stand === "fach" || fenster.stand === "laufwerk"; text: fenster.worum }
             Karte {
                 visible: fenster.stand === "fach" || fenster.stand === "laufwerk" && fenster.w.laufwerk.schlossart === "LUKS"
                 RowLayout {
                     spacing: 8
                     Knopf { text: "Passwort ändern"; onClicked: { fenster.letzter = ""; D.gehe("aendern"); } }
                     Knopf { text: fenster.w.fach.ort && !fenster.w.fach.zettel ? "Rettungszettel anlegen" : "Neuer Rettungszettel"; onClicked: D.gehe("zettelneu") }
-                    Knopf { text: "Passwort vergessen"; onClicked: { fenster.letzter = ""; D.gehe("vergessen"); } }
+                    Knopf { visible: !fenster.w.fach.ort || !!fenster.w.fach.zettel; text: "Passwort vergessen"; onClicked: { fenster.letzter = ""; D.gehe("vergessen"); } }
                 }
             }
             Absatz { visible: fenster.stand === "laufwerk" && fenster.w.laufwerk.schlossart === "BitLocker"; text: "Dieses Laufwerk stammt von Windows. Öffnen geht hier, das Passwort änderst du an einem Windows-Rechner." }
@@ -491,13 +513,14 @@ Window {
                 visible: fenster.stand === "laufwerk" && D.bastler && fenster.w.laufwerk.schlossart === "LUKS"
                 T { text: "Für Bastler"; color: F.neben }
                 Absatz { visible: !!d.version; readonly property var d: fenster.w.schluessellager; text: "LUKS" + d.version + ", " + d.chiffre + ", " + d.bits + " Bit" + (d.sektor ? ", Sektoren mit " + d.sektor + " Byte" : "") }
-                Repeater {
-                    model: fenster.w.schluessellager.slots || []
-                    RowLayout {
+                Liste {
+                    model: fenster.stand === "laufwerk" && fenster.w.schluessellager.slots || []
+                    delegate: RowLayout {
+                        width: parent.width
                         id: sl
                         required property var modelData
                         Absatz { font.pixelSize: 13; text: "Platz " + sl.modelData.nr + ": " + ({ "kniff-passwort": "Passwort", "kniff-rettung": "Rettungszettel", "": "weiterer Schlüssel" }[sl.modelData.rolle] || sl.modelData.rolle) + " (" + sl.modelData.kdf + (sl.modelData.speicher ? ", " + sl.modelData.speicher + " MB" : "") + ")" }
-                        Knopf { text: "Entfernen"; implicitHeight: 28; enabled: !fenster.laeuft && fenster.w.schluessellager.slots.length > 1; onClicked: { if (jetzt.text) D.schluesselWeg(sl.modelData.nr, jetzt.text); else { fenster.offenLegen = true; hinweis.zeige("Tippe unten zuerst ein Passwort ein, das danach noch gilt.", false); } } }
+                        Knopf { text: "Entfernen"; implicitHeight: 28; enabled: !fenster.laeuft && fenster.w.schluessellager.slots.length > 1; onClicked: { if (jetzt.text) D.schluesselWeg(sl.modelData.nr, jetzt.text); else { fenster.offenLegen = true; hinweis.zeige("Tippe oben zuerst ein Passwort ein, das danach noch gilt.", false); } } }
                     }
                 }
                 Flow {
@@ -514,9 +537,11 @@ Window {
             Titel { visible: fenster.stand === "rechner"; text: "Ist dieser Rechner verschlüsselt?" }
             Karte {
                 visible: fenster.stand === "rechner"
-                Repeater {
-                    model: fenster.w.rechner.teile
-                    Sache {
+                Absatz { color: F.neben; font.pixelSize: 12; text: "So sieht es gerade aus" }       // Braucht die Karte auch als festen Inhalt: Mit einer Liste allein bleibt sie beim ersten Zeigen leer.
+                Liste {
+                    model: fenster.stand === "rechner" ? fenster.w.rechner.teile : []
+                    delegate: Sache {
+                        width: parent.width
                         required property var modelData
                         zeichen: modelData.an ? "schloss" : modelData.an === false ? "zu" : "info"; ton: modelData.an ? "#2f9e62" : modelData.an === false ? "#e5484d" : "#7b8794"
                         text: modelData.name
@@ -553,7 +578,8 @@ Window {
 
             // ================================================================ Erklärung
             Titel { visible: fenster.stand === "erklaerung"; text: "So funktioniert Verschlüsseln" }
-            Repeater {
+            Liste {
+                spacing: 14
                 model: fenster.stand !== "erklaerung" ? [] : [
                     ["schloss", "Was passiert da?", "Der Rechner verwandelt deine Dateien in Buchstabensalat. Nur mit deinem Passwort wird daraus wieder das Original. Das ist wie ein Tresor, bei dem ohne Schlüssel nicht einmal der Hersteller hineinkommt."],
                     ["info", "Und wenn ich mein Passwort vergesse?", "Dann nimmst du den Rettungszettel. Mit seinem Schlüssel öffnest du alles und wählst ein neues Passwort. Hast du Passwort und Zettel verloren, sind die Daten weg. Für immer. Es gibt keine Hintertür, auch nicht für Kniff."],
@@ -562,7 +588,7 @@ Window {
                     ["blitz", "Wovor nicht?", "Solange ein Fach oder Laufwerk offen ist, können alle Programme auf deinem Rechner hineinsehen, auch Schadprogramme. Schließe es, wenn du fertig bist. Listen wie „Zuletzt benutzt“ können Dateinamen verraten."],
                     ["runterladen", "Brauche ich trotzdem ein Backup?", "Ja! Verschlüsseln schützt vor fremden Augen, nicht vor Verlust. Geht der Stick kaputt, hilft nur eine Kopie."],
                     ["stick", "Was lässt sich nachträglich verschlüsseln?", "Dateien und Ordner jederzeit. Sticks und externe Platten auch, sie werden dabei aber geleert. Die Festplatte mit Linux nur, wenn du neu installierst."]]
-                Karte { required property var modelData; Sache { zeichen: modelData[0]; ton: F.akzentwort; text: modelData[1]; hilfe: "" } Absatz { text: modelData[2] } }
+                delegate: Karte { id: kk; required property var modelData; width: parent.width; Sache { zeichen: kk.modelData[0]; ton: F.akzentwort; text: kk.modelData[1] } Absatz { text: kk.modelData[2] } }
             }
         }
     }

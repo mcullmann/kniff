@@ -63,7 +63,7 @@ def verpacke(pfade, passwort, art="7z"):
     ordner = pfade[0].parent
     if not os.access(ordner, os.W_OK):
         raise geheim.Fehler("In diesem Ordner darfst du nichts ablegen. Kopiere die Dateien zuerst woandershin.")
-    ziel = freier_name(ordner, pfade[0].name if len(pfade) > 1 or pfade[0].is_dir() else pfade[0].stem, "." + art)
+    ziel = freier_name(ordner, pfade[0].name if pfade[0].is_dir() else pfade[0].stem, "." + art)
     with tempfile.TemporaryDirectory(prefix=".kniff-", dir=ordner) as t:
         neu = Path(t) / ziel.name
         code, text = ruf7z(["a", "-t" + art, *(["-mhe=on"] if art == "7z" else ["-mem=AES256"]), "-p", "-bd", "--", str(neu), *map(str, pfade)], passwort)
@@ -226,7 +226,7 @@ def helfer_klasse():
                     if any(self.w_[k] != v for k, v in neu.items()):
                         for k, n, id in (("fach", "faecher", "ort"), ("laufwerk", "laufwerke", "geraet")):
                             if self.w_[k] and n in neu:
-                                neu[k] = next((x for x in neu[n] if x[id] == self.w_[k][id]), self.w_[k])
+                                neu[k] = {**self.w_[k], **next((x for x in neu[n] if x[id] == self.w_[k][id]), {})}      # „teil“ und Co. bleiben stehen
                         self.setze(**neu)
                 self._ruf.emit(da)
             threading.Thread(target=arbeit, daemon=True).start()
@@ -463,7 +463,7 @@ def helfer_klasse():
                 if s["ort"]:
                     zeige_ordner(s["ort"])
                 else:
-                    self.setze(stand="oeffnen", fach={}, laufwerk={**k, "teil": id, "schlossart": s["art"]}, zeile="")
+                    self.setze(stand="oeffnen", fach={}, laufwerk={**k, "teil": id, "schlossart": s["art"], "anzeige": s["name"]}, zeile="")
 
         def aus_schluesselbund(self, f):
             def arbeit():
@@ -532,7 +532,7 @@ def helfer_klasse():
             if k:
                 def zu(aus):
                     self.setze(laufwerke=self.schoene_laufwerke())
-                    self.meldung.emit("Abgeschlossen. Du kannst das Laufwerk jetzt abziehen.", False)
+                    self.meldung.emit("Abgeschlossen." + (" Du kannst das Laufwerk jetzt abziehen." if k["wechsel"] else ""), False)
                 self.tue("Schließt …", lambda: laufwerke.schliesse(id, abziehen=k["wechsel"]), zu, hier=True)
 
         # ---- Vergessen, ändern
