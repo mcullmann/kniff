@@ -6,7 +6,6 @@ Item {
     id: fl
     property var inhalt
     property var blick
-    property int nummer: 0
     readonly property string art: blick ? blick.ansicht : D.werte.ansicht
     readonly property bool liste: art === "liste"
     readonly property var sicht: lader.item
@@ -72,7 +71,6 @@ Item {
         NumberAnimation { target: schub; property: "y"; from: 14; to: 0; duration: F.dauer * 1.4; easing.type: Easing.OutCubic }
     }
 
-    onActiveFocusChanged: if (activeFocus && inhalt.fenster && inhalt.fenster.geteilt) inhalt.fenster.seite = nummer
 
     // ---- Tasten
     Keys.onPressed: e => {

@@ -5,6 +5,9 @@ QtObject {
     id: wurzel
     property var fenster: []
     property Component bauplan: Component { Fenster {} }
+    property Component blattplan: Component { Felderbaum {} }
+    // Reiter gehören keinem Fenster, denn sie ziehen um.
+    function neuesBlatt(feld) { return wurzel.blattplan.createObject(wurzel, { baum: feld, aktiv: feld }); }
     property Connections ruf: Connections {
         target: D
         function onNeuesFenster(uri, weitere) { wurzel.oeffne({ ersteOrte: [uri].concat(weitere), versatz: wurzel.fenster.length % 6 }); }
@@ -13,13 +16,14 @@ QtObject {
     // Ein Terminalfenster will einen Ordner oder den Browser dazu: Hier entsteht das gemeinsame Fenster, an derselben Stelle.
     property Connections mischruf: Connections {
         target: G
-        function onMische(terminal, dazu, ort, platz) {
-            wurzel.oeffne({ ersteOrte: dazu === "browser" ? [] : [ort], mitgebracht: { reiter: [], platz: platz, terminal: terminal, dazu: dazu === "browser" ? dazu : "" } });
+        function onMische(terminal, wort, ort, platz) {
+            const daneben = wort.startsWith("daneben-"), dazu = wort.replace("daneben-", "");
+            wurzel.oeffne({ ersteOrte: dazu === "browser" ? [] : [ort], mitgebracht: { reiter: [], platz: platz, terminal: terminal, dazu: dazu === "browser" ? dazu : "", daneben: daneben } });
         }
         function onMeldung(text, zurueck) { D.meldung(text, zurueck); }
     }
     function oeffne(werte) {
-        const w = wurzel.bauplan.createObject(null, werte);
+        const w = wurzel.bauplan.createObject(null, Object.assign({ amt: wurzel }, werte));
         wurzel.fenster = wurzel.fenster.concat([w]);
         w.zu.connect(() => {
             wurzel.fenster = wurzel.fenster.filter(x => x !== w);

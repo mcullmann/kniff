@@ -14,12 +14,29 @@ Item {
     readonly property bool darf: !!blick && blick.schreibbar
 
     readonly property bool aendern: darf || !!blick && blick.etikett        // die gewählten Dateien ändern, auch wenn der Ort nur eine Liste ist
-    readonly property var flaeche: fenster && fenster.seite && halbe2.item ? halbe2.item.flaeche : halbe1.flaeche
+    readonly property bool nackt: !!fenster && fenster.nackt         // nur Terminals und Browser: kein Weg, keine Werkzeuge, keine Seitenleiste
+    readonly property bool gastvorn: !!fenster && !!fenster.gast
+    readonly property int rand: fenster ? fenster.rand : 0
+    property var flaeche: null                      // die Dateiansicht des Ordners, dem die Werkzeuge gelten
+    function findeFlaeche() { for (let n = 0; n < halben.count; n++) { const h = halben.itemAt(n); if (h && h.blick === blick) { flaeche = h.flaeche; return; } } flaeche = null; }
+    onBlickChanged: findeFlaeche()
+    // Wo die Felder liegen, gemessen am Fenster; für Gäste ohne den Rahmen und die Namenszeile
+    readonly property var felderplaetze: flaechenkarte.lage.felder.map(p => ({ feld: p.feld, x: flaechenkarte.x + p.x, y: y + flaechenkarte.y + p.y, b: p.b, h: p.h }))
+    readonly property var gastplaetze: {
+        const k = flaechenkarte.zwei ? kopfhoehe : 0, s = flaechenkarte.zwei ? 2 : 0;
+        return felderplaetze.filter(p => p.feld.gast).map(p => ({ feld: p.feld, x: p.x + s, y: p.y + k, b: p.b - 2 * s, h: p.h - k - s }));
+    }
+    readonly property int kopfhoehe: 30
+    // Fremde Fenster liegen über allem, was dieses hier zeichnet. Für Menüs und Meldungen bekommen sie Löcher.
+    readonly property var loecher: {
+        if (!gastplaetze.length) return [];
+        const p = [karte, dialog, erweitert, umbenenner, palette, schnell].filter(p => p.visible).map(p => [p.x - 1, p.y - 1, p.width + 2, p.height + 2]);
+        return p.concat([hinweis, auftraege].filter(e => e.visible).map(e => [e.x, y + e.y, e.width, e.height]));
+    }
     readonly property bool bastler: D.werte.bastler
     readonly property bool breit: !!fenster && fenster.width >= 1060
 
-    function fokus() { Qt.callLater(() => { if (visible && !pfad.tippt && !zeile.an_ && ![dialog, erweitert, umbenenner, palette].some(p => p.visible)) flaeche.forceActiveFocus(); }); }
-    function nimmHalbe(n) { fenster.seite = n; fokus(); }
+    function fokus() { Qt.callLater(() => { findeFlaeche(); if (flaeche && !gastvorn && !pfad.tippt && !zeile.an_ && ![karte, schnell, dialog, erweitert, umbenenner, palette].some(p => p.visible)) flaeche.forceActiveFocus(); }); }
     function zeigeTasten() { dialog.tasten(); }
     function zeigeErweitert(seite) { erweitert.seite = seite || 0; erweitert.open(); }
     function zeigePalette() { palette.open(); }
@@ -37,7 +54,7 @@ Item {
     }
     function nachPfad(was) {
         const u = uris;
-        dialog.frage({ zeichen: "ordner", titel: was === "kopieren" ? "Kopieren nach" : "Verschieben nach", feld: "Ordner, zum Beispiel ~/Bilder", wert: fenster.geteilt ? fenster.drueben.pfad : blick.pfad, ja: was === "kopieren" ? "Kopieren" : "Verschieben", pruefe: t => D.nachPfad(u, t, was) });
+        dialog.frage({ zeichen: "ordner", titel: was === "kopieren" ? "Kopieren nach" : "Verschieben nach", feld: "Ordner, zum Beispiel ~/Bilder", wert: (fenster.drueben || blick).pfad, ja: was === "kopieren" ? "Kopieren" : "Verschieben", pruefe: t => D.nachPfad(u, t, was) });
     }
     function frageGit() {
         dialog.frage({ zeichen: "schild", titel: "Diesem Ordner vertrauen?", text: blick.gitfremd + "\n\nGit kann Befehle starten, die in diesem Ordner hinterlegt sind. Vertraue nur Ordnern, die von dir oder von bekannten Leuten stammen.", ja: "Vertrauen", tu: () => D.vertraueGit(blick, true) });
@@ -98,8 +115,9 @@ Item {
     function mehrmenue() {
         const m = id => befehle.menue(id);
         return [{ name: "Alles auswählen", zeichen: "haken", taste: "Strg+A", aus: start, tu: () => blick.waehleAlle() },
-                Object.assign(m("fensterneu"), {}), Object.assign(m("versteckte"), { zeichen: "", haken: D.werte.versteckte }), m("fresser"), { trenner: true }]
-            .concat(bastler ? [m("palette"), Object.assign(m("geteilt"), { name: fenster.geteilt ? "Fenster nicht mehr teilen" : "Fenster teilen" }), fenster.geteilt ? m("vergleich") : null,
+                Object.assign(m("fensterneu"), {}), Object.assign(m("versteckte"), { zeichen: "", haken: D.werte.versteckte }), m("fresser"), { trenner: true },
+                fenster.blatt.felder.length !== 2 ? m("halbieren") : null, fenster.blatt.felder.length < 4 ? m("vierteln") : null, fenster.geteilt ? m("eins") : null, { trenner: true }]
+            .concat(bastler ? [m("palette"), fenster.drueben ? m("vergleich") : null,
                                { name: "Werkzeuge", zeichen: "zahnrad", unter: ["filter", "muster", "umkehren", "doppelte", "zeile", "terminal", "spalten", "server", "verwalter"].map(m) }, { trenner: true }] : [])
             .concat([m("hilfe"), Object.assign(m("erweitert"), { name: "Erweitert …" })]);
     }
@@ -138,7 +156,7 @@ Item {
             { name: "Löschen", zeichen: "muell", taste: "Entf", aus: !aendern, rot: true, tu: () => loesche(false) },
             { trenner: true }
         ].concat(eigene.length ? eigene.concat([{ trenner: true }]) : []).concat([
-            bastler ? { name: "Werkzeuge", zeichen: "zahnrad", unter: ["umbenenner", "etikett", "verknuepfen", "kopierenach", "schiebenach"].concat(fenster.geteilt ? ["kopierdrueben", "schiebdrueben"] : []).map(k => befehle.menue(k)) } : null,
+            bastler ? { name: "Werkzeuge", zeichen: "zahnrad", unter: ["umbenenner", "etikett", "verknuepfen", "kopierenach", "schiebenach"].concat(fenster.drueben ? ["kopierdrueben", "schiebdrueben"] : []).map(k => befehle.menue(k)) } : null,
             { name: "Weitere", zeichen: "mehr", unter: [
                 ordner ? { name: "In neuem Reiter öffnen", zeichen: "neureiter", tu: () => oeffne(true) } : null,
                 ordner && eins ? { name: "In neuem Fenster öffnen", zeichen: "fenster", tu: () => D.fensterFuer(z.uri) } : null,
@@ -163,7 +181,8 @@ Item {
     // ---- Zeile 1: Weg und Suche
     Item {
         id: weg
-        width: parent.width; height: 44
+        visible: !i.nackt
+        width: parent.width; height: visible ? 44 : 0
         Row {
             id: pfeile
             x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 2
@@ -175,7 +194,7 @@ Item {
             id: pfad
             blick: i.blick
             anchors { left: pfeile.right; leftMargin: 8; right: schalter.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-            onFertig: Qt.callLater(() => flaeche.visible ? flaeche.forceActiveFocus() : i.forceActiveFocus())
+            onFertig: Qt.callLater(() => flaeche && flaeche.visible ? flaeche.forceActiveFocus() : i.forceActiveFocus())
             onMeldung: t => hinweis.zeige(t, false)
         }
         // Ordner zum Anklicken oder Pfad zum Tippen, als Dauerwahl
@@ -228,8 +247,8 @@ Item {
     Item {
         id: werkzeug
         anchors.top: weg.bottom
-        visible: !i.start || !!i.fenster && i.fenster.geteilt       // auf der Startseite gibt es nichts zu bearbeiten
-        width: parent.width; height: visible ? 46 : 8
+        visible: !i.nackt && (!i.start || flaechenkarte.zwei)       // auf der Startseite gibt es nichts zu bearbeiten
+        width: parent.width; height: visible ? 46 : i.nackt ? 0 : 8
         Row {
             x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 3
             Taster { id: neuk; zeichen: "plus"; wort: "Neu"; klappt: true; betont: true; enabled: i.darf && !i.start; onClicked: { const p = mapToItem(null, 0, height + 5); karte.zeige(i.neumenue(), p.x, p.y); } }
@@ -256,7 +275,6 @@ Item {
             }
             Item { width: 4; height: 1 }
             Taster { zeichen: "seitenblick"; hilfe: "Vorschau an der Seite (Alt+P)"; an: D.werte.blick; onClicked: D.setze("blick", !D.werte.blick) }
-            Taster { visible: i.bastler; zeichen: "geteilt"; hilfe: "Fenster teilen (" + befehle.taste("geteilt") + ")"; an: !!i.fenster && i.fenster.geteilt; onClicked: i.fenster.teile() }
         }
     }
 
@@ -265,8 +283,8 @@ Item {
         blick: i.blick
         fenster: i.fenster
         menue: karte
-        visible: !(i.fenster && i.fenster.width < 620)
-        width: visible ? Math.max(170, Math.min(D.werte.leiste, 340)) : 8
+        visible: !i.nackt && !(i.fenster && i.fenster.width < (flaechenkarte.zwei ? 760 : 620))
+        width: visible ? Math.max(170, Math.min(D.werte.leiste, 340)) : i.nackt ? 0 : 8
         anchors { top: werkzeug.bottom; bottom: fuss.top }
     }
     MouseArea {     // Breite der Seitenleiste
@@ -279,16 +297,17 @@ Item {
     // ---- Karte mit den Dateien
     Item {
         id: flaechenkarte
-        anchors { left: seite.right; leftMargin: 4; top: werkzeug.bottom; bottom: fuss.top; right: blickfeld.left; rightMargin: blickfeld.visible ? 10 : 12 }
+        anchors { left: seite.right; leftMargin: i.nackt ? i.rand : 4; top: werkzeug.bottom; bottom: fuss.top; right: blickfeld.left; rightMargin: i.nackt ? i.rand : blickfeld.visible ? 10 : 12 }
         readonly property bool zwei: !!i.fenster && i.fenster.geteilt
         readonly property int links: eltern.visible ? eltern.width + 8 : 0
         readonly property int oben: filter.visible ? filter.height + 8 : 0
         readonly property int hoch: height - oben - (zeile.visible ? zeile.height + 8 : 0)
-        readonly property int breite: zwei ? (width - links - 8) / 2 : width - links
+        readonly property var blatt: i.fenster ? i.fenster.blatt : null
+        readonly property var lage: blatt ? blatt.lege(links, oben, Math.max(1, width - links), Math.max(1, hoch)) : ({ felder: [], fugen: [] })
         Rectangle {
             id: filter
             property bool an: false
-            visible: i.bastler && !i.start && (an || !!i.blick && i.blick.filter !== "")
+            visible: i.bastler && !i.nackt && !i.start && (an || !!i.blick && i.blick.filter !== "")
             width: parent.width; height: 44; radius: F.ecke; color: Qt.alpha(F.karte, .93); border.color: F.linie
             Feld {
                 id: filterfeld
@@ -305,28 +324,57 @@ Item {
         }
         Elternspalten {
             id: eltern
-            visible: i.bastler && D.werte.elternspalten && !flaechenkarte.zwei && !i.start && i.blick.uri.startsWith("file:") && parent.width > 560
+            visible: i.bastler && D.werte.elternspalten && !flaechenkarte.zwei && !i.nackt && !i.start && i.blick.uri.startsWith("file:") && parent.width > 560
             y: parent.oben; height: parent.hoch; platz: parent.width * .45; width: Math.max(1, gezeigt.length) * breite
             blick: i.blick
         }
-        Halbe { id: halbe1; inhalt: i; blick: i.fenster ? i.fenster.reiterblick : null; x: parent.links; y: parent.oben; width: parent.breite; height: parent.hoch }
-        Loader {
-            id: halbe2
-            active: flaechenkarte.zwei
-            x: parent.links + parent.breite + 8; y: parent.oben; width: parent.breite; height: parent.hoch
-            sourceComponent: Halbe { inhalt: i; nummer: 1; blick: i.fenster.zweiter }
+        Repeater {
+            id: halben
+            model: flaechenkarte.lage.felder.length
+            onItemAdded: Qt.callLater(i.findeFlaeche)
+            onItemRemoved: Qt.callLater(i.findeFlaeche)
+            Halbe {
+                required property int index
+                readonly property var platz: flaechenkarte.lage.felder[index] || null
+                inhalt: i
+                feld: platz ? platz.feld : null
+                onFeldChanged: Qt.callLater(i.findeFlaeche)
+                x: platz ? platz.x : 0; y: platz ? platz.y : 0; width: platz ? platz.b : 1; height: platz ? platz.h : 1
+            }
+        }
+        Repeater {      // Fugen: ziehen verteilt den Platz, ein Doppelklick macht beide Seiten wieder gleich groß
+            model: flaechenkarte.lage.fugen.length
+            Item {
+                id: fuge
+                required property int index
+                readonly property var wo: flaechenkarte.lage.fugen[index] || null
+                readonly property bool quer: !!wo && wo.paar === "rechts"
+                x: wo ? wo.x : 0; y: wo ? wo.y : 0; width: wo ? wo.b : 0; height: wo ? wo.h : 0
+                Rectangle { anchors.centerIn: parent; width: fuge.quer ? 3 : 44; height: fuge.quer ? 44 : 3; radius: 1.5; color: fm.containsMouse || fm.pressed ? F.akzent : Qt.alpha(F.text, .18) }
+                MouseArea {
+                    id: fm
+                    anchors.fill: parent; hoverEnabled: true
+                    cursorShape: fuge.quer ? Qt.SplitHCursor : Qt.SplitVCursor
+                    onPositionChanged: m => {
+                        if (!pressed) return;
+                        const p = mapToItem(flaechenkarte, m.x, m.y);
+                        flaechenkarte.blatt.schiebe(fuge.wo.weg, ((fuge.quer ? p.x : p.y) - 4 - fuge.wo.von) / fuge.wo.lang);
+                    }
+                    onDoubleClicked: flaechenkarte.blatt.schiebe(fuge.wo.weg, .5)
+                }
+            }
         }
         Befehlszeile {
             id: zeile
-            visible: i.bastler && D.werte.befehlszeile
+            visible: i.bastler && !i.nackt && D.werte.befehlszeile
             width: parent.width; anchors.bottom: parent.bottom
             blick: i.blick
-            onFertig: i.flaeche.forceActiveFocus()
+            onFertig: i.fokus()
         }
     }
     Seitenblick {
         id: blickfeld
-        visible: D.werte.blick && !i.start && !(i.fenster && i.fenster.width < (i.fenster.geteilt || i.bastler && D.werte.elternspalten ? 1400 : 900))
+        visible: D.werte.blick && !i.nackt && !i.start && !(i.fenster && i.fenster.width < (flaechenkarte.zwei || i.bastler && D.werte.elternspalten ? 1400 : 900))
         width: visible ? 272 : 0
         anchors { right: parent.right; rightMargin: visible ? 12 : 0; top: werkzeug.bottom; bottom: fuss.top }
         blick: i.blick
@@ -337,7 +385,8 @@ Item {
     Item {
         id: fuss
         anchors.bottom: parent.bottom
-        width: parent.width; height: 34
+        width: parent.width; height: i.nackt ? i.rand : 34
+        visible: !i.nackt
         T {
             visible: i.bastler && D.werte.git && !i.start && !!i.blick && i.blick.gitfremd !== ""
             x: stand.x + stand.width + 18; anchors.verticalCenter: parent.verticalCenter; text: "Git: diesem Ordner vertrauen?"; color: F.akzentwort; font.pixelSize: 12
@@ -371,6 +420,16 @@ Item {
     Umbenenner { id: umbenenner; onZu: i.fokus() }
     Kasten { id: dialog; befehle: befehle_; onZu: i.fokus() }
     Schnellblick { id: schnell; inhalt: i; blick: i.blick }
+    MouseArea {      // Sieht jeden Klick zuerst und lässt ihn durch: Er sagt, welches Feld gemeint ist. Werkzeuge und Seitenleiste meinen den Ordner, nicht das Terminal daneben.
+        anchors.fill: parent; z: 50
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onPressed: m => {
+            m.accepted = false;
+            const k = flaechenkarte, y = m.y + i.y, p = i.felderplaetze.find(p => m.x >= p.x && m.x < p.x + p.b && y >= p.y && y < p.y + p.h);
+            if (p) i.fenster.nimmFeld(p.feld);
+            else if (i.gastvorn && !i.nackt && !(m.x > k.x && m.x < k.x + k.width && m.y > k.y && m.y < k.y + k.height)) i.fenster.nimmFeld(i.blick);
+        }
+    }
     function schnellblick() { if (uris.length) schnell.oeffne(); }
 
     Connections {
@@ -384,7 +443,7 @@ Item {
         Shortcut {
             required property var modelData
             sequences: befehle.tastenVon(modelData)
-            enabled: (i.bastler || !modelData.nerd) && (i.visible || !!modelData.immer)        // vor einem Gast gibt es nur die Tasten für Reiter
+            enabled: (i.bastler || !modelData.nerd) && (!i.gastvorn || !!modelData.immer)        // vor einem Gast gibt es nur die Tasten für Reiter
             onActivated: if (befehle.geht(modelData)) modelData.tu()
         }
     }
