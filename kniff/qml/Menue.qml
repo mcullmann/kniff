@@ -115,7 +115,7 @@ Window {
                             width: 18; height: 18
                             visible: zeichen !== "" || symbol !== ""
                             zeichen: zeile.modelData.haken ? "haken" : fenster.menue && fenster.menue.art === "info" && !zeile.modelData.heim ? "" : zeile.modelData.bild || ""
-                            symbol: zeichen === "" && fenster.menue && fenster.menue.art === "info" ? zeile.modelData.bild || "" : ""
+                            symbol: zeichen === "" && fenster.menue && fenster.menue.art === "info" ? zeile.modelData.bild || "" : zeile.modelData.symbol || ""
                         }
                         Schrift {
                             id: wort

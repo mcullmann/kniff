@@ -315,6 +315,16 @@ class Regelung(QObject):
     def eigen(self, k):
         return k in self.eigene
 
+    def worte(self):
+        """Alle Texte, in denen die Suche nachsieht; daraus lernt sie, Tippfehler zu erkennen."""
+        for s in KATALOG:
+            yield f"{s['name']} {s['text']} {s['worte']}"
+            for t in s["teile"]:
+                yield t.get("titel") or ""
+                for o in t.get("optionen", []):
+                    o = OPTIONEN[o.get("wie", o["id"])]
+                    yield f"{o['name']} {o.get('worte', '')}"
+
     @pyqtSlot(str, result="QVariant")
     def suche(self, text):
         """Einstellungen, in deren Namen, Erklärung oder Stichworten alle Wörter vorkommen."""

@@ -90,8 +90,8 @@ Window {
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                         onClicked: e => {
                             const nr = karte.modelData.nr;
-                            vorschau.zu();
                             if (e.button === Qt.MiddleButton) K.fensterZu([nr]); else K.fensterVor(nr);
+                            vorschau.zu();      // zuletzt: Danach gibt es diese Karte nicht mehr.
                         }
                     }
                     Rectangle {

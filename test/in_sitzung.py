@@ -548,6 +548,184 @@ def diktieren():
         ziel.unlink(missing_ok=True)
 
 
+def maus(px, py, *mehr):
+    subprocess.run(["xdotool", "mousemove", str(round(px)), str(round(py)), *mehr], check=True)
+
+
+def leiste():
+    """Lage der Leiste (unten) und die Mitte des i-ten Programms: der Startknopf ist 1,12-mal so breit wie die Leiste hoch, ein Programm 70."""
+    sx, sy, sb, sh = x.schirme()[0]
+    fx, fy, fb, fh = x.frei(0)
+    dick = sy + sh - fy - fh
+    return lambda i: (sx + round(dick * 1.12) + 35 + 70 * i, sy + sh - dick // 2)
+
+
+def eintraege():
+    return json.loads((Path.home() / ".config/kniff/einstellungen.json").read_text("utf-8"))["leiste"]
+
+
+def vorschaufenster():
+    """Lage der Vorschau. Sie läuft am Fensterverwalter vorbei und steht deshalb nicht in dessen Liste."""
+    aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Vorschau$", "getwindowgeometry", "--shell"], capture_output=True, text=True).stdout
+    w = dict(z.split("=") for z in aus.split() if "=" in z)
+    return tuple(int(w[k]) for k in ("X", "Y", "WIDTH", "HEIGHT")) if "WIDTH" in w else None
+
+
+@probe
+def vorschau_ueber_der_leiste():
+    """Die Maus über einem offenen Programm zeigt sein Fenster; ein Klick auf das kleine Bild holt es nach vorn."""
+    a, b = fenster(2)
+    wo = leiste()(len(eintraege()))
+    maus(wo[0], wo[1] - 300)
+    time.sleep(.3)
+    maus(*wo)
+    assert warte(vorschaufenster), "keine Vorschau"
+    time.sleep(.5)
+    vx, vy, vb, vh = vorschaufenster()
+    vorn = x.aktiv
+    maus(wo[0], vy + vh - 30)
+    time.sleep(.3)
+    # Beide Karten nacheinander: Eine davon zeigt das Fenster, das gerade hinten liegt.
+    for anteil in (.28, .72):
+        maus(vx + vb * anteil, vy + vh * .6)
+        time.sleep(.25)
+        subprocess.run(["xdotool", "click", "1"], check=True)
+        if warte(lambda: x.aktiv != vorn, 1.2):
+            break
+        maus(wo[0], wo[1] - 300)
+        time.sleep(.6)
+        maus(*wo)
+        time.sleep(1)
+        maus(wo[0], vy + vh - 30)
+        time.sleep(.2)
+    assert x.aktiv in (a, b) and x.aktiv != vorn, "das andere Fenster kommt nicht nach vorn"
+    maus(wo[0], wo[1] - 500)
+    assert warte(lambda: not vorschaufenster()), "Vorschau bleibt stehen"
+
+
+@probe
+def leiste_versteckt_sich():
+    fenster(1)
+    sx, sy, sb, sh = x.schirme()[0]
+    try:
+        maus(sx + sb // 2, sy + sh // 3)
+        subprocess.run(["kniff", "anpassen", "verstecken=an"], check=True)
+        assert warte(lambda: x.frei(0)[3] >= sh - 3, 5), f"Fenster bekommen den Platz nicht: {x.frei(0)}"
+        time.sleep(1)
+        maus(sx, sy + sh - 1)
+        time.sleep(.6)
+        subprocess.run(["xdotool", "click", "1"], check=True)
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "Die Leiste kommt nicht hervor"
+        taste("Escape")
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "verstecken"], check=True)
+        assert warte(lambda: x.frei(0)[3] < sh - 20), "Die Leiste nimmt ihren Platz nicht zurück"
+
+
+@probe
+def viele_programme():
+    """Bei 24 Programmen bleiben Startknopf und Uhr erreichbar, der Rest steckt hinter „Mehr“."""
+    fenster(0)
+    for i in range(24):
+        subprocess.Popen(["xterm", "-name", f"p{i}", "-class", f"P{i}", "-T", f"p{i}", "-e", "cat"], stderr=subprocess.DEVNULL)
+    assert warte(lambda: len(x.programme()) == 24, 12)
+    time.sleep(1.5)
+    sx, sy, sb, sh = x.schirme()[0]
+    y = leiste()(0)[1]
+    maus(sx + sb - 50, y)
+    time.sleep(.2)
+    subprocess.run(["xdotool", "click", "1"], check=True)
+    assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "Die Uhr ist nicht erreichbar"
+    taste("Escape")
+    time.sleep(.5)
+    # Der Knopf „Mehr“ liegt links neben dem Infobereich; der Reihe nach suchen, bis das Menü aufgeht.
+    for px in range(sx + sb - 140, sx + sb - 420, -20):
+        maus(px, y)
+        time.sleep(.1)
+        subprocess.run(["xdotool", "click", "1"], check=True)
+        if warte(lambda: offen("Kniff-Menü"), .6):
+            break
+        taste("Escape")
+        time.sleep(.3)
+    assert offen("Kniff-Menü"), "„Mehr“ fehlt"
+    vorn = x.aktiv
+    taste("Down", "Return")
+    assert warte(lambda: x.aktiv != vorn and x.liste.get(x.aktiv, {}).get("titel", "").startswith("p")), "Auswahl holt kein Fenster"
+
+
+@probe
+def programm_ziehen():
+    fenster(0)
+    vorher = eintraege()
+    ort = leiste()
+    try:
+        maus(*ort(0), "mousedown", "1")
+        for i in range(1, 16):
+            maus(ort(0)[0] + i * 10, ort(0)[1])
+            time.sleep(.04)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+        assert warte(lambda: eintraege() == [vorher[1], vorher[2], vorher[0], *vorher[3:]]), f"{vorher} wurde {eintraege()}"
+        assert not x.programme(), "Ziehen hat ein Programm geöffnet"
+    finally:
+        maus(*ort(2), "mousedown", "1")
+        for i in range(1, 16):
+            maus(ort(2)[0] - i * 10, ort(0)[1])
+            time.sleep(.04)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+    assert warte(lambda: eintraege() == vorher), "nicht zurück"
+
+
+@probe
+def luecke_zwischen_fenstern():
+    a, = fenster(1)
+    taste("super+Left")
+    erwarte(a, "links")
+    try:
+        subprocess.run(["kniff", "anpassen", "luecke=20"], check=True)
+        fx, fy, *_ = x.frei(0)
+        assert warte(lambda: tuple(x.rahmen(a)[:2]) == (fx + 20, fy + 20)), x.rahmen(a)
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "luecke"], check=True)
+    assert warte(lambda: tuple(x.rahmen(a)[:2]) == tuple(x.frei(0)[:2])), "rückt nicht zurück"
+
+
+@probe
+def smiley_einsetzen():
+    fenster(0)
+    ziel = Path(tempfile.gettempdir()) / "kniff-smiley.txt"
+    ziel.unlink(missing_ok=True)
+    subprocess.run(["xclip", "-selection", "clipboard"], input="vorher", text=True, check=True)
+    subprocess.Popen(["xterm", "-u8", "-T", "Brief", "-xrm", "XTerm*VT100.Translations: #override Shift <Key>Insert: insert-selection(CLIPBOARD)",
+                      "-e", f"cat > {ziel}"], stderr=subprocess.DEVNULL)
+    assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Brief")
+    time.sleep(.4)
+    taste("super+period")
+    time.sleep(1)
+    subprocess.run(["xdotool", "type", "pinguin"], check=True)
+    time.sleep(.4)
+    taste("Return")
+    time.sleep(.9)
+    taste("Return")
+    assert warte(lambda: "🐧" in ziel.read_text("utf-8")), repr(ziel.read_text("utf-8"))
+    time.sleep(.8)
+    assert subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout == "vorher", "Zwischenablage nicht zurück"
+
+
+@probe
+def neu_laden():
+    """„kniff neustart“ lädt die Oberfläche neu; Fenster und Sitzung bleiben."""
+    a, = fenster(1)
+    alt = subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split()
+    subprocess.run(["kniff", "neustart"], check=True)
+    assert warte(lambda: subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split() not in (alt, []), 6), "nicht neu gestartet"
+    assert warte(lambda: subprocess.run(["kniff", "tue", "gibtsnicht"], capture_output=True, text=True).stderr.startswith("Diese Aktion"), 12), "Oberfläche meldet sich nicht"
+    lies()
+    assert a in x.liste
+    time.sleep(1.5)
+    taste("super+Left")
+    erwarte(a, "links")
+
+
 if __name__ == "__main__":
     schlecht = 0
     for f in proben:

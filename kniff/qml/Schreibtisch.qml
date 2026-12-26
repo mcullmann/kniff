@@ -28,14 +28,18 @@ Window {
         onPressed: { K.klappe_zu(); gitter.currentIndex = -1; }
         onClicked: e => {
             if (e.button === Qt.RightButton) {
-                K.menueGezeigt({ zeilen: [
+                const ordner = Tisch.gibtEs() ? [
+                    { name: "Neuer Ordner", bild: "plus", tun: () => Tisch.neuerOrdner() },
+                    { name: "Einfügen", bild: "ordner", tun: () => Tisch.einfuegen(), aktiv: Tisch.kannEinfuegen() },
+                    { trenner: true }] : [];
+                K.menueGezeigt({ zeilen: ordner.concat([
                     { name: "Bildschirme einstellen …", tun: "einstellungen-bildschirm", bild: "monitor" },
                     { name: "Skin wählen …", tun: "skins", bild: "pinsel" },
                     { name: "Hintergrundbild …", tun: "einstellungen-hintergrund", bild: "bild" },
                     { name: "Alle Einstellungen …", tun: "einstellungen", bild: "zahnrad" },
                     { trenner: true },
                     { name: "Alle Tricks", tun: "tricks", bild: "stern" },
-                    { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }] }, e.x + grund.x, e.y + grund.y);
+                    { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }]) }, e.x + grund.x, e.y + grund.y);
             }
         }
     }
@@ -88,8 +92,21 @@ Window {
                 id: zeiger
                 anchors.fill: parent
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: { K.klappe_zu(); gitter.currentIndex = datei.index; }
-                onDoubleClicked: K.oeffneDatei(datei.modelData.pfad)
+                onClicked: e => {
+                    if (e.button !== Qt.RightButton) return;
+                    const p = mapToGlobal(e.x, e.y), pfad = datei.modelData.pfad;
+                    K.menueGezeigt({ zeilen: [
+                        { name: "Öffnen", bild: "ordner", tun: () => K.oeffneDatei(pfad) },
+                        { trenner: true },
+                        { name: "Ausschneiden", bild: "schere", tun: () => Tisch.kopiere(pfad, true) },
+                        { name: "Kopieren", bild: "ablage", tun: () => Tisch.kopiere(pfad, false) },
+                        { name: "Umbenennen …", bild: "stift", tun: () => Tisch.umbenennen(pfad) },
+                        { trenner: true },
+                        { name: "In den Papierkorb", bild: "muell", tun: () => Tisch.wegwerfen(pfad) }] }, p.x, p.y);
+                }
+                onDoubleClicked: e => { if (e.button === Qt.LeftButton) K.oeffneDatei(datei.modelData.pfad); }
             }
         }
     }

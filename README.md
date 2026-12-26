@@ -60,7 +60,7 @@ kniff-main/installieren --zurueck
 | Win + Bild ab / auf, Win + Umschalt + G | im Stapel blättern, Fenster vom Stapel nehmen |
 | Win + Umschalt + T | Text aus einem Bildschirmbereich kopieren |
 | Win + H halten | diktieren |
-| Win + D | Schreibtisch zeigen |
+| Win + D, Win + M | Schreibtisch zeigen |
 | Win + V, dann 1 … 9 | kopierten Inhalt auswählen und einfügen |
 | Win + Leertaste | Befehlsfeld: Befehle, Skins und Programme durch Eintippen ausführen |
 | Win + K | Tastaturkarte mit allen belegten Tasten |
@@ -68,6 +68,10 @@ kniff-main/installieren --zurueck
 | Win + N | WLAN, Ton und Helligkeit |
 | Win + I | alle Einstellungen |
 | Win + C | Kalender, Wetter und Widgets (auch: Klick auf die Uhr) |
+| Win + . | Smileys und Sonderzeichen suchen und einsetzen |
+| Win + X | Schnellmenü am Startknopf |
+| Win + + | Bildschirmlupe, sofern „magnus“ oder KMag eingerichtet ist |
+| Strg + Umschalt + Esc | laufende Programme beenden (über die Systemüberwachung des Rechners) |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
 | Win + 1 … 9 | Programm an dieser Stelle der Leiste öffnen, wechseln oder verkleinern |
@@ -76,7 +80,9 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 ![Skins, Überblick, Fensterstapel und Tastenhilfe](docs/bilder/bereiche.png)
 
-**Leiste.** Alle Knöpfe wachsen aus dem Bildschirmrand: Ihre sichtbare Fläche reicht bis zum letzten Bildpunkt, sodass die Maus am Rand anschlagen darf (Fittssches Gesetz). Der Startknopf füllt in jedem Skin die Ecke unten links, bei Leisten oben oder rechts die nächstgelegene Ecke. Der schmale Streifen am anderen Ende einer waagerechten Leiste zeigt den Schreibtisch. Startmenü und Klappen schließen ohne Lücke an Leiste und Bildschirmrand an. Eine schwebende Leiste bleibt unter „Anpassen“ wählbar.
+**Leiste.** Die Leiste folgt einer durchgehenden Formregel: Was am Bildschirmrand oder an der Leiste anliegt, ist auf allen Seiten gerade; abgerundet ist nur, was frei steht. Die Felder der Programme füllen die volle Höhe der Leiste bis zum letzten Bildpunkt, sodass die Maus am Rand anschlagen darf (Fittssches Gesetz). Der Startknopf füllt in jedem Skin die Ecke unten links, bei Leisten oben oder rechts die nächstgelegene Ecke; ein Rechtsklick darauf öffnet das Schnellmenü (Win + X). Die Markierung des aktiven Programms gleitet beim Wechsel zum nächsten Feld. Verweilt die Maus auf einem offenen Programm, erscheinen verkleinerte Abbilder seiner Fenster; ein Klick holt das Fenster nach vorn, das Kreuz schließt es. Programme lassen sich mit gedrückter Maustaste umsortieren. Reicht der Platz nicht, sammelt der Knopf „Mehr“ die übrigen Programme; Startknopf, Infobereich und Uhr bleiben stets erreichbar.
+
+**Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 
@@ -126,7 +132,11 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 ## Anpassen
 
-Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) ist zunächst geschlossen. Er umfasst Farben, Größe und Platz der Leiste sowie die Stärke von Lichtkante, Leuchten, Lichtschein, Glanz und Schatten. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
+Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
+
+**Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
+
+**Eigene Regeln.** Der Ordner `~/.config/kniff/eigenes` nimmt Ergänzungen auf, die Kniff an seine Einrichtung anhängt: `tasten.xml` und `fenster.xml` (Openbox), `picom.conf` und `gtk.css`. Gespeicherte Änderungen gelten ohne Neuanmeldung. Fehlerhaftes XML wird übergangen, die übrige Einrichtung bleibt wirksam; `picom.conf` und `gtk.css` werden nicht geprüft.
 
 Schriftfarben werden bei geänderten Grundfarben so gewählt, dass der Kontrast mindestens 4,5 : 1 beträgt (WCAG 2.2, Stufe AA). Die Akzentfarbe wird bei Bedarf aufgehellt oder abgedunkelt.
 
@@ -138,6 +148,7 @@ kniff setze 11                         # Skin einschalten (Nummer oder Name)
 kniff anpassen                         # alle Optionen mit ihren Werten
 kniff anpassen leuchten=60 akzent=#ff8800
 kniff zuruecksetzen leuchten           # eine Option; ohne Angabe alle
+kniff neustart                         # Oberfläche neu laden, Programme bleiben offen
 ```
 
 ## Einstellungen

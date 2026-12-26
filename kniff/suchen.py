@@ -1,0 +1,53 @@
+"""Hilfe für die Suche: Aktionen, die man mit Worten findet, und Nachsicht bei Tippfehlern."""
+import difflib
+import re
+
+from .programme import einfach
+
+# (Aktion, Name, Bild, weitere Suchwörter)
+AKTIONEN = (
+    ("ausschalten", "Ausschalten, neu starten oder abmelden", "system-shutdown", "herunterfahren aus shutdown reboot neustart beenden abmelden ruhezustand energie"),
+    ("sperren", "Bildschirm sperren", "system-lock-screen", "abschließen lock weggehen"),
+    ("foto", "Bildschirmfoto", "applets-screenshooter", "screenshot aufnahme druck"),
+    ("ausschnitt", "Bildschirmfoto von einem Bereich", "applets-screenshooter", "screenshot snipping ausschneiden"),
+    ("skins", "Skin wählen und anpassen", "preferences-desktop-theme", "aussehen design farbe thema theme"),
+    ("bildschirme", "Zweiter Bildschirm oder Beamer", "video-display", "monitor projektor anschließen"),
+    ("aufgaben", "Laufende Programme beenden", "utilities-system-monitor", "taskmanager task manager hängt prozesse systemüberwachung"),
+    ("zeichen", "Smileys und Zeichen", "face-smile", "emoji emojis symbole sonderzeichen"),
+    ("karte", "Tastaturkarte", "input-keyboard", "tasten shortcuts tastenkürzel hilfe"),
+    ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
+)
+
+
+def aktionen(text):
+    worte = einfach(text).split()
+    aus = []
+    for aktion, name, bild, mehr in AKTIONEN:
+        n, alles = einfach(name), einfach(f"{name} {mehr}")
+        if worte and all(re.search(r"\b" + re.escape(w), alles) for w in worte):
+            aus.append((0 if n.startswith(worte[0]) else 1, {"id": "tue:" + aktion, "name": name, "text": "Kniff", "bild": bild}))
+    return [z for _, z in sorted(aus, key=lambda t: t[0])]
+
+
+def wortschatz(*texte):
+    return sorted({w for t in texte for w in re.findall(r"\w{4,}", einfach(t))} | {w for a in AKTIONEN for w in re.findall(r"\w{4,}", einfach(a[1] + " " + a[3]))})
+
+
+def berichtigt(text, schatz):
+    """Der Suchtext mit den ähnlichsten bekannten Wörtern, oder leer, wenn keines nah genug ist."""
+    aus = []
+    for w in einfach(text).split():
+        if len(w) < 4 or any(v.startswith(w) for v in schatz):
+            aus.append(w)
+            continue
+        bestes, wert = "", .74
+        for v in schatz:
+            for kandidat in {v, v[:len(w)], v[:len(w) + 1]}:
+                m = difflib.SequenceMatcher(None, w, kandidat)
+                if m.real_quick_ratio() > wert and m.quick_ratio() > wert and (r := m.ratio()) > wert:
+                    bestes, wert = kandidat, r
+        if not bestes:
+            return ""
+        aus.append(bestes)
+    neu = " ".join(aus)
+    return neu if neu != einfach(text).strip() else ""

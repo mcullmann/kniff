@@ -11,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import dateibilder, dateiverwalter, design, einstellungen, skins  # noqa: E402
+from kniff import dateibilder, dateiverwalter, design, einstellungen, skins, suchen  # noqa: E402
 
 try:
     from kniff import fenster
@@ -74,6 +74,47 @@ class Skins(unittest.TestCase):
                     design.openbox_design(neu)
                     design.picom(neu)
                 self.assertTrue(wirkt, (s["id"], k))
+
+    def test_eigene_skins(self):
+        """Gute Dateien werden zu Skins, kaputte übergangen; nichts davon hält den Start auf."""
+        with tempfile.TemporaryDirectory() as t:
+            for name, text in (("mein-pink", '{"name": "Mein Pink", "basis": "lichtkante", "werte": {"akzent": "#c0358f", "gibtsnicht": 1}}'), ("kaputt", "{"),
+                               ("liste", "[1]"), ("fremd", '{"name": "x", "basis": "quatsch", "werte": {}}'), ("falsch", '{"name": "x", "basis": "glas", "werte": {"akzent": "rot"}}')):
+                Path(t, name + ".json").write_text(text)
+            neu = skins.eigene_skins(SKINS, t)
+        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 12, {"akzent": "#c0358f"})])
+        self.assertEqual(skins.standard(neu[0])["akzent"], "#c0358f")
+        self.lesbar(skins.fertig(neu[0], {}), "eigener Skin")
+        self.assertEqual(skins.kennung("Übergroß & schön!"), "uebergross-schoen")
+
+    def test_eigene_regeln(self):
+        """Beispiele sind gültig und wirken nicht; ein Tippfehler kostet nur die eigene Datei."""
+        with tempfile.TemporaryDirectory() as t:
+            o = Path(t, "kniff/eigenes")
+            o.mkdir(parents=True)
+            alt = os.environ.get("XDG_CONFIG_HOME")
+            os.environ["XDG_CONFIG_HOME"] = t
+            try:
+                for p in (skins.DATEN / "eigenes").glob("*.xml"):
+                    (o / p.name).write_text(p.read_text("utf-8"))
+                    self.assertNotEqual(design.eigenes(p.name), "")
+                (o / "tasten.xml").write_text('<keybind key="C-A-r">')
+                self.assertEqual(design.eigenes("tasten.xml"), "")
+                self.assertEqual(design.eigenes("gtk.css"), "")
+            finally:
+                os.environ.pop("XDG_CONFIG_HOME") if alt is None else os.environ.update(XDG_CONFIG_HOME=alt)
+
+    def test_einfache_ansicht_bleibt_kurz(self):
+        o = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
+        self.assertLessEqual(sum(bool(x.get("einfach")) for g in o for x in g["optionen"]), 7)
+
+    def test_suche_verzeiht_tippfehler(self):
+        schatz = suchen.wortschatz("Drucker", "Hintergrundbild", "Bluetooth")
+        for falsch, richtig in (("drukcer", "drucker"), ("hintergund", "hintergrun"), ("blutooth", "bluetooth")):
+            self.assertTrue(suchen.berichtigt(falsch, schatz).startswith(richtig[:8]), (falsch, suchen.berichtigt(falsch, schatz)))
+        self.assertEqual(suchen.berichtigt("xqzwv", schatz), "")
+        self.assertEqual(suchen.aktionen("ausschalten")[0]["id"], "tue:ausschalten")
+        self.assertEqual(suchen.aktionen("neu starten")[0]["id"], "tue:ausschalten")
 
     def test_falsche_werte_werden_abgelehnt(self):
         for k, v in (("akzent", "rot"), ("akzent", '#ffffff"/><x>'), ("hoehe", 5), ("hoehe", "viel"), ("tastenhilfe", "ja"), ("seite", "mitte"), ("x", 1)):
@@ -166,7 +207,7 @@ class Tasten(unittest.TestCase):
 
     def test_tipps_nennen_nur_belegte_tasten(self):
         belegt = set(re.findall(r'"((?:Win|Strg)\+[^"]+)": "', self.shell)) | {"Win+1"}
-        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next"}
+        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next", ".": "period", "Esc": "Escape"}
         for t in re.findall(r"tasten: (\[[^\]]+\])", self.tipps):
             t = json.loads(t)
             if len(t) > 1:
@@ -205,6 +246,18 @@ class Plaetze(unittest.TestCase):
         self.assertEqual(r["obenlinks"][2] + r["obenrechts"][2], 1367)
         self.assertEqual(r["obenrechts"][0], r["obenlinks"][2])
         self.assertEqual(r["obenlinks"][3] + r["untenlinks"][3], 701)
+
+    def test_luecke(self):
+        """Der Abstand ist am Rand und zwischen zwei Fenstern gleich groß, auch bei ungerader Zahl."""
+        try:
+            for g in (7, 16):
+                fenster.luecke[0] = g
+                a, b = (fenster.platz_in(n, self.frei) for n in ("links", "rechts"))
+                self.assertEqual((a[0], b[0] - a[0] - a[2], 1367 - b[0] - b[2]), (g, g, g))
+                for n in fenster.PLAETZE:
+                    self.assertEqual(fenster.welcher_platz(fenster.platz_in(n, self.frei), self.frei), n)
+        finally:
+            fenster.luecke[0] = 0
 
     def test_platz_wird_erkannt(self):
         for n in fenster.PLAETZE:

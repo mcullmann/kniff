@@ -41,6 +41,9 @@ Item {
     }
 
     signal druecken()
+    signal gezogen(real x, real y)
+    readonly property bool istProgramm: true
+    readonly property real laenge: hochkant ? Layout.preferredHeight : Layout.preferredWidth
 
     readonly property bool mitTitel: !hochkant && offen && w !== null && w.titel
     readonly property int knopfbreite: Math.round((glanz ? groesse + (guss ? 18 : 12) : Math.max(groesse + 26, 52)) * (w ? w.knopfbreite / 100 : 1))
@@ -298,7 +301,21 @@ Item {
             else if (containsMouse) symbol.vorschau.zu();
             else symbol.vorschau.verlasse(symbol);
         }
+        // Erst nach einem deutlichen Ruck gilt es als Ziehen, damit ein zittriger Klick ein Klick bleibt.
+        property point los
+        property bool zieht: false
+        preventStealing: true
+        onPressed: e => { los = Qt.point(e.x, e.y); zieht = false; }
+        onPositionChanged: e => {
+            if (!(pressedButtons & Qt.LeftButton)) return;
+            if (!zieht && Math.abs(symbol.hochkant ? e.y - los.y : e.x - los.x) > 16) {
+                zieht = true;
+                if (symbol.vorschau) symbol.vorschau.zu();
+            }
+            if (zieht) symbol.gezogen(e.x, e.y);
+        }
         onClicked: ereignis => {
+            if (zieht) { zieht = false; return; }
             if (symbol.vorschau) symbol.vorschau.zu();
             if (ereignis.button === Qt.LeftButton) {
                 symbol.druecken();

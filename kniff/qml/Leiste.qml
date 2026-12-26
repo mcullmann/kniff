@@ -45,11 +45,46 @@ Item {
         y: leiste.lage.seite === "unten" ? leiste.raus : leiste.lage.seite === "oben" ? -leiste.raus : 0
     }
 
+    // ---- Viele offene Programme: Was nicht mehr passt, wandert hinter den Knopf „Mehr“. Start, Infobereich und Uhr bleiben immer stehen.
+    property int passen: 999
+    function messe() {
+        const lang = hochkant ? raster.height : raster.width, luft = hochkant ? raster.rowSpacing : raster.columnSpacing;
+        let rest = lang, knoepfe = [];
+        for (let i = 0; i < raster.children.length; i++) {     // mit "of" kann Qt 6.4 diese Liste nicht durchgehen
+            const k = raster.children[i];
+            if (k.istProgramm) knoepfe.push(k);
+            else if (k.visible && k !== mehr && k !== mitte && k.implicitWidth !== undefined) {
+                const p = hochkant ? k.Layout.preferredHeight : k.Layout.preferredWidth, eigen = hochkant ? k.implicitHeight : k.implicitWidth;
+                rest -= (p >= 0 ? p : eigen) + luft;
+            }
+        }
+        const gross = knoepfe.map(k => (hochkant ? k.Layout.preferredHeight : k.Layout.preferredWidth) + luft);
+        const alle = gross.reduce((a, b) => a + b, 0);
+        if (alle <= rest) { passen = 999; return; }
+        let n = 0, summe = mehr.laenge + luft;
+        while (n < gross.length && summe + gross[n] <= rest) summe += gross[n++];
+        passen = n;
+        suche_ziel();
+    }
+    // Mit gedrückter Maus ein Programm an einen anderen Platz ziehen
+    function ziehe(s, x, y) {
+        const p = s.mapToItem(raster, x, y);
+        for (let i = 0; i < reihe.count; i++) {
+            const n = reihe.itemAt(i);
+            if (!n || n === s || !n.visible) continue;
+            const m = hochkant ? n.y + n.height / 2 : n.x + n.width / 2, wo = hochkant ? p.y : p.x;
+            const drueber = hochkant ? p.y > n.y && p.y < n.y + n.height : p.x > n.x && p.x < n.x + n.width;
+            if (drueber && (i > s.index ? wo > m : wo < m)) { K.setzeAn(s.model.id, i); return; }
+        }
+    }
+    function messeGleich() { Qt.callLater(messe); }
+    onPassenChanged: Qt.callLater(suche_ziel)
+
     function suche_ziel() {
         let neu = null;
         for (let i = 0; i < reihe.count; i++) {
             const s = reihe.itemAt(i);
-            if (s && s.aktiv) neu = s;
+            if (s && s.aktiv) neu = s.visible ? s : mehr;
         }
         ziel = neu;
     }
@@ -175,7 +210,8 @@ Item {
                 anchors.topMargin: leiste.lage.seite === "oben" ? -leiste.spalt.oben : 0
                 anchors.bottomMargin: leiste.lage.seite === "oben" ? 0 : -leiste.spalt.unten
                 hoverEnabled: true
-                onClicked: K.zeige("start")
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: e => e.button === Qt.RightButton ? K.tue("schnellmenue") : K.zeige("start")
             }
             Hinweis { wo: start; zeigen: startmaus.containsMouse && K.modus === ""; text: "Start" }
         }
@@ -248,6 +284,10 @@ Item {
 
         GridLayout {
             id: raster
+            onWidthChanged: leiste.messeGleich()
+            onHeightChanged: leiste.messeGleich()
+            onImplicitWidthChanged: leiste.messeGleich()
+            onImplicitHeightChanged: leiste.messeGleich()
             anchors.fill: parent
             anchors.leftMargin: leiste.hochkant ? 0 : start.width + (leiste.guss ? 0 : 6)
             anchors.rightMargin: leiste.hochkant ? 0 : zeigt.width
@@ -270,7 +310,11 @@ Item {
             Repeater {
                 id: reihe
                 model: K.leiste
+                onCountChanged: leiste.messeGleich()
                 delegate: Symbol {
+                    visible: index < leiste.passen
+                    onLaengeChanged: leiste.messeGleich()
+                    onGezogen: (x, y) => leiste.ziehe(this, x, y)
                     skin: leiste.skin
                     hochkant: leiste.hochkant
                     dicke: leiste.dicke
@@ -285,6 +329,40 @@ Item {
                     Component.onDestruction: if (leiste.ziel === this) leiste.ziel = null
                     onDruecken: K.druecke(index)
                 }
+            }
+
+            Item {
+                id: mehr
+                readonly property int laenge: leiste.hochkant ? 34 : 40
+                readonly property color ton: leiste.l.akzent
+                visible: leiste.passen < reihe.count
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : laenge
+                Layout.preferredHeight: leiste.hochkant ? laenge : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: "Weitere offene Programme"
+                Accessible.onPressAction: zeigeAlle()
+                function zeigeAlle() {
+                    const p = mapToGlobal(0, 0), z = [];
+                    for (let i = leiste.passen; i < reihe.count; i++) {
+                        const m = K.leiste.get(i);
+                        z.push({ name: m.titel || m.name, symbol: m.bild, tun: () => K.druecke(i) });
+                    }
+                    K.menueGezeigt({ zeilen: z }, p.x, p.y);
+                }
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: Qt.alpha(leiste.l.text, mehrmaus.containsMouse ? .13 : 0)
+                }
+                Column {
+                    anchors.centerIn: parent
+                    Bild { anchors.horizontalCenter: parent.horizontalCenter; width: 15; height: 15; farbe: leiste.l.text; zeichen: "mehr" }
+                    Schrift { anchors.horizontalCenter: parent.horizontalCenter; text: reihe.count - leiste.passen; color: leiste.l.text; font.pixelSize: 12 }
+                }
+                MouseArea { id: mehrmaus; anchors.fill: parent; hoverEnabled: true; onClicked: mehr.zeigeAlle() }
+                Hinweis { wo: mehr; zeigen: mehrmaus.containsMouse; text: "Weitere offene Programme" }
             }
 
             Item {

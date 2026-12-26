@@ -18,7 +18,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, programme, skins  # noqa: E402
+from . import design, dienste, einstellungen, programme, skins, suchen  # noqa: E402
 from .bilder import Bilder  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -28,6 +28,7 @@ from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
+from .schreibtisch import Schreibtisch  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .widgets import Widgets  # noqa: E402
 
@@ -52,9 +53,14 @@ TASTEN = {
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
     "XF86PowerOff": "netztaste",
+    "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Strg+Umschalt+Escape": "aufgaben",
 }
 TASTEN |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)}
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen")
+# Was „kniff tue“ außer Tasten und Klappen noch annimmt
+WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen"}
+AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
+            "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
 TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
 
 
@@ -132,6 +138,7 @@ class Kern(QObject):
             self.e["kacheln"] = self.programme.vorschlag()
         self.rechne_skin()
         self.ideen = Ideen(self)
+        self.tisch = Schreibtisch(self)
         self.x.geaendert.connect(self.lies_fenster)
         self.x.taste.connect(self.tue)
         self.x.wache.connect(self.wache)
@@ -589,6 +596,9 @@ class Kern(QObject):
         if k.startswith("einstellung:"):
             self.oeffne_einstellungen(*k.split(":")[1:3])
             return
+        if k.startswith("tue:"):
+            self.tue(k[4:])
+            return
         if not self.programme.starte(k):
             self.selbstmeldung("Programm startet nicht", k)
 
@@ -619,6 +629,19 @@ class Kern(QObject):
             i = l.index(k)
             j = max(0, min(len(l) - 1, i + um))
             l.insert(j, l.pop(i))
+            self.speichern.start()
+            self.lies_fenster()
+
+    @pyqtSlot(str, int)
+    def setzeAn(self, k, platz):
+        """Mit der Maus gezogen. Rückt ein nur geöffnetes Programm zwischen die angehefteten, bleibt es dort."""
+        l = self.e["leiste"]
+        if k not in l and (platz >= len(l) or k not in self.programme.alle):
+            return
+        neu = [x for x in l if x != k]
+        neu.insert(platz, k)
+        if neu != l:
+            self.e["leiste"] = neu
             self.speichern.start()
             self.lies_fenster()
 
@@ -654,9 +677,21 @@ class Kern(QObject):
 
     @pyqtSlot(str, result="QVariant")
     def suche(self, text):
+        return self.finde(text)
+
+    def finde(self, text, nachsicht=True):
+        """Aktionen, Programme und Einstellungen. Findet sich nichts, gilt das ähnlichste bekannte Wort."""
         wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "preferences-system"}
                 for t in self.regelung.suche(text)[:6]]
-        return self.programme.suche(text)[:30] + wege
+        gefunden = suchen.aktionen(text) + self.programme.suche(text)[:30] + wege
+        if gefunden or not nachsicht or len(text) > 60:
+            return gefunden
+        if self.schatz is None:
+            self.schatz = suchen.wortschatz(*(z["name"] for z in self.programme.liste()), *self.regelung.worte())
+        neu = suchen.berichtigt(text, self.schatz)
+        return self.finde(neu, False) if neu else []
+
+    schatz = None
 
     @pyqtProperty(str, constant=True)
     def nutzer(self):
@@ -831,6 +866,15 @@ class Kern(QObject):
             self.sperre()
         elif aktion == "dateien":
             programme.oeffne(Path.home())
+        elif aktion == "schnellmenue":
+            self.schnellmenue()
+        elif aktion == "neustart":
+            self.e.speichern()
+            self.app.exit(9)        # alles außer 0 heißt für die Sitzung: noch einmal starten
+        elif aktion == "aufgaben":
+            self.starte_eines(AUFGABEN, "Laufende Programme", "Dafür fehlt noch ein Programm, zum Beispiel „Systemüberwachung“ (gnome-system-monitor).")
+        elif aktion == "lupe":
+            self.starte_eines(("magnus", "org.kde.kmag", "kmag"), "Lupe", "Dafür fehlt noch das Programm „magnus“ aus der Softwareverwaltung.")
         elif aktion == "terminal":
             t = next((n for g in programme.WUNSCH_NAMEN[:1] for n in g if n in self.programme.alle), None)
             if t:
@@ -848,6 +892,55 @@ class Kern(QObject):
         else:
             return False
         return True
+
+    def starte_eines(self, kennungen, titel, sonst):
+        k = next((k for k in kennungen if k in self.programme.alle), None)
+        if k:
+            self.starte(k)
+        else:
+            self.selbstmeldung(titel, sonst)
+
+    def schnellmenue(self):
+        """Wie Win+X in Windows: die wichtigsten Wege, gleich neben dem Startknopf."""
+        s, f = self.lage["schirm"], self.lage["frei"]
+        rechts, oben = self.lage["seite"] == "rechts", self.lage["seite"] == "oben"
+        zeilen = [("Alle Einstellungen", "zahnrad", "einstellungen"), ("Bildschirme", "monitor", "einstellungen-bildschirm"),
+                  ("WLAN, Ton und Helligkeit", "regler", "schnell"), None,
+                  ("Laufende Programme beenden", "gitter", "aufgaben"), ("Terminal", "terminal", "terminal"), ("Meine Dateien", "ordner", "dateien"), None,
+                  ("Bildschirm sperren", "schloss", "sperren"), ("Ausschalten …", "aus", "ausschalten")]
+        self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen]},
+                               s["x"] + s["width"] if rechts else f["x"], f["y"] if oben else f["y"] + f["height"])
+
+    def melde_tasten_an(self, versuch=0):
+        """Belegt die Tasten. Hat sie schon ein anderes Programm, versucht Kniff es noch einige Male und sagt es dann."""
+        self.x.angemeldet = None
+        vergeben = self.x.anmelden(TASTEN)
+        if not vergeben:
+            return
+        print("kniff: schon vergeben:", ", ".join(vergeben), flush=True)
+        if versuch < 3:
+            QTimer.singleShot(4000 * (versuch + 1), lambda: self.melde_tasten_an(versuch + 1))
+        else:
+            self.selbstmeldung("Einige Tasten wirken gerade nicht", f"Ein anderes Programm benutzt schon: {', '.join(vergeben[:4])}" + (" und weitere." if len(vergeben) > 4 else "."))
+
+    @pyqtProperty("QVariant", constant=True)
+    def zeichen(self):
+        return json.loads((skins.DATEN / "zeichen.json").read_text("utf-8"))
+
+    @pyqtSlot(str)
+    def schreibe(self, text):
+        """Fügt ein Zeichen dort ein, wo man gerade schreibt. Danach liegt wieder das zuletzt Kopierte bereit."""
+        self.klappe_zu()
+        vorher = self.ablage_.get(0)
+        self.lege_ab({"bild": "", "text": text})
+        QTimer.singleShot(180, self.druecke_einfuegen)
+        if vorher:
+            QTimer.singleShot(1200, lambda: self.zwischenablage.ownsClipboard() and self.zwischenablage.text() == text and self.lege_ab(vorher))
+
+    @staticmethod
+    def kennt(aktion):
+        art, _, rest = aktion.partition("-")
+        return aktion in TASTEN.values() or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != ""
 
     @pyqtSlot(str)
     @pyqtSlot(str, str)
@@ -868,8 +961,9 @@ class Kern(QObject):
     def busruf(self, _b, _w, _p, _s, was, werte, antwort):
         if was == "Tue":
             a = werte.unpack()[0]
-            QTimer.singleShot(0, lambda: self.tue(a))
-            antwort.return_value(GLib.Variant("(b)", (True,)))
+            if self.kennt(a):
+                QTimer.singleShot(0, lambda: self.tue(a))
+            antwort.return_value(GLib.Variant("(b)", (self.kennt(a),)))
         else:
             QTimer.singleShot(0, self.neu_lesen)
             antwort.return_value(None)
@@ -1168,6 +1262,7 @@ def main():
     maschine.rootContext().setContextProperty("K", k)
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
+    maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
@@ -1189,9 +1284,7 @@ def main():
     for ms in (700, 2500, 6000):
         QTimer.singleShot(ms, lambda: k.durchsichtig != k.x.hat_schatten() and k.richte_ein())
     QTimer.singleShot(3000, k.sehprobe)
-    vergeben = k.x.anmelden(TASTEN)
-    if vergeben:
-        print("kniff: schon vergeben:", ", ".join(vergeben))
+    k.melde_tasten_an()
     k.x.starte_wache()
     k.regelung.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
@@ -1200,7 +1293,9 @@ def main():
         dienste.zeige_im_ordner(k.bus)
     if os.environ.pop("KNIFF_AUTOSTART", ""):
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
-    return app.exec()
+    code = app.exec()
+    del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind
+    return code
 
 
 if __name__ == "__main__":

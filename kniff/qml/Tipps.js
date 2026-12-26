@@ -41,6 +41,10 @@ var alle = [
     { id: "dateien", tasten: ["Win", "E"], name: "Meine Dateien öffnen", text: "öffnet deine Dateien", ab: 0, aktion: "dateien" },
     { id: "sperren", tasten: ["Win", "L"], name: "Bildschirm sperren", text: "sperrt den Bildschirm, wenn du weggehst", ab: 0, aktion: "sperren" },
     { id: "bildschirme", tasten: ["Win", "P"], name: "Zweiter Bildschirm oder Beamer", text: "", ab: 99, aktion: "bildschirme" },
+    { id: "zeichen", tasten: ["Win", "."], name: "Smileys und Zeichen", text: "zeigt Smileys und besondere Zeichen", ab: 1, aktion: "zeichen" },
+    { id: "schnellmenue", tasten: ["Win", "X"], name: "Schnellmenü am Startknopf", text: "öffnet das Schnellmenü am Startknopf", ab: 99, aktion: "schnellmenue" },
+    { id: "aufgaben", tasten: ["Strg", "Umschalt", "Esc"], name: "Laufende Programme beenden", text: "hilft, wenn ein Programm hängt", ab: 99, aktion: "aufgaben" },
+    { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" }
 ];
 

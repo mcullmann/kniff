@@ -9,10 +9,12 @@ Item {
     property string text: ""
     Timer {
         interval: 550
-        running: hinweis.zeigen && hinweis.text !== ""
+        running: hinweis.zeigen && !hinweis.still && hinweis.text !== ""
         onTriggered: lader.active = true
     }
-    onZeigenChanged: if (!zeigen) lader.active = false
+    onZeigenChanged: if (!zeigen) { lader.active = false; still = false; }
+    property bool still: false      // Nach einem Rechtsklick gehört der Platz dem Menü.
+    Connections { target: K; function onMenueGezeigt() { hinweis.still = hinweis.zeigen; lader.active = false; } }
     Loader {
         id: lader
         active: false

@@ -9,6 +9,7 @@
   kniff einstellen NAME=WERT ...   Systemeinstellungen ändern, zum Beispiel: kniff einstellen nacht.an=an
   kniff einstellen NAME=           Vorgabe wiederherstellen
   kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
+  kniff neustart                   lädt die Oberfläche neu, offene Programme bleiben offen
   kniff dateien [ORDNER ...]       öffnet den Dateimanager
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
@@ -27,12 +28,12 @@ def rufe(was, *werte):
     gi.require_version("Gio", "2.0")
     from gi.repository import Gio, GLib
     try:
-        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+        antwort = Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
             "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff", "io.github.mcullmann.Kniff", was,
             GLib.Variant("(s)", werte) if werte else None, None, Gio.DBusCallFlags.NO_AUTO_START, 10000)
-        return True
+        return antwort.unpack()[0] if antwort.n_children() else True
     except GLib.Error:
-        return False
+        return None
 
 
 def main(a):
@@ -47,10 +48,12 @@ def main(a):
         from kniff import dateien
         return dateien.main(a[1:]) or 0
     if a[0] == "tue" and len(a) == 2:
-        if not rufe("Tue", a[1]):
-            print("Kniff läuft gerade nicht.", file=sys.stderr)
-            return 1
-        return 0
+        ja = rufe("Tue", a[1])
+        if not ja:
+            print("Kniff läuft gerade nicht." if ja is None else f"Diese Aktion gibt es nicht: {a[1]}", file=sys.stderr)
+        return 0 if ja else 1
+    if a[0] == "neustart":
+        return main(["tue", "neustart"])
     alle, e = skins.alle_skins(), Einstellungen()
     if a[0] == "einstellen":
         from kniff import regelung

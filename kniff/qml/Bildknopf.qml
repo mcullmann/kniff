@@ -7,6 +7,7 @@ Button {
     property string bild: ""
     property string symbol: ""      // eigenes Bild statt des Zeichens
     property int groesse: 20
+    property string wort: ""        // kurzes Wort unter dem Zeichen
     property bool eckig: false      // für Knöpfe, die am Rand anliegen
     property color farbe: Thema.text
     Accessible.name: text
@@ -14,7 +15,8 @@ Button {
     contentItem: Item {
         implicitWidth: knopf.groesse
         implicitHeight: knopf.groesse
-        Bild { anchors.centerIn: parent; width: knopf.groesse; height: knopf.groesse; symbol: knopf.symbol; zeichen: symbol === "" ? knopf.bild : ""; farbe: knopf.farbe }
+        Bild { anchors.centerIn: parent; anchors.verticalCenterOffset: knopf.wort ? -9 : 0; width: knopf.groesse; height: knopf.groesse; symbol: knopf.symbol; zeichen: symbol === "" ? knopf.bild : ""; farbe: knopf.farbe }
+        Schrift { visible: knopf.wort !== ""; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -1 } text: knopf.wort; font.pixelSize: 11; color: knopf.farbe }
     }
     background: Rectangle {
         radius: knopf.eckig ? 0 : Thema.ecke

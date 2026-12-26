@@ -17,7 +17,7 @@ Klappfenster {
     readonly property bool liste_da: w.startliste || sucht || art === "keine"
     readonly property int listenbreite: w.startgroesse === "klein" ? 230 : w.startgroesse === "normal" ? 290 : 340
     readonly property int spalten: voll ? 0 : w.startgroesse === "klein" ? 2 : w.startgroesse === "normal" ? 3 : 5
-    breite: voll ? 9999 : 86 + (art === "keine" ? 314 : (w.startliste ? listenbreite + 18 : 0) + spalten * (k + 6))
+    breite: voll ? 9999 : 118 + (art === "keine" ? 314 : (w.startliste ? listenbreite + 18 : 0) + spalten * (k + 6))
     hoehe: voll ? 9999 : ({ klein: 470, normal: 600, gross: 760 })[w.startgroesse]
     onWeg: if (K.modus === "start") K.klappe_zu()
     onAufChanged: {
@@ -39,20 +39,22 @@ Klappfenster {
     // Wie in Windows 10: links eine Schiene, deren Knöpfe bis an den Bildschirmrand reichen.
     Rectangle {
         id: schiene
-        width: 56
+        width: 88
         height: parent.height
         color: Qt.alpha(Thema.text, .05)
         Column {
             anchors.bottom: parent.bottom
             width: parent.width
             Repeater {
-                model: [{ bild: "person", text: K.nutzer, tun: "einstellungen-konto", symbol: K.nutzerbild }, { bild: "ordner", text: "Meine Dateien", tun: "dateien" },
-                        { bild: "zahnrad", text: "Einstellungen", tun: "einstellungen" }, { bild: "schloss", text: "Sperren", tun: "sperren" },
-                        { bild: "aus", text: "Ausschalten …", tun: "ausschalten" }]
+                model: [{ bild: "person", wort: "Konto", text: K.nutzer, tun: "einstellungen-konto", symbol: K.nutzerbild }, { bild: "ordner", wort: "Dateien", text: "Meine Dateien", tun: "dateien" },
+                        { bild: "zahnrad", wort: "Einstellungen", text: "Alle Einstellungen", tun: "einstellungen" }, { bild: "schloss", wort: "Sperren", text: "Bildschirm sperren", tun: "sperren" },
+                        { bild: "aus", wort: "Ausschalten", text: "Ausschalten, neu starten oder abmelden", tun: "ausschalten" }]
                 Bildknopf {
+                    id: weg
                     required property var modelData
                     width: schiene.width
-                    height: 52
+                    height: 58
+                    wort: modelData.wort
                     eckig: true
                     groesse: 22
                     bild: modelData.bild
