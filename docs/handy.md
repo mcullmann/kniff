@@ -33,7 +33,7 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für B
 
 ## 3 Umsetzung
 
-**Übertragung ohne App.** Kniff stellt eine Seite im Heimnetz bereit, solange das Fenster den Code zeigt. Der Dienst ist an genau eine private IPv4-Adresse gebunden und nutzt einen Anschluss zwischen 1717 und 1738. Dateien werden zunächst unter einem vorläufigen Namen geschrieben und erst nach vollständigem Empfang umbenannt; vorhandene Dateien werden nicht überschrieben. Die Aufnahmezeit bleibt erhalten, sofern das Handy sie mitteilt.
+**Übertragung ohne App.** Kniff stellt eine Seite im Heimnetz bereit, solange das Fenster den Code zeigt. Der Dienst ist an genau eine private IPv4-Adresse gebunden und nutzt einen Anschluss zwischen 1717 und 1738. Dateien werden zunächst unter einem vorläufigen Namen geschrieben und erst nach vollständigem Empfang umbenannt; vorhandene Dateien werden nicht überschrieben. Beim Schließen der Seite enden auch bereits bestehende Verbindungen; eine laufende Übertragung wird verworfen. Höchstens 32 Verbindungen sind gleichzeitig möglich, solche ohne Schlüssel enden nach 10 Sekunden ohne Daten und weichen bei Bedarf neuen. Die Aufnahmezeit bleibt erhalten, sofern das Handy sie mitteilt.
 
 **KDE Connect.** Die Verbindung hält der Dienst `kdeconnectd`. Kniff richtet ihn auf Knopfdruck aus den Quellen der Distribution ein und bedient ihn über D-Bus. Der Dienst startet danach in jeder Oberfläche beim Anmelden, auch neben Kniff; abschalten lässt er sich unter „Autostart“.
 
@@ -49,7 +49,7 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für B
 - Ein gekoppeltes Handy darf ab Werk Maus und Tastatur des Rechners steuern. Das lässt sich unter „Mehr“ abschalten.
 - Mitteilungen vom iPhone können Einmalcodes enthalten. Bei gesperrtem Bildschirm blendet Kniff sie nicht ein.
 
-**Firewall.** Kniff ändert sie nur auf ausdrücklichen Knopfdruck und nach Eingabe des Passworts. Geöffnet werden die Anschlüsse 1714 bis 1764 (TCP und UDP) für die privaten Adressbereiche 192.168.0.0/16, 10.0.0.0/8 und 172.16.0.0/12. Unterstützt werden ufw und firewalld. Zurücknehmen, vor dem Entfernen von Kniff empfohlen:
+**Firewall.** Kniff ändert sie nur auf ausdrücklichen Knopfdruck und nach Eingabe des Passworts. Geöffnet werden die Anschlüsse 1714 bis 1764 (TCP und UDP) für die privaten Adressbereiche 192.168.0.0/16, 10.0.0.0/8 und 172.16.0.0/12. Diese Bereiche verwenden auch fremde Netze, etwa in Cafés und Hotels: Die Freigabe gilt daher **in jedem privaten Netz**, nicht nur im eigenen. Die Seite hinter dem QR-Code ist auch dort nur bei geöffnetem Fenster und nur mit Schlüssel erreichbar; KDE Connect bleibt dagegen dauerhaft sichtbar, verlangt aber eine Kopplung. In fremden Netzen empfiehlt es sich, die Freigabe über „Firewall wieder schließen“ zurückzunehmen. Unterstützt werden ufw und firewalld. Scheitert eine Regel, nimmt das Skript die in diesem Lauf gesetzten zurück; Regeln, die vorher bestanden, bleiben erhalten. Zurücknehmen, vor dem Entfernen von Kniff empfohlen:
 
 ```sh
 sudo /usr/share/kniff/handy-firewall zu
@@ -64,7 +64,7 @@ sudo /usr/share/kniff/handy-firewall zu
 | KDE Connect | geprüft gegen den echten Dienst 23.08.5 (Ubuntu 24.04) mit einer zweiten Instanz als Gegenstelle: Finden, Koppeln, gleicher Code, Dateien in beide Richtungen, Rechte |
 | Meldungen vom iPhone | geprüft gegen ein nachgebautes BlueZ mit nachgebautem iPhone |
 | Paketnamen | Alpine, Arch, Fedora, Void und Debian/Ubuntu nachgesehen; openSUSE nicht geprüft |
-| Firewall-Regeln | von ufw und firewalld als gültig angenommen; Wirkung nicht geprüft |
+| Firewall-Regeln | ufw nimmt sie an, zeigt sie und nimmt sie zurück; firewalld nimmt sie an; Rücknahme bei Fehlern mit nachgebautem firewalld geprüft; Wirkung auf den Netzverkehr nicht geprüft |
 | Echtes iPhone, echtes Android-Handy, echtes Bluetooth, Kabel | **nicht geprüft** |
 
 Beim iPhone ist insbesondere offen, ob es den Rechner zuverlässig in seiner Bluetooth-Liste zeigt und ob es ihn zusätzlich als Tonausgabe anbietet.

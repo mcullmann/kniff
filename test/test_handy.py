@@ -5,10 +5,12 @@ import json
 import os
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -107,6 +109,54 @@ class Web(unittest.TestCase):
             self.assertEqual(self.frage("PUT", self.vor + "neu?name=a", b"x" * 11)[0], 507)
             self.assertEqual(json.loads(self.frage("GET", self.vor + "stand")[1])["frei"], 0)
             self.assertEqual(self.frage("PUT", self.vor + "neu?name=a", b"x" * 10)[0], 201)
+
+    def test_schluss_gilt_auch_fuer_offene_verbindungen(self):
+        (self.o / "g.txt").write_text("privat")
+        self.k.biete([self.o / "g.txt"])
+        port = self.k.dienst.server_port
+        for art, weg, inhalt in (("GET", "datei/0", None), ("PUT", "neu?name=a", b"abc"), ("POST", "text", b"abc")):
+            if not self.k.dienst:
+                self.k.starte("127.0.0.1", range(port, port + 20))
+            c = http.client.HTTPConnection("127.0.0.1", self.k.dienst.server_port, timeout=5)
+            c.request("GET", self.vor + "stand")
+            self.assertEqual(c.getresponse().read()[:1], b"{")
+            c.auto_open = False         # dieselbe Verbindung, keine neue
+            self.k.halte()
+            with self.assertRaises((OSError, http.client.HTTPException), msg=art):
+                c.request(art, self.vor + weg, inhalt)
+                c.getresponse()
+            c.close()
+        self.assertFalse((self.o / "an").exists())
+        self.assertNotIn("text", [w for w, _ in self.post])
+
+    def test_schluss_bricht_eine_sendung_ab(self):
+        s = socket.create_connection(("127.0.0.1", self.k.dienst.server_port), timeout=5)
+        s.sendall(f"PUT {self.vor}neu?name=a HTTP/1.1\r\nHost: {self.k.rechner}\r\nContent-Length: 1000\r\n\r\nabc".encode())
+        self.warte(lambda: "beginn" in [w for w, _ in self.post])
+        self.k.halte()
+        self.warte(lambda: "abbruch" in [w for w, _ in self.post] and not list((self.o / "an").iterdir()))
+        s.close()
+
+    def test_stumme_sperren_niemanden_aus(self):
+        """Hundert Verbindungen ohne Schlüssel: Es bleiben wenige, und das Handy kommt trotzdem durch, auch auf seiner alten Verbindung."""
+        c = http.client.HTTPConnection("127.0.0.1", self.k.dienst.server_port, timeout=5)
+        c.request("GET", self.vor + "stand")
+        c.getresponse().read()
+        c.auto_open = False
+        stumme = [socket.create_connection(("127.0.0.1", self.k.dienst.server_port), timeout=5) for _ in range(100)]
+        self.assertEqual(self.frage("GET", self.vor + "stand")[0], 200)
+        c.request("GET", self.vor + "stand")
+        self.assertEqual(c.getresponse().status, 200)
+        self.assertLessEqual(len(self.k.dienst.offen), handyweb.GLEICHZEITIG)
+        self.warte(lambda: threading.active_count() < handyweb.GLEICHZEITIG + 10)
+        for s in (*stumme, c):
+            s.close()
+
+    def warte(self, bedingung):
+        ende = time.monotonic() + 5
+        while not bedingung() and time.monotonic() < ende:
+            time.sleep(.01)
+        self.assertTrue(bedingung())
 
     def test_holen(self):
         (self.o / "Bericht „neu“.html").write_text("<script>")
@@ -326,6 +376,38 @@ class Rechner(unittest.TestCase):
         self.assertNotIn("0.0.0.0/0", t)
         self.assertNotRegex(t, r"ufw (disable|reset|--force)")
         self.assertTrue(1714 <= min(handyweb.PORTS) and max(handyweb.PORTS) < 1739)      # ab 1739 beginnt der Bereich, den KDE Connect für Dateien nimmt
+
+    @unittest.skipUnless(os.geteuid() == 0, "braucht Verwaltungsrechte")
+    def test_firewall_ganz_oder_gar_nicht(self):
+        """Mit nachgebautem firewall-cmd: Scheitert eine Regel, verschwinden die neuen wieder; was vorher da war, bleibt."""
+        with tempfile.TemporaryDirectory() as o:
+            o = Path(o)
+            (o / "firewall-cmd").write_text("""#!/bin/sh
+d=jetzt; [ "$1" != --permanent ] || { d=immer; shift; }
+r="$d ${1#*=}"
+case "$1" in
+    --query*) grep -qxF "$r" "$ORT/regeln" ;;
+    --add*) case "$r" in "immer "*10.0.0.0*udp*) [ ! -e "$ORT/kaputt" ] || exit 1 ;; esac; echo "$r" >> "$ORT/regeln" ;;
+    --remove*) [ ! -e "$ORT/klemmt" ] || exit 1; grep -vxF "$r" "$ORT/regeln" > "$ORT/neu"; mv "$ORT/neu" "$ORT/regeln" ;;
+esac
+""")
+            (o / "firewall-cmd").chmod(0o755)
+            skript = o / "skript"
+            skript.write_text((WURZEL / "paket/handy-firewall").read_text("utf-8").replace("PATH=/usr/sbin", f"PATH={o}:/usr/sbin").replace("/etc/ufw", str(o)), "utf-8")
+            regeln = o / "regeln"
+            vorher = 'jetzt rule family="ipv4" source address="192.168.0.0/16" port port="1714-1764" protocol="tcp" accept\n'
+
+            def lauf(was):
+                return subprocess.run(["sh", str(skript), was], capture_output=True, env={**os.environ, "ORT": str(o)}).returncode
+            regeln.write_text(vorher)
+            (o / "kaputt").touch()
+            self.assertEqual((lauf("auf"), regeln.read_text()), (1, vorher))
+            (o / "kaputt").unlink()
+            self.assertEqual((lauf("auf"), len(set(regeln.read_text().splitlines()))), (0, 12))
+            (o / "klemmt").touch()
+            self.assertEqual(lauf("zu"), 1)     # sonst hielte Kniff sie für geschlossen
+            (o / "klemmt").unlink()
+            self.assertEqual((lauf("zu"), regeln.read_text()), (0, ""))
 
     def test_passwoerter_bleiben_hier(self):
         with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": o}):
