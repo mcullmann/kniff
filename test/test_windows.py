@@ -126,14 +126,21 @@ class Vorschlaege(unittest.TestCase):
         for z in json.loads((WURZEL / "kniff/daten/windows.json").read_text("utf-8")):
             re.compile(z["muster"])
             self.assertTrue(z.get("text") or z.get("flathub"), z["name"])
-            self.assertLessEqual(set(z), {"muster", "name", "da", "flathub", "netz", "text", "geht"})
+            self.assertLessEqual(set(z), {"muster", "name", "da", "flathub", "netz", "web", "text", "geht"})
+            self.assertFalse({"web", "netz"} <= set(z) or "flathub" in z and {"web", "netz"} & set(z), f"{z['name']}: nur ein Ziel")
+            for ort in (z.get("web"), z.get("netz")):
+                self.assertTrue(ort is None or ort.startswith("https://"), z["name"])
             if "flathub" in z:
                 self.assertRegex(z["flathub"], r"^[A-Za-z]\w*(\.[\w-]+){2,}$")
 
     def test_treffer(self):
         for datei, name in (("Firefox Installer.exe", "Firefox"), ("ChromeSetup.exe", "Chrome"), ("vlc-3.0.21-win64.exe", "VLC"), ("DiscordSetup.exe", "Discord"), ("SteamSetup.exe", "Steam"),
                             ("7z2409-x64.exe", "Dateien"), ("npp.8.6.9.Installer.exe", None), ("OfficeSetup.exe", "Office"), ("RobloxPlayerInstaller.exe", "Sober"), ("ZoomInstallerFull.exe", "Zoom"),
-                            ("ZoomIt.exe", None), ("Mein Spiel.exe", None), ("Screwdriver.exe", None), ("steampunk-tower.exe", None)):
+                            ("ZoomIt.exe", None), ("Mein Spiel.exe", None), ("Screwdriver.exe", None), ("Opera_GX_Setup.exe", None), ("OperaSetup.exe", "Opera"), ("Phantom of the Opera.exe", None), ("deluge-2.1.1-win64-setup.exe", "Deluge"),
+                            ("audacity-win-3.7.exe", "Audacity"), ("paint.net.5.1.install.x64.exe", "Pinta"), ("rufus-4.6.exe", "USB-Stick"), ("iTunes64Setup.exe", "iTunes"), ("ccsetup.exe", None),
+                            ("PowerToysUserSetup-0.88-x64.exe", "Tasten"), ("imager_1.9.0.exe", "Raspberry Pi Imager"), ("jre-8u431-windows-x64.exe", "Java"), ("wireguard-installer.exe", "VPN"),
+                            ("Marble Game.exe", None), ("Everything Is Fine.exe", None), ("Slacker.exe", None), ("Java-Kurs.exe", None), ("elsterformular.exe", "ELSTER"), ("Origin of Species.exe", None),
+                            ("steampunk-tower.exe", None)):
             self.assertEqual(self.finde(datei), name, datei)
         self.assertEqual(self.finde("npp.8.6.9.Installer.exe", "Notepad++"), "Texteditor")
 

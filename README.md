@@ -45,6 +45,8 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + Q / W / A / S | Fenster in das Viertel oben links / oben rechts / unten links / unten rechts |
 | Win + Z | zwischen zwei und vier Fenstern wechseln |
 | Win + Umschalt + Pfeil | Fenster mit dem Nachbarn tauschen oder auf den nächsten Bildschirm legen |
+| Win + Alt + Pfeil | zum Fenster in dieser Richtung wechseln |
+| Win + O, Win + Umschalt + O | Fenster ordnen sich selbst: an und aus; das vordere Fenster davon ausnehmen |
 | Win + Strg + ← / → | vorige / nächste Arbeitsfläche |
 | Win + Tab, dann 1 … 9 | Überblick über alle Fenster; die Ziffer springt hin |
 | Win + ^ | Schublade: ein Fenster von oben herein- und wieder wegschieben |
@@ -102,6 +104,8 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Windows-Programme.** Ein Doppelklick auf eine `.exe` oder `.msi` öffnet einen Assistenten. Er weist auf vorhandene Linux-Fassungen hin, richtet beim ersten Mal die Kompatibilitätsschicht Wine ein und startet anschließend das Programm. Erscheint eine solche Datei im Ordner „Downloads“, bietet eine Meldung den Assistenten von selbst an. Umfang, Grenzen und Sicherheitshinweise: [Windows-Programme](docs/software-installieren.md#11-windows-programme).
 
+**Word-Dokumente.** Freie Schriften mit denselben Maßen vertreten Calibri, Aptos, Arial, Times New Roman und andere, damit Zeilen und Seiten nicht verrutschen. Rund 40 weitere lädt Kniff auf Wunsch: [Schriften](docs/software-installieren.md#115-schriften-für-dokumente-aus-word).
+
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
@@ -154,6 +158,20 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 **Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
+
+**Selbstordnende Fenster.** Win + O oder der Schalter „Neue Fenster bekommen einen Platz“ (Einstellungen → Fenster) teilt den Bildschirm lückenlos unter allen Fenstern auf; ab Werk ist die Funktion ausgeschaltet. Ein neues Fenster übernimmt die Hälfte des zuletzt aktiven, nach dem Schließen fällt der Platz an den Nachbarn zurück. Beim Ausschalten kehren die Fenster an ihre vorherige Lage zurück.
+
+![Vier Fenster, die sich selbst geordnet haben](docs/bilder/ordnen.png)
+
+| Eingabe | Wirkung bei eingeschaltetem Ordnen |
+|---|---|
+| Win + Pfeil, Win + Umschalt + Pfeil | mit dem Nachbarn tauschen; ohne Nachbarn an die linke oder rechte Kante oder auf den nächsten Bildschirm |
+| Win + Q / W / A / S | mit dem Fenster in dieser Ecke tauschen |
+| Win + Z | zwischen nebeneinander und übereinander wechseln |
+| Titelleiste ziehen | mit dem Fenster unter der Maus tauschen, auch auf einem anderen Bildschirm |
+| Fensterrand ziehen | Platz verteilen; die Nachbarn geben nach |
+
+Jede Arbeitsfläche und jeder Bildschirm hat eine eigene Aufteilung. Verkleinerte Fenster behalten ihre Stelle, ganz große verlassen sie nur vorübergehend. Rückfragen, Fenster mit fester Größe, Fenster mit einer Platzregel und solche, die „immer vorn“ bleiben, schweben frei. Kleinste Fenstergrößen werden beachtet; unterschritte ein weiterer Platz 300 × 180 Bildpunkte, bleibt das neue Fenster ungeordnet. Unter „Erweitert“ stehen drei Aufteilungen (halbieren, ein großes mit Reihe daneben, gleich breite Spalten), die Beschränkung auf bestimmte Arbeitsflächen und eine Ausnahmeliste für Programme bereit. „Beim Ordnen: mehr Platz“ und „weniger Platz“ lassen sich eigenen Tasten zuweisen. Endlosband und selbstordnende Fenster schließen einander aus. Vorbild ist die automatische Anordnung von Pop!_OS; Programmtext wurde nicht übernommen.
 
 **Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
@@ -336,7 +354,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 163 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 112 der 169 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 116 der 174 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -432,6 +450,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
+| `kniff/selbstordnen.py`, `kniff/anordnung.py` | selbstordnende Fenster; Rechenteil ohne Bildschirm |
 | `kniff/aufnehmen.py`, `kniff/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
 | `kniff/bemalen.py`, `kniff/malen.py`, `kniff/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
 | `kniff/schirmmalen.py` | Malen direkt auf dem Bildschirm (eigener Vorgang), nutzt die Werkzeuge von „Bemalen“ |
@@ -457,6 +476,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
+| `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
@@ -492,10 +512,11 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.
+- Selbstordnende Fenster sind auf virtuellem Bildschirm mit Terminals und GTK-Fenstern geprüft, zwei Bildschirme als geteilte virtuelle Fläche. Ungeprüft sind echte Bildschirme sowie Programme, die ihre Lage selbst bestimmen. Programme mit gerundeten Größen, etwa Terminals, füllen ihren Platz nicht ganz.
 - Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
 - Der Milchglas-Effekt der Leiste zeigt das Hintergrundbild, nicht die Fenster dahinter.
 - Für Benutzerkonten, Treiber und neue Drucker öffnet Kniff die vorhandenen Programme des Systems.
 
 ## Lizenz
 
-GPL-3.0-or-later, siehe [LICENSE](LICENSE).
+GPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Schriften in `paket/schriften/` stehen unter der SIL Open Font License 1.1, siehe [OFL.txt](paket/schriften/OFL.txt).

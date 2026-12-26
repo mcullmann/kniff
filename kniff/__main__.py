@@ -27,6 +27,8 @@
                                    zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
   kniff bemalen [BILD]             malt Pfeile, Text und Textmarker auf ein Bild, schneidet es zu
   kniff schirmmalen                malt direkt auf den Bildschirm; noch einmal gerufen: beenden
+  kniff schriften [holen|entfernen]
+                                   Ersatz für die Schriften von Word
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
@@ -81,6 +83,9 @@ def main(a):
             return system.melde_ersatz("gir:Vte-2.91")
         from kniff import terminal
         return terminal.main(a[1:])
+    if a[0] == "schriften":
+        from kniff import schriften
+        return schriften.main(a[1:])
     if a[0] == "windows":
         from kniff import windows
         return windows.main(a[1:]) or 0
