@@ -216,11 +216,15 @@ class Schirmmalen(bemalen.Bemalen):
             bild = self.knipse()
             self.versteckt_ = False
             self.lageGeaendert.emit()
+            neu = None
             try:
                 ort = bilder.fotoordner(self.fotoordner)
                 ort.mkdir(parents=True, exist_ok=True)
-                bemalen.schreibe(bild, bemalen.freier_name(ort, time.strftime("Foto %Y-%m-%d %H-%M-%S"), "png"))
+                neu = bemalen.freier_name(ort, time.strftime("Foto %Y-%m-%d %H-%M-%S"), "png")
+                bemalen.schreibe(bild, neu)
             except OSError as f:
+                if neu:
+                    neu.unlink(missing_ok=True)
                 self.meldung.emit(f"Das Foto ließ sich nicht speichern: {f.strerror or f}", False)
                 return
             self.meldung.emit(f"Foto gespeichert in „{ort.name}“.", False)
