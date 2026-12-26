@@ -57,6 +57,14 @@ class Kalender(unittest.TestCase):
         self.assertEqual([x["von"] for x in t], ["2026-03-02T18:00", "2026-03-17T17:00", "2026-03-30T18:00", "2026-04-06T18:00", "2026-04-13T18:00"],
                          "Die Uhrzeit bleibt auch nach der Zeitumstellung gleich")
 
+    def test_feiertage(self):
+        from kniff.kalender import LAENDER, feiertage, ostern
+        self.assertEqual([str(ostern(j)) for j in (2000, 2026, 2027, 2038)], ["2000-04-23", "2026-04-05", "2027-03-28", "2038-04-25"])
+        zahl = {k: len(feiertage(k, 2026)) for k in LAENDER}
+        self.assertEqual((zahl[""], zahl["DE"], zahl["NW"], zahl["BB"], zahl["SN"], zahl["AT"]), (0, 9, 11, 12, 11, 13))
+        self.assertIn((date(2026, 11, 18), "Buß- und Bettag"), feiertage("SN", 2026))
+        self.assertIn((date(2027, 5, 27), "Fronleichnam"), feiertage("AT", 2027))
+
     def test_lange_reihe_ist_schnell(self):
         text = ics(*[f"UID:{i}\r\nDTSTART:19900101T{i % 24:02}0000\r\nRRULE:FREQ=DAILY" for i in range(100)])
         los = time.monotonic()
@@ -265,10 +273,42 @@ class Holen(unittest.TestCase):
             self.assertEqual([x["name"] for x in q], ["Dropbox", "kDrive"])
             self.assertEqual([(f["name"], f["quelle"]) for f in holen.dateien({"liste": q})["liste"]], [("z.txt", "Dropbox"), ("neu.txt", "kDrive"), ("alt.txt", "kDrive")])
 
+    def test_dateien_sieben(self):
+        with tempfile.TemporaryDirectory() as o:
+            for n in ("a.pdf", "b.txt", "c.PDF", "Papierkorb/d.pdf", "e.log.pdf"):
+                p = Path(o, n)
+                p.parent.mkdir(exist_ok=True)
+                p.write_text("x")
+            q = [{"id": "x", "art": "ordner", "name": "O", "pfad": o}]
+            namen = lambda **a: sorted(f["name"] for f in holen.dateien({"liste": q, **a})["liste"])       # noqa: E731
+            self.assertEqual(namen(nur="pdf", ohne="papierkorb, *.log.*"), ["a.pdf", "c.PDF"])
+            self.assertEqual(len(namen(nur="", ohne="")), 5)
+
+    def test_mehrere_schlagzeilen(self):
+        n = holen.nachrichten({"adresse": self.a + "/rss", "weitere": [self.a + "/atom", self.a + "/k.ics"]})
+        self.assertEqual({x["quelle"] for x in n["liste"]} >= {"Blatt"}, True)
+        self.assertGreater(len(n["liste"]), 1)
+        self.assertTrue(n["warnung"], "Die kaputte Adresse wird genannt, stört die anderen aber nicht")
+
     def test_als_eigener_vorgang(self):
         import subprocess
         p = subprocess.run([sys.executable, "-I", holen.__file__], input=json.dumps({"was": "nachrichten", "adresse": self.a + "/rss"}), capture_output=True, text=True)
         self.assertEqual(json.loads(p.stdout)["name"], "Blatt", p.stderr)
+
+
+class Rechnen(unittest.TestCase):
+    def test_aufgaben(self):
+        from kniff.rechnen import antwort
+        for frage, wert in {"3,5 x (2+1)": "10,5", "15% von 80": "12", "1.000*2": "2.000", "0,1+0,2": "0,3", "10:4": "2,5", "√16": "4", "max(1;2,5)": "2,5",
+                            "007+1": "8", "−3+3": "0", "1234567,891": "1.234.567,891", "2^10": "1.024"}.items():
+            self.assertEqual(antwort(frage)["wert"], wert, frage)
+        self.assertEqual(antwort("0xff & 15", 8, True)["basis"], "0xf   0b1111")
+
+    def test_nichts_ausfuehren_und_nichts_aufblasen(self):
+        from kniff.rechnen import antwort
+        for frage in ("__import__('os')", "(1).real", "9**9**9**9", "1/0", "[1]*9", "lambda: 1", "wurzel(-1)", "(" * 200, "1" * 400, "1e99999", "2**"):
+            a = antwort(frage)
+            self.assertTrue(a["fehler"] and not a["wert"], frage)
 
 
 @unittest.skipIf(widgets is None, "PyQt6 oder PyGObject fehlt")
@@ -276,15 +316,57 @@ class Aufbau(unittest.TestCase):
     def test_anfang_und_kaputte_datei(self):
         self.assertEqual([[w["art"] for w in s] for s in widgets.gueltig({})["spalten"]], widgets.ANFANG)
         d = widgets.gueltig({"spalten": [[{"id": "a", "art": "notiz", "o": {"text": 5, "fremd": 1}}, {"id": "b", "art": "gibtsnicht"}, 7], "x"], "kalender": "x", "eigene": [{"id": "t"}, 3]})
-        self.assertEqual(d["spalten"], [[{"id": "a", "art": "notiz", "o": {"text": ""}}], [], []])
+        self.assertEqual(d["spalten"], [[{"id": "a", "art": "notiz", "o": {**widgets.widget("notiz")["o"], "text": ""}}], [], [], [], []])
         self.assertEqual((d["kalender"], d["eigene"]), ([], [{"id": "t"}]))
-        self.assertEqual(widgets.gueltig({"spalten": [[], [], []]})["spalten"], [[], [], []], "Wer alles wegnimmt, bekommt es nicht zurück")
+        self.assertEqual(widgets.gueltig({"spalten": [[], [], []]})["spalten"], [[]] * 5, "Wer alles wegnimmt, bekommt es nicht zurück")
 
     def test_jede_art_hat_bild_und_datei(self):
         from kniff.bilder import ZEICHEN
         for a in widgets.ARTEN:
             self.assertIn(a["bild"], ZEICHEN)
             self.assertTrue((WURZEL / f"kniff/qml/W{a['art'].capitalize()}.qml").is_file(), a["art"])
+
+    def test_optionen_passen_zur_vorgabe(self):
+        for a in widgets.ARTEN:
+            for m in a["mehr"]:
+                v = a["vorgabe"][m["id"]]
+                with self.subTest(a["art"], option=m["id"]):
+                    self.assertIs(type(v), {"schalter": bool, "regler": int, "text": str, "wahl": int if m.get("zahl") else str}[m["art"]])
+                    if m["art"] == "regler":
+                        self.assertTrue(m["von"] <= v <= m["bis"])
+                    if m["art"] == "wahl":
+                        self.assertIn(str(v), m["werte"])
+
+    def test_alter_stand_bleibt(self):
+        """Ein Aufbau aus Fassung 0.3.3 kannte weder zwei Hälften noch Optionen für Bastler."""
+        d = widgets.gueltig({"spalten": [[{"id": "d", "art": "dateien", "o": {"quelle": "ordner:/x"}}], [], []], "eigene": [{"id": "1", "tag": "2020-05-01", "titel": "a", "jedesjahr": True}]})
+        o = d["spalten"][0][0]["o"]
+        self.assertEqual((o["quelle"], o["zwei"], o["anzahl"]), ("ordner:/x", False, 6))
+        self.assertEqual(d["allgemein"], widgets.ALLGEMEIN)
+        self.assertEqual(len(widgets.eigene_termine(d["eigene"], date(2026, 1, 1), date(2027, 12, 31))), 2)
+
+    def test_grenzen_der_flaeche(self):
+        a = widgets.gueltig({"allgemein": {"spalten": 99, "breite": 1, "abstand": True, "fremd": 1}})["allgemein"]
+        self.assertEqual((a["spalten"], a["breite"], a["abstand"], a["fremd"]), (5, 280, 12, False))
+
+    def test_wiederholungen(self):
+        tage = lambda *a: [str(t)[5:] for t in widgets.wiederholt(*a)]       # noqa: E731
+        self.assertEqual(tage(date(2026, 1, 1), "woche", date(2026, 3, 1), date(2026, 3, 14)), ["03-05", "03-12"])
+        self.assertEqual(tage(date(2026, 1, 31), "monat", date(2026, 1, 1), date(2026, 5, 2)), ["01-31", "03-01", "03-31", "05-01"])
+        self.assertEqual(tage(date(2026, 3, 9), "woche", date(2026, 1, 1), date(2026, 3, 20)), ["03-09", "03-16"])
+        self.assertEqual(tage(date(2026, 3, 9), "", date(2026, 1, 1), date(2026, 3, 8)), [])
+
+    def test_fremde_befehle_warten_auf_erlaubnis(self):
+        with tempfile.TemporaryDirectory() as o:
+            datei = Path(o, "aufbau.json")
+            datei.write_text(json.dumps({"kniff-widgets": 1, "spalten": [[{"id": "b", "art": "befehl", "o": {"befehl": "id", "an": True}}]]}))
+            w = mock.MagicMock(datei=Path(o, "widgets.json"), d={**widgets.gueltig({}), "speicher": [{"id": "s"}]}, alle=lambda: [])
+            widgets.Widgets.uebernimm(w, datei)
+            self.assertEqual((w.d["spalten"][0][0]["o"]["befehl"], w.d["spalten"][0][0]["o"]["an"]), ("id", False))
+            self.assertEqual(w.d["speicher"], [{"id": "s"}], "Verbundene Speicher bleiben")
+            self.assertTrue(Path(o, "widgets.vorher.json").is_file())
+            datei.write_text("{}")
+            self.assertIn("kein gespeicherter Aufbau", widgets.Widgets.uebernimm(w, datei))
 
     def test_eigene_termine(self):
         t = widgets.eigene_termine([{"id": "1", "tag": "2016-02-29", "titel": "Geburtstag", "jedesjahr": True}, {"id": "2", "tag": "2026-05-01", "uhr": "10:00", "titel": "Los"}, {"id": "3", "tag": "??"}],

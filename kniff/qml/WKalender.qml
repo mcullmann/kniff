@@ -11,11 +11,16 @@ ColumnLayout {
     property date monat: new Date()
     property string gewaehlt: zeit.heute
     property bool neu: false
-    // Montag vor (oder am) Monatsersten
+    readonly property bool sonntag: karte.o.sonntag
+    property string alt: ""             // Kennung des Termins, der gerade geändert wird
+    // Erster Tag der Woche, in der der Monat beginnt; bei weniger als sechs Zeilen beginnt das Bild mit dieser Woche
     readonly property date anfang: {
-        const e = new Date(monat.getFullYear(), monat.getMonth(), 1);
-        return new Date(e.getFullYear(), e.getMonth(), 1 - (e.getDay() + 6) % 7);
+        const heute = monat.getFullYear() === zeit.jetzt.getFullYear() && monat.getMonth() === zeit.jetzt.getMonth();
+        const e = new Date(monat.getFullYear(), monat.getMonth(), 1), t = karte.o.zeilen < 5 && heute ? Worte.ausSchluessel(zeit.heute) : e;
+        if (t !== e) return new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + (sonntag ? 0 : 6)) % 7);
+        return new Date(e.getFullYear(), e.getMonth(), 1 - (e.getDay() + (sonntag ? 0 : 6)) % 7);
     }
+    readonly property color rot: Thema.text.hslLightness > .5 ? "#ff8f80" : "#b3261e"
     spacing: 6
     function blaettere(um) { monat = new Date(monat.getFullYear(), monat.getMonth() + um, 1); }
     function eintragen() {
@@ -23,11 +28,25 @@ ColumnLayout {
         if (u === null || was.text.trim() === "") {
             return;
         }
-        Widgets.terminNeu(gewaehlt, u, was.text, jedes.checked);
-        was.text = uhr.text = "";
-        jedes.checked = false;
+        Widgets.terminSetzen(alt, erster || gewaehlt, u, was.text, wie.paare[wie.currentIndex].kennung);
+        schliesse();
+    }
+    property string erster: ""          // erster Tag eines wiederkehrenden Termins
+    function schliesse() {
+        was.text = uhr.text = alt = erster = "";
+        wie.currentIndex = 0;
         neu = false;
     }
+    function bearbeite(t) {
+        alt = t.eigen;
+        erster = t.erster;
+        was.text = t.titel;
+        uhr.text = t.uhr;
+        wie.currentIndex = Math.max(0, wie.paare.findIndex(p => p.kennung === t.wieder));
+        neu = true;
+        was.forceActiveFocus();
+    }
+    onGewaehltChanged: if (alt) schliesse()
     Connections { target: feld.zeit; function onBlaettere(um) { if (!feld.karte.einstellen) feld.blaettere(um); } }
 
     RowLayout {
@@ -50,11 +69,11 @@ ColumnLayout {
         rowSpacing: 1
         columnSpacing: 1
         Repeater {
-            model: (feld.wochen ? [""] : []).concat(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"])
+            model: (feld.wochen ? [""] : []).concat(feld.sonntag ? ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] : ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"])
             Schrift { required property string modelData; Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData; color: Thema.neben; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
         }
         Repeater {
-            model: feld.wochen ? 48 : 42
+            model: feld.karte.o.zeilen * (feld.wochen ? 8 : 7)
             Item {
                 id: zelle
                 required property int index
@@ -62,6 +81,7 @@ ColumnLayout {
                 readonly property int nr: feld.wochen ? Math.floor(index / 8) * 7 + Math.max(index % 8 - 1, 0) : index
                 readonly property date tag: new Date(feld.anfang.getFullYear(), feld.anfang.getMonth(), feld.anfang.getDate() + nr)
                 readonly property string s: Worte.schluessel(tag)
+                readonly property bool frei: termine.some(t => t.kalender === "Feiertage")
                 readonly property bool ist: !nummer && s === feld.zeit.heute
                 readonly property bool wahl: !nummer && s === feld.gewaehlt
                 readonly property var termine: nummer ? [] : feld.zeit.nachTag[s] || []
@@ -82,9 +102,9 @@ ColumnLayout {
                 Schrift {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: zelle.nummer ? 10 : 6
-                    text: zelle.nummer ? Worte.woche(zelle.tag) : zelle.tag.getDate()
+                    text: zelle.nummer ? Worte.woche(new Date(zelle.tag.getFullYear(), zelle.tag.getMonth(), zelle.tag.getDate() + (feld.sonntag ? 1 : 0))) : zelle.tag.getDate()
                     font.pixelSize: zelle.nummer ? 11 : 14
-                    color: zelle.ist ? Thema.akzenttext : zelle.nummer ? Thema.neben : Thema.text
+                    color: zelle.ist ? Thema.akzenttext : zelle.nummer ? Thema.neben : zelle.frei ? feld.rot : Thema.text
                     opacity: zelle.nummer || zelle.tag.getMonth() === feld.monat.getMonth() ? 1 : .4
                 }
                 Row {
@@ -92,7 +112,7 @@ ColumnLayout {
                     y: 25
                     spacing: 2
                     Repeater {
-                        model: zelle.termine.slice(0, 4)
+                        model: zelle.termine.filter(t => t.kalender !== "Feiertage").slice(0, 4)
                         Rectangle { required property var modelData; width: 5; height: 5; radius: 3; color: zelle.ist ? Thema.akzenttext : modelData.farbe || Thema.akzent }
                     }
                 }
@@ -108,7 +128,7 @@ ColumnLayout {
             groesse: 15
             padding: 6
             text: feld.neu ? "Abbrechen" : "Termin eintragen"
-            onClicked: { feld.neu = !feld.neu; if (feld.neu) was.forceActiveFocus(); }
+            onClicked: { if (feld.neu) feld.schliesse(); else { feld.neu = true; was.forceActiveFocus(); } }
         }
     }
     ColumnLayout {
@@ -119,16 +139,22 @@ ColumnLayout {
             Eingabe { id: uhr; Layout.preferredWidth: 84; placeholderText: "15:30"; Accessible.name: "Uhrzeit, darf leer bleiben"; onAccepted: feld.eintragen() }
         }
         RowLayout {
-            Umschalter { id: jedes; text: "Jedes Jahr" }
-            Item { Layout.fillWidth: true }
-            Knopf { text: "Eintragen"; betont: true; enabled: was.text.trim() !== "" && Worte.uhrzeit(uhr.text) !== null; onClicked: feld.eintragen() }
+            Auswahl {
+                id: wie
+                Layout.fillWidth: true
+                readonly property var paare: [{ kennung: "", text: "Einmal" }, { kennung: "woche", text: "Jede Woche" }, { kennung: "monat", text: "Jeden Monat" }, { kennung: "jahr", text: "Jedes Jahr" }]
+                Accessible.name: "Wie oft"
+                model: paare
+                textRole: "text"
+            }
+            Knopf { text: feld.alt ? "Ändern" : "Eintragen"; betont: true; enabled: was.text.trim() !== "" && Worte.uhrzeit(uhr.text) !== null; onClicked: feld.eintragen() }
         }
     }
     Schrift { visible: !feld.karte.einstellen && !feld.neu && tagesliste.count === 0; text: "Nichts eingetragen."; color: Thema.neben }
     Repeater {
         id: tagesliste
         model: feld.karte.einstellen ? [] : feld.zeit.nachTag[feld.gewaehlt] || []
-        Terminzeile { required property var modelData; t: modelData; tag: feld.gewaehlt; Layout.fillWidth: true }
+        Terminzeile { required property var modelData; t: modelData; tag: feld.gewaehlt; aenderbar: true; onAendern: feld.bearbeite(modelData); Layout.fillWidth: true }
     }
     ColumnLayout {
         visible: feld.karte.einstellen

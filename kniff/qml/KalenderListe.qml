@@ -60,6 +60,19 @@ ColumnLayout {
             Sicher { text: "Kalender entfernen"; onJa: Widgets.kalenderWeg(k.modelData.id) }
         }
     }
+    RowLayout {
+        spacing: 8
+        Rectangle { implicitWidth: 18; implicitHeight: 18; radius: 9; color: "#e0533d" }
+        Schrift { text: "Feiertage" }
+        Auswahl {
+            Layout.fillWidth: true
+            Accessible.name: "Feiertage"
+            model: Widgets.laender
+            textRole: "text"
+            currentIndex: Widgets.laender.findIndex(l => l.kennung === Widgets.allgemein.land)
+            onActivated: i => Widgets.allgemeinSetzen("land", Widgets.laender[i].kennung)
+        }
+    }
     Schrift { text: "Kalender verbinden"; color: Thema.neben; Layout.topMargin: 4 }
     Flow {
         Layout.fillWidth: true

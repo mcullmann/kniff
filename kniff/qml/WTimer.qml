@@ -13,6 +13,8 @@ ColumnLayout {
     readonly property int rest: laeuft ? Math.max(0, o.ende - Math.floor(karte.zeit.jetzt.getTime() / 1000)) : o.rest || o.dauer
     function tu(was, s) { Widgets.timer(karte.kennung, was, s || 0); }
     function text(s) { return (s >= 3600 ? Math.floor(s / 3600) + ":" + Worte.zwei(Math.floor(s % 3600 / 60)) : Math.floor(s / 60)) + ":" + Worte.zwei(s % 60); }
+    // "3, 0:45" -> [180, 45]
+    readonly property var zeiten: karte.o.zeiten.split(",").map(z => { const m = /^\s*(\d{1,4})(?::(\d{1,2}))?\s*$/.exec(z); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : 0; }).filter(s => s > 0 && s <= 86400)
     spacing: 10
     RowLayout {
         spacing: 16
@@ -46,8 +48,8 @@ ColumnLayout {
         visible: !feld.an
         spacing: 6
         Repeater {
-            model: [3, 5, 10, 30]
-            Knopf { required property int modelData; text: modelData + " Min."; padding: 5; leftPadding: 8; rightPadding: 8; onClicked: feld.tu("los", modelData * 60) }
+            model: feld.zeiten
+            Knopf { required property int modelData; text: modelData % 60 ? feld.text(modelData) : modelData / 60 + " Min."; padding: 5; leftPadding: 8; rightPadding: 8; onClicked: feld.tu("los", modelData) }
         }
     }
 }

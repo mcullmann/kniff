@@ -18,6 +18,8 @@ ColumnLayout {
     }
     readonly property var verlauf: da ? farben : null
     Gradient { id: farben; GradientStop { position: 0; color: feld.himmel[0] } GradientStop { position: 1; color: feld.himmel[1] } }
+    readonly property string windmass: ({ kmh: "km/h", ms: "m/s", kn: "Knoten", mph: "mph" })[karte.o.wind]
+    readonly property var mess: da && karte.o.messwerte && d.mess ? d.mess : null
     property var treffer: []
     property string hinweis: ""
     spacing: 10
@@ -39,7 +41,18 @@ ColumnLayout {
         ColumnLayout {
             spacing: 1
             Hell { Layout.fillWidth: true; text: feld.da ? Worte.wetterart(feld.d.jetzt.code)[0] : ""; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-            Hell { Layout.fillWidth: true; font.pixelSize: 12; wrapMode: Text.Wrap; text: feld.da ? "Fühlt sich an wie " + feld.d.jetzt.gefuehlt + "°\nWind " + feld.d.jetzt.wind + " km/h" : "" }
+            Hell { Layout.fillWidth: true; font.pixelSize: 12; wrapMode: Text.Wrap; text: feld.da ? "Fühlt sich an wie " + feld.d.jetzt.gefuehlt + "°\nWind " + feld.d.jetzt.wind + " " + feld.windmass : "" }
+        }
+    }
+    Hell { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.da && feld.d.nass && !Worte.wetterart(feld.d.jetzt.code)[2] ? "Ab " + feld.d.nass + " Uhr wird es wahrscheinlich nass." : "" }
+    GridLayout {
+        visible: feld.mess !== null
+        columns: 2
+        columnSpacing: 14
+        rowSpacing: 2
+        Repeater {
+            model: feld.mess ? [["Luftfeuchte", feld.mess.feuchte, " %"], ["Luftdruck", feld.mess.druck, " hPa"], ["Böen", feld.mess.boeen, " " + feld.windmass], ["Wind aus", feld.mess.richtung, ""], ["UV-Index heute", feld.mess.uv, ""]].filter(x => x[1] !== null && x[1] !== undefined && x[1] !== "") : []
+            Hell { required property var modelData; Layout.fillWidth: true; font.pixelSize: 12; text: modelData[0] + ": " + modelData[1] + modelData[2] }
         }
     }
     RowLayout {
@@ -65,7 +78,7 @@ ColumnLayout {
         visible: feld.da
         spacing: 3
         Repeater {
-            model: feld.da ? feld.d.tage.filter(t => t.tag >= feld.karte.zeit.heute).slice(0, 5) : []
+            model: feld.da ? feld.d.tage.filter(t => t.tag >= feld.karte.zeit.heute).slice(0, feld.karte.o.tage) : []
             RowLayout {
                 required property var modelData
                 spacing: 8

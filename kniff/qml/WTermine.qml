@@ -7,8 +7,10 @@ ColumnLayout {
     required property var karte
     readonly property string titel: "Nächste Termine"
     readonly property string stunde: Qt.formatDateTime(karte.zeit.jetzt, "yyyy-MM-ddTHH:mm")
-    property int anzahl: 6
-    readonly property var kommend: karte.zeit.termine.filter(t => t.letzter > karte.zeit.heute || t.letzter === karte.zeit.heute && (t.uhr === "" || t.tag < karte.zeit.heute || (t.ende || t.uhr) >= stunde.slice(11)))
+    property int mehr: 0
+    readonly property int anzahl: karte.o.anzahl + mehr
+    readonly property string grenze: { const d = Worte.ausSchluessel(karte.zeit.heute); d.setDate(d.getDate() + karte.o.tage); return Worte.schluessel(d); }
+    readonly property var kommend: karte.zeit.termine.filter(t => t.tag <= grenze && (karte.o.ganztag || t.uhr !== "")).filter(t => t.letzter > karte.zeit.heute || t.letzter === karte.zeit.heute && (t.uhr === "" || t.tag < karte.zeit.heute || (t.ende || t.uhr) >= stunde.slice(11)))
     spacing: 8
     Schrift { visible: !feld.karte.einstellen && feld.kommend.length === 0; text: "Nichts geplant."; color: Thema.neben }
     Repeater {
@@ -25,6 +27,6 @@ ColumnLayout {
             Terminzeile { t: eintrag.modelData; tag: eintrag.tag; Layout.fillWidth: true }
         }
     }
-    Knopf { visible: !feld.karte.einstellen && feld.kommend.length > feld.anzahl; text: "Mehr zeigen"; padding: 5; onClicked: feld.anzahl += 10 }
+    Knopf { visible: !feld.karte.einstellen && feld.kommend.length > feld.anzahl; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
     Loader { Layout.fillWidth: true; visible: active; active: feld.karte.einstellen; sourceComponent: KalenderListe {} }
 }

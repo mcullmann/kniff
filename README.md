@@ -88,9 +88,9 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 **Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
 
-**Widgets.** Hinter der Uhr liegt eine Fläche mit bis zu drei Spalten, deren Inhalt sich über den Stift frei zusammenstellen lässt. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS) und Auslastung des Rechners; jede Art ist mehrfach möglich. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
-![Widgets hinter der Uhr und die Auswahl neuer Widgets](docs/bilder/widgets.png)
+![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
 
 **Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
@@ -152,7 +152,7 @@ kniff einstellen nacht.staerke=        # Vorgabe wiederherstellen
 
 ## Widgets und ihre Datenquellen
 
-Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur beim Öffnen der Fläche und nur, wenn der letzte Stand veraltet ist (Dateien 3, Kalender 15, Wetter und Schlagzeilen 30 Minuten).
+Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widgets sichtbar sind oder an fremde Termine erinnert werden soll, und nur, wenn der letzte Stand veraltet ist (Dateien 3, Kalender 15, Wetter und Schlagzeilen 30 Minuten).
 
 | Quelle | Zugang | Verfahren |
 |---|---|---|
@@ -170,7 +170,26 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur beim Öffnen 
 
 **Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/kniff/widgets.json`, zuletzt abgerufene Daten in `~/.cache/kniff`. Beide Orte sind nur für die angemeldete Person lesbar.
 
-**Freiwillige Bausteine.** `rclone` (Dropbox) und `gnome-online-accounts-gtk` (Google Drive, OneDrive) werden genutzt, wenn sie vorhanden sind, und sind keine Voraussetzung.
+**Feiertage.** Gesetzliche Feiertage der deutschen Länder und Österreichs werden berechnet und nicht abgerufen. Regelungen einzelner Gemeinden bleiben unberücksichtigt.
+
+**Für Bastler.** Weitergehende Optionen sind ab Werk eingeklappt und stehen hinter dem Zahnrad des jeweiligen Widgets. Die Felder sind in `kniff/daten/widgets.json` beschrieben.
+
+| Gegenstand | Optionen |
+|---|---|
+| Jedes Widget | eigener Name, Farbe, dauerhafte Anzeige auf dem Schreibtisch, Verdoppeln, Zurücksetzen |
+| Fläche (Stift, dann Zahnrad) | Zahl (1 bis 5), Breite und Abstand der Spalten, Vorlauf der Erinnerungen, Erinnerung an fremde Termine, Aufbau speichern und laden |
+| Letzte Änderungen | Hälften untereinander, Zahl der Einträge, Endungen, Ausschlussmuster, ganzer Pfad, Abrufabstand |
+| Wetter | Einheiten, Zahl der Tage, Schrittweite, Messwerte, Wettermodell, Abrufabstand |
+| Uhr | Sekunden, 12-Stunden-Zählung, freies Format, beliebige Zeitzonen |
+| Schlagzeilen | mehrere Adressen, Wortfilter, Zahl der Einträge, Abrufabstand |
+| Mein Rechner | Verlauf, einzelne Kerne, Temperatur, Netz, Laufzeit und Last, Prozesse, weitere Laufwerke, Messabstand |
+| Eigener Befehl | beliebiger Shell-Befehl, Abstand, Zeilenzahl |
+
+![Widgets mit Optionen für Bastler](docs/bilder/widgets-bastler.png)
+
+Ein eigener Befehl läuft mit den Rechten der angemeldeten Person, nur solange das Widget sichtbar ist und höchstens 20 Sekunden. Seine Ausgabe wird nicht gespeichert. Befehle aus einem geladenen Aufbau werden angezeigt und erst nach ausdrücklicher Erlaubnis ausgeführt. Gespeicherte Aufbauten enthalten Notizen, Aufgaben und eigene Termine, jedoch keine Zugangsdaten.
+
+**Freiwillige Bausteine.** `rclone` (Dropbox) und `gnome-online-accounts-gtk` (Google Drive, OneDrive) werden genutzt, wenn sie vorhanden sind, und sind keine Voraussetzung. Fehlt eines davon, bietet das Widget die Einrichtung über die Paketverwaltung an.
 
 ## Aufbau
 
@@ -187,7 +206,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
 | `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
-| `kniff/widgets.py`, `kniff/holen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang |
+| `kniff/widgets.py`, `kniff/holen.py`, `kniff/rechnen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang; Taschenrechner |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
@@ -215,7 +234,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
 - HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.
 - Bluetooth, Akku und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Touchpad, Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
-- Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox.
+- Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox. Wetter und Ortssuche sind gegen den echten Dienst geprüft; ungeprüft ist die Einrichtung fehlender Programme über die Paketverwaltung.
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.

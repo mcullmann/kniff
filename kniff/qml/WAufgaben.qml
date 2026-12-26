@@ -10,11 +10,12 @@ ColumnLayout {
     function aendere(i, neu) { karte.setze("liste", neu ? liste.map((a, j) => j === i ? Object.assign({}, a, neu) : a) : liste.filter((a, j) => j !== i)); }
     spacing: 4
     Repeater {
-        model: feld.liste
+        // nr bleibt der Platz in der ganzen Liste, auch wenn die Anzeige anders sortiert.
+        model: { const a = feld.liste.map((a, i) => ({ text: a.text, fertig: a.fertig, nr: i })), f = feld.karte.o.fertige;
+                 return f === "weg" ? a.filter(a => !a.fertig) : f === "unten" ? a.filter(a => !a.fertig).concat(a.filter(a => a.fertig)) : a; }
         RowLayout {
             id: zeile
             required property var modelData
-            required property int index
             spacing: 8
             HoverHandler { id: maus }
             Rectangle {
@@ -27,8 +28,8 @@ ColumnLayout {
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: zeile.modelData.text
                 Accessible.checked: zeile.modelData.fertig
-                Accessible.onPressAction: feld.aendere(zeile.index, { fertig: !zeile.modelData.fertig })
-                Keys.onSpacePressed: feld.aendere(zeile.index, { fertig: !zeile.modelData.fertig })
+                Accessible.onPressAction: feld.aendere(zeile.modelData.nr, { fertig: !zeile.modelData.fertig })
+                Keys.onSpacePressed: feld.aendere(zeile.modelData.nr, { fertig: !zeile.modelData.fertig })
                 Bild { visible: zeile.modelData.fertig; anchors.centerIn: parent; width: 15; height: 15; zeichen: "haken"; strich: 2.6; farbe: Thema.akzenttext }
             }
             Schrift {
@@ -38,8 +39,8 @@ ColumnLayout {
                 font.strikeout: zeile.modelData.fertig
                 opacity: zeile.modelData.fertig ? .6 : 1
             }
-            Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 5; text: "Entfernen"; onClicked: feld.aendere(zeile.index, null) }
-            TapHandler { onTapped: feld.aendere(zeile.index, { fertig: !zeile.modelData.fertig }) }
+            Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 5; text: "Entfernen"; onClicked: feld.aendere(zeile.modelData.nr, null) }
+            TapHandler { onTapped: feld.aendere(zeile.modelData.nr, { fertig: !zeile.modelData.fertig }) }
         }
     }
     Eingabe {

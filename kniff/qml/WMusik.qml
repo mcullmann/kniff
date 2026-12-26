@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Worte.js" as Worte
 
 ColumnLayout {
     id: feld
@@ -7,6 +8,7 @@ ColumnLayout {
     readonly property var m: Widgets.musik
     readonly property bool da: m.titel !== undefined
     readonly property string titel: da ? "" : "Musik"
+    spacing: 8
     Schrift { visible: !feld.da; Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Gerade spielt nichts. Starte Musik oder ein Video, dann erscheint es hier."; color: Thema.neben }
     RowLayout {
         visible: feld.da
@@ -32,5 +34,20 @@ ColumnLayout {
                 Bildknopf { enabled: feld.da && feld.m.vor; opacity: enabled ? 1 : .4; bild: "weiter"; groesse: 18; padding: 6; text: "Nächstes Stück"; onClicked: Widgets.musikTun("Next") }
             }
         }
+    }
+    // Die Stelle im Stück kommt nur ab und zu vom Programm; dazwischen zählt die Uhr weiter.
+    readonly property real stelle: da ? Math.min(m.laenge, m.pos + (m.spielt ? karte.zeit.jetzt.getTime() / 1000 - m.stand : 0)) : 0
+    RowLayout {
+        visible: feld.da && feld.karte.o.balken && feld.m.laenge > 0
+        spacing: 8
+        component Zeitpunkt: Schrift { property real s; text: Math.floor(Math.max(s, 0) / 60) + ":" + Worte.zwei(Math.floor(Math.max(s, 0) % 60)); font.pixelSize: 12; color: Thema.neben }
+        Zeitpunkt { s: feld.stelle }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 4; radius: 2
+            color: Qt.alpha(Thema.text, .18)
+            Rectangle { height: 4; radius: 2; color: Thema.akzent; width: feld.da && feld.m.laenge > 0 ? parent.width * Math.max(feld.stelle, 0) / feld.m.laenge : 0 }
+        }
+        Zeitpunkt { s: feld.da ? feld.m.laenge : 0 }
     }
 }

@@ -6,6 +6,7 @@ einzige Ausnahme ist der Auftrag "verbinde", der sie einmalig dorthin bringt.
 """
 import base64
 import configparser
+import fnmatch
 import heapq
 import ipaddress
 import json
@@ -153,19 +154,30 @@ def orte(a):
 
 
 def wetter(a):
-    d = json_von(WETTER + "?" + urllib.parse.urlencode({
-        "latitude": a["breite"], "longitude": a["laenge"], "timezone": "auto", "forecast_days": 6,
-        "current": "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m",
+    schritt = a.get("schritt", 3)
+    fragen = {
+        "latitude": a["breite"], "longitude": a["laenge"], "timezone": "auto", "forecast_days": a.get("tage", 5) + 1,
+        "temperature_unit": a.get("grad", "celsius"), "wind_speed_unit": a.get("wind", "kmh"),
+        "current": "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m,pressure_msl,wind_gusts_10m,wind_direction_10m",
         "hourly": "temperature_2m,precipitation_probability,weather_code,is_day",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"}))
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max"}
+    if a.get("modell"):
+        fragen["models"] = a["modell"]
+    d = json_von(WETTER + "?" + urllib.parse.urlencode(fragen))
     try:
         j, t, h = d["current"], d["daily"], d["hourly"]
         ab = next((i for i, z in enumerate(h["time"]) if z > j["time"]), 0)
         rund = lambda x: None if x is None else round(x)       # noqa: E731
+        nass = next((h["time"][i][11:16] for i in range(ab, min(ab + 12, len(h["time"]))) if (h["precipitation_probability"][i] or 0) >= 50), "")
+        richtung = j.get("wind_direction_10m")
         return {"jetzt": {"grad": rund(j["temperature_2m"]), "gefuehlt": rund(j["apparent_temperature"]), "code": j["weather_code"],
                           "tags": bool(j["is_day"]), "wind": rund(j["wind_speed_10m"])},
+                "mess": {"feuchte": rund(j.get("relative_humidity_2m")), "druck": rund(j.get("pressure_msl")), "boeen": rund(j.get("wind_gusts_10m")),
+                         "richtung": "" if richtung is None else ("N", "NO", "O", "SO", "S", "SW", "W", "NW")[round(richtung / 45) % 8],
+                         "uv": rund((t.get("uv_index_max") or [None])[0])},
+                "nass": nass,
                 "stunden": [{"uhr": h["time"][i][11:16], "grad": rund(h["temperature_2m"][i]), "regen": h["precipitation_probability"][i],
-                             "code": h["weather_code"][i], "tags": bool(h["is_day"][i])} for i in range(ab, min(ab + 24, len(h["time"])), 3)][:6],
+                             "code": h["weather_code"][i], "tags": bool(h["is_day"][i])} for i in range(ab, min(ab + 6 * schritt, len(h["time"])), schritt)],
                 "tage": [{"tag": t["time"][i], "code": t["weather_code"][i], "hoch": rund(t["temperature_2m_max"][i]),
                           "tief": rund(t["temperature_2m_min"][i]), "regen": t["precipitation_probability_max"][i]} for i in range(len(t["time"]))],
                 "auf": t["sunrise"][0][11:16], "unter": t["sunset"][0][11:16]}
@@ -174,8 +186,26 @@ def wetter(a):
 
 
 def nachrichten(a):
+    """Schlagzeilen aus einer oder mehreren Adressen, das Neueste zuerst."""
+    alle, fehler, namen = [], [], []
+    for adresse in [a["adresse"], *a.get("weitere", [])]:
+        try:
+            n = feed(adresse)
+        except Fehler as e:
+            fehler.append(str(e))
+            continue
+        namen.append(n["name"])
+        alle += [{**x, "quelle": n["name"]} for x in n["liste"]]
+    if not alle:
+        raise Fehler("\n".join(fehler))
+    if len(namen) > 1:
+        alle.sort(key=lambda x: -x["zeit"])
+    return {"name": namen[0] if len(namen) == 1 else "", "liste": alle[:80], "warnung": "\n".join(fehler)}
+
+
+def feed(adresse):
     """Schlagzeilen aus RSS oder Atom."""
-    daten, adresse = abruf(a["adresse"])
+    daten, adresse = abruf(adresse)
     w = baum(daten)
     ohne = lambda e: e.tag.split("}")[-1]       # noqa: E731
     aus, name = [], ""
@@ -197,7 +227,7 @@ def nachrichten(a):
                         "zeit": sekunden(m.get("pubDate") or m.get("published") or m.get("updated") or m.get("date"))})
     if not aus:
         raise Fehler("Unter dieser Adresse gibt es keine Schlagzeilen (RSS).")
-    return {"name": name, "liste": aus[:20]}
+    return {"name": name, "liste": aus[:40]}
 
 
 def sekunden(text):
@@ -453,7 +483,18 @@ def gefundene_ordner():
     return aus
 
 
-def durchsuche(wurzeln, frist=4):
+def sieb(a):
+    """Was die Einstellungen eines Widgets durchlassen: "nur" nennt Endungen, "ohne" Muster für Dateien und Ordner."""
+    teile = lambda was: [x.strip().lower() for x in a.get(was, "").split(",") if x.strip()]       # noqa: E731
+    nur, ohne = tuple("." + x.lstrip("*.") for x in teile("nur")), teile("ohne")
+
+    def passt(name, ordner=False):
+        n = name.lower()
+        return not any(fnmatch.fnmatchcase(n, m) for m in ohne) and (ordner or not nur or n.endswith(nur))
+    return passt
+
+
+def durchsuche(wurzeln, passt=lambda name, ordner=False: True, frist=4):
     """Die neuesten Dateien unter einigen Ordnern. Versteckte Ordner und Verweise bleiben außen vor."""
     ende, haufen, offen, zahl = time.monotonic() + frist, [], [Path(w) for w in wurzeln], 0
     while offen and time.monotonic() < ende:
@@ -464,9 +505,9 @@ def durchsuche(wurzeln, frist=4):
                     if RAUSCHEN.search(e.name):
                         continue
                     if e.is_dir(follow_symlinks=False):
-                        if e.name not in UNWICHTIG:
+                        if e.name not in UNWICHTIG and passt(e.name, True):
                             offen.append(Path(e.path))
-                    elif e.is_file(follow_symlinks=False):
+                    elif e.is_file(follow_symlinks=False) and passt(e.name):
                         zahl += 1
                         eintrag = (e.stat(follow_symlinks=False).st_mtime, zahl, e.path)
                         if len(haufen) < VIELE:
@@ -479,16 +520,16 @@ def durchsuche(wurzeln, frist=4):
             for z, _, p in sorted(haufen, reverse=True)]
 
 
-def dateien_ordner(q, _a):
+def dateien_ordner(q, a):
     if not Path(q["pfad"]).is_dir():
         raise Fehler("Den Ordner gibt es nicht mehr.")
-    return durchsuche([q["pfad"]])
+    return durchsuche([q["pfad"]], sieb(a))
 
 
-def dateien_hier(_q, _a):
+def dateien_hier(_q, a):
     cloud = [x["pfad"] for x in gefundene_ordner()]
     wege = {p for p in map(ordner_namens, ("DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS")) if p and Path(p) != Path.home() and os.path.isdir(p)}
-    return durchsuche(sorted(w for w in wege if not any(w == c or w.startswith(c + "/") for c in cloud)))
+    return durchsuche(sorted(w for w in wege if not any(w == c or w.startswith(c + "/") for c in cloud)), sieb(a))
 
 
 def dateien_kdrive(q, a, zugang=None):
@@ -625,10 +666,10 @@ ARTEN = {"hier": dateien_hier, "ordner": dateien_ordner, "kdrive": dateien_kdriv
 
 
 def dateien(a):
-    liste, fehler = [], []
+    liste, fehler, passt = [], [], sieb(a)
     for q in a["liste"]:
         try:
-            liste += [{**f, "quelle": q["name"]} for f in ARTEN[q["art"]](q, a)]
+            liste += [{**f, "quelle": q["name"]} for f in ARTEN[q["art"]](q, a) if passt(f["name"]) and passt(f["wo"], True)]
         except Fehler as e:
             fehler.append(f"{q['name']}: {e}")
         except (KeyError, TypeError, ValueError):

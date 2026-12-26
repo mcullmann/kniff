@@ -8,6 +8,10 @@ ColumnLayout {
     readonly property string titel: ""
     readonly property date jetzt: karte.zeit.jetzt
     readonly property var staedte: karte.o.staedte
+    readonly property string eigenes: karte.o.format ? jetzt.toLocaleString(Qt.locale("de_DE"), karte.o.format) : ""
+    readonly property string format: (karte.o.zwoelf ? "h:mm" : "HH:mm") + (karte.o.sekunden ? ":ss" : "") + (karte.o.zwoelf ? " AP" : "")
+    // Wer den Namen einer Zeitzone kennt, trägt ihn ein; falsche fallen weg.
+    readonly property var alle: staedte.concat(karte.o.zonen.split(",").map(z => z.trim()).filter(z => z && Widgets.zoneGibtEs(z)).map(z => ({ name: z.replace(/^.*\//, "").replace(/_/g, " "), zone: z })))
     spacing: 10
 
     RowLayout {
@@ -43,12 +47,12 @@ ColumnLayout {
         }
         ColumnLayout {
             spacing: 0
-            Schrift { text: Qt.formatTime(feld.jetzt, "HH:mm"); font.pixelSize: 44; font.weight: Font.Light }
+            Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: feld.eigenes || Qt.formatTime(feld.jetzt, feld.format); font.pixelSize: feld.eigenes.length > 10 ? 22 : (feld.eigenes || feld.format).length > 7 ? 32 : 44; font.weight: Font.Light }
             Schrift { Layout.fillWidth: true; elide: Text.ElideRight; text: "Woche " + Worte.woche(feld.jetzt) + ", " + feld.jetzt.getFullYear(); color: Thema.neben }
         }
     }
     Repeater {
-        model: feld.karte.einstellen ? [] : feld.staedte
+        model: feld.karte.einstellen ? [] : feld.alle
         RowLayout {
             id: stadt
             required property var modelData
@@ -62,7 +66,7 @@ ColumnLayout {
                 text: (stadt.tage > 0 ? "morgen, " : stadt.tage < 0 ? "gestern, " : "")
                     + (stadt.um === 0 ? "gleiche Zeit" : (stadt.um > 0 ? "+" : "−") + String(Math.abs(stadt.um) / 60).replace(".", ",") + " Std.")
             }
-            Schrift { text: Qt.formatTime(stadt.dort, "HH:mm"); font.weight: Font.DemiBold; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
+            Schrift { text: Qt.formatTime(stadt.dort, feld.format); font.weight: Font.DemiBold; Layout.minimumWidth: 44; horizontalAlignment: Text.AlignRight }
         }
     }
     ColumnLayout {

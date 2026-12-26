@@ -251,3 +251,39 @@ class Kalender:
                         "von": w.isoformat(timespec="minutes"), "tag": w.date().isoformat(), "letzter": letzter.date().isoformat(),
                         "uhr": "" if ganz else w.strftime("%H:%M"), "ende": "" if ganz or not lang else e.strftime("%H:%M")})
         return aus
+
+
+def ostern(jahr):
+    """Ostersonntag nach dem gregorianischen Kalender (Verfahren von Meeus/Jones/Butcher)."""
+    a, b, c = jahr % 19, jahr // 100, jahr % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    m = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    n = h + m - 7 * ((a + 11 * h + 22 * m) // 451) + 114
+    return date(jahr, n // 31, n % 31 + 1)
+
+
+LAENDER = {"": "keine", "DE": "in ganz Deutschland", "BW": "Baden-Württemberg", "BY": "Bayern", "BE": "Berlin", "BB": "Brandenburg", "HB": "Bremen",
+           "HH": "Hamburg", "HE": "Hessen", "MV": "Mecklenburg-Vorpommern", "NI": "Niedersachsen", "NW": "Nordrhein-Westfalen",
+           "RP": "Rheinland-Pfalz", "SL": "Saarland", "SN": "Sachsen", "ST": "Sachsen-Anhalt", "SH": "Schleswig-Holstein", "TH": "Thüringen",
+           "AT": "Österreich"}
+
+
+def feiertage(land, jahr):
+    """Gesetzliche Feiertage als (Tag, Name). Regeln einzelner Gemeinden bleiben außen vor, bis auf den genannten Hinweis für Bayern."""
+    if land not in LAENDER or not land:
+        return []
+    o = ostern(jahr)
+    um = lambda n: o + timedelta(days=n)       # noqa: E731
+    at = land == "AT"
+    busstag = date(jahr, 11, 22) - timedelta(days=(date(jahr, 11, 22).weekday() - 2) % 7)     # Mittwoch vor dem 23. November
+    alle = [
+        (date(jahr, 1, 1), "Neujahr", "*"), (date(jahr, 1, 6), "Heilige Drei Könige", "BW BY ST AT"), (date(jahr, 3, 8), "Frauentag", "BE MV"),
+        (um(-2), "Karfreitag", "DE"), (o, "Ostersonntag", "BB"), (um(1), "Ostermontag", "*"),
+        (date(jahr, 5, 1), "Staatsfeiertag" if at else "Tag der Arbeit", "*"), (um(39), "Christi Himmelfahrt", "*"),
+        (um(49), "Pfingstsonntag", "BB"), (um(50), "Pfingstmontag", "*"), (um(60), "Fronleichnam", "BW BY HE NW RP SL AT"),
+        (date(jahr, 8, 15), "Mariä Himmelfahrt" + (" (in vielen Orten)" if land == "BY" else ""), "BY SL AT"),
+        (date(jahr, 9, 20), "Weltkindertag", "TH"), (date(jahr, 10, 3), "Tag der Deutschen Einheit", "DE"),
+        (date(jahr, 10, 26), "Nationalfeiertag", "AT"), (date(jahr, 10, 31), "Reformationstag", "BB HB HH MV NI SN ST SH TH"),
+        (date(jahr, 11, 1), "Allerheiligen", "BW BY NW RP SL AT"), (busstag, "Buß- und Bettag", "SN"), (date(jahr, 12, 8), "Mariä Empfängnis", "AT"),
+        (date(jahr, 12, 25), "Christtag" if at else "1. Weihnachtstag", "*"), (date(jahr, 12, 26), "Stefanitag" if at else "2. Weihnachtstag", "*")]
+    return [(t, n) for t, n, wo in alle if wo == "*" or land in wo.split() or wo == "DE" and not at]

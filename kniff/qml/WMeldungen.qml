@@ -5,11 +5,12 @@ ColumnLayout {
     id: feld
     required property var karte
     readonly property string titel: ""
-    property int anzahl: 4
+    property int mehr: 0
+    readonly property int anzahl: karte.o.anzahl + mehr
     spacing: 10
     RowLayout {
-        Schrift { Layout.fillWidth: true; text: "Meldungen"; font.weight: Font.DemiBold }
-        Knopf { visible: K.meldungen.length > 0; text: "Alle löschen"; padding: 5; onClicked: K.meldungenLeeren() }
+        Schrift { Layout.fillWidth: true; text: feld.karte.o.name ? "" : "Meldungen"; font.weight: Font.DemiBold }
+        Knopf { visible: K.meldungen.length > 0; Layout.rightMargin: feld.karte.o.name ? 0 : 30; text: "Alle löschen"; padding: 5; onClicked: K.meldungenLeeren() }
     }
     Schrift { visible: K.meldungen.length === 0; text: "Nichts Neues."; color: Thema.neben }
     Repeater {
@@ -21,5 +22,5 @@ ColumnLayout {
             Meldung { id: innen; width: parent.width; m: parent.modelData }
         }
     }
-    Knopf { visible: K.meldungen.length > feld.anzahl; text: (K.meldungen.length - feld.anzahl) + " weitere zeigen"; padding: 5; onClicked: feld.anzahl = 50 }
+    Knopf { visible: K.meldungen.length > feld.anzahl; text: (K.meldungen.length - feld.anzahl) + " weitere zeigen"; padding: 5; onClicked: feld.mehr = 50 }
 }

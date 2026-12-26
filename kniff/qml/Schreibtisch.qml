@@ -93,4 +93,10 @@ Window {
             }
         }
     }
+    SchreibtischWidgets {
+        x: K.lage.frei.x - grund.x + 14
+        y: K.lage.frei.y - grund.y + 14
+        width: K.lage.frei.width - 28
+        height: K.lage.frei.height - 28
+    }
 }

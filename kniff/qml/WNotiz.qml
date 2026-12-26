@@ -17,11 +17,12 @@ ColumnLayout {
         placeholderTextColor: Thema.neben
         selectionColor: Thema.akzent
         selectedTextColor: Thema.akzenttext
-        font.family: Thema.schriftart
-        font.pixelSize: 15
+        font.family: feld.karte.o.fest ? "monospace" : Thema.schriftart
+        font.pixelSize: feld.karte.o.groesse
         textFormat: TextEdit.PlainText
-        // Nur beim Öffnen übernehmen, sonst spränge beim Tippen der Schreibstrich.
-        Component.onCompleted: text = feld.karte.o.text
+        // Beim Tippen nichts von außen übernehmen, sonst spränge der Schreibstrich. Dieselbe Notiz kann zugleich auf dem Schreibtisch liegen.
+        readonly property string soll: feld.karte.o.text
+        onSollChanged: if (!activeFocus && text !== soll) text = soll
         onTextChanged: if (activeFocus) feld.karte.setze("text", text)
     }
 }

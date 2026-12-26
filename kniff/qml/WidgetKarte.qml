@@ -8,12 +8,15 @@ Item {
     required property int index
     required property var zeit
     required property int spalte
+    property bool schreibtisch: false
     readonly property string kennung: model.id
     readonly property string art: model.art
     readonly property var o: model.o
+    readonly property string name: o.name || info.name
     readonly property var daten: Widgets.daten[kennung] || ({})
     readonly property var info: Widgets.arten.find(a => a.art === art)
     property bool einstellen: false
+    readonly property var selbst: karte
     property bool gezogen: false
     readonly property var inhalt: lader.item
     readonly property color text: inhalt && inhalt.eigeneFarbe ? "#ffffff" : Thema.text
@@ -23,12 +26,14 @@ Item {
     height: flaeche.height
     z: gezogen ? 10 : 0
 
+    // Auf dem Schreibtisch liegt die Karte direkt auf dem Bild und braucht einen dichten Grund.
+    Rectangle { visible: karte.schreibtisch; anchors.fill: flaeche; radius: flaeche.radius; color: Qt.alpha(Thema.grund, .86) }
     Rectangle {
         id: flaeche
         width: parent.width
         height: innen.implicitHeight + 24
         radius: Math.min(Thema.radius, 14)
-        color: karte.gezogen ? Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .3)) : Qt.alpha(Thema.text, .06)
+        color: karte.gezogen ? Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .3)) : o.farbe ? Qt.alpha(o.farbe, .38) : Qt.alpha(Thema.text, .06)
         gradient: karte.inhalt && karte.inhalt.verlauf && !karte.gezogen ? karte.inhalt.verlauf : null
         border.width: karte.zeit.aendern ? 1 : 0
         border.color: Qt.alpha(karte.gezogen ? Thema.akzent : Thema.text, karte.gezogen ? 1 : .25)
@@ -48,7 +53,7 @@ Item {
                         anchors.fill: parent
                         spacing: 8
                         Bild { Layout.preferredWidth: 16; Layout.preferredHeight: 16; zeichen: karte.info.bild; farbe: karte.text }
-                        Schrift { Layout.fillWidth: true; text: karte.info.name; font.weight: Font.DemiBold; elide: Text.ElideRight; color: karte.text }
+                        Schrift { Layout.fillWidth: true; text: karte.name; font.weight: Font.DemiBold; elide: Text.ElideRight; color: karte.text }
                     }
                     MouseArea {
                         id: griff
@@ -80,20 +85,26 @@ Item {
                         }
                     }
                 }
-                Bildknopf { visible: karte.spalte > 0; farbe: karte.text; bild: "zurueck"; groesse: 14; padding: 6; text: "Nach links"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte - 1, karte.index) }
-                Bildknopf { visible: karte.index > 0; farbe: karte.text; bild: "hoch"; groesse: 14; padding: 6; text: "Nach oben"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte, karte.index - 1) }
-                Bildknopf { visible: karte.index < karte.zeit.anzahl[karte.spalte] - 1; farbe: karte.text; bild: "runter"; groesse: 14; padding: 6; text: "Nach unten"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte, karte.index + 1) }
-                Bildknopf { visible: karte.spalte < 2; farbe: karte.text; bild: "vor"; groesse: 14; padding: 6; text: "Nach rechts"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte + 1, karte.index) }
-                Sicher { farbe: karte.text; text: "Widget wegnehmen"; onJa: Widgets.weg(karte.kennung) }
+                // Pfeile für alle, die nicht ziehen möchten; sie erscheinen, wenn Maus oder Tastatur da sind.
+                RowLayout {
+                    id: pfeile
+                    spacing: 0
+                    opacity: maus.hovered || children.length && Array.from(children).some(k => k.activeFocus) ? 1 : 0
+                    Bildknopf { visible: karte.spalte > 0; farbe: karte.text; bild: "zurueck"; groesse: 14; padding: 6; text: "Nach links"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte - 1, karte.index) }
+                    Bildknopf { visible: karte.index > 0; farbe: karte.text; bild: "hoch"; groesse: 14; padding: 6; text: "Nach oben"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte, karte.index - 1) }
+                    Bildknopf { visible: karte.index < karte.zeit.anzahl[karte.spalte] - 1; farbe: karte.text; bild: "runter"; groesse: 14; padding: 6; text: "Nach unten"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte, karte.index + 1) }
+                    Bildknopf { visible: karte.spalte < Widgets.allgemein.spalten - 1; farbe: karte.text; bild: "vor"; groesse: 14; padding: 6; text: "Nach rechts"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte + 1, karte.index) }
+                }
+                Bildknopf { farbe: karte.text; bild: "zu"; groesse: 14; padding: 6; text: "Widget wegnehmen"; onClicked: Widgets.weg(karte.kennung) }
             }
             RowLayout {
-                visible: !karte.zeit.aendern && (titel.text !== "" || karte.einstellen)
+                visible: !karte.zeit.aendern && titel.text !== ""
                 spacing: 6
                 Layout.preferredHeight: 24
                 Schrift {
                     id: titel
                     Layout.fillWidth: true
-                    text: karte.einstellen ? karte.info.name + " einstellen" : karte.inhalt ? karte.inhalt.titel : ""
+                    text: karte.einstellen ? karte.name + " einstellen" : karte.o.name || (karte.inhalt ? karte.inhalt.titel : "")
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                     color: karte.text
@@ -103,21 +114,23 @@ Item {
             Loader {
                 id: lader
                 Layout.fillWidth: true
+                visible: !karte.einstellen || karte.info.einstellbar
                 Component.onCompleted: setSource("W" + karte.art[0].toUpperCase() + karte.art.slice(1) + ".qml", { karte: karte })
             }
             Schrift {
-                visible: text !== "" && !karte.einstellen
+                visible: text !== "" && !karte.einstellen && !(karte.inhalt && karte.inhalt.eigeneFehler)
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 font.pixelSize: 12
                 color: karte.neben
                 text: karte.daten.fehler || karte.daten.warnung || ""
             }
+            Loader { Layout.fillWidth: true; visible: active; active: karte.einstellen; sourceComponent: WidgetMehr { karte: selbst } }
         }
         Bildknopf {
             id: zahnrad
-            visible: karte.info.einstellbar && !karte.zeit.aendern
-            opacity: maus.hovered || activeFocus || karte.einstellen ? 1 : .35
+            visible: !karte.zeit.aendern
+            opacity: maus.hovered || activeFocus || karte.einstellen ? 1 : karte.info.einstellbar && !karte.schreibtisch ? .65 : 0
             anchors { right: parent.right; top: parent.top; margins: 8 }
             farbe: karte.text
             bild: karte.einstellen ? "haken" : "zahnrad"
