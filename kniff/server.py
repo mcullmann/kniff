@@ -10,6 +10,7 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 
 from . import design, einstellungen
@@ -103,7 +104,10 @@ def lies():
     eigene = {e["id"]: e for e in map(eintrag, d.get("eigene") if isinstance(d.get("eigene"), list) else []) if e}
     o = d.get("ordner")
     return {"eigene": list(eigene.values()), "reihe": einstellungen.texte(d.get("reihe")), "weg": einstellungen.texte(d.get("weg")),
-            "ordner": o if isinstance(o, str) and os.path.isabs(o) and "\0" not in o else ""}
+            "ordner": o if isinstance(o, str) and os.path.isabs(o) and "\0" not in o else "",
+            # Was Kniff selbst in den Ordner geschrieben oder der Mensch bestätigt hat, je Kennung. None: Die Datei stammt aus einer Fassung vor 0.45.
+            "vertraut": {k: {f: v[f] if isinstance(v.get(f), str) else "" for f in ("adresse", "befehl", "name")} for k, v in d["vertraut"].items() if isinstance(v, dict)}
+            if isinstance(d.get("vertraut"), dict) else None}
 
 
 def schreibe(d):
@@ -118,10 +122,12 @@ def ordner():
     return Path(o) if o else None
 
 
-def lies_datei(p):
+def lies_datei(p, vertraut=None):
     """Eine Verknüpfung als Server, oder None. Der Dateiname ist der Name; fremde Starter zählen, wenn sie ssh oder eine Adresse ssh:// aufrufen.
 
-    Ausgeführt wird nie, was in der Datei steht: Kniff liest nur die Adresse heraus und ruft ssh selbst auf."""
+    Auf diesem Rechner wird nie ausgeführt, was in der Datei steht: Kniff liest nur die Adresse heraus und ruft ssh selbst auf. Ein Befehl für den
+    Server gilt als „ungefragt“, bis der Mensch ihn gesehen hat. Eine Kennung gilt nur zusammen mit der Adresse, die Kniff sich dazu gemerkt hat:
+    Sonst bekäme eine fremde Datei Platz und Ziffer eines anderen Servers. vertraut=None nimmt jede Kennung hin."""
     try:
         if not p.is_file() or p.stat().st_size > 65536:
             return None
@@ -148,18 +154,47 @@ def lies_datei(p):
             return None
         adresse_ = shlex.join(["ssh", *teile[i + 1:]])
     farbe, k = w.get("X-Kniff-Farbe", ""), w.get("X-Kniff-Kennung", "")
-    s = eintrag({"id": k if re.fullmatch(r"[a-z0-9-]{1,40}", k) else "datei-" + hashlib.sha256(p.name.encode("utf-8", "replace")).hexdigest()[:10],
-                 "name": p.stem, "adresse": adresse_, "befehl": w.get("X-Kniff-Befehl", ""), "farbe": farbe})
-    return s and {**s, "quelle": "datei", "datei": str(p)}
+    s = eintrag({"id": "datei", "name": p.stem, "adresse": adresse_, "befehl": w.get("X-Kniff-Befehl", ""), "farbe": farbe})
+    if not s:
+        return None
+    s["id"] = "datei-" + hashlib.sha256(f"{p.name}\n{adresse(s)}".encode("utf-8", "replace")).hexdigest()[:10]
+    if re.fullmatch(r"[a-z0-9-]{1,40}", k) and (vertraut is None or vertraut.get(k, {}).get("adresse") == adresse(s)):
+        s["id"] = k
+    bekannt = (vertraut or {}).get(s["id"], {})
+    return {**s, "quelle": "datei", "datei": str(p), "ungefragt": bool(s["befehl"]) and (bekannt.get("adresse"), bekannt.get("befehl")) != (adresse(s), s["befehl"])}
 
 
-def aus_ordner(o):
+def vertraue(d, s):
+    """Merkt sich in d, dass dieser Server so gewollt ist."""
+    d["vertraut"] = {**(d["vertraut"] or {}), s["id"]: {"adresse": adresse(s), "befehl": s["befehl"], "name": s["name"]}}
+
+
+def erlaube(s):
+    """Der Mensch hat den Befehl aus der Datei gelesen und will ihn."""
+    d = lies()
+    uebernimm_alte(d)
+    vertraue(d, s)
+    schreibe(d)
+
+
+def uebernimm_alte(d):
+    """Bis 0.44 merkte sich Kniff keine Adressen. Was beim Umstieg im Ordner liegt, behält seine Kennung; nach Befehlen fragt Kniff trotzdem."""
+    if d["ordner"] and d["vertraut"] is None and Path(d["ordner"]).is_dir():
+        for s in aus_ordner(d["ordner"], None):
+            vertraue(d, {**s, "befehl": ""})
+        d["vertraut"] = d["vertraut"] or {}
+        return True
+    return False
+
+
+def aus_ordner(o, vertraut=None):
     try:
         dateien = sorted((p for p in Path(o).iterdir() if p.suffix == ".desktop" and not p.name.startswith(".")), key=lambda p: p.name.casefold())[:500]
     except OSError:
         return []
-    alle, gesehen = [s for s in map(lies_datei, dateien) if s], set()
-    for s in sorted(alle, key=lambda s: len(s["name"])):      # „web Kopie“ ist die Kopie, „web“ behält Platz und Ziffer
+    alle, gesehen = [s for s in (lies_datei(p, vertraut) for p in dateien) if s], set()
+    # Mehrere Dateien mit einer Kennung: Es gilt die mit dem gemerkten Namen, sonst die mit dem kürzesten: „web Kopie“ ist die Kopie.
+    for s in sorted(alle, key=lambda s: ((vertraut or {}).get(s["id"], {}).get("name") != s["name"], len(s["name"]))):
         if s["id"] in gesehen:
             s["id"] = "datei-" + hashlib.sha256(s["datei"].encode("utf-8", "replace")).hexdigest()[:10]
         gesehen.add(s["id"])
@@ -176,10 +211,15 @@ def schreibe_datei(o, s, alt=None):
     # %k ist der Weg zu dieser Datei: So öffnet auch eine Kopie auf dem Schreibtisch den richtigen Server.
     inhalt = (f"[Desktop Entry]\nType=Application\nName={text(s['name'])}\nComment=Server {text(adresse(s))}\nExec=/usr/bin/kniff terminal --server %k\nIcon=kniff-terminal\n"
               f"X-Kniff-Adresse={adresse(s)}\nX-Kniff-Kennung={s['id']}\nX-Kniff-Farbe={s['farbe']}\n" + (f"X-Kniff-Befehl={s['befehl']}\n" if s["befehl"] else ""))
-    neben = p.with_name(f".{p.name}.neu")
-    neben.write_text(inhalt, "utf-8")
-    neben.chmod(0o700)      # nur Ausführbares startet mit einem Doppelklick
-    os.replace(neben, p)
+    nr, neben = tempfile.mkstemp(prefix=".kniff-", dir=o)      # ein Name, den niemand vorher mit einem Verweis belegen kann
+    try:
+        with open(nr, "w", encoding="utf-8") as f:
+            f.write(inhalt)
+            os.fchmod(f.fileno(), 0o700)      # nur Ausführbares startet mit einem Doppelklick
+        os.replace(neben, p)
+    except BaseException:
+        Path(neben).unlink(missing_ok=True)
+        raise
     if alt and alt != p:
         alt.unlink(missing_ok=True)
     return p
@@ -188,26 +228,32 @@ def schreibe_datei(o, s, alt=None):
 def fehlende():
     """Was Kniff selbst gesammelt hat, im gewählten Ordner aber nicht liegt."""
     d = lies()
-    da = {adresse(s) for s in aus_ordner(d["ordner"])} if d["ordner"] else set()
+    da = {adresse(s) for s in aus_ordner(d["ordner"], d["vertraut"])} if d["ordner"] else set()
     return [s for s in gesammelte(d) if adresse(s) not in da and s["id"] not in d["weg"]]
 
 
 def hole_fehlende():
-    o = ordner()
-    if o:
+    d = lies()
+    if d["ordner"]:
+        uebernimm_alte(d)
         for s in fehlende():
-            schreibe_datei(o, s)
+            schreibe_datei(d["ordner"], s)
+            vertraue(d, s)
+        schreibe(d)
 
 
 def nutze_ordner(o):
     """Ab jetzt gilt, was in diesem Ordner liegt. Alle Server von bisher kommen als Dateien hinein, in derselben Reihenfolge."""
     o = Path(o)
     o.mkdir(parents=True, exist_ok=True)
-    alle, da = liste(), {adresse(s): s["id"] for s in aus_ordner(o)}
+    d, alle = lies(), liste()
+    uebernimm_alte(d)
+    d["vertraut"] = d["vertraut"] or {}
+    da = {adresse(s): s["id"] for s in aus_ordner(o, d["vertraut"])}
     for s in alle:
         if adresse(s) not in da:
             schreibe_datei(o, s)
-    d = lies()
+            vertraue(d, {**s, "befehl": ""} if s.get("ungefragt") else s)
     d["ordner"], d["reihe"] = str(o.resolve()), [da.get(adresse(s), s["id"]) for s in alle]
     schreibe(d)
 
@@ -270,7 +316,7 @@ def gesammelte(d):
 def liste(alle=False):
     """Alle Server in der gewählten Reihenfolge. alle: auch die ausgeblendeten."""
     d = lies()
-    aus = aus_ordner(d["ordner"]) if d["ordner"] else gesammelte(d)
+    aus = aus_ordner(d["ordner"], d["vertraut"]) if d["ordner"] else gesammelte(d)
     platz = {k: i for i, k in enumerate(d["reihe"])}
     aus.sort(key=lambda s: platz.get(s["id"], len(platz)))
     belegt = {s["farbe"] for s in aus}
@@ -295,7 +341,7 @@ def finde(text):
 
 def fremde_datei(weg):
     """Eine Verknüpfung, die woanders liegt, etwa auf dem Schreibtisch."""
-    s = lies_datei(Path(weg)) if weg.endswith(".desktop") else None
+    s = lies_datei(Path(weg), lies()["vertraut"] or {}) if weg.endswith(".desktop") else None
     return s and {**s, "farbe": s["farbe"] or FARBEN[sum(s["id"].encode()) % len(FARBEN)], "zusatz": adresse(s)}
 
 
@@ -311,7 +357,9 @@ def merke(name, text, befehl="", id=""):
         d["reihe"] = [s["id"] for s in liste()] + [neu["id"]]
     if d["ordner"]:
         Path(d["ordner"]).mkdir(parents=True, exist_ok=True)
-        schreibe_datei(d["ordner"], neu, Path(alt["datei"]) if alt else None)
+        uebernimm_alte(d)
+        neu["name"] = schreibe_datei(d["ordner"], neu, Path(alt["datei"]) if alt else None).stem
+        vertraue(d, neu)
     else:
         d["eigene"] = [neu if e is alt else e for e in d["eigene"]] if alt else d["eigene"] + [neu]
     schreibe(d)
@@ -412,6 +460,9 @@ def schreibe_starter():
     """Legt jeden Server und jeden Arbeitsplatz als Programm an. Der Ordner gilt nur in Kniff-Sitzungen (siehe sitzung.py)."""
     o, b = design.ordner() / "daten/applications", design.ordner() / "server"
     o.mkdir(parents=True, exist_ok=True)
+    d = lies()
+    if uebernimm_alte(d):
+        schreibe(d)
     soll = set()
     for s in liste():
         p = b / f"{s['id']}-{s['farbe'][1:]}-{hashlib.sha256(s['name'].encode()).hexdigest()[:6]}.svg"      # neuer Name, neues Bild: sonst zeigt die Leiste das alte

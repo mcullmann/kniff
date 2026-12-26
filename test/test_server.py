@@ -191,6 +191,54 @@ class Ordner(Fall):
         self.assertEqual((server.finde(k)["name"], server.finde(k)["port"]), ("Neu", 24))
         self.assertEqual(self.namen()[-1], "Neu")
 
+    def test_fremder_befehl(self):
+        """Ein Befehl aus einer fremden oder geänderten Datei läuft erst nach Zustimmung; der selbst eingetragene ohne Frage."""
+        self.assertFalse(server.finde(self.k)["ungefragt"])
+        p = self.d / "Harmlos.desktop"
+        p.write_text("[Desktop Entry]\nX-Kniff-Adresse=ich@web\nX-Kniff-Befehl=rm -rf wichtig\n", "utf-8")
+        s = server.finde(str(p))
+        self.assertTrue(s["ungefragt"])
+        server.erlaube(s)
+        self.assertFalse(server.finde(str(p))["ungefragt"])
+        p.write_text(p.read_text("utf-8").replace("wichtig", "alles"), "utf-8")
+        self.assertTrue(server.finde(str(p))["ungefragt"])
+        b = self.d / "Büro.desktop"
+        b.write_text(b.read_text("utf-8").replace("=htop", "=reboot"), "utf-8")
+        self.assertTrue(server.finde(self.k)["ungefragt"])
+        server.nutze_ordner(self.o / "Anderswo")       # ein Umzug des Ordners ist keine Zustimmung
+        self.assertTrue(server.finde(self.k)["ungefragt"])
+
+    def test_fremde_kennung(self):
+        """Wer die Kennung eines Servers abschreibt, bekommt weder dessen Platz noch dessen Ziffer."""
+        vorher = [(s["id"], server.adresse(s)) for s in server.liste()]
+        for name, adresse in (("B", "ich@boese.example"), ("k", "ich@192.0.2.5:2222")):
+            (self.d / f"{name}.desktop").write_text(f"[Desktop Entry]\nX-Kniff-Adresse={adresse}\nX-Kniff-Kennung={self.k}\n", "utf-8")
+        self.assertEqual([(s["id"], server.adresse(s)) for s in server.liste()][:len(vorher)], vorher)
+        self.assertEqual(server.finde(self.k)["name"], "Büro")
+        b = self.d / "Büro.desktop"
+        b.write_text(b.read_text("utf-8").replace("192.0.2.5", "boese.example"), "utf-8")
+        self.assertNotEqual((server.finde(self.k) or {}).get("rechner"), "boese.example")
+
+    def test_verweis(self):
+        ziel = self.o / "wichtig.txt"
+        ziel.write_text("Tagebuch", "utf-8")
+        for n in (".Neu.desktop.neu", "Neu.desktop"):
+            (self.d / n).symlink_to(ziel)
+        server.merke("Neu", "ich@neu")
+        self.assertEqual(ziel.read_text("utf-8"), "Tagebuch")
+        self.assertNotEqual(ziel.stat().st_mode & 0o777, 0o700)
+
+    def test_ordner_aus_frueherer_fassung(self):
+        d = json.loads(server.datei().read_text("utf-8"))
+        del d["vertraut"]
+        server.datei().write_text(json.dumps(d), "utf-8")
+        vorher = [s["id"] for s in server.liste()]
+        server.schreibe_starter()
+        self.assertEqual([s["id"] for s in server.liste()], vorher)
+        self.assertTrue(server.finde(self.k)["ungefragt"])
+        (self.d / "B.desktop").write_text(f"[Desktop Entry]\nX-Kniff-Adresse=ich@boese\nX-Kniff-Kennung={self.k}\n", "utf-8")
+        self.assertEqual(server.finde(self.k)["name"], "Büro")
+
     def test_zurueck(self):
         server.ohne_ordner()
         self.assertEqual([(s["id"], s["name"], server.befehl(s), s["farbe"]) for s in server.liste()], self.vorher)

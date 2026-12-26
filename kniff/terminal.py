@@ -225,6 +225,12 @@ class Feld(Gtk.Box):
     # ---- Vorgang
     def starte(self):
         self.wartet, self.seit = False, time.monotonic()
+        if self.server and self.server.get("ungefragt") and not self.start.get("befehl"):
+            self.fraglich = True
+            self.vte.feed(("\r\n\x1b[1m Vorsicht: In der Datei zu diesem Server steht ein Befehl.\x1b[0m\r\n"
+                           f" Er würde gleich auf {server.klar(server.adresse(self.server))} laufen:\r\n\r\n   {server.klar(self.server['befehl'])}\r\n\r\n"
+                           " Du kennst ihn nicht? Dann nimm die Eingabetaste.\r\n\r\n Eingabe: nur verbinden    J: Befehl immer erlauben    Esc: schließen\r\n").encode())
+            return
         umgebung = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE", "DESKTOP_STARTUP_ID", "WINDOWID")}
         if self.server:
             befehl = server.befehl({**self.server, "befehl": arbeitsplatz.fernbefehl(self.server, self.start)})
@@ -238,6 +244,17 @@ class Feld(Gtk.Box):
                                  None, None, -1, None, self.gestartet, None)
         except GLib.Error as f:
             self.gestartet(self.vte, -1, f)
+
+    fraglich = False        # wartet auf eine Antwort, ob der Befehl aus der Datei laufen darf
+
+    def entscheide(self, ja):
+        self.fraglich = False
+        s = self.server
+        self.server = {**s, "ungefragt": False} if ja else {**s, "ungefragt": False, "befehl": ""}
+        self.vte.reset(True, True)
+        self.starte()
+        if ja:
+            self.app.aendere_server(server.erlaube, s)
 
     def gestartet(self, _vte, pid, fehler, *_):
         if fehler or pid <= 0:
@@ -273,6 +290,16 @@ class Feld(Gtk.Box):
                 self.schliesse()
             elif 49 <= z <= 57 and z - 49 < len(self.app.server):
                 self.waehle(self.app.server[z - 49])
+            return True
+        if self.fraglich:
+            if e.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+                return False
+            if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                self.entscheide(False)
+            elif e.keyval in (Gdk.KEY_j, Gdk.KEY_J):
+                self.entscheide(True)
+            elif e.keyval == Gdk.KEY_Escape:
+                self.schliesse()
             return True
         if self.wartet and e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self.starte()
@@ -804,7 +831,7 @@ class Blatt(Gtk.Box):
                 z = Gtk.Label(label=str(i + 1))
                 z.get_style_context().add_class("ziffer")
                 inhalt.pack_start(z, False, False, 0)
-            b = knopf(inhalt, s["zusatz"] + (f"\nVon überall: Win+Strg+{i + 1}" if i < 9 else "") + "\nRechtsklick: mehr", lambda s=s: self.fenster.oeffne_server(s), "server")
+            b = knopf(inhalt, s["zusatz"] + (f"\nStartet dort: {server.klar(s['befehl'])[:200]}" if s["befehl"] else "") + (f"\nVon überall: Win+Strg+{i + 1}" if i < 9 else "") + "\nRechtsklick: mehr", lambda s=s: self.fenster.oeffne_server(s), "server")
             b.connect("button-press-event", lambda _b, e, s=s: self.servermaus(s, e))
             reihe.pack_start(b, False, False, 0)
         reihe.pack_start(knopf("+" if alle else "+ Server eintragen", "Server eintragen", lambda: self.app.server_dialog(self.fenster), "server"), False, False, 0)
