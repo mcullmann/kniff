@@ -8,7 +8,7 @@ from PyQt6.QtCore import QObject, QTimer
 from Xlib import X, Xutil, error
 
 from . import fenster
-from .anordnung import KLEINSTES, Anordnung
+from .anordnung import GRENZE, KLEINSTES, Anordnung
 
 TASTEN = X.Button1Mask | X.Button2Mask | X.Button3Mask
 ALLE = 0xFFFFFFFF
@@ -162,6 +162,7 @@ class Selbstordner(QObject):
     def nimm_auf(self, n, k, rahmen=None, bei=None):
         p = self.plaene.setdefault(k, Anordnung(self.art, self.haupt))
         sicht, mass = self.sichtbar(p), self.x.reiterhoehe / fenster.REITER
+        p.grenze = tuple(g * mass for g in GRENZE)
         mindest = {**self.mindest(p), n: self.grenzen(self.x.liste[n])[0]}
         if not p.dazu(n, bei or self.zuletzt.get(k), self.frei(k[1]), sicht, mindest, fenster.luecke[0], [m * mass for m in KLEINSTES]):
             return False        # zu voll: Das Fenster schwebt, bis wieder Platz ist
@@ -310,6 +311,13 @@ class Selbstordner(QObject):
         self.lege()
 
     # ------------------------------------------------------------ Tasten
+    def wenn_es_passt(self, n, aendere):
+        k = self.wo(n)
+        p = self.plaene[k]
+        self.eng = not p.wenn_es_passt(aendere, self.frei(k[1]), fenster.luecke[0], self.sichtbar(p), self.mindest(p))
+
+    eng = False         # ging die letzte Taste nicht, weil ein Fenster zu klein geworden wäre?
+
     def schiebe(self, n, richtung):
         """Tauscht mit dem Nachbarn; ohne Nachbarn geht es an die Kante oder auf den nächsten Bildschirm. Gibt zurück, ob etwas geschah."""
         k = self.wo(n)
@@ -321,7 +329,7 @@ class Selbstordner(QObject):
         if f:
             p.tausche(n, f)
         elif richtung in ("links", "rechts") and p.art == "teilen" and sicht and eigen[3] < self.frei(k[1])[3] - 2 * fenster.luecke[0] - 2:
-            p.an_kante(n, richtung == "links")
+            self.wenn_es_passt(n, lambda: p.an_kante(n, richtung == "links"))
         else:
             s = self.x.schirme()
             j = fenster.nachbar(s[k[1]], {i: r for i, r in enumerate(s) if i != k[1]}, richtung)
@@ -378,7 +386,7 @@ class Selbstordner(QObject):
             return "Es ist schon frei"
         if not n or not self.wo(n):
             return None
-        self.frei_ = {}
+        self.frei_, self.eng = {}, False
         art, _, rest = aktion.partition("-")
         e = x.liste[n]
         if aktion in ("oben", "unten") and e["gross"]:
@@ -397,7 +405,7 @@ class Selbstordner(QObject):
         elif aktion in fenster.VIERTEL:
             self.ecke(n, aktion)
         elif aktion == "zwei-vier":
-            self.plaene[self.wo(n)].drehe(n)
+            self.wenn_es_passt(n, lambda: self.plaene[self.wo(n)].drehe(n))
             self.neu()
         elif art == "platz":
             self.anteil(n, 5 if rest == "mehr" else -5)
@@ -405,4 +413,4 @@ class Selbstordner(QObject):
             return "Fenster ordnen sich"
         else:
             return None
-        return ""
+        return "Dafür ist es zu eng" if self.eng else ""

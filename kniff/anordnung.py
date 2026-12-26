@@ -6,6 +6,7 @@ und reiht die übrigen daneben auf; "spalten" stellt alle gleich breit nebeneina
 import copy
 
 KLEINSTES = (300, 180)      # schmaler oder flacher wird ein neuer Platz nicht
+GRENZE = (150, 90)          # darunter schrumpft kein Fenster, auch wenn es selbst keine kleinste Größe nennt
 
 
 class Teil:
@@ -46,6 +47,7 @@ class Anordnung:
         self.art, self.haupt = art, haupt / 100
         self.quer = True
         self.wurzel = None
+        self.grenze = GRENZE
 
     def __contains__(self, n):
         return n in blaetter(self.wurzel)
@@ -91,9 +93,8 @@ class Anordnung:
                 reihe.insert(reihe.index(f) + 1, n)
                 self.baue(reihe)
             sicht = {*lagen, n}
-            b, h = self.bedarf(nur(self.wurzel, sicht), mindest, luecke)
             neu = self.lagen(flaeche, luecke, sicht, mindest)
-            if b <= flaeche[2] and h <= flaeche[3] and all(neu[i][2] >= kleinstes[0] and neu[i][3] >= kleinstes[1] for i in (f, n)):
+            if self.passt(flaeche, luecke, sicht, mindest) and all(neu[i][2] >= kleinstes[0] and neu[i][3] >= kleinstes[1] for i in (f, n)):
                 return True
         self.wurzel = vorher
         return False
@@ -153,13 +154,27 @@ class Anordnung:
         return False
 
     # ------------------------------------------------------------ Rechnen
+    def passt(self, flaeche, luecke=0, sichtbar=None, mindest=None):
+        """Bekommt jedes Fenster wenigstens seine kleinste Größe?"""
+        b, h = self.bedarf(nur(self.wurzel, set(self.fenster()) if sichtbar is None else sichtbar), mindest or {}, luecke)
+        return b <= flaeche[2] - luecke and h <= flaeche[3] - luecke
+
+    def wenn_es_passt(self, aendere, *platz):
+        """Führt eine Änderung aus und nimmt sie zurück, wenn es dadurch zu eng wird. platz: wie bei passt()."""
+        vorher, quer, ging = copy.deepcopy(self.wurzel), self.quer, self.passt(*platz)
+        aendere()
+        if ging and not self.passt(*platz):
+            self.wurzel, self.quer = vorher, quer
+            return False
+        return True
+
     def bedarf(self, k, mindest, luecke):
         """So groß muss ein Teil des Baums mindestens sein."""
         if k is None:
             return 0, 0
         if not isinstance(k, tuple):
             b, h = mindest.get(k, (0, 0))
-            return b + luecke, h + luecke
+            return max(b, self.grenze[0]) + luecke, max(h, self.grenze[1]) + luecke
         t, a, b = k
         (ab, ah), (bb, bh) = self.bedarf(a, mindest, luecke), self.bedarf(b, mindest, luecke)
         return (ab + bb, max(ah, bh)) if t.quer else (max(ab, bb), ah + bh)
@@ -168,15 +183,13 @@ class Anordnung:
         """{Fenster: (x, y, Breite, Höhe)}; was nicht sichtbar ist, behält seine Stelle im Baum, bekommt aber keinen Platz."""
         aus, mindest = {}, mindest or {}
         x, y, b, h = flaeche
+        vorn, hinten = luecke // 2, luecke - luecke // 2        # jedes Fenster hält ringsum die halbe Lücke frei, die Fläche außen die andere
 
         def teile(k, x0, y0, x1, y1):
             if k is None:
                 return
             if not isinstance(k, tuple):
-                g = luecke      # am Rand die ganze Lücke, zwischen zwei Fenstern jeder die halbe
-                l, o = x0 + (g if x0 == x else g // 2), y0 + (g if y0 == y else g // 2)
-                r, u = x1 - (g if x1 == x + b else g - g // 2), y1 - (g if y1 == y + h else g - g // 2)
-                aus[k] = l, o, r - l, u - o
+                aus[k] = x0 + vorn, y0 + vorn, x1 - x0 - luecke, y1 - y0 - luecke
                 return
             t, a, c = k
             i = 0 if t.quer else 1
@@ -190,7 +203,7 @@ class Anordnung:
             else:
                 teile(a, x0, y0, x1, y0 + s)
                 teile(c, x0, y0 + s, x1, y1)
-        teile(nur(self.wurzel, set(self.fenster()) if sichtbar is None else sichtbar), x, y, x + b, y + h)
+        teile(nur(self.wurzel, set(self.fenster()) if sichtbar is None else sichtbar), x + hinten, y + hinten, x + b - vorn, y + h - vorn)
         return aus
 
 

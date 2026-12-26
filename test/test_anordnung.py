@@ -89,6 +89,30 @@ class Aufteilung(unittest.TestCase):
         self.assertFalse(a.dazu(3, 1, (0, 0, 800, 200)), "zu klein zum Teilen")
         self.assertNotIn(3, a)
 
+    def test_kein_fenster_schrumpft_auf_nichts(self):
+        """Neben Fenstern mit großer Mindestgröße bleibt auch von denen etwas zu sehen, die keine nennen."""
+        flaeche, mass = (0, 0, 1366, 696), {1: (660, 400), 3: (660, 400)}
+        a = Anordnung()
+        for n in (1, 2, 3):
+            a.dazu(n, n - 1, flaeche, mindest=mass)
+        vorher = a.lagen(flaeche, mindest=mass)
+        z = random.Random(3)
+        for n in a.fenster():
+            if not a.wenn_es_passt(lambda n=n: a.drehe(n), flaeche, 0, None, mass):
+                self.assertEqual(a.lagen(flaeche, mindest=mass), vorher)
+            vorher = a.lagen(flaeche, mindest=mass)
+        for _ in range(1500):
+            a, mass, luecke = Anordnung(z.choice(("teilen", "haupt", "spalten"))), {}, z.choice((0, 12))
+            for n in range(1, z.randint(3, 8)):
+                mass[n] = z.choice(((0, 0), (500, 300), (360, 190), (660, 400)))
+                a.dazu(n, z.choice(a.fenster() or [0]), flaeche, None, mass, luecke)
+                for f, r in a.lagen(flaeche, luecke, None, mass).items():      # beim Öffnen behält jedes seine kleinste Größe
+                    self.assertGreaterEqual(r[2] + 1, max(mass[f][0], 150))
+                    self.assertGreaterEqual(r[3] + 1, max(mass[f][1], 90))
+            for n in a.fenster():
+                a.drehe(n)      # auch ohne Rücksicht auf den Platz verschwindet keines
+                self.assertTrue(all(r[2] >= 25 and r[3] >= 25 for r in a.lagen(flaeche, luecke, None, mass).values()))
+
     def test_luecke(self):
         l = self.fuelle(2).lagen(FLAECHE, 10)
         self.assertEqual((l[1][0], l[2][0] - l[1][0] - l[1][2], 1611 - l[2][0] - l[2][2]), (20, 10, 10))
