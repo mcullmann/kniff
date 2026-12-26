@@ -45,6 +45,8 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + Q / W / A / S | Fenster in das Viertel oben links / oben rechts / unten links / unten rechts |
 | Win + Z | zwischen zwei und vier Fenstern wechseln |
 | Win + Umschalt + Pfeil | Fenster mit dem Nachbarn tauschen oder auf den nächsten Bildschirm legen |
+| Win + Alt + Pfeil | zum Fenster in dieser Richtung wechseln |
+| Win + O, Win + Umschalt + O | Fenster ordnen sich selbst: an und aus; das vordere Fenster davon ausnehmen |
 | Win + Strg + ← / → | vorige / nächste Arbeitsfläche |
 | Win + Tab, dann 1 … 9 | Überblick über alle Fenster; die Ziffer springt hin |
 | Win + ^ | Schublade: ein Fenster von oben herein- und wieder wegschieben |
@@ -67,6 +69,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Strg + Umschalt + Esc | laufende Programme beenden (Systemüberwachung des Rechners; fehlt sie, „Fresser“) |
 | Win + T, Strg + Alt + T | Terminal |
 | Win + Strg + 1 … 9 | Server mit dieser Nummer öffnen oder nach vorn holen |
+| Win + F | Spielmodus an und aus |
 | Win + J, Win + Umschalt + J | KI-Helfer starten, Freigabe der KI wählen (ab Werk aus) |
 | Win + Esc | Not-Aus: alle KI-Helfer beenden und die KI abschalten |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
@@ -117,11 +120,40 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4-Datei (H.264, AAC) im Ordner „Bildschirmaufnahmen“; stellt das System keinen nutzbaren H.264-Kodierer bereit, eine WebM-Datei (VP8, Opus). Während der Aufnahme wird fortlaufend eine MKV-Datei geschrieben. Bricht `ffmpeg` ab, gehen daher nur die letzten Sekunden verloren; stürzt die Oberfläche ab, schließt `ffmpeg` die MKV-Datei ordnungsgemäß. Ordner, Bildrate, Güte sowie Form, Größe und Quelle des Kamerabilds stehen unter „Bildschirmaufnahme“ in den Einstellungen für Bastler. Geprüft ist die Funktion auf einem virtuellen Bildschirm mit virtueller Tonausgabe und einer Videodatei anstelle einer Kamera; echte Kameras und Mikrofone sind nicht geprüft.
 
+**Spielmodus.** Win + F, der Knopf unter „Schnell einstellen“ (Win + N) oder `kniff tue spielmodus` schaltet ihn ein und aus; solange er an ist, zeigt die Leiste einen Spielcontroller, dessen Anklicken ihn beendet. Die Taste wirkt auch, wenn ein Spiel die Tastatur für sich beansprucht. Der Spielmodus
+
+- fordert über `power-profiles-daemon` (oder einen Dienst mit derselben Schnittstelle, etwa `tuned-ppd`) die Leistungsstufe „performance“ an,
+- schaltet Schatten, runde Ecken, Milchglas und Überblendungen in picom sowie die Bewegungen der Leiste ab und umgeht den Compositor bei Fenstern im Vollbild,
+- hält Meldungen zurück, die nicht als wichtig gekennzeichnet sind; sie sammeln sich hinter der Uhr,
+- unterbindet Bildschirmabschaltung, Ruhezustand nach Zeit und automatische Sperre. Nach einer Sperre von Hand gelten die üblichen Fristen.
+
+![Spielmodus in den Einstellungen und als Zeichen in der Leiste](docs/bilder/spielmodus.png)
+
+Jeder Punkt ist einzeln abschaltbar. Der Spielmodus überlagert die Einstellungen nur und speichert keine Änderung. Die Leistungsstufe ist geliehen: Endet die Verbindung, etwa durch einen Absturz der Oberfläche, nimmt der Dienst sie selbst zurück. Eine währenddessen von Hand gewählte Stufe hat Vorrang. Fehlt ein solcher Dienst oder kennt der Rechner keine Stufe „performance“, wirken die übrigen Punkte unverändert.
+
+Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm füllt, und etwa drei Sekunden nach dessen Ende wieder aus. Als Spiel gelten Fenster von Steam-Spielen, Gamescope und Windows-Programmen sowie Programme der Kategorie „Game“. Für Startoptionen und Skripte gibt es `kniff tue spiel-an` und `kniff tue spiel-aus`, für eigene Befehle die Ereignisse „Spielmodus geht an“ und „Spielmodus geht aus“ in der Automatik.
+
+Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-daemon` 0.21 und dessen Prüftreiber. Nicht untersucht sind der Gewinn an Bildrate, echte Spiele und echte Hardware.
+
 **Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
 
 **Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
+
+**Selbstordnende Fenster.** Win + O oder der Schalter „Neue Fenster bekommen einen Platz“ (Einstellungen → Fenster) teilt den Bildschirm lückenlos unter allen Fenstern auf; ab Werk ist die Funktion ausgeschaltet. Ein neues Fenster übernimmt die Hälfte des zuletzt aktiven, nach dem Schließen fällt der Platz an den Nachbarn zurück. Beim Ausschalten kehren die Fenster an ihre vorherige Lage zurück.
+
+![Vier Fenster, die sich selbst geordnet haben](docs/bilder/ordnen.png)
+
+| Eingabe | Wirkung bei eingeschaltetem Ordnen |
+|---|---|
+| Win + Pfeil, Win + Umschalt + Pfeil | mit dem Nachbarn tauschen; ohne Nachbarn an die linke oder rechte Kante oder auf den nächsten Bildschirm |
+| Win + Q / W / A / S | mit dem Fenster in dieser Ecke tauschen |
+| Win + Z | zwischen nebeneinander und übereinander wechseln |
+| Titelleiste ziehen | mit dem Fenster unter der Maus tauschen, auch auf einem anderen Bildschirm |
+| Fensterrand ziehen | Platz verteilen; die Nachbarn geben nach |
+
+Jede Arbeitsfläche und jeder Bildschirm hat eine eigene Aufteilung. Verkleinerte Fenster behalten ihre Stelle, ganz große verlassen sie nur vorübergehend. Rückfragen, Fenster mit fester Größe, Fenster mit einer Platzregel und solche, die „immer vorn“ bleiben, schweben frei. Kleinste Fenstergrößen werden beachtet; unterschritte ein weiterer Platz 300 × 180 Bildpunkte, bleibt das neue Fenster ungeordnet. Unter „Erweitert“ stehen drei Aufteilungen (halbieren, ein großes mit Reihe daneben, gleich breite Spalten), die Beschränkung auf bestimmte Arbeitsflächen und eine Ausnahmeliste für Programme bereit. „Beim Ordnen: mehr Platz“ und „weniger Platz“ lassen sich eigenen Tasten zuweisen. Endlosband und selbstordnende Fenster schließen einander aus. Vorbild ist die automatische Anordnung von Pop!_OS; Programmtext wurde nicht übernommen.
 
 **Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
@@ -302,13 +334,13 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 26 Bereiche für alle und 7 weitere für Bastler mit zusammen 156 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 163 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 105 der 156 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 107 der 163 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
-| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
+| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
@@ -327,7 +359,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
-**Automatik.** Aktionen oder Befehle lassen sich an Ereignisse binden: Anmelden, Sperren, Entsperren, An- und Abstecken von Ladekabel oder Bildschirm, eine Uhrzeit sowie Sonnenauf- und -untergang, jeweils mit einer Wartezeit bis zehn Minuten. Ein Befehl erhält das Ereignis in `KNIFF_EREIGNIS`. Während des Ruhezustands versäumte Uhrzeiten werden nicht nachgeholt.
+**Automatik.** Aktionen oder Befehle lassen sich an Ereignisse binden: Anmelden, Sperren, Entsperren, An- und Abstecken von Ladekabel oder Bildschirm, Beginn und Ende des Spielmodus, eine Uhrzeit sowie Sonnenauf- und -untergang, jeweils mit einer Wartezeit bis zehn Minuten. Ein Befehl erhält das Ereignis in `KNIFF_EREIGNIS`. Während des Ruhezustands versäumte Uhrzeiten werden nicht nachgeholt.
 
 **Sichern.** Skins, Tasten, Regeln, Bildschirme und Einstellungen lassen sich in eine Datei schreiben, auf einem anderen Rechner laden und unter Namen als Profile ablegen. Vor jedem Laden wird der bisherige Stand als `einstellungen.vorher.json` aufbewahrt. Widgets, der Dateimanager, die Serverliste des Terminals, eigene Skin-Dateien und Zugangsdaten sind nicht enthalten. Enthält eine geladene Datei Befehle für Tasten, Ecken oder Automatik, die auf dem Rechner noch nicht eingerichtet sind, listet Kniff sie auf und lädt sie nur nach ausdrücklicher Zustimmung. Unbrauchbare Werte werden beim Laden und beim Anmelden verworfen. Beendet sich die Oberfläche beim Start dennoch mehrmals, legt die Sitzung die Einstellungen als `einstellungen.defekt` beiseite, startet mit den Vorgaben und meldet dies. Hilft das nicht, kehren die Einstellungen an ihren Platz zurück, und derselbe Versuch folgt mit den Widgets (`widgets.defekt`).
 
@@ -400,8 +432,10 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
+| `kniff/selbstordnen.py`, `kniff/anordnung.py` | selbstordnende Fenster; Rechenteil ohne Bildschirm |
 | `kniff/aufnehmen.py`, `kniff/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
+| `kniff/spielmodus.py` | Spielmodus: überlagert Einstellungen auf Zeit |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
 | `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
@@ -454,6 +488,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.
+- Selbstordnende Fenster sind auf virtuellem Bildschirm mit Terminals und GTK-Fenstern geprüft, zwei Bildschirme als geteilte virtuelle Fläche. Ungeprüft sind echte Bildschirme sowie Programme, die ihre Lage selbst bestimmen. Programme mit gerundeten Größen, etwa Terminals, füllen ihren Platz nicht ganz.
 - Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
 - Der Milchglas-Effekt der Leiste zeigt das Hintergrundbild, nicht die Fenster dahinter.
 - Für Benutzerkonten, Treiber und neue Drucker öffnet Kniff die vorhandenen Programme des Systems.

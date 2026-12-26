@@ -109,6 +109,20 @@ class Raender(unittest.TestCase):
         self.assertEqual(leisten.ablegen(s, 2870, 600), ("rechts", "ende"))
 
 
+class Hervorholen(unittest.TestCase):
+    ALT = (0, 0, 1366, 696)
+
+    def test_nur_was_die_leiste_neu_verdeckt(self):
+        oben, links, unten = (0, 30, 1366, 666), (72, 0, 1294, 768), (0, 0, 1366, 600)
+        for fenster, neu, soll in (
+                ((0, 0, 500, 300), oben, (0, 30)), ((0, 10, 500, 10), oben, (0, 30)), ((200, 100, 500, 300), oben, (200, 100)),
+                ((0, 0, 500, 300), links, (72, 0)), ((-100, 50, 500, 300), links, (-100, 50)),
+                ((100, 396, 500, 300), unten, (100, 300)), ((100, 20, 500, 676), unten, (100, 0)),
+                ((100, 650, 500, 300), unten, (100, 560)), ((100, 500, 500, 300), unten, (100, 500)),
+                ((0, 0, 500, 300), self.ALT, (0, 0))):
+            self.assertEqual(leisten.hinein(fenster, self.ALT, neu), soll + fenster[2:], (fenster, neu))
+
+
 class Vergroesserung(unittest.TestCase):
     """Bei doppelter Größe darf die Punktdichte aus xsettings die Verdopplung nicht ein zweites Mal bringen."""
 

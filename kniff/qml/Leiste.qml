@@ -18,7 +18,7 @@ Item {
     readonly property var w: skin.werte
     readonly property bool hochkant: lage.seite === "links" || lage.seite === "rechts"
     readonly property int dicke: hochkant ? kasten.width : kasten.height
-    readonly property int dauer: Math.round(1.6 * w.tempo)
+    readonly property int dauer: Spiel.stand.ruhig ? 0 : Math.round(1.6 * w.tempo)
     readonly property var tipps: K.tippsAn ? Tipps.passende(K.gelernt, K.fensterzahl, Werk.tasten, R.werte["fenster.ordnen"]) : []
     // Reicht der Platz nicht, werden zuerst die Texte der Ablage kürzer.
     readonly property bool eng: kasten.width < 1500
@@ -70,11 +70,11 @@ Item {
     function hat(name) { return inhalt.includes(name); }
     // Steht der Startknopf vorn, gehört ihm die Ecke; bei senkrechter Leiste liegt sie unten.
     readonly property bool startecke: inhalt[0] === "start"
-    function platz(name) { return 2 + (hochkant && startecke && name === "start" ? (inhalt.length + 1) * block : Math.max(0, inhalt.indexOf(name)) * block); }
-    // Aufnahme und KI melden sich, solange sie laufen, vor dem Infobereich, dem Netz oder der Uhr, je nachdem, was da ist.
+    function platz(name) { return 3 + (hochkant && startecke && name === "start" ? (inhalt.length + 1) * block : Math.max(0, inhalt.indexOf(name)) * block); }
+    // Aufnahme, KI und Spielmodus melden sich, solange sie laufen, vor dem Infobereich, dem Netz oder der Uhr, je nachdem, was da ist.
     readonly property string meldeort: ["info", "lage", "uhr"].find(hat) || ""
     readonly property bool meldet: meldeort !== "" || !zweit && !["info", "lage", "uhr"].some(k => drueben.includes(k))
-    readonly property int meldeplatz: meldeort ? platz(meldeort) - 2 : inhalt.length * block + 5
+    readonly property int meldeplatz: meldeort ? platz(meldeort) - 3 : inhalt.length * block + 5
     function spalte(n) { return hochkant ? 0 : n; }
     function zeile(n) { return hochkant ? n : 0; }
     readonly property bool dehnbar: hat("tipp") || hat("luft")
@@ -759,6 +759,18 @@ Item {
                 Bild { anchors.centerIn: parent; width: 20; height: 20; zeichen: "ki"; farbe: kiknopf.s.laeuft.length ? leiste.l.akzent : leiste.l.text; opacity: kiknopf.s.an ? 1 : .45 }
                 MouseArea { id: kimaus; anchors.fill: parent; hoverEnabled: true; onClicked: K.zeige("ki") }
                 Hinweis { wo: kiknopf; zeigen: kimaus.containsMouse; text: "KI: " + kiknopf.s.stufenname + (kiknopf.s.laeuft.length ? ", läuft gerade" : "") }
+            }
+
+            // ------------------------------------------------ Spielmodus: sichtbar, solange er an ist; ein Klick beendet ihn.
+            Leistenknopf {
+                visible: leiste.meldet && Spiel.stand.an
+                leiste: raster.leiste
+                breite: 36
+                zeichen: "spielgeraet"
+                name: "Spielmodus ausschalten"
+                onGeklickt: Spiel.setze(false)
+                Layout.column: leiste.spalte(leiste.meldeplatz + 2)
+                Layout.row: leiste.zeile(leiste.meldeplatz + 2)
             }
 
             // ------------------------------------------------ Infobereich

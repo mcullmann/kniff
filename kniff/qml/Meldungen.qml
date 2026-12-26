@@ -11,10 +11,13 @@ Window {
     width: 408
     height: Math.max(1, spalte.implicitHeight + 48)
     readonly property string ort: R.werte["meldung.ort"]
-    property Window klappe: null        // Liegt sie an derselben Stelle, rücken die Meldungen daneben.
+    // Liegt eine Klappe oder ein Menü an derselben Stelle, rücken die Meldungen daneben.
+    property Window klappe: null
+    property Window menue: null
     readonly property real platz: ort.endsWith("links") ? lage.frei.x - 10 : ort === "obenmitte" ? lage.frei.x + (lage.frei.width - width) / 2 : lage.frei.x + lage.frei.width - width + 10
-    readonly property bool verdeckt: klappe !== null && klappe.visible && platz < klappe.x + klappe.width && platz + width > klappe.x && y < klappe.y + klappe.height && y + height > klappe.y
-    x: !verdeckt ? platz : ort.endsWith("links") ? klappe.x + klappe.width - 14 : Math.max(lage.frei.x - 10, klappe.x - width + 14)
+    function trifft(f) { return f !== null && f.visible && platz < f.x + f.width && platz + width > f.x && y < f.y + f.height && y + height > f.y; }
+    readonly property Window davor: trifft(menue) ? menue : trifft(klappe) ? klappe : null
+    x: davor === null ? platz : ort.endsWith("links") ? davor.x + davor.width - 14 : Math.max(lage.frei.x - 10, davor.x - width + 14)
     y: ort.startsWith("oben") || ort === "leiste" && lage.seite === "oben" ? lage.frei.y - 14 : lage.frei.y + lage.frei.height - height + 14
     visible: liste.length > 0
     Connections {

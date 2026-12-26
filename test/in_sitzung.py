@@ -577,6 +577,38 @@ def leiste_an_jeder_kante():
 
 
 @probe
+def leiste_verdeckt_keine_titelleiste():
+    """Kommt eine Leiste dorthin, wo ein frei liegendes Fenster steht, rückt es gerade so weit, dass es wieder ganz zu sehen ist."""
+    a, b = fenster(2)
+    sx, sy, sb, sh = x.schirme()[0]
+    try:
+        for werte, ort in (({"zweitleiste": "oben", "zweithoehe": 30}, (0, 30)), ({"seite": "links", "hoehe": 60}, (60, 0)), ({"seite": "oben", "hoehe": 60}, (0, 60))):
+            x.setze(a, (sx, sy, 500, 300))
+            x.setze(b, (sx + 700, sy + 200, 500, 300))
+            time.sleep(.6)
+            fern, da = x.rahmen(b), x.rahmen(a)
+            assert da[:2] == (sx, sy), da
+            subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+            assert warte(lambda: x.rahmen(a) == (sx + ort[0], sy + ort[1], *da[2:])), f"{werte}: Fenster auf {x.rahmen(a)}"
+            assert x.rahmen(b) == fern, "ein freies Fenster hat sich bewegt"
+            subprocess.run(["kniff", "zuruecksetzen", *werte], check=True)
+            time.sleep(.6)
+        # Mit zweiter Leiste oben muss die senkrechte Leiste trotzdem in der Ecke beginnen.
+        subprocess.run(["kniff", "anpassen", "zweitleiste=oben"], check=True)
+        time.sleep(.6)
+        subprocess.run(["kniff", "anpassen", "seite=links"], check=True)
+
+        def senkrechte():
+            aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Leiste$", "getwindowgeometry", "--shell", "%@"], capture_output=True, text=True).stdout
+            lagen = [dict(z.split("=") for z in teil.split() if "=" in z) for teil in aus.split("WINDOW=")[1:]]
+            return [(int(w["X"]), int(w["Y"])) for w in lagen if int(w["HEIGHT"]) > int(w["WIDTH"])]
+        assert warte(lambda: senkrechte() == [(sx, sy)]), f"die senkrechte Leiste steht bei {senkrechte()}"
+    finally:
+        for n in ("seite", "hoehe", "zweitleiste", "zweithoehe"):
+            subprocess.run(["kniff", "zuruecksetzen", n], check=True)
+
+
+@probe
 def programme_enden_im_dock():
     """Eine Leiste, die so lang ist wie ihr Inhalt, wächst und schrumpft mit den Programmen, ohne dass die Oberfläche abstürzt."""
     def shell():
@@ -1825,6 +1857,59 @@ def ki_starten_und_not_aus():
         geheim.unlink()
         subprocess.run(["kniff", "ki", "aus"], check=False)
         subprocess.run(["kniff", "einstellen", "ki.helfer=", "ki.befehl="], check=True)
+
+
+@probe
+def spielmodus_und_zurueck():
+    """Win+F schaltet Effekte und Bildschirmschoner ab und leiht die Leistungsstufe; danach steht alles wieder wie vorher."""
+    from Xlib import X, display
+    from kniff import design
+
+    def stand():
+        schoner = subprocess.run(["xset", "q"], capture_output=True, text=True).stdout.partition("Screen Saver:")[2].partition("Colors:")[0]
+        stufen = subprocess.run(["busctl", "--system", "get-property", "net.hadess.PowerProfiles", "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles", "ActiveProfile"],
+                                capture_output=True, text=True).stdout.strip() if shutil.which("busctl") else ""
+        return {"picom": (design.ordner() / "picom.conf").read_text("utf-8"), "schoner": schoner, "dpms": "DPMS is Enabled" in subprocess.run(["xset", "q"], capture_output=True, text=True).stdout,
+                "stufe": stufen}
+
+    def an():
+        s = stand()
+        return "\nshadow = false;" in s["picom"] and "timeout:  0" in s["schoner"] and not s["dpms"] and (not s["stufe"] or "performance" in s["stufe"])
+    fenster(0)
+    datei = Einstellungen().datei
+    gemerkt = datei.read_bytes() if datei.exists() else b""
+    vorher = stand()
+    assert not an(), "war schon vor der Probe an"
+    d = display.Display()
+    try:
+        taste("super+f")
+        assert warte(an, 8), f"geht nicht an: {stand()}"
+        time.sleep(1)
+        taste("super+f")
+        assert warte(lambda: stand() == vorher, 8), "danach ist nicht alles wie vorher"
+        # Viele Spiele nehmen die Tastatur ganz für sich; die Taste gilt trotzdem.
+        time.sleep(1)
+        assert d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime) == X.GrabSuccess
+        d.sync()
+        taste("super+f")
+        assert warte(an, 8), "geht bei belegter Tastatur nicht an"
+        time.sleep(1)
+        taste("super+f")
+        assert warte(lambda: stand() == vorher, 8), "geht bei belegter Tastatur nicht aus"
+        d.ungrab_keyboard(X.CurrentTime)
+        d.sync()
+        assert (datei.read_bytes() if datei.exists() else b"") == gemerkt, "der Spielmodus hat Einstellungen verändert"
+        subprocess.run(["kniff", "einstellen", "spiel.selbst=an"], check=True)
+        time.sleep(.5)
+        subprocess.Popen(["xterm", "-class", "steam_app_1", "-fullscreen", "-e", "cat"], stderr=subprocess.DEVNULL)
+        assert warte(an, 10), "ein Spiel im Vollbild schaltet ihn nicht ein"
+        for f in x.programme():
+            x.schliesse(f["nr"])
+        assert warte(lambda: stand() == vorher, 12), "nach dem Spiel bleibt er an"
+    finally:
+        d.close()
+        subprocess.run(["kniff", "einstellen", "spiel.selbst="], check=True)
+        subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
 
 
 if __name__ == "__main__":

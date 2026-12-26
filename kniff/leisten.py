@@ -134,6 +134,24 @@ def ragt_hinein(rand, faktor, schirm, schirme):
     return False
 
 
+def hinein(fenster, alt, neu):
+    """Wohin ein frei liegendes Fenster rückt, wenn eine Leiste ihm Platz nimmt: (x, y, Breite, Höhe).
+
+    alt und neu sind die freie Fläche vorher und nachher. Verschoben wird nur, was die Leiste neu verdeckt, und nur so weit wie nötig.
+    Was schon vorher über den Rand ragte, bleibt dort. Ist das Fenster größer als die Fläche, hat die Titelleiste Vorrang.
+    """
+    def eine(ort, lang, a, a_ende, n, n_ende):
+        mindestens = n if ort >= a else ort
+        if n_ende < ort + lang <= a_ende:
+            ort = n_ende - lang
+        elif n_ende < a_ende and ort < a_ende:      # ragt schon hinaus: Ein Stück zum Anfassen bleibt sichtbar
+            ort = min(ort, n_ende - 40)
+        return max(ort, mindestens)
+    x, y, b, h = fenster
+    (ax, ay, ab, ah), (nx, ny, nb, nh) = alt, neu
+    return eine(x, b, ax, ax + ab, nx, nx + nb), eine(y, h, ay, ay + ah, ny, ny + nh), b, h
+
+
 def ablegen(schirm, x, y):
     """Wohin eine Leiste gehört, die jemand mit der Maus nach (x, y) zieht: (seite, ort)."""
     u, v = (x - schirm["x"]) / schirm["width"], (y - schirm["y"]) / schirm["height"]

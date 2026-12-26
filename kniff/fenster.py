@@ -13,6 +13,8 @@ from Xlib.ext import record, shape, xinerama, xtest
 from Xlib.protocol import event as xevent
 from Xlib.protocol import rq
 
+from . import leisten
+
 SUPER = (0xFFEB, 0xFFEC)
 XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, "XF86AudioMute": 0x1008FF12,
         "XF86AudioMicMute": 0x1008FFB2, "XF86AudioPlay": 0x1008FF14, "XF86AudioNext": 0x1008FF17, "XF86AudioPrev": 0x1008FF16,
@@ -423,7 +425,7 @@ class Fenster(QObject):
 
     def merke_immer(self):
         if self.wachposten:
-            self.wachposten.immer = {t: k for t, k in self.belegt.items() if k == "ki-aus"}
+            self.wachposten.immer = {t: k for t, k in self.belegt.items() if k in ("ki-aus", "spielmodus")}
 
     angemeldet = None
 
@@ -1017,9 +1019,28 @@ class Fenster(QObject):
                     self.mache_gross(n)
                 else:
                     self.setze(n, self.frei(schirm) if platz == "ganz" else platz_in(platz, self.frei(schirm)))
-
         if self.ordner:
             self.ordner.pflege()
+
+    def lose(self, angelegt):
+        """Alle Fenster ohne festen Platz: (Nummer, Lage, Bildschirm, freie Fläche)."""
+        fest, aus = {n for n, _, _ in angelegt}, []
+        for e in self.programme():
+            if e["nr"] not in fest and not e["gross"] and not e["voll"] and not (self.ordner and self.ordner.wo(e["nr"])):
+                r = self.rahmen(e["nr"])
+                s = self.schirm_von(r)
+                aus.append((e["nr"], r, s, self.frei(s)))
+        return aus
+
+    def hole_hervor(self, lose):
+        """Rückt Fenster beiseite, die eine Leiste seitdem verdeckt: Ohne Titelleiste ließen sie sich nicht mehr greifen."""
+        fertig = set()
+        for n, r, schirm, alt in lose:
+            if n in self.liste and n not in fertig:
+                fertig |= set((self.gruppe(n) or {"mitglieder": ()})["mitglieder"])
+                neu = leisten.hinein(r, alt, self.frei(schirm))
+                if neu != r:
+                    self.setze(n, neu)
 
     # ------------------------------------------------------------ Eigene Fenster einrichten
     def flaechenmass(self):

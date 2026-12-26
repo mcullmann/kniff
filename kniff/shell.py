@@ -35,6 +35,7 @@ from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
+from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .downloads import Downloads  # noqa: E402
 from .werkstatt import Werkstatt  # noqa: E402
@@ -94,6 +95,8 @@ class Kern(QObject):
         self._w = {"bedeckt": [], "modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
         self.fensterobjekte = {}
         self.leistenfenster, self.leisten_zu, self.leistenlaengen = {}, set(), {}     # je Nummer der Leiste
+        self.nachruecken = QTimer(self, singleShot=True, interval=200)
+        self.nachruecken.timeout.connect(self.ruecke_nach)
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
@@ -134,6 +137,7 @@ class Kern(QObject):
         self.schirmwechsel = Schirmwechsel(self, self.regelung)
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
+        self.spiel = Spielmodus(self)
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
         self.werk = Werkstatt(self)
@@ -242,7 +246,7 @@ class Kern(QObject):
     def trage_auf(self):
         """Gibt den Skin an Fensterrahmen, Schatten und Programme weiter."""
         glx = os.environ.get("KNIFF_PICOM", "glx") == "glx"
-        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten)
+        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten, *self.spiel.zeichnung)
         if "openbox" in neu:
             self.befehle.los(["openbox", "--reconfigure"])
         if "xsettingsd" in neu:
@@ -616,13 +620,16 @@ class Kern(QObject):
                                                "schirm": (l["schirm"]["width"], l["schirm"]["height"]), "durchsichtig": self.durchsichtig,
                                                "form": {k: l[k] for k in ("seite", "schwebend", "teilweise")} | {"liegt": l["rand"]}} for l in self.leisten_}
         # Hat eine Leiste jetzt eine andere Größe oder Seite, rücken alle angeordneten Fenster gemeinsam nach.
-        angelegt = self.x.angelegte() if self.bereit and self.raender != self.rechne_raender() else []
+        neu = self.bereit and self.raender != self.rechne_raender()
+        angelegt = self.x.angelegte() if neu else []
+        lose = self.x.lose(angelegt) if neu else []
         for nr, fenster in self.leistenfenster.items():
             if nr >= len(self.leisten_):        # Qt schließt das Fenster erst später; sein Rand darf nicht so lange weiter gelten
                 self.x.ohne_rand(int(fenster.winId()))
         self.lageGeaendert.emit()       # danach kennt QML die neuen Leisten und hat überzählige geschlossen
         self.stelle_leiste()
         self.x.ordne_neu(angelegt)
+        self.x.hole_hervor(lose)
 
     def rechne_raender(self):
         """Je Leiste, wie viel Rand Fenster frei lassen."""
@@ -649,6 +656,14 @@ class Kern(QObject):
                 e = {"unten": [k["x"], f["height"] - 2, k["width"], 2], "oben": [k["x"], 0, k["width"], 2],
                      "links": [0, k["y"], 2, k["height"]], "rechts": [f["width"] - 2, k["y"], 2, k["height"]]}[l["seite"]]
             self.x.als_leiste(int(leiste.winId()), raender[l["nr"]], innen[l["nr"]], [v * n for v in e], w["fensterplatz"] == "darunter")
+        self.nachruecken.start()
+
+    def ruecke_nach(self):
+        """Openbox schiebt eine Leiste, die zugleich Ort und Größe wechselt, unter den Rand der anderen. Ein Verschieben allein lässt es zu."""
+        for l in self.leisten:
+            leiste = self.leistenfenster.get(l["nr"])
+            if leiste and (leiste.x(), leiste.y()) != (l["fenster"]["x"], l["fenster"]["y"]):
+                leiste.setPosition(l["fenster"]["x"], l["fenster"]["y"])
 
     @pyqtSlot(int, QObject)
     def leisteDa(self, nr, fenster):
@@ -1074,14 +1089,16 @@ class Kern(QObject):
     def wache(self, was):
         if was == "immer:ki-aus":
             QTimer.singleShot(150, self.ki.mitgehoert)
+        elif was == "immer:spielmodus":
+            self.spiel.taste(True)
         elif was == "win-unten":
-            if self.skin_["werte"]["tastenhilfe"]:
+            if not self.spiel.gilt("wintaste") and self.skin_["werte"]["tastenhilfe"]:
                 self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
         elif was in ("win-allein", "win-oben", "win-mit"):
             lange = self._w["win"]
             self.winuhr.stop()
             self.setze_win(False)
-            if was == "win-allein" and not lange:   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
+            if was == "win-allein" and not lange and not self.spiel.gilt("wintaste"):   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
                 self.tue("start")
 
     @pyqtSlot(str)
@@ -1156,7 +1173,7 @@ class Kern(QObject):
             self.zeige("schublade")
             return True
         self.klappe_zu()
-        if self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
+        if self.spiel.tue(aktion) or self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
             return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
@@ -1449,10 +1466,10 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text, knopf="", tun=None, bild=""):
-        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen."""
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True):
+        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
         self.meldungen_.nummer += 1
-        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": "default", "name": knopf}, {"id": "knopf", "name": knopf}] if knopf else [],
+        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": k, "name": knopf} for k in (("default", "knopf") if ueberall else ("knopf",))] if knopf else [],
              "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf)}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
@@ -1551,11 +1568,13 @@ class Kern(QObject):
         bild.save(str(datei))
         def offen(code, _a, _f):
             self.gesperrt = False
+            self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
             if not code:
                 self.werk.geschieht("entsperren")
             if code:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt = True
+        self.spiel.wende_an()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
@@ -1674,7 +1693,7 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki),
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
                        ("Korb", k.korb)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
