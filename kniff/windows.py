@@ -121,6 +121,31 @@ def bereite_vor(log):
     return True
 
 
+def schriftwerte():
+    """Welche freie Schrift in Windows-Programmen eine fehlende ersetzt, als Datei für die Registrierung von Wine."""
+    from . import schriften
+    paare = "".join(f'"{a}"="{b}"\r\n' for a, b in schriften.DATEN["gleich"] + schriften.DATEN["mehr"])
+    return "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Wine\\Fonts\\Replacements]\r\n" + paare
+
+
+def schriften_fehlen():
+    try:
+        return (ordner() / "kniff-schriften.reg").read_bytes().decode("utf-8") != schriftwerte()
+    except (OSError, UnicodeDecodeError):
+        return True
+
+
+def trage_schriften_ein(log):
+    """Einmal je Fassung der Liste. Klappt es nicht, starten Programme trotzdem, nur mit anderer Schrift."""
+    datei, neu = ordner() / "kniff-schriften.reg", ordner() / "kniff-schriften.neu.reg"
+    neu.write_bytes(schriftwerte().encode("utf-8"))
+    try:
+        if subprocess.run(["wine", "regedit", "/S", windowspfad(neu)], env=umgebung(), stdin=subprocess.DEVNULL, stdout=log, stderr=log, timeout=120).returncode == 0:
+            neu.replace(datei)
+    except (OSError, subprocess.TimeoutExpired) as f:
+        print("kniff:", f, file=log, flush=True)
+
+
 def mono_fehlt():
     """Programme für .NET brauchen „Mono“. Fedora, Arch und Void bringen es mit, sonst lädt Wine es von seiner eigenen Seite."""
     return not (ordner() / "drive_c/windows/mono").is_dir()
@@ -288,9 +313,9 @@ def helfer_klasse():
                 return
             linux = linuxfassung(i, self.pfad.name)
             if linux:
-                da = next((k for k in linux.get("da", []) if programme_da(k)), "")
-                ziel = linux.get("netz") or ("https://flathub.org/de/apps/" + linux["flathub"] if linux.get("flathub") else "")
-                linux = {"name": linux["name"], "da": da, "ziel": "" if da else ziel, "geht": linux.get("geht", True),
+                da = next((k for k in (*linux.get("da", []), linux.get("flathub", "")) if k and programme_da(k)), "")
+                ziel = linux.get("web") or linux.get("netz") or ("https://flathub.org/de/apps/" + linux["flathub"] if linux.get("flathub") else "")
+                linux = {"name": linux["name"], "da": da, "ziel": "" if da else ziel, "web": "web" in linux, "geht": linux.get("geht", True),
                          "text": f"{linux['name']} ist auf diesem Rechner schon da." if da and not linux.get("text") else linux.get("text") or f"{linux['name']} gibt es auch für Linux. Das läuft besser und bekommt Updates."}
             self.setze(**{**leer, "name": windowsdatei.name(i), "hersteller": i["hersteller"], "einrichter": i["einrichter"], "netz": i["netz"], "linux": linux,
                           "bild": "data:image/x-icon;base64," + base64.b64encode(i["bild"]).decode() if i["bild"] else "", "stand": "frage"})
@@ -316,7 +341,7 @@ def helfer_klasse():
                 self.kennung = k
                 if k in self.vertraut.alle and not self.info["einrichter"]:
                     self.still = True
-                    self.starte()
+                    self.vorbereiten()
                 else:
                     self.setze(stand="frage")
             self.rufe(da)
@@ -394,7 +419,7 @@ def helfer_klasse():
                            befehl=("doas " if system.familie() == "alpine" else "sudo ") + str(HOLEN))
 
         def vorbereiten(self):
-            if eingerichtet():
+            if eingerichtet() and not schriften_fehlen():
                 self.starte()
                 return
             self.setze(stand="vorbereiten", zeile="")
@@ -402,7 +427,9 @@ def helfer_klasse():
             def arbeit():
                 protokoll().parent.mkdir(parents=True, exist_ok=True)
                 with open(protokoll(), "a", encoding="utf-8") as log:
-                    gut = bereite_vor(log)
+                    gut = eingerichtet() or bereite_vor(log)
+                    if gut:
+                        trage_schriften_ein(log)
                 self.rufe(lambda: self.starte() if gut else self.setze(stand="fehler", text="Der Platz für Windows-Programme ließ sich nicht anlegen. Ist die Festplatte voll? Kniff braucht etwa 2 GB.", befehl=""))
             threading.Thread(target=arbeit, daemon=True).start()
 

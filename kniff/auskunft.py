@@ -18,7 +18,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, programme, system, werkstatt, zuruf  # noqa: E402
+from . import design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -122,6 +122,8 @@ class Auskunft(QObject):
         self.tonuhr = QTimer(self, singleShot=True, interval=250)
         self.tonuhr.timeout.connect(lambda: self.auffrischen("ton."))
         kern.system_.tongeraete.connect(self.tonuhr.start)
+        kern.spiel.geaendert.connect(lambda: self.auffrischen("spiel."))
+        self.schriften_laden = False
         self.takt = QTimer(self, interval=5000)
         self.takt.timeout.connect(lambda: [self.auffrischen(a) for a in ("strom.akku", "netz.jetzt", "drucker.auftraege")])
 
@@ -371,6 +373,14 @@ class Auskunft(QObject):
 
     def t_strom_profil(self, _k, v):
         self.aendere(*self.PROFILE, EIGEN, "Set", GLib.Variant("(ssv)", (self.PROFILE[0], "ActiveProfile", GLib.Variant("s", v))), "strom.profil", "Leistung")
+
+    # ------------------------------------------------------------ Spielmodus
+    def l_spiel_jetzt(self, gib):
+        s = self.kern.spiel
+        gib([{"id": "an", "name": "Spielmodus", "hilfe": s.lage(), "bild": "spielgeraet", "art": "schalter", "wert": s.an}])
+
+    def t_spiel_jetzt(self, _k, v):
+        self.kern.spiel.setze(bool(v))
 
     # ------------------------------------------------------------ Akku schonen
     def l_strom_schonen(self, gib):
@@ -783,6 +793,45 @@ class Auskunft(QObject):
         gib(self.werkzeug("software") + self.werkzeug("quellen")[:1] or [{"id": "keins", "name": "Keine Programmverwaltung gefunden", "art": "info", "wert": ""}])
 
     t_software = t_updates
+
+    # ------------------------------------------------------------ Schriften für Word-Dokumente
+    @staticmethod
+    def schriftbefehl():
+        return system.befehl_fuer([b for b in system.bausteine() if b["probe"].startswith("schrift:") and b["probe"] != "schrift:emoji" and not system.vorhanden(b["probe"])])
+
+    def l_office(self, gib):
+        fehlt = [a for a, _, wie in schriften.stand()[:len(schriften.DATEN["gleich"])] if wie == "fehlt"]
+        befehl = self.schriftbefehl() if fehlt else ""
+        zeilen = [{"id": "gleich", "name": "Calibri, Aptos, Arial und Times New Roman", "bild": "text", "art": "info", "wert": "Alles da",
+                   "hilfe": "Diese Schriften gehören Microsoft. Kniff nimmt freie Schriften, deren Buchstaben genauso breit sind. So bleiben Zeilen und Seiten, wo sie waren."}]
+        if fehlt:
+            zeilen[0].update(wert="Befehl kopieren" if befehl else "Fehlt", art="knopf" if befehl else "info", hilfe=f"Es fehlt ein Ersatz für: {', '.join(fehlt)}." + (f" Dieser Befehl holt ihn:\n{befehl}" if befehl else ""))
+        z = {"id": "mehr", "name": "Weitere Schriften von Word und Windows", "bild": "runterladen", "art": "knopf", "wert": "Holen",
+             "hilfe": f"Für Dokumente mit Verdana, Garamond, Century Gothic und anderen. Lädt {schriften.MB} MB aus dem Internet."}
+        if self.schriften_laden:
+            z.update(art="info", wert=f"{schriften.fortschritt()} %", hilfe="Die Schriften werden geladen. Du kannst solange weiterarbeiten.")
+            QTimer.singleShot(700, lambda: self.schriften_laden and self.auffrischen("office"))
+        elif schriften.geholt():
+            z.update(wert="Entfernen", hilfe="Sind da. Offene Programme sehen sie nach einem Neustart des Programms.")
+        gib(zeilen + [z])
+
+    def t_office(self, k, _v):
+        if k == "gleich":
+            self.kern.zwischenablage.setText(self.schriftbefehl())
+        elif k == "mehr" and not self.schriften_laden:
+            weg = schriften.geholt()
+            self.schriften_laden = not weg
+
+            def da(code, _a, fehl):
+                self.schriften_laden = False
+                if code:
+                    self.kern.selbstmeldung("Schriften", fehl.strip().splitlines()[-1][:200] if fehl.strip() else "Das hat nicht geklappt.")
+                self.auffrischen("office")
+            self.b.los([shutil.which("kniff") or "/usr/bin/kniff", "schriften", "entfernen" if weg else "holen"], da)
+            self.auffrischen("office")
+
+    def l_office_alle(self, gib):
+        gib([{"id": a, "name": a, "art": "info", "wert": {"echt": "Ist da", "ersatz": b, "fehlt": "Kein Ersatz"}[wie]} for a, b, wie in schriften.stand()])
 
     def l_windows(self, gib):
         gib([{"id": "oeffnen", "name": "Windows-Programme öffnen", "hilfe": "Für Dateien mit der Endung .exe oder .msi. Ein Doppelklick darauf genügt auch.", "art": "knopf", "wert": "Öffnen", "bild": "paket"}])

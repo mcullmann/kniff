@@ -34,7 +34,9 @@ from .korb import Korb  # noqa: E402
 from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
+from .rundgang import OFFEN, Rundgang, erster_start  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
+from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .downloads import Downloads  # noqa: E402
 from .werkstatt import Werkstatt  # noqa: E402
@@ -48,7 +50,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 
 KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki")
 # Was „kniff tue“ außer Tasten und Klappen noch annimmt
-WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen"}
+WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
             "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
 TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
@@ -136,10 +138,14 @@ class Kern(QObject):
         self.schirmwechsel = Schirmwechsel(self, self.regelung)
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
+        self.spiel = Spielmodus(self)
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
         self.werk = Werkstatt(self)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
+            self.speichern.start()
+        if erster_start(self.e, bool(os.environ.get("KNIFF_NOTSTART"))):
+            self.e["rundgang"] = OFFEN
             self.speichern.start()
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
@@ -187,6 +193,7 @@ class Kern(QObject):
         self.downloads = Downloads(self)
         self.korb = Korb(self)
         self.ki = KI(self)
+        self.rundgang = Rundgang(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -244,7 +251,7 @@ class Kern(QObject):
     def trage_auf(self):
         """Gibt den Skin an Fensterrahmen, Schatten und Programme weiter."""
         glx = os.environ.get("KNIFF_PICOM", "glx") == "glx"
-        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten)
+        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten, *self.spiel.zeichnung)
         if "openbox" in neu:
             self.befehle.los(["openbox", "--reconfigure"])
         if "xsettingsd" in neu:
@@ -1087,14 +1094,16 @@ class Kern(QObject):
     def wache(self, was):
         if was == "immer:ki-aus":
             QTimer.singleShot(150, self.ki.mitgehoert)
+        elif was == "immer:spielmodus":
+            self.spiel.taste(True)
         elif was == "win-unten":
-            if self.skin_["werte"]["tastenhilfe"]:
+            if not self.spiel.gilt("wintaste") and self.skin_["werte"]["tastenhilfe"]:
                 self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
         elif was in ("win-allein", "win-oben", "win-mit"):
             lange = self._w["win"]
             self.winuhr.stop()
             self.setze_win(False)
-            if was == "win-allein" and not lange:   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
+            if was == "win-allein" and not lange and not self.spiel.gilt("wintaste"):   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
                 self.tue("start")
 
     @pyqtSlot(str)
@@ -1162,6 +1171,10 @@ class Kern(QObject):
         if aktion.startswith("einstellungen"):
             self.oeffne_einstellungen(aktion.partition("-")[2])
             return True
+        if aktion.partition("-")[0] == "rundgang":
+            self.klappe_zu()
+            (self.rundgang.zu if aktion == "rundgang-zu" else self.rundgang.zeige)()
+            return True
         if aktion == "netztaste":
             self.regelung.knopf()
             return True
@@ -1169,7 +1182,7 @@ class Kern(QObject):
             self.zeige("schublade")
             return True
         self.klappe_zu()
-        if self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
+        if self.spiel.tue(aktion) or self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
             return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
@@ -1184,6 +1197,8 @@ class Kern(QObject):
             self.x.zwei_vier()
         elif art == "tausche":
             self.x.tausche(rest)
+        elif art == "zu":
+            self.x.zum_nachbarn(rest)
         elif aktion == "schreibtisch":
             self.x.schreibtisch()
         elif aktion == "naechstes":
@@ -1313,14 +1328,19 @@ class Kern(QObject):
         self.klappe_zu()
         w = self.fensterobjekte["einstellungen"]
         if not w.isVisible():
-            self.x.nenne(int(w.winId()), "kniff-einstellungen")
-            w.setIcon(QIcon.fromTheme("preferences-system"))
-            f = self.lage["frei"]
-            b, h = min(1080, f["width"] - 40), min(740, f["height"] - 60)
-            w.setGeometry(QRect(f["x"] + (f["width"] - b) // 2, f["y"] + (f["height"] - h) // 2, b, h))
-            w.show()
+            self.stelle_auf(w, "kniff-einstellungen", "preferences-system", 1080, 740)
         self.regelung.gehezu.emit(seite, option)
         QTimer.singleShot(60, lambda: self.x.aktiviere(int(w.winId())))
+
+    def stelle_auf(self, w, klasse, bild, breite, hoehe):
+        """Zeigt ein eigenes Fenster mit Rahmen in der Mitte des Hauptbildschirms, höchstens so groß, wie dort Platz ist."""
+        self.x.nenne(int(w.winId()), klasse)
+        w.setIcon(QIcon.fromTheme(bild))
+        f = self.lage["frei"]
+        titel = 38      # so hoch ist die Titelleiste etwa; Qt meint mit der Lage nur den Inhalt darunter
+        b, h = min(breite, f["width"] - 40), min(hoehe, f["height"] - titel - 24)
+        w.setGeometry(QRect(f["x"] + (f["width"] - b) // 2, f["y"] + (f["height"] - h + titel) // 2, b, h))
+        w.show()
 
     def busruf(self, _b, _w, _p, _s, was, werte, antwort):
         if was == "Tue":
@@ -1566,11 +1586,13 @@ class Kern(QObject):
         bild.save(str(datei))
         def offen(code, _a, _f):
             self.gesperrt = False
+            self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
             if not code:
                 self.werk.geschieht("entsperren")
             if code:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt = True
+        self.spiel.wende_an()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
@@ -1691,8 +1713,8 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki),
-                       ("Korb", k.korb)):
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
+                       ("Korb", k.korb), ("Gang", k.rundgang)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1720,6 +1742,7 @@ def main():
     k.x.starte_wache()
     k.regelung.start()
     k.ki.start()
+    k.rundgang.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
     if programme.oeffnet_ordner() == "kniff-dateien.desktop":

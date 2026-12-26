@@ -19,6 +19,7 @@
   kniff terminal --server NAME     öffnet einen Server, auch mit seiner Nummer 1 bis 9
   kniff terminal -- BEFEHL ...     führt einen Befehl in einem eigenen Fenster aus
   kniff windows [DATEI]            öffnet ein Windows-Programm (.exe, .msi) mit Anleitung
+  kniff umzug [ORDNER]             holt Dateien und Lesezeichen von einer Windows-Platte
   kniff webseite [ADRESSE]         macht aus einer Webseite ein eigenes Programm
   kniff ki                         startet den KI-Helfer mit der gewählten Freigabestufe
   kniff ki stufe [NAME]            zeigt oder ändert sie: aus, reden, ordner, programme, alles
@@ -26,6 +27,8 @@
   kniff fresser [platte|ram|cpu] [ORDNER]
                                    zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
   kniff verschluesseln [DATEI ...] Geheimfächer, Laufwerke und Dateien verschlüsseln; mit --oeffne FACH oder --schliesse [FACH]
+  kniff schriften [holen|entfernen]
+                                   Ersatz für die Schriften von Word
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
@@ -80,9 +83,15 @@ def main(a):
             return system.melde_ersatz("gir:Vte-2.91")
         from kniff import terminal
         return terminal.main(a[1:])
+    if a[0] == "schriften":
+        from kniff import schriften
+        return schriften.main(a[1:])
     if a[0] == "windows":
         from kniff import windows
         return windows.main(a[1:]) or 0
+    if a[0] == "umzug":
+        from kniff import umzug
+        return umzug.main(a[1:]) or 0
     if a[0] == "webseite":
         from kniff import webseiten
         return webseiten.main(a[1:]) or 0

@@ -365,6 +365,134 @@ def endlosband():
         subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
 
 
+def daneben(*n):
+    """Liegen diese Fenster an den Plätzen, die sie sich beim Ordnen teilen? n: (Fenster, Platz), "ganz" für alles"""
+    def passt(f, p):
+        r, frei = x.rahmen(f), x.frei(x.schirm_von(x.rahmen(f)))
+        soll = frei if p == "ganz" else platz_in(p, frei)
+        return abs(r[0] - soll[0]) < 5 and abs(r[1] - soll[1]) < 5 and -40 < r[2] - soll[2] < 5 and -40 < r[3] - soll[3] < 5
+    assert warte(lambda: all(passt(f, p) for f, p in n)), [(titel(f), p, x.rahmen(f)) for f, p in n]
+    time.sleep(.4)      # und dort bleiben sie auch
+    lies()
+    assert all(passt(f, p) for f, p in n), "wieder verrutscht"
+
+
+def geordnet(an=True, *mehr):
+    subprocess.run(["kniff", "einstellen", f"fenster.ordnen={'an' if an else ''}", *mehr], check=True)
+    time.sleep(.3)
+
+
+@probe
+def ordnen_sich_selbst():
+    """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
+    a, = fenster(1)
+    vorher = x.rahmen(a)
+    try:
+        taste("super+o")
+        daneben((a, "ganz"))
+        a, b, c = fenster(3)
+        daneben((a, "links"), (b, "obenrechts"), (c, "untenrechts"))
+        taste("super+q")
+        daneben((c, "links"), (b, "obenrechts"), (a, "untenrechts"))
+        taste("super+Right")
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        taste("super+alt+Left")
+        assert warte(lambda: x.aktiv == b), "Win+Alt+← wechselt nicht nach links"
+        taste("super+Up")
+        assert warte(lambda: x.liste[b]["gross"]), "nicht groß"
+        taste("super+Down")
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        x.minimiere(c)
+        daneben((b, "links"), (a, "rechts"))
+        x.aktiviere(c)
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        taste("super+z")
+        assert warte(lambda: x.rahmen(c)[1] == x.rahmen(a)[1] and x.rahmen(c)[0] < x.rahmen(a)[0]), "Win+Z dreht nicht"
+        taste("super+z")
+        daneben((c, "obenrechts"), (a, "untenrechts"))
+        taste("super+d")
+        assert warte(lambda: all(x.liste[n]["minimiert"] for n in (a, b, c)))
+        taste("super+d")
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        x.aktiviere(c)
+        assert warte(lambda: x.aktiv == c)
+        taste("super+shift+o")
+        daneben((b, "links"), (a, "rechts"))
+        assert not x.auf_platz(c), "das freie Fenster liegt noch auf seinem Platz"
+        taste("super+shift+o")
+        assert warte(lambda: x.rahmen(c)[2] < x.frei(0)[2] * .6)
+        x.schliesse(b)
+        x.schliesse(c)
+        daneben((a, "ganz"))
+    finally:
+        geordnet(False)
+    a, = fenster(1)
+    geordnet()
+    daneben((a, "ganz"))
+    geordnet(False)
+    assert warte(lambda: all(abs(i - j) < 6 for i, j in zip(x.rahmen(a), vorher))), f"nicht zurück: {x.rahmen(a)} statt {vorher}"
+
+
+@probe
+def ordnen_mit_der_maus():
+    def ziehen(von, nach):
+        subprocess.run(["xdotool", "mousemove", *map(str, von), "sleep", ".1", "mousedown", "1", "sleep", ".25"], check=True)
+        for i in range(1, 9):
+            subprocess.run(["xdotool", "mousemove", *(str(round(p + (q - p) * i / 8)) for p, q in zip(von, nach)), "sleep", ".04"], check=True)
+        subprocess.run(["xdotool", "sleep", ".3", "mouseup", "1"], check=True)
+    try:
+        geordnet()
+        a, b = fenster(2)
+        daneben((a, "links"), (b, "rechts"))
+        ra, rb = x.rahmen(a), x.rahmen(b)
+        ziehen((rb[0] + 150, rb[1] + 12), (ra[0] + 200, ra[1] + 300))
+        daneben((b, "links"), (a, "rechts"))
+        rb = x.rahmen(b)
+        ziehen((rb[0] + 150, rb[1] + 12), (rb[0] + 190, rb[1] + 90))       # auf den eigenen Platz gezogen: zurück
+        daneben((b, "links"), (a, "rechts"))
+        ra = x.rahmen(a)
+        ziehen((ra[0], ra[1] + 300), (ra[0] - 200, ra[1] + 300))
+        assert warte(lambda: abs(x.rahmen(a)[0] - ra[0] + 200) < 20 and abs(x.rahmen(b)[0] + x.rahmen(b)[2] - x.rahmen(a)[0]) < 20), (ra, x.rahmen(a), x.rahmen(b))
+    finally:
+        geordnet(False)
+
+
+@probe
+def ordnen_arten_und_ausnahmen():
+    try:
+        geordnet(True, "fenster.ordnen_art=haupt")
+        a, b, c = fenster(3)
+        assert warte(lambda: abs(x.rahmen(a)[2] - x.frei(0)[2] * .6) < 25 and x.rahmen(b)[0] == x.rahmen(c)[0] and x.rahmen(b)[1] < x.rahmen(c)[1]), [x.rahmen(n) for n in (a, b, c)]
+        geordnet(True, "fenster.ordnen_art=spalten")
+        daneben((a, "drittel-links"), (b, "drittel-mitte"), (c, "drittel-rechts"))
+        geordnet(True, "fenster.ordnen_art=", "fenster.ordnen_ohne=xterm")
+        assert warte(lambda: x.auf_platz(a) is None), "ausgenommenes Programm wird geordnet"
+        subprocess.run(["kniff", "anpassen", "band=2"], check=True)
+        assert warte(lambda: "an" not in subprocess.run(["kniff", "einstellen", "fenster.ordnen"], capture_output=True, text=True).stdout.split()), "Band und Ordnen zugleich an"
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
+        geordnet(False, "fenster.ordnen_ohne=", "fenster.ordnen_art=")
+
+
+@probe
+def ordnen_und_stapel():
+    try:
+        geordnet()
+        a, b, c = fenster(3)
+        daneben((a, "links"), (b, "obenrechts"), (c, "untenrechts"))
+        taste("super+g")
+        wahl_offen()
+        taste("1")
+        # Zwei liegen jetzt als Reiter auf einem Platz, das dritte hat den Rest.
+        assert warte(lambda: len(x.sichtbare(alle=True)) == 3 and sorted(round(x.rahmen(n)[2] / x.frei(0)[2] * 2) for n in (a, b, c)) == [1, 1, 1])
+        time.sleep(1)
+        lies()
+        lagen = [x.eigener_rahmen(n) for n in (a, b, c)]
+        assert len({(l[0], l[1]) for l in lagen}) == 2, lagen
+    finally:
+        geordnet(False)
+
+
 @probe
 def terminal_verliert_nichts():
     """Kurz nach einem Befehl speichert die Oberfläche. Der nächste Befehl darf dabei nicht untergehen, gleich wie eng er folgt."""
@@ -653,6 +781,60 @@ def einstellungsfenster():
     assert warte(lambda: x.auf_platz(offene()[0]["nr"]) == "links"), "Das Fenster lässt sich nicht anordnen"
     taste("alt+F4")
     assert warte(lambda: not offene()), "Das Fenster schließt nicht"
+
+
+@probe
+def rundgang():
+    """Beim ersten Start von selbst offen; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
+    datei = Path.home() / ".config/kniff/einstellungen.json"
+    protokoll = Path.home() / ".cache/kniff/sitzung.log"
+    vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
+    skin = json.loads(datei.read_text("utf-8"))["skin"]
+
+    def da():
+        return next((f["nr"] for f in x.programme() if f["klasse"] == "kniff-rundgang"), 0)
+
+    def merkt(k, wert):
+        return warte(lambda: json.loads(datei.read_text("utf-8"))[k] == wert)
+    fenster(0)
+    subprocess.run(["kniff", "tue", "rundgang"], check=True)
+    assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich nicht"
+    n, r = da(), x.rahmen(da())
+    try:
+        subprocess.run(["kniff", "setze", "papier"], check=True)
+        time.sleep(1.5)
+        lies()
+        assert da() == n, "der Rundgang übersteht den Skinwechsel nicht"
+        x.aktiviere(n)
+        time.sleep(.3)
+        taste("Return")     # weiter zu den Tasten; hat der Rechner WLAN ohne Verbindung, liegt eine Seite dazwischen
+        time.sleep(.5)
+        taste("super+Left")
+        assert warte(lambda: x.auf_platz(n) == "links"), "Win + ← bewegt den Rundgang nicht"
+        taste("super+Right")
+        assert warte(lambda: x.auf_platz(n) == "rechts"), "Win + → bewegt den Rundgang nicht"
+        taste("Super_L")
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "das Startmenü bleibt zu"
+        taste("Super_L")
+        assert warte(lambda: x.aktiv == n), "der Rundgang ist nach dem Startmenü nicht mehr vorn"
+        for _ in range(5):
+            if da():
+                taste("Return")
+                time.sleep(.5)
+                lies()
+        assert warte(lambda: not da()), "der Rundgang endet nicht"
+        assert merkt("rundgang", "fertig"), "das Ende ist nicht gemerkt"
+        subprocess.run(["kniff", "tue", "rundgang"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich kein zweites Mal"
+        neu = x.rahmen(da())       # senkrecht hängt alles an der Leiste des Skins, der inzwischen ein anderer ist
+        assert all(abs(neu[i] - r[i]) < 6 for i in (0, 2)), f"steht nicht wieder in der Mitte: {neu} statt {r}"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "der Rundgang lässt sich nicht schließen"
+    finally:
+        subprocess.run(["kniff", "tue", "rundgang-zu"], check=True)
+        subprocess.run(["kniff", "setze", skin], check=True)
+    if protokoll.exists():
+        assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
 
 
 @probe
@@ -1234,6 +1416,37 @@ def windows_programm():
         assert warte(lambda: not da()), "Esc schließt nicht"
 
 
+@probe
+def umzug_von_windows():
+    """Der Umzugshelfer holt mit der Tastatur Dateien aus der Kopie eines Windows-Kontos und ersetzt dabei nichts."""
+    fenster(0)
+    with tempfile.TemporaryDirectory() as t:
+        for w in ("Users/Probe/NTUSER.DAT", "Users/Probe/Kniffprobe/a.txt"):
+            (Path(t) / w).parent.mkdir(parents=True, exist_ok=True)
+            (Path(t) / w).write_text("neu")
+        ziel = Path.home() / "Von Windows/Kniffprobe"
+        ziel.mkdir(parents=True)
+        (ziel / "a.txt").write_text("alt")
+        try:
+            subprocess.Popen(["kniff", "umzug", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            def da():
+                return [f for f in x.programme() if f["klasse"] == "kniff-umzug"]
+            assert warte(da, 8), "der Umzugshelfer öffnet sich nicht"
+            assert warte(lambda: x.aktiv == da()[0]["nr"])
+            time.sleep(1)
+            taste("Return")
+            assert warte(lambda: (ziel / "a (2).txt").exists(), 6), "nichts kopiert"
+            assert (ziel / "a.txt").read_text() == "alt" and (ziel / "a (2).txt").read_text() == "neu"
+            time.sleep(1)
+            taste("Escape")
+            assert warte(lambda: not da()), "Esc schließt nicht"
+        finally:
+            shutil.rmtree(ziel)
+            if not any(ziel.parent.iterdir()):
+                ziel.parent.rmdir()
+
+
 def terminals():
     return [f for f in x.programme() if f["klasse"].startswith(("kniff-terminal", "kniff-server-"))]
 
@@ -1731,8 +1944,62 @@ def ki_starten_und_not_aus():
         subprocess.run(["kniff", "einstellen", "ki.helfer=", "ki.befehl="], check=True)
 
 
+@probe
+def spielmodus_und_zurueck():
+    """Win+F schaltet Effekte und Bildschirmschoner ab und leiht die Leistungsstufe; danach steht alles wieder wie vorher."""
+    from Xlib import X, display
+    from kniff import design
+
+    def stand():
+        schoner = subprocess.run(["xset", "q"], capture_output=True, text=True).stdout.partition("Screen Saver:")[2].partition("Colors:")[0]
+        stufen = subprocess.run(["busctl", "--system", "get-property", "net.hadess.PowerProfiles", "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles", "ActiveProfile"],
+                                capture_output=True, text=True).stdout.strip() if shutil.which("busctl") else ""
+        return {"picom": (design.ordner() / "picom.conf").read_text("utf-8"), "schoner": schoner, "dpms": "DPMS is Enabled" in subprocess.run(["xset", "q"], capture_output=True, text=True).stdout,
+                "stufe": stufen}
+
+    def an():
+        s = stand()
+        return "\nshadow = false;" in s["picom"] and "timeout:  0" in s["schoner"] and not s["dpms"] and (not s["stufe"] or "performance" in s["stufe"])
+    fenster(0)
+    datei = Einstellungen().datei
+    gemerkt = datei.read_bytes() if datei.exists() else b""
+    vorher = stand()
+    assert not an(), "war schon vor der Probe an"
+    d = display.Display()
+    try:
+        taste("super+f")
+        assert warte(an, 8), f"geht nicht an: {stand()}"
+        time.sleep(1)
+        taste("super+f")
+        assert warte(lambda: stand() == vorher, 8), "danach ist nicht alles wie vorher"
+        # Viele Spiele nehmen die Tastatur ganz für sich; die Taste gilt trotzdem.
+        time.sleep(1)
+        assert d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime) == X.GrabSuccess
+        d.sync()
+        taste("super+f")
+        assert warte(an, 8), "geht bei belegter Tastatur nicht an"
+        time.sleep(1)
+        taste("super+f")
+        assert warte(lambda: stand() == vorher, 8), "geht bei belegter Tastatur nicht aus"
+        d.ungrab_keyboard(X.CurrentTime)
+        d.sync()
+        assert (datei.read_bytes() if datei.exists() else b"") == gemerkt, "der Spielmodus hat Einstellungen verändert"
+        subprocess.run(["kniff", "einstellen", "spiel.selbst=an"], check=True)
+        time.sleep(.5)
+        subprocess.Popen(["xterm", "-class", "steam_app_1", "-fullscreen", "-e", "cat"], stderr=subprocess.DEVNULL)
+        assert warte(an, 10), "ein Spiel im Vollbild schaltet ihn nicht ein"
+        for f in x.programme():
+            x.schliesse(f["nr"])
+        assert warte(lambda: stand() == vorher, 12), "nach dem Spiel bleibt er an"
+    finally:
+        d.close()
+        subprocess.run(["kniff", "einstellen", "spiel.selbst="], check=True)
+        subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
+
+
 if __name__ == "__main__":
     schlecht = 0
+    subprocess.run(["kniff", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem
     for f in proben:
         if sys.argv[1:] and f.__name__ not in sys.argv[1:]:
             continue

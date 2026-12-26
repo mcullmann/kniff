@@ -9,13 +9,15 @@ VORGABE = {
     "Win+Left": "links", "Win+Right": "rechts", "Win+Up": "oben", "Win+Down": "unten",
     "Win+q": "obenlinks", "Win+w": "obenrechts", "Win+a": "untenlinks", "Win+s": "untenrechts",
     "Win+z": "zwei-vier", "Win+d": "schreibtisch", "Win+v": "ablage", "Win+k": "karte", "Win+y": "skins",
-    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
+    "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+f": "spielmodus", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
     "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
     "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
     "Win+h": "diktieren", "Win+Umschalt+r": "film", "Win+Umschalt+t": "text",
     "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
+    "Win+o": "ordnen", "Win+Umschalt+o": "fenster-lose",
+    "Win+Alt+Left": "zu-links", "Win+Alt+Right": "zu-rechts", "Win+Alt+Up": "zu-oben", "Win+Alt+Down": "zu-unten",
     "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal", "Win+t": "terminal",
     "Win+j": "ki-start", "Win+Umschalt+j": "ki", "Win+Escape": "ki-aus",
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
@@ -35,19 +37,22 @@ AKTIONEN = [
         ("zweidrittel-links", "Zwei Drittel links"), ("zweidrittel-rechts", "Zwei Drittel rechts"), ("fenster-mitte", "Fenster in die Mitte"),
         ("zwei-vier", "2 oder 4 Fenster nebeneinander"), ("tausche-links", "Mit linkem Fenster tauschen"), ("tausche-rechts", "Mit rechtem Fenster tauschen"),
         ("tausche-oben", "Mit oberem Fenster tauschen"), ("tausche-unten", "Mit unterem Fenster tauschen"),
+        ("ordnen", "Fenster ordnen sich selbst: an und aus"), ("fenster-lose", "Fenster vom Ordnen ausnehmen"),
+        ("platz-mehr", "Beim Ordnen: mehr Platz für das Fenster"), ("platz-weniger", "Beim Ordnen: weniger Platz für das Fenster"),
         ("stapeln", "Fenster stapeln"), ("entstapeln", "Fenster vom Stapel nehmen"), ("reiter-vor", "Im Stapel weiterblättern"), ("reiter-zurueck", "Im Stapel zurückblättern")]),
     ("Fenster", [
         ("fenster-zu", "Fenster schließen"), ("fenster-klein", "Fenster in die Leiste legen"), ("fenster-vollbild", "Vollbild an und aus"),
         ("fenster-vorn", "Fenster immer vorn halten"), ("fenster-ueberall", "Fenster auf allen Arbeitsflächen zeigen"),
         ("fenster-rollen", "Fenster einrollen"), ("fenster-rahmen", "Fensterrahmen aus und an"), ("fenster-schirm", "Fenster auf den nächsten Bildschirm"),
         ("fenster-abschiessen", "Hängendes Programm beenden"),
-        ("naechstes", "Zum vorigen Fenster"), ("ueberblick", "Alle Fenster sehen"), ("schreibtisch", "Schreibtisch zeigen"),
+        ("naechstes", "Zum vorigen Fenster"), ("zu-links", "Zum linken Fenster"), ("zu-rechts", "Zum rechten Fenster"),
+        ("zu-oben", "Zum oberen Fenster"), ("zu-unten", "Zum unteren Fenster"), ("ueberblick", "Alle Fenster sehen"), ("schreibtisch", "Schreibtisch zeigen"),
         ("schublade", "Schublade auf und zu"), ("schubladenwahl", "Schublade neu füllen")]),
     ("Arbeitsflächen", [("flaeche-vor", "Nächste Arbeitsfläche"), ("flaeche-zurueck", "Vorige Arbeitsfläche")]
         + [(f"flaeche-{i}", f"Zur Arbeitsfläche {i}") for i in range(1, 10)] + [(f"bringe-{i}", f"Fenster auf Arbeitsfläche {i} legen") for i in range(1, 10)]),
     ("Öffnen", [
         ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"),
-        ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("zeichen", "Smileys und Zeichen"),
+        ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("rundgang", "Rundgang"), ("zeichen", "Smileys und Zeichen"),
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
@@ -63,7 +68,7 @@ AKTIONEN = [
         ("heller", "Bildschirm heller"), ("dunkler", "Bildschirm dunkler"), ("nachtlicht", "Nachtlicht aus und an")]),
     ("Rechner", [
         ("sperren", "Sperren"), ("ausschalten", "Ausschalten, Abmelden …"), ("schlafen", "Schlafen"), ("faecher-zu", "Alle Geheimfächer schließen"), ("nicht-stoeren", "Nicht stören aus und an"),
-        ("wach", "Wach bleiben aus und an"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden"), ("ki-aus", "KI sofort ausschalten")]),
+        ("wach", "Wach bleiben aus und an"), ("spielmodus", "Spielmodus an und aus"), ("spiel-an", "Spielmodus einschalten"), ("spiel-aus", "Spielmodus ausschalten"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden"), ("ki-aus", "KI sofort ausschalten")]),
 ]
 NAMEN = {k: n for _, l in AKTIONEN for k, n in l}
 EIGENE = ("befehl:", "start:")      # Befehl für die Shell, Kennung eines Programms

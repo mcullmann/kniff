@@ -16,5 +16,5 @@ QtObject {
     readonly property bool guss: K.skin.werte.knopfform === "durchgehend" && !K.skin.leiste.schwebend
     readonly property int ecke: Math.min(K.skin.symbole.radius, 9)
     readonly property string schriftart: K.schriftart
-    readonly property int dauer: R.werte["hilfe.ruhe"] ? 0 : Math.round(1.6 * K.skin.werte.tempo)
+    readonly property int dauer: R.werte["hilfe.ruhe"] || Spiel.stand.ruhig ? 0 : Math.round(1.6 * K.skin.werte.tempo)
 }

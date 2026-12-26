@@ -173,7 +173,7 @@ Zuerst ist daher zu prüfen, ob eine Linux-Fassung oder ein gleichwertiges Progr
 ### 11.2 Der Assistent in Kniff
 
 1. Datei von der Seite des Herstellers herunterladen. Liegt sie im Ordner „Downloads“, bietet eine Meldung die Schaltfläche „Öffnen“ an; ein Doppelklick auf die Datei bewirkt dasselbe.
-2. Der Assistent zeigt Name und Hersteller laut Datei. Für rund 35 verbreitete Programme nennt er eine Linux-Fassung oder den Grund, weshalb die Windows-Fassung hier nicht arbeitet (etwa Treiber).
+2. Der Assistent zeigt Name und Hersteller laut Datei. Für rund 200 verbreitete Programme nennt er eine Linux-Fassung, ein gleichwertiges Programm, den Weg über den Browser oder den Grund, weshalb die Windows-Fassung hier nicht arbeitet (etwa Treiber).
 3. Beim ersten Mal richtet er Wine aus den Quellen der Distribution ein. Dies erfordert das Passwort des Rechners und eine Übertragung von etwa 0,7 bis 1 GB.
 4. Das Programm startet. Bei einer Installation begleitet eine Anleitung die Schritte; danach steht das Programm im Startmenü.
 
@@ -192,6 +192,7 @@ Programme ohne Installation starten beim nächsten Doppelklick sofort, sofern de
 - **Ablage.** Alle Programme liegen in `~/.local/share/kniff/windows`. Ein vorhandenes `~/.wine` bleibt unberührt. Dateizuordnungen von Wine sind abgeschaltet, damit Textdateien nicht im Notepad von Wine aufgehen.
 - **Einrichtung von Hand.** Im Terminal des Rechners: `sudo /usr/share/kniff/windows-holen` (Alpine: `doas`).
 - **32 Bit.** Viele Installationsprogramme sind für 32 Bit gebaut. Unter Debian, Ubuntu und Mint aktiviert das Skript deshalb die Architektur `i386` und richtet `wine64` und `wine32` gemeinsam ein. Neuere Fassungen von Wine (Fedora, Arch, Alpine, Void) führen 32-Bit-Programme ohne diesen Zusatz aus.
+- **Liste der Programme.** Die Zuordnung steht in `kniff/daten/windows.json` und ist für dieses Projekt zusammengestellt. Die Kennungen auf Flathub wurden am 26. Dezember 2026 mit den Quellablagen unter github.com/flathub abgeglichen; für Firefox und Thunderbird, die dort keine Ablage haben, über eine Websuche.
 - **.NET.** Programme für .NET benötigen „Mono“. Fehlt es in der Distribution, lädt Kniff die zu Wine passende Fassung von dl.winehq.org, ersatzweise von GitHub; Wine prüft deren Prüfsumme vor der Einrichtung.
 - **Schreibgeschützte Systeme.** Der Assistent verweist auf [Bottles](https://flathub.org/de/apps/com.usebottles.bottles) (Flatpak).
 
@@ -201,9 +202,25 @@ Nicht ausführbar sind Treiber, Programme für ARM-Prozessoren, Programme für D
 
 Wine ist keine Schutzhülle: Ein Windows-Programm hat Zugriff auf alle Dateien des angemeldeten Kontos, Schadprogramme eingeschlossen. Name und Hersteller, die der Assistent anzeigt, stammen aus der Datei selbst und sind nicht beglaubigt.
 
-### 11.5 Prüfstand
+### 11.5 Schriften für Dokumente aus Word
 
-Geprüft am 26. Dezember 2026 auf virtuellem Bildschirm: vollständiger Ablauf vom Öffnen der Datei über die Einrichtung von Wine 9.0 bis zum laufenden Programm im Abbild `linuxmintd/mint22.3-amd64` (7-Zip 24.09), wobei die Passwortabfrage durch einen Ersatz überbrückt war; unter Ubuntu 24.04 zusätzlich Notepad++ 8.6.9, das `.msi` von 7-Zip und ein .NET-Programm. Das Einrichtungsskript wurde ferner in Debian 13 (Wine 10.0), Fedora 43 (Wine 11.0), Arch Linux (Wine 11.23) und Alpine Linux 3.23 (Wine 10.19) ausgeführt. In Debian schloss es mit einem Fehlercode, weil sich dort das Paket `ca-certificates` in der Testumgebung nicht einrichten ließ; Wine selbst war eingerichtet. Nicht geprüft sind Void Linux, openSUSE, die echte Passwortabfrage, Spiele und Grafikbeschleunigung.
+Fehlt eine Schrift, die ein Dokument verlangt, setzt das Programm eine andere mit abweichenden Breiten ein; Zeilen- und Seitenumbrüche verschieben sich. Die Schriften von Microsoft dürfen nicht mitgeliefert werden. Kniff verwendet deshalb *maßgleiche* freie Schriften: Ihre Buchstaben sind anders gezeichnet, aber gleich breit.
+
+| Umfang | Schriften | Herkunft |
+|---|---|---|
+| Aus der Distribution | Calibri, Cambria, Arial, Times New Roman, Courier New | Carlito, Caladea, Liberation; mit Kniff eingerichtet (Alpine: ohne Caladea) |
+| Im Paket enthalten | Aptos, Aptos Display (Standard in Word seit 2023) | Morrow Sans aus [Open Metric Fonts](https://github.com/open-metric-fonts/open-metric-fonts), SIL Open Font License 1.1 |
+| Auf Wunsch, 40 MB | rund 40 weitere, etwa Verdana, Tahoma, Garamond, Century Gothic, Consolas | dieselbe Sammlung und Lizenz |
+
+![Schriften für Word-Dokumente in den Einstellungen](bilder/schriften.png)
+
+Die weiteren Schriften holt und entfernt „Einstellungen → Schrift und Programme → Schriften für Word-Dokumente“ oder im Terminal des Rechners `kniff schriften holen` und `kniff schriften entfernen`. Sie liegen in `~/.local/share/fonts/kniff-office`; Fassung und SHA-256-Prüfsummen sind in `kniff/daten/schriften.json` festgelegt. Unter „Erweitert“ steht, welche Schrift welche vertritt.
+
+Die Zuordnung in `/etc/fonts/conf.d/30-kniff-schriften.conf` gilt wie bei Schriftpaketen der Distribution für das ganze System, wirkt aber nur, wenn die verlangte Schrift fehlt. Sind weitere Schriften geholt, verwenden auch Webseiten sie, die etwa Verdana verlangen. In Windows-Programmen unter Wine gilt dieselbe Zuordnung. Nicht abgedeckt sind unter anderem Georgia, Segoe UI und Comic Sans MS. Programme aus Flatpak lesen die Zuordnung möglicherweise nicht.
+
+### 11.6 Prüfstand
+
+Geprüft am 26. Dezember 2026 auf virtuellem Bildschirm: vollständiger Ablauf vom Öffnen der Datei über die Einrichtung von Wine 9.0 bis zum laufenden Programm im Abbild `linuxmintd/mint22.3-amd64` (7-Zip 24.09), wobei die Passwortabfrage durch einen Ersatz überbrückt war; unter Ubuntu 24.04 zusätzlich Notepad++ 8.6.9, das `.msi` von 7-Zip und ein .NET-Programm. Das Einrichtungsskript wurde ferner in Debian 13 (Wine 10.0), Fedora 43 (Wine 11.0), Arch Linux (Wine 11.23) und Alpine Linux 3.23 (Wine 10.19) ausgeführt. In Debian schloss es mit einem Fehlercode, weil sich dort das Paket `ca-certificates` in der Testumgebung nicht einrichten ließ; Wine selbst war eingerichtet. Schriften: In LibreOffice 24.2 übernahmen Morrow Sans, Carlito, Caladea, Liberation und fünf der weiteren Schriften in zwölf Probedokumenten die verlangten Schriften; Einrichtung und Entfernung liefen in Debian 13, Fedora 43, Arch Linux und Alpine Linux 3.23. Die Ziffernbreiten von vier Ersatzschriften (Verdana, Tahoma, Consolas, Century Gothic) wurden mit bekannten Werten verglichen; die Abweichung betrug höchstens 0,1 %. Ein Vergleich mit Dokumenten aus Word selbst steht aus, ebenso für Aptos; dort gilt die Angabe des Schriftprojekts. Nicht geprüft sind Void Linux, openSUSE, die echte Passwortabfrage, Spiele und Grafikbeschleunigung.
 
 ## 12 Sicherheitsregeln
 
