@@ -16,6 +16,7 @@
   kniff laden DATEI --mit-befehlen dasselbe ohne Rückfrage, für eigene Skripte
   kniff dateien [ORDNER ...]       öffnet den Dateimanager
   kniff terminal [ORDNER]          öffnet ein Terminal
+  kniff terminal --arbeitsplatz NAME  öffnet eine gespeicherte Aufteilung
   kniff terminal --server NAME     öffnet einen Server, auch mit seiner Nummer 1 bis 9
   kniff terminal -- BEFEHL ...     führt einen Befehl in einem eigenen Fenster aus
   kniff windows [DATEI]            öffnet ein Windows-Programm (.exe, .msi) mit Anleitung

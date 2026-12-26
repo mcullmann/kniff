@@ -262,6 +262,7 @@
       {"id": "terminal.zeiger", "fein": true, "name": "Schreibmarke", "art": "wahl", "werte": [["block", "Kästchen"], ["strich", "Strich"], ["unten", "Unterstrich"]], "vor": "block", "worte": "cursor"},
       {"id": "terminal.blinken", "fein": true, "name": "Schreibmarke blinkt", "art": "schalter", "vor": true, "worte": "cursor"}]},
     {"titel": "Verhalten", "optionen": [
+      {"id": "terminal.start", "name": "Beginnt mit", "hilfe": "So öffnet sich ein neues Terminalfenster. Eigene Arbeitsplätze speicherst du im Terminal unter „⋯“.", "art": "wahl", "werte": "terminalstart", "vor": "eins", "worte": "halbieren vierteln teilen aufteilung arbeitsplatz start"},
       {"id": "terminal.server", "name": "Serverleiste", "hilfe": "Zeigt deine Server als Knöpfe unter den Reitern.", "art": "schalter", "vor": true, "worte": "ssh"},
       {"id": "terminal.zeilen", "fein": true, "name": "So viele Zeilen zurück", "hilfe": "Mehr Zeilen brauchen mehr Speicher.", "art": "regler", "von": 1000, "bis": 200000, "schritt": 1000, "vor": 10000, "worte": "scrollback verlauf"},
       {"id": "terminal.ton", "fein": true, "name": "Ton bei Fehlern", "art": "schalter", "vor": false, "worte": "glocke bell piepen"}]}]},

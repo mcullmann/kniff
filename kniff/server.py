@@ -409,7 +409,7 @@ def starter(s, bildpfad):
 
 
 def schreibe_starter():
-    """Legt jeden Server als Programm an. Der Ordner gilt nur in Kniff-Sitzungen (siehe sitzung.py)."""
+    """Legt jeden Server und jeden Arbeitsplatz als Programm an. Der Ordner gilt nur in Kniff-Sitzungen (siehe sitzung.py)."""
     o, b = design.ordner() / "daten/applications", design.ordner() / "server"
     o.mkdir(parents=True, exist_ok=True)
     soll = set()
@@ -418,6 +418,13 @@ def schreibe_starter():
         design.schreibe(p, bild(s))
         design.schreibe(o / f"{VORNE}{s['id']}.desktop", starter(s, p))
         soll |= {p, o / f"{VORNE}{s['id']}.desktop"}
+    from . import arbeitsplatz
+    for a in arbeitsplatz.liste():
+        svg = arbeitsplatz.bild(a)
+        p = b / f"{a['id']}-{hashlib.sha256(svg.encode()).hexdigest()[:6]}.svg"
+        design.schreibe(p, svg)
+        design.schreibe(o / f"{VORNE}{a['id']}.desktop", arbeitsplatz.starter(a, p))
+        soll |= {p, o / f"{VORNE}{a['id']}.desktop"}
     for alt in [*o.glob(VORNE + "*.desktop"), *b.glob("*.svg")]:
         if alt not in soll:
             alt.unlink(missing_ok=True)

@@ -2109,6 +2109,42 @@ def server_teilen_und_ordner():
 
 
 @probe
+def arbeitsplatz_mit_einem_klick():
+    """„Beginnt mit“ teilt das neue Fenster; ein Arbeitsplatz öffnet seine Felder am gemerkten Ort und kommt beim zweiten Mal nur nach vorn."""
+    from kniff import arbeitsplatz, server
+    vorher = arbeitsplatz.liste()
+    with tempfile.TemporaryDirectory() as ordner, Tippe() as t:
+        k = ""
+        try:
+            subprocess.run(["kniff", "einstellen", "terminal.start=zwei"], check=True)
+            taste("super+t")
+            assert warte(lambda: len(terminals()) == 1, 8)
+            erste = t.frage("echo $$")
+            taste("alt+Right")
+            assert t.frage("echo $$") != erste, "beginnt nicht halbiert"
+            feld = {"art": "terminal", "ordner": ordner, "befehl": "", "weiter": False}
+            k = arbeitsplatz.merke("Kniffprobe", [{"teil": "rechts", "bei": .3, "a": feld, "b": {**feld, "ordner": "/", "befehl": "PROBE=da"}}])
+            subprocess.run(["kniff", "einstellen", "terminal.start=" + k], check=True)
+            time.sleep(1)
+            taste("super+t")
+            klasse = server.VORNE + k
+            assert warte(lambda: any(f["klasse"] == klasse for f in terminals()), 8), "Win+T öffnet den Arbeitsplatz nicht"
+            n = next(f["nr"] for f in terminals() if f["klasse"] == klasse)
+            assert warte(lambda: x.aktiv == n)
+            assert os.path.realpath(t.frage("pwd")) == os.path.realpath(ordner)
+            taste("alt+Right")
+            assert t.frage("pwd; echo $PROBE").split() == ["/", "da"], "das zweite Feld beginnt anders als gespeichert"
+            subprocess.run(["kniff", "terminal", "--arbeitsplatz", "kniffprobe"], check=True)
+            time.sleep(1)
+            assert len(terminals()) == 2, "der offene Arbeitsplatz öffnet sich doppelt"
+        finally:
+            subprocess.run(["kniff", "einstellen", "terminal.start="], check=True)
+            if k:
+                arbeitsplatz.entferne(k)
+            assert arbeitsplatz.liste() == vorher
+
+
+@probe
 def webseite_als_programm():
     """Adresse angeben, zweimal Eingabe: Die Seite steht in der Leiste und öffnet sich in einem Fenster, das zu ihrem Eintrag gehört."""
     from http.server import BaseHTTPRequestHandler, HTTPServer

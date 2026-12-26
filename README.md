@@ -296,6 +296,10 @@ Wird neben einem Server geteilt, erscheint im neuen Feld zunächst eine Auswahl:
 
 Über Rechtsklick auf einen Server, „Eigener Ordner für die Server …“, lassen sich alle Server als Dateien in einem frei wählbaren Ordner führen (Vorschlag: `~/Server`). Ab dann gilt ausschließlich dessen Inhalt: Der Dateiname ist der Name des Knopfes, Umbenennen und Löschen wirken sofort, ein Doppelklick verbindet. Vorhandene Verknüpfungen (`.desktop`) werden erkannt, sofern sie `ssh` mit höchstens Benutzername und Anschluss aufrufen oder auf `ssh://` verweisen; ausgewertet wird nur die Adresse, der Befehl in der Datei wird nicht ausgeführt. `~/.ssh/config` bleibt unverändert, dort neu hinzugekommene Server lassen sich über dasselbe Menü nachholen.
 
+**Beginn und Arbeitsplätze.** Unter Einstellungen, „Terminal“, „Beginnt mit“ ist wählbar, ob ein neues Fenster ungeteilt, halbiert oder geviertelt erscheint oder mit einem Arbeitsplatz beginnt. Ein Arbeitsplatz ist eine benannte Aufteilung: „⋯“, „Arbeitsplatz speichern …“ übernimmt Reiter, Aufteilung und Größenverhältnisse des Fensters und erlaubt je Feld die Wahl von Ziel (dieser Rechner oder ein Server), Startbefehl und Weiterlaufen. Danach steht er als Knopf in der Serverleiste sowie als Programm in Startmenü, Suche und Leiste.
+
+Beim Öffnen werden Verbindungen und Shells neu aufgebaut, lokale Felder im gemerkten Ordner. Laufende Programme und die Ausgabe bleiben nur in Feldern erhalten, für die „Läuft weiter“ gewählt ist: Sie arbeiten in einer Sitzung von `tmux`, das auf dem jeweiligen Rechner vorhanden sein muss, und überstehen keinen Neustart dieses Rechners. Fehlt `tmux`, erscheint ein Hinweis und das Feld beginnt neu. Ordner und Browser aus gemischten Fenstern werden noch nicht gespeichert.
+
 Ein zweites Terminal zum selben Server nutzt die bestehende Verbindung mit (OpenSSH `ControlMaster`, fünf Sekunden Nachlauf) und fragt nicht erneut nach dem Passwort. „Ohne Passwort anmelden …“ im Kontextmenü eines Servers erzeugt bei Bedarf einen Schlüssel (Ed25519) und überträgt ihn mit `ssh-copy-id`. Kniff speichert keine Passwörter; `~/.config/kniff/server.json` enthält Name, Adresse, Farbe und den wahlweisen Befehl nach der Anmeldung und ist nur für die angemeldete Person lesbar. Adressen werden geprüft und ohne Zwischenschritt über eine Shell an `ssh` übergeben.
 
 **Gemischte Reiter.** Ordner, Terminals und Browser lassen sich in einem Fenster nebeneinander als Reiter führen. Der Pfeil neben „+“ bietet in „Dateien“ und im Terminal alle drei an und nennt in „Dateien“ zusätzlich offene Terminal- und Browserfenster, die sich hereinholen lassen. Nimmt ein Terminalfenster einen Ordner oder den Browser auf, tritt an seine Stelle ein Fenster von „Dateien“, das alle Reiter übernimmt. Durch Herausziehen wird ein Reiter zu einem eigenen Fenster, ebenso lässt er sich in die Reiterreihe eines anderen Fensters legen. Laufende Befehle und geöffnete Seiten bleiben dabei erhalten. Dateien, die auf einen Terminalreiter gezogen werden, fügt das Terminal als Pfad ein.
@@ -312,6 +316,7 @@ Als Browser dient der im System eingestellte (Einstellungen → Standardprogramm
 
 ```sh
 kniff terminal ~/Bilder                # Terminal in diesem Ordner
+kniff terminal --arbeitsplatz NAME     # gespeicherte Aufteilung öffnen
 kniff terminal --server NAME           # Server öffnen, auch mit seiner Nummer
 kniff terminal -- htop                 # Befehl in einem eigenen Fenster
 ```

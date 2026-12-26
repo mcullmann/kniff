@@ -7,9 +7,12 @@ Die Anzeige selbst übernimmt VTE (GTK 3), derselbe Baustein wie im GNOME-Termin
   Blatt     der Inhalt eines Reiters: ein bis vier Felder, für Experten auch mehr
   Feld      ein Terminal
 
+Eine Aufteilung lässt sich als Arbeitsplatz speichern (siehe arbeitsplatz.py).
+
 Gemischte Reiter: In einem Fenster von „Dateien“ stehen Terminals neben Ordnern und Browser. Dort steckt je Reiter ein „Gastfenster“,
 das keinen Rahmen hat und dem Fenster von „Dateien“ gehört (siehe gaeste.py). Umziehen heißt auch hier nur: Das Blatt wechselt das Fenster.
 """
+import copy
 import json
 import os
 import re
@@ -28,7 +31,7 @@ gi.require_version("GdkX11", "3.0")
 gi.require_version("Vte", "2.91")
 from gi.repository import Gdk, GdkX11, Gio, GLib, GObject, Gtk, Pango, Vte  # noqa: E402
 
-from . import dateiverwalter, design, einstellungen, regelung, server, skins  # noqa: E402
+from . import arbeitsplatz, dateiverwalter, design, einstellungen, regelung, server, skins  # noqa: E402
 from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL, TUEXML, kniff, rufe  # noqa: E402
 
 KENNUNG, KLASSE = TERMINAL, "kniff-terminal"
@@ -70,6 +73,25 @@ def kurzer_weg(p):
     return "~" + t[len(h):] if t.startswith(h + "/") else t
 
 
+def lagen(baum):
+    """[(Ort in Worten, Feld)] in Leserichtung, etwa „oben links“."""
+    aus = []
+
+    def lauf(b, x, y, breit, hoch):
+        if "teil" not in b:
+            senkrecht = "" if hoch > .99 else "oben" if y + hoch / 2 < .5 else "unten" if y + hoch / 2 > .5 else "Mitte"
+            waagrecht = "" if breit > .99 else "links" if x + breit / 2 < .5 else "rechts" if x + breit / 2 > .5 else "Mitte"
+            aus.append((f"{senkrecht} {waagrecht}".strip(), b))
+        elif b["teil"] == "rechts":
+            lauf(b["a"], x, y, breit * b["bei"], hoch)
+            lauf(b["b"], x + breit * b["bei"], y, breit * (1 - b["bei"]), hoch)
+        else:
+            lauf(b["a"], x, y, breit, hoch * b["bei"])
+            lauf(b["b"], x, y + hoch * b["bei"], breit, hoch * (1 - b["bei"]))
+    lauf(baum, 0, 0, 1, 1)
+    return aus
+
+
 def teilbild(n, breite=16, hoehe=12):
     """Kleines Bild einer Aufteilung aus umrandeten Kästchen: Das braucht keine Bilddatei und folgt den Farben."""
     g = Gtk.Grid(row_spacing=0, column_spacing=0, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
@@ -92,10 +114,11 @@ def punkt(farbe):
 class Feld(Gtk.Box):
     """Ein Terminal. Es kennt seinen Server und den Vorgang darin, aber nicht, wo es gerade liegt."""
 
-    def __init__(self, app, was=None, ordner=None, befehl=None, frei=False):
+    def __init__(self, app, was=None, ordner=None, befehl=None, frei=False, start=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.app, self.server, self.ordner, self.befehl = app, was, ordner, befehl
         self.pid, self.wartet, self.seit, self.laeuft = 0, False, 0.0, ""
+        self.start = start or {}        # aus einem Arbeitsplatz: Befehl beim Öffnen, Weiterlaufen mit tmux
         self.frei = None        # die Auswahl, solange hier noch nichts gestartet ist
         self.vte = Vte.Terminal(hexpand=True, vexpand=True, allow_hyperlink=True, pointer_autohide=True, scroll_on_output=False, scroll_on_keystroke=True)
         self.get_style_context().add_class("feld")
@@ -186,7 +209,9 @@ class Feld(Gtk.Box):
         self.wartet, self.seit = False, time.monotonic()
         umgebung = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE", "DESKTOP_STARTUP_ID", "WINDOWID")}
         if self.server:
-            befehl = server.befehl(self.server)
+            befehl = server.befehl({**self.server, "befehl": arbeitsplatz.fernbefehl(self.server, self.start)})
+        elif self.start.get("weiter"):
+            befehl = arbeitsplatz.aufruf(self.start["befehl"], True, self.start["sitzung"])
         else:
             befehl = self.befehl or [Vte.get_user_shell() or os.environ.get("SHELL") or "/bin/sh"]
         ort = self.ordner if self.ordner and os.path.isdir(self.ordner) else str(Path.home())
@@ -202,6 +227,8 @@ class Feld(Gtk.Box):
             self.wartet = True
             return
         self.pid = pid
+        if self.start.get("befehl") and not self.start["weiter"] and not self.server:       # wie selbst getippt: steht im Verlauf, danach bleibt die Shell
+            self.vte.feed_child((self.start["befehl"] + "\n").encode())
 
     def zu_ende(self, _vte, stand):
         self.pid = 0
@@ -272,6 +299,13 @@ class Feld(Gtk.Box):
     def zwilling(self):
         """Ein neues Terminal am selben Ort: gleicher Server oder gleicher Ordner."""
         return Feld(self.app, self.server, None if self.server else self.wo(), frei=bool(self.frei))
+
+    def merkmal(self):
+        """Was ein Arbeitsplatz sich von diesem Feld merkt."""
+        aus = {"befehl": "", "weiter": False, "sitzung": "", **self.start}
+        if self.server:
+            return {"art": "server", "server": self.server["id"], "adresse": server.adresse(self.server), "name": self.server["name"], **aus}
+        return {"art": "terminal", "ordner": self.wo() or "", **aus}
 
     def nachbar(self):
         """Womit ein neues Feld daneben beginnt: neben einem Server mit der Auswahl, sonst mit einem Terminal im selben Ordner."""
@@ -379,6 +413,7 @@ class Blatt(Gtk.Box):
     def __init__(self, app, feld):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.app, self.aktiv, self.gefaehrten, self.plaetze = app, feld, [], []
+        self.platz = ""         # Kennung des Arbeitsplatzes, aus dem dieser Reiter stammt
         self.leiste = Gtk.Box()
         self.buehne = Gtk.Overlay()
         self.grund = Gtk.Box()
@@ -461,14 +496,40 @@ class Blatt(Gtk.Box):
         self.grund.pack_start(baum, True, True, 0)
         self.nach_umbau()
 
-    def paar(self, richtung, a, b):
+    def baue(self, baum, felder):
+        """Stellt eine gespeicherte Aufteilung her; felder: für jedes Blatt des Baums ein Feld, in Leserichtung. Nur für ein neues Blatt."""
+        for k in self.grund.get_children():
+            self.grund.remove(k)
+        rest = iter(felder)
+
+        def lauf(b):
+            if "teil" not in b:
+                return next(rest)
+            a, c = lauf(b["a"]), lauf(b["b"])
+            if b["teil"] == "unten" and all(k.get("teil") == "rechts" for k in (b["a"], b["b"])) and abs(b["a"]["bei"] - b["b"]["bei"]) < .02:
+                a.bind_property("position", c, "position", GObject.BindingFlags.BIDIRECTIONAL)
+            return self.paar(b["teil"], a, c, b["bei"])
+        self.grund.pack_start(lauf(baum), True, True, 0)
+        self.nach_umbau(felder[0])
+
+    def baum(self):
+        """Die Aufteilung, wie ein Arbeitsplatz sie sich merkt."""
+        def lauf(w):
+            if isinstance(w, Feld):
+                return w.merkmal()
+            waagrecht = w.get_orientation() == Gtk.Orientation.HORIZONTAL
+            ganz = w.get_allocated_width() if waagrecht else w.get_allocated_height()
+            return {"teil": "rechts" if waagrecht else "unten", "bei": round((w.get_position() + 3) / ganz, 3) if ganz > 20 else .5, "a": lauf(w.get_child1()), "b": lauf(w.get_child2())}
+        return lauf(self.grund.get_children()[0])
+
+    def paar(self, richtung, a, b, bei=.5):
         p = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL if richtung == "rechts" else Gtk.Orientation.VERTICAL, wide_handle=True)
         p.pack1(a, True, False)
         p.pack2(b, True, False)
 
         def mitte(w, r):        # die Größe steht erst fest, wenn das Paar zum ersten Mal Platz bekommt
             w.disconnect(nr)
-            self.app.nach(lambda: w.set_position(((r.width if richtung == "rechts" else r.height) - 6) // 2))
+            self.app.nach(lambda: w.set_position(round(((r.width if richtung == "rechts" else r.height) - 6) * bei)))
         nr = p.connect("size-allocate", mitte)
         p.show()
         return p
@@ -710,6 +771,13 @@ class Blatt(Gtk.Box):
             return
         reihe = Gtk.Box(spacing=4)
         reihe.get_style_context().add_class("serverleiste")
+        for p in self.app.plaetze:
+            inhalt = Gtk.Box(spacing=6)
+            inhalt.pack_start(teilbild({1: 1, 2: 2}.get(len(arbeitsplatz.felder(p["reiter"][0])), 4), 14, 10), False, False, 0)
+            inhalt.pack_start(Gtk.Label(label=p["name"], ellipsize=Pango.EllipsizeMode.END, max_width_chars=22), False, False, 0)
+            b = knopf(inhalt, f"Arbeitsplatz „{p['name']}“ öffnen\nRechtsklick: mehr", lambda p=p: self.app.oeffne_platz(p, self.fenster), "server")
+            b.connect("button-press-event", lambda _b, e, p=p: self.platzmaus(p, e))
+            reihe.pack_start(b, False, False, 0)
         for i, s in enumerate(alle):
             inhalt = Gtk.Box(spacing=5)
             inhalt.pack_start(punkt(s["farbe"]), False, False, 0)
@@ -734,6 +802,18 @@ class Blatt(Gtk.Box):
         rolle.connect("scroll-event", rad)
         self.leiste.pack_start(rolle, True, True, 0)
         rolle.show_all()
+
+    def platzmaus(self, p, e):
+        if e.type != Gdk.EventType.BUTTON_PRESS or e.button != 3:
+            return False
+        f, app = self.fenster, self.app
+        beginnt = app.werte["terminal.start"] == p["id"]
+        app.menue([("Öffnen", lambda: app.oeffne_platz(p, f)), ("Als eigenes Fenster", lambda: app.platz_als_fenster(p)), "-",
+                   ("Ändern …", lambda: app.platz_dialog(f, p["reiter"], p)),
+                   ("Aufteilung von jetzt übernehmen …", lambda: app.platz_dialog(f, f.baeume(), p)),
+                   ("Nicht mehr damit beginnen" if beginnt else "Neue Fenster damit beginnen", lambda: app.setze_wert("terminal.start", "eins" if beginnt else p["id"])), "-",
+                   ("Entfernen", lambda: app.entferne_platz(f, p))], e)
+        return True
 
     def servermaus(self, s, e):
         if e.type == Gdk.EventType.BUTTON_PRESS and e.button == 2:
@@ -892,6 +972,9 @@ class Fenster(Gtk.ApplicationWindow):
         f = self.get_scale_factor()
         werte = (nummer(self), art, self.ordner(), x * f, y * f, self.get_allocated_width() * f, self.get_allocated_height() * f)
         self.app.ruf_dateien("mische", *werte, sonst=lambda: subprocess.Popen([*kniff(), "dateien", "--mische", *map(str, werte)], start_new_session=True))
+
+    def baeume(self):
+        return [b.baum() for b in self.blaetter()]
 
     def oeffne_server(self, s):
         """Ein Feld, das noch auf eine Wahl wartet, nimmt den Server auf; sonst kommt ein neuer Reiter."""
@@ -1097,7 +1180,9 @@ class Fenster(Gtk.ApplicationWindow):
     # ---- Menüs
     def mehr(self, e=None):
         schmal = self.app.werte["terminal.server"]
-        self.app.menue([("Neues Fenster", self.app.neues_fenster), ("Ordner als Reiter dazu", lambda: self.mische("ordner")), ("Browser als Reiter dazu", lambda: self.mische("browser")), "-",
+        self.app.menue([("Arbeitsplatz speichern …", lambda: self.app.platz_dialog(self, self.baeume())),
+                        *[(f"Arbeitsplatz „{p['name']}“", lambda p=p: self.app.oeffne_platz(p, self)) for p in self.app.plaetze[:9]], "-",
+                        ("Neues Fenster", self.app.neues), ("Ordner als Reiter dazu", lambda: self.mische("ordner")), ("Browser als Reiter dazu", lambda: self.mische("browser")), "-",
                         ("Als eigenes Fenster", lambda: self.als_fenster(self.blatt.aktiv)) if self.mehrere() else None,
                         ("Zurück als Reiter in das andere Fenster", self.zurueck) if self.app.anderes(self) else None, "-",
                         ("Suchen …", lambda: self.blatt.suche()), ("Schrift größer", lambda: self.app.zoome(1)), ("Schrift kleiner", lambda: self.app.zoome(-1)), "-",
@@ -1126,7 +1211,7 @@ class Fenster(Gtk.ApplicationWindow):
         b, feld = self.blatt, self.blatt.aktiv
         pfeil = {"Left": "links", "Right": "rechts", "Up": "oben", "Down": "unten"}.get(n)
         if m == strg | um:
-            tun = {"t": self.neuer_reiter, "n": self.app.neues_fenster, "w": feld.schliesse, "c": feld.kopiere, "v": feld.vte.paste_clipboard, "f": b.suche,
+            tun = {"t": self.neuer_reiter, "n": self.app.neues, "w": feld.schliesse, "c": feld.kopiere, "v": feld.vte.paste_clipboard, "f": b.suche,
                    "o": lambda: self.als_fenster(feld) if self.mehrere() else self.zurueck(), "s": self.serverliste, "plus": lambda: self.app.zoome(1),
                    "e": lambda: self.mische("ordner"), "b": lambda: self.mische("browser"), "1": lambda: b.ordne(1), "2": lambda: b.ordne(2), "4": lambda: b.ordne(4), "Tab": lambda: self.blaettere(-1), "ISO_Left_Tab": lambda: self.blaettere(-1),
                    "Prior": lambda: self.schiebe(-1), "Next": lambda: self.schiebe(1)}.get(n)
@@ -1226,6 +1311,7 @@ class Terminal(Gtk.Application):
         self.reihenfolge, self.server, self.werte, self.farben = [], [], {}, {}
         self.groesse = (960, 600)
         self.serverordner = self.ordnerwache = None
+        self.plaetze = []
 
     # ---- Gäste in „Dateien“
     def ruf_dateien(self, was, *werte, sonst=None):
@@ -1301,7 +1387,7 @@ class Terminal(Gtk.Application):
         self.lies_werte()
         self.lies_server()
         self.wachen, self.uhren = [], {}
-        for o, name, tun in ((einstellungen.ordner(), "einstellungen.json", self.neu_malen), (einstellungen.ordner(), "server.json", self.lies_server), (server.ssh_ordner(), "config", self.lies_server)):
+        for o, name, tun in ((einstellungen.ordner(), "einstellungen.json", self.neu_malen), (einstellungen.ordner(), "server.json", self.lies_server), (einstellungen.ordner(), arbeitsplatz.datei().name, self.lies_server), (server.ssh_ordner(), "config", self.lies_server)):
             if o == einstellungen.ordner():
                 o.mkdir(parents=True, exist_ok=True)
             if o.is_dir():
@@ -1355,6 +1441,18 @@ class Terminal(Gtk.Application):
             f.present()
             self.server_dialog(f)
             return 0
+        if a[:1] == ["--arbeitsplatz"] and len(a) == 2:
+            p = arbeitsplatz.finde(a[1])
+            if p:
+                self.oeffne_platz(p)
+                return 0
+            print(f"Diesen Arbeitsplatz gibt es nicht: {a[1]}", file=sys.stderr)
+            if not self.reihenfolge:
+                self.neues_fenster()
+            return 1
+        if not a:
+            self.neues_nach_wunsch(ort)
+            return 0
         if a[:1] == ["--server"] and len(a) == 2:
             s = server.finde(a[1])
             if not s:
@@ -1381,14 +1479,17 @@ class Terminal(Gtk.Application):
     def klasse_fuer(feld):
         return server.VORNE + feld.server["id"] if feld.server else KLASSE
 
+    def melde_an(self, f):
+        self.reihenfolge.insert(0, f)
+        f.connect("destroy", lambda *_: self.reihenfolge.remove(f) if f in self.reihenfolge else None)
+
     def neues_fenster(self, was=None, neben=None):
         """was: ein Feld oder ein ganzes Blatt, sonst ein neues Terminal"""
         if was is None:
             f0 = self.reihenfolge[0] if self.reihenfolge else None
             was = Feld(self, ordner=f0.blatt.aktiv.wo() if f0 and f0.blatt and not f0.blatt.aktiv.server else None)
         f = Fenster(self, self.klasse_fuer(was.aktiv if isinstance(was, Blatt) else was))
-        self.reihenfolge.insert(0, f)
-        f.connect("destroy", lambda *_: self.reihenfolge.remove(f) if f in self.reihenfolge else None)
+        self.melde_an(f)
         if neben:
             x, y = neben.get_position()
             f.stelle(x + 48, y + 48)
@@ -1575,9 +1676,9 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
 
     # ---- Server
     def lies_server(self):
-        neu = server.liste()
-        if neu != self.server:
-            self.server = neu
+        neu, plaetze = server.liste(), arbeitsplatz.liste()
+        if neu != self.server or plaetze != self.plaetze:
+            self.server, self.plaetze = neu, plaetze
             for f in self.reihenfolge:
                 for b in f.blaetter():
                     b.serverleiste()
@@ -1598,6 +1699,147 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
         self.ordnerwache = Gio.File.new_for_path(str(o)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None) if o and o.is_dir() else None
         if self.ordnerwache:
             self.ordnerwache.connect("changed", lambda *_: self.bald(self.lies_server))
+
+    # ---- Arbeitsplätze
+    def blatt_aus(self, baum, platz=""):
+        felder = []
+        for f in arbeitsplatz.felder(baum):
+            start = {k: f[k] for k in ("befehl", "weiter", "sitzung")}
+            if f["art"] == "server":
+                felder.append(Feld(self, arbeitsplatz.server_von(f, self.server), start=start))
+            else:
+                felder.append(Feld(self, ordner=f["ordner"], start=start))
+        b = Blatt(self, felder[0])
+        b.baue(baum, felder)
+        b.platz = platz
+        return b
+
+    def offener_platz(self, p):
+        return next(((f, b) for f in self.fensterliste() for b in f.blaetter() if b.platz == p["id"]), None)
+
+    def oeffne_platz(self, p, fenster=None):
+        """Ist der Arbeitsplatz schon offen, kommt er nach vorn. Sonst öffnen sich seine Reiter, im genannten oder in einem eigenen Fenster."""
+        da = self.offener_platz(p)
+        if da:
+            da[0].zeige(da[1])
+            da[0].present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+        elif fenster:
+            neu = [fenster.dazu(self.blatt_aus(b, p["id"]), zeigen=False) for b in p["reiter"]]
+            if not fenster.gast:
+                fenster.zeige(neu[0])
+        else:
+            self.platz_als_fenster(p)
+
+    def platz_als_fenster(self, p):
+        erstes, *rest = [self.blatt_aus(b, p["id"]) for b in p["reiter"]]
+        f = Fenster(self, server.VORNE + p["id"])
+        self.melde_an(f)
+        f.dazu(erstes)
+        for b in rest:
+            f.dazu(b, zeigen=False)
+        f.present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+        return f
+
+    def neues_nach_wunsch(self, ort):
+        """Ein neues Fenster, wie es unter „Beginnt mit“ eingestellt ist. In einem bestimmten Ordner zählt nur die Aufteilung."""
+        wunsch = self.werte["terminal.start"]
+        p = next((p for p in self.plaetze if p["id"] == wunsch), None)
+        if p and os.path.realpath(ort) == os.path.realpath(Path.home()) and not self.offener_platz(p):
+            return self.platz_als_fenster(p)
+        f = self.neues_fenster(Feld(self, ordner=ort))
+        n = {"zwei": 2, "vier": 4}.get(wunsch, 1)
+        if n > 1:
+            f.blatt.ordne(n)
+            f.blatt.nach_umbau(f.blatt.felder()[0])
+        return f
+
+    def neues(self):
+        f = self.reihenfolge[0] if self.reihenfolge else None
+        self.neues_nach_wunsch((f.blatt.aktiv.wo() if f and f.blatt and not f.blatt.aktiv.server else None) or str(Path.home()))
+
+    def entferne_platz(self, fenster, p):
+        if self.frage(fenster, f"Den Arbeitsplatz „{p['name']}“ entfernen? Offene Terminals und die Server bleiben, wie sie sind.", "Entfernen"):
+            self.aendere_server(arbeitsplatz.entferne, p["id"])
+            if self.werte["terminal.start"] == p["id"]:
+                self.setze_wert("terminal.start", "eins")
+
+    def platz_dialog(self, fenster, baeume, p=None):
+        """Speichert eine Aufteilung. Für jedes Feld: wohin, was gleich starten soll und ob es nach dem Schließen weiterläuft."""
+        d, k = self.kasten(fenster, "Arbeitsplatz ändern" if p else "Arbeitsplatz speichern")
+        baeume = copy.deepcopy(baeume)
+        name = Gtk.Entry(placeholder_text="Name, zum Beispiel: Alle Server", activates_default=True, width_chars=44, text=p["name"] if p else "")
+        name.get_accessible().set_name("Name")
+        k.pack_start(self.schrift("Wie soll der Arbeitsplatz heißen?", "gross"), False, False, 0)
+        k.pack_start(name, False, False, 0)
+        g = Gtk.Grid(column_spacing=10, row_spacing=8)
+        for i, t in enumerate(("Feld", "Ziel", "Gleich starten", "Läuft weiter")):
+            l = self.schrift(t, "leise")
+            l.set_line_wrap(False)
+            g.attach(l, i, 0, 1, 1)
+        zeilen, z = [], 1
+        for r, baum in enumerate(baeume):
+            for ort, f in lagen(baum):
+                wo = (f"Reiter {r + 1}" + (f", {ort}" if ort else "")) if len(baeume) > 1 else ort or "ganze Fläche"
+                ziel = Gtk.ComboBoxText()
+                ziel.append("", "Dieser Rechner" + (f": {kurzer_weg(f['ordner'])}" if f["art"] == "terminal" and f["ordner"] not in ("", str(Path.home())) else ""))
+                for s in self.server:
+                    ziel.append(s["id"], s["name"])
+                if f["art"] == "server":
+                    s = arbeitsplatz.server_von(f, self.server)
+                    if s not in self.server:
+                        ziel.append(s["id"], s["name"])
+                ziel.set_active_id(s["id"] if f["art"] == "server" else "")
+                befehl = Gtk.Entry(placeholder_text="darf leer bleiben", text=f["befehl"], activates_default=True, width_chars=22)
+                weiter = Gtk.CheckButton(active=f["weiter"], halign=Gtk.Align.CENTER)
+                for w, t in ((ziel, "Ziel"), (befehl, "Gleich starten"), (weiter, "Läuft weiter")):
+                    w.get_accessible().set_name(f"{t}, {wo}")
+                l = self.schrift(wo)
+                l.set_line_wrap(False)
+                for i, w in enumerate((l, ziel, befehl, weiter)):
+                    g.attach(w, i, z, 1, 1)
+                zeilen.append((f, ziel, befehl, weiter))
+                z += 1
+        rolle = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, max_content_height=300)
+        rolle.add(g)
+        k.pack_start(rolle, True, True, 0)
+        k.pack_start(self.schrift("Mit „Läuft weiter“ arbeiten Programme nach dem Schließen weiter, und du machst genau dort weiter. Dafür muss auf dem Ziel das Programm tmux da sein. "
+                                  "Ohne Haken beginnt das Feld jedes Mal neu.", "leise"), False, False, 0)
+        beginn = Gtk.CheckButton(label="Neue Terminalfenster immer damit beginnen", active=bool(p) and self.werte["terminal.start"] == p["id"])
+        k.pack_start(beginn, False, False, 0)
+        fehler = self.schrift("", "fehler")
+        fehler.set_no_show_all(True)
+        k.pack_start(fehler, False, False, 0)
+        zeile = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        ab, ja = Gtk.Button(label="Abbrechen"), Gtk.Button(label="Sichern", can_default=True)
+        ja.get_style_context().add_class("haupt")
+        zeile.pack_start(ab, False, False, 0)
+        zeile.pack_start(ja, False, False, 0)
+        k.pack_start(zeile, False, False, 0)
+        ab.connect("clicked", lambda *_: d.destroy())
+
+        def sichern(*_):
+            for f, ziel, befehl, weiter in zeilen:
+                f.update(befehl=befehl.get_text().strip(), weiter=weiter.get_active())
+                s = next((s for s in self.server if s["id"] == ziel.get_active_id()), None)
+                if s:
+                    f.update(art="server", server=s["id"], adresse=server.adresse(s), name=s["name"])
+                elif not ziel.get_active_id():
+                    f.update(art="terminal", ordner=f.get("ordner", ""))
+            try:
+                id = arbeitsplatz.merke(name.get_text(), baeume, p["id"] if p else "")
+            except (ValueError, OSError) as f:
+                fehler.set_text(str(f))
+                fehler.show()
+                name.grab_focus()
+                return
+            d.destroy()
+            if beginn.get_active() != (self.werte["terminal.start"] == id):
+                self.setze_wert("terminal.start", id if beginn.get_active() else "eins")
+            self.nach(self.lies_server)
+        ja.connect("clicked", sichern)
+        d.show_all()
+        ja.grab_default()
+        name.grab_focus()
 
     # ---- Ein Ordner für die Server
     def ordnermenue(self, fenster):

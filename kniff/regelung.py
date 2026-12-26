@@ -19,7 +19,7 @@ from Xlib.ext import screensaver, xinput
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, fenster, schirme, skins, suchen, tasten  # noqa: E402
+from . import arbeitsplatz, design, fenster, schirme, skins, suchen, tasten  # noqa: E402
 from .programme import einfach  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
@@ -67,6 +67,8 @@ def listen(art):
         return [["", "Passend zum Skin"]] + [[n, n] for n in designs("themes", "gtk-3.0")]
     if art == "symboldesigns":
         return [["", "Passend zum Skin"]] + [[n, n] for n in designs("icons", "index.theme") if ist_symboldesign(n)]
+    if art == "terminalstart":
+        return [["eins", "Ein Terminal"], ["zwei", "Halbiert"], ["vier", "Geviertelt"]] + [[p["id"], f"Arbeitsplatz: {p['name']}"] for p in arbeitsplatz.liste()]
     if art in ("schriften", "festschriften"):
         try:
             aus = subprocess.run(["fc-list", ":spacing=100" if art == "festschriften" else ":", "family"], capture_output=True, text=True, timeout=10).stdout
