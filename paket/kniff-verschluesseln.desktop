@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Verschlüsseln
+GenericName=Dateien und Laufwerke mit Passwort schützen
+Comment=Geheimfächer, USB-Sticks und Dateien mit einem Passwort schützen
+Exec=/usr/bin/kniff verschluesseln %F
+Icon=kniff-verschluesseln
+Categories=System;Security;
+Keywords=verschlüsseln;verschlüsselung;geheim;geheimfach;tresor;passwort;schützen;schloss;abschließen;usb;stick;luks;bitlocker;veracrypt;gocryptfs;encrypt;vault;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-verschluesseln

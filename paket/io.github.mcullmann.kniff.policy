@@ -9,6 +9,12 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/windows-holen</annotate>
   </action>
+  <action id="io.github.mcullmann.kniff.laufwerk">
+    <description>Laufwerke verschlüsseln und ihre Schlüssel verwalten</description>
+    <message>Kniff möchte ein Laufwerk verschlüsseln oder seinen Schlüssel ändern. Dafür braucht es das Passwort, mit dem du dich am Rechner anmeldest.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/laufwerk-schloss</annotate>
+  </action>
   <action id="io.github.mcullmann.kniff.handy">
     <description>KDE Connect einrichten, damit sich das Handy verbinden kann</description>
     <message>Kniff möchte „KDE Connect“ einrichten, damit sich dein Handy verbinden kann. Dafür braucht es dein Passwort.</message>

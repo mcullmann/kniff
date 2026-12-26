@@ -18,7 +18,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bildtext, design, einstellungen, programme, schriften, system, werkstatt  # noqa: E402
+from . import bildtext, design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -970,11 +970,16 @@ class Auskunft(QObject):
 
         def da(_c, aus, _f):
             gib([ufw and {"id": "ufw", "name": "Firewall", "hilfe": "Blockt Verbindungen, die von außen kommen.", "art": "info", "wert": "an" if an else "aus", "bild": "schild", "rot": not an},
-                 {"id": "platte", "name": "Verschlüsselung", "hilfe": "Schützt deine Dateien, wenn der Rechner gestohlen wird. Einrichten geht nur beim Installieren.", "art": "info", "wert": "an" if "crypt" in aus.split() else "aus", "bild": "schloss"},
+                 {"id": "platte", "name": "Festplatte verschlüsselt", "hilfe": "Schützt deine Dateien, wenn der Rechner gestohlen wird.", "art": "info", "wert": aus.strip() or "unklar", "bild": "schloss"},
+                 {"id": "geheim", "name": "Geheimfächer und Laufwerke", "hilfe": "Ordner, Sticks und Dateien mit einem Passwort schützen.", "art": "knopf", "wert": "Verschlüsseln", "bild": "schloss"},
                  auto is not None and {"id": "auto", "name": "Sicherheitsupdates von selbst", "art": "info", "wert": "an", "bild": "runterladen"}] + self.werkzeug("firewall"))
-        self.b.los(["lsblk", "-rno", "TYPE"], da)
+        self.b.los([*zuruf.kniff(), "verschluesseln", "--rechner"], da)
 
-    t_schutz = t_updates
+    def t_schutz(self, k, v):
+        if k == "geheim":
+            self.kern.starte_kniff("verschluesseln")
+        else:
+            self.t_updates(k, v)
 
     def l_hilfsprogramme(self, gib):
         aus, gesehen = [], set()

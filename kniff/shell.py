@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bildtext, design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
+from . import bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -1267,6 +1267,10 @@ class Kern(QObject):
                 self.starte_kniff("fresser", "cpu")
         elif art == "fresser":
             self.starte_kniff("fresser", *([rest] if rest in ("platte", "ram", "cpu") else []))
+        elif aktion == "verschluesseln":
+            self.starte_kniff("verschluesseln")
+        elif aktion == "faecher-zu":
+            self.starte_kniff("verschluesseln", "--schliesse")
         elif aktion == "lupe":
             self.starte_eines(("magnus", "org.kde.kmag", "kmag"), "Lupe", "Dafür fehlt noch das Programm „magnus“ aus der Softwareverwaltung.")
         elif aktion == "terminal":
@@ -1702,6 +1706,8 @@ class Kern(QObject):
             self.ablage_.setze([])
             self.zwischenablage.clear()
         self.werk.geschieht("sperren")
+        if any(f["beim_sperren"] and f["offen"] for f in geheim.liste()):
+            self.starte_kniff("verschluesseln", "--sperren")
         self.befehle.los(["i3lock", "--nofork", "--ignore-empty-password", "--show-failed-attempts", "--image", str(datei), "--color", "101418"], offen)
 
     # ------------------------------------------------------------ Bildschirme (Win+P)

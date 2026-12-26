@@ -28,6 +28,7 @@
   kniff ki aus                     beendet alle KI-Helfer und schaltet die KI ab
   kniff fresser [platte|ram|cpu] [ORDNER]
                                    zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
+  kniff verschluesseln [DATEI ...] Geheimfächer, Laufwerke und Dateien verschlüsseln; mit --oeffne FACH oder --schliesse [FACH]
   kniff bemalen [BILD]             malt Pfeile, Text und Textmarker auf ein Bild, schneidet es zu
   kniff schirmmalen                malt direkt auf den Bildschirm; noch einmal gerufen: beenden
   kniff schriften [holen|entfernen]
@@ -111,6 +112,9 @@ def main(a):
     if a[0] == "fresser":
         from kniff import fresser
         return fresser.main(a[1:]) or 0
+    if a[0] == "verschluesseln" or a[0] == "verschlüsseln":
+        from kniff import verschluesseln
+        return verschluesseln.main(a[1:]) or 0
     if a[0] == "bemalen":
         from kniff import bemalen
         return bemalen.main(a[1:]) or 0

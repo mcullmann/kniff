@@ -18,6 +18,7 @@ AKTIONEN = (
     ("zeichen", "Smileys und Zeichen", "face-smile", "emoji emojis symbole sonderzeichen"),
     ("spielmodus", "Spielmodus an und aus", "applications-games", "spiele spielen gaming game mode zocken fps leistung schnell ruckelt"),
     ("karte", "Tastaturkarte", "input-keyboard", "tasten shortcuts tastenkürzel hilfe"),
+    ("faecher-zu", "Alle Geheimfächer schließen", "system-lock-screen", "verschlüsselt abschließen"),
     ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
 )
 

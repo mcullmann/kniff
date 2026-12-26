@@ -270,7 +270,7 @@
    "teile": [{"titel": "Du", "liste": "konto"}, {"titel": "Alle Personen an diesem Rechner", "liste": "konto.alle"}]},
   {"id": "kinder", "gruppe": "Person und Zeit", "name": "Kinder", "bild": "uhr", "text": "Bildschirmzeit und Schlafenszeit", "worte": "kind kinderkonto kindersicherung jugendschutz eltern bildschirmzeit zeitlimit limit schlafenszeit nachlegen",
    "teile": [{"block": "Bildschirmzeit"}]},
-  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Firewall, Zwischenablage", "worte": "datenschutz sperre sperrbildschirm firewall verlauf privat",
+  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Verschlüsseln, Firewall, Zwischenablage", "worte": "verschlüsselung verschlüsseln geheimfach tresor passwort datenschutz sperre sperrbildschirm firewall verlauf privat",
    "teile": [
     {"titel": "Sperren", "optionen": [
       {"id": "sperre.nach", "name": "Von selbst sperren nach", "hilfe": "Mit Win + L geht es sofort.", "art": "minuten", "vor": 10},

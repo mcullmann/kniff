@@ -174,7 +174,7 @@ Window {
     readonly property int rand: gross ? 0 : 5
     onRandChanged: if (nr) G.raender(nr, kopf.height, rand)
     function oeffneEintrag(e, neu) {
-        if (e.uri.startsWith("laufwerk:"))
+        if (e.uri.startsWith("laufwerk:") || e.uri.startsWith("geheim:"))
             D.bindeEin(e.uri, blick);
         else if (neu)
             neuerReiter(e.uri, true);

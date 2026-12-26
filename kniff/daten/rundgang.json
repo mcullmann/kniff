@@ -1,3 +1,5 @@
 {
- "karten": []
+ "karten": [
+  {"id": "verschluesselung", "zeichen": "schloss", "titel": "Geheimes sicher aufheben", "text": "Lege Ordner und USB-Sticks hinter ein Passwort. Ein Zettel hilft dir, wenn du es vergisst.", "knopf": "Ansehen", "befehl": ["verschluesseln"]}
+ ]
 }

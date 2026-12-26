@@ -53,7 +53,7 @@ AKTIONEN = [
     ("Öffnen", [
         ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"),
         ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("rundgang", "Rundgang"), ("zeichen", "Smileys und Zeichen"),
-        ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("handy", "Handy verbinden"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
+        ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),
@@ -67,7 +67,7 @@ AKTIONEN = [
         ("medien-PlayPause", "Musik anhalten und weiter"), ("medien-Next", "Nächstes Lied"), ("medien-Previous", "Voriges Lied"),
         ("heller", "Bildschirm heller"), ("dunkler", "Bildschirm dunkler"), ("nachtlicht", "Nachtlicht aus und an")]),
     ("Rechner", [
-        ("sperren", "Sperren"), ("ausschalten", "Ausschalten, Abmelden …"), ("schlafen", "Schlafen"), ("nicht-stoeren", "Nicht stören aus und an"),
+        ("sperren", "Sperren"), ("ausschalten", "Ausschalten, Abmelden …"), ("schlafen", "Schlafen"), ("faecher-zu", "Alle Geheimfächer schließen"), ("nicht-stoeren", "Nicht stören aus und an"),
         ("wach", "Wach bleiben aus und an"), ("spielmodus", "Spielmodus an und aus"), ("spiel-an", "Spielmodus einschalten"), ("spiel-aus", "Spielmodus ausschalten"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden"), ("ki-aus", "KI sofort ausschalten")]),
 ]
 NAMEN = {k: n for _, l in AKTIONEN for k, n in l}

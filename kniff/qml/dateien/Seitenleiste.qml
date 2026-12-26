@@ -84,14 +84,14 @@ Flickable {
                                                    d.favorit ? { name: "Kein Lieblingsordner mehr", zeichen: "stern", tu: () => D.favorit(d.uri, false) } : null,
                                                    d.voll !== undefined ? { name: "Was füllt das Laufwerk?", zeichen: "kacheln", tu: () => D.fresser(d.uri) } : null,
                                                    d.windows ? { name: "Von Windows umziehen", zeichen: "runterladen", tu: () => D.umzug(d.uri) } : null,
-                                                   d.raus ? { name: "Auswerfen", zeichen: "auswerfen", tu: () => D.wirfAus(d.uri) } : null], p.x, p.y);
+                                                   d.raus ? { name: d.geheim ? "Schließen" : "Auswerfen", zeichen: d.geheim ? "schloss" : "auswerfen", tu: () => D.wirfAus(d.uri) } : null], p.x, p.y);
                                 } else {
                                     s.fenster.oeffneEintrag(d, m.button === Qt.MiddleButton);
                                 }
                             }
                         }
                         Erklaerung { visible: em.containsMouse && e.balken; text: e.modelData.frei || "" }
-                        Taster { id: raus; visible: !!e.modelData.raus; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } hoehe: 26; zeichen: "auswerfen"; hilfe: "Auswerfen"; onClicked: D.wirfAus(e.modelData.uri) }
+                        Taster { id: raus; visible: !!e.modelData.raus; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } hoehe: 26; zeichen: e.modelData.geheim ? "schloss" : "auswerfen"; hilfe: e.modelData.geheim ? "Geheimfach schließen" : "Auswerfen"; onClicked: D.wirfAus(e.modelData.uri) }
                         DropArea {
                             id: ziel
                             anchors.fill: parent
