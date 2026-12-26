@@ -449,6 +449,38 @@ def leiste_an_jeder_kante():
 
 
 @probe
+def leiste_verdeckt_keine_titelleiste():
+    """Kommt eine Leiste dorthin, wo ein frei liegendes Fenster steht, rückt es gerade so weit, dass es wieder ganz zu sehen ist."""
+    a, b = fenster(2)
+    sx, sy, sb, sh = x.schirme()[0]
+    try:
+        for werte, ort in (({"zweitleiste": "oben", "zweithoehe": 30}, (0, 30)), ({"seite": "links", "hoehe": 60}, (60, 0)), ({"seite": "oben", "hoehe": 60}, (0, 60))):
+            x.setze(a, (sx, sy, 500, 300))
+            x.setze(b, (sx + 700, sy + 200, 500, 300))
+            time.sleep(.6)
+            fern, da = x.rahmen(b), x.rahmen(a)
+            assert da[:2] == (sx, sy), da
+            subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+            assert warte(lambda: x.rahmen(a) == (sx + ort[0], sy + ort[1], *da[2:])), f"{werte}: Fenster auf {x.rahmen(a)}"
+            assert x.rahmen(b) == fern, "ein freies Fenster hat sich bewegt"
+            subprocess.run(["kniff", "zuruecksetzen", *werte], check=True)
+            time.sleep(.6)
+        # Mit zweiter Leiste oben muss die senkrechte Leiste trotzdem in der Ecke beginnen.
+        subprocess.run(["kniff", "anpassen", "zweitleiste=oben"], check=True)
+        time.sleep(.6)
+        subprocess.run(["kniff", "anpassen", "seite=links"], check=True)
+
+        def senkrechte():
+            aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Leiste$", "getwindowgeometry", "--shell", "%@"], capture_output=True, text=True).stdout
+            lagen = [dict(z.split("=") for z in teil.split() if "=" in z) for teil in aus.split("WINDOW=")[1:]]
+            return [(int(w["X"]), int(w["Y"])) for w in lagen if int(w["HEIGHT"]) > int(w["WIDTH"])]
+        assert warte(lambda: senkrechte() == [(sx, sy)]), f"die senkrechte Leiste steht bei {senkrechte()}"
+    finally:
+        for n in ("seite", "hoehe", "zweitleiste", "zweithoehe"):
+            subprocess.run(["kniff", "zuruecksetzen", n], check=True)
+
+
+@probe
 def programme_enden_im_dock():
     """Eine Leiste, die so lang ist wie ihr Inhalt, wächst und schrumpft mit den Programmen, ohne dass die Oberfläche abstürzt."""
     def shell():
