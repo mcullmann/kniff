@@ -134,7 +134,7 @@ Tafel {
                     if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && !/F\d+$/.test(t)) { p.fehler = "Nimm bitte Strg, Alt oder eine F-Taste dazu."; return; }
                     const wer = p.befehle.alle.find(x => x.id !== id && p.befehle.tastenVon(x).includes(t));
                     if (wer) { p.fehler = p.befehle.deutsch(t) + " gehört schon zu „" + wer.name + "“."; return; }
-                    if (["Ctrl+A", "Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+Z"].includes(t)) { p.fehler = p.befehle.deutsch(t) + " ist fest vergeben."; return; }
+                    if (["Ctrl+A", "Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+Z"].includes(t) || /^Alt\+[1-9]$/.test(t)) { p.fehler = p.befehle.deutsch(t) + " ist fest vergeben."; return; }
                 }
                 neu[id] = t;
                 D.setze("tasten", neu); p.faengt = ""; p.fehler = "";

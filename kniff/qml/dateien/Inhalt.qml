@@ -18,7 +18,7 @@ Item {
     readonly property bool bastler: D.werte.bastler
     readonly property bool breit: !!fenster && fenster.width >= 1060
 
-    function fokus() { Qt.callLater(() => { if (!pfad.tippt && !zeile.an_ && ![dialog, erweitert, umbenenner, palette].some(p => p.visible)) flaeche.forceActiveFocus(); }); }
+    function fokus() { Qt.callLater(() => { if (visible && !pfad.tippt && !zeile.an_ && ![dialog, erweitert, umbenenner, palette].some(p => p.visible)) flaeche.forceActiveFocus(); }); }
     function nimmHalbe(n) { fenster.seite = n; fokus(); }
     function zeigeTasten() { dialog.tasten(); }
     function zeigeErweitert(seite) { erweitert.seite = seite || 0; erweitert.open(); }
@@ -380,7 +380,7 @@ Item {
         Shortcut {
             required property var modelData
             sequences: befehle.tastenVon(modelData)
-            enabled: i.bastler || !modelData.nerd
+            enabled: (i.bastler || !modelData.nerd) && (i.visible || !!modelData.immer)        // vor einem Gast gibt es nur die Tasten für Reiter
             onActivated: if (befehle.geht(modelData)) modelData.tu()
         }
     }

@@ -7,18 +7,28 @@ QtObject {
     property Component bauplan: Component { Fenster {} }
     property Connections ruf: Connections {
         target: D
-        function onNeuesFenster(uri, weitere) {
-            const w = wurzel.bauplan.createObject(null, { ersteOrte: [uri].concat(weitere), versatz: wurzel.fenster.length % 6 });
-            wurzel.fenster = wurzel.fenster.concat([w]);
-            w.zu.connect(() => {
-                wurzel.fenster = wurzel.fenster.filter(x => x !== w);
-                D.fensterzahl(wurzel.fenster.length);
-                w.destroy(400);
-            });
-            D.fensterzahl(wurzel.fenster.length);
-            w.show();
-            w.raise();
-            w.requestActivate();
+        function onNeuesFenster(uri, weitere) { wurzel.oeffne({ ersteOrte: [uri].concat(weitere), versatz: wurzel.fenster.length % 6 }); }
+        function onNeuesFensterMit(b, platz, terminal) { wurzel.oeffne({ mitgebracht: { reiter: [b], platz: platz, terminal: terminal } }); }
+    }
+    // Ein Terminalfenster will einen Ordner oder den Browser dazu: Hier entsteht das gemeinsame Fenster, an derselben Stelle.
+    property Connections mischruf: Connections {
+        target: G
+        function onMische(terminal, dazu, ort, platz) {
+            wurzel.oeffne({ ersteOrte: dazu === "browser" ? [] : [ort], mitgebracht: { reiter: [], platz: platz, terminal: terminal, dazu: dazu === "browser" ? dazu : "" } });
         }
+        function onMeldung(text, zurueck) { D.meldung(text, zurueck); }
+    }
+    function oeffne(werte) {
+        const w = wurzel.bauplan.createObject(null, werte);
+        wurzel.fenster = wurzel.fenster.concat([w]);
+        w.zu.connect(() => {
+            wurzel.fenster = wurzel.fenster.filter(x => x !== w);
+            D.fensterzahl(wurzel.fenster.length);
+            w.destroy(400);
+        });
+        D.fensterzahl(wurzel.fenster.length);
+        w.show();
+        w.raise();
+        w.requestActivate();
     }
 }

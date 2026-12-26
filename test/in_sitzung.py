@@ -15,7 +15,11 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import gi  # noqa: E402
 from PyQt6.QtCore import QCoreApplication  # noqa: E402
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio  # noqa: E402
 
 from kniff.dateien import merke_bastler  # noqa: E402
 from kniff.einstellungen import Einstellungen  # noqa: E402
@@ -958,11 +962,6 @@ def terminal_teilen_und_reiter():
 @probe
 def terminal_mit_der_maus():
     """Ein Reiter lässt sich ins Freie ziehen und wieder in die Reihe des ersten Fensters legen."""
-    def ziehe(a, b):
-        subprocess.run(["xdotool", "mousemove", *map(str, a), "sleep", ".2", "mousedown", "1", "sleep", ".2"], check=True)
-        for i in range(1, 13):
-            subprocess.run(["xdotool", "mousemove", *(str(round(p + (q - p) * i / 12)) for p, q in zip(a, b)), "sleep", ".04"], check=True)
-        subprocess.run(["xdotool", "sleep", ".3", "mouseup", "1"], check=True)
     with Tippe() as t:
         taste("super+t")
         assert warte(lambda: len(terminals()) == 1, 8)
@@ -985,6 +984,219 @@ def terminal_mit_der_maus():
         taste("ctrl+shift+Tab")
         taste("alt+1")
         assert t.frage("echo $$") == shell
+
+
+def dateifenster():
+    return [f for f in x.programme() if f["klasse"] == "kniff-dateien"]
+
+
+def ziehe(a, b):
+    """Mit gedrückter Maustaste von a nach b, in kleinen Schritten wie eine Hand."""
+    subprocess.run(["xdotool", "mousemove", *map(str, a), "sleep", ".2", "mousedown", "1", "sleep", ".2"], check=True)
+    for i in range(1, 13):
+        subprocess.run(["xdotool", "mousemove", *(str(round(p + (q - p) * i / 12)) for p, q in zip(a, b)), "sleep", ".04"], check=True)
+    subprocess.run(["xdotool", "sleep", ".3", "mouseup", "1"], check=True)
+
+
+class Gemischt(Tippe):
+    """Ein Fenster von „Dateien“ für gemischte Reiter, dazu ein Browser aus Pappe: ein xterm, das sich als Browser ausgibt."""
+    EINTRAG = Path.home() / ".local/share/applications/kniffprobe-browser.desktop"
+    ART = "x-scheme-handler/https"
+
+    def __enter__(self):
+        super().__enter__()
+        self.zu()
+        self.EINTRAG.parent.mkdir(parents=True, exist_ok=True)
+        self.EINTRAG.write_text("[Desktop Entry]\nType=Application\nName=Probebrowser\nExec=xterm -class Kniffprobe -T \"Wetter - Probebrowser\"\nStartupWMClass=Kniffprobe\n"
+                                f"Categories=Network;WebBrowser;\nMimeType={self.ART};\n")
+        self.vorher = Gio.AppInfo.get_default_for_type(self.ART, False)
+        Gio.DesktopAppInfo.new_from_filename(str(self.EINTRAG)).set_as_default_for_type(self.ART)
+        return self
+
+    def __exit__(self, *a):
+        self.zu()
+        Gio.AppInfo.reset_type_associations(self.ART)
+        if self.vorher:
+            self.vorher.set_as_default_for_type(self.ART)
+        self.EINTRAG.unlink(missing_ok=True)
+        super().__exit__(*a)
+
+    @staticmethod
+    def zu():
+        subprocess.run(["pkill", "-f", "m kniff dateien"], check=False)
+        assert warte(lambda: not dateifenster()), "altes Fenster von „Dateien“ bleibt offen"
+        subprocess.run(["pkill", "-x", "xterm"], check=False)
+
+    def oeffne(self):
+        subprocess.Popen(["kniff", "dateien", self.ort.name], stderr=subprocess.DEVNULL)
+        assert warte(lambda: len(dateifenster()) == 1, 8), "„Dateien“ öffnet sich nicht"
+        n = dateifenster()[0]["nr"]
+        assert warte(lambda: x.aktiv == n)
+        time.sleep(.5)
+        return n
+
+    def terminal_dazu(self, n):
+        taste("alt+t")
+        assert warte(lambda: x.liste[n]["titel"] != Path(self.ort.name).name, 8), "kein Reiter für das Terminal"
+        time.sleep(1.5)
+        return self.frage("echo $$")
+
+    def browser_dazu(self, n):
+        taste("ctrl+shift+b")           # im Terminal; vor einem Ordner wäre es Alt+B
+        assert warte(lambda: x.liste[n]["titel"] == "Wetter", 8), f"kein Browser im Reiter: {x.liste[n]['titel']}"
+        assert warte(lambda: not any(f["klasse"] == "Kniffprobe" for f in x.programme())), "der Browser steht noch daneben"
+        time.sleep(.5)
+        return self.frage("echo $$")
+
+
+@probe
+def reiter_mischen():
+    """Ordner, Terminal und Browser in einem Fenster: wechseln, andocken, teilen, schließen."""
+    with Gemischt() as t:
+        n, ordner = t.oeffne(), Path(t.ort.name).name
+        shell = t.terminal_dazu(n)
+        assert t.frage("pwd") == t.ort.name, "das Terminal beginnt nicht im Ordner"
+        netz = t.browser_dazu(n)
+        assert not terminals() and len(dateifenster()) == 1, "es sind mehrere Fenster"
+        taste("alt+1")
+        assert warte(lambda: x.liste[n]["titel"] == ordner), "Alt+1 zeigt nicht den Ordner"
+        taste("alt+2")
+        assert t.frage("echo $$") == shell, "Alt+2 führt nicht zum Terminal"
+        taste("alt+Next")
+        assert t.frage("echo $$") == netz, "Alt+Bild ab führt nicht zum Browser"
+        taste("alt+2")
+        taste("super+Up")
+        assert warte(lambda: x.liste[n]["gross"]), "nicht groß"
+        breit = int(t.frage("stty size").split()[1])
+        taste("super+Down")
+        assert warte(lambda: not x.liste[n]["gross"])
+        taste("super+Left")
+        erwarte(n, "links")
+        assert int(t.frage("stty size").split()[1]) < breit, "der Gast folgt der Größe des Fensters nicht"
+        subprocess.Popen(["xterm", "-T", "davor", "-e", "cat"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: any(f["titel"] == "davor" and x.aktiv == f["nr"] for f in x.programme()))
+        x.aktiviere(n)
+        assert warte(lambda: x.aktiv == n)
+        assert t.frage("echo $$") == shell, "nach dem Zurückkehren gehen die Tasten nicht ins Terminal"
+        taste("ctrl+shift+2")
+        zweite = t.frage("echo $$")
+        taste("ctrl+shift+1")
+        assert t.frage("echo $$") == zweite
+        taste("alt+3")
+        assert t.frage("echo $$") == shell, "die andere Hälfte ist kein Reiter geworden"
+        taste("alt+4")
+        assert t.frage("echo $$") == netz, "der Browser ist nicht nach hinten gerückt"
+        subprocess.run(["xdotool", "type", "exit\n"], check=True)
+        assert warte(lambda: x.liste[n]["titel"] != "Wetter"), "der Reiter des Browsers bleibt stehen"
+        taste("alt+F4")
+        assert warte(lambda: not dateifenster()), "das Fenster schließt nicht mit seinen Gästen"
+        time.sleep(.5)
+        assert not Path(f"/proc/{shell}").exists(), "die Shell läuft ohne Fenster weiter"
+
+
+@probe
+def reiter_ziehen():
+    """Terminal und Browser aus der Reihe ziehen und zurücklegen; beide laufen dabei weiter."""
+    with Gemischt() as t:
+        n = t.oeffne()
+        taste("super+q")
+        erwarte(n, "obenlinks")
+        shell = t.terminal_dazu(n)
+        rx, ry, rb, rh = x.rahmen(n)
+        reiter = lambda i: (rx + 40 + i * round(min(214, (rb - 238) / k - 4) + 4), ry + 22)     # noqa: E731
+        k = 2
+        ziehe(reiter(1), (rx + rb + 200, ry + rh + 60))
+        assert warte(lambda: len(terminals()) == 1), "Herausziehen öffnet kein Terminalfenster"
+        time.sleep(.8)
+        assert t.frage("echo $$") == shell, "die Shell überlebt den Umzug nicht"
+        tx, ty, _b, _h = x.rahmen(terminals()[0]["nr"])
+        ziehe((tx + 40, ty + 22), (rx + rb - 200, ry + 22))
+        assert warte(lambda: not terminals()), "Zurücklegen in „Dateien“ klappt nicht"
+        time.sleep(.5)
+        x.aktiviere(n)
+        taste("alt+2")
+        assert t.frage("echo $$") == shell
+        netz = t.browser_dazu(n)
+        k = 3
+        ziehe(reiter(2), (rx + rb + 200, ry + rh + 60))
+        assert warte(lambda: any(f["klasse"] == "Kniffprobe" for f in x.programme())), "der Browser wird kein eigenes Fenster"
+        x.aktiviere(next(f["nr"] for f in x.programme() if f["klasse"] == "Kniffprobe"))
+        assert t.frage("echo $$") == netz
+        # Das Terminal ist der letzte Reiter und zieht in ein zweites Fenster um; das erste verschwindet.
+        x.aktiviere(n)
+        assert warte(lambda: x.aktiv == n)
+        taste("alt+1")
+        taste("ctrl+w")
+        subprocess.run(["kniff", "dateien", "/"], check=True)
+        assert warte(lambda: len(dateifenster()) == 2 and x.aktiv != n), "kein zweites Fenster"
+        m = x.aktiv
+        taste("super+s")
+        erwarte(m, "untenrechts")
+        mx, my, mb, _h = x.rahmen(m)
+        ziehe(reiter(0), (mx + mb - 200, my + 22))
+        assert warte(lambda: [f["nr"] for f in dateifenster()] == [m]), "das leere Fenster bleibt stehen"
+        assert t.frage("echo $$") == shell
+
+
+@probe
+def terminalfenster_mischen():
+    """Ein Terminalfenster nimmt einen Ordner dazu: Es entsteht ein gemeinsames Fenster an derselben Stelle."""
+    with Gemischt() as t:
+        taste("super+t")
+        assert warte(lambda: len(terminals()) == 1, 8), "Win+T öffnet kein Terminal"
+        erste = t.frage("echo $$")
+        taste("ctrl+shift+t")
+        zweite = t.frage("echo $$")
+        platz_ = x.rahmen(terminals()[0]["nr"])
+        taste("ctrl+shift+e")
+        assert warte(lambda: len(dateifenster()) == 1 and not terminals(), 10), "kein gemeinsames Fenster"
+        n = dateifenster()[0]["nr"]
+        assert warte(lambda: all(abs(a - b) < 8 for a, b in zip(x.rahmen(n), platz_))), f"{x.rahmen(n)} statt {platz_}"
+        time.sleep(.5)
+        for i, shell in ((1, erste), (2, zweite)):
+            taste(f"alt+{i}")
+            assert t.frage("echo $$") == shell, f"Reiter {i} ist nicht mitgekommen"
+
+
+@probe
+def browser_auf_terminalfenster():
+    """Ein Browserreiter, in die Reihe eines Terminalfensters gelegt, macht daraus ein gemischtes Fenster."""
+    with Gemischt() as t:
+        n = t.oeffne()
+        taste("super+q")
+        erwarte(n, "obenlinks")
+        taste("alt+b")
+        assert warte(lambda: x.liste[n]["titel"] == "Wetter", 8), "kein Browser im Reiter"
+        netz = t.frage("echo $$")
+        taste("alt+1")
+        taste("ctrl+w")
+        subprocess.Popen(["kniff", "terminal"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: len(terminals()) == 1 and x.aktiv == terminals()[0]["nr"], 8)
+        taste("super+s")
+        erwarte(x.aktiv, "untenrechts")
+        shell = t.frage("echo $$")
+        tx, ty, tb, _h = x.rahmen(x.aktiv)
+        rx, ry, _b, _h = x.rahmen(n)
+        ziehe((rx + 40, ry + 22), (tx + tb // 2 - 60, ty + 22))
+        assert warte(lambda: not terminals() and len(dateifenster()) == 1 and dateifenster()[0]["nr"] != n), "kein gemeinsames Fenster"
+        time.sleep(.5)
+        for i, wer in ((1, shell), (2, netz)):
+            taste(f"alt+{i}")
+            assert t.frage("echo $$") == wer, f"Reiter {i} fehlt"
+
+
+@probe
+def gaeste_ueberleben_absturz():
+    """Endet „Dateien“ unerwartet, stehen Terminal und Browser wieder als eigene Fenster da."""
+    with Gemischt() as t:
+        n = t.oeffne()
+        shell, netz = t.terminal_dazu(n), t.browser_dazu(n)
+        subprocess.run(["pkill", "-9", "-f", "m kniff dateien"], check=True)
+        assert warte(lambda: terminals() and any(f["klasse"] == "Kniffprobe" for f in x.programme())), "ein Gast ist verschwunden"
+        for f, wer in ((terminals()[0], shell), (next(f for f in x.programme() if f["klasse"] == "Kniffprobe"), netz)):
+            x.aktiviere(f["nr"])
+            assert warte(lambda: x.aktiv == f["nr"])
+            assert t.frage("echo $$") == wer
 
 
 @probe

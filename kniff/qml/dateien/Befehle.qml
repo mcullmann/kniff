@@ -9,12 +9,14 @@ QtObject {
     readonly property var alle: {
         const f = i.fenster;
         return [
-            { id: "reiterneu", name: "Neuer Reiter", zeichen: "neureiter", tasten: ["Ctrl+T"], tu: () => f.neuerReiter(i.blick.uri) },
-            { id: "reiterzu", name: "Reiter schließen", zeichen: "zu", tasten: ["Ctrl+W"], tu: () => f.schliesseReiter(f.aktuell) },
-            { id: "reiterwieder", name: "Geschlossenen Reiter wieder öffnen", zeichen: "widerruf", tasten: ["Ctrl+Shift+T"], tu: () => f.wiederReiter() },
-            { id: "reitervor", name: "Nächster Reiter", zeichen: "rechts", tasten: ["Ctrl+Tab", "Ctrl+PgDown"], tu: () => f.wechsle(1) },
-            { id: "reiterzurueck", name: "Voriger Reiter", zeichen: "links", tasten: ["Ctrl+Shift+Tab", "Ctrl+Backtab", "Ctrl+PgUp"], tu: () => f.wechsle(-1) },
-            { id: "fensterneu", name: "Neues Fenster", zeichen: "fenster", tasten: ["Ctrl+N"], tu: () => D.fensterFuer(i.blick.uri) },
+            { id: "reiterneu", immer: true, name: "Neuer Reiter", zeichen: "neureiter", tasten: ["Ctrl+T"], tu: () => f.neuerReiter(i.blick.uri) },
+            { id: "reiterzu", immer: true, name: "Reiter schließen", zeichen: "zu", tasten: ["Ctrl+W"], tu: () => f.schliesseReiter(f.aktuell) },
+            { id: "reiterwieder", immer: true, name: "Geschlossenen Reiter wieder öffnen", zeichen: "widerruf", tasten: ["Ctrl+Shift+T"], tu: () => f.wiederReiter() },
+            { id: "reitervor", immer: true, name: "Nächster Reiter", zeichen: "rechts", tasten: ["Ctrl+Tab", "Ctrl+PgDown", "Alt+PgDown"], tu: () => f.wechsle(1) },
+            { id: "reiterzurueck", immer: true, name: "Voriger Reiter", zeichen: "links", tasten: ["Ctrl+Shift+Tab", "Ctrl+Backtab", "Ctrl+PgUp", "Alt+PgUp"], tu: () => f.wechsle(-1) },
+            { id: "terminalneu", immer: true, name: "Terminal als Reiter", zeichen: "terminal", tasten: ["Alt+T"], tu: () => f.neuerGast("terminal") },
+            { id: "browserneu", immer: true, name: "Browser als Reiter", zeichen: "welt", tasten: ["Alt+B"], tu: () => f.neuerGast("browser") },
+            { id: "fensterneu", immer: true, name: "Neues Fenster", zeichen: "fenster", tasten: ["Ctrl+N"], tu: () => D.fensterFuer(i.blick.uri) },
             { id: "zurueck", name: "Zurück", zeichen: "links", tasten: ["Alt+Left", "Back"], tu: () => i.blick.zurueck() },
             { id: "vor", name: "Vor", zeichen: "rechts", tasten: ["Alt+Right", "Forward"], tu: () => i.blick.vor() },
             { id: "hoch", name: "Eine Ebene höher", zeichen: "aufwaerts", tasten: ["Alt+Up"], tu: () => i.blick.hoch() },

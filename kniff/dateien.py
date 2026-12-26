@@ -29,10 +29,10 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, programme, skins  # noqa: E402
+from . import bilder, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, programme, skins, zuruf  # noqa: E402
 
-BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff.Dateien", "/io/github/mcullmann/Kniff/Dateien"
-BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method></interface></node>"""
+BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
+BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}</interface></node>"""
 START = "kniff:start"
 FELDER = ("standard::name,standard::display-name,standard::type,standard::size,standard::fast-content-type,standard::content-type,standard::is-hidden,"
           "standard::is-symlink,standard::target-uri,time::modified,time::created,unix::mode,owner::user,access::can-write,trash::orig-path,trash::deletion-date")
@@ -828,6 +828,7 @@ class Dateien(QObject):
     meldung = pyqtSignal(str, bool)         # Text; lässt es sich rückgängig machen?
     anmeldung = pyqtSignal("QVariant")
     neuesFenster = pyqtSignal(str, "QVariant")
+    neuesFensterMit = pyqtSignal(QObject, "QVariantList", str)     # ein Reiter, der umzieht, sein Platz [x, y, Breite, Höhe] und ein Terminalfenster, das darin aufgeht
     _ruf = pyqtSignal(object)
 
     def __init__(self, app, maler):
@@ -2055,10 +2056,12 @@ def adressen(a):
 
 
 def main(a):
-    orte, waehle = adressen(a)
+    mische = a[1:] if a[:1] == ["--mische"] else None        # Auftrag vom Terminal, siehe gaeste.py
+    orte, waehle = adressen(a) if mische is None else ([], [])
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    auftrag = ("Oeffne", GLib.Variant("(asas)", (orte, waehle))) if mische is None else ("Tue", GLib.Variant("(sas)", ("mische", mische)))
     try:
-        bus.call_sync(BUSNAME, BUSPFAD, BUSNAME, "Oeffne", GLib.Variant("(asas)", (orte, waehle)), None, Gio.DBusCallFlags.NO_AUTO_START, 5000)
+        bus.call_sync(BUSNAME, BUSPFAD, BUSNAME, *auftrag, None, Gio.DBusCallFlags.NO_AUTO_START, 5000)
         return 0            # läuft schon und macht dort ein Fenster auf
     except GLib.Error:
         pass
@@ -2078,7 +2081,7 @@ def main(a):
     app.setApplicationName("kniff-dateien")
     app.setDesktopFileName("kniff-dateien")
     app.setQuitOnLastWindowClosed(False)
-    signal.signal(signal.SIGTERM, lambda *_: app.quit())
+    signal.signal(signal.SIGTERM, lambda *_: app.exit(0))      # quit() fragte erst alle Fenster, und eines mit Gästen sagt nicht sofort ja
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     puls = QTimer(interval=1000)
     puls.timeout.connect(lambda: None)
@@ -2094,17 +2097,21 @@ def main(a):
     maschine = QQmlApplicationEngine()
     maschine.addImageProvider("datei", quelle)
     maschine.rootContext().setContextProperty("D", d)
+    g = gaeste.Gaeste(app)
+    maschine.rootContext().setContextProperty("G", g)
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/dateien/Dateien.qml")))
     if not maschine.rootObjects():
         return 3
 
-    def ruf(_b, _s, _o, _i, _m, werte, antwort):
+    def ruf(_b, _s, _o, _i, name, werte, antwort):
         antwort.return_value(None)
-        orte, waehle = werte.unpack()
-        QTimer.singleShot(0, lambda: d.oeffne_orte(orte, waehle))
+        QTimer.singleShot(0, lambda w=werte.unpack(): (g.ruf if name == "Tue" else d.oeffne_orte)(*w))
     bus.register_object(BUSPFAD, Gio.DBusNodeInfo.new_for_xml(BUSXML).interfaces[0], ruf, None, None)
     Gio.bus_own_name_on_connection(bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
-    d.oeffne_orte(orte, waehle)
+    if mische is None:
+        d.oeffne_orte(orte, waehle)
+    else:
+        g.ruf("mische", mische)
     code = app.exec()
     if d.speichern.isActive():
         d.speichere()

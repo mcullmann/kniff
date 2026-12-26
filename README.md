@@ -149,6 +149,18 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 Ein zweites Terminal zum selben Server nutzt die bestehende Verbindung mit (OpenSSH `ControlMaster`, fünf Sekunden Nachlauf) und fragt nicht erneut nach dem Passwort. „Ohne Passwort anmelden …“ im Kontextmenü eines Servers erzeugt bei Bedarf einen Schlüssel (Ed25519) und überträgt ihn mit `ssh-copy-id`. Kniff speichert keine Passwörter; `~/.config/kniff/server.json` enthält Name, Adresse, Farbe und den wahlweisen Befehl nach der Anmeldung und ist nur für die angemeldete Person lesbar. Adressen werden geprüft und ohne Zwischenschritt über eine Shell an `ssh` übergeben.
 
+**Gemischte Reiter.** Ordner, Terminals und Browser lassen sich in einem Fenster nebeneinander als Reiter führen. Der Pfeil neben „+“ bietet in „Dateien“ und im Terminal alle drei an und nennt in „Dateien“ zusätzlich offene Terminal- und Browserfenster, die sich hereinholen lassen. Nimmt ein Terminalfenster einen Ordner oder den Browser auf, tritt an seine Stelle ein Fenster von „Dateien“, das alle Reiter übernimmt. Durch Herausziehen wird ein Reiter zu einem eigenen Fenster, ebenso lässt er sich in die Reiterreihe eines anderen Fensters legen. Laufende Befehle und geöffnete Seiten bleiben dabei erhalten. Dateien, die auf einen Terminalreiter gezogen werden, fügt das Terminal als Pfad ein.
+
+| Tasten | Wirkung |
+|---|---|
+| Alt + T, Alt + B (vor einem Ordner) | Terminal in diesem Ordner, Browser als Reiter |
+| Strg + Umschalt + E, Strg + Umschalt + B (im Terminal) | Ordner, Browser als Reiter |
+| Alt + 1 … 9, Alt + Bild auf / ab | zu einem bestimmten Reiter, zum vorigen oder nächsten |
+
+![Ein Fenster mit Ordner, Terminal und Browser als Reitern](docs/bilder/gemischte-reiter.png)
+
+Als Browser dient der im System eingestellte (Einstellungen → Standardprogramme) mit seinen Lesezeichen, Erweiterungen und Anmeldungen. Kniff bettet sein Fenster ein und bringt keinen eigenen Browser mit; die Reiter des Browsers selbst erscheinen deshalb als zweite Reihe darunter. Endet „Dateien“ unerwartet, kehren Terminals und Browser als eigene Fenster auf den Bildschirm zurück.
+
 ```sh
 kniff terminal ~/Bilder                # Terminal in diesem Ordner
 kniff terminal --server NAME           # Server öffnen, auch mit seiner Nummer
@@ -291,6 +303,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
+| `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
@@ -309,6 +322,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 ## Grenzen
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Kniff und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen.
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.

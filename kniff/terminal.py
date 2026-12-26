@@ -6,12 +6,16 @@ Die Anzeige selbst übernimmt VTE (GTK 3), derselbe Baustein wie im GNOME-Termin
   Fenster   ein Fenster mit einer Reihe Reiter
   Blatt     der Inhalt eines Reiters: ein bis vier Felder, für Bastler auch mehr
   Feld      ein Terminal
+
+Gemischte Reiter: In einem Fenster von „Dateien“ stehen Terminals neben Ordnern und Browser. Dort steckt je Reiter ein „Gastfenster“,
+das keinen Rahmen hat und dem Fenster von „Dateien“ gehört (siehe gaeste.py). Umziehen heißt auch hier nur: Das Blatt wechselt das Fenster.
 """
 import json
 import os
 import re
 import shlex
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -20,21 +24,28 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+gi.require_version("GdkX11", "3.0")
 gi.require_version("Vte", "2.91")
-from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango, Vte  # noqa: E402
+from gi.repository import Gdk, GdkX11, Gio, GLib, GObject, Gtk, Pango, Vte  # noqa: E402
 
 from . import dateiverwalter, design, einstellungen, regelung, server, skins  # noqa: E402
+from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL, TUEXML, kniff, rufe  # noqa: E402
 
-KENNUNG, KLASSE = "io.github.mcullmann.Kniff.Terminal", "kniff-terminal"
+KENNUNG, KLASSE = TERMINAL, "kniff-terminal"
 REITERZIEL = "GTK_NOTEBOOK_TAB"       # so nennt GTK einen gezogenen Reiter
 # Schwarz, Rot, Grün, Gelb, Blau, Lila, Türkis, Weiß; danach dieselben heller. Vor dem Gebrauch auf Lesbarkeit gebracht.
 PALETTE = {True: "#3b4252 #f0616d #7bd88f #f2c063 #61a8ff #c792ea #56d4dd #d5dae3 #667085 #ff8b94 #a0e8af #ffd68a #8fc2ff #ddb4f6 #8be9ef #ffffff",
            False: "#20242c #c4232f #1d7a3a #8f6200 #1f5fc4 #8437b0 #0b7285 #5d6675 #4b5563 #d92d3a #22883f #9a6700 #2a6fdb #9a4bc6 #0d8091 #3a4150"}
 LINK = r"https?://[^\s<>\"'`]*[^\s<>\"'`.,;:!?)\]}]"
-HILFE = (("Reiter", (("Strg+Umschalt+T", "neuer Reiter"), ("Strg+Tab", "nächster Reiter"), ("Alt+1 … 9", "zu diesem Reiter"), ("Strg+Umschalt+O", "herausnehmen und zurücklegen"), ("Strg+Umschalt+N", "neues Fenster"))),
+HILFE = (("Reiter", (("Strg+Umschalt+T", "neuer Reiter"), ("Strg+Tab", "nächster Reiter"), ("Alt+1 … 9", "zu diesem Reiter"), ("Strg+Umschalt+O", "herausnehmen und zurücklegen"), ("Strg+Umschalt+N", "neues Fenster"), ("Strg+Umschalt+E", "Ordner als Reiter dazu"), ("Strg+Umschalt+B", "Browser als Reiter dazu"))),
          ("Teilen", (("Strg+Umschalt+2", "halbieren"), ("Strg+Umschalt+4", "vierteln"), ("Strg+Umschalt+1", "wieder eins, der Rest wird zu Reitern"), ("Alt+Pfeil", "zum Nachbarn"), ("Strg+Umschalt+→ ↓", "nur dieses Feld teilen"))),
          ("Server", (("Win+Strg+1 … 9", "Server öffnen, von überall"), ("Strg+Umschalt+S", "Liste der Server"))),
          ("Text", (("Strg+Umschalt+C, V", "kopieren, einfügen"), ("Strg+Umschalt+F", "suchen"), ("Strg und +, −, 0", "größer, kleiner, normal"), ("Strg+Umschalt+W", "schließen"))))
+
+
+def nummer(f):
+    """Unter dieser Nummer kennt der Bildschirm das Fenster."""
+    return f.get_window().get_xid() if f.get_window() else 0
 
 
 def rgba(c, deck=1.0):
@@ -443,7 +454,7 @@ class Blatt(Gtk.Box):
             self.gefaehrten, self.plaetze = weg, felder
             self.nach_umbau(aktiv)
             return
-        zurueck = [x for x in self.gefaehrten if x.blatt and x.blatt is not self and x.blatt.fenster is f and len(x.blatt.felder()) == 1][:n - len(felder)]
+        zurueck = [x for x in self.gefaehrten if x.blatt and x.blatt is not self and (x.blatt.fenster is f or f.wirt and x.blatt.fenster.wirt == f.wirt) and len(x.blatt.felder()) == 1][:n - len(felder)]
         for x in zurueck:
             x.blatt.nimm(x)
         neu = [self.aktiv.zwilling() for _ in range(n - len(felder) - len(zurueck))]
@@ -672,6 +683,7 @@ class Blatt(Gtk.Box):
 
 class Fenster(Gtk.ApplicationWindow):
     RAND = 5
+    gast, wirt = False, 0       # wirt: Nummer des Fensters von „Dateien“, in dem dieses hier als Reiter steckt
 
     def __init__(self, app, klasse=KLASSE):
         super().__init__(application=app, title="Terminal", decorated=False)
@@ -717,8 +729,14 @@ class Fenster(Gtk.ApplicationWindow):
         lage = Gtk.Overlay()
         lage.add(self.buch)
         lage.add_overlay(self.plus)
+        self.dazu_ = knopf("▾", "Ordner oder Browser als Reiter dazu", lambda: self.app.menue(self.mischmenue(), None, self.dazu_), "dazu")
+        self.dazu_.set_halign(Gtk.Align.START)
+        self.dazu_.set_valign(Gtk.Align.START)
+        self.dazu_.set_margin_top(7)
+        lage.add_overlay(self.dazu_)
         lage.show()
         self.plus.show_all()
+        self.dazu_.show_all()
         self.add(lage)
         self.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         self.connect("button-press-event", self.randmaus)
@@ -763,6 +781,20 @@ class Fenster(Gtk.ApplicationWindow):
     def neuer_reiter(self):
         self.dazu(Blatt(self.app, Feld(self.app, ordner=self.blatt.aktiv.wo() if self.blatt and not self.blatt.aktiv.server else None)))
 
+    def mischmenue(self):
+        return [("Terminal", self.neuer_reiter), ("Ordner", lambda: self.mische("ordner")), ("Browser", lambda: self.mische("browser"))]
+
+    def ordner(self):
+        ort = (self.blatt.aktiv.wo() if not self.blatt.aktiv.server else None) or str(Path.home())
+        return Gio.File.new_for_path(ort).get_uri()
+
+    def mische(self, art):
+        """Ordner und Browser kann nur „Dateien“ zeigen. Dort geht an derselben Stelle ein Fenster auf und nimmt alle Reiter von hier mit."""
+        x, y = self.get_window().get_origin()[1:]
+        f = self.get_scale_factor()
+        werte = (nummer(self), art, self.ordner(), x * f, y * f, self.get_allocated_width() * f, self.get_allocated_height() * f)
+        self.app.ruf_dateien("mische", *werte, sonst=lambda: subprocess.Popen([*kniff(), "dateien", "--mische", *map(str, werte)], start_new_session=True))
+
     def oeffne_server(self, s):
         self.dazu(Blatt(self.app, Feld(self.app, s)))
 
@@ -793,7 +825,7 @@ class Fenster(Gtk.ApplicationWindow):
         n = self.buch.get_n_pages()
         if not n:
             return
-        platz = self.buch.get_allocated_width() - self.kopf.get_preferred_width()[1] - 56
+        platz = self.buch.get_allocated_width() - self.kopf.get_preferred_width()[1] - 78
         b = max(64, min(190, platz // n - 22))
         if b != self.breite_:
             self.breite_ = b
@@ -805,7 +837,7 @@ class Fenster(Gtk.ApplicationWindow):
         if len(rechts) == n:        # sonst stehen Pfeile zum Blättern neben den Reitern, und das „+“ rückt dahinter
             x = min(max(rechts) + self.RAND + 10, x)
         if rechts and x != self.plus.get_margin_start():
-            self.app.nach(lambda: self.plus.set_margin_start(max(0, x)))
+            self.app.nach(lambda: (self.plus.set_margin_start(max(0, x)), self.dazu_.set_margin_start(max(0, x) + 32)))
 
     def schliesse_reiter(self, blatt):
         if any(f.arbeitet() for f in blatt.felder()) and not self.app.frage(self, "In diesem Reiter läuft noch etwas. Trotzdem schließen?", "Schließen"):
@@ -873,6 +905,7 @@ class Fenster(Gtk.ApplicationWindow):
 
     def zieht_aus(self, _w, _ctx):
         tun, blatt = self.app.nach_dem_ziehen, self.app.gezogen
+        self.app.zuletzt_gezogen = blatt
         self.app.gezogen = self.app.nach_dem_ziehen = None
         self.app.nach(tun or (lambda: blatt and blatt.fenster and blatt.fenster.zeige(blatt)))
 
@@ -960,7 +993,7 @@ class Fenster(Gtk.ApplicationWindow):
     # ---- Menüs
     def mehr(self, e=None):
         schmal = self.app.werte["terminal.server"]
-        self.app.menue([("Neues Fenster", self.app.neues_fenster),
+        self.app.menue([("Neues Fenster", self.app.neues_fenster), ("Ordner als Reiter dazu", lambda: self.mische("ordner")), ("Browser als Reiter dazu", lambda: self.mische("browser")), "-",
                         ("Als eigenes Fenster", lambda: self.als_fenster(self.blatt.aktiv)) if self.mehrere() else None,
                         ("Zurück als Reiter in das andere Fenster", self.zurueck) if self.app.anderes(self) else None, "-",
                         ("Suchen …", lambda: self.blatt.suche()), ("Schrift größer", lambda: self.app.zoome(1)), ("Schrift kleiner", lambda: self.app.zoome(-1)), "-",
@@ -991,7 +1024,7 @@ class Fenster(Gtk.ApplicationWindow):
         if m == strg | um:
             tun = {"t": self.neuer_reiter, "n": self.app.neues_fenster, "w": feld.schliesse, "c": feld.kopiere, "v": feld.vte.paste_clipboard, "f": b.suche,
                    "o": lambda: self.als_fenster(feld) if self.mehrere() else self.zurueck(), "s": self.serverliste, "plus": lambda: self.app.zoome(1),
-                   "1": lambda: b.ordne(1), "2": lambda: b.ordne(2), "4": lambda: b.ordne(4), "Tab": lambda: self.blaettere(-1), "ISO_Left_Tab": lambda: self.blaettere(-1),
+                   "e": lambda: self.mische("ordner"), "b": lambda: self.mische("browser"), "1": lambda: b.ordne(1), "2": lambda: b.ordne(2), "4": lambda: b.ordne(4), "Tab": lambda: self.blaettere(-1), "ISO_Left_Tab": lambda: self.blaettere(-1),
                    "Prior": lambda: self.schiebe(-1), "Next": lambda: self.schiebe(1)}.get(n)
             if pfeil:
                 def tun():
@@ -1022,12 +1055,132 @@ class Fenster(Gtk.ApplicationWindow):
         self.buch.reorder_child(self.blatt, max(0, min(self.buch.get_n_pages() - 1, self.buch.get_current_page() + um)))
 
 
+class Gastfenster(Fenster):
+    """Ein Fenster mit genau einem Blatt, das als Reiter in „Dateien“ steckt. Um Reiter, Rahmen und Platz kümmert sich dort der Wirt."""
+    RAND, gast = 0, True
+
+    def __init__(self, app, wirt):
+        super().__init__(app)
+        self.wirt = wirt
+        self.get_style_context().add_class("gast")
+        self.buch.set_show_tabs(False)
+        for w in (self.plus, self.dazu_):
+            w.set_no_show_all(True)
+            w.hide()
+        # Die Fensterverwaltung soll es nie sehen; bis der Wirt es holt, liegt es weit außerhalb.
+        self.realize()
+        self.get_window().set_override_redirect(True)
+        self.move(-9000, -9000)
+
+    def dazu(self, blatt, hinter=None, versatz=0, zeigen=True):
+        if self.buch.get_n_pages():
+            f = self.app.mach_gast(blatt, self.wirt)
+            self.app.ruf_dateien("kommt", self.wirt, nummer(self), nummer(f) if zeigen else "", nummer(f))
+            return blatt
+        return super().dazu(blatt)
+
+    def reiterbreite(self):
+        pass
+
+    def mehrere(self):
+        return True
+
+    def mische(self, art):
+        self.app.ruf_dateien("dazu", nummer(self), art, self.ordner())
+
+    def blatt_als_fenster(self, blatt):
+        self.app.neues_fenster(blatt).stelle(*(v + 48 for v in self.get_window().get_origin()[1:]))
+
+    def blaettere(self, um):
+        self.app.ruf_dateien("weiter", nummer(self), um)
+
+    def schiebe(self, um):
+        self.app.ruf_dateien("schiebe", nummer(self), um)
+
+    def serverliste(self):
+        if self.app.server and not self.blatt.leiste.get_visible():
+            self.mehrknopf = self.buch
+        super().serverliste()
+
+    def kopfmaus(self, _w, _e):
+        return False
+
+    def kante(self, _e):
+        return None
+
+    def gross(self):
+        pass
+
+    def zustand(self, _w, _e):
+        return False
+
+
 class Terminal(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=KENNUNG, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        self.gezogen = self.nach_dem_ziehen = None
+        self.gezogen = self.zuletzt_gezogen = self.nach_dem_ziehen = None
         self.reihenfolge, self.server, self.werte, self.farben = [], [], {}, {}
         self.groesse = (960, 600)
+
+    # ---- Gäste in „Dateien“
+    def ruf_dateien(self, was, *werte, sonst=None):
+        rufe(DATEIEN, DATEIENPFAD, was, *werte, sonst=sonst)
+
+    def mach_gast(self, blatt, wirt):
+        """Steckt ein Blatt in ein Fenster, das „Dateien“ sich holen kann. Die Shell merkt davon nichts."""
+        von = blatt.fenster
+        f = Gastfenster(self, wirt)
+        if von:
+            blatt.gefaehrten = []
+            von.buch.detach_tab(blatt)
+        f.dazu(blatt)
+        f.show()
+        return f
+
+    def finde(self, nr):
+        return next((f for f in self.reihenfolge if f.blatt and nummer(f) == int(nr)), None)
+
+    def tue(self, was, w):
+        """Aufträge von „Dateien“, siehe gaeste.py."""
+        if was == "neu" and len(w) == 2:
+            f = self.mach_gast(Blatt(self, Feld(self, ordner=w[1] or None)), 0)
+            self.ruf_dateien("da", w[0], nummer(f))
+            return
+        if was in ("hinein", "gezogen"):
+            von = self.finde(w[0]) if was == "hinein" else None
+            blaetter = von.blaetter() if von else [self.zuletzt_gezogen] if self.zuletzt_gezogen and self.zuletzt_gezogen.fenster else []
+            vorn = von.blatt if von else blaetter and blaetter[0]
+            gaeste = [(b, self.mach_gast(b, int(w[1] if von else w[0]))) for b in blaetter]
+            if gaeste:
+                self.ruf_dateien("kommt", w[1] if von else w[0], w[2] if von else "hinten", next(nummer(f) for b, f in gaeste if b is vorn) if not von or w[2] != "vorn" else "",
+                                 *(nummer(f) for _, f in gaeste))
+            return
+        f = self.finde(w[0]) if w else None
+        if not f:
+            return
+        if was == "wirt":
+            f.wirt = int(w[1])
+        elif was == "heraus":
+            ziel = self.finde(w[3])
+            if ziel and not ziel.gast:
+                ziel.uebernimm(f.blatt)
+            else:
+                s = f.get_scale_factor()
+                neu = self.neues_fenster(f.blatt)
+                neu.stelle(int(w[1]) / s, int(w[2]) / s)
+                # Der Auftrag kam von außen. Ohne Zeitangabe hielte die Fensterverwaltung das neue Fenster für aufdringlich und gäbe ihm keine Tasten.
+                neu.present_with_time(GdkX11.x11_get_server_time(neu.get_window()))
+        elif was == "dateien":
+            f.blatt.aktiv.nimm_dateien(w[1:])
+        elif was == "tue" and w[1] == "zu":
+            f.schliesse_reiter(f.blatt)
+        elif was == "tue" and w[1] in ("1", "2", "4"):
+            f.blatt.ordne(int(w[1]))
+
+    def ohne_wirt(self, *_):
+        """„Dateien“ ist weg, ohne sich zu verabschieden. Kein Terminal soll damit verschwinden: Jedes bekommt wieder ein eigenes Fenster."""
+        for f in [f for f in self.reihenfolge if f.gast and f.blatt]:
+            self.neues_fenster(f.blatt)
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
@@ -1051,6 +1204,11 @@ class Terminal(Gtk.Application):
                 w.connect("changed", lambda _m, a, b, _e, name=name, tun=tun: any(x and x.get_basename() == name for x in (a, b)) and self.bald(tun))
                 self.wachen.append(w)
 
+        def ruf(_b, _s, _o, _i, _m, werte, antwort):
+            antwort.return_value(None)
+            self.nach(lambda w=werte.unpack(): self.tue(*w))
+        self.get_dbus_connection().register_object(GASTPFAD, Gio.DBusNodeInfo.new_for_xml(f'<node><interface name="{KENNUNG}">{TUEXML}</interface></node>').interfaces[0], ruf, None, None)
+        Gio.bus_watch_name_on_connection(self.get_dbus_connection(), DATEIEN, Gio.BusNameWatcherFlags.NONE, None, self.ohne_wirt)
         GLib.timeout_add(700, self.puls)
 
     def puls(self):
@@ -1083,6 +1241,9 @@ class Terminal(Gtk.Application):
     def do_command_line(self, zeile):
         a = zeile.get_arguments()[1:]
         ort = zeile.get_cwd() or str(Path.home())
+        if a[:1] == ["--gast"] and len(a) > 2:
+            self.tue(a[1], a[2:])
+            return 0
         s, feld = None, None
         if a[:1] == ["--neuer-server"]:
             f = self.reihenfolge[0] if self.reihenfolge else self.neues_fenster()
@@ -1106,7 +1267,7 @@ class Terminal(Gtk.Application):
 
     # ---- Fenster
     def fensterliste(self):
-        return [f for f in self.reihenfolge if f.buch.get_n_pages()]
+        return [f for f in self.reihenfolge if f.buch.get_n_pages() and not f.gast]
 
     def anderes(self, fenster):
         return next((f for f in self.fensterliste() if f is not fenster), None)
@@ -1141,7 +1302,7 @@ class Terminal(Gtk.Application):
 
     def merke_groesse(self, f):
         """Angedockte und bildschirmfüllende Fenster zählen nicht als Wunschgröße."""
-        if f.is_maximized() or f.vollbild:
+        if f.gast or f.is_maximized() or f.vollbild:
             return
         g = f.get_display().get_monitor_at_window(f.get_window()).get_workarea() if f.get_window() else None
         neu = tuple(f.get_size())
@@ -1191,7 +1352,7 @@ class Terminal(Gtk.Application):
         fuge = skins.misch(c["feldgrund"], c["feldtext"], .16)
         return f'''
 window{w} {{ background-color: {c["rahmen"]}; background-image: none; color: {c["text"]}; border: 1px solid {c["kante"]}; }}
-window{w}.maximized, window{w}.fullscreen {{ border: none; }}
+window{w}.maximized, window{w}.fullscreen, window{w}.gast {{ border: none; }}
 {w} notebook, {w} notebook > stack, {w} notebook > header, {w} notebook > header > tabs {{ background: none; border: none; box-shadow: none; margin: 0; padding: 0; }}
 {w} notebook > header {{ padding: 5px 0 0 0; }}
 {w} notebook > header > tabs > tab {{ min-height: 32px; min-width: 0; padding: 0 5px 0 11px; margin: 0 2px 0 0; border: 1px solid transparent; border-radius: {k + 1}px {k + 1}px 0 0;
@@ -1209,6 +1370,7 @@ window{w}.maximized, window{w}.fullscreen {{ border: none; }}
 {w} button.flach:hover {{ background: {c["hauch"]}; }}
 {w} button.flach:active {{ background: {c["druck"]}; }}
 {w} button.plus label {{ font-size: 17px; }}
+{w} button.dazu {{ min-width: 22px; color: {c["neben"]}; }}
 {w} button.mini {{ min-width: 20px; min-height: 20px; color: {c["neben"]}; }}
 {w} button.rahmenknopf {{ min-width: 38px; }}
 {w} button.rahmenknopf label {{ font-size: 16px; }}
@@ -1238,7 +1400,7 @@ window{w}.maximized, window{w}.fullscreen {{ border: none; }}
 {w} scrollbar slider {{ background: alpha({c["feldtext"]}, .28); border-radius: 8px; border: 2px solid transparent; min-width: 5px; min-height: 24px; }}
 {w} scrollbar slider:hover {{ background: alpha({c["feldtext"]}, .5); background-clip: padding-box; }}
 dialog{w} > box, {w} .kasten {{ background: {c["rahmen"]}; }}
-{w} .kasten {{ padding: 18px; }}
+{w} .kasten {{ padding: 18px; color: {c["text"]}; }}
 {w} .kasten .gross {{ font-size: 17px; font-weight: bold; }}
 {w} .kasten .leise {{ color: {c["neben"]}; }}
 {w} .kasten .fehler {{ color: {skins.abgesetzt("#e5484d", c["rahmen"], 4.5)}; }}
