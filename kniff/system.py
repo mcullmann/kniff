@@ -133,7 +133,7 @@ def vorhanden(probe):
     if art == "schrift":
         try:
             arten = subprocess.run(["fc-list", ":scalable=true", "family"], capture_output=True, text=True, timeout=10).stdout.lower().splitlines()
-            return any("emoji" in z if was else "emoji" not in z for z in arten)
+            return any(was in z if was else "emoji" not in z for z in arten)
         except (OSError, subprocess.SubprocessError):
             return False
     if art == "gl":
@@ -168,7 +168,7 @@ def befehl_fuer(fehlt, f=None):
 
 def kurzname(probe):
     art, _, was = probe.partition(":")
-    return {"svg": "Qt-SVG", "rechtefrage": "Rechteabfrage", "gl": "Grafiktreiber", "schrift": "Smiley-Schrift" if was else "Schrift"}.get(art) or was.split("/")[0 if art == "bef" else -1]
+    return {"svg": "Qt-SVG", "rechtefrage": "Rechteabfrage", "gl": "Grafiktreiber", "schrift": "Smiley-Schrift" if was == "emoji" else f"Schrift {was.title()}".strip()}.get(art) or was.split("/")[0 if art == "bef" else -1]
 
 
 def pruefen():

@@ -43,9 +43,9 @@ weg_nach_liste() {
     [ -r "$liste" ] || return 0
     if [ "$1" = ganz ]; then mit_rechten sh /usr/share/kniff/picom-nur-hier aus; fi
     while read -r d; do
-        case $d in /usr/*kniff*) mit_rechten rm -f "$d" ;; esac
+        case $d in /usr/*kniff*|/etc/fonts/*kniff*) mit_rechten rm -f "$d" ;; esac
     done < "$liste"
-    mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff
+    mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff /usr/share/fonts/kniff
 }
 
 immer= zurueck=

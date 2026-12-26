@@ -143,7 +143,7 @@
       {"id": "grund.zufall", "fein": true, "name": "In zufälliger Reihenfolge", "art": "schalter", "vor": false},
       {"id": "grund.symbole", "fein": true, "name": "Dateien auf dem Schreibtisch zeigen", "art": "schalter", "vor": true, "worte": "icons"}]},
       {"id": "flaeche.rad", "fein": true, "name": "Mausrad auf dem Schreibtisch wechselt die Arbeitsfläche", "art": "schalter", "vor": false, "worte": "desktop virtuell scrollen"}]},
-  {"id": "schrift", "gruppe": "Aussehen", "name": "Schrift und Programme", "bild": "text", "text": "Schriftart, Textgröße, Symbole", "worte": "font icons gtk thema design groß klein lesbar dpi",
+  {"id": "schrift", "gruppe": "Aussehen", "name": "Schrift und Programme", "bild": "text", "text": "Schriftart, Textgröße, Symbole", "worte": "font icons gtk thema design groß klein lesbar dpi word office docx calibri arial aptos verrutscht dokumente",
    "teile": [
     {"titel": "Schrift", "optionen": [
       {"id": "schrift.groesse", "name": "Textgröße in Programmen", "art": "regler", "von": 75, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100},
@@ -153,6 +153,8 @@
       {"id": "schrift.reihe", "fein": true, "name": "Reihenfolge der Farbpunkte", "hilfe": "Steht dein Bildschirm hochkant oder sieht Schrift bunt aus, probiere eine andere.", "art": "wahl", "werte": [["rgb", "Rot, Grün, Blau"], ["bgr", "Blau, Grün, Rot"], ["vrgb", "Senkrecht: Rot, Grün, Blau"], ["vbgr", "Senkrecht: Blau, Grün, Rot"]], "vor": "rgb", "wenn": "schrift.farbig", "worte": "subpixel rgb bgr"},
       {"id": "schrift.fest", "fein": true, "name": "Schrift mit fester Breite", "hilfe": "Für Terminal und Programmcode.", "art": "wahl", "werte": "festschriften", "vor": "", "worte": "monospace mono code terminal"},
       {"id": "schrift.titel", "fein": true, "name": "Schriftgröße der Titelleisten", "art": "regler", "von": 8, "bis": 20, "schritt": 1, "einheit": "pt", "vor": 11}]},
+    {"titel": "Schriften für Word-Dokumente", "liste": "office"},
+    {"titel": "Welche Schrift welche ersetzt", "fein": true, "liste": "office.alle"},
     {"titel": "Programme", "optionen": [
       {"id": "design.programme", "fein": true, "name": "Aussehen der Programme", "art": "wahl", "werte": "programmdesigns", "vor": ""},
       {"id": "design.symbole", "fein": true, "name": "Symbole", "art": "wahl", "werte": "symboldesigns", "vor": ""}]}]},
