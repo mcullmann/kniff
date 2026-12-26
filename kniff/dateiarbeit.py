@@ -8,6 +8,7 @@ import os
 import re
 import threading
 import time
+from urllib.parse import unquote_to_bytes
 
 import gi
 
@@ -428,7 +429,13 @@ class Zuruecknehmen(Auftrag):
             fund = im_papierkorb(f, ziel)
             if fund is None:
                 raise GLib.Error.new_literal(Gio.io_error_quark(), "Im Papierkorb ist es nicht mehr zu finden.", IOF.NOT_FOUND)
+            zettel = zettel_von(fund)
             self.hole(fund, f)
+            if zettel and not da(fund):     # sonst räumt gvfs ihn weg
+                try:
+                    os.unlink(zettel)
+                except OSError:
+                    pass
 
 
 def daneben(a):
@@ -447,6 +454,8 @@ def alter_platz(i):
 
 def im_papierkorb(f, seit):
     """Findet im Papierkorb, was seit einem Zeitpunkt von diesem Platz dorthin kam."""
+    if "trash" not in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()):
+        return im_korbordner(f.get_path(), seit)
     pfad = f.get_path()
     beste, wann = None, ""
     korb = Gio.File.new_for_uri("trash:///")
@@ -458,6 +467,40 @@ def im_papierkorb(f, seit):
         if d >= wann and d >= time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seit)):
             beste, wann = korb.get_child(i.get_name()), d
     return beste
+
+
+def im_korbordner(pfad, seit):
+    """Dasselbe ohne gvfs: die Ordner selbst lesen, so wie der Standard von freedesktop.org sie beschreibt."""
+    koerbe = [(os.path.join(GLib.get_user_data_dir(), "Trash"), "/")]
+    oben = os.path.dirname(pfad)
+    while True:         # Papierkörbe auf Datenträgern liegen in deren oberstem Ordner, Pfade gelten von dort aus
+        koerbe += [(os.path.join(oben, ".Trash", str(os.getuid())), oben), (os.path.join(oben, f".Trash-{os.getuid()}"), oben)]
+        if oben == os.path.dirname(oben):
+            break
+        oben = os.path.dirname(oben)
+    beste, wann = None, time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seit))
+    for korb, start in koerbe:
+        try:
+            zettel = [z for z in os.listdir(os.path.join(korb, "info")) if z.endswith(".trashinfo")]
+        except OSError:
+            continue
+        for z in zettel:
+            try:
+                with open(os.path.join(korb, "info", z), "rb") as d:
+                    werte = dict(x.split(b"=", 1) for x in d.read().splitlines() if b"=" in x)
+                alt, d = os.path.join(start, os.fsdecode(unquote_to_bytes(werte[b"Path"]))), werte[b"DeletionDate"].decode("ascii")
+            except (OSError, KeyError, ValueError):
+                continue
+            stueck = os.path.join(korb, "files", z.removesuffix(".trashinfo"))
+            if alt == pfad and d >= wann and os.path.lexists(stueck):
+                beste, wann = stueck, d
+    return Gio.File.new_for_path(beste) if beste else None
+
+
+def zettel_von(f):
+    """Der Zettel mit dem alten Platz, wenn die Datei ohne gvfs unmittelbar aus dem Ordner des Papierkorbs kommt; sonst None."""
+    pfad = f.get_path() if f.has_uri_scheme("file") else None
+    return os.path.join(os.path.dirname(os.path.dirname(pfad)), "info", os.path.basename(pfad) + ".trashinfo") if pfad else None
 
 
 def umbenennen(uri, name):

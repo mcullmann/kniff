@@ -221,6 +221,34 @@ class Zurueckholen(unittest.TestCase):
             i = mock.Mock(**{"get_attribute_as_string.return_value": text})
             self.assertEqual(dateiarbeit.alter_platz(i), os.fsdecode(roh))
 
+    def test_zuruecknehmen_ohne_gvfs(self):
+        """In einem eigenen Vorgang, weil GIO sich beim ersten Zugriff festlegt."""
+        with tempfile.TemporaryDirectory(dir=Path.home()) as t:
+            code = """if 1:
+                import os, sys
+                from kniff import dateiarbeit as d
+                t = os.fsencode(sys.argv[1])
+                for roh in (b"b\\xff %41<b>x", "Größe".encode(), b"ordner"):
+                    p = os.path.join(t, roh)
+                    if roh == b"ordner":
+                        os.mkdir(p)
+                        open(p + b"/x", "w").close()
+                    else:
+                        open(p, "wb").write(roh)
+                    a = d.Auftrag("papierkorb", [d.Gio.File.new_for_path(os.fsdecode(p))])
+                    a.run()
+                    assert a.zurueck and not os.path.lexists(p), a.fehler
+                    fehler = []
+                    b = d.Zuruecknehmen(a.zurueck, frage=lambda a, w: (fehler.append(w), a.antworte("nein")))
+                    b.run()
+                    assert os.path.lexists(p) and not fehler and not b.fehler, (fehler, b.fehler)
+                korb = os.path.join(os.environ["XDG_DATA_HOME"], "Trash")
+                assert os.listdir(korb + "/files") == os.listdir(korb + "/info") == []
+            """
+            wurzel = str(Path(__file__).resolve().parent.parent)
+            r = subprocess.run([sys.executable, "-c", code, t], cwd=wurzel, env={**os.environ, "GIO_USE_VFS": "local", "XDG_DATA_HOME": t + "/daten"}, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_ausgetauscht_wird_nicht_weggeworfen(self):
         from kniff import fresser
         with tempfile.TemporaryDirectory() as t:
