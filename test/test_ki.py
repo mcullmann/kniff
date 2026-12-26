@@ -205,6 +205,26 @@ class Abschottung(Heim):
         self.assertTrue(all((self.heim / o / "neu.txt").exists() for o in ("Bilder/Urlaub", "Musik")), r.stdout)
         self.assertIn("Nicht dabei", r.stdout)
 
+    def test_verschachtelte_ordner(self):
+        """Ein Helfer darf sich über einen Ordner im Ordner keinen fremden verschaffen."""
+        h = self.heim
+        aussen, innen, privat = h / "Dokumente", h / "Dokumente/Schule/Mathe", h / "Privat"
+        innen.mkdir(parents=True)
+        privat.mkdir()
+        self.assertEqual(ki.ordner_dazu([str(innen)], str(aussen)), [str(aussen)])
+        with self.assertRaises(ki.Nein):
+            ki.ordner_dazu([str(aussen)], str(innen))
+        self.assertEqual(ki.pruefe_alle([str(innen), str(aussen)]), ([aussen], []))
+        (aussen / "Schule").rename(aussen / "weg")
+        (aussen / "Schule").mkdir()
+        innen.symlink_to(privat)
+        for liste in ([str(aussen), str(innen)], [str(innen)]):
+            self.helfer(f'touch "{privat}/da" "{innen}/da"; echo "[$KNIFF_KI_ORDNER]"')
+            self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=liste)
+            r = self.kniff()
+            self.assertEqual(list(privat.iterdir()), [], r.stdout)
+        self.assertIn("woandershin", r.stderr)
+
     def test_entzogener_ordner_beendet(self):
         (self.heim / "Musik").mkdir()
         beide = [str(self.heim / "Bilder/Urlaub"), str(self.heim / "Musik")]

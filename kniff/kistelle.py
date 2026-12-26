@@ -169,7 +169,7 @@ class KI(QObject):
         ordner, falsch = [], ""
         for p in self.ordnerliste():
             try:
-                ki.pruefe_ordner(p)
+                ki.pruefe_gemerkt(p)
                 ordner.append({"id": p, "name": kurz(p), "fehler": ""})
             except ki.Nein as f:
                 falsch = str(f)
@@ -192,11 +192,11 @@ class KI(QObject):
 
     def vorschlaege(self):
         """Dokumente, Bilder und Downloads zum Hinzufügen mit einem Klick, soweit es sie gibt und sie noch fehlen."""
-        aus, da = [], {os.path.realpath(p) for p in self.ordnerliste()}
+        aus, da = [], self.ordnerliste()
         for art in ("DOCUMENTS", "PICTURES", "DOWNLOAD"):
             p = GLib.get_user_special_dir(getattr(GLib.UserDirectory, "DIRECTORY_" + art))
             try:
-                if p and os.path.realpath(p) not in da:
+                if p and not ki.deckt(da, os.path.realpath(p)):
                     aus.append({"id": str(ki.pruefe_ordner(p)), "name": Path(p).name})
             except ki.Nein:
                 pass
@@ -286,15 +286,12 @@ class KI(QObject):
     @pyqtSlot(str, bool)
     def ordner(self, pfad, an):
         self.meldung = ""
-        liste = [p for p in self.ordnerliste() if p != pfad]
-        if an:
-            try:
-                pfad = str(ki.pruefe_ordner(pfad))
-            except ki.Nein as f:
-                self.meldung = str(f)
-                self.geaendert.emit()
-                return
-            liste = [p for p in liste if p != pfad] + [pfad]
+        try:
+            liste = ki.ordner_dazu(self.ordnerliste(), pfad) if an else [p for p in self.ordnerliste() if p != pfad]
+        except ki.Nein as f:
+            self.meldung = str(f)
+            self.geaendert.emit()
+            return
         self.merke("ki.ordner", liste)
 
     @pyqtSlot(str, bool)

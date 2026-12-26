@@ -178,15 +178,42 @@ def pruefe_ordner(pfad):
     return p
 
 
+def pruefe_gemerkt(pfad):
+    """Wie pruefe_ordner, für einen früher freigegebenen Ordner. Er muss noch derselbe sein: Ein Helfer kann in seinen Ordnern
+    einen Verweis anlegen, damit ein gemerkter Pfad beim nächsten Start woandershin führt."""
+    p = pruefe_ordner(pfad)
+    if str(p) != pfad:
+        raise Nein(f"Dieser Ordner führt jetzt woandershin: {pfad}. Nimm ihn heraus und füg ihn neu hinzu, wenn du das willst.")
+    return p
+
+
+def deckt(liste, pfad):
+    """Der Ordner aus der Liste, der diesen schon enthält (auch er selbst), sonst None"""
+    return next((o for o in liste if Path(pfad).is_relative_to(o)), None)
+
+
+def ordner_dazu(liste, pfad):
+    """Die Liste mit einem weiteren Ordner. Was in einem freigegebenen liegt, steht nie einzeln darin."""
+    p = str(pruefe_ordner(pfad))
+    if o := deckt(liste, p):
+        raise Nein("Dieser Ordner ist schon dabei." if o == p else f"Dieser Ordner ist schon dabei, denn er liegt in {o}.")
+    return [o for o in liste if not deckt([p], o)] + [p]
+
+
 def pruefe_alle(pfade):
-    """([freigegebene Ordner], [Gründe für die übrigen]). Einer, den es gerade nicht gibt (etwa auf einem Stick), hält die anderen nicht auf."""
+    """([freigegebene Ordner], [Gründe für die übrigen]). Einer, den es gerade nicht gibt (etwa auf einem Stick), hält die anderen nicht auf.
+
+    Ordner in einem anderen der Liste fallen weg, ihr Inhalt gehört schon dazu. Einzeln eingebunden könnte ein laufender Helfer den Weg
+    dorthin zwischen Prüfung und Start austauschen."""
     gut, falsch = [], []
-    for p in pfade:
+    for p in dict.fromkeys(pfade):
+        if deckt([o for o in pfade if o != p], p):
+            continue
         try:
-            gut.append(pruefe_ordner(p))
+            gut.append(pruefe_gemerkt(p))
         except Nein as f:
             falsch.append(str(f))
-    return list(dict.fromkeys(gut)), falsch
+    return gut, falsch
 
 
 # ------------------------------------------------------------------ Helfer finden
@@ -668,7 +695,7 @@ class Lauf:
         while True:
             time.sleep(.4)
             j = einstellung()
-            if j["stufe"] != self.e["stufe"] or self.frei and not set(self.e["ordner"]) <= set(j["ordner"]):
+            if j["stufe"] != self.e["stufe"] or self.frei and not all(deckt(j["ordner"], o) for o in self.e["ordner"]):
                 self.melde("beendet, weil sich die Freigabe geändert hat")
                 self.vorbei = f"Freigabestufe geändert ({STUFEN[j['stufe']]}). {self.name} wurde beendet."
                 beende_baum(os.getpid(), selbst=False)
@@ -849,10 +876,8 @@ def ordner(a):
     da = einstellung()["ordner"]
     if len(a) == 2 and a[0] in ("dazu", "weg"):
         p = os.path.abspath(os.path.expanduser(a[1]))
-        neu = [o for o in da if o not in (a[1], p, os.path.realpath(p))]
-        if a[0] == "dazu":
-            neu.append(str(pruefe_ordner(p)))
-        elif neu == da:
+        neu = ordner_dazu(da, p) if a[0] == "dazu" else [o for o in da if o not in (a[1], p, os.path.realpath(p))]
+        if neu == da:
             raise Nein(f"Dieser Ordner ist nicht freigegeben: {a[1]}")
         setze("ki.ordner", neu, [])
     elif a:

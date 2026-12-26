@@ -339,7 +339,7 @@ Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude
 
 ![Auswahl der KI-Helfer](docs/bilder/ki-helfer.png)
 
-**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start.
+**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start. Unterordner eines freigegebenen Ordners werden nicht gesondert geführt; führt ein gespeicherter Pfad inzwischen an einen anderen Ort, etwa durch einen symbolischen Verweis, wird er nicht freigegeben.
 
 | Stufe | Umfang | Durchsetzung |
 |---|---|---|
