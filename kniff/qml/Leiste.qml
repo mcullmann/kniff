@@ -34,11 +34,15 @@ Item {
 
     // ---- Leiste versteckt sich (Bastler): Sie fährt aus dem Bild und lässt nur einen schmalen Streifen für die Maus übrig.
     property bool drauf: false
-    readonly property bool gebraucht: !w.verstecken || drauf || K.modus !== "" || K.winGehalten || (vorschau !== null && vorschau.visible)
+    readonly property bool gebraucht: !w.verstecken || w.versteckwann !== "immer" && !K.leisteBedeckt || lange || K.modus !== "" || K.winGehalten || (vorschau !== null && vorschau.visible)
     property bool zu: false
     onGebrauchtChanged: if (gebraucht) { gleich.stop(); zu = false; } else gleich.restart()
+    // Ist sie versteckt, darf die Maus erst eine Weile am Rand stehen; ist sie da, hält jede Berührung sie fest.
+    property bool lange: false
+    onDraufChanged: if (!drauf) { wecker.stop(); lange = false; } else if (!zu || w.zeigwarten === 0) lange = true; else wecker.restart()
+    Timer { id: wecker; interval: leiste.w.zeigwarten; onTriggered: leiste.lange = true }
     onZuChanged: K.leisteZu(zu)
-    Timer { id: gleich; interval: 650; onTriggered: leiste.zu = true }
+    Timer { id: gleich; interval: leiste.w.versteckwarten; onTriggered: leiste.zu = true }
     property real raus: zu ? (hochkant ? width : height) : 0
     Behavior on raus { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     transform: Translate {

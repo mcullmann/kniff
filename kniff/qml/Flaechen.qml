@@ -16,8 +16,7 @@ Item {
     Grid {
         id: reihe
         anchors.centerIn: parent
-        rows: flaechen.leiste.hochkant ? -1 : 1
-        columns: flaechen.leiste.hochkant ? 1 : -1
+        columns: flaechen.leiste.hochkant ? 1 : 99
         spacing: 4
         Repeater {
             model: K.flaechenzahl

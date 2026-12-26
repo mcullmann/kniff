@@ -78,6 +78,7 @@ class Kern(QObject):
     kanteGezeigt = pyqtSignal("QVariant")
     netzAntwort = pyqtSignal(str, str)
     aufnahme = pyqtSignal(str)
+    bedecktGeaendert = pyqtSignal()
 
     def __init__(self, app, bilder):
         super().__init__()
@@ -88,7 +89,7 @@ class Kern(QObject):
         self.optionen_ = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
         self.schrift = design.schriftart()
         self.faktor = max(1, round(app.primaryScreen().devicePixelRatio()))
-        self._w = {"modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
+        self._w = {"bedeckt": False, "modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
         self.fensterobjekte = {}
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -140,6 +141,10 @@ class Kern(QObject):
         self.ideen = Ideen(self)
         self.tisch = Schreibtisch(self)
         self.x.geaendert.connect(self.lies_fenster)
+        self.weiche = QTimer(self, singleShot=True, interval=120)
+        self.weiche.timeout.connect(self.sieh_nach_fenstern)
+        for s in (self.x.geaendert, self.x.bewegt, self.lageGeaendert):
+            s.connect(lambda: self.weiche.isActive() or self.weiche.start())
         self.x.taste.connect(self.tue)
         self.x.wache.connect(self.wache)
         self.x.kante.connect(self.zeige_kante)
@@ -627,6 +632,31 @@ class Kern(QObject):
                                "startet": i == 0 and k in self.startet, "neben": neben and i == 0})
         self.leiste_.setze(zeilen)
         self.fensterGeaendert.emit()
+
+    # ---- Leiste weicht Fenstern aus
+    def verdeckt(self, r):
+        """Liegt ein Fenster auf diesem Rechteck (echte Bildpunkte)? Je nach Option zählen nur ganz große Fenster."""
+        nur_grosse = self.skin_["werte"]["versteckwann"] == "gross"
+        x, y, b, h = r
+        for n in self.x.sichtbare(alle=True):
+            f = self.x.liste[n]
+            fx, fy, fb, fh = self.x.eigener_rahmen(n)
+            if (not nur_grosse or f["gross"] or f["voll"]) and fx < x + b and fx + fb > x and fy < y + h and fy + fh > y:
+                return True
+        return False
+
+    def sieh_nach_fenstern(self):
+        w = self.skin_["werte"]
+        neu = False
+        if w["verstecken"] and w["versteckwann"] != "immer":
+            l, n = self.lage, self.faktor
+            f, k = l["fenster"], l["kasten"]
+            neu = self.verdeckt((f["x"] * n + k["x"] * n, f["y"] * n + k["y"] * n, k["width"] * n, k["height"] * n))
+        if neu != self._w["bedeckt"]:
+            self._w["bedeckt"] = neu
+            self.bedecktGeaendert.emit()
+
+    leisteBedeckt = eigenschaft(bool, "bedeckt", bedecktGeaendert)
 
     @pyqtSlot(bool)
     def leisteEng(self, eng):

@@ -114,7 +114,7 @@ def grundwerte(s):
         "leistenschatten": round(l["schatten"] * 100), "glanz": 100, "kachelschatten": 100,
         "leistenrand": deckung(l["rand"]), "tempo": 100,
         "kachelform": y["form"], "symbolgroesse": y["groesse"], "symbolecken": y["radius"],
-        "anzeige": y["aktiv"] if y["aktiv"] in ("feld", "punkt", "punkte") else "strich", "beschriftung": y["beschriftung"],
+        "anzeige": s.get("vorgaben", {}).get("anzeige") or (y["aktiv"] if y["aktiv"] in ("feld", "punkt", "punkte") else "strich"), "beschriftung": y["beschriftung"],
         "titelfarbe": w["titelAktiv"], "fensterecken": w["radius"], "fensterlicht": deckung(w.get("lichtkante")),
         "fensterschatten": round(w["schatten"] * 100), "fensterrand": deckung(w["rand"]),
         "ablagezahl": a["anzahl"], "ablageform": a["form"], "tippminuten": 10,

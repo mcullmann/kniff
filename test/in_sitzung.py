@@ -647,6 +647,124 @@ def leiste_versteckt_sich():
         assert warte(lambda: x.frei(0)[3] < sh - 20), "Die Leiste nimmt ihren Platz nicht zurück"
 
 
+class Leistenwerte:
+    """Optionen des Skins für die Dauer einer Probe."""
+    def __init__(self, **werte):
+        self.werte = werte
+
+    def __enter__(self):
+        self.setze(**self.werte)
+
+    def setze(self, **werte):
+        self.werte.update(werte)
+        subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+        time.sleep(1.2)
+
+    def __exit__(self, *_):
+        taste("Escape")
+        subprocess.run(["kniff", "zuruecksetzen", *self.werte], check=True)
+        time.sleep(1)
+
+
+def klick(wo, knopf="1", *mehr):
+    maus(*wo)
+    time.sleep(.15)
+    subprocess.run(["xdotool", "click", *mehr, knopf], check=True)
+
+
+@probe
+def leiste_umordnen():
+    """Bausteine stehen dort, wo die Option es sagt: hier zwei Knöpfe ganz links, der Startknopf fehlt."""
+    fenster(2)
+    sx, sy, sb, sh = x.schirme()[0]
+    y = leiste()(0)[1]
+    with Leistenwerte(inhalt="schreibtisch,uhr,luft,programme"):
+        klick((sx + 12, y))
+        assert warte(lambda: all(f["minimiert"] for f in x.programme())), "der Knopf links zeigt nicht den Schreibtisch"
+        klick((sx + 90, y))
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "die Uhr steht nicht daneben"
+        taste("Escape")
+        time.sleep(.4)
+        klick((sx + sb - 35, y))
+        assert warte(lambda: any(not f["minimiert"] for f in x.programme())), "das letzte Programm steht nicht ganz rechts"
+
+
+@probe
+def fenster_einzeln_in_der_leiste():
+    """Ein Knopf je Fenster: Jeder holt genau seines."""
+    fenster(0)
+    n = [i for i, k in enumerate(eintraege()) if "xterm" in k.lower()]
+    a, b = fenster(2)
+    n = n[0] if n else len(eintraege())
+    with Leistenwerte(gruppieren="nie"):
+        for i, f in ((0, a), (1, b), (0, a)):
+            klick(leiste()(n + i))
+            assert warte(lambda: x.aktiv == f), f"Knopf {i} holt {x.liste.get(x.aktiv, {}).get('titel')}"
+
+
+@probe
+def mausrad_auf_programm():
+    a, b = fenster(2)
+    n = [i for i, k in enumerate(eintraege()) if "xterm" in k.lower()]
+    wo = leiste()(n[0] if n else len(eintraege()))
+    with Leistenwerte(radprogramm="fenster"):
+        for knopf in "554":
+            vorn = x.aktiv
+            klick(wo, knopf)
+            assert warte(lambda: x.aktiv in (a, b) and x.aktiv != vorn), "blättert nicht"
+        subprocess.run(["kniff", "anpassen", "radprogramm=klein"], check=True)
+        time.sleep(1)
+        klick(wo, "5")
+        assert warte(lambda: all(f["minimiert"] for f in x.programme())), "verkleinert nicht"
+        klick(wo, "4")
+        assert warte(lambda: any(not f["minimiert"] for f in x.programme())), "holt nicht zurück"
+
+
+@probe
+def klick_zeigt_fensterbilder():
+    """Auch wenn die Bilder unter der Maus abgeschaltet sind, öffnet ein Klick sie sofort."""
+    fenster(2)
+    n = [i for i, k in enumerate(eintraege()) if "xterm" in k.lower()]
+    wo = leiste()(n[0] if n else len(eintraege()))
+    maus(wo[0], wo[1] - 400)
+    assert warte(lambda: not vorschaufenster())
+    with Leistenwerte(klickmehrere="vorschau", vorschau="aus"):
+        maus(*wo)
+        time.sleep(1)
+        assert not vorschaufenster(), "die Bilder sind abgeschaltet"
+        klick(wo)
+        assert warte(vorschaufenster, 1), "keine Bilder nach dem Klick"
+        klick(wo)
+        assert warte(lambda: not vorschaufenster(), 1), "der zweite Klick schließt sie nicht"
+
+
+@probe
+def leiste_weicht_aus():
+    """Die Leiste bleibt stehen, bis ein Fenster ihren Platz braucht."""
+    (a,) = fenster(1)
+    sx, sy, sb, sh = x.schirme()[0]
+    maus(sx + sb // 2, sy + sh // 3)
+
+    def da():       # Klickt man auf den Startknopf, geht nur bei sichtbarer Leiste das Startmenü auf.
+        klick((sx + 20, sy + sh - 20))
+        auf = warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff", 1)
+        if auf:
+            taste("Escape")
+        maus(sx + sb // 2, sy + sh // 3)
+        time.sleep(.3)
+        return auf
+    with Leistenwerte(verstecken="an", versteckwann="beruehrt", versteckwarten=100, zeigwarten=1000):
+        x.setze(a, (sx + 200, sy + 100, 500, 300))
+        time.sleep(1)
+        assert da(), "Die Leiste ist weg, obwohl nichts im Weg ist"
+        x.setze(a, (sx, sy + sh - 400, 600, 400))
+        time.sleep(1.2)
+        assert not da(), "Die Leiste liegt auf dem Fenster"
+        x.setze(a, (sx + 200, sy + 100, 500, 300))
+        time.sleep(1.2)
+        assert da(), "Die Leiste kommt nicht zurück"
+
+
 @probe
 def viele_programme():
     """Bei 24 Programmen bleiben Startknopf und Uhr erreichbar, der Rest steckt hinter „Mehr“."""

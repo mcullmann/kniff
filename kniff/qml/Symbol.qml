@@ -384,8 +384,7 @@ Item {
     // Punkte für offene Programme: einer, oder einer je Fenster
     Grid {
         visible: symbol.offen && symbol.w !== null && (symbol.w.anzeige === "punkt" || symbol.w.anzeige === "punkte")
-        rows: symbol.hochkant ? -1 : 1
-        columns: symbol.hochkant ? 1 : -1
+        columns: symbol.hochkant ? 1 : 99
         spacing: 3
         x: symbol.seite === "links" ? 2 : symbol.seite === "rechts" ? symbol.width - width - 2 : (symbol.mitTitel ? (symbol.knopfbreite - width) / 2 : (symbol.width - width) / 2) + symbol.lupe.weiter
         y: symbol.seite === "unten" ? symbol.height - height - 2 : symbol.seite === "oben" ? 2 : (symbol.height - height) / 2 + symbol.lupe.weiter
