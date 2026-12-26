@@ -80,6 +80,23 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 **Leiste.** Die Leiste folgt einer durchgehenden Formregel: Was am Bildschirmrand oder an der Leiste anliegt, ist auf allen Seiten gerade; abgerundet ist nur, was frei steht. Die Felder der Programme füllen die volle Höhe der Leiste bis zum letzten Bildpunkt, sodass die Maus am Rand anschlagen darf (Fittssches Gesetz). Der Startknopf füllt in jedem Skin die Ecke unten links, bei Leisten oben oder rechts die nächstgelegene Ecke; ein Rechtsklick darauf öffnet das Schnellmenü (Win + X). Die Markierung des aktiven Programms gleitet beim Wechsel zum nächsten Feld. Verweilt die Maus auf einem offenen Programm, erscheinen verkleinerte Abbilder seiner Fenster; ein Klick holt das Fenster nach vorn, das Kreuz schließt es. Programme lassen sich mit gedrückter Maustaste umsortieren. Reicht der Platz nicht, sammelt der Knopf „Mehr“ die übrigen Programme; Startknopf, Infobereich und Uhr bleiben stets erreichbar.
 
+**Platz und Form der Leiste.** In jedem Skin ist festzulegen, wo und in welcher Gestalt die Leiste erscheint; die Angaben gelten je Skin. „Anpassen“ zeigt dazu einen verkleinerten Bildschirm: Ein Klick auf eine Kante setzt die Leiste dorthin, fünf Schaltflächen darunter wählen eine fertige Form (ganze Kante, schwebend, Lasche, Dock, zwei Leisten). Unter „Erweitert“ stehen die einzelnen Größen bereit:
+
+| Merkmal | Möglichkeiten |
+|---|---|
+| Kante und Stelle | unten, oben, links, rechts; Anfang, Mitte oder Ende, zusätzlich Verschiebung in Bildpunkten |
+| Länge | ganze Kante, nach Inhalt oder 20 bis 100 % der Kante |
+| Größe | 28 bis 140 Bildpunkte |
+| Abstand | anliegend oder frei stehend mit wählbarem Abstand und Eckradius |
+| Fenster | machen Platz, liegen unter der Leiste oder dürfen sie verdecken |
+| Bildschirme | nur der erste, alle oder nur die übrigen |
+| Zweite Leiste | schmale Leiste an einer beliebigen Kante mit aktivem Programm, Uhr und Infobereich |
+| Maus | wahlweise Verschieben der Leiste an eine andere Kante mit gedrückter Maustaste |
+
+Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Platz selbst frei, weil die übliche Platzangabe (EWMH `_NET_WM_STRUT_PARTIAL`) nur Außenkanten der Gesamtfläche beschreibt.
+
+![Leiste als Dock, an der rechten Kante, mit zweiter Leiste und Auswahl in „Anpassen“](docs/bilder/leistenplatz.png)
+
 **Windows-Programme.** Ein Doppelklick auf eine `.exe` oder `.msi` öffnet einen Assistenten. Er weist auf vorhandene Linux-Fassungen hin, richtet beim ersten Mal die Kompatibilitätsschicht Wine ein und startet anschließend das Programm. Erscheint eine solche Datei im Ordner „Downloads“, bietet eine Meldung den Assistenten von selbst an. Umfang, Grenzen und Sicherheitshinweise: [Windows-Programme](docs/software-installieren.md#11-windows-programme).
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
@@ -397,6 +414,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
+| `kniff/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
 | `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |

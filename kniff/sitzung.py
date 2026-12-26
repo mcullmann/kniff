@@ -221,8 +221,9 @@ class Sitzung:
         elif agent:
             self.starte("rechtefrage", [agent])
         # Die Oberfläche malt selbst; Qt-Designs für Programme würden dabei nur stören. shell.py gibt sie an Programme weiter.
+        # Feste Punktdichte: Sonst käme die Verdopplung aus xsettings noch einmal dazu und die Textgröße der Programme vergrößerte die Leiste.
         shell = {**{k: v for k, v in os.environ.items() if not k.startswith(("QT_", "KNIFF_BUS"))},
-                 **{"KNIFF_" + k: v for k, v in os.environ.items() if k.startswith("QT_")}, "PYTHONPATH": str(HIER), "QT_SCALE_FACTOR": str(faktor), "QT_QPA_PLATFORM": "xcb",
+                 **{"KNIFF_" + k: v for k, v in os.environ.items() if k.startswith("QT_")}, "PYTHONPATH": str(HIER), "QT_SCALE_FACTOR": str(faktor), "QT_FONT_DPI": "96", "QT_QPA_PLATFORM": "xcb",
                  "KNIFF_AUTOSTART": "1", "PYTHONUNBUFFERED": "1"}
         self.starte("oberflaeche", [sys.executable, "-m", "kniff.shell"], shell)
         if shutil.which("xss-lock"):

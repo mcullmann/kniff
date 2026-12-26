@@ -95,46 +95,14 @@ FocusScope {
                     border.width: karte.modelData.id === wahl.aktuell ? 2 : 0
                     border.color: Thema.akzent
                 }
-                Item {
+                Miniatur {
                     id: bild
                     x: 10; y: 10
                     width: parent.width - 20
                     height: 108
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: "image://kniff/vorschau/" + (karte.modelData.basis || karte.modelData.id)
-                        fillMode: Image.PreserveAspectCrop
-                    }
-                    // kleine Leiste an der richtigen Seite
-                    Rectangle {
-                        readonly property var l: karte.modelData.leiste
-                        readonly property bool links: l.seite === "links"
-                        readonly property int m: l.schwebend ? 4 : 0
-                        x: m
-                        width: links ? 14 : parent.width - 2 * m
-                        height: links ? parent.height : 14
-                        y: links ? 0 : parent.height - height - m
-                        radius: l.schwebend ? 4 : 0
-                        color: l.fuellung[l.fuellung.length - 1]
-                        border.width: l.lichtkante || l.rand ? 1 : 0
-                        border.color: l.lichtkante || l.rand || "transparent"
-                        Rectangle {
-                            width: parent.links ? 14 : 16; height: 14
-                            y: parent.height - height
-                            color: karte.modelData.startfeld.fuellung[0]
-                        }
-                        Grid {
-                            x: parent.links ? 4 : 20; y: 4
-                            spacing: 4
-                            rows: parent.links ? -1 : 1
-                            columns: parent.links ? 1 : -1
-                            Repeater {
-                                model: 4
-                                Rectangle { width: 6; height: 6; radius: 1; color: index < 1 ? parent.parent.l.akzent : parent.parent.l.text; required property int index }
-                            }
-                        }
-                    }
+                    skin: karte.modelData
+                    // Der gewählte Skin zeigt sich so, wie er gerade eingestellt ist.
+                    werte: karte.modelData.id === wahl.aktuell ? Object.assign({}, karte.modelData.standard, wahl.geaendert) : karte.modelData.standard
                 }
                 Schrift {
                     anchors { top: bild.bottom; topMargin: 6; left: bild.left; right: bild.right }

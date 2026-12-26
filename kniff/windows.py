@@ -568,17 +568,16 @@ def main(a):
     from PyQt6.QtGui import QGuiApplication, QIcon
     from PyQt6.QtQml import QQmlApplicationEngine
 
-    from . import bilder, dateibilder
+    from . import bilder, dateibilder, design
     from .shell import fehler
     sys.excepthook = fehler
     for v in [v for v in os.environ if v.startswith("QT_") and v != "QT_QPA_PLATFORM"]:
         del os.environ[v]
-    if os.environ.get("GDK_SCALE", "1") != "1":
-        os.environ["QT_SCALE_FACTOR"] = os.environ["GDK_SCALE"]
+    os.environ.update(design.qt_masse())
     os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
     app = QGuiApplication([sys.argv[0], "-name", "kniff-windows"])
     bilder.ohne_grafikkarte()
-    for v in ("QT_SCALE_FACTOR", "QT_QUICK_CONTROLS_STYLE"):
+    for v in ("QT_SCALE_FACTOR", "QT_FONT_DPI", "QT_QUICK_CONTROLS_STYLE"):
         os.environ.pop(v, None)
     app.setApplicationName("kniff-windows")
     app.setDesktopFileName("kniff-windows")
