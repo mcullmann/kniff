@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
+from . import bildtext, design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -31,6 +31,7 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
+from .grund import Grund, ist_bewegt  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .iphone import IPhone  # noqa: E402
 from .korb import Korb  # noqa: E402
@@ -161,6 +162,8 @@ class Kern(QObject):
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
             self.e["kacheln"] = self.programme.vorschlag()
+        self.grund = Grund(self)
+        self.grund.vor_dem_start()
         self.rechne_skin()
         self.ideen = Ideen(self)
         self.tisch = Schreibtisch(self)
@@ -205,6 +208,7 @@ class Kern(QObject):
         self.downloads = Downloads(self)
         self.korb = Korb(self)
         self.ki = KI(self)
+        self.bildtext = bildtext.Wache(self)
         self.iphone = IPhone(self, self.system_.dbus)
         self.rundgang = Rundgang(self)
         self.kinder = Kinder(self)
@@ -254,6 +258,7 @@ class Kern(QObject):
 
     def zeige_skin(self):
         self.rechne_skin()
+        self.grund.skin_gezeigt()
         self.regelung.skin_gewechselt()
         self.ideen.werte_geaendert()
         self.lade_hintergrund()
@@ -514,8 +519,10 @@ class Kern(QObject):
                     return
                 self.e["eigenesBild"] = pfad
                 self.anpassen("hintergrund", "bleibt")
+                if ist_bewegt(pfad):        # Wer ein GIF nimmt, will es auch laufen sehen.
+                    self.regelung.setze("grund.bewegt", "bild")
         self.befehle.los(["zenity", "--file-selection", "--title=Hintergrundbild wählen",
-                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp"], da)
+                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif"], da)
 
     # ------------------------------------------------------------ Lerntipps
     def _tipps(self, name, wert):
@@ -919,6 +926,10 @@ class Kern(QObject):
         if k.startswith("webseite:"):
             self.starte_kniff("webseite", k[9:])
             return
+        if k.startswith("datei:"):
+            if not programme.oeffne(k[6:]):
+                self.selbstmeldung("Das lässt sich nicht öffnen", os.path.basename(k[6:]))
+            return
         self.startet[k] = (sum(self.programme.zu_fenster(f) == k for f in self.x.programme()), time.monotonic())
         self.lies_fenster()
         QTimer.singleShot(10_000, self.lies_fenster)      # Manche Programme öffnen nie ein Fenster.
@@ -1011,7 +1022,21 @@ class Kern(QObject):
 
     @pyqtSlot(str, result="QVariant")
     def suche(self, text):
-        return self.finde(text)
+        return self.finde(text) + self.finde_bilder(text)
+
+    @staticmethod
+    def finde_bilder(text):
+        """Fotos, Bildschirmfotos und Scans, auf denen die Wörter stehen; die neuesten fünf."""
+        if len(text.strip()) < 3:
+            return []
+        return [{"id": "datei:" + p, "name": os.path.basename(p), "text": "„" + fund + "“", "bild": "x-office-document" if p.lower().endswith(".pdf") else "image-x-generic"}
+                for p, fund in bildtext.finde(text.split(), grenze=5)]
+
+    @pyqtSlot(str)
+    def zeigeImOrdner(self, k):
+        """Zu einem Fund der Suche („datei:…“) den Ordner öffnen, in dem er liegt."""
+        self.klappe_zu()
+        self.starte_kniff("dateien", "--zeige", k.removeprefix("datei:"))
 
     def finde(self, text, nachsicht=True):
         """Aktionen, Programme und Einstellungen. Findet sich nichts, gilt das ähnlichste bekannte Wort."""
@@ -1664,6 +1689,7 @@ class Kern(QObject):
         def offen(code, _a, _f):
             self.gesperrt = False
             self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
+            self.grund.sieh_nach()
             if not code or self.aufgeschlossen:
                 self.werk.geschieht("entsperren")
                 self.kinder.nochmal()
@@ -1671,6 +1697,7 @@ class Kern(QObject):
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt, self.aufgeschlossen = True, False
         self.spiel.wende_an()
+        self.grund.sieh_nach()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
@@ -1800,7 +1827,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Kinder", k.kinder)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Grund", k.grund), ("Kinder", k.kinder)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1825,6 +1852,7 @@ def main():
         QTimer.singleShot(ms, lambda: k.durchsichtig != k.x.hat_schatten() and k.richte_ein())
     QTimer.singleShot(3000, k.sehprobe)
     k.werk.start()
+    k.grund.start()
     k.x.starte_wache()
     k.regelung.start()
     k.zappel.richte_ein()

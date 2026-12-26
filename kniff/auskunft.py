@@ -18,7 +18,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, programme, schriften, system, werkstatt  # noqa: E402
+from . import bildtext, design, einstellungen, programme, schriften, system, werkstatt  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -125,7 +125,7 @@ class Auskunft(QObject):
         kern.spiel.geaendert.connect(lambda: self.auffrischen("spiel."))
         self.schriften_laden = False
         self.takt = QTimer(self, interval=5000)
-        self.takt.timeout.connect(lambda: [self.auffrischen(a) for a in ("strom.akku", "netz.jetzt", "drucker.auftraege")])
+        self.takt.timeout.connect(lambda: [self.auffrischen(a) for a in ("strom.akku", "netz.jetzt", "drucker.auftraege", "bildtext")])
 
     # ------------------------------------------------------------ Schnittstelle zu QML
     @pyqtSlot(str, result=QObject)
@@ -988,6 +988,29 @@ class Auskunft(QObject):
     def t_hilfsprogramme(self, k, _v):
         if k in [h[0] for h in HILFEN]:
             self.b.los([k])
+
+    # ------------------------------------------------------------ Text in Bildern
+    def l_bildtext(self, gib):
+        s, w = bildtext.stand(), self.kern.bildtext
+        if not self.r("bildtext.an"):
+            gib([{"id": "stand", "name": "Ausgeschaltet", "hilfe": "Das Verzeichnis ist gelöscht.", "bild": "lupe", "art": "info", "wert": ""}])
+            return
+        if s and s["fehlt"]:
+            gib([{"id": "stand", "name": "Ein Baustein fehlt noch", "hilfe": "„kniff pruefen“ im Terminal nennt den Befehl, der ihn holt.", "bild": "lupe", "art": "info", "wert": "", "rot": True}])
+            return
+        zahl = lambda n: f"{n:,}".replace(",", ".")      # noqa: E731
+        warten = s["warten"] if s else 0
+        lage = "Kniff liest gerade." if w.vorgang else "" if s and not warten else "Weiter geht es nach dem Spielen." if self.kern.spiel.an else "Weiter geht es am Ladekabel." if not w.darf() else "Gleich geht es los."
+        gib([{"id": "stand", "name": "Schon gelesen", "bild": "lupe", "art": "info", "wert": zahl(s["gelesen"]) if s else "0",
+              "hilfe": " ".join(t for t in (lage, f"Es fehlen noch {zahl(warten)}." if warten else "Alles ist gelesen." if s and not w.vorgang else "",
+                                             f"Nicht lesbar: {zahl(s['unlesbar'] - warten)}." if s and s["unlesbar"] > warten else "") if t),
+              "knoepfe": [] if w.gewollt and w.vorgang else [{"id": "jetzt", "name": "Jetzt lesen", "bild": "neustart"}]},
+             s and {"id": "platz", "name": "So viel Platz braucht das", "bild": "platte", "art": "info", "wert": groesse(s["byte"])}])
+
+    def t_bildtext(self, k, _v):
+        if k.endswith("jetzt"):
+            self.kern.bildtext.sofort()
+            self.lade("bildtext")
 
     # ------------------------------------------------------------ Über diesen Rechner
     def l_info_geraet(self, gib):

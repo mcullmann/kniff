@@ -8,6 +8,7 @@ from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QBrush, QColor, QIcon, QImage, QImageReader, QLinearGradient, QOpenGLContext, QPainter, QPainterPath, QPen
 from PyQt6.QtQuick import QQuickImageProvider, QQuickWindow, QSGRendererInterface
 
+from . import bewegung
 from .skins import DATEN
 
 # Eigene Strichzeichen, 24 x 24, damit die Leiste auf jedem System gleich aussieht.
@@ -85,6 +86,9 @@ ZEICHEN = {
     "wolke": '<path d="M7 18.500a4 4 0 01-.500-8 5.500 5.500 0 0110.700-1.200A4.600 4.600 0 0117 18.500z"/>',
     "tropfen": '<path d="M8 15.500l-1.500 4M12.500 15.500l-1.500 4M17 15.500l-1.500 4"/>',
     "flocken": '<path d="M7.500 16.500h.01M12 16.500h.01M16.500 16.500h.01M9.700 20h.01M14.300 20h.01"/>',
+    "laub": '<path d="M5 19c-1.500-8 4-14.500 14.500-14.500C19.500 15 13 20.500 5 19zM3.500 20.500l10-10"/>',
+    "flocke": '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>',
+    "blase": '<circle cx="12" cy="12" r="8.500"/><path d="M7.500 11.500a4.500 4.500 0 013.500-4"/>',
     "nebel": '<path d="M4 9h13M7 13h13M4 17h12"/>',
     "kalender": '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
     "liste": '<path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>',
@@ -493,6 +497,8 @@ class Bilder(QQuickImageProvider):
             p.end()
         elif art == "grund":
             bild = self.hintergrund or QImage()
+        elif art == "bewegt":
+            bild = bewegung.bild(teile[1:])
         elif art == "vorschau":
             name = Path(teile[1]).name
             if name not in self.vorschau:

@@ -9,17 +9,45 @@ Window {
     color: R.werte["grund.farbe"]
     readonly property var arten: ({ ganz: Image.PreserveAspectFit, strecken: Image.Stretch, mitte: Image.Pad, kacheln: Image.Tile })
     readonly property string eigene: K.eigenesBild !== "" && R.werte["grund.lage"] in arten ? K.eigenesBild : ""
+    readonly property var szene: Grund.szene ? JSON.parse(Grund.szene) : null
     Repeater {
         model: K.lage.tisch
-        Image {
+        Item {
+            id: schirm
             required property var modelData
+            required property int index
+            readonly property bool laeuft: Grund.laeuft[index] === true
             x: modelData.x
             y: modelData.y
             width: modelData.width
             height: modelData.height
-            source: grund.eigene || "image://kniff/grund/" + K.lage.stand
-            fillMode: grund.eigene ? grund.arten[R.werte["grund.lage"]] : Image.PreserveAspectCrop
             clip: true
+            Image {
+                anchors.fill: parent
+                source: grund.eigene || "image://kniff/grund/" + K.lage.stand
+                fillMode: grund.eigene ? grund.arten[R.werte["grund.lage"]] : Image.PreserveAspectCrop
+                clip: true
+                // Ein Foto bewegt sich wie bei einer langsamen Kamerafahrt; es füllt dabei immer den Bildschirm.
+                scale: 1 + .035 * (1 - Math.cos(schirm.weit))
+                transformOrigin: Item.TopLeft
+                transform: Translate { x: -schirm.width * .035 * (1 - Math.cos(schirm.weit)); y: -schirm.height * .02 * (1 - Math.cos(schirm.weit)) }
+            }
+            readonly property real weit: grund.szene && grund.szene.art === "fahrt" && bewegt.item ? bewegt.item.zeit / 45 * Math.PI : 0
+            AnimatedImage {
+                anchors.fill: parent
+                source: grund.szene && grund.szene.art === "film" ? K.eigenesBild : ""
+                visible: status === Image.Ready
+                fillMode: grund.arten[R.werte["grund.lage"]] === undefined ? Image.PreserveAspectCrop : grund.arten[R.werte["grund.lage"]]
+                cache: false
+                paused: !schirm.laeuft
+                speed: R.werte["grund.tempo"] / 100
+            }
+            Loader {
+                id: bewegt
+                anchors.fill: parent
+                active: R.werte["grund.bewegt"] !== "aus"
+                sourceComponent: Bewegt { laeuft: schirm.laeuft; motiv: R.werte["grund.bewegt"]; szene: grund.szene }
+            }
         }
     }
     MouseArea {
