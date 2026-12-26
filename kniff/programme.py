@@ -217,9 +217,14 @@ def autostartliste():
     return aus
 
 
-def autostart(ohne=(), dazu=()):
+def macht_gesten(i):
+    """Touchégg (bei Linux Mint dabei) deutet dieselben Gesten; mit Kniff zusammen geschähe alles doppelt."""
+    return Path(i.get_executable() or "").name == "touchegg"
+
+
+def autostart(ohne=(), dazu=(), eigene_gesten=False):
     """Startet alles aus der Liste außer dem Abgewählten, danach die dazugenommenen Programme (Kennungen ohne .desktop)."""
-    alle = [(n, i) for n, i in autostartliste() if n not in ohne]
+    alle = [(n, i) for n, i in autostartliste() if n not in ohne and not (eigene_gesten and macht_gesten(i))]
     for k in dazu:
         try:
             alle.append((k, Gio.DesktopAppInfo.new(k + ".desktop")))

@@ -82,6 +82,17 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 
 Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
+**Gesten auf dem Touchpad.** Drei Finger betreffen die Arbeitsfläche, vier Finger das aktive Fenster:
+
+| Wischen | Drei Finger | Vier Finger |
+|---|---|---|
+| nach links | nächste Arbeitsfläche | Fenster auf die linke Hälfte |
+| nach rechts | vorige Arbeitsfläche | Fenster auf die rechte Hälfte |
+| nach oben | alle Fenster zeigen; holt nach „Schreibtisch zeigen“ die Fenster zurück | Fenster vergrößern |
+| nach unten | Schreibtisch zeigen; schließt den offenen Überblick | Fenster verkleinern |
+
+Eine Geste wirkt, sobald der Weg ausreicht, und genau einmal; ein kurzer Schwung genügt ebenfalls. Unter „Maus und Touchpad“ lassen sich die Gesten abschalten, unter „Erweitert“ der nötige Weg wählen und jede der acht Richtungen mit einer beliebigen Aktion belegen. Zwei Finger (Rollen, Zoomen) bleiben den Programmen vorbehalten. Die Erkennung übernimmt der Grafikserver (XInput 2.4). Kniff liest daher keine Eingabegeräte aus; weder die Gruppe `input`, die das Mitlesen sämtlicher Tastatureingaben erlauben würde, noch ein Hintergrunddienst mit Verwaltungsrechten ist erforderlich. Voraussetzung sind X.Org ab 21.1 und dessen Treiber `libinput` ab 1.2, beides in Linux Mint 22 enthalten. Programme aus dem Autostart, die dieselben Gesten deuten (Touchégg), startet Kniff nicht, solange die eigenen Gesten aktiv sind.
+
 ![Skins, Überblick, Fensterstapel und Tastenhilfe](docs/bilder/bereiche.png)
 
 **Leiste.** Die Leiste folgt einer durchgehenden Formregel: Was am Bildschirmrand oder an der Leiste anliegt, ist auf allen Seiten gerade; abgerundet ist nur, was frei steht. Die Felder der Programme füllen die volle Höhe der Leiste bis zum letzten Bildpunkt, sodass die Maus am Rand anschlagen darf (Fittssches Gesetz). Der Startknopf füllt in jedem Skin die Ecke unten links, bei Leisten oben oder rechts die nächstgelegene Ecke; ein Rechtsklick darauf öffnet das Schnellmenü (Win + X). Die Markierung des aktiven Programms gleitet beim Wechsel zum nächsten Feld. Verweilt die Maus auf einem offenen Programm, erscheinen verkleinerte Abbilder seiner Fenster; ein Klick holt das Fenster nach vorn, das Kreuz schließt es. Programme lassen sich mit gedrückter Maustaste umsortieren. Reicht der Platz nicht, sammelt der Knopf „Mehr“ die übrigen Programme; Startknopf, Infobereich und Uhr bleiben stets erreichbar.
@@ -378,14 +389,14 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 163 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 116 der 174 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 125 der 185 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
 | Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
-| Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
+| Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
@@ -489,6 +500,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
 | `kniff/werkstatt.py` | eigene Tasten, Regeln, Ecken, Automatik, Profile und Sicherung in der laufenden Sitzung |
 | `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
+| `kniff/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
 | `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
 | `kniff/widgets.py`, `kniff/holen.py`, `kniff/rechnen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang; Taschenrechner |
@@ -521,7 +533,7 @@ Ohne laufende Oberfläche:
 python3 -m unittest discover test
 ```
 
-Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze, Adressen und Liste der Server und das gleichzeitige Laden von Bildern. `test/auf_distribution` prüft Einrichtung, Bedienung und Entfernen in einem frischen Container der jeweiligen Distribution. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
+Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze, Adressen und Liste der Server und das gleichzeitige Laden von Bildern. `test/auf_distribution` prüft Einrichtung, Bedienung und Entfernen in einem frischen Container der jeweiligen Distribution. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster. Die Probe `gesten` benötigt statt Xvfb einen Xorg-Server mit `test/touchpad.conf`.
 
 ## Grenzen
 
@@ -538,7 +550,8 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
 - HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.
-- Bluetooth, Akku und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Touchpad, Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
+- Gesten sind an einem Xorg-Server 21.1 mit nachgebautem Touchpad geprüft (`test/touchpad.conf`), nicht an einem echten Gerät; der nötige Weg ist deshalb ein Richtwert. Den Bewegungen der Finger folgt die Arbeitsfläche nicht stufenlos. Solange ein Menü offen oder der Bildschirm gesperrt ist, wirken Gesten nicht.
+- Bluetooth, Akku und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
 - Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox. Wetter und Ortssuche sind gegen den echten Dienst geprüft; ungeprüft ist die Einrichtung fehlender Programme über die Paketverwaltung.
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.

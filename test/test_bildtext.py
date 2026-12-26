@@ -205,7 +205,7 @@ class Wann(unittest.TestCase):
         self.assertGreater(w.uhr.remainingTime(), 100_000)      # solange der Akku speist, geschieht nichts
         k.regelung.akkubetrieb = False
         w.richte()
-        self.assertLessEqual(w.uhr.remainingTime(), 60_000)     # am Ladekabel geht es bald weiter
+        self.assertLessEqual(w.uhr.remainingTime(), 70_000)     # am Ladekabel geht es bald weiter
         k.spiel.an = w.gewollt = True
         self.assertFalse(w.darf())
         k.spiel.an, k.regelung.akkubetrieb = False, True

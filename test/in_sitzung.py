@@ -8,6 +8,8 @@ Braucht: xterm, xdotool, xclip und den Befehl kniff
 import json
 import os
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -2221,6 +2223,99 @@ b.save({str(ordner / 'zettel.png')!r})
     finally:
         shutil.rmtree(ordner)
         subprocess.run(["kniff", "einstellen", "bildtext.an=", "bildtext.wo="], check=True)
+
+
+class Touchpad:
+    """Bedient das nachgebaute Touchpad aus test/touchpad.conf; Xorg reicht die Gesten weiter wie die eines echten."""
+    def __init__(self, pfad):
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.settimeout(5)
+        self.s.connect(pfad)
+        self.s.sendall(struct.pack("=IIHH", 12, 0, 1, 1))
+        self.s.recv(12)
+
+    def melde(self, art, finger, dx=0, dy=0, abgebrochen=False):
+        self.s.sendall(struct.pack("=IIHHI4d", 48, 8, art, finger, abgebrochen, dx, dy, dx, dy))
+        self.s.sendall(struct.pack("=II", 8, 1))        # warten, bis Xorg alles verarbeitet hat
+        self.s.recv(8)
+
+    def wische(self, finger, dx, dy, abgebrochen=False, dauer=.4):
+        self.melde(30, finger)
+        for _ in range(10):
+            self.melde(31, finger, dx / 10, dy / 10)
+            time.sleep(dauer / 10)
+        self.melde(32, finger, abgebrochen=abgebrochen)
+
+
+@probe
+def gesten():
+    """Nur unter Xorg mit test/touchpad.conf; Xvfb kennt keine Touchpads."""
+    pfad = os.environ.get("KNIFF_PROBE_TOUCHPAD", "/tmp/kniff-touchpad")
+    if not Path(pfad).is_socket() or "Touchpad" not in subprocess.run(["xinput", "list", "--name-only"], capture_output=True, text=True).stdout.splitlines():
+        print("        ausgelassen: kein nachgebautes Touchpad")
+        return
+    pad = Touchpad(pfad)
+    a, b = fenster(2)
+    stand = lambda: [x.liste[n]["minimiert"] for n in (a, b)]       # noqa: E731
+    x.gehe(0)
+    assert warte(lambda: x.flaeche == 0)
+    pad.wische(3, -400, 30)
+    assert warte(lambda: x.flaeche == 1), "drei Finger nach links wechseln nicht"
+    time.sleep(.5)
+    lies()
+    assert x.flaeche == 1, "eine Geste wirkt mehrfach"
+    pad.wische(3, 400, 0)
+    assert warte(lambda: x.flaeche == 0), "drei Finger nach rechts gehen nicht zurück"
+    pad.wische(3, -160, 0, dauer=.05)
+    assert warte(lambda: x.flaeche == 1), "kurzer Schwung wirkt nicht"
+    pad.wische(3, 160, 0, dauer=.05)
+    assert warte(lambda: x.flaeche == 0)
+    for dx, dy, wie in ((-160, 0, {"dauer": .6}), (-160, 0, {"dauer": .05, "abgebrochen": True}), (-400, 380, {})):
+        pad.wische(3, dx, dy, **wie)
+        time.sleep(.4)
+        lies()
+        assert x.flaeche == 0 and stand() == [False, False], f"{dx}, {dy}, {wie} dürfte nichts tun"
+    x.aktiviere(b)
+    warte(lambda: x.aktiv == b)
+    pad.wische(4, -400, 0)
+    erwarte(b, "links")
+    pad.wische(4, 400, 0)
+    erwarte(b, "rechts")
+    taste("Escape")
+    pad.wische(3, 0, 400)
+    assert warte(lambda: stand() == [True, True]), "Schreibtisch erscheint nicht"
+    pad.wische(3, 0, -400)
+    assert warte(lambda: stand() == [False, False]), "hoch holt die Fenster nicht zurück"
+    pad.wische(3, 0, -400)
+    wahl_offen()
+    pad.wische(3, 0, 400)
+    wahl_offen(False)
+    assert stand() == [False, False], "runter soll nur den Überblick schließen"
+    from Xlib import X, display
+    d = display.Display()       # wer selbst alles festhält, etwa das Sperrbild, behält auch die Gesten
+    try:
+        assert d.screen().root.grab_pointer(False, 0, X.GrabModeAsync, X.GrabModeAsync, 0, 0, X.CurrentTime) == X.GrabSuccess
+        d.sync()
+        pad.wische(3, -400, 0)
+        time.sleep(.5)
+        lies()
+        assert x.flaeche == 0, "Geste wirkt trotz Sperrbild"
+    finally:
+        d.close()
+    try:
+        subprocess.run(["kniff", "einstellen", "pad.gesten=aus"], check=True)
+        time.sleep(1)
+        pad.wische(3, -400, 0)
+        time.sleep(.5)
+        lies()
+        assert x.flaeche == 0, "abgeschaltet und wirkt doch"
+        subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links=flaeche-3"], check=True)
+        time.sleep(1)
+        pad.wische(3, -400, 0)
+        assert warte(lambda: x.flaeche == 2), "eigene Belegung wirkt nicht"
+    finally:
+        subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links="], check=True)
+        x.gehe(0)
 
 
 if __name__ == "__main__":

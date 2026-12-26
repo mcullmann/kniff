@@ -108,6 +108,17 @@
       {"id": "pad.finger", "fein": true, "name": "Tippen mit zwei und drei Fingern", "art": "wahl", "werte": [["lrm", "Zwei: rechts, drei: Mitte"], ["lmr", "Zwei: Mitte, drei: rechts"]], "vor": "lrm"},
       {"id": "pad.klick", "fein": true, "name": "Rechtsklick beim Drücken", "art": "wahl", "werte": [["ecke", "Unten rechts drücken"], ["finger", "Mit zwei Fingern drücken"]], "vor": "ecke", "wenn": "pad.an"},
       {"id": "pad.schreiben", "fein": true, "name": "Beim Tippen auf der Tastatur ausschalten", "art": "schalter", "vor": true, "wenn": "pad.an"}]},
+    {"titel": "Gesten auf dem Touchpad", "optionen": [
+      {"id": "pad.gesten", "name": "Mit drei und vier Fingern wischen", "hilfe": "Drei Finger wechseln die Arbeitsfläche oder zeigen alle Fenster. Vier Finger schieben das Fenster.", "art": "schalter", "vor": true, "wenn": "pad.an", "worte": "geste gesten wischen swipe trackpad arbeitsfläche multitouch"},
+      {"id": "pad.gestenweg", "fein": true, "name": "So weit musst du wischen", "art": "wahl", "werte": [[150, "Ganz kurz"], [250, "Normal"], [450, "Weit"]], "vor": 250, "wenn": "pad.gesten", "worte": "geste empfindlichkeit weg"},
+      {"id": "pad.wisch3links", "fein": true, "name": "Drei Finger nach links", "art": "aktion", "vor": "flaeche-vor", "wenn": "pad.gesten", "worte": "geste wischen"},
+      {"id": "pad.wisch3rechts", "fein": true, "name": "Drei Finger nach rechts", "art": "aktion", "vor": "flaeche-zurueck", "wenn": "pad.gesten", "worte": "geste wischen"},
+      {"id": "pad.wisch3hoch", "fein": true, "name": "Drei Finger nach oben", "art": "aktion", "vor": "ueberblick", "wenn": "pad.gesten", "worte": "geste wischen hoch"},
+      {"id": "pad.wisch3runter", "fein": true, "name": "Drei Finger nach unten", "art": "aktion", "vor": "schreibtisch", "wenn": "pad.gesten", "worte": "geste wischen runter"},
+      {"id": "pad.wisch4links", "fein": true, "name": "Vier Finger nach links", "art": "aktion", "vor": "links", "wenn": "pad.gesten", "worte": "geste wischen"},
+      {"id": "pad.wisch4rechts", "fein": true, "name": "Vier Finger nach rechts", "art": "aktion", "vor": "rechts", "wenn": "pad.gesten", "worte": "geste wischen"},
+      {"id": "pad.wisch4hoch", "fein": true, "name": "Vier Finger nach oben", "art": "aktion", "vor": "oben", "wenn": "pad.gesten", "worte": "geste wischen hoch"},
+      {"id": "pad.wisch4runter", "fein": true, "name": "Vier Finger nach unten", "art": "aktion", "vor": "unten", "wenn": "pad.gesten", "worte": "geste wischen runter"}]},
     {"titel": "Mauszeiger", "optionen": [
       {"id": "maus.groesse", "name": "Größe des Mauszeigers", "hilfe": "Offene Programme übernehmen das nach dem nächsten Start.", "art": "wahl", "werte": [[24, "Normal"], [32, "Groß"], [48, "Sehr groß"], [64, "Riesig"]], "vor": 24, "worte": "zeiger cursor"},
       {"id": "maus.bild", "name": "Aussehen", "art": "wahl", "werte": "zeiger", "vor": "", "worte": "zeiger cursor"},
