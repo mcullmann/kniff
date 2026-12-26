@@ -31,6 +31,7 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
+from .grund import Grund, ist_bewegt  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .iphone import IPhone  # noqa: E402
 from .korb import Korb  # noqa: E402
@@ -160,6 +161,8 @@ class Kern(QObject):
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
             self.e["kacheln"] = self.programme.vorschlag()
+        self.grund = Grund(self)
+        self.grund.vor_dem_start()
         self.rechne_skin()
         self.ideen = Ideen(self)
         self.tisch = Schreibtisch(self)
@@ -253,6 +256,7 @@ class Kern(QObject):
 
     def zeige_skin(self):
         self.rechne_skin()
+        self.grund.skin_gezeigt()
         self.regelung.skin_gewechselt()
         self.ideen.werte_geaendert()
         self.lade_hintergrund()
@@ -513,8 +517,10 @@ class Kern(QObject):
                     return
                 self.e["eigenesBild"] = pfad
                 self.anpassen("hintergrund", "bleibt")
+                if ist_bewegt(pfad):        # Wer ein GIF nimmt, will es auch laufen sehen.
+                    self.regelung.setze("grund.bewegt", "bild")
         self.befehle.los(["zenity", "--file-selection", "--title=Hintergrundbild wählen",
-                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp"], da)
+                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif"], da)
 
     # ------------------------------------------------------------ Lerntipps
     def _tipps(self, name, wert):
@@ -1660,12 +1666,14 @@ class Kern(QObject):
         def offen(code, _a, _f):
             self.gesperrt = False
             self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
+            self.grund.sieh_nach()
             if not code:
                 self.werk.geschieht("entsperren")
             if code:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt = True
         self.spiel.wende_an()
+        self.grund.sieh_nach()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
@@ -1795,7 +1803,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Grund", k.grund)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1820,6 +1828,7 @@ def main():
         QTimer.singleShot(ms, lambda: k.durchsichtig != k.x.hat_schatten() and k.richte_ein())
     QTimer.singleShot(3000, k.sehprobe)
     k.werk.start()
+    k.grund.start()
     k.x.starte_wache()
     k.regelung.start()
     k.zappel.richte_ein()

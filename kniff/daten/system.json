@@ -158,11 +158,26 @@
       {"id": "proxy.ohne", "name": "Ohne Proxy erreichen", "hilfe": "Mit Komma trennen.", "art": "text", "vor": "localhost, 127.0.0.0/8", "wenn": "proxy.art=manual"}]}]},
 
   {"id": "aussehen", "gruppe": "Aussehen", "name": "Skins", "bild": "pinsel", "text": "Alle Skins, Farben, Leiste, Licht und Schatten", "worte": "design thema dunkel hell farbe akzent taskleiste startmenü effekte transparenz personalisierung", "teile": [{"block": "Skins"},
+    {"titel": "Skin nach Tageszeit", "optionen": [
+      {"id": "skin.tageszeit", "name": "Tagsüber hell, abends dunkel", "hilfe": "Kniff wechselt den Skin von selbst. Wählst du oben einen anderen, gilt er ab dann für diese Tageszeit.", "art": "schalter", "vor": false, "worte": "automatisch nacht tag dark mode dunkelmodus sonnenuntergang wechsel"},
+      {"id": "skin.tag", "name": "Skin am Tag", "art": "wahl", "werte": "skins", "vor": "", "wenn": "skin.tageszeit"},
+      {"id": "skin.nacht", "name": "Skin am Abend", "art": "wahl", "werte": "skins", "vor": "", "wenn": "skin.tageszeit"},
+      {"id": "skin.wann", "name": "Wann?", "hilfe": "Den Sonnenstand rechnet Kniff aus der Zeitzone aus. Dafür braucht es kein Internet.", "art": "wahl", "werte": [["sonne", "Nach dem Stand der Sonne"], ["uhr", "Zu festen Uhrzeiten"]], "vor": "sonne", "wenn": "skin.tageszeit"},
+      {"id": "skin.von", "name": "Hell ab", "art": "zeit", "vor": "07:00", "wenn": "skin.wann=uhr"},
+      {"id": "skin.bis", "name": "Dunkel ab", "art": "zeit", "vor": "19:00", "wenn": "skin.wann=uhr"}]},
     {"titel": "Bedienung", "optionen": [
       {"id": "skin.bedienung", "name": "Skins dürfen auch die Bedienung ändern", "hilfe": "„Ampel“ setzt zum Beispiel die Fensterknöpfe nach links und dreht das Rollen um. Was du selbst einstellst, gilt trotzdem.", "art": "schalter", "vor": true, "worte": "mac macos knöpfe links scrollen übernehmen"}]}]},
-  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Diashow, einfarbig", "worte": "wallpaper desktop schreibtisch foto wechseln",
+  {"id": "hintergrund", "gruppe": "Aussehen", "name": "Hintergrundbild", "bild": "bild", "text": "Eigenes Bild, Bewegung, Diashow, einfarbig", "worte": "wallpaper desktop schreibtisch foto wechseln",
    "teile": [
     {"block": "Hintergrund"},
+    {"block": "Bewegung", "optionen": [
+      {"id": "grund.bewegt", "name": "Bewegter Hintergrund", "art": "wahl", "werte": [["aus", "Nichts"], ["bild", "Das Bild selbst"], ["wellen", "Lichtwellen"], ["polarlicht", "Polarlicht"], ["sterne", "Sterne"], ["funken", "Glühwürmchen"], ["blasen", "Seifenblasen"], ["schnee", "Schnee"], ["blaetter", "Blätter"]], "vor": "aus", "worte": "live wallpaper animation animiert gif video schneeflocken"}]},
+    {"titel": "Feinheiten der Bewegung", "fein": true, "optionen": [
+      {"id": "grund.akku", "fein": true, "name": "Im Akkubetrieb anhalten", "hilfe": "Dann hält der Akku länger.", "art": "schalter", "vor": true, "worte": "strom sparen laptop"},
+      {"id": "grund.tempo", "fein": true, "name": "Tempo", "art": "regler", "von": 25, "bis": 300, "schritt": 5, "einheit": "%", "vor": 100},
+      {"id": "grund.menge", "fein": true, "name": "Menge", "hilfe": "Wie viele Flocken, Sterne oder Blasen zu sehen sind.", "art": "regler", "von": 20, "bis": 300, "schritt": 10, "einheit": "%", "vor": 100},
+      {"id": "grund.deckung", "fein": true, "name": "Stärke", "hilfe": "Schwächer lenkt weniger ab.", "art": "regler", "von": 10, "bis": 100, "schritt": 5, "einheit": "%", "vor": 100},
+      {"id": "grund.bilder", "fein": true, "name": "Bilder in der Sekunde", "hilfe": "Mehr sieht flüssiger aus und kostet mehr Strom. Ohne Grafikkarte nimmt Kniff höchstens 5.", "art": "wahl", "werte": [[10, "10"], [15, "15"], [25, "25"], [40, "40"], [60, "60"]], "vor": 25, "worte": "fps bildrate"}]},
     {"titel": "Bild", "optionen": [
       {"id": "grund.lage", "name": "Bild anpassen", "art": "wahl", "werte": [["fuellen", "Ausfüllen"], ["ganz", "Ganz zeigen"], ["strecken", "Strecken"], ["mitte", "Mitte, echte Größe"], ["kacheln", "Kacheln"], ["farbe", "Kein Bild, nur Farbe"]], "vor": "fuellen"},
       {"id": "grund.farbe", "name": "Farbe", "hilfe": "Für alles, was das Bild nicht bedeckt.", "art": "farbe", "vor": "#1a232b"},
