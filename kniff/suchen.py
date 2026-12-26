@@ -10,6 +10,8 @@ AKTIONEN = (
     ("sperren", "Bildschirm sperren", "system-lock-screen", "abschließen lock weggehen"),
     ("foto", "Bildschirmfoto", "applets-screenshooter", "screenshot aufnahme druck"),
     ("ausschnitt", "Bildschirmfoto von einem Bereich", "applets-screenshooter", "screenshot snipping ausschneiden"),
+    ("bemalen", "Bildschirmfoto machen und bemalen", "applets-screenshooter", "screenshot malen zeichnen pfeil markieren beschriften textmarker schwärzen"),
+    ("schirmmalen", "Auf dem Bildschirm malen", "applets-screenshooter", "zeichnen erklären vorführen zeigen präsentation beamer tafel whiteboard stift"),
     ("skins", "Skin wählen und anpassen", "preferences-desktop-theme", "aussehen design farbe thema theme"),
     ("bildschirme", "Zweiter Bildschirm oder Beamer", "video-display", "monitor projektor anschließen"),
     ("aufgaben", "Laufende Programme beenden", "utilities-system-monitor", "taskmanager task manager hängt prozesse systemüberwachung"),

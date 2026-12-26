@@ -81,6 +81,7 @@ QtObject {
     readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
     readonly property Window filmzeichen: Filmzeichen { objectName: "filmzeichen"; lage: alles.lage }
     readonly property Window filmrahmen: Filmrahmen { objectName: "filmrahmen" }
+    readonly property Window zeiger: Zeiger { objectName: "zeiger" }
     readonly property Instantiator stapel: Instantiator {
         model: Ideen.reiter
         delegate: Reiter {

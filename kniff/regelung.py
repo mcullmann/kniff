@@ -442,6 +442,8 @@ class Regelung(QObject):
             self.kern.trage_auf()
         if self.angefasst & {"maus.groesse", "maus.bild"}:
             self.zeiger()
+        if self.angefasst & {"maus.schuetteln", "maus.schuettelsinn", "maus.schuettelgross"}:
+            self.kern.zappel.richte_ein()
         if "schirm.kante" in self.angefasst:
             self.kern.schirmwechsel.richte_maus()
         if "tastatur" in gruppen:
