@@ -36,6 +36,7 @@ from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
+from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .downloads import Downloads  # noqa: E402
 from .werkstatt import Werkstatt  # noqa: E402
@@ -137,6 +138,7 @@ class Kern(QObject):
         self.schirmwechsel = Schirmwechsel(self, self.regelung)
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
+        self.spiel = Spielmodus(self)
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
         self.gesten = Gesten(self)
@@ -247,7 +249,7 @@ class Kern(QObject):
     def trage_auf(self):
         """Gibt den Skin an Fensterrahmen, Schatten und Programme weiter."""
         glx = os.environ.get("KNIFF_PICOM", "glx") == "glx"
-        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten)
+        neu = design.anwenden(self.skin_, self.faktor, self.schrift, glx, self.ueberbruecke_schatten, *self.spiel.zeichnung)
         if "openbox" in neu:
             self.befehle.los(["openbox", "--reconfigure"])
         if "xsettingsd" in neu:
@@ -1090,14 +1092,16 @@ class Kern(QObject):
     def wache(self, was):
         if was == "immer:ki-aus":
             QTimer.singleShot(150, self.ki.mitgehoert)
+        elif was == "immer:spielmodus":
+            self.spiel.taste(True)
         elif was == "win-unten":
-            if self.skin_["werte"]["tastenhilfe"]:
+            if not self.spiel.gilt("wintaste") and self.skin_["werte"]["tastenhilfe"]:
                 self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
         elif was in ("win-allein", "win-oben", "win-mit"):
             lange = self._w["win"]
             self.winuhr.stop()
             self.setze_win(False)
-            if was == "win-allein" and not lange:   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
+            if was == "win-allein" and not lange and not self.spiel.gilt("wintaste"):   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
                 self.tue("start")
 
     @pyqtSlot(str)
@@ -1172,7 +1176,7 @@ class Kern(QObject):
             self.zeige("schublade")
             return True
         self.klappe_zu()
-        if self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
+        if self.spiel.tue(aktion) or self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
             return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
@@ -1187,6 +1191,8 @@ class Kern(QObject):
             self.x.zwei_vier()
         elif art == "tausche":
             self.x.tausche(rest)
+        elif art == "zu":
+            self.x.zum_nachbarn(rest)
         elif aktion == "schreibtisch":
             self.x.schreibtisch()
         elif aktion == "naechstes":
@@ -1565,11 +1571,13 @@ class Kern(QObject):
         bild.save(str(datei))
         def offen(code, _a, _f):
             self.gesperrt = False
+            self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
             if not code:
                 self.werk.geschieht("entsperren")
             if code:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt = True
+        self.spiel.wende_an()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
@@ -1688,7 +1696,7 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki),
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
                        ("Korb", k.korb)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()

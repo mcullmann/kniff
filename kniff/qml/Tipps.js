@@ -5,13 +5,17 @@
 //   name    so heißt er im Befehlsfeld und in der Sammlung
 //   text    Satz hinter den Tasten im Lerntipp
 //   ab      so viele offene Fenster müssen da sein, damit der Tipp gerade nützt
+<<<<<<< HEAD
 //           „3 Finger“ steht für Gesten auf dem Touchpad; diese Tricks erscheinen nur mit passendem Gerät (gesten.py)
+=======
+//   nurSelbst  gilt nicht, solange sich die Fenster selbst ordnen
+>>>>>>> origin/main
 //   aktion  was K.tue() ausführt; ohne sie erscheint er nicht im Befehlsfeld
 var alle = [
     { id: "links", tasten: ["Win", "←"], name: "Fenster nach links", text: "schiebt das Fenster nach links", ab: 1, aktion: "links" },
     { id: "rechts", tasten: ["Win", "→"], name: "Fenster nach rechts", text: "schiebt das Fenster nach rechts", ab: 1, aktion: "rechts" },
     { id: "hilfe", tasten: ["Win"], name: "Alle Tasten sehen", text: "gedrückt halten: So siehst du alle Tasten", ab: 0 },
-    { id: "zweivier", tasten: ["Win", "Z"], name: "2 oder 4 Fenster nebeneinander", text: "wechselt zwischen 2 und 4 Fenstern", ab: 2, aktion: "zwei-vier" },
+    { id: "zweivier", tasten: ["Win", "Z"], name: "2 oder 4 Fenster nebeneinander", text: "wechselt zwischen 2 und 4 Fenstern", ab: 2, nurSelbst: true, aktion: "zwei-vier" },
     { id: "obenlinks", tasten: ["Win", "Q"], name: "Fenster nach oben links", text: "legt das Fenster oben links ab", ab: 2, aktion: "obenlinks" },
     { id: "obenrechts", tasten: ["Win", "W"], name: "Fenster nach oben rechts", text: "legt das Fenster oben rechts ab", ab: 2, aktion: "obenrechts" },
     { id: "untenlinks", tasten: ["Win", "A"], name: "Fenster nach unten links", text: "legt das Fenster unten links ab", ab: 2, aktion: "untenlinks" },
@@ -26,7 +30,7 @@ var alle = [
     { id: "entstapeln", tasten: ["Win", "Umschalt", "G"], name: "Fenster vom Stapel nehmen", text: "nimmt das Fenster vom Stapel", ab: 99, aktion: "entstapeln" },
     { id: "text", tasten: ["Win", "Umschalt", "T"], name: "Text aus einem Bild kopieren", text: "kopiert Text aus einem Bild", ab: 1, aktion: "text" },
     { id: "diktieren", tasten: ["Win", "H"], name: "Sprechen statt tippen", text: "gedrückt halten und sprechen: Kniff schreibt mit", ab: 1 },
-    { id: "paare", tasten: ["Win", "←"], name: "Zwei Fenster als Paar", text: "fragt danach, welches Fenster daneben soll", ab: 2 },
+    { id: "paare", tasten: ["Win", "←"], name: "Zwei Fenster als Paar", text: "fragt danach, welches Fenster daneben soll", ab: 2, nurSelbst: true },
     { id: "schreibtisch", tasten: ["Win", "D"], name: "Schreibtisch zeigen", text: "zeigt den Schreibtisch", ab: 2, aktion: "schreibtisch" },
     { id: "suche", tasten: ["Win"], name: "Startmenü öffnen und lostippen", text: "drücken und lostippen: So findest du alles", ab: 0 },
     { id: "befehle", tasten: ["Win", "Leertaste"], name: "Befehl eintippen", text: "öffnet das Befehlsfeld", ab: 0 },
@@ -35,6 +39,8 @@ var alle = [
     { id: "gross", tasten: ["Win", "↑"], name: "Fenster ganz groß", text: "macht das Fenster ganz groß", ab: 1, aktion: "oben" },
     { id: "klein", tasten: ["Win", "↓"], name: "Fenster wieder kleiner", text: "macht das Fenster wieder kleiner", ab: 1, aktion: "unten" },
     { id: "tauschen", tasten: ["Win", "Umschalt", "→"], name: "Zwei Fenster tauschen", text: "tauscht zwei Fenster", ab: 2, aktion: "tausche-rechts" },
+    { id: "ordnen", tasten: ["Win", "O"], name: "Fenster ordnen sich selbst", text: "lässt die Fenster sich selbst ordnen, noch einmal: aus", ab: 3, aktion: "ordnen" },
+    { id: "nachbar", tasten: ["Win", "Alt", "→"], name: "Zum rechten Fenster", text: "wechselt zum Fenster rechts daneben", ab: 2, aktion: "zu-rechts" },
     { id: "schnell", tasten: ["Win", "N"], name: "WLAN, Ton und Helligkeit", text: "zeigt WLAN, Ton und Helligkeit", ab: 0, aktion: "schnell" },
     { id: "zeit", tasten: ["Win", "C"], name: "Kalender, Wetter und Widgets", text: "zeigt Kalender, Wetter und deine Widgets", ab: 0, aktion: "zeit" },
     { id: "einstellungen", tasten: ["Win", "I"], name: "Einstellungen öffnen", text: "öffnet alle Einstellungen", ab: 0, aktion: "einstellungen" },
@@ -48,9 +54,13 @@ var alle = [
     { id: "zeichen", tasten: ["Win", "."], name: "Smileys und Zeichen", text: "zeigt Smileys und besondere Zeichen", ab: 1, aktion: "zeichen" },
     { id: "schnellmenue", tasten: ["Win", "X"], name: "Schnellmenü am Startknopf", text: "öffnet das Schnellmenü am Startknopf", ab: 99, aktion: "schnellmenue" },
     { id: "aufgaben", tasten: ["Strg", "Umschalt", "Esc"], name: "Laufende Programme beenden", text: "hilft, wenn ein Programm hängt", ab: 99, aktion: "aufgaben" },
+<<<<<<< HEAD
     { id: "wischflaeche", tasten: ["3 Finger", "←"], name: "Auf dem Touchpad: nächste Arbeitsfläche", text: "auf dem Touchpad wischen: nächste Arbeitsfläche", ab: 1 },
     { id: "wischalle", tasten: ["3 Finger", "↑"], name: "Auf dem Touchpad: alle Fenster sehen", text: "auf dem Touchpad wischen: zeigt alle Fenster", ab: 2 },
     { id: "wischfenster", tasten: ["4 Finger", "←"], name: "Auf dem Touchpad: Fenster nach links", text: "auf dem Touchpad wischen: schiebt das Fenster", ab: 1 },
+=======
+    { id: "spielmodus", tasten: ["Win", "F"], name: "Spielmodus an und aus", text: "gibt volle Kraft zum Spielen, und nichts stört", ab: 99, aktion: "spielmodus" },
+>>>>>>> origin/main
     { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" },
     { id: "ki", tasten: ["Win", "Umschalt", "J"], name: "KI: was darf sie?", text: "", ab: 99, aktion: "ki" },
@@ -70,8 +80,8 @@ function belegt(plan) {
     });
 }
 
-function passende(gelernt, fenster, plan) {
-    return belegt(plan).filter(t => t.tasten.length > 0).filter(t => gelernt.indexOf(t.id) < 0 && fenster >= t.ab);
+function passende(gelernt, fenster, plan, ordnet) {
+    return belegt(plan).filter(t => t.tasten.length > 0).filter(t => gelernt.indexOf(t.id) < 0 && fenster >= t.ab && !(ordnet && t.nurSelbst));
 }
 
 // Alles, was man lernen kann

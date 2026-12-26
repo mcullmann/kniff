@@ -54,6 +54,18 @@
       {"id": "strom.deckel", "name": "Laptop zuklappen", "hilfe": "Ist ein zweiter Bildschirm an, läuft der Rechner weiter.", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["schlaf", "Schlafen"], ["sperren", "Sperren"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
       {"id": "strom.taste", "fein": true, "name": "Einschaltknopf", "art": "wahl", "werte": [["system", "Wie vom System vorgesehen"], ["fragen", "Fragen, was passieren soll"], ["schlaf", "Schlafen"], ["aus", "Ausschalten"], ["nichts", "Nichts tun"]], "vor": "system"},
       {"id": "strom.warnung", "fein": true, "name": "Warnen bei wenig Akku", "art": "regler", "von": 5, "bis": 40, "schritt": 5, "einheit": "%", "vor": 10}]}]},
+  {"id": "spiel", "gruppe": "Rechner", "name": "Spielmodus", "bild": "spielgeraet", "text": "Volle Leistung, nichts stört", "worte": "spiele gaming game mode zocken fps leistung performance ruckeln turbo gamemode",
+   "teile": [
+    {"titel": "Jetzt", "liste": "spiel.jetzt"},
+    {"titel": "Was passiert im Spielmodus?", "optionen": [
+      {"id": "spiel.leistung", "name": "Volle Leistung", "hilfe": "Der Rechner wird schneller, aber auch wärmer und lauter. Der Akku ist früher leer.", "art": "schalter", "vor": true, "worte": "performance prozessor cpu energieprofil"},
+      {"id": "spiel.effekte", "name": "Effekte ausschalten", "hilfe": "Fenster ohne Schatten und runde Ecken, nichts gleitet.", "art": "schalter", "vor": true, "worte": "compositor picom animationen transparenz"},
+      {"id": "spiel.meldungen", "name": "Meldungen zurückhalten", "hilfe": "Sie warten bei der Uhr. Nur Wichtiges erscheint sofort.", "art": "schalter", "vor": true, "worte": "nicht stören benachrichtigungen"},
+      {"id": "spiel.wach", "name": "Bildschirm bleibt an", "hilfe": "Auch wenn du lange keine Taste drückst. Er sperrt sich dann nicht von selbst.", "art": "schalter", "vor": true, "worte": "schlafen sperren controller gamepad"}]},
+    {"titel": "Bedienung", "optionen": [
+      {"id": "spiel.selbst", "name": "Von selbst einschalten", "hilfe": "Sobald ein Spiel den ganzen Bildschirm füllt. Ist es zu Ende, geht der Spielmodus wieder aus.", "art": "schalter", "vor": false, "worte": "automatisch steam"},
+      {"id": "spiel.wintaste", "fein": true, "name": "Win-Taste allein tut nichts", "hilfe": "Dann öffnet sich mitten im Spiel nicht das Startmenü.", "art": "schalter", "vor": false, "worte": "windows taste sperren"},
+      {"id": "spiel.takt", "fein": true, "name": "Nicht auf den Bildschirm warten", "hilfe": "Spiele im Fenster reagieren schneller. Das Bild kann dabei Risse bekommen.", "art": "schalter", "vor": false, "worte": "vsync tearing verzögerung"}]}]},
   {"id": "speicher", "gruppe": "Rechner", "name": "Speicherplatz", "bild": "platte", "text": "Was belegt den Platz? Papierkorb leeren", "worte": "festplatte ssd laufwerk voll platz papierkorb aufräumen",
    "teile": [
     {"titel": "Laufwerke", "liste": "speicher.laufwerke"},
@@ -142,7 +154,7 @@
       {"id": "grund.zufall", "fein": true, "name": "In zufälliger Reihenfolge", "art": "schalter", "vor": false},
       {"id": "grund.symbole", "fein": true, "name": "Dateien auf dem Schreibtisch zeigen", "art": "schalter", "vor": true, "worte": "icons"}]},
       {"id": "flaeche.rad", "fein": true, "name": "Mausrad auf dem Schreibtisch wechselt die Arbeitsfläche", "art": "schalter", "vor": false, "worte": "desktop virtuell scrollen"}]},
-  {"id": "schrift", "gruppe": "Aussehen", "name": "Schrift und Programme", "bild": "text", "text": "Schriftart, Textgröße, Symbole", "worte": "font icons gtk thema design groß klein lesbar dpi",
+  {"id": "schrift", "gruppe": "Aussehen", "name": "Schrift und Programme", "bild": "text", "text": "Schriftart, Textgröße, Symbole", "worte": "font icons gtk thema design groß klein lesbar dpi word office docx calibri arial aptos verrutscht dokumente",
    "teile": [
     {"titel": "Schrift", "optionen": [
       {"id": "schrift.groesse", "name": "Textgröße in Programmen", "art": "regler", "von": 75, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100},
@@ -152,6 +164,8 @@
       {"id": "schrift.reihe", "fein": true, "name": "Reihenfolge der Farbpunkte", "hilfe": "Steht dein Bildschirm hochkant oder sieht Schrift bunt aus, probiere eine andere.", "art": "wahl", "werte": [["rgb", "Rot, Grün, Blau"], ["bgr", "Blau, Grün, Rot"], ["vrgb", "Senkrecht: Rot, Grün, Blau"], ["vbgr", "Senkrecht: Blau, Grün, Rot"]], "vor": "rgb", "wenn": "schrift.farbig", "worte": "subpixel rgb bgr"},
       {"id": "schrift.fest", "fein": true, "name": "Schrift mit fester Breite", "hilfe": "Für Terminal und Programmcode.", "art": "wahl", "werte": "festschriften", "vor": "", "worte": "monospace mono code terminal"},
       {"id": "schrift.titel", "fein": true, "name": "Schriftgröße der Titelleisten", "art": "regler", "von": 8, "bis": 20, "schritt": 1, "einheit": "pt", "vor": 11}]},
+    {"titel": "Schriften für Word-Dokumente", "liste": "office"},
+    {"titel": "Welche Schrift welche ersetzt", "fein": true, "liste": "office.alle"},
     {"titel": "Programme", "optionen": [
       {"id": "design.programme", "fein": true, "name": "Aussehen der Programme", "art": "wahl", "werte": "programmdesigns", "vor": ""},
       {"id": "design.symbole", "fein": true, "name": "Symbole", "art": "wahl", "werte": "symboldesigns", "vor": ""}]}]},
@@ -175,6 +189,12 @@
       {"id": "fenster.flaechen", "fein": true, "name": "Zahl der Arbeitsflächen", "hilfe": "Wechseln mit Win + Strg + Pfeil.", "art": "regler", "von": 1, "bis": 9, "schritt": 1, "einheit": "", "vor": 4},
       {"id": "flaeche.namen", "fein": true, "name": "Namen der Arbeitsflächen", "hilfe": "Mit Komma getrennt, zum Beispiel: Schule, Spiele, Musik", "art": "text", "vor": ""},
       {"id": "flaeche.rund", "fein": true, "name": "Nach der letzten Arbeitsfläche kommt die erste", "art": "schalter", "vor": true}]},
+    {"titel": "Fenster ordnen sich selbst", "optionen": [
+      {"id": "fenster.ordnen", "name": "Neue Fenster bekommen einen Platz", "hilfe": "Alle Fenster teilen sich den Bildschirm, keines verdeckt ein anderes. Win + O schaltet es an und aus.", "art": "schalter", "vor": false, "worte": "kacheln tiling automatisch anordnen aufteilen selbst pop"},
+      {"id": "fenster.ordnen_art", "fein": true, "name": "Aufteilung", "hilfe": "Win + Z wechselt zwischen nebeneinander und übereinander.", "art": "wahl", "werte": [["teilen", "Das vordere Fenster gibt die Hälfte ab"], ["haupt", "Ein großes, die anderen daneben"], ["spalten", "Alle gleich breit nebeneinander"]], "vor": "teilen", "wenn": "fenster.ordnen", "worte": "layout dwindle master stack spalten"},
+      {"id": "fenster.ordnen_haupt", "fein": true, "name": "Breite des großen Fensters", "art": "regler", "von": 30, "bis": 80, "schritt": 5, "einheit": "%", "vor": 60, "wenn": "fenster.ordnen_art=haupt"},
+      {"id": "fenster.ordnen_flaechen", "fein": true, "name": "Nur auf diesen Arbeitsflächen", "hilfe": "Mit Komma getrennt, zum Beispiel: 1, 3. Leer heißt: auf allen.", "art": "text", "vor": "", "wenn": "fenster.ordnen", "worte": "workspace desktop"},
+      {"id": "fenster.ordnen_ohne", "fein": true, "name": "Diese Programme nicht ordnen", "hilfe": "Mit Komma getrennt, zum Beispiel: Gimp, Steam. Ein einzelnes Fenster nimmst du mit Win + Umschalt + O heraus.", "art": "text", "vor": "", "wenn": "fenster.ordnen", "worte": "ausnahme schweben floating klasse"}]},
     {"titel": "Fenster ordnen", "fein": true, "skinoptionen": ["partner", "band"]},
     {"titel": "Andocken", "optionen": [
       {"id": "fenster.andocken", "fein": true, "name": "Am Bildschirmrand einrasten", "hilfe": "Zieh ein Fenster an den Rand, dann füllt es die Hälfte.", "art": "schalter", "vor": true, "worte": "snap aero einrasten"},
