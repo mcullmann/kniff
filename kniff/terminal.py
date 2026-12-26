@@ -39,7 +39,7 @@ PALETTE = {True: "#3b4252 #f0616d #7bd88f #f2c063 #61a8ff #c792ea #56d4dd #d5dae
 LINK = r"https?://[^\s<>\"'`]*[^\s<>\"'`.,;:!?)\]}]"
 HILFE = (("Reiter", (("Strg+Umschalt+T", "neuer Reiter"), ("Strg+Tab", "nächster Reiter"), ("Alt+1 … 9", "zu diesem Reiter"), ("Strg+Umschalt+O", "herausnehmen und zurücklegen"), ("Strg+Umschalt+N", "neues Fenster"), ("Strg+Umschalt+E", "Ordner als Reiter dazu"), ("Strg+Umschalt+B", "Browser als Reiter dazu"))),
          ("Teilen", (("Strg+Umschalt+2", "halbieren"), ("Strg+Umschalt+4", "vierteln"), ("Strg+Umschalt+1", "wieder eins, der Rest wird zu Reitern"), ("Alt+Pfeil", "zum Nachbarn"), ("Strg+Umschalt+→ ↓", "nur dieses Feld teilen"))),
-         ("Server", (("Win+Strg+1 … 9", "Server öffnen, von überall"), ("Strg+Umschalt+S", "Liste der Server"))),
+         ("Server", (("Win+Strg+1 … 9", "Server öffnen, von überall"), ("1 … 9", "Server für ein neues, leeres Feld wählen"), ("Strg+Umschalt+S", "Liste der Server"))),
          ("Text", (("Strg+Umschalt+C, V", "kopieren, einfügen"), ("Strg+Umschalt+F", "suchen"), ("Strg und +, −, 0", "größer, kleiner, normal"), ("Strg+Umschalt+W", "schließen"))))
 
 
@@ -65,6 +65,11 @@ def knopf(inhalt, hilfe, tun, *klassen):
     return b
 
 
+def kurzer_weg(p):
+    t, h = str(p), str(Path.home())
+    return "~" + t[len(h):] if t.startswith(h + "/") else t
+
+
 def teilbild(n, breite=16, hoehe=12):
     """Kleines Bild einer Aufteilung aus umrandeten Kästchen: Das braucht keine Bilddatei und folgt den Farben."""
     g = Gtk.Grid(row_spacing=0, column_spacing=0, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
@@ -87,18 +92,19 @@ def punkt(farbe):
 class Feld(Gtk.Box):
     """Ein Terminal. Es kennt seinen Server und den Vorgang darin, aber nicht, wo es gerade liegt."""
 
-    def __init__(self, app, was=None, ordner=None, befehl=None):
+    def __init__(self, app, was=None, ordner=None, befehl=None, frei=False):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.app, self.server, self.ordner, self.befehl = app, was, ordner, befehl
         self.pid, self.wartet, self.seit, self.laeuft = 0, False, 0.0, ""
+        self.frei = None        # die Auswahl, solange hier noch nichts gestartet ist
         self.vte = Vte.Terminal(hexpand=True, vexpand=True, allow_hyperlink=True, pointer_autohide=True, scroll_on_output=False, scroll_on_keystroke=True)
         self.get_style_context().add_class("feld")
         # Namenszeile, nur bei geteilter Fläche zu sehen
         self.kopf = Gtk.Box(spacing=4, no_show_all=True)
         self.kopf.get_style_context().add_class("feldkopf")
         self.name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, hexpand=True)
-        if was:
-            self.kopf.pack_start(punkt(was["farbe"]), False, False, 0)
+        self.tupfer = Gtk.Box()
+        self.kopf.pack_start(self.tupfer, False, False, 0)
         self.kopf.pack_start(self.name, True, True, 0)
         self.kopf.pack_end(knopf("×", "Schließen (Strg+Umschalt+W)", self.schliesse, "mini"), False, False, 0)
         self.kopf.pack_end(knopf("↗", "Als eigenen Reiter", lambda: self.blatt.fenster.als_reiter(self), "mini"), False, False, 0)
@@ -107,7 +113,11 @@ class Feld(Gtk.Box):
         mitte.pack_start(self.vte, True, True, 0)
         mitte.pack_start(rolle, False, False, 0)
         self.pack_start(self.kopf, False, False, 0)
-        self.pack_start(mitte, True, True, 0)
+        self.flaeche = Gtk.Overlay()
+        self.flaeche.add(mitte)
+        self.pack_start(self.flaeche, True, True, 0)
+        if was:
+            self.tupfer.pack_start(punkt(was["farbe"]), False, False, 0)
         for k in self.kopf.get_children():
             k.show_all()
         self.vte.connect("window-title-changed", lambda *_: self.neuer_titel())
@@ -124,7 +134,45 @@ class Feld(Gtk.Box):
         self.male()
         self.neuer_titel()
         self.show_all()
+        if frei:
+            self.zeige_auswahl()
+        else:
+            self.starte()
+
+    # ---- Auswahl: Neben einem Server soll meist etwas anderes stehen als derselbe Server noch einmal
+    def zeige_auswahl(self):
+        """Liegt über dem leeren Terminal. Das behält die Tasten, deshalb wirken hier auch alle übrigen Tasten des Fensters."""
+        if self.frei:
+            self.frei.destroy()
+        liste = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin=10)
+        for s, taste in [(None, "Eingabe"), *((s, str(i + 1) if i < 9 else "") for i, s in enumerate(self.app.server))]:
+            z = Gtk.Box(spacing=8)
+            z.pack_start(punkt(s["farbe"] if s else self.app.farben["feldtext"]), False, False, 0)
+            z.pack_start(Gtk.Label(label=s["name"] if s else "Dieser Rechner", xalign=0, ellipsize=Pango.EllipsizeMode.END, width_chars=16, max_width_chars=22), True, True, 0)
+            t = Gtk.Label(label=taste)
+            t.get_style_context().add_class("ziffer")
+            z.pack_end(t, False, False, 0)
+            liste.pack_start(knopf(z, s["zusatz"] if s else "Ein Terminal auf diesem Rechner", lambda s=s: self.waehle(s), "auswahl"), False, False, 0)
+        rolle = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.AUTOMATIC)
+        rolle.get_style_context().add_class("auswahlgrund")
+        rolle.add(liste)
+        self.frei = rolle
+        self.flaeche.add_overlay(rolle)
+        rolle.show_all()
+        self.neuer_titel()
+
+    def waehle(self, s=None):
+        if not self.frei:
+            return
+        auswahl, self.frei, self.server = self.frei, None, s
+        self.app.nach(auswahl.destroy)      # nicht sofort: Der gedrückte Knopf liegt darin
+        auswahl.hide()
+        if s:
+            self.tupfer.pack_start(punkt(s["farbe"]), False, False, 0)
+            self.tupfer.show_all()
         self.starte()
+        self.neuer_titel()
+        self.vte.grab_focus()
 
     @property
     def blatt(self):
@@ -170,6 +218,17 @@ class Feld(Gtk.Box):
         self.vte.feed(f"\r\n\x1b[1m {server.klar(text)}\x1b[0m\r\n Eingabe: noch einmal    Esc: schließen\r\n".encode())
 
     def taste(self, _w, e):
+        if self.frei:
+            z = Gdk.keyval_to_unicode(e.keyval)
+            if e.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK):
+                return False
+            if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                self.waehle()
+            elif e.keyval == Gdk.KEY_Escape:
+                self.schliesse()
+            elif 49 <= z <= 57 and z - 49 < len(self.app.server):
+                self.waehle(self.app.server[z - 49])
+            return True
         if self.wartet and e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self.starte()
             return True
@@ -212,7 +271,11 @@ class Feld(Gtk.Box):
 
     def zwilling(self):
         """Ein neues Terminal am selben Ort: gleicher Server oder gleicher Ordner."""
-        return Feld(self.app, self.server, None if self.server else self.wo())
+        return Feld(self.app, self.server, None if self.server else self.wo(), frei=bool(self.frei))
+
+    def nachbar(self):
+        """Womit ein neues Feld daneben beginnt: neben einem Server mit der Auswahl, sonst mit einem Terminal im selben Ordner."""
+        return Feld(self.app, frei=True) if self.server or self.frei else self.zwilling()
 
     def schliesse(self, fragen=True):
         if not self.blatt:
@@ -234,6 +297,8 @@ class Feld(Gtk.Box):
     # ---- Aussehen
     def titel(self):
         t = server.klar(self.vte.get_window_title() or "")
+        if self.frei:
+            return "Was soll hierhin?"
         if self.server:
             return self.server["name"]
         if self.befehl:
@@ -410,7 +475,7 @@ class Blatt(Gtk.Box):
 
     def teile(self, feld, richtung, neu=None):
         """Teilt den Platz eines Feldes; neu: vorhandene Felder, sonst entsteht ein Zwilling."""
-        neu = neu or feld.zwilling()
+        neu = neu or feld.nachbar()
         eltern = feld.get_parent()
         erstes = isinstance(eltern, Gtk.Paned) and eltern.get_child1() is feld
         eltern.remove(feld)
@@ -444,11 +509,16 @@ class Blatt(Gtk.Box):
         """Halbieren, vierteln und zurück. Es geht nichts verloren: Was keinen Platz hat, wird ein eigener Reiter und kommt beim nächsten Teilen wieder."""
         f, felder = self.fenster, self.felder()
         if n < len(felder):
-            behalten = ([self.aktiv] + [x for x in felder if x is not self.aktiv])[:n]
+            if self.aktiv.frei:
+                self.aktiv = next((x for x in felder if not x.frei), self.aktiv)
+            behalten = ([self.aktiv] + sorted((x for x in felder if x is not self.aktiv), key=lambda x: bool(x.frei)))[:n]
             behalten.sort(key=felder.index)
             weg = [x for x in felder if x not in behalten]
             aktiv = self.aktiv
             self.setze(behalten)
+            for x in [x for x in weg if x.frei]:        # darin war noch nichts
+                weg.remove(x)
+                x.beende()
             for i, x in enumerate(weg):
                 f.dazu(Blatt(self.app, x), hinter=self, versatz=i, zeigen=False)
             self.gefaehrten, self.plaetze = weg, felder
@@ -457,14 +527,14 @@ class Blatt(Gtk.Box):
         zurueck = [x for x in self.gefaehrten if x.blatt and x.blatt is not self and (x.blatt.fenster is f or f.wirt and x.blatt.fenster.wirt == f.wirt) and len(x.blatt.felder()) == 1][:n - len(felder)]
         for x in zurueck:
             x.blatt.nimm(x)
-        neu = [self.aktiv.zwilling() for _ in range(n - len(felder) - len(zurueck))]
+        neu = [self.aktiv.nachbar() for _ in range(n - len(felder) - len(zurueck))]
         self.gefaehrten = []
         aktiv = self.aktiv
         alle = felder + zurueck
         if all(x in self.plaetze for x in alle):        # jedes zurück an seinen alten Platz
             alle.sort(key=self.plaetze.index)
         self.setze(alle + neu)
-        self.nach_umbau(neu[0] if n == 2 and neu else aktiv)
+        self.nach_umbau(neu[0] if neu and (n == 2 or neu[0].frei) else aktiv)
 
     def nach_umbau(self, aktiv=None):
         felder = self.felder()
@@ -502,12 +572,13 @@ class Blatt(Gtk.Box):
     # ---- Reiterschild
     def neuer_titel(self):
         n = len(self.felder())
-        t = kurz = self.aktiv.titel()
+        haupt = self.aktiv if not self.aktiv.frei else next((x for x in self.felder() if not x.frei), self.aktiv)
+        t = kurz = haupt.titel()
         if t.startswith(("/", "~/")):       # Auf dem Reiter genügt der letzte Ordner, der ganze Weg steht im Hinweis.
             kurz = t.rstrip("/").rsplit("/", 1)[-1] or "/"
         self.text.set_text(kurz + (f"  +{n - 1}" if n > 1 else ""))
         self.schildrahmen.set_tooltip_text(t)
-        farbe = self.aktiv.server["farbe"] if self.aktiv.server else ""
+        farbe = haupt.server["farbe"] if haupt.server else ""
         if getattr(self, "tupfer", None) != farbe:
             self.tupfer = farbe
             for k in self.farbtupfer.get_children():
@@ -675,8 +746,9 @@ class Blatt(Gtk.Box):
                             ("Ohne Passwort anmelden …", lambda: f.dazu(Blatt(self.app, Feld(self.app, befehl=server.schluesselbefehl(s))))),
                             ("Adresse kopieren", lambda: self.app.kopiere(server.adresse(s))), "-",
                             ("Weiter nach links", lambda: self.app.aendere_server(server.verschiebe, s["id"], -1)), ("Weiter nach rechts", lambda: self.app.aendere_server(server.verschiebe, s["id"], 1)),
-                            ("Ändern …", lambda: self.app.server_dialog(f, s)) if s["quelle"] == "eigen" else None,
-                            ("Entfernen", lambda: self.app.entferne_server(f, s)) if s["quelle"] == "eigen" else ("Ausblenden", lambda: self.app.aendere_server(server.entferne, s["id"]))], e)
+                            ("Ändern …", lambda: self.app.server_dialog(f, s)) if s["quelle"] != "ssh" else None,
+                            ("Entfernen", lambda: self.app.entferne_server(f, s)) if s["quelle"] != "ssh" else ("Ausblenden", lambda: self.app.aendere_server(server.entferne, s["id"])), "-",
+                            *self.app.ordnermenue(f)], e)
             return True
         return False
 
@@ -822,6 +894,12 @@ class Fenster(Gtk.ApplicationWindow):
         self.app.ruf_dateien("mische", *werte, sonst=lambda: subprocess.Popen([*kniff(), "dateien", "--mische", *map(str, werte)], start_new_session=True))
 
     def oeffne_server(self, s):
+        """Ein Feld, das noch auf eine Wahl wartet, nimmt den Server auf; sonst kommt ein neuer Reiter."""
+        b = self.blatt
+        frei = b and next((f for f in [b.aktiv, *b.felder()] if f.frei), None)
+        if frei:
+            frei.waehle(s)
+            return
         self.dazu(Blatt(self.app, Feld(self.app, s)))
 
     def seite_da(self, buch, blatt, _i):
@@ -1025,7 +1103,7 @@ class Fenster(Gtk.ApplicationWindow):
                         ("Suchen …", lambda: self.blatt.suche()), ("Schrift größer", lambda: self.app.zoome(1)), ("Schrift kleiner", lambda: self.app.zoome(-1)), "-",
                         ("Server eintragen …", lambda: self.app.server_dialog(self)),
                         ("Serverleiste ausblenden" if schmal else "Serverleiste zeigen", lambda: self.app.setze_wert("terminal.server", not schmal)),
-                        ("Ausgeblendete Server zeigen", lambda: self.app.aendere_server(server.zeige_alle)) if server.lies()["weg"] else None, "-",
+                        ("Ausgeblendete Server zeigen", lambda: self.app.aendere_server(server.zeige_alle)) if server.lies()["weg"] and not server.ordner() else None, *self.app.ordnermenue(self), "-",
                         ("Alle Tasten", lambda: self.app.zeige_tasten(self))], e, self.mehrknopf)
 
     def serverliste(self):
@@ -1033,7 +1111,7 @@ class Fenster(Gtk.ApplicationWindow):
             self.app.server_dialog(self)
             return
         self.app.menue([(f"_{i + 1}  {s['name']}" if i < 9 else s["name"], lambda s=s: self.oeffne_server(s), i < 9) for i, s in enumerate(self.app.server)]
-                       + ["-", ("Server eintragen …", lambda: self.app.server_dialog(self))], None, self.blatt.leiste if self.blatt.leiste.get_visible() else self.mehrknopf)
+                       + ["-", ("Server eintragen …", lambda: self.app.server_dialog(self)), *self.app.ordnermenue(self)], None, self.blatt.leiste if self.blatt.leiste.get_visible() else self.mehrknopf)
 
     # ---- Tasten
     def taste(self, _w, e):
@@ -1147,6 +1225,7 @@ class Terminal(Gtk.Application):
         self.gezogen = self.zuletzt_gezogen = self.nach_dem_ziehen = None
         self.reihenfolge, self.server, self.werte, self.farben = [], [], {}, {}
         self.groesse = (960, 600)
+        self.serverordner = self.ordnerwache = None
 
     # ---- Gäste in „Dateien“
     def ruf_dateien(self, was, *werte, sonst=None):
@@ -1427,6 +1506,9 @@ window{w}.maximized, window{w}.fullscreen, window{w}.gast {{ border: none; }}
 {w} .serverleiste {{ background: {c["karte"]}; padding: 4px 6px; }}
 {w} button.server {{ min-height: 25px; padding: 0 9px; background: {c["kartenhauch"]}; }}
 {w} button.server:hover {{ background: {c["wahl"]}; }}
+{w} .auswahlgrund {{ background: {c["feldgrund"]}; color: {c["feldtext"]}; }}
+{w} button.auswahl {{ min-height: 34px; padding: 0 12px; background: {skins.misch(c["feldgrund"], c["feldtext"], .07)}; color: {c["feldtext"]}; }}
+{w} button.auswahl:hover {{ background: {skins.misch(c["feldgrund"], c["feldtext"], .16)}; }}
 {w} .ziffer {{ color: {c["neben"]}; font-size: 11px; }}
 {w} .punkt {{ font-size: 11px; }}
 {w} .buehne, {w} .feld {{ background: {c["feldgrund"]}; }}
@@ -1499,6 +1581,87 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
             for f in self.reihenfolge:
                 for b in f.blaetter():
                     b.serverleiste()
+                    for x in b.felder():
+                        if x.frei:
+                            x.zeige_auswahl()
+        self.achte_auf_ordner()
+
+    def achte_auf_ordner(self):
+        """Eine neue, umbenannte oder gelöschte Datei im Ordner für die Server gilt sofort."""
+        o = server.ordner()
+        o = o and (o if o.is_dir() else o.parent)
+        if o == self.serverordner:
+            return
+        self.serverordner = o
+        if self.ordnerwache:
+            self.ordnerwache.cancel()
+        self.ordnerwache = Gio.File.new_for_path(str(o)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None) if o and o.is_dir() else None
+        if self.ordnerwache:
+            self.ordnerwache.connect("changed", lambda *_: self.bald(self.lies_server))
+
+    # ---- Ein Ordner für die Server
+    def ordnermenue(self, fenster):
+        o = server.ordner()
+        if not o:
+            return [("Eigener Ordner für die Server …", lambda: self.ordner_dialog(fenster))]
+        fehlt = server.fehlende()
+        return [("Ordner mit den Servern öffnen", lambda: self.zeige_ordner(o)),
+                (f"{len(fehlt)} weitere{'n' if len(fehlt) == 1 else ''} Server dazuholen", lambda: self.aendere_server(server.hole_fehlende)) if fehlt else None,
+                ("Ordner für die Server ändern …", lambda: self.ordner_dialog(fenster))]
+
+    def zeige_ordner(self, o):
+        try:
+            o.mkdir(parents=True, exist_ok=True)
+            subprocess.Popen([*kniff(), "dateien", str(o)], start_new_session=True)
+        except OSError as f:
+            print("kniff:", f)
+
+    def ordner_dialog(self, fenster):
+        jetzt = server.ordner()
+        vorschlag = Path.home() / "Server"
+        d, k = self.kasten(fenster, "Ordner für die Server")
+        k.pack_start(self.schrift("Wo sollen deine Server liegen?", "gross"), False, False, 0)
+        k.pack_start(self.schrift("Jeder Server wird eine Datei in diesem Ordner. Benennst du sie um, heißt auch der Knopf anders. Löschst du sie, ist der Knopf weg.\n"
+                                  "Die Server von jetzt kommen gleich mit hinein. Sonst ändert sich nichts.", "leise"), False, False, 0)
+        if jetzt:
+            k.pack_start(self.schrift(f"Jetzt: {kurzer_weg(jetzt)}"), False, False, 0)
+        fehler = self.schrift("", "fehler")
+        fehler.set_no_show_all(True)
+        k.pack_start(fehler, False, False, 0)
+        zeile = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+
+        def nimm(o):
+            try:
+                server.nutze_ordner(o)
+            except OSError as f:
+                fehler.set_text(f"In diesen Ordner kann Kniff nicht schreiben: {f.strerror or f}")
+                fehler.show()
+                return
+            d.destroy()
+            self.lies_server()
+            self.zeige_ordner(server.ordner())
+
+        def anderer():
+            w = Gtk.FileChooserNative(title="Ordner für die Server", transient_for=d, action=Gtk.FileChooserAction.SELECT_FOLDER, accept_label="Diesen Ordner nehmen", cancel_label="Abbrechen")
+            w.set_current_folder(str(jetzt if jetzt and jetzt.is_dir() else Path.home()))
+            o = w.get_filename() if w.run() == Gtk.ResponseType.ACCEPT else None
+            w.destroy()
+            if o:
+                nimm(o)
+
+        def selbst():
+            d.destroy()
+            self.aendere_server(server.ohne_ordner)
+        knoepfe = [("Abbrechen", d.destroy), ("Ohne Ordner", selbst) if jetzt else None, ("Anderer Ordner …", anderer),
+                   (f"„{kurzer_weg(vorschlag)}“ nehmen", lambda: nimm(vorschlag)) if jetzt != vorschlag else None]
+        for text, tun in filter(None, knoepfe):
+            b = Gtk.Button(label=text)
+            b.connect("clicked", lambda _b, tun=tun: tun())
+            zeile.pack_start(b, False, False, 0)
+        b.get_style_context().add_class("haupt")
+        k.pack_start(zeile, False, False, 0)
+        d.show_all()
+        b.grab_focus()
 
     def aendere_server(self, tun, *werte):
         try:
@@ -1539,7 +1702,7 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
             w.get_accessible().set_name(t)
             k.pack_start(w, False, False, 0)
         k.pack_start(fehler, False, False, 0)
-        k.pack_start(self.schrift("Das Passwort trägst du hier nicht ein. Danach fragt der Server selbst.\nServer aus ~/.ssh/config stehen schon in der Liste.", "leise"), False, False, 0)
+        k.pack_start(self.schrift("Das Passwort trägst du hier nicht ein. Danach fragt der Server selbst.\n" + ("Der Server kommt als Datei in deinen Ordner." if server.ordner() else "Server aus ~/.ssh/config stehen schon in der Liste."), "leise"), False, False, 0)
         zeile = Gtk.Box(spacing=8, halign=Gtk.Align.END)
         ab, ja = Gtk.Button(label="Abbrechen"), Gtk.Button(label="Sichern" if s else "Sichern und verbinden", can_default=True)
         ja.get_style_context().add_class("haupt")

@@ -2073,6 +2073,42 @@ def server_mit_einer_taste():
 
 
 @probe
+def server_teilen_und_ordner():
+    """Neben einem Server fragt ein neues Feld, was hinein soll. Im eigenen Ordner bestimmt die Datei, welche Server es gibt."""
+    from kniff import design, server
+    vorher = server.lies()
+    with tempfile.TemporaryDirectory() as ordner, Tippe() as t:
+        server.schreibe({**vorher, "ordner": ""})
+        try:
+            k = server.merke("Kniffprobe", "niemand@127.0.0.1:1")
+            server.nutze_ordner(ordner)
+            taste("super+t")
+            assert warte(lambda: len(terminals()) == 1, 8)
+            subprocess.Popen(["kniff", "terminal", "--server", k])
+            assert warte(lambda: any(f["klasse"] == server.VORNE + k for f in terminals()), 8), "kein Fenster für den Server"
+            n = next(f["nr"] for f in terminals() if f["klasse"] == server.VORNE + k)
+            assert warte(lambda: x.aktiv == n)
+            taste("ctrl+shift+4")
+            time.sleep(.6)
+            taste("Return")
+            shell = t.frage("echo $$")
+            taste("ctrl+shift+1")       # die zwei leeren Felder verschwinden, der Server wird ein Reiter
+            assert t.frage("echo $$") == shell
+            taste("alt+2")
+            taste("Escape")
+            time.sleep(.6)
+            assert t.frage("echo $$") == shell, "es blieb mehr als ein Reiter übrig"
+            starter = design.ordner() / "daten/applications" / f"{server.VORNE}{k}.desktop"
+            assert warte(lambda: starter.exists())
+            os.rename(f"{ordner}/Kniffprobe.desktop", f"{ordner}/Anders.desktop")
+            assert warte(lambda: "Name=Anders" in starter.read_text("utf-8")), "der neue Dateiname kommt nicht an"
+            os.unlink(f"{ordner}/Anders.desktop")
+            assert warte(lambda: not starter.exists()), "die gelöschte Datei bleibt ein Server"
+        finally:
+            server.schreibe(vorher)
+
+
+@probe
 def webseite_als_programm():
     """Adresse angeben, zweimal Eingabe: Die Seite steht in der Leiste und öffnet sich in einem Fenster, das zu ihrem Eintrag gehört."""
     from http.server import BaseHTTPRequestHandler, HTTPServer

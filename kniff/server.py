@@ -1,6 +1,7 @@
 """Die Server von „Terminal“: aus ~/.ssh/config gelesen und selbst eingetragen.
 
-Eigene Einträge stehen in ~/.config/kniff/server.json, nie ein Passwort. Hier steht nichts, was einen Bildschirm braucht.
+Eigene Einträge stehen in ~/.config/kniff/server.json, nie ein Passwort. Wer einen Ordner dafür wählt, hat jeden Server als Datei darin; dann gilt nur
+noch, was dort liegt. Hier steht nichts, was einen Bildschirm braucht.
 """
 import glob
 import hashlib
@@ -100,12 +101,122 @@ def lies():
         d = {}
     d = d if isinstance(d, dict) else {}
     eigene = {e["id"]: e for e in map(eintrag, d.get("eigene") if isinstance(d.get("eigene"), list) else []) if e}
-    return {"eigene": list(eigene.values()), "reihe": einstellungen.texte(d.get("reihe")), "weg": einstellungen.texte(d.get("weg"))}
+    o = d.get("ordner")
+    return {"eigene": list(eigene.values()), "reihe": einstellungen.texte(d.get("reihe")), "weg": einstellungen.texte(d.get("weg")),
+            "ordner": o if isinstance(o, str) and os.path.isabs(o) and "\0" not in o else ""}
 
 
 def schreibe(d):
     d = {**d, "eigene": [{"id": e["id"], "name": e["name"], "adresse": adresse(e), "befehl": e["befehl"], "farbe": e["farbe"]} for e in d["eigene"]]}
     einstellungen.sichere(datei(), d)
+
+
+# ---------------------------------------------------------------- Server als Dateien in einem eigenen Ordner
+def ordner():
+    """Der gewählte Ordner für die Server, oder None: Dann sammelt Kniff sie selbst."""
+    o = lies()["ordner"]
+    return Path(o) if o else None
+
+
+def lies_datei(p):
+    """Eine Verknüpfung als Server, oder None. Der Dateiname ist der Name; fremde Starter zählen, wenn sie ssh oder eine Adresse ssh:// aufrufen.
+
+    Ausgeführt wird nie, was in der Datei steht: Kniff liest nur die Adresse heraus und ruft ssh selbst auf."""
+    try:
+        if not p.is_file() or p.stat().st_size > 65536:
+            return None
+        text = p.read_text("utf-8", "replace")
+    except OSError:
+        return None
+    w, drin = {}, False
+    for z in text.splitlines():
+        if z.startswith("["):
+            drin = z.strip() == "[Desktop Entry]"
+        elif drin and "=" in z:
+            k, _, v = z.partition("=")
+            w.setdefault(k.strip(), v.strip())
+    adresse_ = w.get("X-Kniff-Adresse", "")
+    if not adresse_ and w.get("URL", "").startswith("ssh://"):
+        adresse_ = w["URL"]
+    if not adresse_:
+        try:
+            teile = shlex.split(w.get("Exec", ""))
+        except ValueError:
+            return None
+        i = next((i for i, t in enumerate(teile) if os.path.basename(t) == "ssh"), None)     # auch „xterm -e ssh …“
+        if i is None:
+            return None
+        adresse_ = shlex.join(["ssh", *teile[i + 1:]])
+    farbe, k = w.get("X-Kniff-Farbe", ""), w.get("X-Kniff-Kennung", "")
+    s = eintrag({"id": k if re.fullmatch(r"[a-z0-9-]{1,40}", k) else "datei-" + hashlib.sha256(p.name.encode("utf-8", "replace")).hexdigest()[:10],
+                 "name": p.stem, "adresse": adresse_, "befehl": w.get("X-Kniff-Befehl", ""), "farbe": farbe})
+    return s and {**s, "quelle": "datei", "datei": str(p)}
+
+
+def aus_ordner(o):
+    try:
+        dateien = sorted((p for p in Path(o).iterdir() if p.suffix == ".desktop" and not p.name.startswith(".")), key=lambda p: p.name.casefold())[:500]
+    except OSError:
+        return []
+    alle, gesehen = [s for s in map(lies_datei, dateien) if s], set()
+    for s in sorted(alle, key=lambda s: len(s["name"])):      # „web Kopie“ ist die Kopie, „web“ behält Platz und Ziffer
+        if s["id"] in gesehen:
+            s["id"] = "datei-" + hashlib.sha256(s["datei"].encode("utf-8", "replace")).hexdigest()[:10]
+        gesehen.add(s["id"])
+    return alle
+
+
+def schreibe_datei(o, s, alt=None):
+    """Legt die Datei zu einem Server an; alt: ihre bisherige Datei. Eine fremde Datei gleichen Namens bleibt unberührt."""
+    stamm = s["name"].replace("/", "-").strip(". ")[:80] or "Server"
+    p = next(p for p in (Path(o) / f"{stamm}{n}.desktop" for n in ("", *(f" {i}" for i in range(2, 10000)))) if p == alt or not os.path.lexists(p))
+
+    def text(t):
+        return klar(t).replace("\\", "\\\\")
+    # %k ist der Weg zu dieser Datei: So öffnet auch eine Kopie auf dem Schreibtisch den richtigen Server.
+    inhalt = (f"[Desktop Entry]\nType=Application\nName={text(s['name'])}\nComment=Server {text(adresse(s))}\nExec=/usr/bin/kniff terminal --server %k\nIcon=kniff-terminal\n"
+              f"X-Kniff-Adresse={adresse(s)}\nX-Kniff-Kennung={s['id']}\nX-Kniff-Farbe={s['farbe']}\n" + (f"X-Kniff-Befehl={s['befehl']}\n" if s["befehl"] else ""))
+    neben = p.with_name(f".{p.name}.neu")
+    neben.write_text(inhalt, "utf-8")
+    neben.chmod(0o700)      # nur Ausführbares startet mit einem Doppelklick
+    os.replace(neben, p)
+    if alt and alt != p:
+        alt.unlink(missing_ok=True)
+    return p
+
+
+def fehlende():
+    """Was Kniff selbst gesammelt hat, im gewählten Ordner aber nicht liegt."""
+    d = lies()
+    da = {adresse(s) for s in aus_ordner(d["ordner"])} if d["ordner"] else set()
+    return [s for s in gesammelte(d) if adresse(s) not in da and s["id"] not in d["weg"]]
+
+
+def hole_fehlende():
+    o = ordner()
+    if o:
+        for s in fehlende():
+            schreibe_datei(o, s)
+
+
+def nutze_ordner(o):
+    """Ab jetzt gilt, was in diesem Ordner liegt. Alle Server von bisher kommen als Dateien hinein, in derselben Reihenfolge."""
+    o = Path(o)
+    o.mkdir(parents=True, exist_ok=True)
+    alle, da = liste(), {adresse(s): s["id"] for s in aus_ordner(o)}
+    for s in alle:
+        if adresse(s) not in da:
+            schreibe_datei(o, s)
+    d = lies()
+    d["ordner"], d["reihe"] = str(o.resolve()), [da.get(adresse(s), s["id"]) for s in alle]
+    schreibe(d)
+
+
+def ohne_ordner():
+    """Zurück zur eigenen Sammlung. Die Dateien bleiben liegen."""
+    d = lies()
+    d["ordner"] = ""
+    schreibe(d)
 
 
 def ssh_ordner():
@@ -151,11 +262,15 @@ def ssh_kennung(name):
     return k if k == "ssh-" + name else f"{k}-{hashlib.sha256(name.encode()).hexdigest()[:5]}"
 
 
+def gesammelte(d):
+    return d["eigene"] + [{"id": ssh_kennung(n), "name": n, "benutzer": "", "rechner": n, "port": 0, "befehl": "", "farbe": "", "quelle": "ssh",
+                           "zusatz": (b + "@" if b else "") + (r or n)} for n, r, b in aus_ssh()]
+
+
 def liste(alle=False):
     """Alle Server in der gewählten Reihenfolge. alle: auch die ausgeblendeten."""
     d = lies()
-    aus = d["eigene"] + [{"id": ssh_kennung(n), "name": n, "benutzer": "", "rechner": n, "port": 0, "befehl": "", "farbe": "", "quelle": "ssh",
-                          "zusatz": (b + "@" if b else "") + (r or n)} for n, r, b in aus_ssh()]
+    aus = aus_ordner(d["ordner"]) if d["ordner"] else gesammelte(d)
     platz = {k: i for i, k in enumerate(d["reihe"])}
     aus.sort(key=lambda s: platz.get(s["id"], len(platz)))
     belegt = {s["farbe"] for s in aus}
@@ -166,14 +281,22 @@ def liste(alle=False):
             belegt.add(s["farbe"])
     for s in aus:
         s.setdefault("zusatz", adresse(s))
-    return [s for s in aus if alle or s["id"] not in d["weg"]]
+    return [s for s in aus if alle or d["ordner"] or s["id"] not in d["weg"]]
 
 
 def finde(text):
-    """Nach Kennung, Name oder Nummer (1 bis 9)."""
+    """Nach Kennung, Name, Nummer (1 bis 9) oder dem Weg zu einer Verknüpfung."""
     alle = liste()
+    if os.path.isabs(text):
+        return next((s for s in alle if s.get("datei") and os.path.realpath(s["datei"]) == os.path.realpath(text)), None) or fremde_datei(text)
     return next((s for s in liste(True) if s["id"] == text), None) or next((s for s in alle if s["name"].casefold() == text.casefold()), None) \
         or (alle[int(text) - 1] if re.fullmatch("[1-9]", text) and int(text) <= len(alle) else None)
+
+
+def fremde_datei(weg):
+    """Eine Verknüpfung, die woanders liegt, etwa auf dem Schreibtisch."""
+    s = lies_datei(Path(weg)) if weg.endswith(".desktop") else None
+    return s and {**s, "farbe": s["farbe"] or FARBEN[sum(s["id"].encode()) % len(FARBEN)], "zusatz": adresse(s)}
 
 
 def merke(name, text, befehl="", id=""):
@@ -181,25 +304,42 @@ def merke(name, text, befehl="", id=""):
     a, d = pruefe_adresse(text), lies()
     if not befehl.isprintable():
         raise ValueError("Der Befehl muss in eine Zeile passen")
-    alt = next((e for e in d["eigene"] if e["id"] == id), None)
+    alt = next((e for e in (liste() if d["ordner"] else d["eigene"]) if e["id"] == id), None)
     neu = {"id": id if alt else kennung(name or a["rechner"], {s["id"] for s in liste(True)}), "name": klar(name) or a["rechner"], **a, "befehl": befehl.strip(),
            "farbe": alt["farbe"] if alt else "", "quelle": "eigen"}
     if not alt:     # Neues kommt ans Ende: Win+Strg+Ziffer soll morgen noch zum selben Server führen
         d["reihe"] = [s["id"] for s in liste()] + [neu["id"]]
-    d["eigene"] = [neu if e is alt else e for e in d["eigene"]] if alt else d["eigene"] + [neu]
+    if d["ordner"]:
+        Path(d["ordner"]).mkdir(parents=True, exist_ok=True)
+        schreibe_datei(d["ordner"], neu, Path(alt["datei"]) if alt else None)
+    else:
+        d["eigene"] = [neu if e is alt else e for e in d["eigene"]] if alt else d["eigene"] + [neu]
     schreibe(d)
     return neu["id"]
 
 
 def entferne(id):
-    """Ein eigener Eintrag wird gelöscht, einer aus ~/.ssh/config nur ausgeblendet; dessen Datei fasst Kniff nie an."""
+    """Ein eigener Eintrag wird gelöscht, einer aus ~/.ssh/config nur ausgeblendet; dessen Datei fasst Kniff nie an. Aus dem Ordner geht die Datei in den Papierkorb."""
     d = lies()
+    if d["ordner"]:
+        s = next((s for s in liste() if s["id"] == id), None)
+        if s:
+            in_den_papierkorb(s["datei"])
+        return
     if any(e["id"] == id for e in d["eigene"]):
         d["eigene"] = [e for e in d["eigene"] if e["id"] != id]
         d["reihe"] = [k for k in d["reihe"] if k != id]
     elif id not in d["weg"]:
         d["weg"].append(id)
     schreibe(d)
+
+
+def in_den_papierkorb(weg):
+    from gi.repository import Gio, GLib
+    try:
+        Gio.File.new_for_path(weg).trash(None)
+    except GLib.Error as f:
+        raise OSError(f.message) from None
 
 
 def zeige_alle():

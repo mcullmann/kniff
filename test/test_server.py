@@ -137,5 +137,73 @@ class Starter(Fall):
         self.assertEqual(set(json.loads(server.datei().read_text("utf-8"))["eigene"][0]), {"id", "name", "adresse", "befehl", "farbe"})
 
 
+class Ordner(Fall):
+    def setUp(self):
+        super().setUp()
+        self.k = server.merke("Büro", "ich@192.0.2.5:2222", "htop")
+        self.vorher = [(s["id"], s["name"], server.befehl(s), s["farbe"]) for s in server.liste()]
+        self.d = self.o / "Server"
+        server.nutze_ordner(self.d)
+
+    def test_alles_bleibt_gleich(self):
+        self.assertEqual([(s["id"], s["name"], server.befehl(s), s["farbe"]) for s in server.liste()], self.vorher)
+        self.assertEqual(sorted(p.stem for p in self.d.iterdir()), sorted(n for _i, n, _b, _f in self.vorher))
+        self.assertTrue(all(os.access(p, os.X_OK) for p in self.d.iterdir()))
+
+    def test_dateien_bestimmen(self):
+        (self.d / "keller.desktop").rename(self.d / "Werkstatt.desktop")
+        (self.d / "dach.desktop").unlink()
+        soll = ["Werkstatt" if n == "keller" else n for _i, n, _b, _f in self.vorher if n != "dach"]
+        self.assertEqual(self.namen(), soll)
+        self.assertEqual(server.finde("ssh-keller")["name"], "Werkstatt")
+        self.assertEqual([s["name"] for s in server.fehlende()], ["dach"])
+        server.hole_fehlende()
+        self.assertIn("dach", self.namen())
+        self.assertEqual(server.fehlende(), [])
+
+    def test_kopie(self):
+        alt = server.liste()
+        (self.d / "keller Kopie.desktop").write_bytes((self.d / "keller.desktop").read_bytes())
+        self.assertEqual([s["id"] for s in server.liste()][:len(alt)], [s["id"] for s in alt])
+        self.assertEqual(self.namen()[len(alt):], ["keller Kopie"])
+        self.assertEqual(server.finde(str(self.d / "keller.desktop"))["name"], "keller")
+
+    def test_anderswo_abgelegt(self):
+        p = self.o / "Zuhause.desktop"
+        p.write_bytes((self.d / "Büro.desktop").read_bytes())
+        s = server.finde(str(p))
+        self.assertEqual((s["name"], s["rechner"], s["port"], s["befehl"]), ("Zuhause", "192.0.2.5", 2222, "htop"))
+        self.assertIsNone(server.finde(str(self.o / "fehlt.desktop")))
+
+    def test_fremde(self):
+        for name, zeile, soll in (("a", "Exec=gnome-terminal -- ssh -p 22 ich@web", ("ich", "web", 22)), ("b", "URL=ssh://ich@web:23", ("ich", "web", 23)), ("c", "Exec=firefox", None),
+                                  ("d", "Exec=ssh -oProxyCommand=boese web", None), ("e", "Exec=ssh 'offen", None), ("f", "X-Kniff-Adresse=-oProxyCommand=boese", None)):
+            p = self.d / f"{name}.desktop"
+            p.write_text(f"[Desktop Entry]\nName=Egal\n{zeile}\n[Desktop Action x]\nExec=ssh falsch\n", "utf-8")
+            s = server.lies_datei(p)
+            self.assertEqual(s and (s["benutzer"], s["rechner"], s["port"]), soll, zeile)
+
+    def test_eintragen_und_aendern(self):
+        k = server.merke("a/b", "ich@neu")
+        self.assertTrue((self.d / "a-b.desktop").exists())
+        self.assertEqual(server.merke("Neu", "ich@neu:24", "", k), k)
+        self.assertFalse((self.d / "a-b.desktop").exists())
+        self.assertEqual((server.finde(k)["name"], server.finde(k)["port"]), ("Neu", 24))
+        self.assertEqual(self.namen()[-1], "Neu")
+
+    def test_zurueck(self):
+        server.ohne_ordner()
+        self.assertEqual([(s["id"], s["name"], server.befehl(s), s["farbe"]) for s in server.liste()], self.vorher)
+        self.assertTrue((self.d / "Büro.desktop").exists())
+
+    def test_ordner_fehlt(self):
+        for p in self.d.iterdir():
+            p.unlink()
+        self.d.rmdir()
+        self.assertEqual(server.liste(), [])
+        server.merke("x", "web")
+        self.assertEqual(self.namen(), ["x"])
+
+
 if __name__ == "__main__":
     unittest.main()

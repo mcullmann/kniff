@@ -110,6 +110,7 @@ class Kern(QObject):
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
+        self.serverwache = QFileSystemWatcher([str(o) for o in (einstellungen.ordner(), server.ssh_ordner()) if o.is_dir()], self)
         self.lies_server()
         self.lies_webseiten()
         self.webwunsch = {}             # Webseiten, die in die Leiste sollen, sobald ihr Eintrag gelesen ist
@@ -134,7 +135,6 @@ class Kern(QObject):
         self.achte_auf_eigenes()
         self.serveruhr = QTimer(self, singleShot=True, interval=300)
         self.serveruhr.timeout.connect(self.lies_server)
-        self.serverwache = QFileSystemWatcher([str(o) for o in (einstellungen.ordner(), server.ssh_ordner()) if o.is_dir()], self)
         self.serverwache.directoryChanged.connect(lambda *_: self.serveruhr.start())
         self.neue_lage = QTimer(self, singleShot=True, interval=500)
         self.neue_lage.timeout.connect(self.richte_ein)
@@ -468,6 +468,13 @@ class Kern(QObject):
             server.schreibe_starter()
         except OSError as f:
             print("kniff: Server:", f)
+        o = server.ordner()
+        soll = {str(p) for p in (einstellungen.ordner(), server.ssh_ordner(), o and (o if o.is_dir() else o.parent)) if p and p.is_dir()}      # der Ordner darüber: falls dieser erst entsteht
+        ist = set(self.serverwache.directories())
+        if ist - soll:
+            self.serverwache.removePaths(list(ist - soll))
+        if soll - ist:
+            self.serverwache.addPaths(list(soll - ist))
 
     def lies_webseiten(self):
         try:
