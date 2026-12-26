@@ -1,0 +1,3 @@
+/* Beispiel: breitere Laufleisten in allen GTK-3-Programmen. Entferne diese Zeile und die letzte, damit es gilt.
+scrollbar slider { min-width: 12px; min-height: 12px; }
+*/

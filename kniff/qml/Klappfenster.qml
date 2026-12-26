@@ -27,7 +27,7 @@ Window {
     // Der Fensterverwalter meldet nach dem Öffnen manchmal noch die alte Größe. Deshalb gilt "soll",
     // und richte() stellt es wieder her.
     readonly property rect soll: {
-        const f = lage.frei, b = Math.min(breite, f.width - 20), h = Math.min(hoehe, f.height - 20);
+        const f = lage.frei, b = Math.min(breite, f.width), h = Math.min(hoehe, f.height);
         const x = rand === "l" || lage.seite === "links" ? f.x + abstand
                 : rand === "r" || lage.seite === "rechts" ? f.x + f.width - b - abstand : f.x + (f.width - b) / 2;
         const y = lage.seite === "oben" ? f.y + abstand : quer || rand === "u" ? f.y + f.height - h - abstand : f.y + (f.height - h) / 2;
@@ -61,6 +61,7 @@ Window {
         anchors.fill: parent
         anchors { leftMargin: fenster.luft("l"); rightMargin: fenster.luft("r"); topMargin: fenster.luft("o"); bottomMargin: fenster.luft("u") }
         fest: fenster.fest
+        ecke: fenster.fest && Thema.guss ? 0 : Thema.radius
         ort: Qt.point(fenster.soll.x + fenster.luft("l") - fenster.lage.schirm.x, fenster.soll.y + fenster.luft("o") - fenster.lage.schirm.y)
         opacity: fenster.auf ? 1 : 0
         transform: Translate {

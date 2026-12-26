@@ -147,7 +147,7 @@ class Sitzung:
         if faktor > 1:
             os.environ["GDK_SCALE"] = str(faktor)
         still("dbus-update-activation-environment", "--systemd", *[v for v in WEITERGEBEN if v in os.environ])
-        alle = skins.lade_skins()
+        alle = skins.alle_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
             skin = skins.fertig(grund, e["anpassungen"].get(grund["id"], {}))

@@ -46,6 +46,7 @@ class Ideen(QObject):
 
     def werte_geaendert(self):
         """Der Skin oder eine Option hat sich geändert."""
+        self.x.setze_luecke(self.k.skin_["werte"]["luecke"] * self.k.faktor)
         band = {"aus": 0, "2": 2, "3": 3}[self.k.skin_["werte"]["band"]]
         if band != self.x.band:
             self.x.band, self.x.bandstand = band, None
@@ -77,10 +78,10 @@ class Ideen(QObject):
         return True
 
     # ------------------------------------------------------------ Fenster zur Auswahl zeigen
-    def karte(self, n):
+    def karte(self, n, art="vorschau-"):
         """Alles, was die Auswahl über ein Fenster wissen muss, mit verkleinertem Bild."""
         x, f = self.x, self.x.liste[n]
-        name = f"vorschau-{n}"
+        name = f"{art}{n}"
         roh = x.bild(n) if x.hier(f) and not f["minimiert"] and self.k.durchsichtig else None
         if roh:
             b, h, daten = roh
@@ -91,8 +92,16 @@ class Ideen(QObject):
         symbol = self.k.programme.zeile(kennung)["bild"] if kennung in self.k.programme.alle else f["klasse"] or "?"
         wo = "" if x.hier(f) else f"Fläche {f['flaeche'] + 1}"
         r = x.rahmen(n)
-        return {"nr": n, "titel": f["titel"], "symbol": symbol, "vorschau": "eigen:" + name if roh else "",
+        return {"nr": n, "titel": f["titel"], "symbol": symbol, "vorschau": "eigen:" + name if roh or art == "klein-" and name in self.k.bilder.eigene else "",
                 "breite": max(r[2], 1), "hoehe": max(r[3], 1), "wo": "verkleinert" if f["minimiert"] else wo}
+
+    @pyqtSlot("QVariant", result="QVariant")
+    def vorschauen(self, fenster):
+        """Die Karten für die Vorschau über der Leiste. Ein verkleinertes Fenster zeigt sein letztes Bild."""
+        fenster = [int(n) for n in (fenster.toVariant() if hasattr(fenster, "toVariant") else fenster)]
+        for name in [n for n in self.k.bilder.eigene if n.startswith("klein-") and int(n[6:]) not in self.x.liste]:
+            del self.k.bilder.eigene[name]
+        return [self.karte(n, "klein-") for n in fenster if n in self.x.liste][:8]
 
     def zeige_wahl(self, zweck, titel, rechteck, fenster, jetzt=0, bezug=0):
         self.offene_wahl = (zweck, bezug)

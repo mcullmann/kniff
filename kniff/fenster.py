@@ -36,11 +36,18 @@ WEITER = {
 }
 
 
+luecke = [0]        # Abstand zwischen angeordneten Fenstern in Bildpunkten; stellt der Skin ein
+
+
 def platz_in(name, frei):
     x, y, b, h = frei
     ax, ay, ab, ah = PLAETZE[name]
-    x0, y0 = x + round(b * ax), y + round(h * ay)
-    return x0, y0, x + round(b * (ax + ab)) - x0, y + round(h * (ay + ah)) - y0
+    x0, y0, x1, y1 = x + round(b * ax), y + round(h * ay), x + round(b * (ax + ab)), y + round(h * (ay + ah))
+    g = luecke[0]
+    if g:       # zum Rand der ganze Abstand, zwischen zwei Fenstern von jedem die Hälfte
+        x0, y0 = x0 + (g if ax == 0 else g // 2), y0 + (g if ay == 0 else g // 2)
+        x1, y1 = x1 - (g if ax + ab >= .999 else g - g // 2), y1 - (g if ay + ah >= .999 else g - g // 2)
+    return x0, y0, x1 - x0, y1 - y0
 
 
 def welcher_platz(rahmen, frei, spiel=48):
@@ -918,6 +925,13 @@ class Fenster(QObject):
         self.d.flush()
         for n, schirm, platz in angelegt:       # Die Leiste hat jetzt eine andere Größe oder Seite: Angelegtes rückt nach.
             self.setze(n, platz_in(platz, self.frei(schirm)))
+
+    def setze_luecke(self, g):
+        if g != luecke[0]:
+            liegt = self.angelegte()
+            luecke[0] = g
+            for n, schirm, platz in liegt:
+                self.setze(n, platz_in(platz, self.frei(schirm)))
 
     def als_schreibtisch(self, nummer):
         w = self.fenster(nummer)

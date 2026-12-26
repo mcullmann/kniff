@@ -4,12 +4,13 @@ import os
 import pwd
 import signal
 import sys
+import tempfile
 import time
 import traceback
 from pathlib import Path
 
 import gi
-from PyQt6.QtCore import QMimeData, QObject, QRect, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QFileSystemWatcher, QMimeData, QObject, QRect, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QClipboard, QColor, QGuiApplication, QIcon, QImage, QPainter
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
@@ -17,7 +18,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, programme, skins  # noqa: E402
+from . import design, dienste, einstellungen, programme, skins  # noqa: E402
 from .bilder import Bilder  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -64,6 +65,7 @@ def eigenschaft(typ, name, melder):
 
 class Kern(QObject):
     skinGeaendert = pyqtSignal()
+    skinsGeaendert = pyqtSignal()
     tippsGeaendert = pyqtSignal()
     kachelnGeaendert = pyqtSignal()
     bildstandGeaendert = pyqtSignal()
@@ -88,7 +90,7 @@ class Kern(QObject):
         self.app, self.bilder = app, bilder
         self.e = Einstellungen()
         design.waehle(self.e["system"])
-        self.skins = skins.lade_skins()
+        self.skins = skins.alle_skins()
         self.optionen_ = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
         self.schrift = design.schriftart()
         self.faktor = max(1, round(app.primaryScreen().devicePixelRatio()))
@@ -110,6 +112,10 @@ class Kern(QObject):
         self.speichern.timeout.connect(lambda: self.e.speichern())
         self.auftragen = QTimer(self, singleShot=True, interval=350)
         self.auftragen.timeout.connect(self.trage_auf)
+        self.eigenwache = QFileSystemWatcher(self)
+        self.eigenwache.directoryChanged.connect(self.eigenes_neu)
+        self.eigenwache.fileChanged.connect(self.eigenes_neu)
+        self.achte_auf_eigenes()
         self.neue_lage = QTimer(self, singleShot=True, interval=500)
         self.neue_lage.timeout.connect(self.richte_ein)
         self.regelung = Regelung(self)
@@ -192,7 +198,7 @@ class Kern(QObject):
         wahl = self.skin_["werte"]["hintergrund"]
         pfad = self.e["eigenesBild"] if wahl == "bleibt" and self.e["eigenesBild"] else None
         if not pfad or not os.path.exists(pfad):
-            pfad = skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else self.skin_['id']}.svg"
+            pfad = skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else self.skin_.get('basis', self.skin_['id'])}.svg"
         if self.regelung("grund.lage") == "farbe":
             pfad = design.ordner() / f"farbe-{self.regelung('grund.farbe')[1:]}.svg"
             design.schreibe(pfad, f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="{self.regelung("grund.farbe")}"/></svg>')
@@ -233,7 +239,114 @@ class Kern(QObject):
     def skin(self):
         return self.skin_
 
-    @pyqtProperty("QVariant", constant=True)
+    @pyqtProperty(bool, notify=tippsGeaendert)
+    def erweitert(self):
+        return self.e["erweitert"]
+
+    @erweitert.setter
+    def erweitert(self, an):
+        self._tipps("erweitert", an)
+
+    # ---- Eigene Skins
+    def skins_neu(self, kennung=None):
+        self.skins = skins.alle_skins()
+        if kennung:
+            self.e["skin"] = kennung
+        self.skinsGeaendert.emit()
+        self.zeige_skin()
+
+    @pyqtSlot(str, result=bool)
+    def skinMerken(self, name):
+        """Das jetzige Aussehen als eigener Skin. Ein Name, den es schon gibt, bekommt eine Zahl."""
+        grund = self.skin_mit(self.e["skin"])
+        werte = {**grund.get("vorgabe", {}), **self.e["anpassungen"].get(grund["id"], {})}
+        kurz, i = skins.kennung(name), 2
+        while (skins.ordner() / f"{kurz}.json").exists():
+            kurz, i = f"{skins.kennung(name)}-{i}", i + 1
+        try:
+            einstellungen.sichere(skins.ordner() / f"{kurz}.json", {"name": name, "basis": grund.get("basis", grund["id"]), "werte": werte})
+        except OSError as f:
+            self.selbstmeldung("Eigener Skin", f"Das hat nicht geklappt: {f.strerror}")
+            return False
+        self.skins_neu("eigen-" + kurz)
+        return True
+
+    @pyqtSlot(str)
+    def skinWeg(self, kennung):
+        """Legt die Datei eines eigenen Skins in den Papierkorb."""
+        s = next((s for s in self.skins if s["id"] == kennung and s.get("datei")), None)
+        if s:
+            try:
+                Gio.File.new_for_path(s["datei"]).trash(None)
+            except GLib.Error as f:
+                self.selbstmeldung("Eigener Skin", f"Das hat nicht geklappt: {f.message}")
+                return
+            self.skins_neu(s["basis"] if self.e["skin"] == kennung else None)
+
+    @pyqtSlot()
+    def skinHolen(self):
+        def da(code, aus, _f):
+            if code == 0 and aus.strip():
+                self.skin_aus_datei(Path(aus.strip()))
+        self.klappe_zu()
+        self.befehle.los(["zenity", "--file-selection", "--title=Skin aus einer Datei holen", "--file-filter=Kniff-Skins | *.json"], da)
+
+    def skin_aus_datei(self, pfad):
+        with tempfile.TemporaryDirectory() as t:
+            try:
+                (Path(t) / "neu.json").write_bytes(pfad.read_bytes()[:200_000])
+            except OSError:
+                pass
+            neu = skins.eigene_skins(skins.lade_skins(), t)
+        if not neu:
+            self.selbstmeldung("Eigener Skin", "Diese Datei enthält keinen Skin, den Kniff versteht.")
+            return
+        kurz, i = skins.kennung(neu[0]["name"]), 2
+        while (skins.ordner() / f"{kurz}.json").exists():
+            kurz, i = f"{skins.kennung(neu[0]['name'])}-{i}", i + 1
+        einstellungen.sichere(skins.ordner() / f"{kurz}.json", {"name": neu[0]["name"], "basis": neu[0]["basis"], "werte": neu[0]["vorgabe"]})
+        self.skins_neu("eigen-" + kurz)
+
+    @pyqtSlot()
+    def skinGeben(self):
+        """Schreibt das jetzige Aussehen in eine Datei zum Weitergeben."""
+        grund = self.skin_mit(self.e["skin"])
+        daten = {"name": grund["name"], "basis": grund.get("basis", grund["id"]),
+                 "werte": {**grund.get("vorgabe", {}), **self.e["anpassungen"].get(grund["id"], {})}}
+
+        def da(code, aus, _f):
+            if code == 0 and aus.strip():
+                try:
+                    Path(aus.strip()).write_text(json.dumps(daten, ensure_ascii=False, indent=1), "utf-8")
+                except OSError as f:
+                    self.selbstmeldung("Skin weitergeben", f"Das hat nicht geklappt: {f.strerror}")
+        self.klappe_zu()
+        self.befehle.los(["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Skin weitergeben",
+                          f"--filename={Path.home()}/{skins.kennung(grund['name'])}.kniff.json"], da)
+
+    # ---- Eigene Regeln
+    @pyqtSlot()
+    def eigenerOrdner(self):
+        o = einstellungen.ordner() / "eigenes"
+        o.mkdir(parents=True, exist_ok=True)
+        for p in (skins.DATEN / "eigenes").iterdir():
+            if not (o / p.name).exists():
+                (o / p.name).write_bytes(p.read_bytes())
+        self.achte_auf_eigenes()
+        self.klappe_zu()
+        Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(str(o)), None)
+
+    def achte_auf_eigenes(self):
+        """Eine gespeicherte Datei im Ordner für eigene Regeln gilt sofort."""
+        o = einstellungen.ordner() / "eigenes"
+        if o.is_dir():
+            self.eigenwache.addPaths([str(p) for p in (o, *o.iterdir()) if str(p) not in self.eigenwache.files() + self.eigenwache.directories()])
+
+    def eigenes_neu(self, *_):
+        self.achte_auf_eigenes()
+        self.auftragen.start()
+
+    @pyqtProperty("QVariant", notify=skinsGeaendert)
     def alleSkins(self):
         return [{**s, "standard": skins.standard(s)} for s in self.skins]
 
@@ -363,18 +476,26 @@ class Kern(QObject):
         self.lade_hintergrund()
         l = self.lage
         f, k, s = l["fenster"], l["kasten"], l["schirm"]
-        n = self.faktor
         self.bilder.leiste_masse = {"breite": f["width"], "hoehe": f["height"], "kasten": tuple(k.values()),
                                     "ort": (f["x"] - s["x"], f["y"] - s["y"]), "durchsichtig": self.durchsichtig}
         self.bilder.stand += 1
         self.lageGeaendert.emit()
         self.skinGeaendert.emit()
+        self.stelle_leiste()
+        grund = self.fensterobjekte.get("grund")
+        if grund:
+            grund.setGeometry(self.app.primaryScreen().virtualGeometry())
+
+    def stelle_leiste(self):
+        """Platz, freigehaltener Rand und Klickfläche der Leiste."""
+        l = self.lage
+        f, k, s, n = l["fenster"], l["kasten"], l["schirm"], self.faktor
         leiste = self.fensterobjekte.get("leiste")
         if leiste:
             leiste.setGeometry(QRect(f["x"], f["y"], f["width"], f["height"]))
             strut = [0] * 12
             i = {"links": 0, "rechts": 1, "oben": 2, "unten": 3}[l["seite"]]
-            strut[i] = l["dicke"] * n
+            strut[i] = 0 if self.skin_["werte"]["verstecken"] else l["dicke"] * n
             anfang, laenge = (s["y"], s["height"]) if i < 2 else (s["x"], s["width"])
             strut[4 + 2 * i], strut[5 + 2 * i] = anfang * n, (anfang + laenge) * n - 1
             # Klicks neben dem Kasten (Schatten) gehören den Fenstern dahinter; der Bildschirmrand gehört zur Leiste.
@@ -387,11 +508,17 @@ class Kern(QObject):
                 e = [0, 0, k["x"] + k["width"], f["height"]]
             else:
                 e = [k["x"], 0, f["width"] - k["x"], f["height"]]
+            if self.leiste_zu:      # versteckt: nur die äußersten Bildpunkte wecken sie
+                e = {"unten": [0, f["height"] - 2, f["width"], 2], "oben": [0, 0, f["width"], 2],
+                     "links": [0, 0, 2, f["height"]], "rechts": [f["width"] - 2, 0, 2, f["height"]]}[l["seite"]]
             self.x.als_leiste(int(leiste.winId()), strut, [v * n for v in e])
-        grund = self.fensterobjekte.get("grund")
-        if grund:
-            grund.setGeometry(self.app.primaryScreen().virtualGeometry())
 
+    @pyqtSlot(bool)
+    def leisteZu(self, zu):
+        self.leiste_zu = zu
+        self.stelle_leiste()
+
+    leiste_zu = False
     durchsichtig = False
     gesperrt = False
 

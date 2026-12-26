@@ -63,14 +63,15 @@ FocusScope {
         GridView {
             id: gitter
             visible: !wahl.offen
-            readonly property int hoehe: Math.ceil(count / Math.max(1, Math.floor(width / cellWidth))) * cellHeight
+            readonly property int hoehe: Math.min(4, Math.max(3, Math.ceil(count / Math.max(1, Math.floor(width / cellWidth))))) * cellHeight
             Layout.fillWidth: true
             Layout.preferredHeight: hoehe
             cellWidth: 200
             cellHeight: 158
             focus: true
             currentIndex: Math.max(0, wahl.skins.findIndex(s => s.id === wahl.aktuell))
-            interactive: false
+            interactive: contentHeight > height
+            clip: true
             keyNavigationEnabled: true
             model: wahl.skins
             Keys.onReturnPressed: wahl.gewaehlt(wahl.skins[currentIndex].id)
@@ -100,7 +101,7 @@ FocusScope {
                     clip: true
                     Image {
                         anchors.fill: parent
-                        source: "image://kniff/vorschau/" + karte.modelData.id
+                        source: "image://kniff/vorschau/" + (karte.modelData.basis || karte.modelData.id)
                         fillMode: Image.PreserveAspectCrop
                     }
                     // kleine Leiste an der richtigen Seite
@@ -144,6 +145,15 @@ FocusScope {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: wahl.gewaehlt(karte.modelData.id)
+                }
+                Bildknopf {
+                    visible: !!karte.modelData.datei && (zeiger.containsMouse || hovered)
+                    x: parent.width - width - 12; y: 12
+                    bild: "muell"
+                    groesse: 16
+                    text: "Diesen eigenen Skin entfernen"
+                    onClicked: K.skinWeg(karte.modelData.id)
+                    background: Rectangle { radius: Thema.ecke; color: Thema.grund; border.color: Qt.alpha(Thema.text, .3) }
                 }
             }
         }

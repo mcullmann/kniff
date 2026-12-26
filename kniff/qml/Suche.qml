@@ -22,7 +22,7 @@ Item {
         anchors.fill: parent
         anchors.margins: suche.fest ? 0 : 5
         fest: suche.fest
-        ecke: suche.skin ? Math.min(suche.skin.symbole.radius, 12) : 0
+        ecke: Thema.guss ? 0 : suche.skin ? Math.min(suche.skin.symbole.radius, 12) : 0
         farbe: Qt.alpha(suche.schrift, zeiger.containsMouse ? .16 : suche.feld ? .09 : 0)
         Row {
             anchors.verticalCenter: parent.verticalCenter

@@ -1,0 +1,6 @@
+<!-- Beispiel: Strg+Alt+R startet den Rechner. Entferne die Zeilen mit den Pfeilen, damit es gilt.
+<keybind key="C-A-r"><action name="Execute"><command>gnome-calculator</command></action></keybind>
+Schreibweise: C = Strg, A = Alt, S = Umschalt, W = Win.
+Tasten, die Kniff selbst belegt, behalten ihre Bedeutung.
+Alle Aktionen: http://openbox.org/wiki/Help:Actions
+-->

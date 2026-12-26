@@ -12,6 +12,8 @@ QtObject {
     readonly property color akzenttext: k.akzenttext
     readonly property color rand: k.rand
     readonly property int radius: k.radius
+    // Aus einem Guss: Was am Rand anliegt, ist überall eckig; rund ist nur, was frei steht.
+    readonly property bool guss: K.skin.werte.knopfform === "durchgehend" && !K.skin.leiste.schwebend
     readonly property int ecke: Math.min(K.skin.symbole.radius, 9)
     readonly property string schriftart: K.schriftart
     readonly property int dauer: R.werte["hilfe.ruhe"] ? 0 : Math.round(1.6 * K.skin.werte.tempo)

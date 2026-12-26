@@ -199,14 +199,14 @@ def quelle(basis, name):
     return None
 
 
-def schreibe_design(themen, s, gtk, orte):
+def schreibe_design(themen, s, gtk, orte, eigenes=""):
     """Legt das Design an und gibt seinen Namen zurück. Der Name wechselt mit dem Inhalt, damit offene Fenster neu malen."""
     grund = next((Path(o) / gtk for o in orte if (Path(o) / gtk / "gtk-3.0/gtk.css").is_file()), None)
     basis = grund / "gtk-3.0" if grund else None
     dateien = {}
     for name, dunkel in (("gtk.css", s["dunkel"]), ("gtk-dark.css", True)):
         von = quelle(basis, name) or f"resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained{'-dark' if dunkel else ''}.css"
-        dateien[name] = f'@import url("{von}");\n{kopf_css(s)}{nemo_css(s)}'
+        dateien[name] = f'@import url("{von}");\n{kopf_css(s)}{nemo_css(s)}\n{eigenes}'
     dateien[MENUES] = menue_css(s)
     kennung = "Kniff-" + hashlib.sha256("".join(dateien.values()).encode()).hexdigest()[:10]
     ziel = themen / kennung

@@ -13,8 +13,13 @@ QtObject {
         title: "Kniff-Leiste"
         flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
         color: "transparent"
-        Leiste { anchors.fill: parent; lage: alles.lage }
+        Item {
+            anchors.fill: parent
+            HoverHandler { id: drauf }      // außerhalb der Leiste, weil sie sich verstecken und dabei wegfahren kann
+            Leiste { anchors.fill: parent; lage: alles.lage; vorschau: alles.vorschau; drauf: drauf.hovered }
+        }
     }
+    readonly property Window vorschau: Vorschau { objectName: "vorschau"; lage: alles.lage }
     readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.lage }
     readonly property Window start: Startmenue { objectName: "start"; lage: alles.lage }
     readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage }

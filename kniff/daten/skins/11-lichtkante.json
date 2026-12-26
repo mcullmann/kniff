@@ -66,6 +66,10 @@
     "schatten": 0.6,
     "lichtkante": "#b3ffffff"
   },
+  "vorgaben": {
+    "spiegelung": 45,
+    "trennlinien": 100
+  },
   "klappengrund": "#18242c",
   "startknopf": [
     "#ffffff",

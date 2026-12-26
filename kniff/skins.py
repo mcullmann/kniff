@@ -4,6 +4,7 @@ Welche Optionen es gibt, steht in optionen.json. Dieselbe Datei erzeugt die Regl
 """
 import copy
 import json
+import os
 import re
 from pathlib import Path
 
@@ -11,6 +12,39 @@ from pathlib import Path
 DATEN = Path(__file__).resolve().parent / "daten"
 PFLICHT = {"nummer", "id", "name", "beschreibung", "dunkel", "farben", "leiste",
            "symbole", "ablage", "tipp", "fenster", "startknopf", "startfeld"}
+
+
+def ordner():
+    """Hier liegen selbst gemachte Skins."""
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kniff/skins"
+
+
+def alle_skins():
+    fest = lade_skins()
+    return fest + eigene_skins(fest, ordner())
+
+
+def eigene_skins(skins, ordner):
+    """Selbst gemachte Skins: Jede Datei nennt einen mitgelieferten Skin als Basis und die Werte, die davon abweichen."""
+    aus = []
+    for p in sorted(Path(ordner).glob("*.json")):
+        try:
+            d = json.loads(p.read_text("utf-8"))
+            grund = next(s for s in skins if s["id"] == d["basis"])
+            werte = {k: pruefe(k, v, skins) for k, v in d["werte"].items() if k in OPTIONEN and not OPTIONEN[k].get("immer")}
+            aus.append({**copy.deepcopy(grund), "nummer": len(skins) + len(aus) + 1, "id": "eigen-" + kennung(p.stem), "name": str(d["name"])[:40],
+                        "beschreibung": f"Eigener Skin, aufgebaut auf {grund['name']}.", "basis": grund["id"], "vorgabe": werte, "datei": str(p)})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as f:
+            print(f"kniff: eigener Skin {p.name} ist nicht lesbar: {f!r}")
+    return aus
+
+
+def kennung(name):
+    """Aus einem Namen wird ein Dateiname ohne Sonderzeichen."""
+    n = name.lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        n = n.replace(a, b)
+    return re.sub(r"[^a-z0-9]+", "-", n).strip("-") or "skin"
 
 
 def lade_skins(ordner=DATEN / "skins"):
@@ -63,9 +97,14 @@ def mit_deckung(wert, prozent):
 
 def standard(s):
     """Der Wert jeder Option, wie ihn der Skin von sich aus mitbringt."""
+    return {**grundwerte(s), **s.get("vorgabe", {})}
+
+
+def grundwerte(s):
     l, y, w, a = s["leiste"], s["symbole"], s["fenster"], s["ablage"]
     return {
-        "akzent": s["farben"]["akzent"], "effekte": 100, "hoehe": l["hoehe"], "hintergrund": s["id"],
+        **{k: s.get("vorgaben", {}).get(k, o["vor"]) for k, o in OPTIONEN.items() if "vor" in o},
+        "akzent": s["farben"]["akzent"], "effekte": 100, "hoehe": l["hoehe"], "hintergrund": s.get("basis", s["id"]),
         "leistenfarbe": farbe(l["fuellung"][-1])[0], "deckkraft": deckung(l["fuellung"][-1]),
         "unschaerfe": any(farbe(c)[1] < 1 for c in l["fuellung"]), "seite": l["seite"], "schwebend": l["schwebend"],
         "leistenecken": l["radius"], "suche": l["suche"],
@@ -166,8 +205,8 @@ def leistengrund(l):
 def anwenden(skin, werte):
     """Gibt den angepassten Skin zurück. Nur geänderte Werte greifen ein, alles andere bleibt wie entworfen."""
     s = copy.deepcopy(skin)
-    alt = standard(skin)
-    neu = {**alt, **werte}
+    alt = grundwerte(skin)
+    neu = {**alt, **skin.get("vorgabe", {}), **werte}
     staerke = neu["effekte"] / 100
     for k in EFFEKTE:
         neu[k] = min(neu[k] * staerke, 100 if OPTIONEN[k]["bis"] == 100 else 300)
@@ -225,6 +264,7 @@ def anwenden(skin, werte):
     # Was die Leiste selbst zeichnet, liest sie hier ab.
     s["werte"] = {k: neu[k] for k in ("leuchten", "leuchtfarbe", "mausglanz", "mausfarbe", "mausgroesse", "glanz", "kachelschatten",
                                       "anzeige", "tempo", "tippminuten", "tastenhilfe", "hilfeverzug", "figur", "startkacheln", "hintergrund", "partner", "band")}
+    s["werte"].update({k: neu[k] for k, o in OPTIONEN.items() if "vor" in o})
     return s
 
 
@@ -233,12 +273,12 @@ def fertig(skin, werte):
     s = anwenden(skin, werte)
     l = s["leiste"]
     # Startmenü und Fenster der Leiste tragen deren Farbe; alles darin richtet sich nach ihr.
-    grund = leistengrund(l) if "leistenfarbe" in werte else s.get("klappengrund") or leistengrund(l)
+    grund = leistengrund(l) if "leistenfarbe" in {**skin.get("vorgabe", {}), **werte} else s.get("klappengrund") or leistengrund(l)
     s["klappe"] = {
         "grund": grund, "feld": misch(grund, l["text"], .06), "text": l["text"], "neben": misch(l["text"], grund, .3),
         "akzent": l["akzent"], "akzenttext": lesbar_auf(l["akzent"]),
         "rand": l["rand"] or s["fenster"]["rand"] or misch(grund, l["text"], .2), "licht": l["lichtkante"],
-        "radius": min(s["fenster"]["radius"], 14), "schatten": l["schatten"],
+        "radius": min(s["fenster"]["radius"], 14), "deckung": s["werte"]["klappendeckung"], "schatten": l["schatten"],
     }
     s["standard"], s["geaendert"] = standard(skin), dict(werte)
     return s

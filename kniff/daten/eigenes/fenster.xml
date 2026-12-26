@@ -1,0 +1,5 @@
+<!-- Beispiel: Der Rechner öffnet sich immer über allen anderen Fenstern.
+<application class="Gnome-calculator"><layer>above</layer></application>
+Den Namen für class zeigt im Terminal der Befehl xprop WM_CLASS nach einem Klick auf das Fenster.
+Alle Regeln: http://openbox.org/wiki/Help:Applications
+-->

@@ -11,8 +11,14 @@ Klappfenster {
     readonly property string gruss: { const h = jetzt.getHours(); return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend"; }
     auf: K.modus === "start"
     platz: "anfang"
-    breite: art === "keine" ? 400 : 780
-    hoehe: 600
+    readonly property var w: K.skin.werte
+    readonly property int k: w.kachelgroesse
+    readonly property bool voll: w.startgroesse === "voll"
+    readonly property bool liste_da: w.startliste || sucht || art === "keine"
+    readonly property int listenbreite: w.startgroesse === "klein" ? 230 : w.startgroesse === "normal" ? 290 : 340
+    readonly property int spalten: voll ? 0 : w.startgroesse === "klein" ? 2 : w.startgroesse === "normal" ? 3 : 5
+    breite: voll ? 9999 : 86 + (art === "keine" ? 314 : (w.startliste ? listenbreite + 18 : 0) + spalten * (k + 6))
+    hoehe: voll ? 9999 : ({ klein: 470, normal: 600, gross: 760 })[w.startgroesse]
     onWeg: if (K.modus === "start") K.klappe_zu()
     onAufChanged: {
         eingabe.text = "";
@@ -81,7 +87,8 @@ Klappfenster {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Rollfeld {
-                Layout.preferredWidth: 290
+                visible: menue.liste_da
+                Layout.preferredWidth: menue.listenbreite
                 Layout.fillWidth: menue.sucht || menue.art === "keine"
                 Layout.fillHeight: true
                 ListView {
@@ -143,18 +150,18 @@ Klappfenster {
             }
             ColumnLayout {
                 visible: menue.art !== "keine" && !menue.sucht
-                Layout.preferredWidth: 384
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 2
-                Schrift { text: menue.gruss; font.pixelSize: 24; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
-                Schrift { text: K.nutzer + ", heute ist " + menue.jetzt.toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM"); color: Thema.neben; Layout.fillWidth: true; elide: Text.ElideRight; Layout.bottomMargin: 10 }
+                Schrift { visible: menue.w.startgruss; text: menue.gruss; font.pixelSize: 24; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                Schrift { visible: menue.w.startgruss; text: K.nutzer + ", heute ist " + menue.jetzt.toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM"); color: Thema.neben; Layout.fillWidth: true; elide: Text.ElideRight; Layout.bottomMargin: 10 }
                 Rollfeld {
                     id: rollen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     contentWidth: availableWidth
                     Flow {
-                        width: 384
+                        width: rollen.availableWidth + 6
                         spacing: 6
                         Repeater {
                             model: K.kacheln
@@ -164,8 +171,8 @@ Klappfenster {
                                 required property int index
                                 // Jede fünfte Kachel ist breit, das gibt dem Menü einen Rhythmus.
                                 readonly property bool breit: index % 5 === 0
-                                width: breit ? 246 : 120
-                                height: 120
+                                width: breit ? 2 * menue.k + 6 : menue.k
+                                height: menue.k
                                 readonly property bool bunt: menue.art === "bunt"
                                 readonly property color ton: {
                                     const c = (K.bildstand, K.ton(modelData.bild));
@@ -199,7 +206,7 @@ Klappfenster {
                                     Accessible.role: Accessible.Button
                                     Accessible.name: platz.modelData.name
                                     Accessible.onPressAction: K.starte(platz.modelData.id)
-                                    Bild { anchors.centerIn: parent; anchors.verticalCenterOffset: -10; width: 52; height: 52; symbol: platz.modelData.bild }
+                                    Bild { anchors.centerIn: parent; anchors.verticalCenterOffset: -10; width: Math.round(menue.k * .43); height: width; symbol: platz.modelData.bild }
                                     Schrift {
                                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 9; leftMargin: 11 }
                                         text: platz.modelData.name

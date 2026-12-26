@@ -90,6 +90,18 @@ ZEICHEN = {
 }
 
 
+# Zeichen für den Startknopf in zwei Farben
+STARTZEICHEN = {
+    "kniff": '<rect x="2" y="2" width="9" height="20" rx="2" fill="AAA"/><rect x="13" y="2" width="9" height="7" rx="2" fill="BBB"/><rect x="13" y="11" width="9" height="11" rx="2" fill="AAA"/>',
+    "punkte": "".join(f'<circle cx="{x}" cy="{y}" r="2.600" fill="{"BBB" if x == y == 12 else "AAA"}"/>' for x in (4.5, 12, 19.5) for y in (4.5, 12, 19.5)),
+    "kreis": '<circle cx="12" cy="12" r="8" fill="none" stroke="AAA" stroke-width="4"/><circle cx="12" cy="12" r="2.800" fill="BBB"/>',
+    "stern": '<path fill="AAA" d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.300L12 18.100l-6.500 3.500 1.300-7.300L1.500 9.200l7.300-1z"/><circle cx="12" cy="12.300" r="2.500" fill="BBB"/>',
+    "rakete": '<path fill="AAA" d="M12 1.500c4 3 5.500 7 5 12l-2 3.500H9L7 13.500c-.500-5 1-9 5-12z"/><path fill="AAA" d="M6.500 12L3 16v4.500l4.500-3zM17.500 12l3.500 4v4.500l-4.500-3z"/><circle cx="12" cy="9" r="2.200" fill="BBB"/><path fill="BBB" d="M10 18.500h4l-2 4.500z"/>',
+    "haus": '<path fill="AAA" d="M12 2L1.500 11.500H5V22h14V11.500h3.500z"/><rect x="9.500" y="13.500" width="5" height="8.500" fill="BBB"/>',
+    "blatt": '<path fill="AAA" d="M21 3C9 2.500 3 8 3.500 18l-1.500 3 2 1 2-3.500C16 19 21.500 13 21 3z"/><path fill="none" stroke="BBB" stroke-width="1.800" d="M6 17.500C9 12.500 12 9.500 16.500 7"/>',
+}
+
+
 def lies_bild(pfad, breite=0, hoehe=0):
     """Lädt ein Bild so, dass es die gewünschte Fläche ganz füllt."""
     l = QImageReader(str(pfad))
@@ -223,7 +235,7 @@ def male_klappe(breite, hoehe, ecke, fest, klappe, hinten=None):
     grund = QColor(klappe["grund"])
     if hinten is not None:
         p.drawImage(0, 0, hinten)
-        grund.setAlphaF(.86)
+        grund.setAlphaF(klappe["deckung"] / 100)
     p.fillRect(r, grund)
     glanz = QLinearGradient(0, 0, 0, min(hoehe, 260))
     glanz.setColorAt(0, QColor(255, 255, 255, 16 if klappe["licht"] else 9))
@@ -380,8 +392,15 @@ class Bilder(QQuickImageProvider):
                            f'stroke-linecap="round" stroke-linejoin="round">{ZEICHEN.get(teile[1], "").replace("FARBE", farbe)}</g>', g, g)
         elif art == "start":
             a, b = teile[1], teile[2]
-            bild = aus_svg(f'<rect x="2" y="2" width="9" height="20" rx="2" fill="#{a}"/>'
-                           f'<rect x="13" y="2" width="9" height="7" rx="2" fill="#{b}"/><rect x="13" y="11" width="9" height="11" rx="2" fill="#{a}"/>', g, g)
+            form = STARTZEICHEN.get(teile[3] if len(teile) > 3 else "", STARTZEICHEN["kniff"])
+            bild = aus_svg(form.replace("AAA", "#" + a).replace("BBB", "#" + b), g, g)
+        elif art == "spiegel":
+            # Das Symbol kopfüber, nach unten auslaufend, wie auf einer Glasplatte
+            bild = self.symbol(self.namen[int(teile[1])], g).mirrored(False, True).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+            p = QPainter(bild)
+            p.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+            p.fillRect(bild.rect(), QBrush(verlauf(["#8c000000", "#00000000", "#00000000"], 0, bild.height())))
+            p.end()
         elif art == "grund":
             bild = self.hintergrund or QImage()
         elif art == "vorschau":

@@ -15,6 +15,10 @@ Item {
 
     property string fest: ""            // Seite, aus der die Knöpfe herauswachsen; leer bei schwebender Leiste
 
+    property bool guss: false           // Leiste aus einem Guss: Das Feld des aktiven Programms zeichnet die Leiste selbst.
+    property real fuge: 0
+    property var vorschau: null
+
     readonly property var s: skin ? skin.symbole : null
     readonly property var w: skin ? skin.werte : null
     readonly property real leuchten: w ? w.leuchten / 100 : 0
@@ -38,7 +42,9 @@ Item {
 
     signal druecken()
 
-    Layout.preferredWidth: hochkant ? dicke : glanz ? groesse + 12 : Math.max(groesse + 24, 50)
+    readonly property bool mitTitel: !hochkant && offen && w !== null && w.titel
+    readonly property int knopfbreite: Math.round((glanz ? groesse + (guss ? 18 : 12) : Math.max(groesse + 26, 52)) * (w ? w.knopfbreite / 100 : 1))
+    Layout.preferredWidth: hochkant ? dicke : knopfbreite + (mitTitel ? Math.min(Math.ceil(mass.advanceWidth) + 2, 150) + 12 : 0)
     Layout.preferredHeight: hochkant ? groesse + (s && s.beschriftung ? 38 : 22) : dicke
     Layout.fillHeight: !hochkant
     Layout.fillWidth: hochkant
@@ -49,14 +55,14 @@ Item {
 
     // Feld hinter dem Symbol, bis an den Bildschirmrand
     Lasche {
-        visible: symbol.s !== null && !symbol.glanz
+        visible: symbol.s !== null && (!symbol.glanz || symbol.guss)
         anchors.fill: parent
-        anchors.margins: symbol.fest === "" && symbol.s && symbol.s.radius ? 4 : 0
+        anchors.margins: symbol.fest === "" ? 4 : 0
         fest: symbol.fest
-        ecke: symbol.s ? Math.min(symbol.s.radius, 16) : 0
+        ecke: symbol.guss || !symbol.s ? 0 : symbol.fest === "" ? Math.max(6, Math.min(symbol.s.radius, 16)) : Math.min(symbol.s.radius, 16)
         farbe: {
             if (!symbol.s || !symbol.skin) return "transparent";
-            const feld = symbol.s.feld && (symbol.aktiv || (symbol.w.anzeige === "feld" && symbol.offen));
+            const feld = symbol.s.feld && (symbol.aktiv && !symbol.guss || (symbol.w.anzeige === "feld" && symbol.offen));
             if (feld) return zeiger.containsMouse ? Qt.tint(symbol.s.feld, Qt.alpha(symbol.skin.leiste.text, .08)) : symbol.s.feld;
             return Qt.alpha(symbol.skin.leiste.text, zeiger.pressed ? .16 : zeiger.containsMouse ? .10 : 0);
         }
@@ -66,7 +72,7 @@ Item {
     Shape {
         id: kegel
         visible: symbol.leuchten > 0 && symbol.offen && (symbol.fest === "u" || !symbol.glanz)
-        opacity: Math.min(1, symbol.leuchten * (symbol.aktiv ? .9 : .4))
+        opacity: Math.min(1, symbol.leuchten * (symbol.aktiv ? (symbol.guss ? 1 : .9) : symbol.guss ? .6 : .4))
         Behavior on opacity { NumberAnimation { duration: symbol.dauer } }
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -92,7 +98,7 @@ Item {
     // Glastaste: Sie steckt im Bildschirmrand und fährt heraus, wenn das Programm offen ist oder die Maus kommt.
     Item {
         id: taste
-        visible: symbol.glanz
+        visible: symbol.glanz && !symbol.guss
         readonly property int raus: (symbol.hochkant ? symbol.dicke : symbol.height)
                                     - (symbol.fest === "" ? 12 : symbol.offen ? 5 : 13) + (zeiger.containsMouse && symbol.fest !== "" ? 3 : 0) - (zeiger.pressed ? 2 : 0)
         property real lang: raus
@@ -103,7 +109,7 @@ Item {
         y: symbol.fest === "u" ? symbol.height - height : symbol.fest === "o" || symbol.hochkant ? 0 : (symbol.height - height) / 2
 
         Repeater {
-            model: symbol.glanz ? 5 : 0
+            model: taste.visible ? 5 : 0
             Lasche {
                 required property int index
                 x: -index - 1; y: symbol.fest === "o" ? 0 : -index
@@ -170,13 +176,16 @@ Item {
 
     Item {
         id: koerper
-        readonly property int g: symbol.glanz ? Math.round(symbol.groesse * .68) : symbol.groesse
+        readonly property int g: symbol.glanz ? Math.round(symbol.groesse * (symbol.guss ? .74 : .68)) : symbol.groesse
+        readonly property real spiegel: symbol.w && !symbol.hochkant && symbol.fest === "u" ? symbol.w.spiegelung / 100 : 0
+        readonly property real auf: zeiger.containsMouse && !zeiger.pressed ? 3 : 0
+        Behavior on y { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
         width: g
         height: g
-        x: symbol.glanz ? taste.x + (taste.width - g) / 2 : (symbol.width - g) / 2
-        y: symbol.glanz ? taste.y + (taste.height - g) / 2 - (symbol.fest === "u" ? 1 : 0)
-                        : (symbol.height - g - (beschriftung.visible ? 18 : 0)) / 2 + (zeiger.pressed ? 1 : 0)
-        scale: !symbol.glanz && zeiger.containsMouse && !zeiger.pressed ? 1.08 : 1
+        x: symbol.mitTitel ? (symbol.knopfbreite - g) / 2 : taste.visible ? taste.x + (taste.width - g) / 2 : (symbol.width - g) / 2
+        y: taste.visible ? taste.y + (taste.height - g) / 2 - (symbol.fest === "u" ? 1 : 0)
+                        : (symbol.height - g - (beschriftung.visible ? 18 : 0)) / 2 - (spiegel > 0 ? 6 : 0) + (zeiger.pressed ? 1 : 0) - (symbol.guss ? auf : 0)
+        scale: !taste.visible && zeiger.containsMouse && !zeiger.pressed ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
         Rectangle {
             visible: symbol.kachel
@@ -190,7 +199,35 @@ Item {
             symbol: symbolname
             readonly property string symbolname: symbol.model.bild
         }
+        Image {
+            visible: koerper.spiegel > 0
+            y: parent.height + 2 + koerper.auf * 2 * (symbol.guss ? 1 : 0)
+            Behavior on y { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+            width: parent.width; height: parent.height
+            opacity: koerper.spiegel
+            sourceSize: Qt.size(width, height)
+            source: visible ? (K.bildstand, K.bild(symbol.model.bild)).replace("/symbol/", "/spiegel/") : ""
+        }
     }
+
+    TextMetrics { id: mass; font: titel.font; text: titel.text }
+    Text {
+        id: titel
+        style: symbol.glanz ? Text.Outline : Text.Normal
+        styleColor: Qt.rgba(0, 0, 0, .55)
+        visible: symbol.mitTitel
+        x: symbol.knopfbreite - 4
+        width: symbol.width - x - 10
+        anchors.verticalCenter: parent.verticalCenter
+        text: symbol.model.titel || symbol.model.name
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: symbol.skin ? symbol.skin.leiste.text : "black"
+        font.family: Thema.schriftart
+        font.pixelSize: 13
+    }
+    Fuge { visible: symbol.guss && staerke > 0; liegend: symbol.hochkant; farbe: symbol.skin ? symbol.skin.leiste.text : "white"; staerke: symbol.fuge * (symbol.glanz ? .9 : .45)
+           x: symbol.hochkant ? 0 : parent.width - 1; y: symbol.hochkant ? parent.height - 1 : 0 }
 
     Text {
         id: beschriftung
@@ -234,9 +271,9 @@ Item {
 
     // Strich für offene Programme
     Rectangle {
-        visible: symbol.offen && symbol.w !== null && symbol.w.anzeige === "strich"
+        visible: symbol.offen && symbol.w !== null && symbol.w.anzeige === "strich" && !(symbol.guss && symbol.aktiv)
         readonly property int laenge: (symbol.hochkant ? symbol.height : symbol.width) - (symbol.s && symbol.s.radius ? 18 : 0)
-        readonly property int kurz: symbol.aktiv ? laenge : Math.round(laenge * .5)
+        readonly property int kurz: symbol.guss ? (symbol.model.fenster.length > 1 ? 26 : 16) : symbol.aktiv ? laenge : Math.round(laenge * .5)
         x: symbol.fest === "r" ? symbol.width - width : symbol.hochkant ? (symbol.fest ? 0 : 2) : (symbol.width - width) / 2
         y: symbol.hochkant ? (symbol.height - height) / 2 : symbol.fest === "o" ? 0 : symbol.height - height
         width: symbol.hochkant ? 3 : kurz
@@ -255,11 +292,19 @@ Item {
         anchors.bottomMargin: symbol.hochkant ? 0 : -symbol.spalt.unten
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        onContainsMouseChanged: {
+            if (!symbol.vorschau) return;
+            if (containsMouse && symbol.offen && K.modus === "") symbol.vorschau.zeige(symbol, symbol.model.fenster);
+            else if (containsMouse) symbol.vorschau.zu();
+            else symbol.vorschau.verlasse(symbol);
+        }
         onClicked: ereignis => {
+            if (symbol.vorschau) symbol.vorschau.zu();
             if (ereignis.button === Qt.LeftButton) {
                 symbol.druecken();
             } else if (ereignis.button === Qt.MiddleButton) {
-                K.starte(symbol.model.id);
+                if (symbol.w.mittelklick === "neu") K.starte(symbol.model.id);
+                else if (symbol.w.mittelklick === "zu" && symbol.offen) K.fensterZu(symbol.model.fenster);
             } else {
                 symbol.menue();
             }
@@ -268,7 +313,7 @@ Item {
 
     Hinweis {
         wo: symbol
-        zeigen: zeiger.containsMouse && !zeiger.pressed
+        zeigen: zeiger.containsMouse && !zeiger.pressed && !(symbol.vorschau && symbol.offen)
         text: symbol.model.name + (symbol.offen && symbol.model.titel !== symbol.model.name ? "\n" + (symbol.model.titelliste.length > 1 ? symbol.model.titelliste.join("\n") : symbol.model.titel) : "")
     }
 

@@ -862,7 +862,7 @@ class Dateien(QObject):
     # ---- Skin und eigene Werte
     def lies_skin(self):
         e = einstellungen.Einstellungen()
-        alle = skins.lade_skins()
+        alle = skins.alle_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
             s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
@@ -876,7 +876,7 @@ class Dateien(QObject):
                         "kante": skins.misch(f["rahmen"], f["text"], .22), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift,
                         "ordner": self.ordnerton(f["akzent"])}
         wahl = s["werte"]["hintergrund"]
-        pfad = e["eigenesBild"] if wahl == "bleibt" and e["eigenesBild"] and os.path.exists(e["eigenesBild"]) else skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else s['id']}.svg"
+        pfad = e["eigenesBild"] if wahl == "bleibt" and e["eigenesBild"] and os.path.exists(e["eigenesBild"]) else skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else s.get('basis', s['id'])}.svg"
         if self.grund_ != str(pfad):
             self.grund_ = str(pfad)
             bild = bilder.lies_bild(pfad, 480, 300)
@@ -2031,7 +2031,7 @@ def main(a):
     puls = QTimer(interval=1000)
     puls.timeout.connect(lambda: None)
     puls.start()
-    QIcon.setThemeName(design.programmdesign(skins.fertig(next((s for s in skins.lade_skins() if s["id"] == einstellungen.Einstellungen()["skin"]), skins.lade_skins()[-1]), {}))[1])
+    QIcon.setThemeName(design.programmdesign(skins.fertig(next((s for s in skins.alle_skins() if s["id"] == einstellungen.Einstellungen()["skin"]), skins.alle_skins()[-1]), {}))[1])
     quelle = dateibilder.Dateibilder()
     symbol = QPixmap.fromImage(quelle.requestImage("ordner/ganz/3b7ff0", QImage(128, 128, QImage.Format.Format_ARGB32).size())[0])
     app.setWindowIcon(QIcon(symbol))

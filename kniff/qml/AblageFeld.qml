@@ -11,6 +11,7 @@ Item {
     property int dicke: 44
     property bool eng: false
     property string fest: ""
+    property bool guss: false
     signal einsetzen()
 
     readonly property var a: skin ? skin.ablage : null
@@ -29,13 +30,13 @@ Item {
     Lasche {
         id: kasten
         fest: feld.fest
-        width: feld.hochkant ? parent.width - (feld.fest ? 12 : 24) : parent.width - 4
-        height: feld.hochkant ? 30 : feld.fest ? feld.dicke - 8 : Math.min(feld.dicke - 10, 50)
+        width: feld.guss ? parent.width : feld.hochkant ? parent.width - (feld.fest ? 12 : 24) : parent.width - 4
+        height: feld.guss ? parent.height : feld.hochkant ? 30 : feld.fest ? feld.dicke - 8 : Math.min(feld.dicke - 10, 50)
         x: feld.fest === "l" ? 0 : feld.fest === "r" ? parent.width - width : (parent.width - width) / 2
         y: feld.fest === "u" ? parent.height - height : feld.fest === "o" ? 0 : (parent.height - height) / 2
-        ecke: feld.a && feld.a.form === "tasche" ? 14 : feld.skin ? Math.min(feld.skin.symbole.radius, 9) : 0
+        ecke: feld.guss ? 0 : feld.a && feld.a.form === "tasche" ? 14 : feld.skin ? Math.min(feld.skin.symbole.radius, 9) : 0
         farbe: feld.a ? (feld.a.farben ? feld.a.farben[Math.max(0, feld.index) % feld.a.farben.length] : feld.a.flaeche) : "white"
-        randbreite: feld.a && feld.a.form === "tasche" ? 2 : 1
+        randbreite: feld.guss ? 0 : feld.a && feld.a.form === "tasche" ? 2 : 1
         rand: feld.a && feld.skin ? (feld.index === 0 && !feld.a.farben ? feld.skin.leiste.akzent : feld.a.rand) : "gray"
         opacity: zeiger.pressed ? .8 : 1
 
@@ -73,6 +74,9 @@ Item {
             }
         }
     }
+    Fuge { visible: feld.guss; liegend: feld.hochkant; farbe: feld.a ? feld.a.text : "white"; staerke: .3 }
+    Rectangle { visible: feld.guss && feld.index === 0; width: parent.width; height: 3; y: parent.height - 3; color: feld.skin ? feld.skin.leiste.akzent : "white" }
+    Rectangle { visible: feld.guss; anchors.fill: parent; color: Qt.alpha(feld.a ? feld.a.text : "white", zeiger.containsMouse ? .12 : 0) }
     MouseArea {
         id: zeiger
         anchors.fill: parent

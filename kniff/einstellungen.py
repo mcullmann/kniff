@@ -9,6 +9,7 @@ VORGABEN = {
     "skin": "lichtkante",
     "anpassungen": {},      # Skin -> {Option: Wert}
     "eigenesBild": "",      # Hintergrundbild, wenn "Mein eigenes Bild behalten" gewählt ist
+    "erweitert": False,     # „Erweitert“ unter „Anpassen“: alle Optionen zeigen
     "tippsAn": True,
     "gelernt": [],
     "leiste": None,         # angeheftete Programme (Kennungen der .desktop-Dateien); None: noch nie festgelegt

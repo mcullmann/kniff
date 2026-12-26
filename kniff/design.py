@@ -5,6 +5,7 @@ Alles landet in ~/.cache/kniff und gilt nur in der Kniff-Sitzung.
 import os
 import shutil
 import subprocess
+from xml.etree import ElementTree
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -24,6 +25,21 @@ def waehle(system):
 
 def ordner():
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff"
+
+
+def eigenes(name):
+    """Eigene Zeilen aus ~/.config/kniff/eigenes, die Kniff an seine Einrichtung anhängt."""
+    p = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kniff/eigenes" / name
+    try:
+        text = p.read_text("utf-8")
+        if name.endswith(".xml"):
+            ElementTree.fromstring(f"<x>{text}</x>")      # ein Tippfehler darf nicht alle Tasten kosten
+        return text
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError, ElementTree.ParseError) as f:
+        print(f"kniff: {p} wird übergangen: {f}")
+        return ""
 
 
 def schreibe(pfad, text):
@@ -85,13 +101,13 @@ def openbox_design(s, faktor=1):
     kante = misch(an, w["lichtkante"], farbe(w["lichtkante"])[1]) if w.get("lichtkante") else rand
     k = s["klappe"]
     zeilen = {
-        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": 8 * faktor,
+        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": s["werte"]["titelhoehe"] * faktor,
         "window.client.padding.width": 0, "window.client.padding.height": 0, "window.handle.width": 0,
         "window.active.border.color": kante if w.get("lichtkante") else rand,
         "window.inactive.border.color": misch(rand, aus, .5),
         "window.active.title.separator.color": an, "window.inactive.title.separator.color": aus,
         "window.active.label.text.color": text, "window.inactive.label.text.color": textaus,
-        "window.label.text.justify": "left",
+        "window.label.text.justify": "center" if s["werte"]["titelmitte"] else "left",
         "osd.border.width": faktor, "osd.border.color": misch(k["grund"], k["text"], .25),
         "osd.bg": "Flat Solid", "osd.bg.color": k["grund"], "osd.label.bg": "Parentrelative",
         "osd.label.text.color": k["text"], "osd.hilight.bg": "Flat Solid", "osd.hilight.bg.color": k["akzent"],
@@ -160,6 +176,7 @@ def openbox_regeln(schrift, faktor=1):
 {taste("A-Tab", tut("NextWindow", wechsel))}
 {taste("A-S-Tab", tut("PreviousWindow", wechsel))}
 {taste("A-space", tut("ShowMenu", "<menu>client-menu</menu>"))}
+{eigenes("tasten.xml")}
 </keyboard>
 <mouse><dragThreshold>{4 * faktor}</dragThreshold><doubleClickTime>{WAHL.get("maus.doppelklick", 350)}</doubleClickTime><screenEdgeWarpTime>0</screenEdgeWarpTime>
 {maus("Frame", ("A-Left", "Press", vorn), ("A-Left", "Drag", tut("Move")), ("A-Right", "Press", vorn), ("A-Right", "Drag", tut("Resize")))}
@@ -177,6 +194,7 @@ def openbox_regeln(schrift, faktor=1):
 <applications>
 <application class="kniff"><decor>no</decor><focus>yes</focus><skip_pager>yes</skip_pager><skip_taskbar>yes</skip_taskbar></application>
 <application class="kniff-dateien"><decor>no</decor></application>
+{eigenes("fenster.xml")}
 </applications>
 </openbox_config>
 '''
@@ -185,8 +203,9 @@ def openbox_regeln(schrift, faktor=1):
 # ---------------------------------------------------------------- Schatten und runde Ecken (picom)
 def picom(s, faktor=1, glx=True):
     """glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig."""
-    w = s["fenster"]
+    w, v = s["fenster"], s["werte"]
     st = w["schatten"]
+    schritt = min(12 / max(v["blende"], 1), 1)
     ohne = ['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "_GTK_FRAME_EXTENTS@:c"]
     ecken = ohne + ["window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'",
                     "_NET_WM_STATE@[*]:a = '_NET_WM_STATE_FULLSCREEN'",
@@ -208,13 +227,19 @@ shadow-offset-y = {-round((9 + 11 * st) * faktor)};
 shadow-exclude = {liste(ohne)};
 corner-radius = {round(w["radius"] * faktor) if glx else 0};
 rounded-corners-exclude = {liste(ecken)};
-fading = true;
-fade-in-step = 0.12;
-fade-out-step = 0.12;
+fading = {"true" if v["blende"] else "false"};
+fade-in-step = {schritt:.3f};
+fade-out-step = {schritt:.3f};
 fade-delta = 8;
 fade-exclude = [ "class_g = 'kniff'" ];
 unredir-if-possible = false;
-'''
+inactive-opacity = {v["ruhedeckkraft"] / 100:.2f};
+inactive-dim = {v["ruhedunkel"] / 100:.2f};
+focus-exclude = {liste(['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'"])};
+''' + (f'''blur-method = "dual_kawase";
+blur-strength = 6;
+blur-background-exclude = {liste(ohne)};
+''' if glx and v["fensterunschaerfe"] else "") + eigenes("picom.conf")
 
 
 # ---------------------------------------------------------------- Programme (GTK, Qt)
@@ -282,7 +307,7 @@ def anwenden(s, faktor, schrift, glx=True):
         geaendert.add("openbox")
     if schreibe(o / "picom.conf", picom(s, faktor, glx)):
         geaendert.add("picom")
-    gtk = dateiverwalter.schreibe_design(o / "daten/themes", s, programmdesign(s)[0], themenorte())
+    gtk = dateiverwalter.schreibe_design(o / "daten/themes", s, programmdesign(s)[0], themenorte(), eigenes("gtk.css"))
     if WAHL.get("hilfe.kontrast") or WAHL.get("design.programme"):
         gtk = None      # ausdrücklich gewählt: dann ohne die Farben des Skins
     if schreibe(o / "xsettingsd.conf", xsettings(s, schrift, faktor, gtk)):

@@ -1,0 +1,19 @@
+Eigene Regeln für Kniff
+=======================
+
+Was hier steht, hängt Kniff an seine eigene Einrichtung an. Es gilt nur in
+Kniff, andere Oberflächen bleiben unberührt. Nach dem Speichern einer Datei
+übernimmt Kniff sie von selbst. Ist eine XML-Datei fehlerhaft, wird sie
+übergangen.
+
+tasten.xml    zusätzliche Tasten für Openbox
+fenster.xml   Regeln für einzelne Programme, etwa Größe und Platz
+picom.conf    Schatten, Durchsichtigkeit und andere Effekte
+gtk.css       Aussehen der GTK-Programme
+
+Jede Datei enthält ein Beispiel, das noch nicht wirkt. Entfernst du alle
+Zeilen einer Datei, gilt wieder nur die Vorgabe von Kniff.
+
+Eigene Skins liegen im Ordner „skins“ daneben. Eine Skin-Datei nennt einen
+mitgelieferten Skin als Basis und die Werte, die davon abweichen. Alle Werte
+zeigt im Terminal der Befehl:  kniff anpassen

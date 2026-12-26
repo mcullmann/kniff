@@ -1,19 +1,44 @@
 [
   {"gruppe": "Schnell", "optionen": [
-    {"id": "akzent", "name": "Akzentfarbe", "art": "farbe"},
+    {"id": "akzent", "name": "Akzentfarbe", "art": "farbe", "einfach": true},
     {"id": "effekte", "name": "Alle Effekte", "hilfe": "Macht Licht, Glanz und Schatten gemeinsam schwächer oder stärker.", "art": "regler", "von": 0, "bis": 200, "schritt": 5, "einheit": "%"},
-    {"id": "hoehe", "name": "Größe der Leiste", "art": "regler", "von": 36, "bis": 110, "schritt": 2, "einheit": "px"},
-    {"id": "hintergrund", "name": "Hintergrundbild", "art": "wahl", "werte": {"bleibt": "Mein eigenes Bild behalten"}}
+    {"id": "hoehe", "name": "Größe der Leiste", "art": "regler", "von": 36, "bis": 110, "schritt": 2, "einheit": "px", "einfach": true},
+    {"id": "hintergrund", "name": "Hintergrundbild", "art": "wahl", "werte": {"bleibt": "Mein eigenes Bild behalten"}, "einfach": true}
   ]},
   {"gruppe": "Leiste", "optionen": [
+    {"id": "knopfform", "name": "Form der Knöpfe", "hilfe": "Alle drei lassen sich bis zum letzten Bildpunkt am Rand anklicken.", "art": "wahl", "werte": {"durchgehend": "Aus einem Guss", "laschen": "Laschen, oben rund", "inseln": "Inseln, rundum rund"}, "vor": "durchgehend"},
     {"id": "leistenfarbe", "name": "Farbe", "hilfe": "Die Schriftfarbe passt sich an, damit alles lesbar bleibt.", "art": "farbe"},
     {"id": "deckkraft", "name": "Deckkraft", "hilfe": "Weniger heißt durchsichtiger.", "art": "regler", "von": 20, "bis": 100, "schritt": 5, "einheit": "%"},
     {"id": "unschaerfe", "name": "Milchglas hinter der Leiste", "art": "schalter"},
-    {"id": "seite", "name": "Platz am Bildschirm", "art": "wahl", "werte": {"unten": "Unten", "oben": "Oben", "links": "Links", "rechts": "Rechts"}},
+    {"id": "seite", "name": "Platz der Leiste", "art": "wahl", "werte": {"unten": "Unten", "oben": "Oben", "links": "Links", "rechts": "Rechts"}, "einfach": true},
     {"id": "schwebend", "name": "Leiste schwebt", "art": "schalter"},
     {"id": "leistenecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 36, "schritt": 1, "einheit": "px"},
+    {"id": "suche", "name": "Suche", "art": "wahl", "werte": {"feld": "Feld", "symbol": "Nur Lupe", "keine": "Ausblenden"}},
+    {"id": "ausrichtung", "name": "Programme in der Leiste", "art": "wahl", "werte": {"links": "Am Anfang", "mitte": "In der Mitte"}, "vor": "links"},
+    {"id": "knopfabstand", "name": "Abstand der Knöpfe", "art": "regler", "von": 0, "bis": 24, "schritt": 1, "einheit": "px", "vor": 0},
+    {"id": "knopfbreite", "name": "Breite der Knöpfe", "art": "regler", "von": 70, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "trennlinien", "name": "Feine Trennlinien", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%", "vor": 60},
+    {"id": "titel", "name": "Fenstertitel neben dem Symbol", "hilfe": "Wirkt bei waagerechter Leiste.", "art": "schalter", "vor": false},
+    {"id": "verstecken", "name": "Leiste versteckt sich", "hilfe": "Sie kommt, sobald die Maus den Rand berührt oder du Win drückst.", "art": "schalter", "vor": false},
+    {"id": "schreibtischstreifen", "name": "Streifen „Schreibtisch zeigen“ am Ende", "art": "schalter", "vor": true},
+    {"id": "mausrad", "name": "Mausrad auf der freien Leiste", "art": "wahl", "werte": {"nichts": "Tut nichts", "ton": "Ändert die Lautstärke", "flaeche": "Wechselt die Arbeitsfläche"}, "vor": "nichts"},
+    {"id": "mittelklick", "name": "Klick mit dem Mausrad auf ein Programm", "art": "wahl", "werte": {"neu": "Neues Fenster", "zu": "Fenster schließen", "nichts": "Nichts"}, "vor": "neu"}
+  ]},
+  {"gruppe": "Startmenü", "optionen": [
+    {"id": "startgroesse", "name": "Größe des Startmenüs", "art": "wahl", "werte": {"klein": "Klein", "normal": "Normal", "gross": "Groß", "voll": "Ganzer Bildschirm"}, "vor": "normal", "einfach": true},
     {"id": "startkacheln", "name": "Kacheln im Startmenü", "art": "wahl", "werte": {"bunt": "Bunt", "ruhig": "Einfarbig", "keine": "Ausblenden"}},
-    {"id": "suche", "name": "Suche", "art": "wahl", "werte": {"feld": "Feld", "symbol": "Nur Lupe", "keine": "Ausblenden"}}
+    {"id": "kachelgroesse", "name": "Größe der Kacheln", "art": "regler", "von": 80, "bis": 180, "schritt": 5, "einheit": "px", "vor": 120},
+    {"id": "startliste", "name": "Liste aller Programme", "art": "schalter", "vor": true},
+    {"id": "startgruss", "name": "Begrüßung und Datum", "art": "schalter", "vor": true},
+    {"id": "startzeichen", "name": "Zeichen auf dem Startknopf", "art": "wahl", "werte": {"kniff": "Kniff", "punkte": "Neun Punkte", "kreis": "Kreis", "stern": "Stern", "rakete": "Rakete", "haus": "Haus", "blatt": "Blatt"}, "vor": "kniff"},
+    {"id": "startbreite", "name": "Breite des Startknopfs", "art": "regler", "von": 70, "bis": 250, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "klappendeckung", "name": "Deckkraft von Startmenü und Klappen", "hilfe": "Wirkt bei Skins mit Milchglas.", "art": "regler", "von": 40, "bis": 100, "schritt": 2, "einheit": "%", "vor": 86}
+  ]},
+  {"gruppe": "Uhr und Anzeigen", "optionen": [
+    {"id": "uhrdatum", "name": "Datum unter der Uhr", "art": "wahl", "werte": {"voll": "25.12.2026", "wochentag": "Fr, 25. Dez.", "aus": "Ausblenden"}, "vor": "voll", "einfach": true},
+    {"id": "sekunden", "name": "Sekunden anzeigen", "art": "schalter", "vor": false},
+    {"id": "uhrgroesse", "name": "Größe der Uhr", "art": "regler", "von": 80, "bis": 160, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "akkuprozent", "name": "Akku in Prozent anzeigen", "art": "schalter", "vor": false}
   ]},
   {"gruppe": "Licht", "optionen": [
     {"id": "lichtkante", "name": "Lichtkante der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
@@ -22,7 +47,8 @@
     {"id": "leuchtfarbe", "name": "Farbe des Leuchtens", "art": "wahl", "werte": {"programm": "Wie das Programm", "akzent": "Akzentfarbe"}},
     {"id": "mausglanz", "name": "Lichtschein unter der Maus", "art": "regler", "von": 0, "bis": 100, "schritt": 2, "einheit": "%"},
     {"id": "mausfarbe", "name": "Farbe des Lichtscheins", "art": "farbe"},
-    {"id": "mausgroesse", "name": "Größe des Lichtscheins", "art": "regler", "von": 60, "bis": 400, "schritt": 10, "einheit": "px"}
+    {"id": "mausgroesse", "name": "Größe des Lichtscheins", "art": "regler", "von": 60, "bis": 400, "schritt": 10, "einheit": "px"},
+    {"id": "spiegelung", "name": "Spiegelung unter den Symbolen", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%", "vor": 0}
   ]},
   {"gruppe": "Schatten und 3D", "optionen": [
     {"id": "leistenschatten", "name": "Schatten der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
@@ -32,6 +58,7 @@
     {"id": "tempo", "name": "Dauer der Bewegungen", "hilfe": "0 % schaltet die Bewegungen der Leiste ab.", "art": "regler", "von": 0, "bis": 300, "schritt": 10, "einheit": "%"}
   ]},
   {"gruppe": "Programme", "optionen": [
+    {"id": "vorschau", "name": "Kleine Fensterbilder unter der Maus", "art": "schalter", "vor": true},
     {"id": "kachelform", "name": "Kachelform", "art": "wahl", "werte": {"flach": "Ohne", "kachel": "Weiß", "glanz": "3D-Glas"}},
     {"id": "symbolgroesse", "name": "Größe der Symbole", "art": "regler", "von": 16, "bis": 72, "schritt": 2, "einheit": "px"},
     {"id": "symbolecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 30, "schritt": 1, "einheit": "px"},
@@ -43,7 +70,14 @@
     {"id": "fensterecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 24, "schritt": 1, "einheit": "px"},
     {"id": "fensterlicht", "name": "Lichtkante", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
     {"id": "fensterschatten", "name": "Schatten", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
-    {"id": "fensterrand", "name": "Randlinie", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"}
+    {"id": "fensterrand", "name": "Randlinie", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "luecke", "name": "Abstand zwischen angeordneten Fenstern", "art": "regler", "von": 0, "bis": 40, "schritt": 2, "einheit": "px", "vor": 0},
+    {"id": "titelhoehe", "name": "Höhe der Titelleiste", "art": "regler", "von": 2, "bis": 20, "schritt": 1, "einheit": "px", "vor": 8},
+    {"id": "titelmitte", "name": "Titel in der Mitte", "art": "schalter", "vor": false},
+    {"id": "ruhedeckkraft", "name": "Deckkraft wartender Fenster", "art": "regler", "von": 50, "bis": 100, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "ruhedunkel", "name": "Wartende Fenster abdunkeln", "art": "regler", "von": 0, "bis": 60, "schritt": 5, "einheit": "%", "vor": 0},
+    {"id": "fensterunschaerfe", "name": "Milchglas hinter durchsichtigen Fenstern", "hilfe": "Braucht eine Grafikkarte mit OpenGL.", "art": "schalter", "vor": false},
+    {"id": "blende", "name": "Fenster blenden ein", "hilfe": "0 % schaltet das Ein- und Ausblenden ab.", "art": "regler", "von": 0, "bis": 300, "schritt": 10, "einheit": "%", "vor": 100}
   ]},
   {"gruppe": "Ablage und Tipps", "optionen": [
     {"id": "ablagezahl", "name": "Plätze der Zwischenablage", "art": "regler", "von": 0, "bis": 9, "schritt": 1, "einheit": ""},

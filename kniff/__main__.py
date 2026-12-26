@@ -51,7 +51,7 @@ def main(a):
             print("Kniff läuft gerade nicht.", file=sys.stderr)
             return 1
         return 0
-    alle, e = skins.lade_skins(), Einstellungen()
+    alle, e = skins.alle_skins(), Einstellungen()
     if a[0] == "einstellen":
         from kniff import regelung
         eigene = regelung.gueltige(e["system"])
