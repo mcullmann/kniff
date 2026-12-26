@@ -1912,6 +1912,35 @@ def spielmodus_und_zurueck():
         subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
 
 
+@probe
+def text_in_bildern_finden():
+    """Die Oberfläche liest ein neues Bild ein, findet das Wort darauf und vergisst beim Ausschalten alles."""
+    from kniff import bildtext
+    if not shutil.which("tesseract"):
+        return
+    ordner = Path(tempfile.mkdtemp(prefix="bildtext-", dir=Path.home()))
+    maler = f"""
+from PyQt6.QtGui import QFont, QGuiApplication, QImage, QPainter
+a = QGuiApplication([])
+b = QImage(900, 300, QImage.Format.Format_RGB32)
+b.fill(0xffffffff)
+m = QPainter(b)
+m.setFont(QFont("DejaVu Sans", 28))
+m.drawText(40, 150, "Wunderkerzen im Keller")
+m.end()
+b.save({str(ordner / 'zettel.png')!r})
+"""
+    try:
+        subprocess.run([sys.executable, "-c", maler], check=True, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        subprocess.run(["kniff", "einstellen", "bildtext.an=an", "bildtext.wo=heim"], check=True)
+        assert warte(lambda: bildtext.finde(["wunderkerze"], str(ordner)), 40), "das Wort auf dem Bild wird nicht gefunden"
+        subprocess.run(["kniff", "einstellen", "bildtext.an=aus"], check=True)
+        assert warte(lambda: not bildtext.ordner().exists(), 5), "das Verzeichnis bleibt nach dem Ausschalten liegen"
+    finally:
+        shutil.rmtree(ordner)
+        subprocess.run(["kniff", "einstellen", "bildtext.an=", "bildtext.wo="], check=True)
+
+
 if __name__ == "__main__":
     schlecht = 0
     for f in proben:

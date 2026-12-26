@@ -52,6 +52,8 @@ def ausschnitt(text, worte, laenge=80):
     """Die Textstelle, beginnend mit dem ersten gesuchten Wort."""
     teile = text.split()
     ab = next((i for i, t in enumerate(teile) if any(w in einfach(t) for wort in worte for w in wort.split())), 0)
+    if len(teile) - ab < 3:     # am Ende des Textes sagt erst das Wort davor, worum es geht
+        ab = max(0, len(teile) - 3)
     aus = " ".join(teile[ab:ab + 20])
     return aus if len(aus) <= laenge else aus[:laenge - 1].rstrip() + "…"
 

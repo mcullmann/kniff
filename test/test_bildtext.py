@@ -66,6 +66,7 @@ class Verzeichnis(unittest.TestCase):
             self.assertEqual([f[0] for f in bildtext.finde(worte)], [p], worte)
         for worte in (["wasser"], ["4711", "wasser"], ["scan"], ["4711 nr."], [], ["%"], ["'"]):
             self.assertEqual(bildtext.finde(worte), [], worte)
+        self.assertEqual(bildtext.finde(["uberweisung"])[0][1], "4711 für Überweisung")
         self.assertEqual(bildtext.finde(["rechnung"])[0][1], "Stromrechnung Nr. 4711 für Überweisung")
 
     def test_nur_im_gewaehlten_ordner(self):
@@ -166,6 +167,50 @@ class Verzeichnis(unittest.TestCase):
         self.assertEqual(bildtext.finde(["hallo"]), [])
         d.execute("COMMIT")
         d.close()
+
+
+class Wann(unittest.TestCase):
+    """Wann die Oberfläche liest: nicht im Akkubetrieb, nicht beim Spielen."""
+
+    def test_akku_und_spiel(self):
+        from PyQt6.QtCore import QCoreApplication, QObject, pyqtSignal
+
+        class Regeln(QObject):
+            werteGeaendert = pyqtSignal()
+            akkubetrieb = False
+            werte = {"bildtext.an": True, "bildtext.wo": "ordner", "bildtext.ohne": "", "bildtext.akku": False}
+
+            def __call__(self, k):
+                return self.werte[k]
+
+        class Spiel(QObject):
+            geaendert = pyqtSignal()
+            an = False
+
+        class Kern(QObject):
+            pass
+        app = QCoreApplication.instance() or QCoreApplication([])     # noqa: F841
+        k = Kern()
+        k.regelung, k.spiel = Regeln(k), Spiel(k)
+        w = bildtext.Wache(k)
+        self.assertGreater(w.uhr.remainingTime(), 100_000)
+        halt = mock.Mock()
+        w.vorgang, w.halte = object(), halt
+        k.regelung.akkubetrieb = True
+        w.richte()
+        halt.assert_called_once()
+        w.vorgang = None
+        self.assertFalse(w.darf())
+        k.regelung.werteGeaendert.emit()
+        self.assertGreater(w.uhr.remainingTime(), 100_000)      # solange der Akku speist, geschieht nichts
+        k.regelung.akkubetrieb = False
+        w.richte()
+        self.assertLessEqual(w.uhr.remainingTime(), 60_000)     # am Ladekabel geht es bald weiter
+        k.spiel.an = w.gewollt = True
+        self.assertFalse(w.darf())
+        k.spiel.an, k.regelung.akkubetrieb = False, True
+        self.assertTrue(w.darf())       # „Jetzt lesen“ gilt auch ohne Ladekabel
+        w.uhr.stop()
 
 
 if __name__ == "__main__":
