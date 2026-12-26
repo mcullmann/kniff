@@ -13,8 +13,8 @@ import time
 import traceback
 from pathlib import Path
 
-from . import anzeige, design, skins, werkstatt
-from .einstellungen import Einstellungen, lege_beiseite
+from . import anzeige, design, einstellungen, skins, werkstatt
+from .einstellungen import Einstellungen
 
 HIER = Path(__file__).resolve().parent.parent
 RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-agent-1",
@@ -60,7 +60,8 @@ class Sitzung:
         self.ende = False
         self.dazu = {}          # eigene Umgebungsvariablen
         self.vorher = {}        # deren Werte vor der Anmeldung
-        self.beiseite = None    # (Einstellungsdatei, wohin sie im Notstart kam)
+        self.beiseite = []      # im Notstart: [(Datei, wohin sie kam)]
+        self.notstufe, self.notzeit = 0, 0.0
         self.log = None
         self.datenorte = os.environ.get("XDG_DATA_DIRS")
 
@@ -150,23 +151,40 @@ class Sitzung:
             traceback.print_exc()
             if not self.notstart():
                 raise
-            self.bereite_vor()
+            try:
+                self.bereite_vor()
+            except Exception:
+                self.lege_zurueck()
+                raise
         for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             signal.signal(s, lambda *_: setattr(self, "ende", True))
         self.wache()
         self.raeume_auf()
 
     def notstart(self):
-        """Legt die Einstellungen beiseite, damit es mit den Vorgaben weitergeht. Das versucht die Sitzung nur einmal."""
-        datei = Einstellungen().datei
-        if self.beiseite or not datei.exists():
-            return False
-        ziel = lege_beiseite(datei)
-        if not ziel:
-            return False
-        self.beiseite = datei, ziel
-        print(f"kniff: Notstart mit Vorgaben, die bisherigen Einstellungen liegen in {ziel}", flush=True)
-        return True
+        """Legt beiseite, was den Start verhindern könnte: erst die Einstellungen, hilft das nicht, stattdessen die Widgets.
+
+        Gibt False zurück, wenn nichts mehr zu versuchen ist; dann liegt alles wieder an seinem Platz.
+        """
+        if self.beiseite and time.monotonic() - self.notzeit > 120:     # der vorige Notstart half; was seitdem entstand, bleibt
+            self.beiseite, self.notstufe = [], 0
+        self.lege_zurueck()
+        o = einstellungen.ordner()
+        stufen = [[o / "einstellungen.json"], [o / "widgets.json", design.ordner() / "widgets.json"]]
+        while self.notstufe < len(stufen):
+            dateien = stufen[self.notstufe]
+            self.notstufe += 1
+            self.beiseite = [(d, z) for d, z in ((d, einstellungen.lege_beiseite(d)) for d in dateien if d.exists()) if z]
+            if self.beiseite:
+                self.notzeit = time.monotonic()
+                print("kniff: Notstart ohne", ", ".join(f"{d} (liegt in {z})" for d, z in self.beiseite), flush=True)
+                return True
+        return False
+
+    def lege_zurueck(self):
+        for datei, ziel in self.beiseite:
+            ziel.replace(datei)
+        self.beiseite = []
 
     def bereite_vor(self):
         """Von den Einstellungen bis zu den laufenden Teilen."""
@@ -228,11 +246,9 @@ class Sitzung:
                 elif name in ("rechtefrage", "sperre") and p.returncode == 0:
                     continue
                 if oft and name == "oberflaeche" and self.notstart():
-                    self.starte(name, befehl, {**umgebung, "KNIFF_NOTSTART": self.beiseite[1].name})
+                    self.starte(name, befehl, {**umgebung, "KNIFF_NOTSTART": self.beiseite[0][1].name})
                     continue
                 if oft:
-                    if name == "oberflaeche" and self.beiseite:      # an den Einstellungen lag es also nicht
-                        self.beiseite[1].replace(self.beiseite[0])
                     print(f"kniff: {name} bleibt aus", flush=True)
                     if name in ("oberflaeche", "openbox"):
                         self.ende = True

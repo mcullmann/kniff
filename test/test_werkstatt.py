@@ -2,10 +2,12 @@
 import contextlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -14,9 +16,9 @@ sys.path.insert(0, str(WURZEL))
 from kniff import design, einstellungen, regeln, schirme, skins, tasten  # noqa: E402
 
 try:
-    from kniff import fenster, regelung, werkstatt
+    from kniff import fenster, regelung, sitzung, werkstatt
 except ImportError:
-    fenster = regelung = werkstatt = None
+    fenster = regelung = sitzung = werkstatt = None
 SKIN = skins.fertig(skins.lade_skins()[-1], {})
 KATALOG = json.loads((WURZEL / "kniff/daten/system.json").read_text("utf-8"))
 OPTIONEN = {o["id"]: o for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
@@ -227,6 +229,29 @@ class Werkstatt(unittest.TestCase):
         self.assertEqual(lies("PATH=$HOME/bin:$PATH")["PATH"], "/home/a/bin:/usr/bin:/bin")
         self.assertEqual(lies("PATH=~/bin")["PATH"], "/home/a/bin:/usr/bin:/bin")
         self.assertEqual(lies("A=x\nB=\"${A}y$A\"\nC='$A'\nD=$FEHLT/z"), {"A": "x", "B": "xyx", "C": "$A", "D": "/z"})
+
+    def test_notstart_stufen(self):
+        with tempfile.TemporaryDirectory() as o, unittest.mock.patch.dict(os.environ, XDG_CONFIG_HOME=f"{o}/c", XDG_CACHE_HOME=f"{o}/k"), contextlib.redirect_stdout(io.StringIO()):
+            c = Path(o, "c/kniff")
+            c.mkdir(parents=True)
+            for n in ("einstellungen", "widgets"):
+                (c / f"{n}.json").write_text(n)
+            s = sitzung.Sitzung()
+            da = lambda: sorted(p.name for p in c.iterdir())     # noqa: E731
+            self.assertTrue(s.notstart())
+            self.assertEqual(da(), ["einstellungen.defekt", "widgets.json"])
+            (c / "einstellungen.json").write_text("vorgabe")
+            self.assertTrue(s.notstart())
+            self.assertEqual(da(), ["einstellungen.json", "widgets.defekt"])
+            self.assertFalse(s.notstart())
+            self.assertEqual([(c / f"{n}.json").read_text() for n in ("einstellungen", "widgets")], ["einstellungen", "widgets"])
+            # Half der Notstart und stürzt erst viel später wieder etwas ab, bleibt das Neue erhalten.
+            s = sitzung.Sitzung()
+            s.notstart()
+            (c / "einstellungen.json").write_text("neu")
+            s.notzeit -= 500
+            s.notstart()
+            self.assertEqual(sorted(p.read_text() for p in c.glob("einstellungen*")), ["einstellungen", "neu"])
 
     def test_luecke_und_teilung(self):
         alt = fenster.luecke[0], fenster.MASSE["teilung"]

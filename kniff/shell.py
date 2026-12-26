@@ -1350,7 +1350,7 @@ def main():
         dienste.zeige_im_ordner(k.bus)
     notstart = os.environ.pop("KNIFF_NOTSTART", "")
     if notstart:
-        QTimer.singleShot(1000, lambda: k.selbstmeldung("Start mit Vorgaben", f"Mit deinen Einstellungen ließ sich Kniff nicht starten. Sie liegen jetzt in {notstart} im Ordner ~/.config/kniff."))
+        QTimer.singleShot(1000, lambda: k.selbstmeldung("Start mit Vorgaben", f"Mit deinen {'Widgets' if notstart.startswith('widgets') else 'Einstellungen'} ließ sich Kniff nicht starten. Sie liegen jetzt in {notstart} im Ordner ~/.config/kniff."))
     if os.environ.pop("KNIFF_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
