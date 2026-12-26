@@ -18,28 +18,21 @@ Die Annahmen 1 und 2 sind bislang nicht durch eine Nutzerstudie belegt.
 
 Kniff wird neben der vorhandenen Oberfläche installiert und im Anmeldebild als Sitzung „Kniff“ ausgewählt. Die bisherige Oberfläche (etwa Cinnamon) bleibt unverändert und weiterhin wählbar. Ein eigenes Einstellungsprofil trennt Schriftbild und Farbschema von Kniff von denen der bisherigen Oberfläche.
 
-**Linux Mint, Ubuntu, Debian.** Im Terminal des Rechners; das Skript baut ein Paket und übergibt es `apt`:
+Ein Befehl genügt auf allen unterstützten Distributionen. Im Terminal des Rechners:
 
 ```sh
-wget -qO- https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz | tar xz
-kniff-main/installieren
+wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
 ```
 
-Danach abmelden, im Anmeldebild die Sitzung „Kniff“ wählen und anmelden.
-
-**Fedora, Arch, openSUSE.** Dieselben Befehle verwenden dort `dnf`, `pacman` oder `zypper`. Diese Wege sind noch nicht erprobt.
-
-**Entfernen.** Im Terminal des Rechners, vorzugsweise aus der anderen Oberfläche heraus:
-
-```sh
-kniff-main/installieren --zurueck
-```
+Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es der Paketverwaltung, die vor der Einrichtung nachfragt. Danach abmelden, im Anmeldebild die Sitzung „Kniff“ wählen und anmelden. `kniff pruefen` nennt fehlende Bausteine und den Befehl, der sie nachholt.
 
 | System | Stand der Prüfung |
 |---|---|
-| Ubuntu 24.04 (Basis von Linux Mint 22) | Paket eingerichtet, Sitzung in virtuellem Bildschirm bedient, Paket entfernt |
-| Linux Mint 22 mit Anmeldebild, echte Hardware | noch nicht geprüft |
-| Fedora, Arch, openSUSE | noch nicht geprüft |
+| Linux Mint 22.3, Ubuntu 24.04, Debian 13, Fedora 45, Arch Linux, Void Linux, Alpine Linux 3.25 | in Containern eingerichtet, auf virtuellem Bildschirm mit 32 Bedienproben geprüft, rückstandsfrei entfernt |
+| openSUSE | vorbereitet, Paketnamen nicht geprüft |
+| Anmeldebild, echte Hardware, Grafikbeschleunigung | noch nicht geprüft |
+
+Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/einrichten.md). Wie sich weitere Programme je nach Distribution installieren lassen, beschreibt [Software installieren unter Linux](docs/software-installieren.md).
 
 ## Bedienung
 
@@ -250,6 +243,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | Pfad | Aufgabe |
 |---|---|
 | `kniff/sitzung.py` | startet und überwacht die Bestandteile der Sitzung |
+| `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
@@ -278,7 +272,7 @@ Ohne laufende Oberfläche:
 python3 -m unittest discover test
 ```
 
-Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze und das gleichzeitige Laden von Bildern. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
+Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze und das gleichzeitige Laden von Bildern. `test/auf_distribution` prüft Einrichtung, Bedienung und Entfernen in einem frischen Container der jeweiligen Distribution. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
 
 ## Grenzen
 

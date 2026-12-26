@@ -38,7 +38,19 @@ Die Paketnamen je System stehen an einer Stelle: [`kniff/daten/bausteine.txt`](.
 
 ## 2 Prüfstand
 
-<!-- prüfstand -->
+Die Prüfung erfolgte am 26. Dezember 2026 in Containern mit virtuellem Bildschirm (1280 × 1024 Bildpunkte, Zeichnen ohne Grafikkarte). Das Skript [`test/auf_distribution`](../test/auf_distribution) richtet Kniff ein, prüft die Bausteine, führt die Tests ohne Bildschirm und anschließend 32 Bedienproben in einer laufenden Sitzung aus, richtet erneut ein, entfernt Kniff und sucht nach Rückständen.
+
+| System | Python | Qt | Bedienproben | Entfernen ohne Rückstand |
+|---|---|---|---|---|
+@@TABELLE@@
+
+Einschränkungen der Prüfung:
+
+- Das Abbild von Linux Mint wurde ohne die Mint-eigene Paketquelle geprüft, da diese in der Prüfumgebung nicht erreichbar war. Alle Bausteine stammten aus den Quellen von Ubuntu 24.04.
+- openSUSE ließ sich nicht prüfen; die Paketnamen in der Bausteinliste sind dort unbestätigt.
+- Nicht geprüft sind Anmeldebild, echte Bildschirme, Zeichnen über die Grafikkarte, WLAN, Ton, Akku und Bereitschaft.
+
+Zwei Befunde der Prüfung betreffen neuere Systeme allgemein. picom ab Fassung 12 lässt mit dem Verfahren `xrender` Flächen schwarz, sofern nur geänderte Stellen neu gezeichnet werden; Kniff schaltet diese Einsparung dort ab. Fehlt ein Grafiktreiber, zeichnet Kniff mit dem Prozessor, statt die Sitzung abzubrechen.
 
 ## 3 Fehlersuche
 

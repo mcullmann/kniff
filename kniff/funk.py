@@ -58,6 +58,10 @@ class Bluetooth(QObject):
         self.dienst()
 
     def rufe(self, pfad, schnitt, was, werte=None, fertig=None, frist=8000):
+        if not self.bus:        # Rechner ohne System-Bus: kein Bluetooth
+            if fertig:
+                fertig(None, "ServiceUnknown")
+            return
         def da(b, r):
             fehler = ""
             v = None

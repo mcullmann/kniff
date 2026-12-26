@@ -132,7 +132,9 @@ arch)
 void|alpine)
     pakete=$(sh "$hier/paket/bausteine" $system)
     ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
-    if [ $system = void ]; then mit_rechten xbps-install -Sy $pakete; else mit_rechten apk add $pakete; fi
+    if [ $system = void ]; then mit_rechten xbps-install -Sy $pakete ||
+        stopp "" "Das hat nicht geklappt. Meist hilft es, zuerst den ganzen Rechner zu aktualisieren:  sudo xbps-install -Su"
+    else mit_rechten apk add $pakete; fi
     weg_nach_liste
     sh "$hier/paket/dateien.sh" "$hier" "$tmp/dateien"
     (cd "$tmp/dateien" && find . -type f | sed 's/^\.//') > "$tmp/dateiliste"

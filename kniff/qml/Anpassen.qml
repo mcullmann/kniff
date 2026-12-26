@@ -8,8 +8,9 @@ RowLayout {
     property var skins: []
     property var geaendert: ({})
     // Ohne „Erweitert“ stehen hier nur die wenigen Einstellungen, die fast jeder braucht.
-    readonly property var gruppen: K.erweitert ? K.optionen
-        : [{ gruppe: "Einfach", optionen: K.optionen.reduce((a, g) => a.concat(g.optionen.filter(o => o.einfach)), []) }]
+    readonly property var alle: JSON.parse(K.optionen)
+    readonly property var gruppen: K.erweitert ? alle
+        : [{ gruppe: "Einfach", optionen: alle.reduce((a, g) => a.concat(g.optionen.filter(o => o.einfach)), []) }]
     signal geaendertVonHand(string option, var wert)
     signal zuruecksetzen(string option)
     spacing: 14

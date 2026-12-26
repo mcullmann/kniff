@@ -11,6 +11,7 @@ FocusScope {
     property bool mehr: false           // „Erweitert“ auf dieser Seite aufgeklappt
     readonly property bool alles: bastler || mehr || !!jetzt.fein
     readonly property var katalog: JSON.parse(R.seiten)
+    readonly property var skinoptionen: [].concat(...JSON.parse(K.optionen).map(g => g.optionen))
     readonly property var seiten: bastler ? katalog : katalog.filter(s => !s.fein || s.id === seite)
     readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => teilFein(t) || (t.optionen || []).some(o => o.fein))
     function teilFein(t) { return !!t.fein || !!t.optionen && t.optionen.every(o => o.fein); }
@@ -247,7 +248,7 @@ FocusScope {
                         Karte {
                             titel: teil.modelData.titel
                             Repeater {
-                                model: [].concat(...K.optionen.map(g => g.optionen)).filter(o => teil.modelData.skinoptionen.includes(o.id))
+                                model: rahmen.skinoptionen.filter(o => teil.modelData.skinoptionen.includes(o.id))
                                 Stellzeile {
                                     required property var modelData
                                     required property int index

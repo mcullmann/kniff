@@ -749,8 +749,7 @@ def smiley_einsetzen():
     time.sleep(.9)
     taste("Return")
     assert warte(lambda: "🐧" in ziel.read_text("utf-8")), repr(ziel.read_text("utf-8"))
-    time.sleep(.8)
-    assert subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout == "vorher", "Zwischenablage nicht zurück"
+    assert warte(lambda: subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout == "vorher"), "Zwischenablage nicht zurück"
 
 
 @probe
@@ -833,8 +832,8 @@ if __name__ == "__main__":
         try:
             f()
             print("ok     ", f.__name__)
-        except (AssertionError, subprocess.CalledProcessError, StopIteration) as e:
+        except Exception as e:      # eine gescheiterte Probe soll die übrigen nicht verhindern
             schlecht += 1
-            print("FEHLER ", f.__name__, "-", e)
+            print("FEHLER ", f.__name__, "-", str(e) if isinstance(e, AssertionError) else repr(e))
     subprocess.run(["pkill", "-x", "xterm"], check=False)
     sys.exit(bool(schlecht))

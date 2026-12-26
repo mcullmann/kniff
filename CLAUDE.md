@@ -1,7 +1,8 @@
 # Hinweise für die Mitarbeit
 
 - Dokumentation auf Deutsch, sachlich formuliert. Texte in der Oberfläche so, dass ein zehnjähriges Kind sie versteht.
-- Python-Standardbibliothek, PyQt6, python-xlib und PyGObject; dazu die Programme aus `paket/deb-bauen`. Neue Abhängigkeiten vorher absprechen.
+- Python-Standardbibliothek, PyQt6, python-xlib und PyGObject; dazu die Programme aus `kniff/daten/bausteine.txt`. Neue Abhängigkeiten vorher absprechen und dort für jede Paketverwaltung eintragen.
+- Umfangreiche feste Listen gehen als JSON-Text an QML (`pyqtProperty(str)`, `JSON.parse`): Qt 6.12 fragt sonst je gelesenem Eintrag erneut nach dem Ganzen.
 - Muss mit Qt 6.4 (Linux Mint 22) laufen: keine Eckradien je Ecke, radiale SVG-Verläufe immer mit `cx`, `cy`, `r`.
 - Keine Qt-Objekte aus Python mit eigenem Lesegerät (`QBuffer`) an Bildleser geben: Zwei Fäden blockieren sich sonst (`test/test_bilder.py`).
 - Vorgaben müssen ohne Einstellungen genügen. Neue Optionen gehören in `kniff/daten/optionen.json` und erscheinen nur unter „Anpassen“; Systemeinstellungen (Win+I) stehen in `kniff/daten/system.json`, gespeichert wird nur die Abweichung von der Vorgabe.

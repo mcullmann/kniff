@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 
 from PyQt6.QtCore import QRectF, QSize, Qt
-from PyQt6.QtGui import QBrush, QColor, QIcon, QImage, QImageReader, QLinearGradient, QPainter, QPainterPath, QPen
-from PyQt6.QtQuick import QQuickImageProvider
+from PyQt6.QtGui import QBrush, QColor, QIcon, QImage, QImageReader, QLinearGradient, QOpenGLContext, QPainter, QPainterPath, QPen
+from PyQt6.QtQuick import QQuickImageProvider, QQuickWindow, QSGRendererInterface
 
 from .skins import DATEN
 
@@ -105,6 +105,13 @@ STARTZEICHEN = {
     "haus": '<path fill="AAA" d="M12 2L1.500 11.500H5V22h14V11.500h3.500z"/><rect x="9.500" y="13.500" width="5" height="8.500" fill="BBB"/>',
     "blatt": '<path fill="AAA" d="M21 3C9 2.500 3 8 3.500 18l-1.500 3 2 1 2-3.500C16 19 21.500 13 21 3z"/><path fill="none" stroke="BBB" stroke-width="1.800" d="M6 17.500C9 12.500 12 9.500 16.500 7"/>',
 }
+
+
+def ohne_grafikkarte():
+    """Fehlt ein brauchbarer Grafiktreiber, bräche Qt beim ersten Fenster ab. Dann zeichnet der Prozessor (ohne weiche Schatten)."""
+    if not QOpenGLContext().create():
+        print("kniff: kein Grafiktreiber, es zeichnet der Prozessor", flush=True)
+        QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)
 
 
 def lies_bild(pfad, breite=0, hoehe=0):

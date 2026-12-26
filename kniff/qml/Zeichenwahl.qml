@@ -8,8 +8,9 @@ FocusScope {
     readonly property int hoehe: 470
     property int gruppe: 0
     readonly property string wort: eingabe.text.trim().toLowerCase()
-    readonly property var liste: wort === "" ? K.zeichen[gruppe].zeichen
-        : K.zeichen.reduce((a, g) => a.concat(g.zeichen.filter(z => wort.split(/\s+/).every(w => z.worte.includes(w)))), [])
+    readonly property var gruppen: JSON.parse(K.zeichen)
+    readonly property var liste: wort === "" ? gruppen[gruppe].zeichen
+        : gruppen.reduce((a, g) => a.concat(g.zeichen.filter(z => wort.split(/\s+/).every(w => z.worte.includes(w)))), [])
     // Sonst nimmt Qt für manche Smileys einfarbige Zeichen aus einer Textschrift.
     function schrift(z) { return z.codePointAt(0) >= 0x1f000 || z.includes("\ufe0f") || "⭐⚽✅❌❗❓✨☕⏰".includes(z) ? "Noto Color Emoji" : Thema.schriftart; }
     function nimm(i) { if (liste[i]) K.schreibe(liste[i].z); }
@@ -29,14 +30,14 @@ FocusScope {
             Keys.onLeftPressed: gitter.moveCurrentIndexLeft()
             Keys.onDownPressed: gitter.moveCurrentIndexDown()
             Keys.onUpPressed: gitter.moveCurrentIndexUp()
-            Keys.onTabPressed: { feld.gruppe = (feld.gruppe + 1) % K.zeichen.length; gitter.currentIndex = 0; }
+            Keys.onTabPressed: { feld.gruppe = (feld.gruppe + 1) % feld.gruppen.length; gitter.currentIndex = 0; }
             onAccepted: feld.nimm(gitter.currentIndex)
         }
         RowLayout {
             visible: feld.wort === ""
             spacing: 4
             Repeater {
-                model: K.zeichen
+                model: feld.gruppen
                 Zeile {
                     required property var modelData
                     required property int index

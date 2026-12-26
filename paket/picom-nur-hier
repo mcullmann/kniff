@@ -8,6 +8,8 @@ case $1 in
     an) mkdir -p /var/lib/kniff && touch "$marke" ;;
     aus) if [ -e "$marke" ] && [ -e "$datei" ]; then sed -i '/^OnlyShowIn=Kniff;$/d' "$datei"; fi
         rm -rf /var/lib/kniff
+        # Zwischenspeicher von Python, falls Kniff einmal als root lief
+        find /usr/share/kniff -name __pycache__ -prune -exec rm -rf {} +
         exit 0 ;;
 esac
 if [ -e "$marke" ] && [ -e "$datei" ] && ! grep -q '^OnlyShowIn=' "$datei"; then echo 'OnlyShowIn=Kniff;' >> "$datei"; fi

@@ -1,14 +1,16 @@
 # Bausteine von Kniff je Paketverwaltung. Gelesen von kniff/system.py („kniff pruefen“) und von installieren sowie paket/*-bauen.
 # Rang | Prüfung | Wozu | debian | fedora | arch | suse | void | alpine
-# Rang: muss = ohne läuft Kniff nicht richtig, gut = einzelne Funktionen fehlen. „-“ = gehört dort zu einem anderen Paket oder fehlt.
-muss | py:PyQt6.QtCore | Grundlage der Oberfläche | python3-pyqt6 | python3-pyqt6 | python-pyqt6 | python3-PyQt6 | python3-pyqt6 | py3-pyqt6
+# Rang: muss = ohne läuft Kniff nicht richtig, gut = einzelne Funktionen fehlen. „-“ = gehört dort zu einem anderen Paket, „!“ = gibt es dort nicht.
+muss | py:PyQt6.QtCore | Grundlage der Oberfläche | python3-pyqt6 | python3-pyqt6 | python-pyqt6 | python3-PyQt6 | python3-pyqt6 | py3-qt6
+muss | py:PyQt6.QtGui | Grundlage der Oberfläche | - | - | - | - | python3-pyqt6-gui | -
+muss | py:PyQt6.QtNetwork | Grundlage der Oberfläche | - | - | - | - | python3-pyqt6-network | -
 muss | py:PyQt6.QtQuick | Grundlage der Oberfläche | python3-pyqt6.qtquick | - | - | - | python3-pyqt6-declarative | -
-muss | py:PyQt6.QtDBus | Gespräch mit anderen Programmen | - | - | - | - | python3-pyqt6-dbus | -
 muss | py:Xlib | Fenster anordnen, Tasten | python3-xlib | python3-xlib | python-xlib | python3-python-xlib | python3-xlib | py3-xlib
 muss | py:gi | Programme und Dateien finden | python3-gi | python3-gobject | python-gobject | python3-gobject | python3-gobject | py3-gobject3
 muss | qml:QtQuick | Oberfläche zeichnen | qml6-module-qtquick | qt6-qtdeclarative | qt6-declarative | qt6-declarative-imports | qt6-declarative | qt6-qtdeclarative
 muss | qml:QtQuick/Shapes | runde Formen zeichnen | qml6-module-qtquick-shapes | - | - | - | - | -
 muss | svg: | Symbole anzeigen | qt6-svg-plugins | qt6-qtsvg | qt6-svg | qt6-svg-imageformats | qt6-svg | qt6-qtsvg
+muss | gl: | mit der Grafikkarte zeichnen | libgl1-mesa-dri | mesa-dri-drivers | mesa | Mesa-dri | mesa-dri | mesa-dri-gallium
 muss | bef:openbox | Fensterrahmen | openbox | openbox | openbox | openbox | openbox | openbox
 muss | bef:Xorg | Grafikserver | xserver-xorg | xorg-x11-server-Xorg | xorg-server | xorg-x11-server | xorg-minimal | xorg-server
 muss | bef:xrandr | Bildschirme einstellen | x11-xserver-utils | xrandr | xorg-xrandr | xrandr | xrandr | xrandr
@@ -16,10 +18,13 @@ muss | bef:xset | Bildschirm ausschalten | - | xset | xorg-xset | xset | xset | 
 muss | bef:xsetroot | Mauszeiger setzen | - | xsetroot | xorg-xsetroot | xsetroot | xsetroot | xsetroot
 muss | bef:pgrep | laufende Programme erkennen | procps | procps-ng | procps-ng | procps | procps-ng | procps-ng
 muss | bef:fc-list | Schriften finden | fontconfig | fontconfig | fontconfig | fontconfig | fontconfig | fontconfig
+muss | bef:bash | eigene Befehle ausführen | - | bash | bash | bash | bash | bash
+gut | schrift: | Text anzeigen | fonts-dejavu-core | dejavu-sans-fonts dejavu-sans-mono-fonts | ttf-dejavu | dejavu-fonts | dejavu-fonts-ttf | font-dejavu
+gut | schrift:emoji | bunte Smileys | fonts-noto-color-emoji | google-noto-color-emoji-fonts | noto-fonts-emoji | google-noto-coloremoji-fonts | noto-fonts-emoji | font-noto-emoji
 gut | bef:picom | Schatten und Durchsichtigkeit | picom | picom | picom | picom | picom | picom
 gut | bef:xsettingsd | Aussehen der Programme | xsettingsd | xsettingsd | xsettingsd | xsettingsd | xsettingsd | xsettingsd
 gut | bef:i3lock | Bildschirm sperren | i3lock | i3lock | i3lock | i3lock | i3lock | i3lock
-gut | bef:xss-lock | Sperren beim Schlafen | xss-lock | xss-lock | xss-lock | xss-lock | xss-lock | xss-lock
+gut | bef:xss-lock | Sperren beim Schlafen | xss-lock | xss-lock | xss-lock | xss-lock | xss-lock | !
 gut | bef:xinput | Maus und Touchpad einstellen | xinput | xinput | xorg-xinput | xinput | xinput | xinput
 gut | bef:glxinfo | Grafikkarte erkennen | mesa-utils | glx-utils | mesa-utils | Mesa-demo-x | glxinfo | mesa-demos
 gut | rechtefrage: | nach dem Verwaltungspasswort fragen | lxpolkit | lxpolkit | polkit-gnome | polkit-gnome | polkit-gnome | polkit-gnome
@@ -27,5 +32,5 @@ gut | bef:xdg-user-dirs-update | Ordner wie Dokumente und Bilder anlegen | xdg-u
 gut | bef:xdg-open | Dateien und Links öffnen | xdg-utils | xdg-utils | xdg-utils | xdg-utils | xdg-utils | xdg-utils
 gut | bef:pactl | Lautstärke | pulseaudio-utils | pulseaudio-utils | libpulse | pulseaudio-utils | pulseaudio-utils | pulseaudio-utils
 gut | bef:zenity | Dateien auswählen | zenity | zenity | zenity | zenity | zenity | zenity
-gut | bef:tesseract | Text aus Bildern lesen | tesseract-ocr tesseract-ocr-deu | tesseract tesseract-langpack-deu | tesseract tesseract-data-deu | tesseract-ocr tesseract-ocr-traineddata-german | tesseract-ocr tesseract-ocr-deu | tesseract-ocr tesseract-ocr-data-deu
+gut | bef:tesseract/tesseract-ocr | Text aus Bildern lesen | tesseract-ocr tesseract-ocr-deu | tesseract tesseract-langpack-deu | tesseract tesseract-data-deu | tesseract-ocr tesseract-ocr-traineddata-german | tesseract-ocr tesseract-ocr-deu | tesseract-ocr tesseract-ocr-data-deu
 gut | py:numpy | Text aus Bildern lesen | python3-numpy | python3-numpy | python-numpy | python3-numpy | python3-numpy | py3-numpy

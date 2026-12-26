@@ -20,7 +20,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import design, dienste, einstellungen, programme, skins, suchen, tasten  # noqa: E402
-from .bilder import Bilder  # noqa: E402
+from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
@@ -358,9 +358,10 @@ class Kern(QObject):
     def alleSkins(self):
         return [{**s, "standard": skins.standard(s)} for s in self.skins]
 
-    @pyqtProperty("QVariant", constant=True)
+    @pyqtProperty(str, constant=True)
     def optionen(self):
-        return self.optionen_
+        """Als JSON; warum, steht bei Regelung.seiten."""
+        return json.dumps(self.optionen_)
 
     @pyqtProperty(str, constant=True)
     def schriftart(self):
@@ -921,9 +922,10 @@ class Kern(QObject):
         self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen]},
                                s["x"] + s["width"] if rechts else f["x"], f["y"] if oben else f["y"] + f["height"])
 
-    @pyqtProperty("QVariant", constant=True)
+    @pyqtProperty(str, constant=True)
     def zeichen(self):
-        return json.loads((skins.DATEN / "zeichen.json").read_text("utf-8"))
+        """Als JSON; warum, steht bei Regelung.seiten."""
+        return (skins.DATEN / "zeichen.json").read_text("utf-8")
 
     @pyqtSlot(str)
     def schreibe(self, text):
@@ -1296,6 +1298,7 @@ def main():
     QQuickWindow.setDefaultAlphaBuffer(True)
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
     app = QGuiApplication([sys.argv[0], "-name", "kniff"])
+    ohne_grafikkarte()
     # Ab hier gilt die Umgebung für Programme, die Kniff startet: ohne die eigenen Angaben, mit denen der Sitzung.
     for v in [v for v in os.environ if v.startswith("QT_") or v in ("PYTHONPATH", "PYTHONNOUSERSITE")]:
         del os.environ[v]

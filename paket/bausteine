@@ -3,5 +3,5 @@
 awk -F' *[|] *' -v f="$1" -v r="$2" '
     BEGIN { n = split("debian fedora arch suse void alpine", name, " "); for (i = 1; i <= n; i++) if (name[i] == f) s = i + 3; if (!s) exit 1 }
     /^#/ || !NF { next }
-    r == "" || $1 == r { m = split($s, p, " "); for (i = 1; i <= m; i++) if (p[i] != "-" && !(p[i] in da)) { da[p[i]]; print p[i] } }
+    r == "" || $1 == r { m = split($s, p, " "); for (i = 1; i <= m; i++) if (p[i] !~ /^[-!]$/ && !(p[i] in da)) { da[p[i]]; print p[i] } }
 ' "$(dirname "$0")/../kniff/daten/bausteine.txt"

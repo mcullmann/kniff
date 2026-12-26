@@ -1,5 +1,6 @@
 """Schublade, Überblick, Fensterpaare, Fensterstapel, Text aus Bild und Diktieren."""
 import os
+import shutil
 import sys
 import time
 
@@ -389,11 +390,12 @@ class Ideen(QObject):
         def sprachen(code, aus, fehl):
             if code == 127:
                 datei.unlink(missing_ok=True)
-                self.k.selbstmeldung("Text lesen", "Dafür fehlt noch das Paket tesseract-ocr.")
+                self.k.selbstmeldung("Text lesen", "Dafür fehlt noch ein Baustein. „kniff pruefen“ im Terminal nennt den Befehl, der ihn holt.")
                 return
             da = [s for s in ("deu", "eng") if s in (aus + fehl).split()]
-            self.k.befehle.los(["tesseract", str(datei), "-", "--psm", "6"] + (["-l", "+".join(da)] if da else []), fertig)
-        self.k.befehle.los(["tesseract", "--list-langs"], sprachen)
+            self.k.befehle.los([leser, str(datei), "-", "--psm", "6"] + (["-l", "+".join(da)] if da else []), fertig)
+        leser = "tesseract" if shutil.which("tesseract") else "tesseract-ocr"      # so heißt es auf Void
+        self.k.befehle.los([leser, "--list-langs"], sprachen)
 
     # ------------------------------------------------------------ Diktieren (Win+H halten)
     @pyqtProperty("QVariant", notify=diktatGeaendert)

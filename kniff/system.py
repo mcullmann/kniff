@@ -39,6 +39,10 @@ def lies_os(text=None):
     return {k: v.strip().strip("\"'") for k, _, v in (z.partition("=") for z in text.splitlines()) if v and not k.startswith("#")}
 
 
+# Mesa (je nach Distribution an anderer Stelle) oder der Treiber von Nvidia
+GRAFIKTREIBER = [f"{ort}/{was}" for ort in ("lib64", "lib", "lib/*-linux-gnu") for was in ("dri/*_dri.so", "xorg/modules/dri/*_dri.so", "libGLX_nvidia.so.*")]
+
+
 def familie(info=None, hat=shutil.which):
     """Eine aus FAMILIEN oder "" – auch für Abkömmlinge wie Mint, Nobara, Manjaro oder CachyOS."""
     info = lies_os() if info is None else info
@@ -75,7 +79,8 @@ def bausteine():
     for z in (DATEN / "bausteine.txt").read_text("utf-8").splitlines():
         if z and not z.startswith("#"):
             rang, probe, wozu, *pakete = [t.strip() for t in z.split("|")]
-            aus.append({"rang": rang, "probe": probe, "wozu": wozu, "pakete": {f: [p for p in t.split() if p != "-"] for f, t in zip(FAMILIEN, pakete)}})
+            aus.append({"rang": rang, "probe": probe, "wozu": wozu, "pakete": {f: [p for p in t.split() if p not in "-!"] for f, t in zip(FAMILIEN, pakete)},
+                        "nirgends": [f for f, t in zip(FAMILIEN, pakete) if t == "!"]})
     return aus
 
 
@@ -95,9 +100,18 @@ def vorhanden(probe):
         except (ImportError, ValueError):
             return False
     if art == "bef":
-        return shutil.which(was, path=os.environ.get("PATH", "") + ":/usr/bin:/usr/sbin:/usr/libexec:/usr/lib/xorg") is not None
+        orte = os.environ.get("PATH", "") + ":/usr/bin:/usr/sbin:/usr/libexec:/usr/lib/xorg"
+        return any(shutil.which(w, path=orte) for w in was.split("/"))
     if art == "rechtefrage":
         return any(os.access(p, os.X_OK) for p in RECHTEFRAGE)
+    if art == "schrift":
+        try:
+            arten = subprocess.run(["fc-list", ":scalable=true", "family"], capture_output=True, text=True, timeout=10).stdout.lower().splitlines()
+            return any("emoji" in z if was else "emoji" not in z for z in arten)
+        except (OSError, subprocess.SubprocessError):
+            return False
+    if art == "gl":
+        return any(True for ort in GRAFIKTREIBER for _ in Path("/usr").glob(ort))
     ort = qt_ort("QmlImportsPath" if art == "qml" else "PluginsPath")
     if not ort:
         return False
@@ -115,6 +129,11 @@ def befehl_fuer(fehlt, f=None):
     return f"{HOLEN[f]} {' '.join(pakete)}" if f and pakete else ""
 
 
+def kurzname(probe):
+    art, _, was = probe.partition(":")
+    return {"svg": "Qt-SVG", "rechtefrage": "Rechteabfrage", "gl": "Grafiktreiber", "schrift": "Smiley-Schrift" if was else "Schrift"}.get(art) or was.split("/")[0 if art == "bef" else -1]
+
+
 def pruefen():
     """Für „kniff pruefen“: Rückgabe 0 = vollständig, 1 = es fehlt etwas Nötiges, 2 = nur einzelne Funktionen fehlen."""
     f = familie()
@@ -122,11 +141,11 @@ def pruefen():
     fehlt = []
     for b in bausteine():
         da = vorhanden(b["probe"])
-        if not da:
+        gibts = f not in b["nirgends"]
+        if not da and gibts:
             fehlt.append(b)
-        art, _, was = b["probe"].partition(":")
-        was = was or {"svg": "Qt-SVG", "rechtefrage": "Rechteabfrage"}[art]
-        print(f"  {'✓' if da else '✗'} {was:24} {b['wozu']}" + ("" if da else "  – fehlt" + (", nötig" if b["rang"] == "muss" else "")))
+        was = kurzname(b["probe"])
+        print(f"  {'✓' if da else '✗' if gibts else '–'} {was:24} {b['wozu']}" + ("" if da else "  – gibt es für dieses System nicht" if not gibts else "  – fehlt" + (", nötig" if b["rang"] == "muss" else "")))
     if not f:
         print("Diese Paketverwaltung kennt Kniff nicht. Fehlendes bitte unter ähnlichem Namen suchen.")
     if fehlt:
@@ -141,7 +160,7 @@ def melde_fehlende(grund=""):
     """Sagt im Anmeldebild gestarteten Leuten, warum Kniff nicht aufgeht, statt sie wortlos zurückzuwerfen."""
     fehlt = fehlende("muss")
     b = befehl_fuer(fehlt)
-    text = "Kniff kann nicht starten, weil etwas fehlt:\n\n" + ("\n".join(f"• {x['probe'].partition(':')[2] or 'Qt-SVG'} ({x['wozu']})" for x in fehlt) or grund)
+    text = "Kniff kann nicht starten, weil etwas fehlt:\n\n" + ("\n".join(f"• {kurzname(x['probe'])} ({x['wozu']})" for x in fehlt) or grund)
     text += "\n\nWähle im Anmeldebild deine andere Oberfläche und öffne dort ein Terminal." + (f"\nDieser Befehl holt alles nach:\n\n{b}" if b else "")
     print(text + (f"\n\n{grund}" if grund else ""), file=sys.stderr)
     ort = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff"

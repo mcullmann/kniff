@@ -2,7 +2,9 @@
 
 Alles landet in ~/.cache/kniff und gilt nur in der Kniff-Sitzung.
 """
+import functools
 import os
+import re
 import shutil
 import subprocess
 from xml.etree import ElementTree
@@ -224,8 +226,19 @@ def openbox_regeln(schrift, faktor=1):
 
 
 # ---------------------------------------------------------------- Schatten und runde Ecken (picom)
+@functools.lru_cache(1)
+def picom_fassung():
+    try:
+        aus = subprocess.run(["picom", "--version"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    m = re.search(r"\d+", aus)
+    return int(m[0]) if m else 0
+
+
 def picom(s, faktor=1, glx=True):
-    """glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig."""
+    """glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig.
+    Ab Fassung 12 lässt xrender Flächen schwarz, wenn picom nur geänderte Stellen neu malt (geprüft mit 12.5 und 13)."""
     w, v = s["fenster"], s["werte"]
     st = w["schatten"]
     schritt = min(12 / max(v["blende"], 1), 1)
@@ -240,7 +253,7 @@ def picom(s, faktor=1, glx=True):
     durchsichtig = f"opacity-rule = {liste(['100:' + SPERRE] + regel)};\n" if regel else ""
     return f'''backend = "{'glx' if glx else 'xrender'}";
 vsync = {"true" if WAHL.get("bild.takt", True) else "false"};
-use-damage = true;
+use-damage = {"true" if glx or picom_fassung() < 12 else "false"};
 detect-client-opacity = true;
 detect-transient = true;
 detect-rounded-corners = true;

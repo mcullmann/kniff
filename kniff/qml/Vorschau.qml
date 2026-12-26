@@ -27,7 +27,7 @@ Window {
         weg.stop();
         aufKnopf = true;
         wo = knopf;
-        fenster = nummern;
+        fenster = Array.from(nummern);  // Kopie: Qt 6.8 gibt sonst die lebende Liste des Modells weiter, und erneuere() sähe keinen Unterschied
         if (visible) oeffne(); else bald.restart();
     }
     function verlasse(knopf) {
