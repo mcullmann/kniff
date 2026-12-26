@@ -57,6 +57,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + H halten | diktieren |
 | Win + D, Win + M | Schreibtisch zeigen |
 | Win + V, dann 1 … 9 | kopierten Inhalt auswählen und einfügen |
+| Win + V, dann Q | kopierten Text oder Link als QR-Code für das Handy zeigen |
 | Win + Leertaste | Befehlsfeld: Befehle, Skins und Programme durch Eintippen ausführen |
 | Win + K | Tastaturkarte mit allen belegten Tasten |
 | Win + Y | Skins wählen und anpassen |
@@ -74,6 +75,8 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + Esc | Not-Aus: alle KI-Helfer beenden und die KI abschalten |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
+| Win + Umschalt + M | Bereich fotografieren und sofort bemalen |
+| Win + Umschalt + P | direkt auf den Bildschirm malen; dieselbe Tastenkombination beendet es |
 | Win + Umschalt + R | Bildschirm aufnehmen; dieselbe Tastenkombination beendet die Aufnahme |
 | Win + 1 … 9 | Programm an dieser Stelle der Leiste öffnen, wechseln oder verkleinern |
 
@@ -106,9 +109,19 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
+**Umzug von Windows.** „Umzug von Windows“ im Startmenü kopiert Dateien und Lesezeichen von einer Windows-Platte in die entsprechenden Ordner und den Browser. Die Platte wird nur lesend eingebunden, auch bei Verschlüsselung mit BitLocker (Wiederherstellungsschlüssel erforderlich). Vorhandene Dateien werden nicht ersetzt, ein abgebrochener Umzug lässt sich ohne Doppelungen fortsetzen. Verfahren, Grenzen und Prüfstand: [Umzug von Windows](docs/umzug.md).
+
+![Umzugshelfer: Platte wählen, Auswahl, Ergebnis](docs/bilder/umzug.png)
+
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
+**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (echte Handys sind noch nicht geprüft): [Handy und Rechner verbinden](docs/handy.md).
+
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
+
+**Rundgang.** Bei der ersten Anmeldung öffnet sich ein Fenster mit höchstens fünf Seiten: Auswahl des Skins mit sofortiger Wirkung, Verbindung mit einem WLAN (nur ohne bestehende Verbindung), Übung der ersten Tastenkombinationen, Schutz der eigenen Dateien und zwei Schalter für Lernhinweise und erweiterte Einstellungen. Geübt wird am Fenster des Rundgangs selbst, das den Tasten folgt; ein Stern bestätigt jeden Schritt. Keine Seite verlangt eine Eingabe, „Überspringen“ beendet den Rundgang dauerhaft. Wer Kniff bereits vor dieser Fassung genutzt hat, wird nicht unterbrochen. Erneut aufrufen lässt er sich über das Startmenü („Rundgang“), Einstellungen → Tasten und Tipps oder `kniff tue rundgang`. Die Seite zum Schutz der Dateien erscheint, sobald ein Teil von Kniff dafür eine Karte in `kniff/daten/rundgang.json` hinterlegt.
+
+![Rundgang: Skin wählen, WLAN, Tasten üben](docs/bilder/rundgang.png)
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 
@@ -128,6 +141,20 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 Die Erkennung verwendet das deutsche Modell von Tesseract, ersatzweise das englische. Nicht zuverlässig erkannt werden Handschrift, verzierte Schriften, stark gedrehte Bilder und einzelne Wörter auf Schildern.
 
 ![Suche im Startmenü mit Treffern auf gescannten Dokumenten](docs/bilder/bildtext.png)
+
+**Bemalen.** Nach jedem Bildschirmfoto bietet die Meldung „Bemalen“ an; Win + Umschalt + M führt ohne Umweg dorthin. Weitere Zugänge sind das Startmenü, das Kontextmenü eines Bildes in „Dateien“ und der Befehl `kniff bemalen BILD`. Das Fenster bietet acht Werkzeuge: Auswählen, Pfeil, Text, Textmarker, Stift, Rahmen, Verdecken und Zuschneiden. Gemaltes bleibt bis zum Schließen veränderbar; bis zu 200 Schritte lassen sich zurücknehmen. Gespeichert wird neben dem Original als „… bemalt“, das Original bleibt unverändert.
+
+![„Bemalen“ mit Pfeil, Text, Textmarker, Rahmen und verdeckter Stelle](docs/bilder/bemalen.png)
+
+„Verdecken“ füllt die Stelle mit Kästchen, deren Farben ausschließlich aus der unmittelbaren Umgebung und einer Zufallsfolge stammen. Im Unterschied zu einer echten Verpixelung geht der verdeckte Inhalt nicht in das Ergebnis ein und lässt sich daraus nicht zurückrechnen; ein Test vergleicht dazu zwei Fotos mit verschiedenem Inhalt. Das unveränderte Original enthält die verdeckten Angaben weiterhin.
+
+Der Schalter „Für Bastler“ ergänzt Linie, Kreis und fortlaufende Nummern, eine eigene Farbe, Dicke und Deckkraft, Pfeile mit zwei Spitzen, Text im Kasten, gefüllte Formen, einen anderen Zielordner sowie „Original ersetzen“; dabei gelangt das Original in den Papierkorb. „Gleich bemalen“ in den Einstellungen zum Bildschirmfoto öffnet jedes neue Foto unmittelbar.
+
+**Auf dem Bildschirm malen.** Win + Umschalt + P legt eine durchsichtige Fläche über den Bildschirm, auf dem sich der Mauszeiger befindet; die Programme darunter laufen weiter. Zur Wahl stehen Stift, Textmarker, Pfeil, Rahmen und Text, für Bastler zusätzlich Linie, Kreis und Nummern. „Bedienen“ (B) lässt Mausklicks und Tasten zu den Programmen hindurch, während das Gemalte stehen bleibt; ein Werkzeug oder die Tastenkombination führt zum Malen zurück. Eine weiße und eine dunkle Tafel verdecken den Bildschirm auf Wunsch, „Foto“ speichert ihn samt dem Gemalten im Ordner der Bildschirmfotos. Entf wischt alles weg, Esc beendet. Die Option „Gemaltes verschwindet von selbst“ entfernt jede Form nach drei bis fünfzehn Sekunden. Ohne Compositor ist keine Durchsicht möglich; dann wird auf ein Standbild gemalt.
+
+![Auf dem Bildschirm gemalte Hinweise über laufenden Programmen](docs/bilder/schirmmalen.png)
+
+**Mauszeiger wiederfinden.** Wird die Maus schnell hin und her bewegt, erscheint der Zeiger für etwa eine halbe Sekunde stark vergrößert. Maßgeblich ist das Verhältnis des zurückgelegten Weges zur Ausdehnung der Bewegung innerhalb von 0,7 Sekunden. Bei gedrückter Maustaste, im Vollbild, im Spielmodus und ohne Compositor unterbleibt die Vergrößerung. Sie ist unter „Maus und Touchpad“ abschaltbar; Größe und Empfindlichkeit sind für Bastler einstellbar.
 
 **Bildschirmaufnahme.** Win + Umschalt + R öffnet die Auswahl: ganzer Bildschirm, ein Fenster oder ein mit der Maus markierter Bereich, wahlweise mit dem Ton des Rechners, dem Mikrofon und einem Kamerabild. Nach drei Sekunden Vorlauf beginnt die Aufnahme; die Leiste zeigt währenddessen die verstrichene Zeit in Rot, ein Klick darauf beendet sie. Das Kamerabild liegt als verschiebbares Fenster auf dem Bildschirm und wird dadurch mit aufgezeichnet. Meldungen anderer Programme werden solange zurückgehalten, die automatische Sperre ruht. Ein aufgenommenes Fenster sollte an seinem Platz bleiben, da die Aufzeichnung den Bildschirmausschnitt und nicht das Fenster verfolgt.
 
@@ -153,6 +180,10 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 **Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
+
+**Aufteilung mit der Maus.** Wird ein Fenster an den oberen Bildschirmrand gezogen, erscheinen dort bis zu sechs verkleinerte Aufteilungen (Hälften, Drittel, zwei Drittel, Viertel und Mischformen; auf hochkant stehenden Bildschirmen drei). Wird das Fenster auf einem Feld losgelassen, nimmt es diesen Platz ein; eine Vorschau zeigt ihn vorher in voller Größe. Am äußersten Rand losgelassen, wird es wie bisher ganz groß. Der Schalter dafür steht unter Einstellungen → Fenster → Andocken. Solange sich Fenster selbst ordnen, entfällt die Auswahl für sie.
+
+![Auswahl der Aufteilungen beim Ziehen eines Fensters](docs/bilder/platzwahl.png)
 
 **Selbstordnende Fenster.** Win + O oder der Schalter „Neue Fenster bekommen einen Platz“ (Einstellungen → Fenster) teilt den Bildschirm lückenlos unter allen Fenstern auf; ab Werk ist die Funktion ausgeschaltet. Ein neues Fenster übernimmt die Hälfte des zuletzt aktiven, nach dem Schließen fällt der Platz an den Nachbarn zurück. Beim Ausschalten kehren die Fenster an ihre vorherige Lage zurück.
 
@@ -349,18 +380,18 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 163 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 107 der 163 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 116 der 174 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
 | Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
-| Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
+| Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
-| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
+| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
 ![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
 
@@ -445,8 +476,12 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
+| `kniff/platzwahl.py` | Aufteilungen zur Wahl beim Ziehen nach oben |
 | `kniff/selbstordnen.py`, `kniff/anordnung.py` | selbstordnende Fenster; Rechenteil ohne Bildschirm |
 | `kniff/aufnehmen.py`, `kniff/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
+| `kniff/bemalen.py`, `kniff/malen.py`, `kniff/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
+| `kniff/schirmmalen.py` | Malen direkt auf dem Bildschirm (eigener Vorgang), nutzt die Werkzeuge von „Bemalen“ |
+| `kniff/schuetteln.py`, `kniff/qml/Zeiger.qml` | großer Mauszeiger beim Schütteln |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/spielmodus.py` | Spielmodus: überlagert Einstellungen auf Zeit |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
@@ -464,12 +499,16 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `kniff/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
+| `kniff/rundgang.py`, `kniff/qml/Rundgang.qml`, `kniff/qml/rundgang/` | Rundgang beim ersten Start |
 | `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
 | `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
+| `kniff/handy.py`, `kniff/handyweb.py`, `kniff/qr.py`, `kniff/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
+| `kniff/iphone.py` | Meldungen vom iPhone über Bluetooth (ANCS), läuft in der Oberfläche |
+| `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
@@ -488,6 +527,8 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
 - „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Strg + Z holt auch ohne den Dienst `gvfs` aus dem Papierkorb zurück; die Anzeige des Papierkorbs in „Dateien“ setzt ihn voraus.
+- Das Malen auf dem Bildschirm und der große Mauszeiger sind unter Ubuntu 24.04 auf einem virtuellen Bildschirm mit simulierter Maus geprüft. Ungeprüft sind mehrere Bildschirme, vergrößerte Anzeigen, Touchpad, Stift und echte Mäuse. Über einem Programm, das die Tastatur für sich beansprucht, erreichen Tasten die Malfläche nicht; die Werkzeugleiste bleibt bedienbar.
+- „Bemalen“ ist unter Ubuntu 24.04 (Qt 6.4) auf virtuellem Bildschirm geprüft. Ungeprüft sind vergrößerte Anzeigen, Stift und Touchbildschirm, sehr große Fotos sowie das Zeichnen über die Grafikkarte. Drehen und das spätere Weiterbearbeiten bereits gespeicherter Formen sind nicht vorgesehen.
 - Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Kniff und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen.
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
 - Die Freigabestufen gelten nur für Helfer, die über Kniff gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte oder die Einstellungen und Hooks einer Git-Ablage (`.git`), sobald Git dort im Terminal oder in einer Entwicklungsumgebung ausgeführt wird. „Dateien“ fragt Git deshalb selbst nur abgeschottet ab. In der Stufe „Alles“ kann ein Helfer auch den Not-Aus umgehen, indem er seine Kennzeichnung entfernt.

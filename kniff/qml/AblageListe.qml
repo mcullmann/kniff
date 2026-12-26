@@ -24,6 +24,9 @@ FocusScope {
         } else if (ereignis.key === Qt.Key_Return || ereignis.key === Qt.Key_Enter) {
             nimm(wahl);
             ereignis.accepted = true;
+        } else if (ereignis.key === Qt.Key_Q && !(ereignis.modifiers & Qt.MetaModifier) && reihe.count > 0) {
+            K.zeigeCode(wahl);
+            ereignis.accepted = true;
         }
     }
     property int wahl: 0
@@ -55,6 +58,12 @@ FocusScope {
                 Accessible.role: Accessible.Button
                 Accessible.name: (index + 1) + ": " + (bild ? "Bild" : model.text)
                 Accessible.onPressAction: feld.nimm(index)
+                MouseArea {
+                    id: zeiger
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: feld.nimm(zeile.index)
+                }
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 8
@@ -71,6 +80,14 @@ FocusScope {
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
+                    Bildknopf {
+                        z: 1
+                        visible: !zeile.bild
+                        opacity: zeiger.containsMouse || hovered || feld.wahl === zeile.index ? 1 : 0
+                        bild: "handy"; groesse: 16; padding: 5
+                        text: "Als QR-Code fürs Handy (Q)"
+                        onClicked: K.zeigeCode(zeile.index)
+                    }
                     Image {
                         visible: zeile.bild
                         Layout.fillWidth: true
@@ -81,18 +98,12 @@ FocusScope {
                         cache: false
                     }
                 }
-                MouseArea {
-                    id: zeiger
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: feld.nimm(zeile.index)
-                }
             }
         }
         RowLayout {
             spacing: 6
             Layout.topMargin: 4
-            Schrift { Layout.fillWidth: true; text: "Ziffer drücken: Der Inhalt wird dort eingefügt, wo du gerade schreibst."; opacity: .8 }
+            Schrift { Layout.fillWidth: true; text: "Ziffer: dort einfügen, wo du gerade schreibst. Q: als Code fürs Handy."; wrapMode: Text.Wrap; opacity: .8 }
             Bildknopf { visible: K.ablage.count > 0; bild: "zu"; groesse: 14; text: "Alles vergessen"; onClicked: K.leereAblage() }
         }
     }

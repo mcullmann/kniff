@@ -19,12 +19,17 @@
   kniff terminal --server NAME     öffnet einen Server, auch mit seiner Nummer 1 bis 9
   kniff terminal -- BEFEHL ...     führt einen Befehl in einem eigenen Fenster aus
   kniff windows [DATEI]            öffnet ein Windows-Programm (.exe, .msi) mit Anleitung
+  kniff umzug [ORDNER]             holt Dateien und Lesezeichen von einer Windows-Platte
   kniff webseite [ADRESSE]         macht aus einer Webseite ein eigenes Programm
+  kniff handy [DATEI ...]          verbindet Handy und Rechner; mit Dateien: legt sie fürs Handy bereit
+  kniff handy --code               zeigt den kopierten Text als QR-Code (mit „-“ dahinter: den Text aus der Eingabe)
   kniff ki                         startet den KI-Helfer mit der gewählten Freigabestufe
   kniff ki stufe [NAME]            zeigt oder ändert sie: aus, reden, ordner, programme, alles
   kniff ki aus                     beendet alle KI-Helfer und schaltet die KI ab
   kniff fresser [platte|ram|cpu] [ORDNER]
                                    zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
+  kniff bemalen [BILD]             malt Pfeile, Text und Textmarker auf ein Bild, schneidet es zu
+  kniff schirmmalen                malt direkt auf den Bildschirm; noch einmal gerufen: beenden
   kniff schriften [holen|entfernen]
                                    Ersatz für die Schriften von Word
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
@@ -87,15 +92,27 @@ def main(a):
     if a[0] == "windows":
         from kniff import windows
         return windows.main(a[1:]) or 0
+    if a[0] == "umzug":
+        from kniff import umzug
+        return umzug.main(a[1:]) or 0
     if a[0] == "webseite":
         from kniff import webseiten
         return webseiten.main(a[1:]) or 0
+    if a[0] == "handy":
+        from kniff import handy
+        return handy.main(a[1:]) or 0
     if a[0] == "ki":
         from kniff import ki
         return ki.main(a[1:]) or 0
     if a[0] == "fresser":
         from kniff import fresser
         return fresser.main(a[1:]) or 0
+    if a[0] == "bemalen":
+        from kniff import bemalen
+        return bemalen.main(a[1:]) or 0
+    if a[0] == "schirmmalen":
+        from kniff import schirmmalen
+        return schirmmalen.main(a[1:]) or 0
     if a[0] == "tue" and len(a) == 2:
         ja = rufe("Tue", a[1])
         if not ja:

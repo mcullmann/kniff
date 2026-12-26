@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import tempfile
 import time
 import traceback
@@ -22,7 +23,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import bildtext, design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
-from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
+from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -30,11 +31,14 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
+from .iphone import IPhone  # noqa: E402
 from .korb import Korb  # noqa: E402
 from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
+from .rundgang import OFFEN, Rundgang, erster_start  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
+from .schuetteln import Schuetteln  # noqa: E402
 from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .downloads import Downloads  # noqa: E402
@@ -49,7 +53,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 
 KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki")
 # Was „kniff tue“ außer Tasten und Klappen noch annimmt
-WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen"}
+WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
             "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
 TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
@@ -79,6 +83,8 @@ class Kern(QObject):
     einblendung = pyqtSignal(str, int, str)
     menueGezeigt = pyqtSignal("QVariant", int, int)
     kanteGezeigt = pyqtSignal("QVariant")
+    platzwahlGezeigt = pyqtSignal(str)          # als JSON; leer: weg damit
+    platzGetroffen = pyqtSignal(int, int)
     netzAntwort = pyqtSignal(str, str)
     aufnahme = pyqtSignal(str)
     bedecktGeaendert = pyqtSignal()
@@ -140,8 +146,12 @@ class Kern(QObject):
         self.spiel = Spielmodus(self)
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
+        self.zappel = Schuetteln(self)
         self.werk = Werkstatt(self)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
+            self.speichern.start()
+        if erster_start(self.e, bool(os.environ.get("KNIFF_NOTSTART"))):
+            self.e["rundgang"] = OFFEN
             self.speichern.start()
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
@@ -158,6 +168,8 @@ class Kern(QObject):
         self.x.taste.connect(self.tue)
         self.x.wache.connect(self.wache)
         self.x.kante.connect(self.zeige_kante)
+        self.x.platzwahl.connect(self.zeige_platzwahl)
+        self.x.platzfeld.connect(self.platzGetroffen)
         self.infobereich.geaendert.connect(self.lies_info)
         self.infobereich.menue.connect(lambda m: self.menueGezeigt.emit(m, *self.menueort))
         self.system_.geaendert.connect(self.systemGeaendert)
@@ -190,6 +202,8 @@ class Kern(QObject):
         self.korb = Korb(self)
         self.ki = KI(self)
         self.bildtext = bildtext.Wache(self)
+        self.iphone = IPhone(self, self.system_.dbus)
+        self.rundgang = Rundgang(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -1185,6 +1199,10 @@ class Kern(QObject):
         if aktion.startswith("einstellungen"):
             self.oeffne_einstellungen(aktion.partition("-")[2])
             return True
+        if aktion.partition("-")[0] == "rundgang":
+            self.klappe_zu()
+            (self.rundgang.zu if aktion == "rundgang-zu" else self.rundgang.zeige)()
+            return True
         if aktion == "netztaste":
             self.regelung.knopf()
             return True
@@ -1246,10 +1264,20 @@ class Kern(QObject):
                 self.starte(t)
         elif art in ("weban", "webab"):
             self.hefte_webseite(rest, art == "weban")
+        elif aktion == "handy":
+            self.starte_kniff("handy")
+        elif aktion == "qr":
+            self.zeigeCode(0)
+        elif aktion == "iphone-koppeln":
+            self.iphone.kopple()
         elif art == "server":
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
             self.fotografiere("foto" if aktion == "ausschnitt" else "")
+        elif aktion == "schirmmalen":
+            self.starte_kniff("schirmmalen")
+        elif aktion == "bemalen":
+            self.fotografiere("malen")
         elif aktion in ("lauter", "leiser"):
             self.system_.ton_um(5 if aktion == "lauter" else -5)
         elif aktion == "stumm":
@@ -1334,14 +1362,19 @@ class Kern(QObject):
         self.klappe_zu()
         w = self.fensterobjekte["einstellungen"]
         if not w.isVisible():
-            self.x.nenne(int(w.winId()), "kniff-einstellungen")
-            w.setIcon(QIcon.fromTheme("preferences-system"))
-            f = self.lage["frei"]
-            b, h = min(1080, f["width"] - 40), min(740, f["height"] - 60)
-            w.setGeometry(QRect(f["x"] + (f["width"] - b) // 2, f["y"] + (f["height"] - h) // 2, b, h))
-            w.show()
+            self.stelle_auf(w, "kniff-einstellungen", "preferences-system", 1080, 740)
         self.regelung.gehezu.emit(seite, option)
         QTimer.singleShot(60, lambda: self.x.aktiviere(int(w.winId())))
+
+    def stelle_auf(self, w, klasse, bild, breite, hoehe):
+        """Zeigt ein eigenes Fenster mit Rahmen in der Mitte des Hauptbildschirms, höchstens so groß, wie dort Platz ist."""
+        self.x.nenne(int(w.winId()), klasse)
+        w.setIcon(QIcon.fromTheme(bild))
+        f = self.lage["frei"]
+        titel = 38      # so hoch ist die Titelleiste etwa; Qt meint mit der Lage nur den Inhalt darunter
+        b, h = min(breite, f["width"] - 40), min(hoehe, f["height"] - titel - 24)
+        w.setGeometry(QRect(f["x"] + (f["width"] - b) // 2, f["y"] + (f["height"] - h + titel) // 2, b, h))
+        w.show()
 
     def busruf(self, _b, _w, _p, _s, was, werte, antwort):
         if was == "Tue":
@@ -1406,6 +1439,18 @@ class Kern(QObject):
         else:
             return
         self.nach_oben(z)
+
+    @pyqtSlot(int)
+    def zeigeCode(self, i):
+        """Kopierter Text als QR-Code, damit ihn das Handy lesen kann."""
+        self.klappe_zu()
+        z = self.ablage_.get(i)
+        if not z or not z["text"]:
+            self.selbstmeldung("QR-Code", "Kopiere zuerst einen Text oder Link, zum Beispiel mit Strg+C.")
+            return
+        p = subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", "--code", "-"], cwd=Path.home(), stdin=subprocess.PIPE, start_new_session=True)
+        # In einem eigenen Faden: Ein langer Text wartet sonst, bis das Fenster ihn liest.
+        threading.Thread(target=lambda: p.communicate(z["text"][:100_000].encode("utf-8", "replace")), daemon=True).start()
 
     def nach_oben(self, z):
         zeilen = [z] + [a for a in self.ablage_.zeilen if a["id"] != z["id"]]
@@ -1485,16 +1530,38 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True):
-        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True, kurz=False):
+        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen, außer sie soll kurz sein. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
         self.meldungen_.nummer += 1
         m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": k, "name": knopf} for k in (("default", "knopf") if ueberall else ("knopf",))] if knopf else [],
-             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf)}
+             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf) and not kurz}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
         self.meldungen_.liste.insert(0, m)
         self.meldungen_.neu.emit(m)
         self.meldungen_.geaendert.emit()
+
+    def handymeldung(self, alt, programm, titel, text, knoepfe, still, wichtig):
+        """Meldung vom iPhone. alt: Nummer der Meldung, die sie ersetzt. knoepfe: [(Wort, Funktion)]. Gibt ihre Nummer zurück."""
+        b = self.meldungen_
+        if alt is None:
+            b.nummer += 1
+            alt = b.nummer
+        m = {"id": alt, "programm": programm, "bild": "kniff-handy", "titel": titel, "text": text, "tun": [{"id": f"handy-{i}", "name": k} for i, (k, _) in enumerate(knoepfe)],
+             "zeit": time.strftime("%H:%M"), "wichtig": wichtig, "fluechtig": False}
+        self.eigene_knoepfe.pop(alt, None)
+        if knoepfe:
+            self.eigene_knoepfe[alt] = {f"handy-{i}": f for i, (_, f) in enumerate(knoepfe)}
+        b.liste = [m] + [x for x in b.liste if x["id"] != alt][:49]
+        if not still:
+            b.neu.emit(m)
+        b.geaendert.emit()
+        return alt
+
+    def meldung_ohne_knoepfe(self, n):
+        if self.eigene_knoepfe.pop(n, None) is not None:
+            self.meldungen_.liste = [{**m, "tun": []} if m["id"] == n else m for m in self.meldungen_.liste]
+            self.meldungen_.geaendert.emit()
 
     @pyqtSlot(int)
     def meldungSchliessen(self, n):
@@ -1510,6 +1577,8 @@ class Kern(QObject):
         if n in self.eigene_knoepfe:
             tun = self.eigene_knoepfe.pop(n)
             self.meldungen_.schliesse(n)
+            if isinstance(tun, dict):
+                tun = tun.get(was, lambda: None)
             tun()
             return
         self.meldungen_.tue(n, was)
@@ -1614,8 +1683,8 @@ class Kern(QObject):
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):
-        """zweck: "foto", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
-        warten = self.regelung("foto.warten") if zweck in ("", "foto") else 0
+        """zweck: "foto", "malen", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
+        warten = self.regelung("foto.warten") if zweck in ("", "foto", "malen") else 0
         if warten:
             QTimer.singleShot(warten * 1000, lambda: self.knipse(zweck))
         else:
@@ -1646,12 +1715,11 @@ class Kern(QObject):
             if zweck == "text":
                 self.ideen.lies_text(bild)
             else:
-                self.speichere_foto(bild)
+                self.speichere_foto(bild, zweck == "malen")
 
-    def speichere_foto(self, bild):
+    def speichere_foto(self, bild, malen=False):
         r = self.regelung
-        ort = Path(r("foto.ordner").strip()).expanduser() if r("foto.ordner").strip() else Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or Path.home()) / "Bildschirmfotos"
-        ort = Path.home() / ort
+        ort = fotoordner(r("foto.ordner"))
         name = time.strftime(r("foto.name")).replace("/", "-").strip(" .") or time.strftime("Foto %Y-%m-%d %H-%M-%S")
         datei = ort / f"{name}.{r('foto.art')}"
         i = 2
@@ -1667,12 +1735,23 @@ class Kern(QObject):
         if not gut:
             self.selbstmeldung("Bildschirmfoto", f"In {ort} lässt sich nichts speichern." + (" Kopiert ist es." if r("foto.kopieren") else ""))
             return
-        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name}" + (" und kopiert. Einfügen mit Strg+V." if r("foto.kopieren") else "."))
+        if malen or r("foto.bemalen"):
+            self.starte_kniff("bemalen", str(datei))
+            return
+        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name}" + (" und kopiert. Einfügen mit Strg+V." if r("foto.kopieren") else "."), "Bemalen", lambda: self.starte_kniff("bemalen", str(datei)), kurz=True)
         if r("foto.oeffnen"):
             programme.oeffne(datei)
 
     def zeige_kante(self, r):
         self.kanteGezeigt.emit(self.rechteck(r) if r else None)
+
+    def zeige_platzwahl(self, w):
+        if not w:
+            self.platzwahlGezeigt.emit("")
+            return
+        x, y = w["lage"][:2]
+        self.platzwahlGezeigt.emit(json.dumps({"lage": self.rechteck(w["lage"]), "karten": [
+            [self.rechteck((fx - x, fy - y, b, h)) for _, (fx, fy, b, h) in felder] for _, felder in w["karten"]]}))
 
 
 def fehler(art, wert, spur):
@@ -1713,7 +1792,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1730,7 +1809,7 @@ def main():
     k.richte_leisten()
     for leiste in list(k.leistenfenster.values()):
         leiste.show()
-    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen"):
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -1740,7 +1819,9 @@ def main():
     k.werk.start()
     k.x.starte_wache()
     k.regelung.start()
+    k.zappel.richte_ein()
     k.ki.start()
+    k.rundgang.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
     if programme.oeffnet_ordner() == "kniff-dateien.desktop":

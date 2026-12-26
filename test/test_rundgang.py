@@ -1,0 +1,82 @@
+"""Rundgang beim ersten Start: wann er erscheint und ob seine Karten passen."""
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL))
+from kniff import einstellungen  # noqa: E402
+
+try:
+    from kniff import rundgang
+except ImportError:
+    rundgang = None
+
+
+@unittest.skipIf(rundgang is None, "PyQt6 fehlt")
+class ErsterStart(unittest.TestCase):
+    def setUp(self):
+        ordner = tempfile.TemporaryDirectory()
+        self.addCleanup(ordner.cleanup)
+        self.datei = Path(ordner.name) / "einstellungen.json"
+
+    def frage(self, **mehr):
+        return rundgang.erster_start(einstellungen.Einstellungen(self.datei), **mehr)
+
+    def test_neues_konto(self):
+        self.assertTrue(self.frage())
+
+    def test_vorher_nur_im_terminal_eingestellt(self):
+        e = einstellungen.Einstellungen(self.datei)
+        e["skin"] = "papier"
+        e.speichern()
+        self.assertTrue(self.frage())
+
+    def test_wer_kniff_schon_nutzt_wird_nicht_gestoert(self):
+        self.datei.write_text('{"skin": "glas", "leiste": [], "willkommen": false}')
+        self.assertFalse(self.frage())
+
+    def test_defekte_einstellungen_sind_kein_erster_start(self):
+        self.datei.write_text("{kaputt")
+        self.assertFalse(self.frage())
+        self.assertFalse(self.frage())      # auch beim nächsten Mal nicht, die Datei liegt jetzt daneben
+
+    def test_notstart(self):
+        self.assertFalse(self.frage(notstart=True))
+
+    def test_stand_uebersteht_das_speichern(self):
+        e = einstellungen.Einstellungen(self.datei)
+        e["rundgang"] = rundgang.OFFEN
+        e.speichern()
+        self.assertEqual(einstellungen.Einstellungen(self.datei)["rundgang"], rundgang.OFFEN)
+
+
+class Karten(unittest.TestCase):
+    karten = json.loads((WURZEL / "kniff/daten/rundgang.json").read_text("utf-8"))["karten"]
+
+    def test_form_und_laenge(self):
+        bilder = (WURZEL / "kniff/bilder.py").read_text("utf-8")
+        befehle = (WURZEL / "kniff/__main__.py").read_text("utf-8")
+        for k in self.karten:
+            with self.subTest(k.get("id")):
+                self.assertEqual(set(k), {"id", "zeichen", "titel", "text", "knopf", "befehl"})
+                self.assertLessEqual(len(k["titel"]), 40)
+                self.assertLessEqual(len(k["text"]), 180)
+                self.assertLessEqual(len(re.findall(r"[.!?](?:\s|$)", k["text"])), 2, "höchstens zwei Sätze")
+                self.assertLessEqual(len(k["knopf"]), 16)
+                self.assertIn(f'"{k["zeichen"]}": \'', bilder)
+                self.assertIn(f'a[0] == "{k["befehl"][0]}"', befehle, "diesen Befehl kennt kniff nicht")
+        self.assertEqual(len({k["id"] for k in self.karten}), len(self.karten))
+
+    def test_paket(self):
+        s = (WURZEL / "paket/dateien.sh").read_text("utf-8")
+        for d in ("kniff-rundgang.desktop", "kniff-rundgang.svg"):
+            self.assertTrue((WURZEL / "paket" / d).exists())
+            self.assertIn("paket/" + d, s)
+
+
+if __name__ == "__main__":
+    unittest.main()

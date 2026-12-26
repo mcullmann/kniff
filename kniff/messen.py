@@ -390,7 +390,7 @@ def deute(comm, exe, argumente):
         if w in ("-m", "-jar") and i + 1 < len(a):
             if w == "-m" and a[i + 1].split(".")[0] == "kniff":
                 teil = a[i + 2] if a[i + 1] == "kniff" and i + 2 < len(a) else ""
-                return "kniff-" + teil if teil in ("dateien", "terminal", "windows", "fresser") else "kniff"
+                return "kniff-" + teil if teil in ("dateien", "terminal", "windows", "fresser", "bemalen") else "kniff"
             return re.sub(r"\.jar$", "", os.path.basename(a[i + 1]))
         if w in ("-c", "-e"):
             break

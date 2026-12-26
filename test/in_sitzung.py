@@ -383,6 +383,37 @@ def geordnet(an=True, *mehr):
 
 
 @probe
+def platz_mit_der_maus_waehlen():
+    def zieh(px, py):
+        subprocess.run(["xdotool", "mousemove", str(px), str(py), "sleep", ".2"], check=True)
+    a, = fenster(1)
+    x.setze(a, (300, 300, 600, 400))
+    assert warte(lambda: x.rahmen(a)[1] == 300)
+    from kniff import platzwahl
+    from kniff.fenster import PLAETZE
+    wahl = platzwahl.auswahl(x.frei(0), PLAETZE)
+    mitte = wahl["lage"][0] + wahl["lage"][2] // 2
+    for karte, platz_ in ((1, "zweidrittel-links"), (3, "drittel-mitte"), (5, "untenrechts")):
+        fx, fy, fb, fh = next(r for n, r in wahl["karten"][karte][1] if n == platz_)
+        r = x.rahmen(a)
+        subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+        zieh(mitte, 300)        # Openbox zieht erst ab der zweiten Bewegung mit
+        zieh(mitte, 400)
+        zieh(mitte, 20)
+        zieh(fx + fb // 2, fy + fh // 2)
+        subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+        erwarte(a, platz_)
+    taste("super+Down")
+    taste("super+Down")
+    r = x.rahmen(a)
+    subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+    zieh(mitte, 300)
+    zieh(mitte, 0)
+    subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+    assert warte(lambda: x.liste[a]["gross"]), "am Rand losgelassen wird es nicht mehr groß"
+
+
+@probe
 def ordnen_sich_selbst():
     """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
     a, = fenster(1)
@@ -781,6 +812,60 @@ def einstellungsfenster():
     assert warte(lambda: x.auf_platz(offene()[0]["nr"]) == "links"), "Das Fenster lässt sich nicht anordnen"
     taste("alt+F4")
     assert warte(lambda: not offene()), "Das Fenster schließt nicht"
+
+
+@probe
+def rundgang():
+    """Beim ersten Start von selbst offen; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
+    datei = Path.home() / ".config/kniff/einstellungen.json"
+    protokoll = Path.home() / ".cache/kniff/sitzung.log"
+    vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
+    skin = json.loads(datei.read_text("utf-8"))["skin"]
+
+    def da():
+        return next((f["nr"] for f in x.programme() if f["klasse"] == "kniff-rundgang"), 0)
+
+    def merkt(k, wert):
+        return warte(lambda: json.loads(datei.read_text("utf-8"))[k] == wert)
+    fenster(0)
+    subprocess.run(["kniff", "tue", "rundgang"], check=True)
+    assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich nicht"
+    n, r = da(), x.rahmen(da())
+    try:
+        subprocess.run(["kniff", "setze", "papier"], check=True)
+        time.sleep(1.5)
+        lies()
+        assert da() == n, "der Rundgang übersteht den Skinwechsel nicht"
+        x.aktiviere(n)
+        time.sleep(.3)
+        taste("Return")     # weiter zu den Tasten; hat der Rechner WLAN ohne Verbindung, liegt eine Seite dazwischen
+        time.sleep(.5)
+        taste("super+Left")
+        assert warte(lambda: x.auf_platz(n) == "links"), "Win + ← bewegt den Rundgang nicht"
+        taste("super+Right")
+        assert warte(lambda: x.auf_platz(n) == "rechts"), "Win + → bewegt den Rundgang nicht"
+        taste("Super_L")
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "das Startmenü bleibt zu"
+        taste("Super_L")
+        assert warte(lambda: x.aktiv == n), "der Rundgang ist nach dem Startmenü nicht mehr vorn"
+        for _ in range(5):
+            if da():
+                taste("Return")
+                time.sleep(.5)
+                lies()
+        assert warte(lambda: not da()), "der Rundgang endet nicht"
+        assert merkt("rundgang", "fertig"), "das Ende ist nicht gemerkt"
+        subprocess.run(["kniff", "tue", "rundgang"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich kein zweites Mal"
+        neu = x.rahmen(da())       # senkrecht hängt alles an der Leiste des Skins, der inzwischen ein anderer ist
+        assert all(abs(neu[i] - r[i]) < 6 for i in (0, 2)), f"steht nicht wieder in der Mitte: {neu} statt {r}"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "der Rundgang lässt sich nicht schließen"
+    finally:
+        subprocess.run(["kniff", "tue", "rundgang-zu"], check=True)
+        subprocess.run(["kniff", "setze", skin], check=True)
+    if protokoll.exists():
+        assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
 
 
 @probe
@@ -1362,6 +1447,37 @@ def windows_programm():
         assert warte(lambda: not da()), "Esc schließt nicht"
 
 
+@probe
+def umzug_von_windows():
+    """Der Umzugshelfer holt mit der Tastatur Dateien aus der Kopie eines Windows-Kontos und ersetzt dabei nichts."""
+    fenster(0)
+    with tempfile.TemporaryDirectory() as t:
+        for w in ("Users/Probe/NTUSER.DAT", "Users/Probe/Kniffprobe/a.txt"):
+            (Path(t) / w).parent.mkdir(parents=True, exist_ok=True)
+            (Path(t) / w).write_text("neu")
+        ziel = Path.home() / "Von Windows/Kniffprobe"
+        ziel.mkdir(parents=True)
+        (ziel / "a.txt").write_text("alt")
+        try:
+            subprocess.Popen(["kniff", "umzug", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            def da():
+                return [f for f in x.programme() if f["klasse"] == "kniff-umzug"]
+            assert warte(da, 8), "der Umzugshelfer öffnet sich nicht"
+            assert warte(lambda: x.aktiv == da()[0]["nr"])
+            time.sleep(1)
+            taste("Return")
+            assert warte(lambda: (ziel / "a (2).txt").exists(), 6), "nichts kopiert"
+            assert (ziel / "a.txt").read_text() == "alt" and (ziel / "a (2).txt").read_text() == "neu"
+            time.sleep(1)
+            taste("Escape")
+            assert warte(lambda: not da()), "Esc schließt nicht"
+        finally:
+            shutil.rmtree(ziel)
+            if not any(ziel.parent.iterdir()):
+                ziel.parent.rmdir()
+
+
 def terminals():
     return [f for f in x.programme() if f["klasse"].startswith(("kniff-terminal", "kniff-server-"))]
 
@@ -1667,6 +1783,148 @@ def gaeste_ueberleben_absturz():
             assert t.frage("echo $$") == wer
 
 
+@probe
+def foto_bemalen():
+    """Win+Umschalt+M: Bereich markieren, Pfeil malen, zuschneiden, speichern; danach „Gleich bemalen“ für jedes Foto."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-bemalen"), None)
+
+    def zieh(a, b):
+        maus(*a, "mousedown", "1")
+        for i in (1, 2, 3):
+            time.sleep(.05)
+            maus(a[0] + (b[0] - a[0]) * i / 3, a[1] + (b[1] - a[1]) * i / 3)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+        time.sleep(.2)
+
+    from PyQt6.QtGui import QImage
+    fenster(0)
+    with tempfile.TemporaryDirectory(dir=Path.home()) as t:
+        subprocess.run(["kniff", "einstellen", f"foto.ordner={t}"], check=True)
+        try:
+            time.sleep(1)
+            taste("super+shift+m")
+            assert warte(lambda: offen("Kniff-Aufnahme")), "das Markieren beginnt nicht"
+            time.sleep(.5)
+            zieh((200, 150), (800, 550))
+            assert warte(unserer, 12), "Bemalen geht nicht auf"
+            assert warte(lambda: x.aktiv == unserer()), "Bemalen ist nicht vorn"
+            time.sleep(1)
+            foto, = Path(t).glob("*.png")
+            vorher = foto.read_bytes()
+            fx, fy, fb, fh = x.rahmen(unserer())
+            mx, my = fx + fb / 2 + 50, fy + fh / 2 + 25
+            taste("p")
+            zieh((mx - 100, my - 50), (mx + 100, my + 50))
+            taste("ctrl+s")
+            bemalt = foto.with_name(foto.stem + " bemalt.png")
+            assert warte(bemalt.exists), "nicht gespeichert"
+            time.sleep(.5)
+            a, b = QImage(str(foto)), QImage(str(bemalt))
+            assert a.size() == b.size() and a != b, "es ist nichts gemalt"
+            taste("z")
+            zieh((mx - 120, my - 70), (mx + 120, my + 70))
+            taste("Return")
+            taste("ctrl+s")
+            assert warte(lambda: QImage(str(bemalt)).width() < a.width(), 6), "nicht zugeschnitten"
+            assert foto.read_bytes() == vorher, "das Original hat sich geändert"
+            taste("ctrl+w")
+            assert warte(lambda: not unserer()), "Fenster bleibt offen"
+            subprocess.run(["kniff", "einstellen", "foto.bemalen=an"], check=True)
+            time.sleep(1)
+            subprocess.run(["kniff", "tue", "foto"], check=True)
+            assert warte(unserer, 12), "„Gleich bemalen“ wirkt nicht"
+            time.sleep(1)
+            taste("ctrl+w")
+            assert warte(lambda: not unserer()), "Fenster ohne Änderung fragt nach"
+        finally:
+            subprocess.run(["kniff", "einstellen", "foto.ordner=", "foto.bemalen="], check=True)
+
+
+def sichtbar(titel):
+    """Wie offen(), aber auch für Flächen, die an der Fensterverwaltung vorbeigehen"""
+    return subprocess.run(["xdotool", "search", "--onlyvisible", "--name", f"^{titel}$"], capture_output=True).returncode == 0
+
+
+def bildpunkt(px, py):
+    r = x.wurzel.get_image(round(px), round(py), 1, 1, 2, 0xffffffff).data
+    return tuple(r[2::-1])
+
+
+@probe
+def auf_dem_bildschirm_malen():
+    """Win+Umschalt+P: malen, durch die Fläche hindurch bedienen, weitermalen, mit derselben Taste beenden."""
+    a, b = fenster(2)
+    taste("super+Left")
+    wahl_offen()
+    taste("Escape")
+    wahl_offen(False)
+    x.aktiviere(a)
+    assert warte(lambda: x.aktiv == a)
+    taste("super+Right")
+    erwarte(a, "rechts")
+    x.aktiviere(b)
+    assert warte(lambda: x.aktiv == b)
+    time.sleep(1)       # Fenster blenden ein
+
+    def bus():
+        return subprocess.run(["pgrep", "-f", "kniff schirmmalen"], capture_output=True).returncode == 0
+    fx, fy, fb, fh = x.rahmen(a)
+    mx, my = fx + fb / 2, fy + fh / 2 + 30
+    vorher = bildpunkt(mx, my)
+    taste("super+shift+p")
+    assert warte(lambda: sichtbar("Kniff-Malen"), 12), "die Malfläche erscheint nicht"
+    time.sleep(1)
+    taste("s")      # Stift
+    maus(mx - 80, my, "mousedown", "1")
+    for i in range(9):
+        time.sleep(.03)
+        maus(mx - 80 + 20 * i, my)
+    subprocess.run(["xdotool", "mouseup", "1"], check=True)
+    maus(mx, my + 90)
+    assert warte(lambda: bildpunkt(mx, my) != vorher), "der Strich ist nicht zu sehen"
+    gemalt = bildpunkt(mx, my)
+    taste("b")
+    time.sleep(.4)
+    klick((mx, my + 60))
+    assert warte(lambda: x.aktiv == a), "der Klick geht nicht hindurch"
+    assert bildpunkt(mx, my) == gemalt, "das Gemalte ist weg"
+    taste("super+shift+p")
+    time.sleep(.6)
+    assert bus(), "statt weiterzumalen ist Schluss"
+    taste("Delete")
+    assert warte(lambda: bildpunkt(mx, my) != gemalt), "Entf wischt nicht weg"
+    taste("super+shift+p")
+    assert warte(lambda: not bus()), "die Taste beendet es nicht"
+    assert warte(lambda: bildpunkt(mx, my) == vorher), "auf dem Bildschirm bleibt etwas zurück"
+
+
+@probe
+def zeiger_beim_schuetteln():
+    fenster(0)
+
+    def schuettle():
+        for i in range(24):     # nur die Bewegung um ein Stück sieht für den Grafikserver aus wie eine echte Maus
+            subprocess.run(["xdotool", "mousemove_relative", "--", str(-60 if i // 4 % 2 else 60), "0"], check=True)
+            time.sleep(.012)
+
+    def riesig():
+        return sichtbar("Kniff-Zeiger")
+    maus(640, 420)
+    time.sleep(1)
+    schuettle()
+    assert warte(riesig, 2), "der Zeiger wird nicht riesig"
+    time.sleep(.25)
+    assert warte(lambda: not riesig(), 3), "der Zeiger bleibt riesig"
+    subprocess.run(["kniff", "einstellen", "maus.schuetteln=aus"], check=True)
+    try:
+        time.sleep(1)
+        schuettle()
+        assert not warte(riesig, 1), "abgeschaltet und trotzdem riesig"
+    finally:
+        subprocess.run(["kniff", "einstellen", "maus.schuetteln="], check=True)
+
+
 def film_laeuft():
     return subprocess.run(["pgrep", "-f", "ffmpeg.*x11grab"], capture_output=True).returncode == 0
 
@@ -1810,6 +2068,30 @@ def webseite_als_programm():
 
 
 @probe
+def handy_und_code():
+    """Das Fenster „Handy“ öffnet sich auf Zuruf; Kopiertes wird mit Win+V und Q zum QR-Code."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-handy"]
+    try:
+        subprocess.run(["kniff", "tue", "handy"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(.5)
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+        subprocess.run(["xclip", "-selection", "clipboard"], input="https://example.org/probe", text=True, check=True)
+        time.sleep(.8)
+        taste("super+v")
+        time.sleep(1)
+        taste("q")
+        assert warte(offen_, 8), "Q zeigt keinen Code"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff handy"], check=False)
+
+
+@probe
 def ki_starten_und_not_aus():
     """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
     from kniff import ki
@@ -1943,6 +2225,7 @@ b.save({str(ordner / 'zettel.png')!r})
 
 if __name__ == "__main__":
     schlecht = 0
+    subprocess.run(["kniff", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem
     for f in proben:
         if sys.argv[1:] and f.__name__ not in sys.argv[1:]:
             continue

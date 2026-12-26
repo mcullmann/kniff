@@ -1066,7 +1066,7 @@ class Dateien(QObject):
             self.vorgaenge[uri] = m
             fern = not uri.startswith("file:")
             aus.append({"name": m.get_name(), "uri": uri, "zeichen": "welt" if fern else "stick" if m.can_eject() else "platte", "farbe": "#17a2a8" if fern else "#f0872c",
-                        "raus": raus, **({} if fern else self.platz(m.get_root()))})
+                        "raus": raus, "windows": not fern and os.path.isdir(os.path.join(m.get_root().get_path() or "/", "Windows/System32")), **({} if fern else self.platz(m.get_root()))})
         for n, v in enumerate(self.laufwerke.get_volumes()):
             if v.get_mount() is None and v.can_mount():
                 kennung = f"laufwerk:{n}:{v.get_name()}"
@@ -1296,6 +1296,13 @@ class Dateien(QObject):
             aus.append({"id": a.get_id(), "name": a.get_display_name(), "bild": bild.to_string() if bild else ""})
         return sorted(aus, key=lambda z: ordnung(z["name"])) if alle else aus
 
+    @pyqtSlot("QVariantList")
+    def ansHandy(self, uris):
+        """Legt die Dateien im Fenster „Handy“ bereit, wo das Handy sie per QR-Code abholt."""
+        pfade = [p for p in (Gio.File.new_for_uri(u).get_path() for u in uris) if p and os.path.isfile(p)]
+        if pfade:
+            subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", *pfade], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
     @pyqtSlot("QVariantList", str, str, bool)
     def oeffneMit(self, uris, kennung, mime, immer):
         try:
@@ -1310,10 +1317,22 @@ class Dateien(QObject):
         self._starte(a, [Gio.File.new_for_uri(u) for u in uris])
 
     @pyqtSlot(str)
+    def bemale(self, uri):
+        """Öffnet ein Bild zum Bemalen und Zuschneiden."""
+        if p := lokal(uri):
+            subprocess.Popen([*zuruf.kniff(), "bemalen", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot(str)
     def fresser(self, uri):
         """Zeigt als Bild, was in diesem Ordner den Platz füllt."""
         if p := lokal(uri):
             subprocess.Popen([*zuruf.kniff(), "fresser", "platte", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot(str)
+    def umzug(self, uri):
+        """Holt Dateien und Lesezeichen von dieser Windows-Platte."""
+        if p := lokal(uri):
+            subprocess.Popen([*zuruf.kniff(), "umzug", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
     @pyqtSlot(str)
     def terminal(self, uri):

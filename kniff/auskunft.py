@@ -542,6 +542,14 @@ class Auskunft(QObject):
     def t_drucker_auftraege(self, k, _v):
         self.los(["cancel", k.rpartition("/")[0]], "drucker.auftraege", "Drucker")
 
+    # ------------------------------------------------------------ Handy
+    def l_handy(self, gib):
+        gib([{"id": "start", "name": "Handy verbinden", "hilfe": "Fotos und Dateien schicken, Meldungen am Rechner lesen. Für iPhone und Android.", "art": "knopf", "wert": "Öffnen", "bild": "handy"},
+             {"id": "teilen", "name": "Fotos und Dateien schicken", "hilfe": "Ohne App: QR-Code mit der Kamera lesen, fertig.", "art": "knopf", "wert": "QR-Code zeigen", "bild": "bild"}])
+
+    def t_handy(self, k, _v):
+        self.kern.starte_kniff("handy", *(["--teilen"] if k == "teilen" else []))
+
     # ------------------------------------------------------------ Netz
     def l_netz_jetzt(self, gib):
         def da(_c, aus, _f):

@@ -1,0 +1,703 @@
+"""Handy und Rechner verbinden. Vier Wege, für iPhone und Android:
+
+  Fotos und Dateien   ohne App: QR-Code lesen, Seite im Browser des Handys (handyweb.py)
+  Meldungen Android   mit der App „KDE Connect“; am Rechner erledigt das der Dienst kdeconnectd, Kniff bedient ihn nur
+  Meldungen iPhone    über Bluetooth ohne App (iphone.py, läuft in der Oberfläche)
+  Kabel               „Dateien“ zeigt das Handy wie einen USB-Stick (gvfs)
+
+Der obere Teil braucht keinen Bildschirm.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import urllib.parse
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+from . import design, einstellungen, handyweb, iphone, qr, system  # noqa: E402
+
+DIENST, WURZEL = "org.kde.kdeconnect", "/modules/kdeconnect"
+RUFNAME = DIENST + ".daemon"
+GERAET = DIENST + ".device"
+EINRICHTEN, FIREWALL = Path("/usr/share/kniff/handy-holen"), Path("/usr/share/kniff/handy-firewall")
+LAEDEN = {"android": "https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp", "fdroid": "https://f-droid.org/packages/org.kde.kdeconnect_tp/",
+          "iphone": "https://apps.apple.com/app/kde-connect/id1580245991"}
+# Was das Handy darf: (Baustein von KDE Connect, Wort, Erklärung)
+RECHTE = (("kdeconnect_notifications", "Meldungen vom Handy zeigen", ""),
+          ("kdeconnect_telephony", "Anrufe anzeigen", ""),
+          ("kdeconnect_share", "Dateien und Links annehmen", "Sie landen im Ordner Downloads."),
+          ("kdeconnect_clipboard", "Zwischenablage teilen", "Was du auf einem Gerät kopierst, kannst du auf dem anderen einfügen."),
+          ("kdeconnect_sendnotifications", "Meldungen vom Rechner ans Handy schicken", ""),
+          ("kdeconnect_pausemusic", "Musik anhalten, wenn das Handy klingelt", ""),
+          ("kdeconnect_mpriscontrol", "Handy steuert die Musik", ""),
+          ("kdeconnect_mousepad", "Handy ist Maus und Tastatur", "Wer das Handy entsperrt hat, kann damit den Rechner bedienen."),
+          ("kdeconnect_runcommand", "Handy startet Befehle", "Nur Befehle, die du vorher in KDE Connect angelegt hast."))
+
+
+# ------------------------------------------------------------ KDE Connect
+def dienst_da():
+    """Ist KDE Connect eingerichtet?"""
+    orte = [Path(p) / "dbus-1/services" for p in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + ["/usr/share"] if p]
+    return any((o / (DIENST + ".service")).exists() for o in orte)
+
+
+def rufe(bus, pfad, schnitt, was, werte=None, frist=4000):
+    return bus.call_sync(DIENST, WURZEL + pfad, schnitt, was, werte, None, Gio.DBusCallFlags.NONE, frist, None).unpack()
+
+
+def alles(bus, pfad, schnitt):
+    try:
+        return rufe(bus, pfad, "org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (schnitt,)))[0]
+    except GLib.Error:
+        return {}
+
+
+def schluessel(bus, pfad, werte):
+    """Der Code, den beide Geräte beim Koppeln zeigen. Ältere Fassungen liefern Bytes und nur auf Nachfrage."""
+    w = werte.get("verificationKey")
+    if not w:
+        try:
+            w = rufe(bus, pfad, GERAET, "verificationKey")[0]
+        except GLib.Error:
+            return ""
+    w = w if isinstance(w, str) else bytes(w).decode("utf-8", "replace").rstrip("\0")
+    return w[:8].upper() if w.isprintable() else ""     # so kurz zeigt ihn auch die App
+
+
+def geraete(bus):
+    """Alle Handys, die der Dienst kennt oder gerade sieht; gekoppelte und erreichbare stehen vorn."""
+    aus = []
+    for k in rufe(bus, "", RUFNAME, "devices", GLib.Variant("(bb)", (False, False)), 15000)[0]:
+        if not re.fullmatch(r"\w+", k):
+            continue
+        p = "/devices/" + k
+        w = alles(bus, p, GERAET)
+        if not w:
+            continue
+        g = {"id": k, "name": str(w.get("name", "")), "art": str(w.get("type", "")), "nah": w.get("isReachable") is True, "gekoppelt": w.get("isPaired") is True,
+             "fragt": w.get("isPairRequestedByPeer") is True, "wartet": w.get("isPairRequested") is True and w.get("isPairRequestedByPeer") is not True, "code": "", "akku": -1, "laedt": False}
+        if g["fragt"] or g["wartet"]:
+            g["code"] = schluessel(bus, p, w)
+        if not (g["nah"] or g["gekoppelt"]):
+            continue
+        if g["gekoppelt"] and g["nah"]:
+            a = alles(bus, p + "/battery", GERAET + ".battery")
+            g |= {"akku": a.get("charge", -1), "laedt": a.get("isCharging") is True}
+        aus.append(g)
+    return sorted(aus, key=lambda g: (not g["gekoppelt"], not g["nah"], g["art"] not in ("phone", "tablet", "smartphone"), g["name"].casefold()))
+
+
+def rechte(bus, k):
+    aus = []
+    kann = alles(bus, "/devices/" + k, GERAET).get("supportedPlugins", [])
+    for r, name, hilfe in RECHTE:
+        if r in kann:
+            aus.append({"id": r, "name": name, "hilfe": hilfe, "an": rufe(bus, "/devices/" + k, GERAET, "isPluginEnabled", GLib.Variant("(s)", (r,)))[0]})
+    return aus
+
+
+def schone_passwoerter(k):
+    """Ab Werk schickt KDE Connect auch Kopiertes ans Handy, das ein Passwortverwalter als geheim kennzeichnet. Wer selbst gewählt hat, behält seine Wahl."""
+    d = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kdeconnect" / k / "kdeconnect_clipboard/config"
+    try:
+        alt = d.read_text("utf-8") if d.exists() else ""
+        if "sendPassword" not in alt:
+            d.parent.mkdir(parents=True, exist_ok=True)
+            d.write_text(re.sub(r"(?m)^\[General\]$", "[General]\nsendPassword=false", alt, count=1) if "[General]" in alt else alt + "[General]\nsendPassword=false\n", "utf-8")
+    except (OSError, ValueError) as f:
+        print("kniff:", f, file=sys.stderr)
+
+
+# ------------------------------------------------------------ Firewall
+def marke():
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "kniff/handy-firewall"
+
+
+def firewall(etc="/etc"):
+    """Hält eine Firewall Handys draußen? "" nein oder von Kniff schon geöffnet, sonst ihr Name"""
+    if marke().exists():
+        return ""
+    try:
+        if re.search(r"(?m)^ENABLED=yes", (Path(etc) / "ufw/ufw.conf").read_text("utf-8")) and shutil.which("ufw", path="/usr/sbin:/usr/bin:/sbin"):
+            return "ufw"
+    except OSError:
+        pass
+    if shutil.which("firewall-cmd"):
+        def frage(*a):
+            try:
+                return subprocess.run(["firewall-cmd", *a], capture_output=True, text=True, timeout=5, env={**os.environ, "LC_ALL": "C"}).stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                return ""
+        if frage("--state") == "running" and "yes" not in (frage(f"--query-port={handyweb.PORTS[0]}/tcp"), frage("--query-service=kdeconnect")):
+            return "firewalld"
+    return ""
+
+
+# ------------------------------------------------------------ Kabel
+def am_kabel(wache):
+    """Per USB angeschlossene Handys: [(Name, Volume oder Mount)]"""
+    aus = []
+    for m in wache.get_mounts():
+        if m.get_root().get_uri_scheme() in ("mtp", "gphoto2", "afc") and not m.is_shadowed():
+            aus.append((m.get_name(), m))
+    for v in wache.get_volumes():
+        o = v.get_activation_root()
+        if v.get_mount() is None and o and o.get_uri_scheme() in ("mtp", "gphoto2", "afc"):
+            aus.append((v.get_name(), v))
+    return aus
+
+
+# ------------------------------------------------------------ Mit Fenster
+def bilddaten(text):
+    """QR-Code als Bild in einer Adresse, die QML direkt lädt; der helle Rand gehört dazu."""
+    m = qr.code(text)
+    g = len(m) + 8
+    weg = "".join(f"M{x + 4} {y + 4}h1v1h-1z" for y, r in enumerate(m) for x, an in enumerate(r) if an)
+    return "data:image/svg+xml;utf8," + urllib.parse.quote(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {g} {g}" width="{g * 8}" height="{g * 8}" shape-rendering="crispEdges"><rect width="{g}" height="{g}" fill="#fff"/><path d="{weg}" fill="#000"/></svg>')
+
+
+def zielordner():
+    e = einstellungen.Einstellungen()["system"].get("handy.ordner")
+    if e:
+        return Path(e).expanduser()
+    d = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+    return (Path(d) if d else Path.home()) / "Vom Handy"
+
+
+def helfer_klasse():
+    from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+    from PyQt6.QtGui import QGuiApplication
+
+    from . import dateiverwalter, skins
+
+    class Helfer(QObject):
+        """Die Seiten: start, teilen, kde, iphone, geraet, code."""
+        geaendert = pyqtSignal()
+        geraeteGeaendert = pyqtSignal()
+        _ruf = pyqtSignal(object)
+
+        def __init__(self, dateien=(), seite="start", text=""):
+            super().__init__()
+            self._ruf.connect(lambda f: f())
+            self.schrift = design.schriftart()
+            self.farben_ = self.lies_skin()
+            self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+            try:
+                self.sysbus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+            except GLib.Error:
+                self.sysbus = None
+            self.kasten, self.empfangen, self.liest, self.nochmal = None, [], False, False
+            self.wache = Gio.VolumeMonitor.get()
+            for s in ("mount-added", "mount-removed", "volume-added", "volume-removed"):
+                self.wache.connect(s, lambda *_: self.lies_kabel())
+            self.werte_ = {"seite": "start", "zeile": "", "dienst": dienst_da(), "holt": False, "befehl": "", "firewall": "", "netz": True, "adresse": "", "code": "", "orte": [], "ip": "",
+                           "da": False, "laeuft": "", "anteil": 0.0, "angekommen": [], "text": "", "gaben": [], "gabetext": "", "ordner": str(zielordner()), "kabel": [], "welches": "android",
+                           "ziel": "", "rechte": [], "bluetooth": {"bluetooth": "fehlt", "rechner": "", "name": "", "verbunden": False, "meldet": False}, "iphonean": False, "koppelt": False,
+                           "codetext": "", "codebild": "", "rechner": os.uname().nodename, "geoeffnet": marke().exists()}
+            self.geraete_, self.runde = [], 0
+            self.lies_kabel()
+            self.uhr = QTimer(self, interval=3000)
+            self.uhr.timeout.connect(self.lies)
+            self.uhr.start()
+            self.bald = QTimer(self, singleShot=True, interval=200)
+            self.bald.timeout.connect(self.lies)
+            self.bus.signal_subscribe(DIENST, None, None, None, None, 0, lambda *_: self.bald.isActive() or self.bald.start())
+            self.vorgemerkt = [str(p) for p in dateien]
+            self.lies()
+            if seite == "code":
+                self.zeigeCode(text or self.kopiertes())
+                return
+            self.oeffne("teilen" if dateien else seite if seite in ("teilen", "kde", "iphone") else "start")
+
+        # ---- Grundlagen
+        def rufe(self, f):
+            self._ruf.emit(f)
+
+        def hinten(self, arbeit, danach=None):
+            """Führt arbeit() in einem Hintergrundfaden aus und danach(Ergebnis) wieder hier."""
+            def los():
+                try:
+                    e = arbeit()
+                except GLib.Error as f:
+                    print("kniff:", f.message, file=sys.stderr)
+                    e = None
+                if danach:
+                    self.rufe(lambda: danach(e))
+            threading.Thread(target=los, daemon=True).start()
+
+        def setze(self, **neu):
+            if any(self.werte_.get(k) != v for k, v in neu.items()):
+                self.werte_ = {**self.werte_, **neu}
+                self.geaendert.emit()
+
+        def lies_skin(self):
+            e = einstellungen.Einstellungen()
+            alle = skins.alle_skins()
+            grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+            try:
+                s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+            except (ValueError, TypeError, KeyError):
+                s = skins.fertig(grund, {})
+            self.bastler = e["system"].get("kniff.erweitert") is True
+            f = dateiverwalter.farben(s)
+            return {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
+
+        farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
+        w = pyqtProperty("QVariant", lambda s: s.werte_, notify=geaendert)
+        erweitert = pyqtProperty(bool, lambda s: s.bastler, constant=True)
+        geraete = pyqtProperty(str, lambda s: json.dumps(s.geraete_), notify=geraeteGeaendert)
+        laeden = pyqtProperty("QVariant", lambda s: {k: {"adresse": a, "bild": bilddaten(a)} for k, a in LAEDEN.items()}, constant=True)
+
+        def lies(self):
+            """Fragt den Dienst und Bluetooth nach dem Stand."""
+            if self.liest:
+                self.nochmal = True
+                return
+            self.liest = True
+            self.runde = (self.runde + 1) % 4
+            # Unverbundene Handys verschwinden nach kurzer Zeit wieder aus der Liste. Solange die Seite offen ist, macht sich der Rechner deshalb immer wieder bemerkbar.
+            ruf = self.runde == 1 and self.werte_["seite"] == "kde" and not any(g["wartet"] or g["fragt"] or g["nah"] for g in self.geraete_)
+            kde = self.werte_["dienst"] and (self.werte_["seite"] == "kde" or self.laeuft_schon())
+
+            def arbeit():
+                liste, blau = None, None
+                if kde:
+                    try:
+                        if ruf:
+                            rufe(self.bus, "", RUFNAME, "forceOnNetworkChange", None, 15000)
+                        liste = geraete(self.bus)
+                    except GLib.Error as f:
+                        print("kniff: KDE Connect:", f.message, file=sys.stderr)
+                if self.sysbus:
+                    try:
+                        blau = iphone.lage(self.sysbus.call_sync("org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", None, None, Gio.DBusCallFlags.NONE, 3000).unpack()[0])
+                    except GLib.Error:
+                        pass
+                return liste, blau, einstellungen.Einstellungen()["system"].get("handy.iphone") is True
+
+            def da(e):
+                self.liest = False
+                liste, blau, an = e
+                if liste is not None and liste != self.geraete_:
+                    self.geraete_ = liste
+                    self.geraeteGeaendert.emit()
+                self.setze(iphonean=an, bluetooth=blau or {**self.werte_["bluetooth"], "bluetooth": "fehlt"})
+                if self.werte_["koppelt"] and blau and blau["name"]:
+                    self.setze(koppelt=False)
+                if self.nochmal:
+                    self.nochmal = False
+                    self.bald.start()
+            self.hinten(arbeit, da)
+
+        def laeuft_schon(self):
+            """Der Dienst startet nur, wenn jemand ihn braucht, nicht schon beim Öffnen des Fensters."""
+            try:
+                return self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", GLib.Variant("(s)", (DIENST,)), None, 0, 1000).unpack()[0]
+            except GLib.Error:
+                return False
+
+        def lies_kabel(self):
+            self.setze(kabel=[n for n, _ in am_kabel(self.wache)])
+
+        @pyqtSlot(str)
+        def oeffne(self, seite):
+            if seite != "teilen":
+                self.halte()
+            self.setze(seite=seite, zeile="", befehl="")
+            if seite == "teilen":
+                self.teile()
+            elif seite == "kde":
+                self.hinten(firewall, lambda f: self.setze(firewall=f or ""))
+                self.lies()
+
+        @pyqtSlot(str)
+        def waehle(self, welches):
+            self.setze(welches=welches)
+            self.oeffne("kde")
+
+        # ---- ohne App
+        def halte(self):
+            if self.kasten:
+                k, self.kasten = self.kasten, None
+                k.melde = lambda *_: None
+                threading.Thread(target=k.halte, daemon=True).start()
+                self.setze(adresse="", code="", da=False, laeuft="")
+
+        def teile(self, ip=""):
+            self.halte()
+            alle = handyweb.adressen()
+            ip = ip if ip in [a for _, a in alle] else alle[0][1] if alle else ""
+            self.setze(orte=[{"name": n, "ip": a} for n, a in alle], ip=ip, netz=bool(ip), da=False, firewall="")
+            if not ip:
+                return
+            k = handyweb.Briefkasten(self.werte_["ordner"], os.uname().nodename, self.farben_["akzent"], self.farben_["akzenttext"], lambda was, wert: self.rufe(lambda: self.kasten is k and self.post(was, wert)))
+            try:
+                k.starte(ip)
+            except OSError as f:
+                self.setze(netz=False, zeile=f"Der Rechner kann hier gerade nichts bereitstellen: {f.strerror}")
+                return
+            k.biete(self.vorgemerkt)
+            k.text = self.werte_["gabetext"]
+            self.kasten = k
+            self.setze(adresse=k.adresse, code=bilddaten(k.adresse), gaben=k.angebot())
+            self.hinten(firewall, lambda f: self.setze(firewall=f or ""))
+
+        def post(self, was, wert):
+            """Was das Handy gerade getan hat"""
+            if was == "da":
+                self.setze(da=True)
+            elif was == "beginn":
+                self.setze(da=True, laeuft=wert["name"], anteil=0.0)
+            elif was == "stand":
+                self.setze(anteil=wert["anteil"])
+            elif was == "datei":
+                self.empfangen.append(wert["pfad"])
+                self.setze(laeuft="", angekommen=[Path(p).name for p in self.empfangen])
+            elif was == "abbruch":
+                self.setze(laeuft="", zeile=f"„{wert['name']}“ kam nicht ganz an. Schicke es bitte noch einmal.")
+            elif was == "voll":
+                self.setze(laeuft="", zeile="Auf dem Rechner ist zu wenig Platz frei.")
+            elif was == "text":
+                self.setze(da=True, text=wert)
+
+        @pyqtSlot(str)
+        def anderesNetz(self, ip):
+            self.teile(ip)
+
+        @pyqtSlot()
+        def andererOrdner(self):
+            def da(p):
+                if p:
+                    e = einstellungen.Einstellungen()
+                    e["system"]["handy.ordner"] = p
+                    e.speichern()
+                    self.setze(ordner=p)
+                    if self.kasten:
+                        self.kasten.ordner = Path(p)
+            self.waehle_dateien(da, "--directory", "--title=Wohin mit den Sachen vom Handy?")
+
+        def waehle_dateien(self, danach, *mehr):
+            def arbeit():
+                try:
+                    r = subprocess.run(["zenity", "--file-selection", f"--filename={Path.home()}/", *mehr], capture_output=True, text=True)
+                    return r.stdout.rstrip("\n") if r.returncode == 0 else ""
+                except OSError:
+                    self.rufe(lambda: self.setze(zeile="Dafür fehlt das Programm „zenity“."))
+                    return ""
+            self.hinten(arbeit, danach)
+
+        @pyqtSlot()
+        def gibDateien(self):
+            self.waehle_dateien(lambda p: p and self.nimmDazu(p.split("\n")), "--multiple", "--separator=\n", "--title=Was soll aufs Handy?")
+
+        def nimmDazu(self, pfade):
+            self.vorgemerkt += [p for p in pfade if p not in self.vorgemerkt]
+            if self.kasten:
+                self.kasten.biete(pfade)
+                self.setze(gaben=self.kasten.angebot())
+
+        @pyqtSlot("QVariantList")
+        def gezogen(self, adressen):
+            self.nimmDazu([p for p in (Gio.File.new_for_uri(str(u)).get_path() for u in adressen) if p and os.path.isfile(p)])
+
+        @pyqtSlot(int)
+        def nimmWeg(self, nr):
+            if self.kasten and nr < len(self.kasten.gaben) and (p := self.kasten.gaben[nr]):
+                self.vorgemerkt = [v for v in self.vorgemerkt if v != str(p)]
+                self.kasten.nimm_weg(nr)
+                self.setze(gaben=self.kasten.angebot())
+
+        # ---- Text als Code
+        @staticmethod
+        def kopiertes():
+            """Zuletzt kopierter Text; was ein Passwortverwalter als geheim kennzeichnet, bleibt außen vor."""
+            m = QGuiApplication.clipboard().mimeData()
+            return "" if m is None or m.hasFormat("x-kde-passwordManagerHint") else m.text()[:handyweb.TEXTGRENZE]
+
+        @pyqtSlot(result=str)
+        def kopiertesJetzt(self):
+            return self.kopiertes()
+
+        @pyqtSlot(str)
+        def zeigeCode(self, text):
+            text = text.strip()
+            try:
+                bild = bilddaten(text) if text else ""
+            except ValueError:
+                bild = ""
+            self.oeffne("code")
+            self.setze(codetext=text, codebild=bild)
+
+        @pyqtSlot()
+        def codeStattdessen(self):
+            """Zu lang für einen Code: Der Text liegt dann auf der Seite für das Handy bereit."""
+            self.setze(gabetext=self.werte_["codetext"])
+            self.oeffne("teilen")
+
+        @pyqtSlot()
+        def gibText(self):
+            """Legt den zuletzt kopierten Text für das Handy bereit; ein zweiter Klick nimmt ihn wieder weg."""
+            t = "" if self.werte_["gabetext"] else self.kopiertes()
+            self.setze(gabetext=t, zeile="" if t or self.werte_["gabetext"] else "Kopiere zuerst einen Text, zum Beispiel mit Strg + C.")
+            if self.kasten:
+                self.kasten.text = t
+
+        @pyqtSlot(str)
+        def kopiere(self, text):
+            QGuiApplication.clipboard().setText(text)
+
+        @pyqtSlot()
+        def oeffneOrdner(self):
+            self.starte("dateien", *(self.empfangen[-1:] and [str(Path(self.empfangen[-1]).parent)] or [self.werte_["ordner"]]))
+
+        @staticmethod
+        def starte(*a):
+            subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", *a], cwd=Path.home(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+        # ---- Verwaltungsaufgaben
+        def mit_rechten(self, *befehl):
+            """Rückgabewert von pkexec: 126 heißt abgelehnt, 127 nicht möglich."""
+            if not shutil.which("pkexec") or not Path(befehl[0]).exists():
+                return 127
+            return subprocess.run(["pkexec", *befehl], stdin=subprocess.DEVNULL).returncode
+
+        def von_hand(self, *befehl):
+            return ("doas " if system.familie() == "alpine" else "sudo ") + " ".join(befehl)
+
+        @pyqtSlot()
+        def richteEin(self):
+            if self.werte_["holt"]:
+                return
+            if system.unveraenderlich():
+                self.setze(zeile="Bei deinem Linux ist das Grundsystem gesperrt. Fotos und Dateien gehen trotzdem ohne App.")
+                return
+            self.setze(holt=True, zeile="", befehl="")
+
+            def da(code):
+                gut = dienst_da()
+                self.setze(holt=False, dienst=gut, zeile="" if gut else "Ohne Passwort geht es nicht weiter." if code == 126 else "Das Einrichten hat nicht geklappt. Dieser Befehl versucht es im Terminal:",
+                           befehl="" if gut or code == 126 else self.von_hand(str(EINRICHTEN)))
+                self.lies()
+            self.hinten(lambda: self.mit_rechten(str(EINRICHTEN)), da)
+
+        @pyqtSlot(bool)
+        def firewallAuf(self, auf):
+            """Nur auf ausdrücklichen Knopfdruck."""
+            was = "auf" if auf else "zu"
+
+            def da(code):
+                if code == 0:
+                    if auf:
+                        marke().parent.mkdir(parents=True, exist_ok=True)
+                        marke().touch()
+                    else:
+                        marke().unlink(missing_ok=True)
+                    self.hinten(firewall, lambda f: self.setze(firewall=f or "", geoeffnet=marke().exists(), zeile="", befehl=""))
+                elif code != 126:
+                    self.setze(zeile="Das hat nicht geklappt. Dieser Befehl versucht es im Terminal:", befehl=self.von_hand(str(FIREWALL), was))
+            self.hinten(lambda: self.mit_rechten(str(FIREWALL), was), da)
+
+        # ---- KDE Connect
+        def geraet(self, k, was, schnitt=GERAET, teil="", werte=None, sonst="Das Handy antwortet nicht. Ist es im selben WLAN?"):
+            def arbeit():
+                try:
+                    return rufe(self.bus, f"/devices/{k}{teil}", schnitt, was, werte, 30000)
+                except GLib.Error as f:
+                    print("kniff:", f.message, file=sys.stderr)
+                    return None
+
+            def da(e):
+                if e is None:
+                    self.setze(zeile=sonst)
+                self.bald.start()
+            self.setze(zeile="")
+            self.hinten(arbeit, da)
+
+        @pyqtSlot(str)
+        def kopple(self, k):
+            schone_passwoerter(k)
+            self.geraet(k, "requestPairing")
+
+        @pyqtSlot(str, bool)
+        def antworte(self, k, ja):
+            if ja:
+                schone_passwoerter(k)
+            self.geraet(k, "acceptPairing" if ja else "cancelPairing")
+
+        @pyqtSlot(str)
+        def trenne(self, k):
+            self.geraet(k, "unpair")
+            self.oeffne("start")
+
+        @pyqtSlot(str)
+        def klingle(self, k):
+            self.geraet(k, "ring", GERAET + ".findmyphone", "/findmyphone", sonst="Dieses Handy kann Kniff nicht klingeln lassen.")
+
+        @pyqtSlot(str)
+        def schicke(self, k):
+            self.waehle_dateien(lambda p: p and self.schicke_alle(k, p.split("\n")), "--multiple", "--separator=\n", "--title=Was soll aufs Handy?")
+
+        def schicke_alle(self, k, pfade):
+            for p in pfade:
+                self.geraet(k, "shareUrl", GERAET + ".share", "/share", GLib.Variant("(s)", (GLib.filename_to_uri(p, None),)))
+            self.setze(zeile="Wird geschickt. Dein Handy zeigt, wenn es fertig ist.")
+
+        @pyqtSlot(str)
+        def durchsuche(self, k):
+            """Zeigt die Dateien eines Android-Handys in „Dateien“."""
+            self.setze(zeile="Handy wird geöffnet …")
+
+            def arbeit():
+                ort = f"/devices/{k}/sftp"
+                try:
+                    if rufe(self.bus, ort, GERAET + ".sftp", "mountAndWait", None, 40000)[0]:
+                        return rufe(self.bus, ort, GERAET + ".sftp", "mountPoint")[0], ""
+                    return "", rufe(self.bus, ort, GERAET + ".sftp", "getMountError")[0]
+                except GLib.Error as f:
+                    return "", f.message
+
+            def da(e):
+                ort, fehler = e
+                if fehler:
+                    print("kniff: Handy öffnen:", fehler, file=sys.stderr)
+                self.setze(zeile="" if ort else "Das ging nicht. Erlaube in der App am Handy unter „Dateisystem freigeben“ einen Ordner.")
+                if ort:
+                    self.starte("dateien", ort)
+            self.hinten(arbeit, da)
+
+        @pyqtSlot(str)
+        def zeigeRechte(self, k):
+            def arbeit():
+                try:
+                    return rechte(self.bus, k)
+                except GLib.Error:
+                    return []
+            self.hinten(arbeit, lambda r: self.setze(rechte=r))
+
+        @pyqtSlot(str)
+        def zeigeGeraet(self, k):
+            self.setze(ziel=k, rechte=[])
+            self.oeffne("geraet")
+            self.zeigeRechte(k)
+
+        @pyqtSlot(str, str, bool)
+        def erlaube(self, k, recht, an):
+            def arbeit():
+                rufe(self.bus, "/devices/" + k, GERAET, "setPluginEnabled", GLib.Variant("(sb)", (recht, an)))
+                return True
+            self.hinten(arbeit, lambda _e: self.zeigeRechte(k))
+
+        # ---- iPhone über Bluetooth
+        @pyqtSlot(bool)
+        def iphoneAn(self, an):
+            e = einstellungen.Einstellungen()
+            if an:
+                e["system"]["handy.iphone"] = True
+            else:
+                e["system"].pop("handy.iphone", None)
+            e.speichern()
+            self.sage("NeuLesen")
+            self.setze(iphonean=an, koppelt=False)
+
+        @pyqtSlot()
+        def kopplePhone(self):
+            self.iphoneAn(True)
+            if self.sage("Tue", "iphone-koppeln"):
+                self.setze(koppelt=True)
+                QTimer.singleShot(180_000, lambda: self.setze(koppelt=False))
+            else:
+                self.setze(zeile="Das geht nur, wenn du mit Kniff angemeldet bist.")
+
+        def sage(self, was, *werte):
+            from .__main__ import rufe as sage
+            return sage(was, *werte)
+
+        # ---- Kabel
+        @pyqtSlot(int)
+        def oeffneKabel(self, i):
+            alle = am_kabel(self.wache)
+            if i >= len(alle):
+                return
+            v = alle[i][1]
+
+            def zeige(m):
+                if m:
+                    self.starte("dateien", m.get_root().get_uri())
+            if isinstance(v, Gio.Mount):
+                zeige(v)
+                return
+
+            def da(v, erg):
+                try:
+                    v.mount_finish(erg)
+                except GLib.Error as f:
+                    if not f.matches(Gio.io_error_quark(), Gio.IOErrorEnum.ALREADY_MOUNTED):
+                        print("kniff:", f.message, file=sys.stderr)
+                        self.setze(zeile="Das Handy lässt sich noch nicht öffnen. Entsperre es und tippe auf „Vertrauen“ (iPhone) oder „Dateien übertragen“ (Android). Dann noch einmal versuchen.")
+                        return
+                self.setze(zeile="")
+                zeige(v.get_mount())
+            v.mount(Gio.MountMountFlags.NONE, None, None, da)
+
+    return Helfer
+
+
+def main(a):
+    seite = a[0][2:] if a and a[0] in ("--teilen", "--kde", "--iphone", "--code") else "start"
+    # Der Text kommt über die Eingabe: Als Argument könnten ihn andere Personen am Rechner in der Liste der Vorgänge lesen.
+    text = sys.stdin.read(handyweb.TEXTGRENZE) if a == ["--code", "-"] else ""
+    if a == ["--code", "-"]:
+        a = a[:1]
+    dateien = [Path(p).absolute() for p in a if not p.startswith("--")]
+    if fehlt := [p for p in dateien if not p.is_file()]:
+        print(f"Keine Datei: {fehlt[0]}", file=sys.stderr)
+        return 1
+    from PyQt6.QtCore import QTimer, QUrl
+    from PyQt6.QtGui import QGuiApplication, QIcon
+    from PyQt6.QtQml import QQmlApplicationEngine
+
+    from . import bilder, dateibilder
+    from .shell import fehler
+    sys.excepthook = fehler
+    for v in [v for v in os.environ if v.startswith("QT_") and v != "QT_QPA_PLATFORM"]:
+        del os.environ[v]
+    os.environ.update(design.qt_masse())
+    os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
+    app = QGuiApplication([sys.argv[0], "-name", "kniff-handy"])
+    bilder.ohne_grafikkarte()
+    for v in ("QT_SCALE_FACTOR", "QT_FONT_DPI", "QT_QUICK_CONTROLS_STYLE"):
+        os.environ.pop(v, None)
+    app.setApplicationName("kniff-handy")
+    app.setDesktopFileName("kniff-handy")
+    symbol = next((p for p in (Path("/usr/share/icons/hicolor/scalable/apps/kniff-handy.svg"), Path(__file__).parent.parent / "paket/kniff-handy.svg") if p.exists()), "")
+    app.setWindowIcon(QIcon(str(symbol)))
+    for s in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, lambda *_: app.quit())
+    puls = QTimer(interval=500)         # damit Python Signale bemerkt
+    puls.timeout.connect(lambda: None)
+    puls.start()
+    h = helfer_klasse()(dateien, seite, text)
+    schrift = app.font()
+    schrift.setFamily(h.schrift)
+    app.setFont(schrift)
+    maschine = QQmlApplicationEngine()
+    maschine.addImageProvider("datei", dateibilder.Dateibilder())
+    maschine.rootContext().setContextProperty("D", h)
+    maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/handy/Handy.qml")))
+    if not maschine.rootObjects():
+        return 3
+    code = app.exec()
+    if h.kasten:
+        h.kasten.halte()
+    del maschine        # vor dem Helfer, auf den die Oberfläche zugreift
+    return code
