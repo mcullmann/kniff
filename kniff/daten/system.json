@@ -185,6 +185,7 @@
     {"titel": "Fenster ordnen", "fein": true, "skinoptionen": ["partner", "band"]},
     {"titel": "Andocken", "optionen": [
       {"id": "fenster.andocken", "fein": true, "name": "Am Bildschirmrand einrasten", "hilfe": "Zieh ein Fenster an den Rand, dann füllt es die Hälfte.", "art": "schalter", "vor": true, "worte": "snap aero einrasten"},
+      {"id": "fenster.platzwahl", "fein": true, "name": "Plätze zur Wahl beim Ziehen nach oben", "hilfe": "Zieh ein Fenster an den oberen Rand. Dann erscheinen kleine Bildschirme, auf denen du es ablegst.", "art": "schalter", "vor": true, "wenn": "fenster.andocken", "worte": "snap layouts aufteilung zonen tiling assistent"},
       {"id": "fenster.teilung", "fein": true, "name": "Breite der linken Hälfte", "hilfe": "Bei 60 % bekommt das linke Fenster mehr Platz als das rechte.", "art": "regler", "von": 25, "bis": 75, "schritt": 1, "einheit": "%", "vor": 50, "worte": "teilung verhältnis zonen fancyzones"},
       {"id": "fenster.haften", "fein": true, "name": "Fenster haften aneinander", "hilfe": "So weit musst du ziehen, bis sich zwei Kanten lösen.", "art": "regler", "von": 0, "bis": 60, "schritt": 5, "einheit": "px", "vor": 10, "worte": "magnet widerstand"}]},
     {"titel": "Für den jetzigen Skin", "fein": true, "skinoptionen": ["luecke", "ruhedeckkraft", "ruhedunkel", "fensterunschaerfe", "blende"]}]},

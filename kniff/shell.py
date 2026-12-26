@@ -79,6 +79,8 @@ class Kern(QObject):
     einblendung = pyqtSignal(str, int, str)
     menueGezeigt = pyqtSignal("QVariant", int, int)
     kanteGezeigt = pyqtSignal("QVariant")
+    platzwahlGezeigt = pyqtSignal(str)          # als JSON; leer: weg damit
+    platzGetroffen = pyqtSignal(int, int)
     netzAntwort = pyqtSignal(str, str)
     aufnahme = pyqtSignal(str)
     bedecktGeaendert = pyqtSignal()
@@ -158,6 +160,8 @@ class Kern(QObject):
         self.x.taste.connect(self.tue)
         self.x.wache.connect(self.wache)
         self.x.kante.connect(self.zeige_kante)
+        self.x.platzwahl.connect(self.zeige_platzwahl)
+        self.x.platzfeld.connect(self.platzGetroffen)
         self.infobereich.geaendert.connect(self.lies_info)
         self.infobereich.menue.connect(lambda m: self.menueGezeigt.emit(m, *self.menueort))
         self.system_.geaendert.connect(self.systemGeaendert)
@@ -1654,6 +1658,14 @@ class Kern(QObject):
 
     def zeige_kante(self, r):
         self.kanteGezeigt.emit(self.rechteck(r) if r else None)
+
+    def zeige_platzwahl(self, w):
+        if not w:
+            self.platzwahlGezeigt.emit("")
+            return
+        x, y = w["lage"][:2]
+        self.platzwahlGezeigt.emit(json.dumps({"lage": self.rechteck(w["lage"]), "karten": [
+            [self.rechteck((fx - x, fy - y, b, h)) for _, (fx, fy, b, h) in felder] for _, felder in w["karten"]]}))
 
 
 def fehler(art, wert, spur):

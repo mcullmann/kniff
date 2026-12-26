@@ -383,6 +383,36 @@ def geordnet(an=True, *mehr):
 
 
 @probe
+def platz_mit_der_maus_waehlen():
+    def zieh(px, py):
+        subprocess.run(["xdotool", "mousemove", str(px), str(py), "sleep", ".2"], check=True)
+    a, = fenster(1)
+    x.setze(a, (300, 300, 600, 400))
+    assert warte(lambda: x.rahmen(a)[1] == 300)
+    from kniff import platzwahl
+    from kniff.fenster import PLAETZE
+    wahl = platzwahl.auswahl(x.frei(0), PLAETZE)
+    mitte = wahl["lage"][0] + wahl["lage"][2] // 2
+    for karte, platz_ in ((1, "zweidrittel-links"), (3, "drittel-mitte"), (5, "untenrechts")):
+        fx, fy, fb, fh = next(r for n, r in wahl["karten"][karte][1] if n == platz_)
+        r = x.rahmen(a)
+        subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+        zieh(mitte, 400)
+        zieh(mitte, 20)
+        zieh(fx + fb // 2, fy + fh // 2)
+        subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+        erwarte(a, platz_)
+    taste("super+Down")
+    taste("super+Down")
+    r = x.rahmen(a)
+    subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+    zieh(mitte, 300)
+    zieh(mitte, 0)
+    subprocess.run(["xdotool", "sleep", ".2", "mouseup", "1"], check=True)
+    assert warte(lambda: x.liste[a]["gross"]), "am Rand losgelassen wird es nicht mehr groß"
+
+
+@probe
 def ordnen_sich_selbst():
     """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
     a, = fenster(1)
