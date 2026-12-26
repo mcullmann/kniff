@@ -852,7 +852,11 @@ def skinwechsel_ohne_schwarz():
 
     def schattenzeichner():
         return subprocess.run(["pgrep", "-x", "picom"], capture_output=True, text=True).stdout
-    vorher = schattenzeichner()
+
+    def grund():
+        e = x.wurzel.get_full_property(x.a("_XROOTPMAP_ID"), 0)
+        return e and list(e.value)
+    vorher, grund_vorher = schattenzeichner(), grund()
     try:
         for i, nummer in enumerate((8, 9, 8, 9, 4, 11, 1, 2, 11)):
             subprocess.run(["kniff", "setze", str(nummer)], check=True)
@@ -867,6 +871,7 @@ def skinwechsel_ohne_schwarz():
         assert not leer, f"{leer} schwarze Bildpunkte beim Wechsel"
         rest = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Vorhang$"], capture_output=True, text=True).stdout.split()
         assert not rest, "Das Standbild bleibt stehen"
+        assert grund() == grund_vorher, "Das Standbild bleibt als Hintergrund eingetragen"
         assert vorher and schattenzeichner() == vorher, "picom ist beim Wechsel abgestürzt"
     finally:
         subprocess.run(["kniff", "setze", "lichtkante"], check=True)

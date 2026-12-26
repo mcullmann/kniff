@@ -241,7 +241,7 @@ class Kern(QObject):
 
         Neu lesen will es von selbst, sobald sich die Datei ändert. Ein Signal dazu (SIGUSR1) beendet es, wenn es gerade dabei ist."""
         if self.x.hat_schatten() and not self.gesperrt:
-            self.x.vorhang_zu()
+            self.x.vorhang_zu(design.picom_fassung() >= 12)
             self.vorhangzeit = (time.monotonic(), 0)
             QTimer.singleShot(40, self.pruefe_vorhang)
 

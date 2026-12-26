@@ -995,8 +995,12 @@ class Fenster(QObject):
     # ---- Vorhang: ein Standbild des Bildschirms, das Klicks durchlässt. Es verdeckt, dass ohne Compositor alles Durchsichtige schwarz ist.
     vorhang = None
 
-    def vorhang_zu(self):
-        """Der X-Server kopiert den Bildschirm selbst; so kostet es auch bei großen Bildschirmen kaum Zeit."""
+    def vorhang_zu(self, auch_grund):
+        """Der X-Server kopiert den Bildschirm selbst; so kostet es auch bei großen Bildschirmen kaum Zeit.
+
+        picom ab Fassung 12 zeichnet sein erstes Bild, bevor es die Fenster kennt: nur den Hintergrund aus _XROOTPMAP_ID,
+        ohne diese Angabe schwarz. Darum steht das Standbild mit `auch_grund` so lange auch dort. Ältere Fassungen brauchen das
+        nicht und stürzen ab, wenn die Angabe wieder verschwindet."""
         if self.vorhang:        # Der Compositor setzt vielleicht gerade aus, ein neues Bild wäre schwarz.
             return
         w = self.wurzel
@@ -1010,13 +1014,22 @@ class Fenster(QObject):
         v.shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0, [])
         v.map()
         gc.free()
-        bild.free()
+        alt = None
+        if auch_grund:
+            alt = w.get_full_property(self.a("_XROOTPMAP_ID"), Xatom.PIXMAP)
+            w.change_property(self.a("_XROOTPMAP_ID"), Xatom.PIXMAP, 32, [bild.id])
         self.d.sync()
-        self.vorhang = v
+        self.vorhang = v, bild, auch_grund, alt and list(alt.value)
 
     def vorhang_auf(self):
         if self.vorhang:
-            self.vorhang.destroy()
+            v, bild, auch_grund, alt = self.vorhang
+            if alt:
+                self.wurzel.change_property(self.a("_XROOTPMAP_ID"), Xatom.PIXMAP, 32, alt)
+            elif auch_grund:
+                self.wurzel.delete_property(self.a("_XROOTPMAP_ID"))
+            v.destroy()
+            bild.free()
             self.vorhang = None
             self.d.flush()
 
