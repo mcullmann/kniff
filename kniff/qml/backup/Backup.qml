@@ -44,6 +44,7 @@ Window {
         function onSeite(s) { w.gehe(s); }
         function onPasswortNoetig(id) { pf.kennung = id; pf.open(); pft.text = ""; pft.forceActiveFocus(); }
         function onPasswortDa() { pf.close(); }
+        function onVerlust(name, text) { w.frage("Das würdest du verlieren", text, "Trotzdem zurückgehen", () => D.trotzdemZurueck(name)); }
         function onGeholt(g) { fertig.g = g; fertig.open(); }
         function onDuennung(x) {
             if (!x.weg.length) hinweis.zeige("Es gibt keine Stände, die nach den Regeln wegkönnen.", false);

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Sicherungspunkte des Systems anlegen und zurückgehen. Die Arbeit macht Timeshift; deine eigenen Dateien gehören nicht dazu.
+"""Sicherungspunkte des Systems anlegen und zurückgehen. Die Arbeit macht Timeshift; die persönlichen Ordner in /home gehören nicht dazu.
 
 Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/rueckweg BEFEHL
   einrichten       holt Timeshift, legt den ersten Punkt an und schaltet „vor jedem Update“ ein
@@ -8,7 +8,8 @@ Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo 
   behalten ZAHL    so viele Punkte von „vor Updates“ bleiben (1 bis 30); andere löscht Kniff nie von selbst
   pause STUNDEN    frühestens nach so vielen Stunden wieder ein Punkt vor Updates (0 bis 168)
   loesche NAME     löscht einen Punkt
-  zurueck NAME     setzt das System auf diesen Punkt zurück und startet neu
+  zurueck NAME     setzt das System auf diesen Punkt zurück und startet neu. Gingen dabei Konten, Passwörter oder Dateien außerhalb
+                   der persönlichen Ordner verloren, nennt es sie nur und hört auf; mit --trotzdem dahinter geht es weiter
   vorher           ruft die Paketverwaltung vor jedem Update auf; hält sie nie an
 Den Stand liest die Oberfläche aus /var/lib/kniff-rueckweg/stand.json.
 """
@@ -18,14 +19,16 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 ORT = "/var/lib/kniff-rueckweg"
 STAND = ORT + "/stand.json"
 NAME = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
-ZEILE = re.compile(r"^\s*\d+\s+>?\s*(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)\s+((?:[OBHDWM]\s)*)\s*(.*?)\s*$", re.M)
+ZEILE = re.compile(r"^[ \t]*\d+[ \t]+>?[ \t]*(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)[ \t]+((?:[OBHDWM](?:[ \t]|$))*)[ \t]*(.*?)[ \t]*$", re.M)
 VORUPDATE, VORZURUECK, VONHAND = "Kniff: vor Updates", "Kniff: vor dem Zurückgehen", "Kniff: "
 AUFRUF = "/usr/share/kniff/rueckweg"
 # Wo sich die Paketverwaltungen vor einem Update melden. Fehlt Kniff später, tut der Eintrag nichts.
@@ -35,9 +38,20 @@ HAKEN = {
     "/usr/bin/dnf5": ("/etc/dnf/libdnf5-plugins/actions.d/kniff-rueckweg.actions", f"# Ausschalten: sudo {AUFRUF} aus\npre_transaction::::{AUFRUF} vorher\n"),
 }
 
+# Was zum System gehört und mit zurückgehen soll; jeder andere Ordner ganz oben ist ein eigener.
+OBEN = re.compile(r"(bin|boot|dev|etc|home|lib(32|64|x32)?|lost\+found|media|mnt|opt|proc|root|run|s?bin|snap|srv|sys|timeshift(-btrfs)?|tmp|usr|var|efi|ostree|sysroot|nix|.*\.usr-is-merged|swap(file|\.img)?)")
+# Hier liegt oft Eigenes, obwohl der Ort zum System zählt.
+EIGENES = ("/srv", "/opt", "/usr/local", "/var/www", "/var/lib/libvirt/images", "/var/lib/docker/volumes", "/var/lib/containers/storage/volumes", "/var/lib/lxc", "/var/lib/lxd", "/var/lib/incus", "/var/lib/machines",
+           "/var/lib/mysql", "/var/lib/postgresql", "/var/lib/mongodb", "/var/lib/redis", "/var/mail", "/var/spool/cron")
+HOECHSTENS, GEDULD = 5000, 60       # Dateien je Ort und Sekunden insgesamt
+
 
 class Fehler(Exception):
     pass
+
+
+class Verlust(Exception):
+    """Beim Zurückgehen ginge etwas verloren, das der Mensch erst sehen soll."""
 
 
 def lauf(*a, **mehr):
@@ -163,9 +177,141 @@ def einfacher_aufbau():
     return zeilen[0][0], zeilen[1][0]
 
 
-def zurueck(name, s):
+@contextlib.contextmanager
+def punktordner(name):
+    """Der Ordner eines Punkts, auch wenn er auf einer anderen Platte liegt; None, wenn sich nicht hineinsehen lässt"""
+    try:
+        with open("/etc/timeshift/timeshift.json", encoding="utf-8") as d:
+            uuid = str(json.load(d).get("backup_device_uuid") or "")
+    except (OSError, ValueError, AttributeError):
+        uuid = ""
+    hier = "/timeshift/snapshots/" + name
+    if os.path.isdir(hier + "/localhost") or not re.fullmatch(r"[0-9A-Za-z-]+", uuid):
+        yield hier if os.path.isdir(hier + "/localhost") else None
+        return
+    with tempfile.TemporaryDirectory(prefix="kniff-punkt-") as t:
+        da = lauf("mount", "-o", "ro", "UUID=" + uuid, t).returncode == 0
+        try:
+            dort = t + hier
+            yield dort if da and os.path.isdir(dort + "/localhost") else None
+        finally:
+            if da:
+                lauf("umount", t)
+
+
+def ausgenommen(punkt):
+    """Orte, die Timeshift nicht anfasst; sie bleiben, wie sie sind."""
+    with contextlib.suppress(OSError), open(punkt + "/exclude.list", encoding="utf-8", errors="replace") as d:
+        return {re.sub(r"/\*{1,3}$", "", z.strip()) for z in d if z.strip()}
+    return set()
+
+
+def aus_paketen(ort):
+    """Dateien unter ort, die ein Programmpaket mitgebracht hat"""
+    aus = set()
+    if os.path.isdir("/var/lib/dpkg/info"):
+        with os.scandir("/var/lib/dpkg/info") as es:
+            for e in es:
+                if e.name.endswith(".list"):
+                    with contextlib.suppress(OSError), open(e.path, encoding="utf-8", errors="surrogateescape") as d:
+                        aus.update(z.rstrip("\n") for z in d if z.startswith(ort + "/"))
+    else:
+        for probe, *befehl in (("rpm", "rpm", "-qal"), ("pacman", "pacman", "-Qlq")):
+            if shutil.which(probe):
+                aus.update(z for z in lauf(*befehl).stdout.splitlines() if z.startswith(ort + "/"))
+                break
+    return aus
+
+
+def neues(jetzt, damals, pakete=(), bis=float("inf"), tief=True):
+    """Wie viele Dateien unter jetzt es damals nicht oder anders gab. Was seitdem gelöscht wurde, zählt nicht: Es kommt wieder."""
+    n, offen = 0, [(jetzt, damals)]
+    while offen and n < HOECHSTENS and time.monotonic() < bis:
+        a, b = offen.pop()
+        try:
+            es = list(os.scandir(a))
+        except OSError:
+            continue
+        for e in es:
+            if e.is_dir(follow_symlinks=False):
+                if tief:
+                    offen.append((e.path, os.path.join(b, e.name)))
+                continue
+            if e.path in pakete:
+                continue
+            try:
+                x = e.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if not stat.S_ISREG(x.st_mode) and not stat.S_ISLNK(x.st_mode):
+                continue
+            try:
+                y = os.lstat(os.path.join(b, e.name))
+                gleich = stat.S_IFMT(x.st_mode) == stat.S_IFMT(y.st_mode) and x.st_size == y.st_size and int(x.st_mtime) == int(y.st_mtime)
+            except OSError:
+                gleich = False
+            n += not gleich
+    return n
+
+
+def konten(wurzel):
+    """{Name: (Nummer, Prüfwert des Passworts)} für Menschen und root. Die Werte dienen nur dem Vergleich und verlassen das Programm nie."""
+    aus, werte = {}, {}
+    with contextlib.suppress(OSError), open(wurzel + "/etc/shadow", encoding="utf-8", errors="replace") as d:
+        werte = {z.split(":")[0]: z.split(":")[1] for z in d if z.count(":") > 1}
+    with open(wurzel + "/etc/passwd", encoding="utf-8", errors="replace") as d:
+        for z in d:
+            t = z.split(":")
+            if len(t) > 5 and t[2].isdigit() and (t[2] == "0" or 1000 <= int(t[2]) < 60000):
+                aus[t[0]] = (int(t[2]), werte.get(t[0], ""))
+    return aus
+
+
+def verluste(name, wurzel=""):
+    """Was außerhalb der persönlichen Ordner seit dem Punkt neu oder anders ist und beim Zurückgehen verschwände"""
+    aus = {"konten": [], "passwoerter": [], "orte": [], "unklar": False}
+    bis = time.monotonic() + GEDULD
+    with punktordner(name) as p:
+        if not p:
+            return {**aus, "unklar": True}
+        damals, bleibt = p + "/localhost", ausgenommen(p)
+        try:
+            alt = konten(damals)
+        except OSError:
+            alt = None
+            aus["unklar"] = True
+        for k, (_, wert) in sorted(konten(wurzel).items()) if alt is not None else []:
+            if k not in alt:
+                aus["konten"].append(k)
+            elif alt[k][1] != wert:
+                aus["passwoerter"].append(k)
+        oben = sorted("/" + n for n in os.listdir(wurzel or "/") if not OBEN.fullmatch(n) and os.path.isdir(f"{wurzel}/{n}") and not os.path.islink(f"{wurzel}/{n}"))
+        for o in [*oben, *EIGENES, "/home"]:
+            if o in bleibt or os.path.dirname(o) in bleibt or not os.path.isdir(wurzel + o):
+                continue
+            pakete = aus_paketen(o) if o in ("/opt", "/usr/local", "/srv") else ()
+            if n := neues(wurzel + o, damals + o, pakete, bis, o != "/home"):
+                aus["orte"].append([o, n])
+        aus["unklar"] = aus["unklar"] or time.monotonic() >= bis
+    return aus
+
+
+def verlusttext(v):
+    zeilen = [f"  Konto „{k}“ gibt es danach nicht mehr; sein Ordner in /home bleibt." for k in v["konten"]] + [f"  Für „{k}“ gilt danach wieder das frühere Passwort." for k in v["passwoerter"]]
+    zeilen += [f"  {o}: {'mehr als ' if n >= HOECHSTENS else ''}{n} neue oder geänderte Dateien" for o, n in v["orte"]]
+    if v["unklar"]:
+        zeilen.append("  Kniff konnte nicht überall nachsehen; es kann mehr sein.")
+    return "Das ginge beim Zurückgehen verloren:\n" + "\n".join(zeilen) + f"\nDer jetzige Zustand bleibt im Punkt „vor dem Zurückgehen“ unter /timeshift/snapshots. Trotzdem zurück: sudo {AUFRUF} zurueck NAME --trotzdem"
+
+
+def zurueck(name, s, trotzdem=False):
     if name not in {p["name"] for p in punkte()}:
         raise Fehler("Diesen Sicherungspunkt gibt es nicht mehr.")
+    if not trotzdem:
+        melde("Kniff sieht nach, was dabei verloren ginge …")
+        v = verluste(name)
+        if any(v.values()):
+            raise Verlust(v)
     aufbau = einfacher_aufbau()
     if not aufbau:
         raise Fehler("fenster")
@@ -232,15 +378,19 @@ def main(a):
                 raise Fehler(f"Bitte eine Zahl von {von} bis {bis} angeben.")
             s[was] = int(a[1])
         elif was in ("loesche", "zurueck"):
-            if len(a) != 2 or not NAME.fullmatch(a[1]):
+            trotzdem = was == "zurueck" and a[2:] == ["--trotzdem"]
+            if len(a) != 2 + trotzdem or not NAME.fullmatch(a[1]):
                 raise Fehler("Bitte den Namen eines Sicherungspunkts angeben.")
             if was == "zurueck":
-                zurueck(a[1], s)
+                zurueck(a[1], s, trotzdem)
             lauf("timeshift", "--delete", "--snapshot", a[1], "--scripted", "--yes")
             s["punkte"] = punkte()
             if a[1] in {p["name"] for p in s["punkte"]}:
                 raise Fehler("Dieser Sicherungspunkt ließ sich nicht löschen.")
         return 0
+    except Verlust as v:
+        print(verlusttext(v.args[0]) if sys.stdout.isatty() else json.dumps(v.args[0]), flush=True)
+        return 5
     except Fehler as f:
         s["letzter"] = {"zeit": time.time(), "gut": False, "text": str(f)} if was in ("vorher", "punkt", "einrichten") else s["letzter"]
         print("Kniff:", f, file=sys.stderr)

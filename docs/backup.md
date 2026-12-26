@@ -72,7 +72,7 @@ Einstellungen stehen in `~/.config/kniff/backup.json`, Ergebnisse in `~/.config/
 
 ### Bedienung
 
-Unter „Backup“ → „Rückweg nach Updates“ lässt sich einschalten, dass vor jedem Update ein Sicherungspunkt entsteht. „Hierher zurück“ setzt Programme und System auf diesen Punkt und startet den Rechner neu. Persönliche Dateien bleiben unverändert. Startet der Rechner nicht mehr, gelingt der Rückweg von einem Linux-Mint-Stick aus mit dem dort enthaltenen Timeshift.
+Unter „Backup“ → „Rückweg nach Updates“ lässt sich einschalten, dass vor jedem Update ein Sicherungspunkt entsteht. „Hierher zurück“ setzt Programme und System auf diesen Punkt und startet den Rechner neu. Dateien in den persönlichen Ordnern unter `/home` bleiben unverändert. Startet der Rechner nicht mehr, gelingt der Rückweg von einem Linux-Mint-Stick aus mit dem dort enthaltenen Timeshift.
 
 ### Verfahren
 
@@ -87,10 +87,13 @@ Sicherungspunkte legt [Timeshift](https://github.com/linuxmint/timeshift) an; Kn
 
 Mehrere Updates innerhalb von sechs Stunden teilen sich einen Punkt. Die letzten drei Punkte „vor Updates“ bleiben; andere entfernt Kniff nie selbst. Ein misslungener Punkt hält das Update nicht auf, führt aber zu einer Meldung. Vor dem Zurückgehen entsteht ein weiterer Punkt.
 
+Zurückgesetzt wird alles außerhalb der persönlichen Ordner, also auch Konten, Anmeldepasswörter und eigene Daten an anderen Orten. Kniff vergleicht deshalb vorher den Punkt mit dem jetzigen System und hält an, wenn etwas verloren ginge. Genannt werden seitdem angelegte Konten, geänderte Anmeldepasswörter sowie neue oder geänderte Dateien in eigenen Ordnern der obersten Ebene, lose in `/home`, in `/srv`, `/opt`, `/usr/local`, `/var/www`, `/var/mail`, `/var/spool/cron` und in den üblichen Ordnern von virtuellen Maschinen, Containern und Datenbanken. Dateien aus Programmpaketen zählen nicht. Geänderte Systemeinstellungen in `/etc` (etwa neue WLAN-Zugänge) nennt Kniff nicht einzeln; sie gehen immer mit zurück. Der Zustand vor dem Zurückgehen liegt danach unter `/timeshift/snapshots/ZEITPUNKT/localhost`.
+
 ```sh
 sudo /usr/share/kniff/rueckweg aus            # Eintrag entfernen, Punkte bleiben
 sudo /usr/share/kniff/rueckweg behalten 5
 sudo /usr/share/kniff/rueckweg pause 24
+sudo /usr/share/kniff/rueckweg zurueck NAME --trotzdem     # ohne die Nachfrage zu möglichen Verlusten
 ```
 
 ### Grenzen
@@ -107,6 +110,7 @@ sudo /usr/share/kniff/rueckweg pause 24
 | Fenster: Einrichten, Zurückholen, Verbinden mit dem Rettungsschlüssel, fehlendes Passwort, selbsttätiger Lauf | von Hand unter Ubuntu 24.04 auf virtuellem Bildschirm |
 | USB-Stick (FAT32): anstecken, sichern, auswerfen, von selbst einhängen, volle Platte, Abziehen während der Sicherung | in einer virtuellen Maschine mit nachgebildetem USB-Stick |
 | Rückweg: Punkt vor einem echten `apt install`, beschädigtes System zurückgesetzt, Neustart, persönliche Dateien unverändert | Ubuntu 24.04, Timeshift 24.01.1, ext4, in derselben virtuellen Maschine |
+| Hinweis auf Verluste beim Zurückgehen: neues Konto, geändertes Passwort, Dateien an fünf Orten außerhalb der persönlichen Ordner | in derselben virtuellen Maschine; Paketdateien auf Fedora und Arch, Punkte auf einer zweiten Platte **nicht geprüft** |
 | Einträge für pacman und dnf5, Btrfs, Einrichtung von restic und Timeshift außerhalb der Debian-Familie | **nicht geprüft** |
 | Speicher im Netz (sftp, S3 und weitere) | **nicht geprüft** |
 | Voller eigener Rechner, nur lesbares oder gelöschtes Backup, voller Zielordner beim Zurückholen, Abschuss beim Sichern und Einsortieren | nachgestellt mit restic 0.16.4 |

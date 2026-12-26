@@ -77,6 +77,7 @@ class Backupwache(QObject):
         self.k = kern
         self._ruf.connect(lambda f: f())
         self.faden, self.angesteckt = None, 0
+        self.gemerkt = {}       # falls sich nichts speichern lässt, weil der Rechner voll ist
         self.uhr = QTimer(self, interval=300000)
         self.uhr.timeout.connect(self.pruefe)
         self.uhr.start()
@@ -101,8 +102,8 @@ class Backupwache(QObject):
         """Im Hintergrund: Ein Netzlaufwerk, das nicht antwortet, darf die Oberfläche nicht anhalten."""
         merkort = backup.zwischenordner() / "backup-gemeldet.json"
         try:
-            e, gemerkt = backup.lies(), backup.lies_json(merkort)
-            vorher = dict(gemerkt)
+            e, vorher = backup.lies(), backup.lies_json(merkort)
+            gemerkt = {**vorher, **self.gemerkt}
             if e["ziele"]:
                 self.sichere(e, gemerkt, angesteckt)
                 if backup.lauf():
@@ -114,6 +115,7 @@ class Backupwache(QObject):
                     gemerkt["zweites:" + aus[0]] = time.time()
                     self.melde("Ein Backup ist alt", aus[1])
             self.rueckweg(gemerkt)
+            self.gemerkt = gemerkt
             if gemerkt != vorher:
                 backup.einstellungen.sichere(merkort, gemerkt)
         except Exception as f:      # noqa: BLE001  Die Wache darf die Oberfläche nie stören.
@@ -124,9 +126,9 @@ class Backupwache(QObject):
         if not faellig or backup.lauf() or not backup.vorhanden() or not e["akku"] and auf_akku():
             return
         for z in faellig:
-            if not backup.erreichbar(z):
+            if not backup.erreichbar(z) or 0 <= time.time() - gemerkt.get("versuch:" + z["id"], 0) < min(3600, backup.WANN[e["wann"]]):
                 continue
-            seit = time.time()
+            seit = gemerkt["versuch:" + z["id"]] = time.time()
             with backup.ablage() as ab:
                 code = subprocess.run([*zuruf.kniff(), "backup", "jetzt", z["id"], "--still"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=ab).returncode
                 s = backup.nach_lauf(z["id"], code, backup.letzte_zeile(ab), seit)

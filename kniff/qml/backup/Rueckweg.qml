@@ -15,7 +15,7 @@ ColumnLayout {
         ColumnLayout {
             spacing: 4
             Absatz { text: "Geht nach einem Update etwas nicht mehr?"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
-            Absatz { text: "Mit einem Sicherungspunkt stellst du Programme und System wieder so hin, wie sie vorher waren. Deine eigenen Dateien bleiben dabei, wie sie sind. Dafür ist das Backup da." }
+            Absatz { text: "Mit einem Sicherungspunkt stellst du Programme und System wieder so hin, wie sie vorher waren. Die Dateien in deinem eigenen Ordner bleiben dabei, wie sie sind. Für die ist das Backup da." }
         }
     }
     Karte {
@@ -53,7 +53,7 @@ ColumnLayout {
                 T { text: p.modelData.wann; font.pixelSize: 14 }
                 T { Layout.fillWidth: true; text: p.modelData.text; color: F.neben }
                 Taster { visible: D.w.bastler; zeichen: "muell"; hilfe: "Diesen Punkt löschen"; enabled: !r.zu; onClicked: r.fenster.frage("Diesen Punkt löschen?", "Zu " + p.modelData.wann + " kannst du dann nicht mehr zurück.", "Löschen", () => D.rueck("loesche", p.modelData.name)) }
-                Knopf { text: "Hierher zurück"; enabled: !r.zu; onClicked: r.fenster.frage("Zu diesem Punkt zurück?", "Programme und System sind danach wieder so wie " + p.modelData.wann + ". Deine eigenen Dateien bleiben, wie sie jetzt sind. Kniff legt vorher noch einen Punkt an, damit du auch wieder nach vorn kannst. Speichere jetzt alles: Der Rechner startet dabei von selbst neu.", "Zurückgehen und neu starten", () => D.rueck("zurueck", p.modelData.name)) }
+                Knopf { text: "Hierher zurück"; enabled: !r.zu; onClicked: r.fenster.frage("Zu diesem Punkt zurück?", "Programme und System sind danach wieder so wie " + p.modelData.wann + ". Die Dateien in deinem eigenen Ordner bleiben, wie sie jetzt sind. Kniff sieht erst nach, ob sonst etwas verloren ginge, und fragt dann noch einmal. Ist nichts dabei, geht es gleich los: Der Rechner startet von selbst neu. Speichere also jetzt alles. Kniff legt vorher noch einen Punkt an, damit du auch wieder nach vorn kannst.", "Zurückgehen und neu starten", () => D.rueck("zurueck", p.modelData.name)) }
             }
         }
     }

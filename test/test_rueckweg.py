@@ -1,4 +1,5 @@
 """Rückweg vor Updates: das Hilfsprogramm paket/rueckweg und die Meldungen der Sitzung. Mit echtem Timeshift geprüft wird nur von Hand in einer VM."""
+import contextlib
 import importlib.util
 import io
 import subprocess
@@ -31,13 +32,14 @@ UUID   : 0000
 Path   : /run/timeshift/1/backup
 Mode   : RSYNC
 Status : OK
-3 snapshots, 5.0 GB free
+4 snapshots, 5.0 GB free
 
 Num     Name                 Tags  Description
 ------------------------------------------------------------------------------
 0    >  2026-12-20_10-00-00  O     Kniff: der erste Punkt
 1    >  2026-12-21_10-00-00  O     Kniff: vor Updates
-2    >  2026-12-22_10-00-00  D
+2    >  2026-12-22_10-00-00  D    
+3    >  2026-12-23_10-00-00  O D  Von mir
 """
 
 
@@ -83,7 +85,7 @@ class Helfer(unittest.TestCase):
 
     def test_liste(self):
         with mock.patch.object(rueckweg, "lauf", lambda *_: SimpleNamespace(stdout=LISTE)):
-            self.assertEqual([(p["name"], p["text"]) for p in rueckweg.punkte()], [("2026-12-20_10-00-00", "Kniff: der erste Punkt"), ("2026-12-21_10-00-00", "Kniff: vor Updates"), ("2026-12-22_10-00-00", "")])
+            self.assertEqual([(p["name"], p["text"]) for p in rueckweg.punkte()], [("2026-12-20_10-00-00", "Kniff: der erste Punkt"), ("2026-12-21_10-00-00", "Kniff: vor Updates"), ("2026-12-22_10-00-00", ""), ("2026-12-23_10-00-00", "Von mir")], "ein Punkt ohne Text verschluckt den nächsten nicht")
 
     def test_einrichten(self):
         t = Punkte()
@@ -121,6 +123,55 @@ class Helfer(unittest.TestCase):
             self.assertEqual(self.ruf(t, *a), 1, a)
         self.assertEqual(self.ruf(t, "unbekannt"), 2)
         self.assertEqual(len(t.liste), 1)
+
+    def punkt(self):
+        """Ein Punkt und das System von heute, beide als Ordner"""
+        damals, jetzt = self.ort / "punkt/localhost", self.ort / "jetzt"
+        for w in (damals, jetzt):
+            for o in ("etc", "srv/web", "opt/paket", "home/ich", "daten", "data", "usr/bin"):
+                (w / o).mkdir(parents=True)
+            (w / "etc/passwd").write_text("root:x:0:0::/root:/bin/sh\nich:x:1000:1000::/home/ich:/bin/sh\ndienst:x:120:1::/:/bin/false\n")
+            (w / "etc/shadow").write_text("root:!:1::::::\nich:$alt:1::::::\n")
+            for d in ("srv/web/index.html", "daten/a.txt", "home/ich/brief"):
+                (w / d).write_text("alt")
+                rueckweg.os.utime(w / d, (1e9, 1e9))
+        (damals.parent / "exclude.list").write_text("/data/*\n/home/*/**\n")
+
+        @contextlib.contextmanager
+        def ordner(_):
+            yield str(damals.parent)
+        p = mock.patch.object(rueckweg, "punktordner", ordner)
+        p.start()
+        self.addCleanup(p.stop)
+        return jetzt
+
+    def test_verluste(self):
+        jetzt = self.punkt()
+        nichts = {"konten": [], "passwoerter": [], "orte": [], "unklar": False}
+        self.assertEqual(rueckweg.verluste("x", str(jetzt)), nichts)
+        (jetzt / "usr/bin/neues-programm").write_text("x")
+        (jetzt / "home/ich/neu.txt").write_text("x")
+        (jetzt / "data/neu").write_text("x")
+        (jetzt / "srv/web/index.html").unlink()
+        self.assertEqual(rueckweg.verluste("x", str(jetzt)), nichts, "Programme, persönliche Ordner, Ausgenommenes und Gelöschtes zählen nicht")
+        (jetzt / "daten/a.txt").write_text("neu")
+        (jetzt / "meins/tief").mkdir(parents=True)
+        (jetzt / "meins/tief/b").write_text("b")
+        (jetzt / "srv/c").write_text("c")
+        (jetzt / "home/lose.txt").write_text("d")
+        (jetzt / "etc/passwd").write_text((jetzt / "etc/passwd").read_text() + "kind:x:1001:1001::/home/kind:/bin/sh\nneudienst:x:121:1::/:/bin/false\n")
+        (jetzt / "etc/shadow").write_text("root:!:1::::::\nich:$neu:1::::::\nkind:$k:1::::::\n")
+        v = rueckweg.verluste("x", str(jetzt))
+        self.assertEqual(v, {"konten": ["kind"], "passwoerter": ["ich"], "orte": [["/daten", 1], ["/meins", 1], ["/srv", 1], ["/home", 1]], "unklar": False})
+        self.assertNotIn("$", rueckweg.verlusttext(v) + rueckweg.json.dumps(v), "Prüfwerte von Passwörtern bleiben im Programm")
+
+    def test_zurueck_fragt_erst(self):
+        n = "2026-01-01_00-00-00"
+        for v, mehr, code, los in (({"konten": ["kind"]}, (), 5, False), ({"konten": []}, (), 1, True), ({"konten": ["kind"]}, ("--trotzdem",), 1, True), ({}, ("--egal",), 1, False)):
+            t = Punkte((n, ""))
+            with mock.patch.object(rueckweg, "verluste", lambda *_, v=v: v), mock.patch.object(rueckweg, "einfacher_aufbau", lambda: ("/dev/x1", "/dev/x")):
+                self.assertEqual(self.ruf(t, "zurueck", n, *mehr), code)
+            self.assertEqual((any("--restore" in r for r in t.rufe), any("--create" in r for r in t.rufe)), (los, los), (v, mehr))
 
     def test_text_wird_gesaeubert(self):
         t = Punkte()

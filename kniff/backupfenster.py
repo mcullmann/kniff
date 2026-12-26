@@ -68,6 +68,18 @@ def lies_punkte():
     return s, sorted(punkte.values(), key=lambda p: p["name"], reverse=True)
 
 
+def verlusttext(v):
+    """Was beim Rückweg verloren ginge, in ganzen Sätzen"""
+    saetze = [f"Das Konto „{k}“ gibt es danach nicht mehr. Sein Ordner bleibt. Lege es danach mit demselben Namen neu an." for k in v.get("konten", [])]
+    saetze += [f"Für „{k}“ gilt danach wieder das frühere Passwort." for k in v.get("passwoerter", [])]
+    orte = v.get("orte", [])
+    if orte:
+        saetze.append("Hier liegen Dateien, die seitdem neu oder geändert sind. Sie gehen mit zurück oder verschwinden:\n" + "\n".join(f"•  {o} ({'mindestens ' if n >= 5000 else ''}{zahl(n, 'Datei', 'Dateien')})" for o, n in orte[:8]) + (f"\n•  und {len(orte) - 8} weitere Orte" if len(orte) > 8 else ""))
+    if v.get("unklar"):
+        saetze.append("Kniff konnte nicht überall nachsehen. Vielleicht betrifft es noch mehr.")
+    return "\n\n".join(saetze) + "\n\nKopiere vorher, was du behalten willst, in deinen eigenen Ordner. Kniff hebt den jetzigen Zustand auch im Punkt „vor dem Zurückgehen“ auf."
+
+
 class Fenster(QObject):
     skinGeaendert = pyqtSignal()
     geaendert = pyqtSignal()
@@ -238,7 +250,8 @@ class Fenster(QObject):
                 for z in p.stdout:
                     if z.strip():
                         letzte = z.strip()
-                        self.rufe(lambda t=letzte[:160]: self.setze(zeile=t))
+                        if not letzte.startswith("{"):
+                            self.rufe(lambda t=letzte[:160]: self.setze(zeile=t))
                 code = p.wait()
             except OSError as f:
                 letzte = str(f)
@@ -672,12 +685,18 @@ class Fenster(QObject):
                 "punkte": [{"name": p["name"], "wann": wann(p.get("zeit")), "text": str(p.get("text") or "").removeprefix("Kniff: ") or "Mit Timeshift angelegt"} for p in punkte]}
 
     @pyqtSlot(str, str)
-    def rueck(self, was, wert):
-        a = [was, *([wert] if wert else [])]
+    def rueck(self, was, wert, *mehr):
+        a = [was, *([wert] if wert else []), *mehr]
 
         def fertig(code, letzte):
             self.geaendert.emit()
-            if code == 4:
+            if code == 5:
+                try:
+                    v = json.loads(letzte)
+                except ValueError:
+                    v = {"unklar": True}
+                self.verlust.emit(wert, verlusttext(v))
+            elif code == 4:
                 subprocess.Popen(["timeshift-launcher"], stdin=subprocess.DEVNULL, start_new_session=True)
                 self.setze(fehler=f"Bei deinem Rechner macht das „Timeshift“ selbst. Wähle dort den Punkt {wert.replace('_', ' ')} und klicke auf „Wiederherstellen“.")
             elif code == 126:
@@ -687,6 +706,11 @@ class Fenster(QObject):
             elif was in ("einrichten", "punkt"):
                 self.meldung.emit("Der Sicherungspunkt ist fertig.", False)
         self.verwalte("rueckweg", [str(RUECKWEG), *a], fertig)
+    verlust = pyqtSignal(str, str)
+
+    @pyqtSlot(str)
+    def trotzdemZurueck(self, name):
+        self.rueck("zurueck", name, "--trotzdem")
 
     # ------------------------------------------------------------ Start
     def oeffne(self, a):
