@@ -108,7 +108,7 @@ Kopieren, Verschieben und Löschen laufen im Hintergrund mit Fortschrittsanzeige
 
 In der Grundeinstellung zeigt die Werkzeugleiste ausschließlich Schaltflächen, die sich auf die aktuelle Auswahl anwenden lassen, und das Kontextmenü beschränkt sich auf die gebräuchlichen Befehle; alles Übrige liegt unter „Weitere“.
 
-**Erweitert.** Der Eintrag „Erweitert …“ im Menü „⋯“ (Strg + Komma) enthält Einstellungen zu Anzeige und Bedienung: Spalten, Zeilenabstand, Dateiendungen, Öffnen mit einem Klick, Ansicht je Ordner, Wiederherstellen der Reiter und weitere. Der Schalter „Werkzeuge für Bastler“ ist ab Werk ausgeschaltet und ergänzt:
+**Erweitert.** Der Eintrag „Erweitert …“ im Menü „⋯“ (Strg + Komma) enthält Einstellungen zu Anzeige und Bedienung: Spalten, Zeilenabstand, Dateiendungen, Öffnen mit einem Klick, Ansicht je Ordner, Wiederherstellen der Reiter und weitere. Der Schalter „Werkzeuge für Bastler“ ist ab Werk ausgeschaltet, entspricht dem Schalter „Für Bastler“ der Einstellungen und ergänzt:
 
 | Funktion | Aufruf |
 |---|---|

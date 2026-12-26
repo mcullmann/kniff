@@ -804,6 +804,20 @@ class Blick(QObject):
         self.suchuhr.stop()
 
 
+def merke_bastler(an):
+    """Der Schalter „Für Bastler“ gilt für ganz Kniff und steht deshalb bei den gemeinsamen Einstellungen."""
+    e = einstellungen.Einstellungen()
+    if (e["system"].get("kniff.erweitert") is True) == an:
+        return
+    if an:
+        e["system"]["kniff.erweitert"] = True
+    else:
+        e["system"].pop("kniff.erweitert", None)
+    e.speichern()
+    from .__main__ import rufe
+    rufe("NeuLesen")
+
+
 class Dateien(QObject):
     skinGeaendert = pyqtSignal()
     werteGeaendert = pyqtSignal()
@@ -836,6 +850,8 @@ class Dateien(QObject):
             self.e["spalte"] = "name"
         self.e["spalten"] = [x for x in self.e["spalten"] if x in SPALTEN]
         ANZEIGE.update({k: self.e[k] for k in ANZEIGE})
+        if self.e["bastler"]:       # bis 0.9 hatte „Dateien“ einen eigenen Schalter
+            merke_bastler(True)
         self.speichern = QTimer(self, singleShot=True, interval=500)
         self.speichern.timeout.connect(self.speichere)
         self.schrift = design.schriftart()
@@ -898,6 +914,10 @@ class Dateien(QObject):
             bild = bilder.lies_bild(pfad, 480, 300)
             self.bildquelle.grund = bilder.weich(bild, 20) if not bild.isNull() else QImage()
             self.grundstand += 1
+        if self.e["bastler"] != (an := e["system"].get("kniff.erweitert") is True):
+            self.e["bastler"] = an
+            self.werteGeaendert.emit()
+            self.orteGeaendert.emit()
         self.farben_["grund"] = self.grundstand if not self.bildquelle.grund.isNull() else 0
         self.skinGeaendert.emit()
         for b in getattr(self, "blicke", []):
@@ -924,6 +944,8 @@ class Dateien(QObject):
         if self.e[k] == v:
             return
         self.e[k] = v
+        if k == "bastler":
+            merke_bastler(v)
         self.speichern.start()
         self.werteGeaendert.emit()
         if k in ANZEIGE:
@@ -944,7 +966,7 @@ class Dateien(QObject):
 
     def speichere(self):
         try:
-            einstellungen.sichere(self.datei, self.e)
+            einstellungen.sichere(self.datei, {k: v for k, v in self.e.items() if k != "bastler"})
         except OSError as e:
             print("kniff: Einstellungen von Dateien nicht gespeichert:", e)
 

@@ -16,6 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from PyQt6.QtCore import QCoreApplication  # noqa: E402
 
+from kniff.dateien import merke_bastler  # noqa: E402
+from kniff.einstellungen import Einstellungen  # noqa: E402
 from kniff.fenster import Fenster, platz_in, welcher_platz  # noqa: E402
 
 app = QCoreApplication([])
@@ -439,6 +441,7 @@ def dateimanager_erweitert():
         return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-dateien"), None)
     datei = Path.home() / ".config/kniff/dateien.json"
     vorher = datei.read_text("utf-8") if datei.exists() else "{}"
+    bastler = Einstellungen()["system"].get("kniff.erweitert") is True
     try:
         time.sleep(1)       # der letzte Vorgang schreibt beim Beenden noch
         datei.write_text(json.dumps({**json.loads(vorher), "bastler": True, "befehlszeile": False, "ansicht": "liste", "tasten": {}}), "utf-8")
@@ -459,6 +462,7 @@ def dateimanager_erweitert():
             taste("End")
             taste("shift+F5")
             assert warte(lambda: (wo / "ziel/zettel.txt").exists()), "nicht in die andere Hälfte kopiert"
+            assert Einstellungen()["system"].get("kniff.erweitert") is True, "gemeinsamer Schalter nicht gesetzt"
             taste("ctrl+shift+p")
             time.sleep(.6)
             subprocess.run(["xdotool", "type", "befehlszeile"], check=True)
@@ -476,6 +480,7 @@ def dateimanager_erweitert():
     finally:
         time.sleep(1.5)
         datei.write_text(vorher, "utf-8")
+        merke_bastler(bastler)
 
 
 @probe
