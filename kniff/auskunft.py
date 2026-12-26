@@ -781,6 +781,12 @@ class Auskunft(QObject):
 
     t_software = t_updates
 
+    def l_windows(self, gib):
+        gib([{"id": "oeffnen", "name": "Windows-Programme öffnen", "hilfe": "Für Dateien mit der Endung .exe oder .msi. Ein Doppelklick darauf genügt auch.", "art": "knopf", "wert": "Öffnen", "bild": "paket"}])
+
+    def t_windows(self, _k, _v):
+        self.kern.starte_kniff("windows")
+
     def wegzeilen(self, bastler):
         for w in system.wege():
             if bool(w.get("bastler")) != bastler:

@@ -36,7 +36,7 @@ Window {
                 width: spalte.width
                 height: innen.implicitHeight + 24
                 Timer {
-                    interval: R.werte["meldung.dauer"] * 1000
+                    interval: karte.modelData.bleibt ? 60000 : R.werte["meldung.dauer"] * 1000
                     running: !karte.modelData.wichtig && !darauf.hovered
                     onTriggered: fenster.liste = fenster.liste.filter(x => x.id !== karte.modelData.id)
                 }

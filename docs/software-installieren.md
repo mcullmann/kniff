@@ -164,7 +164,46 @@ Bei Fedora Silverblue, Kinoite, Bazzite und SteamOS wird das Grundsystem als Gan
 
 ## 11 Windows-Programme
 
-Zuerst ist zu prüfen, ob eine Linux-Fassung oder ein gleichwertiges Programm vorliegt. Andernfalls kommen Bottles (Flatpak) für einzelne Anwendungen, Steam mit Proton für Spiele und eine virtuelle Maschine für alles Übrige infrage. Die Verträglichkeit ist je Programm verschieden und vorab nicht zugesichert.
+### 11.1 Grundlage und Reihenfolge
+
+Dateien mit der Endung `.exe` oder `.msi` sind für Windows übersetzt und unter Linux nicht unmittelbar ausführbar. Die Kompatibilitätsschicht *Wine* bildet die Schnittstellen von Windows nach und führt solche Programme ohne virtuelle Maschine aus. Auch Distributionen mit „eingebauter“ Unterstützung wie Zorin OS beruhen darauf [8]. Die Verträglichkeit ist je Programm verschieden und vorab nicht zugesichert; Erfahrungsberichte sammelt die [Datenbank von Wine](https://appdb.winehq.org).
+
+Zuerst ist daher zu prüfen, ob eine Linux-Fassung oder ein gleichwertiges Programm vorliegt. Für Spiele eignet sich vorrangig Steam mit Proton.
+
+### 11.2 Der Assistent in Kniff
+
+1. Datei von der Seite des Herstellers herunterladen. Liegt sie im Ordner „Downloads“, bietet eine Meldung die Schaltfläche „Öffnen“ an; ein Doppelklick auf die Datei bewirkt dasselbe.
+2. Der Assistent zeigt Name und Hersteller laut Datei. Für rund 35 verbreitete Programme nennt er eine Linux-Fassung oder den Grund, weshalb die Windows-Fassung hier nicht arbeitet (etwa Treiber).
+3. Beim ersten Mal richtet er Wine aus den Quellen der Distribution ein. Dies erfordert das Passwort des Rechners und eine Übertragung von etwa 0,7 bis 1 GB.
+4. Das Programm startet. Bei einer Installation begleitet eine Anleitung die Schritte; danach steht das Programm im Startmenü.
+
+Programme ohne Installation starten beim nächsten Doppelklick sofort, sofern der Schalter „Beim nächsten Doppelklick sofort starten“ eingeschaltet war. Kniff erkennt sie an der SHA-256-Prüfsumme; eine veränderte Datei fragt erneut.
+
+| Vorgang | Weg |
+|---|---|
+| Anleitung und Dateiauswahl | Startmenü → „Windows-Programme“ |
+| Programm entfernen | dort „Programme entfernen“ |
+| Einstellungen von Wine | dort „Wine einstellen“ (mit „Für Bastler“) |
+| Meldung nach dem Herunterladen abschalten | Einstellungen → „Updates und Programme“ → „Hilfe nach dem Herunterladen“ |
+| Protokoll | `~/.cache/kniff/windows.log` |
+
+### 11.3 Technische Angaben
+
+- **Ablage.** Alle Programme liegen in `~/.local/share/kniff/windows`. Ein vorhandenes `~/.wine` bleibt unberührt. Dateizuordnungen von Wine sind abgeschaltet, damit Textdateien nicht im Notepad von Wine aufgehen.
+- **Einrichtung von Hand.** Im Terminal des Rechners: `sudo /usr/share/kniff/windows-holen` (Alpine: `doas`).
+- **32 Bit.** Viele Installationsprogramme sind für 32 Bit gebaut. Unter Debian, Ubuntu und Mint aktiviert das Skript deshalb die Architektur `i386` und richtet `wine64` und `wine32` gemeinsam ein. Neuere Fassungen von Wine (Fedora, Arch, Alpine, Void) führen 32-Bit-Programme ohne diesen Zusatz aus.
+- **.NET.** Programme für .NET benötigen „Mono“. Fehlt es in der Distribution, lädt Kniff die zu Wine passende Fassung von dl.winehq.org, ersatzweise von GitHub; Wine prüft deren Prüfsumme vor der Einrichtung.
+- **Schreibgeschützte Systeme.** Der Assistent verweist auf [Bottles](https://flathub.org/de/apps/com.usebottles.bottles) (Flatpak).
+
+### 11.4 Grenzen und Sicherheit
+
+Nicht ausführbar sind Treiber, Programme für ARM-Prozessoren, Programme für DOS und Windows 3.x sowie Spiele, deren Schutzprogramm Linux ausschließt. Rechner ohne Intel- oder AMD-Prozessor werden nicht unterstützt.
+
+Wine ist keine Schutzhülle: Ein Windows-Programm hat Zugriff auf alle Dateien des angemeldeten Kontos, Schadprogramme eingeschlossen. Name und Hersteller, die der Assistent anzeigt, stammen aus der Datei selbst und sind nicht beglaubigt.
+
+### 11.5 Prüfstand
+
+Geprüft am 26. Dezember 2026 auf virtuellem Bildschirm: vollständiger Ablauf vom Öffnen der Datei über die Einrichtung von Wine 9.0 bis zum laufenden Programm im Abbild `linuxmintd/mint22.3-amd64` (7-Zip 24.09), wobei die Passwortabfrage durch einen Ersatz überbrückt war; unter Ubuntu 24.04 zusätzlich Notepad++ 8.6.9, das `.msi` von 7-Zip und ein .NET-Programm. Das Einrichtungsskript wurde ferner in Debian 13 (Wine 10.0), Fedora 43 (Wine 11.0), Arch Linux (Wine 11.23) und Alpine Linux 3.23 (Wine 10.19) ausgeführt. In Debian schloss es mit einem Fehlercode, weil sich dort das Paket `ca-certificates` in der Testumgebung nicht einrichten ließ; Wine selbst war eingerichtet. Nicht geprüft sind Void Linux, openSUSE, die echte Passwortabfrage, Spiele und Grafikbeschleunigung.
 
 ## 12 Sicherheitsregeln
 
@@ -182,5 +221,6 @@ Zuerst ist zu prüfen, ob eine Linux-Fassung oder ein gleichwertiges Programm vo
 5. AppImage-Dokumentation: [FUSE](https://docs.appimage.org/user-guide/troubleshooting/fuse.html).
 6. Python: [PEP 668](https://peps.python.org/pep-0668/).
 7. Fedora-Dokumentation: [Silverblue, Getting Started](https://docs.fedoraproject.org/en-US/fedora-silverblue/getting-started/).
+8. Zorin OS: [Windows App Support](https://help.zorin.com/docs/apps-games/windows-app-support).
 
-Die Quellen 1, 2 und 5 wurden für diese Fassung gelesen; die übrigen sind als weiterführende Belege angegeben. Die Befehle entsprechen der üblichen Verwendung der Werkzeuge und wurden nicht einzeln auf jeder Distribution ausgeführt.
+Die Quellen 1, 2, 5 und 8 wurden für diese Fassung gelesen; die übrigen sind als weiterführende Belege angegeben. Die Befehle entsprechen der üblichen Verwendung der Werkzeuge und wurden nicht einzeln auf jeder Distribution ausgeführt.

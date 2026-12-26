@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Windows-Programme
+GenericName=Windows-Programme öffnen
+Comment=Öffnet .exe-Dateien, Schritt für Schritt erklärt
+Exec=/usr/bin/kniff windows %f
+Icon=kniff-windows
+Categories=System;
+Keywords=exe;msi;Windows;Wine;Setup;installieren;
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-dosexec;application/x-msdownload;application/x-msdos-program;application/x-msi;application/x-ms-installer;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-windows
+Actions=entfernen;
+
+[Desktop Action entfernen]
+Name=Windows-Programme entfernen
+Exec=/usr/bin/kniff windows --entfernen

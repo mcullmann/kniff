@@ -6,6 +6,7 @@ Aufruf in der Sitzung:  python3 test/in_sitzung.py [NAME …]
 Braucht: xterm, xdotool, xclip und den Befehl kniff
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -865,6 +866,29 @@ def skinwechsel_ohne_schwarz():
         assert vorher and schattenzeichner() == vorher, "picom ist beim Wechsel abgestürzt"
     finally:
         subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+
+
+@probe
+def windows_programm():
+    """Ein Doppelklick auf eine .exe öffnet den Assistenten; Eingabe startet nichts ungefragt, Esc schließt."""
+    from test_windows import exe
+    fenster(0)
+    with tempfile.TemporaryDirectory() as t:
+        p = Path(t) / "Mein Spiel & $(x).exe"
+        p.write_bytes(exe(werte={"ProductName": "Kniffprobe"}))
+        subprocess.Popen(["gio", "open", str(p)], env={**os.environ, "XDG_CURRENT_DESKTOP": "Kniff:GTK"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        def da():
+            return [f for f in x.programme() if f["klasse"] == "kniff-windows"]
+        assert warte(da, 8), "der Assistent öffnet sich nicht"
+        n = da()[0]["nr"]
+        assert warte(lambda: x.aktiv == n)
+        taste("Return")
+        time.sleep(1)
+        lies()
+        assert [f["nr"] for f in x.programme()] == [n], "Eingabe hat etwas gestartet"
+        taste("Escape")
+        assert warte(lambda: not da()), "Esc schließt nicht"
 
 
 def terminals():

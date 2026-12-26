@@ -74,5 +74,5 @@ if [ "$1" = remove ]; then rm -rf /usr/share/kniff; fi
 ENDE
 chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
-find "$bau/usr" -type f ! -path '*/usr/bin/*' -exec chmod 644 {} +
+find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen -exec chmod 644 {} +
 dpkg-deb --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"

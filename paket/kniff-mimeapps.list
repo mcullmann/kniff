@@ -1,2 +1,9 @@
 [Default Applications]
 inode/directory=kniff-dateien.desktop;
+application/vnd.microsoft.portable-executable=kniff-windows.desktop;
+application/x-ms-dos-executable=kniff-windows.desktop;
+application/x-dosexec=kniff-windows.desktop;
+application/x-msdownload=kniff-windows.desktop;
+application/x-msdos-program=kniff-windows.desktop;
+application/x-msi=kniff-windows.desktop;
+application/x-ms-installer=kniff-windows.desktop;

@@ -77,6 +77,10 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 **Leiste.** Die Leiste folgt einer durchgehenden Formregel: Was am Bildschirmrand oder an der Leiste anliegt, ist auf allen Seiten gerade; abgerundet ist nur, was frei steht. Die Felder der Programme füllen die volle Höhe der Leiste bis zum letzten Bildpunkt, sodass die Maus am Rand anschlagen darf (Fittssches Gesetz). Der Startknopf füllt in jedem Skin die Ecke unten links, bei Leisten oben oder rechts die nächstgelegene Ecke; ein Rechtsklick darauf öffnet das Schnellmenü (Win + X). Die Markierung des aktiven Programms gleitet beim Wechsel zum nächsten Feld. Verweilt die Maus auf einem offenen Programm, erscheinen verkleinerte Abbilder seiner Fenster; ein Klick holt das Fenster nach vorn, das Kreuz schließt es. Programme lassen sich mit gedrückter Maustaste umsortieren. Reicht der Platz nicht, sammelt der Knopf „Mehr“ die übrigen Programme; Startknopf, Infobereich und Uhr bleiben stets erreichbar.
 
+**Windows-Programme.** Ein Doppelklick auf eine `.exe` oder `.msi` öffnet einen Assistenten. Er weist auf vorhandene Linux-Fassungen hin, richtet beim ersten Mal die Kompatibilitätsschicht Wine ein und startet anschließend das Programm. Erscheint eine solche Datei im Ordner „Downloads“, bietet eine Meldung den Assistenten von selbst an. Umfang, Grenzen und Sicherheitshinweise: [Windows-Programme](docs/software-installieren.md#11-windows-programme).
+
+![Assistent für Windows-Programme](docs/bilder/windows.png)
+
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
@@ -288,6 +292,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
+| `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
 

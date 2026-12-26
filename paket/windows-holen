@@ -1,0 +1,45 @@
+#!/bin/sh
+# Richtet Wine aus den Quellen der Distribution ein. Wine führt Windows-Programme aus.
+# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/windows-holen
+# Zeilen „fortschritt ZAHL“ liest der Assistent in kniff/windows.py.
+set -e
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+hat() { command -v "$1" >/dev/null 2>&1; }
+if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0" >&2; exit 1; fi
+if [ "$(uname -m)" != x86_64 ]; then echo "Windows-Programme laufen nur auf Rechnern mit Intel- oder AMD-Prozessor." >&2; exit 3; fi
+
+if hat apt-get; then
+    export DEBIAN_FRONTEND=noninteractive
+    # Die meisten Installationsprogramme sind noch für 32 Bit gebaut.
+    dpkg --print-foreign-architectures | grep -qx i386 || dpkg --add-architecture i386
+    apt-get -q -o DPkg::Lock::Timeout=300 update || echo "Eine Paketquelle antwortet nicht. Es geht mit den übrigen weiter."
+    # Ohne wine64 nähme apt nur die Fassung für 32 Bit.
+    pakete="wine wine64"
+    if apt-cache show wine32:i386 >/dev/null 2>&1; then pakete="$pakete wine32:i386"; fi
+    ort=$(mktemp -d)
+    trap 'rm -rf "$ort"' EXIT
+    mkfifo "$ort/stand"
+    # dlstatus = Herunterladen (erste Hälfte), pmstatus = Einrichten (zweite Hälfte)
+    sed -nu 's/^\([dp]\)[lm]status:.*:\([0-9]*\)\.[0-9]*:.*/\1 \2/p' < "$ort/stand" | while read -r was zahl; do
+        if [ "$was" = d ]; then echo "fortschritt $((zahl / 2))"; else echo "fortschritt $((50 + zahl / 2))"; fi
+    done &
+    apt-get install -y -q -o DPkg::Lock::Timeout=300 -o APT::Status-Fd=3 $pakete 3> "$ort/stand"
+    wait
+elif hat dnf; then
+    dnf install -y wine
+elif hat pacman; then
+    pacman -S --needed --noconfirm wine wine-mono wine-gecko || {
+        echo "Vermutlich ist das System nicht aktuell. Erst alles aktualisieren: sudo pacman -Syu" >&2; exit 4; }
+elif hat zypper; then
+    zypper --non-interactive install wine
+    zypper --non-interactive install wine-32bit || true      # neuere Fassungen brauchen es nicht mehr
+elif hat xbps-install; then
+    xbps-install -Sy wine wine-mono
+elif hat apk; then
+    apk add wine
+else
+    echo "Diese Paketverwaltung kennt Kniff nicht. Bitte „wine“ von Hand installieren." >&2
+    exit 5
+fi
+echo "fortschritt 100"

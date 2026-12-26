@@ -1,5 +1,6 @@
 """Alle Bilder der Oberfläche: Programmsymbole, Zeichen, Hintergrund, Schatten und die Fläche der Leiste."""
 import colorsys
+import glob
 import os
 from pathlib import Path
 
@@ -105,6 +106,15 @@ STARTZEICHEN = {
     "haus": '<path fill="AAA" d="M12 2L1.500 11.500H5V22h14V11.500h3.500z"/><rect x="9.500" y="13.500" width="5" height="8.500" fill="BBB"/>',
     "blatt": '<path fill="AAA" d="M21 3C9 2.500 3 8 3.500 18l-1.500 3 2 1 2-3.500C16 19 21.500 13 21 3z"/><path fill="none" stroke="BBB" stroke-width="1.800" d="M6 17.500C9 12.500 12 9.500 16.500 7"/>',
 }
+
+
+def eigenes_symbol(name):
+    """Größtes Symbol dieses Namens im eigenen Konto. Qt übersieht den Ordner, wenn er beim Anmelden noch fehlte; Wine legt ihn oft erst später an."""
+    o = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "icons/hicolor"
+    if "/" in name:
+        return ""
+    funde = [(int(z), p) for p in o.glob("*x*/apps/" + glob.escape(name) + ".png") if (z := p.parent.parent.name.split("x")[0]).isdigit()]
+    return str(max(funde)[1]) if funde else ""
 
 
 def ohne_grafikkarte():
@@ -341,6 +351,8 @@ class Bilder(QQuickImageProvider):
                         if os.path.exists(p):
                             i = QIcon(p)
                             break
+                    else:
+                        i = QIcon(eigenes_symbol(n))
                 if not i.isNull():
                     bild = i.pixmap(QSize(groesse, groesse), 1.0).toImage()
                     if not bild.isNull():

@@ -33,6 +33,7 @@ from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
+from .downloads import Downloads  # noqa: E402
 from .werkstatt import Werkstatt  # noqa: E402
 from .widgets import Widgets  # noqa: E402
 
@@ -146,6 +147,8 @@ class Kern(QObject):
         self.system_.hinweis.connect(lambda t: self.selbstmeldung("Akku fast leer", t))
         self.meldungen_.neu.connect(self.neue_meldung)
         self.meldungen_.weg.connect(self.meldungWeg)
+        self.eigene_knoepfe = {}        # Meldung -> was ihr Knopf tut
+        self.meldungen_.weg.connect(lambda n: self.eigene_knoepfe.pop(n, None))
         self.meldungen_.geaendert.connect(self.meldungenGeaendert)
         self.menueort = (0, 0)
         self.zwischenablage = app.clipboard()
@@ -165,6 +168,7 @@ class Kern(QObject):
         app.primaryScreenChanged.connect(lambda *_: self.neue_lage.start())
         self.lies_schreibtisch()
         self.widgets = Widgets(self)
+        self.downloads = Downloads(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -1162,10 +1166,13 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text):
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild=""):
+        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen."""
         self.meldungen_.nummer += 1
-        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": "", "titel": titel, "text": text, "tun": [],
-             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False}
+        m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": "default", "name": knopf}, {"id": "knopf", "name": knopf}] if knopf else [],
+             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf)}
+        if knopf:
+            self.eigene_knoepfe[m["id"]] = tun
         self.meldungen_.liste.insert(0, m)
         self.meldungen_.neu.emit(m)
         self.meldungen_.geaendert.emit()
@@ -1181,6 +1188,11 @@ class Kern(QObject):
 
     @pyqtSlot(int, str)
     def meldungTun(self, n, was):
+        if n in self.eigene_knoepfe:
+            tun = self.eigene_knoepfe.pop(n)
+            self.meldungen_.schliesse(n)
+            tun()
+            return
         self.meldungen_.tue(n, was)
 
     @pyqtProperty("QVariant", notify=systemGeaendert)

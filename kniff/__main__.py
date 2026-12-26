@@ -18,6 +18,7 @@
   kniff terminal [ORDNER]          öffnet ein Terminal
   kniff terminal --server NAME     öffnet einen Server, auch mit seiner Nummer 1 bis 9
   kniff terminal -- BEFEHL ...     führt einen Befehl in einem eigenen Fenster aus
+  kniff windows [DATEI]            öffnet ein Windows-Programm (.exe, .msi) mit Anleitung
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
@@ -72,6 +73,9 @@ def main(a):
             return system.melde_ersatz("gir:Vte-2.91")
         from kniff import terminal
         return terminal.main(a[1:])
+    if a[0] == "windows":
+        from kniff import windows
+        return windows.main(a[1:]) or 0
     if a[0] == "tue" and len(a) == 2:
         ja = rufe("Tue", a[1])
         if not ja:
