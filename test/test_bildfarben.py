@@ -1,5 +1,6 @@
 """Farben aus dem Hintergrundbild: Finden, Übernehmen und vor allem die Lesbarkeit."""
 import itertools
+import random
 import sys
 import tempfile
 import unittest
@@ -83,6 +84,18 @@ class Bildfarben(unittest.TestCase):
                                       ("Tipp", t["flaeche"], t["text"], 4.5), ("Tippknopf", t["knopf"], t["knopftext"], 4.5), ("Titel", r["titelAktiv"], r["titelTextAktiv"], 4.5),
                                       ("Auswahl", p["auswahl"], p["text"], 4.5), ("Akzent im Fenster", p["fenster"], p["akzent"], 3), ("Knopf im Fenster", p["akzent"], p["akzenttext"], 4.5)):
                     self.assertGreaterEqual(round(skins.kontrast(a, c), 2), m, (name, *wo))
+
+    def test_lesbar_ueber_jedem_bildpunkt(self):
+        """Durchscheinende Leiste über bunten Bildern: Der dunkelste Bildpunkt ist hinter Glas nicht immer der ungünstigste."""
+        z = random.Random(5)
+        for _ in range(150):
+            b = [tuple(z.randrange(256) for _ in range(3)) for _ in range(40)]
+            for s, wie, dicht in itertools.product(SKINS, ("alles", "akzent"), (20, 60)):
+                eigene = {"deckkraft": dicht}
+                w = bf.werte(s, eigene, (bf.toene(b), b), wie, z.choice((20, 100, 200)))
+                l = skins.anwenden(s, {**eigene, **w})["leiste"]
+                schlecht = min(skins.kontrast(skins.misch("#%02x%02x%02x" % p, *bf.auf_hoehe(l["fuellung"], t)), l["text"]) for p in b[:12] for t in bf.ZEILEN)
+                self.assertGreaterEqual(round(schlecht, 2), 4.5, (s["id"], wie, dicht, w))
 
     def test_heller_skin_bleibt_hell(self):
         gelesen = bf.toene(bild(("#1c5fb0", 100))), bild(("#1c5fb0", 100))

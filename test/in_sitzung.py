@@ -2473,6 +2473,26 @@ def gesten():
         x.gehe(0)
 
 
+@probe
+def tastaturkarte_erklaert_jede_ziffer():
+    """Beim Weitergehen von Taste zu Taste ändert sich jedes Mal die Erklärung."""
+    fenster(0)
+    subprocess.run(["kniff", "tue", "karte"], check=True)
+    time.sleep(1)
+    l, o, b, h = x.frei(0)
+    gesehen = set()
+    try:
+        for ziffer in "123456789":
+            taste(ziffer)
+            time.sleep(.3)
+            x.d.sync()
+            bild = x.wurzel.get_image(l, o + h // 2, b, h // 4, 2, 0xffffffff).data
+            gesehen.add(bytes(bild))
+    finally:
+        taste("Escape")
+    assert len(gesehen) == 9, f"nur {len(gesehen)} verschiedene Erklärungen für neun Ziffern"
+
+
 class Eingestellt:
     """Systemeinstellungen für die Dauer einer Probe; danach gilt wieder, was vorher galt."""
     def __init__(self, **werte):

@@ -19,9 +19,13 @@ BUNT = .035             # darunter gilt eine Farbe als grau
 FARBEN = ("akzent", "leistenfarbe", "titelfarbe", "lichtfarbe", "mausfarbe")      # Optionen eines Skins, die das Bild bestimmt
 
 
+def linear(v):
+    return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+
+
 def nach_oklch(r, g, b):
     """0 bis 255 je Kanal -> Helligkeit 0 bis 1, Buntheit, Winkel in Grad"""
-    r, g, b = (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in (r / 255, g / 255, b / 255))
+    r, g, b = (linear(v / 255) for v in (r, g, b))
     l = (.4122214708 * r + .5363325363 * g + .0514459929 * b) ** (1 / 3)
     m = (.2119034982 * r + .6806995451 * g + .1073969566 * b) ** (1 / 3)
     s = (.0883024619 * r + .2817188376 * g + .6299787005 * b) ** (1 / 3)
@@ -134,11 +138,23 @@ def deckung(skin, w, felder):
     """Wie dicht eine durchscheinende Leiste sein muss, damit ihre Schrift überall lesbar ist; None: reicht schon."""
     if not felder:
         return None
-    felder = ["#%02x%02x%02x" % p for p in set(felder)]
-    enden = min(felder, key=skins.helligkeit), max(felder, key=skins.helligkeit)
+    felder = set(felder)
 
     def lesbar(l):
-        return all(skins.kontrast(skins.misch(hinten, *auf_hoehe(l["fuellung"], t)), l["text"]) >= 4.5 for hinten in enden for t in ZEILEN)
+        schrift = skins.helligkeit(l["text"])
+        for t in ZEILEN:
+            grund, dicht = auf_hoehe(l["fuellung"], t)
+            if dicht == 1:
+                hell = dunkel = skins.helligkeit(grund)
+            else:       # Die Leuchtdichte ist eine Summe über die drei Kanäle; je Kanal genügt daher eine Tabelle.
+                rot, gruen, blau = ([anteil * linear((v * (1 - dicht) + int(grund[i:i + 2], 16) * dicht) / 255) for v in range(256)]
+                                    for i, anteil in ((1, .2126), (3, .7152), (5, .0722)))
+                alle = [rot[r] + gruen[g] + blau[b] for r, g, b in felder]
+                hell, dunkel = max(alle), min(alle)
+            for hinten in (hell, dunkel):
+                if (max(hinten, schrift) + .05) / (min(hinten, schrift) + .05) < 4.55:      # etwas mehr als 4,5, weil Farben beim Zeichnen gerundet werden
+                    return False
+        return True
     if lesbar(skins.anwenden(skin, w)["leiste"]):
         return None
     jetzt = {**skins.standard(skin), **w}["deckkraft"]

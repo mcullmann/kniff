@@ -892,6 +892,12 @@ class Kern(QObject):
     def fensterzahl(self):
         return sum(1 for f in self.x.programme() if self.x.hier(f))
 
+    @pyqtSlot(int, result=str)
+    def leistenname(self, i):
+        """Was Win+Ziffer öffnet, für die Tastaturkarte."""
+        z = self.leiste_.get(i)
+        return z["name"] if z else ""
+
     @pyqtSlot(int)
     def druecke(self, i):
         """Klick auf ein Programm der Leiste oder Win+Ziffer."""

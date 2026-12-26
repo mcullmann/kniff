@@ -41,10 +41,17 @@ class Skins(unittest.TestCase):
             for hinten in ("#ffffff", "#000000"):
                 self.assertGreaterEqual(round(skins.kontrast(skins.misch(k["grund"], hinten, .14), k["text"]), 2), 3, f"{wo}: Klappe auf Milchglas")
 
-    def test_zwoelf_skins(self):
-        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 13)))
+    def test_dreizehn_skins(self):
+        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 14)))
         for s in SKINS:
             self.assertTrue((skins.DATEN / f"skins/hintergrund/{s['id']}.svg").is_file())
+
+    def test_lichtblau_ist_lichtkante_in_anderen_farben(self):
+        """Wer an Lichtkante baut, baut an beiden: Alles außer den Farben stimmt überein."""
+        def ohne_farben(v):
+            return {k: ohne_farben(w) for k, w in v.items()} if isinstance(v, dict) else [ohne_farben(w) for w in v] if isinstance(v, list) else "Farbe" if str(v).startswith("#") else v
+        a, b = ({k: ohne_farben(v) for k, v in s.items() if k not in ("id", "name", "nummer", "beschreibung")} for s in SKINS if s["id"] in ("lichtkante", "lichtblau"))
+        self.assertEqual(a, b)
 
     def test_skin_bringt_bedienung_mit(self):
         """Der Skin schlägt vor, die eigene Wahl gilt, und wer nur das Aussehen will, schaltet den Rest ab."""
@@ -103,7 +110,7 @@ class Skins(unittest.TestCase):
                                ("liste", "[1]"), ("fremd", '{"name": "x", "basis": "quatsch", "werte": {}}'), ("falsch", '{"name": "x", "basis": "glas", "werte": {"akzent": "rot"}}')):
                 Path(t, name + ".json").write_text(text)
             neu = skins.eigene_skins(SKINS, t)
-        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 13, {"akzent": "#c0358f"})])
+        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 14, {"akzent": "#c0358f"})])
         self.assertEqual(skins.standard(neu[0])["akzent"], "#c0358f")
         self.lesbar(skins.fertig(neu[0], {}), "eigener Skin")
         self.assertEqual(skins.kennung("Übergroß & schön!"), "uebergross-schoen")
