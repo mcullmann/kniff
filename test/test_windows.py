@@ -92,6 +92,25 @@ class Datei(unittest.TestCase):
         for n in range(0, len(ganz), 17):
             self.lies(ganz[:n])
 
+    def test_verschachtelte_tabellen(self):
+        """Tabellen, die 512-fach auf dieselbe Untertabelle zeigen, dürfen die Oberfläche nicht aufhalten."""
+        roh = bytearray(exe().ljust(48 << 10, b"\0"))
+        a, tief = 512, 1 << 31
+
+        def tabelle(wo, eintraege):
+            struct.pack_into("<12x2H", roh, a + wo, 0, len(eintraege))
+            for i, (kennung, ziel) in enumerate(eintraege):
+                struct.pack_into("<2I", roh, a + wo + 16 + 8 * i, kennung, ziel)
+        tabelle(0, [((16, 24, 14, 3)[i % 4], tief | 0x1100) for i in range(512)])
+        tabelle(0x1100, [(i, tief | 0x2200) for i in range(512)])
+        tabelle(0x2200, [(1, 0x3300)] * 512)
+        struct.pack_into("<2I", roh, a + 0x3300, 0x1000, 100)
+        ab = time.process_time()
+        self.assertEqual(self.lies(bytes(roh))["art"], "exe")
+        self.assertLess(time.process_time() - ab, 1)
+        with mock.patch.object(windowsdatei, "lies", side_effect=AssertionError("zu teuer für den Hauptfaden")):
+            self.assertTrue(windows.ist_fertig_geladen(self.o / "probe.exe"))
+
     def test_namen_ohne_steuerzeichen(self):
         i = self.lies(exe(werte={"ProductName": "Gut\n\u202eexe.b\u00f6se" + "x" * 300}))
         self.assertLessEqual(len(i["produkt"]), 80)

@@ -222,7 +222,7 @@ def ist_fertig_geladen(pfad, jetzt=None):
             return False
         if any(Path(str(p) + e).exists() for e in (".part", ".crdownload", ".download", ".opdownload")):
             return False
-        return windowsdatei.lies(p)["art"] != "kein"
+        return windowsdatei.ist_windowsdatei(p)
     except OSError:
         return False
 
