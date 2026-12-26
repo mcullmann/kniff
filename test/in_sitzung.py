@@ -531,6 +531,20 @@ def fresser():
         time.sleep(1)
         taste("ctrl+z")
         assert warte(dick.exists, 6), "nicht zurückgeholt"
+        time.sleep(1)
+        zweites = Path(t) / "zweites.bin"
+        zweites.write_bytes(b"y" * 2_000_000)
+        taste("F5")
+        time.sleep(1.5)
+        for _ in range(2):
+            taste("Right")
+            time.sleep(.3)
+            taste("Delete")
+            time.sleep(1.2)
+        assert warte(lambda: not dick.exists() and not zweites.exists(), 6), "nicht beide im Papierkorb"
+        taste("ctrl+z")
+        taste("ctrl+z")
+        assert warte(lambda: dick.exists() and zweites.exists(), 6), "nicht beide zurückgeholt"
         assert dick.stat().st_size == 3_000_000
         subprocess.run(["kniff", "tue", "fresser-cpu"], check=True)
         time.sleep(1.5)

@@ -14,7 +14,7 @@ ColumnLayout {
     readonly property var bild: {
         const l = liste.slice(0, o.anzahl).map(z => ({ name: z.name, bild: z.bild || "", wert: z.wert, still: false }));
         const summe = l.reduce((s, z) => s + z.wert, 0), alles = was === "platte" ? platte.summe || 0 : f[was + "alle"] || 0;
-        if (l.length && alles - summe > alles * .01) l.push({ name: was === "platte" ? "Anderes" : "System und Kleines", bild: "", wert: alles - summe, still: true });
+        if ((l.length || was === "ram") && alles - summe > alles * .01) l.push({ name: was === "platte" ? "Anderes" : "System und Kleines", bild: "", wert: alles - summe, still: true });
         return l;
     }
     readonly property var plaetze: Widgets.kacheln(bild.map(z => z.wert), flaeche.width, flaeche.height)
