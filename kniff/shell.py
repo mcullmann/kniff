@@ -94,6 +94,8 @@ class Kern(QObject):
         self._w = {"bedeckt": [], "modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
         self.fensterobjekte = {}
         self.leistenfenster, self.leisten_zu, self.leistenlaengen = {}, set(), {}     # je Nummer der Leiste
+        self.nachruecken = QTimer(self, singleShot=True, interval=200)
+        self.nachruecken.timeout.connect(self.ruecke_nach)
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
@@ -616,13 +618,16 @@ class Kern(QObject):
                                                "schirm": (l["schirm"]["width"], l["schirm"]["height"]), "durchsichtig": self.durchsichtig,
                                                "form": {k: l[k] for k in ("seite", "schwebend", "teilweise")} | {"liegt": l["rand"]}} for l in self.leisten_}
         # Hat eine Leiste jetzt eine andere Größe oder Seite, rücken alle angeordneten Fenster gemeinsam nach.
-        angelegt = self.x.angelegte() if self.bereit and self.raender != self.rechne_raender() else []
+        neu = self.bereit and self.raender != self.rechne_raender()
+        angelegt = self.x.angelegte() if neu else []
+        lose = self.x.lose(angelegt) if neu else []
         for nr, fenster in self.leistenfenster.items():
             if nr >= len(self.leisten_):        # Qt schließt das Fenster erst später; sein Rand darf nicht so lange weiter gelten
                 self.x.ohne_rand(int(fenster.winId()))
         self.lageGeaendert.emit()       # danach kennt QML die neuen Leisten und hat überzählige geschlossen
         self.stelle_leiste()
         self.x.ordne_neu(angelegt)
+        self.x.hole_hervor(lose)
 
     def rechne_raender(self):
         """Je Leiste, wie viel Rand Fenster frei lassen."""
@@ -649,6 +654,14 @@ class Kern(QObject):
                 e = {"unten": [k["x"], f["height"] - 2, k["width"], 2], "oben": [k["x"], 0, k["width"], 2],
                      "links": [0, k["y"], 2, k["height"]], "rechts": [f["width"] - 2, k["y"], 2, k["height"]]}[l["seite"]]
             self.x.als_leiste(int(leiste.winId()), raender[l["nr"]], innen[l["nr"]], [v * n for v in e], w["fensterplatz"] == "darunter")
+        self.nachruecken.start()
+
+    def ruecke_nach(self):
+        """Openbox schiebt eine Leiste, die zugleich Ort und Größe wechselt, unter den Rand der anderen. Ein Verschieben allein lässt es zu."""
+        for l in self.leisten:
+            leiste = self.leistenfenster.get(l["nr"])
+            if leiste and (leiste.x(), leiste.y()) != (l["fenster"]["x"], l["fenster"]["y"]):
+                leiste.setPosition(l["fenster"]["x"], l["fenster"]["y"])
 
     @pyqtSlot(int, QObject)
     def leisteDa(self, nr, fenster):
