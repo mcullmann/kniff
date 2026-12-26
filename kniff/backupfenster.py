@@ -166,8 +166,10 @@ class Fenster(QObject):
     def zielstand(self, z, s, e):
         jetzt, probe = time.time(), s.get("probe") or {}
         alt = jetzt - s.get("zeit", 0) > max(2 * backup.WANN[e["wann"]], e["erinnern"] * 86400)
-        lage = "leer" if not s.get("zeit") else s.get("ergebnis") if s.get("ergebnis") in ("fehler", "teil") else "alt" if alt else "gut"
+        lage = "fehler" if s.get("ergebnis") == "fehler" or s.get("schaden") else "leer" if not s.get("zeit") else "teil" if s.get("ergebnis") == "teil" else "alt" if alt else "gut"
         hinweise = []
+        if s.get("schaden"):
+            hinweise.append(f"Die Prüfung {wann(s['schaden'])} hat beschädigte Teile gefunden. Verlass dich nicht auf dieses Backup und lege bald ein neues auf einer anderen Platte an.")
         if s.get("ergebnis") == "fehler":
             hinweise.append(s.get("text") or "Das letzte Backup hat nicht geklappt.")
         if s.get("ergebnis") == "abgebrochen":
@@ -177,13 +179,18 @@ class Fenster(QObject):
         for f in s.get("fehlen") or []:
             hinweise.append(f"Dieser Ordner war nicht da: {f}")
         if g := s.get("geschrumpft"):
-            hinweise.append(f"Im letzten Backup sind viel weniger Dateien als davor ({g[1]} statt {g[0]}). Hast du viel gelöscht? Wenn nicht, hole sie aus einem früheren Stand zurück.")
+            hinweise.append(f"Im letzten Backup sind viel weniger Dateien als davor ({g[1]} statt {g[0]}). Hast du viel gelöscht? Wenn nicht, hole sie aus einem früheren Stand zurück. Bis du „Das ist Absicht“ drückst, entfernt Kniff keine alten Stände.")
+        if v := [o for o, g in s.get("ausgelassen") or [] if g == "verweis"]:
+            hinweise.append(f"Hinter {'dieser Verknüpfung' if len(v) == 1 else 'diesen Verknüpfungen'} liegen Dateien, die nicht im Backup sind: {', '.join(v[:3])}{f' und {len(v) - 3} weitere' if len(v) > 3 else ''}. Sollen sie mit, wähle unter „Was gesichert wird“ bestimmte Ordner und nimm den echten Ordner dazu.")
+        if z["mitzettel"]:
+            hinweise.append("Du hast dieses Backup mit dem Rettungszettel geöffnet. Gib ihm im Menü rechts unter „Passwort ändern“ ein neues Passwort.")
         if lage == "alt":
             hinweise.append("Das ist schon länger her. Zeit für ein neues Backup.")
         if (f := s.get("frei")) and f[0] < f[1] * .08:
             hinweise.append(f"Auf der Backup-Platte sind nur noch {backup.groesse(f[0])} frei.")
-        ohne = [{"geheim": f"{o}: Das ist ein offenes Geheimfach. Gesichert wird sein verschlüsselter Ordner.", "netz": f"{o}: Das liegt im Netz und nicht auf deinem Rechner.", "ziel": f"{o}: Dort liegt das Backup selbst."}.get(g, o) for o, g in s.get("ausgelassen") or []]
-        return {"id": z["id"], "name": z["name"], "art": z["art"], "offen": z["offen"], "rettung": bool(z.get("rettung")), "pfad": z.get("pfad", ""), "lage": lage, "zuletzt": wann(s.get("zeit")), "nie": not s.get("zeit"),
+        ohne = [{"geheim": f"{o}: Das ist ein offenes Geheimfach. Gesichert wird sein verschlüsselter Ordner.", "netz": f"{o}: Das liegt im Netz und nicht auf deinem Rechner.", "ziel": f"{o}: Dort liegt das Backup selbst.",
+                 "verweis": f"{o}: Das ist nur eine Verknüpfung. Die Dateien dahinter fehlen.", "fremd": f"{o}: Das ist eine Verknüpfung zu einem Ordner, der nicht dir gehört."}.get(g, o) for o, g in s.get("ausgelassen") or []]
+        return {"id": z["id"], "name": z["name"], "art": z["art"], "offen": z["offen"], "rettung": bool(z.get("rettung")), "mitzettel": z["mitzettel"], "geschrumpft": bool(s.get("geschrumpft")), "schaden": bool(s.get("schaden")), "pfad": z.get("pfad", ""), "lage": lage, "zuletzt": wann(s.get("zeit")), "nie": not s.get("zeit"),
                 "dateien": zahl(s.get("dateien", 0), "Datei", "Dateien") + ", " + backup.groesse(s.get("groesse", 0)) if s.get("zeit") else "", "neu": backup.groesse(s.get("neu", 0)),
                 "probe": "" if not probe else f"Probe bestanden: {zahl(probe['zahl'], 'Datei', 'Dateien')} zurückgeholt und geprüft" if probe.get("zahl") and not probe.get("falsch") else "Probe nicht bestanden" if probe.get("falsch") else "",
                 "hinweise": hinweise, "unlesbar": s.get("unlesbar") or [], "ohne": ohne, "pruefung": wann(s.get("pruefung")) if s.get("pruefung") else "", "voll": wann(s["vollpruefung"]) if s.get("vollpruefung") else ""}
@@ -258,7 +265,7 @@ class Fenster(QObject):
         def arbeit():
             heim = str(Path.home())
             ohne = [f"--exclude={heim}/{m}" for _, l in backup.MUELL for m in l]
-            r = subprocess.run(["du", "-scxB1", *ohne, "--", *backup.quellen(e)], capture_output=True, text=True, errors="replace", env={**os.environ, "LC_ALL": "C"})
+            r = subprocess.run(["du", "-scxB1", *ohne, "--", *(q := backup.quellen(e)), *backup.verweise(q)[0].values()], capture_output=True, text=True, errors="replace", env={**os.environ, "LC_ALL": "C"})
             m = re.search(r"^(\d+)\ttotal$", r.stdout, re.M)
             if m:
                 self.rufe(lambda: self.setze(schaetzung=backup.groesse(int(m[1]))))
@@ -392,7 +399,7 @@ class Fenster(QObject):
     def verbinde(self, ziel, passwort):
         def f():
             z, geheim = self.zielangabe(json.loads(ziel))
-            return backup.verbinde(z, self.eingabe(passwort), geheim, backup.lies())
+            return backup.verbinde(z, self.eingabe(passwort), geheim, backup.lies(), bool(rettung.lies(passwort)))
 
         def ende(z):
             self.setze(gefunden=[])
@@ -408,7 +415,9 @@ class Fenster(QObject):
             geheim = {"passwort": self.eingabe(passwort)}
             if z["art"] == "fern":
                 geheim = {**backup.geheimnis(z, True), **geheim}
-            backup.oeffne(z, geheim, backup.lies()).pruefe_passwort()
+            r = backup.oeffne(z, geheim, backup.lies())
+            r.pruefe_passwort()
+            backup.aendere_ziel(kennung, mitzettel=bool(rettung.lies(passwort)) or backup.mit_zettel(z, r))
             try:
                 backup.merke_geheimnis(z, geheim)
             except backup.Fehler:
@@ -441,14 +450,20 @@ class Fenster(QObject):
 
     @pyqtSlot(str, str)
     def aenderePasswort(self, kennung, neu):
-        self.arbeite("passwort", lambda: backup.aendere_passwort(backup.ziel(kennung), neu, backup.lies()), lambda _: (self.geheim.pop(kennung, None), self.seite.emit("uebersicht"), self.meldung.emit("Das neue Passwort gilt ab jetzt.", False)))
+        self.arbeite("passwort", lambda: backup.aendere_passwort(backup.ziel(kennung), neu, backup.lies()), lambda noch: (self.geheim.pop(kennung, None), self.seite.emit("uebersicht"),
+                     self.meldung.emit("Das neue Passwort gilt ab jetzt." + (" Ein früheres Passwort öffnet das Backup weiterhin." if noch else ""), False)))
+
+    @pyqtSlot(str)
+    def schrumpfenGewollt(self, kennung):
+        backup.schrumpfen_gewollt(kennung)
+        self.geaendert.emit()
 
     @pyqtSlot(str)
     def erneuereZettel(self, kennung):
-        def ende(_):
+        def ende(alter_weg):
             self.rettung = ""
             self.seite.emit("uebersicht")
-            self.meldung.emit("Der neue Zettel gilt. Den alten kannst du zerreißen.", False)
+            self.meldung.emit("Der neue Zettel gilt. " + ("Den alten kannst du zerreißen." if alter_weg else "Vielleicht gilt auch ein älterer noch. Bewahre ihn weiter sicher auf."), False)
         self.arbeite("zettel", lambda: backup.neue_rettung(backup.ziel(kennung), self.rettung, backup.lies()), ende)
 
     @pyqtSlot(str)
@@ -480,7 +495,8 @@ class Fenster(QObject):
             return
         geheim = self.geheim.get(kennung)
         umgebung = {**os.environ, "PYTHONUNBUFFERED": "1"}
-        self.vorgang = subprocess.Popen([*zuruf.kniff(), "backup", *a, *(["--geheim"] if geheim else [])], cwd=Path.home(), env=umgebung, stdin=subprocess.PIPE if geheim else subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
+        self.fehltext = backup.ablage()
+        self.vorgang = subprocess.Popen([*zuruf.kniff(), "backup", *a, *(["--geheim"] if geheim else [])], cwd=Path.home(), env=umgebung, stdin=subprocess.PIPE if geheim else subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.fehltext, start_new_session=True)
         self.vorgang.kennung, self.vorgang.seit = kennung, time.time()
         if geheim:
             self.vorgang.stdin.write((json.dumps(geheim) + "\n").encode())
@@ -517,6 +533,8 @@ class Fenster(QObject):
     def fertig(self, p):
         """Ein selbst gestarteter Vorgang ist zu Ende."""
         code, was, kennung = p.returncode, p.args[p.args.index("backup") + 1], p.kennung
+        with self.fehltext:
+            text = backup.letzte_zeile(self.fehltext)
         if code == 130:
             self.meldung.emit("Angehalten.", False)
         elif was == "holen":
@@ -525,14 +543,22 @@ class Fenster(QObject):
                 self.setze(fehler=d["fehler"], art=d.get("art", ""))
             elif d.get("zeit", 0) >= p.seit - 1:
                 self.geholt.emit(d)
+            elif code in (0, 3):
+                self.meldung.emit("Deine Dateien sind zurück.", False)
+            elif text:
+                self.setze(fehler=text)
             else:
                 self.setze(fehler="Das Zurückholen ist abgebrochen. An deinen Dateien wurde nichts überschrieben.")
         elif was == "pruefen":
-            self.meldung.emit("Das ganze Backup ist in Ordnung.", False) if code == 0 else self.setze(fehler="Teile des Backups sind beschädigt oder nicht lesbar. Lege bald ein neues Backup auf einer anderen Platte an.")
+            self.meldung.emit("Das ganze Backup ist in Ordnung.", False) if code == 0 else self.setze(fehler=text or "Die Prüfung wurde unterbrochen.")
         elif code == 0:
             self.meldung.emit("Fertig. Deine Dateien sind gesichert.", False)
-        elif code == 1 and backup.stand().get(kennung, {}).get("art") in ("passwort", "schluesselbund"):
-            self.passwortNoetig.emit(kennung)
+        elif code != 3:
+            s = backup.nach_lauf(kennung, code, text, p.seit)
+            if s["art"] in ("passwort", "schluesselbund"):
+                self.passwortNoetig.emit(kennung)
+            elif s != backup.stand().get(kennung):          # der Lauf konnte sein Scheitern nicht aufschreiben
+                self.setze(fehler=s["text"], art=s["art"])
         self.geaendert.emit()
     passwortNoetig = pyqtSignal(str)
 
@@ -575,7 +601,7 @@ class Fenster(QObject):
 
     @staticmethod
     def zeile(d):
-        return {"name": os.path.basename(d["pfad"]) or "/", "pfad": d["pfad"], "ordner": d["ordner"], "groesse": "" if d["ordner"] else backup.groesse(d["groesse"]), "geaendert": time.strftime("%d.%m.%Y %H:%M", time.localtime(d["geaendert"])),
+        return {"name": os.path.basename(d["pfad"]) or "/", "pfad": d["pfad"], "ordner": d["ordner"], "groesse": "" if d["ordner"] else backup.groesse(d["groesse"]), "geaendert": time.strftime("%d.%m.%Y %H:%M", time.localtime(d["geaendert"])) if d["geaendert"] else "",
                 "stand": d.get("stand", ""), "vom": wann(d["zeit"]) if d.get("zeit") else ""}
 
     @pyqtSlot(str)
@@ -604,6 +630,10 @@ class Fenster(QObject):
             for d in r.inhalt(stand, *([pfad] if pfad != "/" else [])):
                 if (os.path.dirname(d["path"]) or "/") == pfad.rstrip("/") or pfad == "/" and d["path"].count("/") == 1:
                     aus.append({"pfad": d["path"], "ordner": d["type"] == "dir", "groesse": d.get("size", 0), "geaendert": backup.zeit_aus(d["mtime"])})
+            if pfad == s["heim"]:       # Ordner von woanders, die mitgesichert wurden, statt der Verknüpfung zeigen, die zu ihnen führt
+                fremd = {p: os.path.basename(p) for p in s["pfade"] if not backup.in_einem(p, [pfad]) and p != "/"}
+                aus = [a for a in aus if a["ordner"] or a["groesse"] or os.path.basename(a["pfad"]) not in fremd.values()]
+                aus += [{"pfad": p, "ordner": True, "groesse": 0, "geaendert": 0} for p in fremd]
             return sorted(aus, key=lambda d: (os.path.basename(d["pfad"]).startswith("."), not d["ordner"], programme.einfach(os.path.basename(d["pfad"]))))
         self.frage(f, lambda l: {"dateien": [self.zeile(d) for d in l]}, stand=stand, pfad=pfad, suche="", datei="")
 

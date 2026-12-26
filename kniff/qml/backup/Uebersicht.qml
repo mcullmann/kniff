@@ -63,12 +63,15 @@ ColumnLayout {
                     implicitWidth: 52; implicitHeight: 52; radius: 26; color: Qt.alpha(k.laeuft ? F.akzent : k.ton, .17)
                     Z { anchors.centerIn: parent; width: 28; height: 28; strich: 2; zeichen: k.laeuft ? "platte" : k.b.lage === "gut" ? "haken" : k.b.lage === "leer" ? "platte" : "info"; farbe: k.laeuft ? F.akzentwort : k.ton }
                 }
-                ColumnLayout {
-                    spacing: 3
-                    Absatz { text: k.laeuft ? (u.w.lauf.was === "holen" ? "Zurückholen läuft" : u.w.lauf.was === "pruefen" ? "Prüfung läuft" : "Backup läuft") : u.titel[k.b.lage]; font.pixelSize: 19; font.weight: Font.DemiBold; lineHeight: 1 }
-                    Absatz { visible: !k.b.nie; text: "Zuletzt " + k.b.zuletzt + " auf „" + k.b.name + "“, " + k.b.dateien; color: F.neben; font.pixelSize: 13 }
-                    Absatz { visible: k.b.nie && !k.laeuft; text: "Ziel: „" + k.b.name + "“"; color: F.neben; font.pixelSize: 13 }
+                Column {        // kein ColumnLayout: Das merkt sich beim ersten Zeichnen zu große Höhen, und die Zeilen überlappen
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 5
+                    Absatz { width: parent.width; text: k.laeuft ? (u.w.lauf.was === "holen" ? "Zurückholen läuft" : u.w.lauf.was === "pruefen" ? "Prüfung läuft" : "Backup läuft") : k.b.schaden ? "Dieses Backup ist beschädigt" : u.titel[k.b.lage]; font.pixelSize: 19; font.weight: Font.DemiBold; lineHeight: 1 }
+                    Absatz { width: parent.width; visible: !k.b.nie; text: "Zuletzt " + k.b.zuletzt + " auf „" + k.b.name + "“, " + k.b.dateien; color: F.neben; font.pixelSize: 13 }
+                    Absatz { width: parent.width; visible: k.b.nie && !k.laeuft; text: "Ziel: „" + k.b.name + "“"; color: F.neben; font.pixelSize: 13 }
                     RowLayout {
+                        width: parent.width
                         visible: k.b.probe !== "" && !k.laeuft
                         spacing: 6
                         Z { width: 14; height: 14; strich: 2.4; zeichen: k.b.probe.startsWith("Probe bestanden") ? "haken" : "zu"; farbe: k.b.probe.startsWith("Probe bestanden") ? "#2f9e62" : "#d13438" }
@@ -96,6 +99,7 @@ ColumnLayout {
                 Knopf { visible: !k.laeuft; text: "Jetzt sichern"; betont: true; enabled: !u.w.lauf && !u.w.beschaeftigt; onClicked: D.sichere(k.b.id) }
                 Knopf { visible: !k.laeuft; text: "Zurückholen"; enabled: !u.w.lauf; onClicked: u.fenster.zeigeHolen(k.b.id) }
                 Knopf { visible: !k.laeuft && k.b.art === "laufwerk"; text: "Platte auswerfen"; enabled: !u.w.lauf && !u.w.beschaeftigt; onClicked: D.wirfAus(k.b.id) }
+                Knopf { visible: !k.laeuft && k.b.geschrumpft; text: "Das ist Absicht"; enabled: !u.w.lauf; onClicked: D.schrumpfenGewollt(k.b.id) }
                 Knopf { visible: k.laeuft; text: "Anhalten"; onClicked: D.halteAn() }
                 Absatz { visible: k.laeuft; text: "Du kannst das Fenster schließen. Es geht trotzdem weiter."; color: F.neben; font.pixelSize: 12 }
                 Item { Layout.fillWidth: true; visible: !k.laeuft }
@@ -106,7 +110,7 @@ ColumnLayout {
                         u.fenster.menue.zeige([
                             z.unlesbar.length || z.ohne.length ? { name: "Was fehlt im Backup?", zeichen: "liste", tu: () => u.fenster.zeigeText("Was fehlt im Backup?", z.unlesbar.map(f => f + ": nicht lesbar").concat(z.ohne).join("\n")) } : null,
                             { name: z.offen ? "Mit Passwort schützen" : "Passwort ändern", zeichen: "schloss", aus: zu, tu: () => u.fenster.zeigePasswort(z.id) },
-                            z.offen ? null : { name: "Neuer Rettungszettel", zeichen: "blatt", aus: zu, tu: () => u.fenster.zeigeZettel(z.id) },
+                            z.offen ? null : { name: "Neuer Rettungszettel", zeichen: "blatt", aus: zu || z.mitzettel, tu: () => u.fenster.zeigeZettel(z.id) },
                             { name: "Jedes Teil prüfen", zeichen: "lupe", aus: zu, tu: () => D.pruefeAlles(z.id) },
                             { name: "Alte Stände entfernen …", zeichen: "muell", aus: zu, tu: () => D.zeigeAusduennen(z.id) },
                             { trenner: true },

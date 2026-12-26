@@ -25,7 +25,7 @@ Die Sicherung übernimmt das freie Programm [restic](https://restic.net). Es ver
 
 Ein Lauf besteht aus drei Teilen:
 
-1. **Sichern.** Erfasst wird der persönliche Ordner oder eine Auswahl daraus. Zwischenspeicher, Papierkorb und heruntergeladene Spiele bleiben außen vor. Geöffnete Geheimfächer (gocryptfs) werden ausgelassen, damit ihr Inhalt nicht außerhalb des Fachs landet; ihr verschlüsselter Ordner wird gesichert.
+1. **Sichern.** Erfasst wird der persönliche Ordner oder eine Auswahl daraus. Zwischenspeicher, Papierkorb und heruntergeladene Spiele bleiben außen vor. Geöffnete Geheimfächer (gocryptfs) werden ausgelassen, damit ihr Inhalt nicht außerhalb des Fachs landet; ihr verschlüsselter Ordner wird gesichert. Verknüpfungen, die direkt in einem gesicherten Ordner liegen und zu einem eigenen Ordner außerhalb führen (etwa `~/Bilder` auf einer zweiten Platte), verfolgt Kniff und sichert den echten Ordner mit. Verknüpfungen in tieferen Ebenen, zu Netzlaufwerken und zu fremden Ordnern verfolgt es nicht, nennt sie aber unter „Was fehlt im Backup?“.
 2. **Probe.** Zufällig gewählte Dateien (Vorgabe: 20) werden aus dem Backup zurückgeholt und mit den Originalen verglichen. Inzwischen geänderte Dateien zählen nicht. Erst danach gilt der Lauf als gelungen.
 3. **Prüfung.** Alle 30 Tage prüft Kniff den Aufbau des Backups und liest eine Stichprobe von 2 GB. „Jedes Teil prüfen“ liest das ganze Backup.
 
@@ -34,13 +34,17 @@ Die Arbeit erledigt ein eigener Vorgang; das Fenster darf dabei geschlossen werd
 ### Schutz vor Datenverlust
 
 - Beim Zurückholen überschreibt Kniff nichts ohne ausdrückliche Wahl. Vorgabe ist ein neuer Ordner „Zurückgeholt …“. Am alten Platz bleiben bei Abweichungen beide Fassungen erhalten; auf Wunsch wird nur Fehlendes ergänzt, oder die jetzige Fassung wandert in den Papierkorb.
-- Alte Stände bleiben unbegrenzt erhalten, bis das Entfernen eingeschaltet oder einzeln bestätigt wird. Enthält ein Stand weniger als die Hälfte der Dateien des vorigen, entfernt Kniff nichts und weist darauf hin.
+- Alte Stände bleiben unbegrenzt erhalten, bis das Entfernen eingeschaltet oder einzeln bestätigt wird. Enthält ein Stand weniger als die Hälfte der Dateien des letzten vollen Stands, entfernt Kniff keine alten Stände mehr, bis der Bestand wieder wächst oder „Das ist Absicht“ gewählt wird.
 - „Nicht mehr benutzen“ löscht nur die Einrichtung; das Backup bleibt auf dem Datenträger.
-- Nicht lesbare Dateien, fehlende Ordner und eine misslungene Probe erscheinen in der Übersicht.
+- Nicht lesbare Dateien, fehlende Ordner und eine misslungene Probe erscheinen in der Übersicht, ebenso Schäden, die „Jedes Teil prüfen“ gefunden hat.
+- Scheitert eine selbsttätige Sicherung, obwohl der Datenträger angeschlossen ist, meldet Kniff das höchstens einmal täglich. Ist der eigene Rechner so voll, dass sich das Ergebnis nicht speichern lässt, zählt der Rückgabewert des Vorgangs. Hinkt eines von mehreren Backups um das Doppelte der Erinnerungsfrist hinterher, folgt ein eigener Hinweis.
+- Wird das Zurückholen gewaltsam beendet, erhält der Zwischenordner beim nächsten Zurückholen den Namen „Zurückgeholt (unvollständig)“.
 
 ### Passwort und Rettungszettel
 
 Das Passwort liegt im Schlüsselbund des Kontos. Ein zweiter, unabhängiger Schlüssel steht auf dem Rettungszettel; Kniff speichert ihn nicht. Eine Sicherung ohne Passwort ist möglich, wird aber mit einem Warnhinweis versehen. Sind Passwort und Zettel verloren und der Schlüsselbund nicht mehr vorhanden, ist das Backup **nicht** zu öffnen.
+
+Der Schlüssel des Zettels ist im Backup als solcher gekennzeichnet; jeder Rechner erkennt ihn. Wurde ein Backup mit dem Zettel geöffnet, bleibt dieser beim Ändern des Passworts gültig, und ein neuer Zettel ist erst danach möglich. Ein vergessenes früheres Passwort bleibt in diesem Fall ebenfalls gültig, weil Kniff nicht unterscheiden kann, ob ein anderer Rechner es noch benutzt; Kniff weist darauf hin.
 
 ### Ohne Kniff zurückholen
 
@@ -99,10 +103,11 @@ sudo /usr/share/kniff/rueckweg pause 24
 
 | Gegenstand | Stand |
 |---|---|
-| Sichern, Probe, Zurückholen in allen Varianten, Passwort und Rettungsschlüssel, beschädigtes Backup, geschrumpfter Bestand, Dateinamen ohne UTF-8 | 28 selbsttätige Prüfungen mit restic 0.16.4 und 0.18.1 (`KNIFF_GANZ=1 python3 -m unittest discover -s test -p test_backup.py`) |
+| Sichern, Probe, Zurückholen in allen Varianten, Passwort und Rettungsschlüssel, beschädigtes Backup, geschrumpfter Bestand, Dateinamen ohne UTF-8 | 36 selbsttätige Prüfungen mit restic 0.16.4 und 0.18.1 (`KNIFF_GANZ=1 python3 -m unittest discover -s test -p test_backup.py`) |
 | Fenster: Einrichten, Zurückholen, Verbinden mit dem Rettungsschlüssel, fehlendes Passwort, selbsttätiger Lauf | von Hand unter Ubuntu 24.04 auf virtuellem Bildschirm |
 | USB-Stick (FAT32): anstecken, sichern, auswerfen, von selbst einhängen, volle Platte, Abziehen während der Sicherung | in einer virtuellen Maschine mit nachgebildetem USB-Stick |
 | Rückweg: Punkt vor einem echten `apt install`, beschädigtes System zurückgesetzt, Neustart, persönliche Dateien unverändert | Ubuntu 24.04, Timeshift 24.01.1, ext4, in derselben virtuellen Maschine |
 | Einträge für pacman und dnf5, Btrfs, Einrichtung von restic und Timeshift außerhalb der Debian-Familie | **nicht geprüft** |
 | Speicher im Netz (sftp, S3 und weitere) | **nicht geprüft** |
+| Voller eigener Rechner, nur lesbares oder gelöschtes Backup, voller Zielordner beim Zurückholen, Abschuss beim Sichern und Einsortieren | nachgestellt mit restic 0.16.4 |
 | Echte USB-Platten, große Datenmengen, Akkubetrieb | **nicht geprüft** |

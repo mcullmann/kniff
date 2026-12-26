@@ -116,6 +116,58 @@ class OhneRestic(Umgebung):
     def test_klartext(self):
         self.assertEqual(backup.erklaere("Fatal: wrong password or no key found")[1], "passwort")
         self.assertEqual(backup.erklaere("write: no space left on device")[1], "voll")
+        self.assertNotEqual(backup.erklaere("ignoring error for /home/x/package.json: open: file name too long")[1], "kaputt")
+        self.assertEqual(backup.erklaere("Fatal: unable to open config file: unexpected HTTP response (401): 401 Unauthorized")[1], "zugang")
+        self.assertEqual(backup.erklaere("Fatal: unable to open config file: stat /a/config: no such file or directory\nIs there a repository at the following location?")[1], "platte")
+        self.assertEqual(backup.erklaere("Fatal: unable to create lock in backend: open /a/locks/x: permission denied")[1], "platte")
+        self.assertEqual(backup.erklaere("Fatal: unable to create lock in backend: repository is already locked by PID 7")[1], "belegt")
+        self.assertEqual(backup.erklaere("pack 0a1b2c3d4e: not found\nFatal: repository contains errors")[1], "kaputt")
+
+    def test_welche_platte_ist_voll(self):
+        r = backup.Restic("/platte", "x")
+        with mock.patch.object(backup, "eng", lambda p: False):
+            self.assertEqual(r.fehler("write /platte/data/00/tmp: no space left on device").art, "voll")
+            self.assertEqual(r.fehler("write /tmp/restic-temp-pack-1: no space left on device").art, "heimvoll")
+            self.assertIn("hinsollen", str(r.fehler("write /ziel/.kniff-holen-x/a: no space left on device", "/ziel/.kniff-holen-x")))
+            self.assertEqual(backup.Restic("s3:x/y", "x").fehler("no space left on device").art, "voll")
+
+    def test_eigener_rechner_voll(self):
+        """Lässt sich nichts mehr aufschreiben, darf kein früherer Erfolg als neuer gelten."""
+        z = {"id": "0011aabb", "art": "ordner", "pfad": "/a", "name": "x", "offen": False}
+        backup.merke_stand(z["id"], zeit=time.time() - 9000, ergebnis="gut")
+        seit = time.time()
+        with mock.patch.object(backup.einstellungen, "sichere", side_effect=OSError(28, "voll")), self.assertRaises(backup.Fehler) as f:
+            backup.sichere(z)
+        self.assertEqual(f.exception.art, "heimvoll")
+        s = backup.nach_lauf(z["id"], 1, str(f.exception), seit)
+        self.assertEqual((s["ergebnis"], s["text"]), ("fehler", str(f.exception)))
+        self.assertEqual(backup.nach_lauf(z["id"], -9, "", seit)["ergebnis"], "fehler", "abgeschossen")
+        self.assertEqual(backup.nach_lauf(z["id"], 130, "", seit)["ergebnis"], "abgebrochen")
+        self.assertEqual(backup.nach_lauf(z["id"], 4, "", seit)["art"], "belegt")
+        with mock.patch.object(json, "dump", side_effect=OSError(28, "voll")), self.assertRaises(OSError):
+            backup.einstellungen.sichere(backup.standdatei(), {})
+        self.assertEqual([p.name for p in backup.standdatei().parent.iterdir() if p.name.startswith("tmp")], [], "keine Reste")
+
+    def test_verknuepfte_ordner(self):
+        fremd = self.t / "zweite"
+        for n in ("Bilder", "Netz", "Offen"):
+            (fremd / n).mkdir(parents=True)
+        (fremd / "Offen").chmod(0o1777)
+        self.schreibe("Dokumente/a.txt")
+        for n, z in (("Bilder", fremd / "Bilder"), ("Netz", fremd / "Netz"), ("Offen", fremd / "Offen"), ("Doppelt", self.heim / "Dokumente"), ("Oben", self.t), ("tot", fremd / "weg"), (".versteckt", fremd / "Netz")):
+            (self.heim / n).symlink_to(z)
+        orte = [("/", "ext4", "/dev/a", False), (str(fremd / "Netz"), "cifs", "x", False)]
+        dazu, gruende = backup.verweise([str(self.heim)], "", orte)
+        self.assertEqual(dazu, {str(self.heim / "Bilder"): str(fremd / "Bilder")})
+        self.assertEqual(dict(gruende), {str(self.heim / "Netz"): "netz", str(self.heim / "Offen"): "fremd"})
+        self.assertEqual(list(backup.verweise([str(self.heim / "Netz")], "", orte)[0].values()), [str(fremd / "Netz")], "ausdrücklich gewählt")
+
+    def test_erreichbar(self):
+        z = {"art": "ordner", "pfad": str(self.platte)}
+        self.assertFalse(backup.erreichbar(z), "leer: nicht eingehängt")
+        (self.platte / "data").mkdir()
+        self.assertTrue(backup.erreichbar(z), "da, aber ohne Kopf: Das muss sich melden")
+        self.assertFalse(backup.erreichbar({**z, "pfad": "/gibt/es/nicht"}))
 
 
 GANZ = unittest.skipUnless(os.environ.get("KNIFF_GANZ"), "dauert Minuten; mit KNIFF_GANZ=1")     # restic rechnet absichtlich lange an jedem Passwort
@@ -247,8 +299,10 @@ class MitRestic(Umgebung):
                 b[5] ^= 0xFF
                 p.write_bytes(b)
         shutil.rmtree(self.heim / ".cache/restic", ignore_errors=True)
-        with self.assertRaises(backup.Fehler):
+        with self.assertRaises(backup.Fehler) as f:
             backup.pruefe_alles(self.z)
+        self.assertEqual(f.exception.art, "kaputt")
+        self.assertTrue(backup.stand()[self.z["id"]]["schaden"])
         with self.assertRaises(backup.Fehler):
             self.sichere()
         self.assertEqual(backup.stand()[self.z["id"]]["ergebnis"], "fehler")
@@ -271,6 +325,86 @@ class MitRestic(Umgebung):
         s = self.sichere()
         self.assertEqual(s["ergebnis"], "teil")
         self.assertEqual(len(self.r().staende()), 2, "der alte Stand muss bleiben")
+
+    @GANZ
+    def test_geschrumpft_schuetzt_dauerhaft(self):
+        for i in range(80):
+            self.schreibe(f"Viele/{i}.txt", str(i))
+        backup.aendere(lambda e: e.update(ausduennen=True, behalten={"letzte": 1, "tage": 0, "wochen": 0, "monate": 0, "jahre": 0}))
+        voll = self.sichere()["stand"]
+        shutil.rmtree(self.heim / "Viele")
+        for _ in range(2):
+            self.assertTrue(self.sichere()["geschrumpft"])
+        self.assertIn(voll, [s["id"] for s in self.r().staende()])
+        backup.standdatei().unlink()        # neu verbunden: Kniff weiß nichts mehr von früher
+        self.r().muss("forget", *[s["id"] for s in self.r().staende() if s["id"] != voll])
+        self.assertTrue(self.sichere()["geschrumpft"])
+        backup.schrumpfen_gewollt(self.z["id"])
+        self.assertEqual(backup.stand()[self.z["id"]]["ergebnis"], "gut")
+        self.assertFalse(self.sichere()["geschrumpft"])
+        self.assertEqual(len(self.r().staende()), 1)
+
+    @GANZ
+    def test_verknuepfter_ordner_kommt_mit_und_zurueck(self):
+        fremd = self.t / "zweite/Fotos"
+        fremd.mkdir(parents=True)
+        (fremd / "a.jpg").write_text("Foto")
+        (self.heim / "Fotos").symlink_to(fremd)
+        (self.heim / "Dokumente/tief").mkdir()
+        (self.t / "dritte").mkdir()
+        (self.heim / "Dokumente/tief/v").symlink_to(self.t / "dritte")
+        s = self.sichere()
+        self.assertEqual(s["ausgelassen"], [[str(self.heim / "Dokumente/tief/v"), "verweis"]])
+        a = backup.hole(self.z, "latest", [str(self.heim / "Fotos")], str(self.t))
+        self.assertEqual([p.read_text() for p in Path(a["ort"]).rglob("a.jpg")], ["Foto"])
+        self.assertEqual(len(backup.fassungen(self.r(), str(self.heim / "Fotos/a.jpg"))), 1)
+        (fremd / "a.jpg").unlink()
+        backup.hole(self.z, "latest", [], "")
+        self.assertEqual((fremd / "a.jpg").read_text(), "Foto")
+        self.assertTrue((self.heim / "Fotos").is_symlink())
+        fremd.rename(self.t / "abgezogen")
+        s = self.sichere()
+        self.assertEqual((s["ergebnis"], s["fehlen"]), ("teil", [str(fremd)]))
+        (self.t / "abgezogen").rename(fremd)
+        backup.aendere(lambda e: e.update(was=[str(self.heim / "Fotos")]))
+        self.assertEqual(self.sichere()["dateien"], 1)
+
+    @GANZ
+    def test_zettel_auf_neuem_rechner(self):
+        ort = {"art": "ordner", "name": "Platte", "pfad": self.z["pfad"]}
+
+        def oeffnet(p):
+            try:
+                return bool(backup.Restic(self.z["pfad"], p).pruefe_passwort())
+            except backup.Fehler:
+                return False
+        backup.datei().unlink()
+        z = backup.verbinde(ort, "RETTUNG")
+        self.assertTrue(z["mitzettel"])
+        with self.assertRaises(backup.Fehler):
+            backup.neue_rettung(backup.ziel(), "RETTUNG2")
+        self.assertTrue(backup.aendere_passwort(backup.ziel(), "neues"), "das vergessene Passwort gilt noch, und das sagt Kniff")
+        self.assertFalse(backup.ziel()["mitzettel"])
+        self.assertEqual([oeffnet(p) for p in ("neues", "RETTUNG", "geheim")], [True, True, True])
+        backup.neue_rettung(backup.ziel(), "RETTUNG2")
+        self.assertEqual([oeffnet(p) for p in ("RETTUNG", "RETTUNG2")], [False, True])
+        backup.datei().unlink()
+        self.assertFalse(backup.verbinde(ort, "neues")["mitzettel"])
+        self.assertTrue(backup.neue_rettung(backup.ziel(), "RETTUNG3") is False and not oeffnet("RETTUNG2"), "auch mit dem Passwort verbunden kennt Kniff den alten Zettel")
+
+    @GANZ
+    def test_abgeschossenes_zurueckholen(self):
+        self.sichere()
+        rest = self.heim / ".kniff-holen-abc"
+        rest.mkdir()
+        (rest / "x.txt").write_text("x")
+        s = self.sichere()
+        self.assertFalse([d for d in self.r().inhalt(s["stand"], alles=True) if "kniff-holen" in d["path"]])
+        backup.einstellungen.sichere(backup.merkort(), {"ordner": str(rest)})
+        backup.hole(self.z, "latest", [], str(self.t))
+        self.assertFalse(rest.exists())
+        self.assertEqual((self.heim / "Zurückgeholt (unvollständig)/x.txt").read_text(), "x")
+        self.assertFalse(backup.merkort().exists())
 
     @GANZ
     def test_ohne_ausduennen_bleibt_alles(self):

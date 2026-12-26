@@ -123,7 +123,7 @@ Window {
                     visible: w.seite === "passwort"
                     spacing: 14
                     Absatz { text: "Neues Passwort für dein Backup"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
-                    Absatz { text: "Das alte gilt danach nicht mehr. Dein Rettungszettel bleibt gültig." }
+                    Absatz { readonly property var ziel: w.d.ziele.find(z => z.id === pwseite.kennung); text: ziel && ziel.mitzettel ? "Dein Rettungszettel bleibt gültig. Hebe ihn weiter gut auf." : "Das alte gilt danach nicht mehr. Dein Rettungszettel bleibt gültig." }
                     Passwort { id: pwneu; Layout.fillWidth: true }
                 }
                 // ---- Neuer Zettel

@@ -158,6 +158,15 @@ class Wache(unittest.TestCase):
         self.assertIsNone(frage({}, erinnern=0))
         self.assertIsNone(frage({}, ziele=[]))
         self.assertIn("noch nie", frage({}))
+        self.assertIn("nur lesen", frage({"a": {"zeit": jetzt - 20 * 86400, "ergebnis": "fehler", "art": "platte", "text": "Die Platte lässt sich nur lesen."}}), "angesteckt, aber unbrauchbar: nicht zum Anstecken auffordern")
+
+    def test_zweites_backup_ist_alt(self):
+        jetzt = time.time()
+        e = {**backup.VORGABEN, "ziele": [{"id": "a", "name": "Platte", "art": "laufwerk"}, {"id": "b", "name": "Zwei", "art": "ordner"}]}
+        st = {"a": {"zeit": jetzt - 30 * 86400}, "b": {"zeit": jetzt}}
+        self.assertEqual(backupwache.zweites(e, st, {}, jetzt)[0], "a")
+        self.assertIsNone(backupwache.zweites(e, st, {"zweites:a": jetzt - 86400}, jetzt))
+        self.assertIsNone(backupwache.zweites(e, {**st, "a": {"zeit": jetzt - 20 * 86400}}, {}, jetzt))
 
     def test_ergebnis(self):
         jetzt = time.time()
@@ -168,7 +177,9 @@ class Wache(unittest.TestCase):
         self.assertIsNone(frage({"ergebnis": "fehler", "art": "weg"}))
         self.assertEqual(frage({"ergebnis": "fehler", "art": "voll"}), "fehler")
         self.assertIsNone(frage({"ergebnis": "fehler", "art": "voll"}, gemeldet=jetzt - 60))
-        self.assertEqual(frage({"ergebnis": "teil", "geschrumpft": [100, 3]}, gemeldet=jetzt - 60), "schrumpf")
+        self.assertEqual(frage({"ergebnis": "fehler", "art": "platte"}), "fehler", "angesteckt, aber unbrauchbar")
+        self.assertEqual(frage({"ergebnis": "teil", "geschrumpft": [100, 3], "schrumpfzeit": jetzt}, gemeldet=jetzt - 60), "schrumpf")
+        self.assertIsNone(frage({"ergebnis": "teil", "geschrumpft": [100, 3], "schrumpfzeit": jetzt - 90}, gemeldet=jetzt - 60), "nicht nach jedem Lauf")
 
 
 if __name__ == "__main__":

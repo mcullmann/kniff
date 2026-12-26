@@ -44,9 +44,14 @@ def ordner():
 def sichere(datei, daten):
     """Schreibt erst daneben und tauscht dann aus, damit nie eine halbe Datei liegen bleibt. Nur der Mensch selbst darf sie lesen."""
     datei.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=datei.parent, delete=False) as t:
-        json.dump(daten, t, ensure_ascii=False, indent=1)
-    os.replace(t.name, datei)
+    t = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=datei.parent, delete=False)
+    try:
+        with t:
+            json.dump(daten, t, ensure_ascii=False, indent=1)
+        os.replace(t.name, datei)
+    except BaseException:       # etwa volle Platte: keine Reste liegen lassen
+        Path(t.name).unlink(missing_ok=True)
+        raise
 
 
 def ist_text(v):

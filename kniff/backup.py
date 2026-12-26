@@ -41,6 +41,9 @@ WANNTEXT = {"hand": "Nur wenn ich drücke", "stunde": "Jede Stunde", "tag": "Jed
 ARTEN = ("laufwerk", "ordner", "fern")
 MARKE = "kniff"
 ORDNERNAME = "Kniff-Backup"
+ZETTELNAME = "rettungszettel"      # so heißt der Schlüssel des Zettels im Backup; jeder Rechner erkennt ihn daran
+HOLNAME = ".kniff-holen-"
+HEIMVOLL = "Auf deinem Rechner ist kein Platz mehr frei. Ohne ein wenig Platz kann Kniff nicht sichern. Lösche oder verschiebe etwas und versuche es noch einmal."
 OFFEN = "kniff"         # Passwort eines Backups, das ausdrücklich ungeschützt sein soll; steht auch im Zettel daneben
 # Was sich von selbst neu bildet oder schon anderswo liegt. Die Oberfläche zeigt diese Liste unter „Was fehlt im Backup?“.
 MUELL = (("Zwischenspeicher", (".cache", ".var/app/*/cache", ".config/*/Cache", ".config/*/Code Cache", ".config/*/GPUCache", ".config/*/*/Cache", ".config/*/*/Code Cache", ".config/*/*/GPUCache", ".thumbnails", ".npm/_cacache", ".cargo/registry")),
@@ -52,7 +55,8 @@ NETZ = {"nfs", "nfs4", "cifs", "smb3", "smbfs", "sshfs", "davfs", "9p", "autofs"
 
 
 class Fehler(Exception):
-    """Mit einem Text, der so auf dem Bildschirm stehen darf. art: passwort, weg, voll, belegt, fehlt, schluesselbund oder leer"""
+    """Mit einem Text, der so auf dem Bildschirm stehen darf. art: passwort, weg (nicht angesteckt oder nicht erreichbar), platte (da, aber nicht zu gebrauchen), zugang, voll,
+    heimvoll (der eigene Rechner ist voll), belegt, kaputt, fehlt, schluesselbund oder leer"""
 
     def __init__(self, text, art=""):
         super().__init__(text)
@@ -94,7 +98,7 @@ def ziel_gueltig(z):
     texte = {k: z[k] for k in ("id", "art", "name", "uuid", "ordner", "pfad", "rettung", "repo") if einstellungen.ist_text(z.get(k))}
     if z["art"] == "laufwerk" and not ("uuid" in texte and "ordner" in texte and ".." not in Path(texte["ordner"]).parts and not texte["ordner"].startswith("/")) or z["art"] == "ordner" and not texte.get("pfad", "").startswith("/"):
         return None
-    return {**texte, "offen": z.get("offen") is True}
+    return {**texte, "offen": z.get("offen") is True, "mitzettel": z.get("mitzettel") is True}
 
 
 def gueltig(d):
@@ -248,7 +252,7 @@ def haenge_ein(uuid):
         r = subprocess.run(["udisksctl", "mount", "--no-user-interaction", "-b", l["pfad"]], capture_output=True, text=True, timeout=60, env={**os.environ, "LC_ALL": "C"})
         if r.returncode == 0:
             return next((l["ort"] for l in laufwerke() if l["uuid"] == uuid and l["ort"]), None)
-    raise Fehler("Die Platte ist angesteckt, lässt sich aber nicht öffnen. Klicke sie einmal in „Dateien“ an.", "weg")
+    raise Fehler("Die Platte ist angesteckt, lässt sich aber nicht öffnen. Klicke sie einmal in „Dateien“ an.", "platte")
 
 
 def wirf_aus(z):
@@ -280,7 +284,7 @@ def ort(z, geheim=None):
         raise Fehler(f"Bitte stecke die Backup-Platte „{z['name']}“ an.", "weg")
     p = os.path.join(wurzel, z["ordner"])
     if not os.path.isdir(p):
-        raise Fehler(f"Auf „{z['name']}“ fehlt der Ordner „{z['ordner']}“. Wurde er umbenannt oder gelöscht?", "weg")
+        raise Fehler(f"Auf „{z['name']}“ fehlt der Ordner „{z['ordner']}“. Wurde er umbenannt oder gelöscht?", "platte")
     return p
 
 
@@ -288,7 +292,14 @@ def erreichbar(z):
     """Ohne etwas einzuhängen: Lohnt sich ein Versuch?"""
     if z["art"] == "laufwerk":
         return any(l["uuid"] == z["uuid"] for l in laufwerke())
-    return z["art"] == "fern" or os.path.isfile(os.path.join(z["pfad"], "config"))
+    if z["art"] == "fern":
+        return True
+    try:
+        return bool(os.listdir(z["pfad"]))      # ein leerer Ordner ist meist ein Laufwerk, das gerade nicht eingehängt ist
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True         # da, aber gestört: Der Versuch bringt die Meldung
 
 
 # ------------------------------------------------------------ restic
@@ -301,23 +312,34 @@ def muster(pfad):
     return re.sub(r"([\\*?\[\]])", r"\\\1", pfad).replace("\ufffd", "?")
 
 
+MELDUNGEN = tuple((re.compile(muster), satz, art) for muster, satz, art in (
+    (r"wrong password|no key found", "Das Passwort passt nicht zu diesem Backup.", "passwort"),
+    (r"no space left|disk quota|not enough space", "Die Backup-Platte ist voll.", "voll"),
+    (r"already locked", "Das Backup wird gerade an einer anderen Stelle benutzt. Versuche es in ein paar Minuten noch einmal.", "belegt"),
+    (r"read-only file system", "Die Backup-Platte lässt sich nur lesen, nicht beschreiben.", "platte"),
+    (r"host key verification failed", "Diesen Server kennt dein Rechner noch nicht. Verbinde dich einmal im Terminal mit ihm, dann noch einmal hier.", "zugang"),
+    (r"\((401|403)\)|\b(401|403) (unauthorized|forbidden)|access ?denied|invalidaccesskeyid|signaturedoesnotmatch|permission denied \(|authentication failed", "Der Speicherplatz im Netz lässt Kniff nicht hinein. Prüfe die Zugangsdaten.", "zugang"),
+    (r"no such host|connection refused|i/o timeout|network is unreachable|dial tcp|\(5\d\d\)", "Der Speicherplatz im Netz ist nicht erreichbar.", "weg"),
+    (r"permission denied|operation not permitted", "Kniff darf auf der Backup-Platte nicht lesen oder schreiben.", "platte"),
+    (r"input/output error|transport endpoint|no such device", "Die Backup-Platte antwortet nicht richtig. Stecke sie neu an und versuche es noch einmal. Kommt das öfter vor, nimm eine andere Platte.", "platte"),
+    (r"ciphertext verification failed|does not match id|invalid data returned|repository contains errors|unexpected eof|\bpack(file)? [0-9a-f]{8}|<(data|index|snapshot|key|config)/", "Teile des Backups sind beschädigt.", "kaputt"),
+    (r"unable to open config file|is there a repository", "An dieser Stelle liegt kein Backup mehr.", "platte")))
+
+
 def erklaere(text):
-    """Macht aus einer Meldung von restic einen verständlichen Satz."""
-    t = text.lower()
-    for worte, satz, art in ((("wrong password", "no key found"), "Das Passwort passt nicht zu diesem Backup.", "passwort"),
-                             (("no space left", "disk quota", "not enough space"), "Die Backup-Platte ist voll.", "voll"),
-                             (("already locked", "unable to create lock"), "Das Backup wird gerade an einer anderen Stelle benutzt. Versuche es in ein paar Minuten noch einmal.", "belegt"),
-                             (("read-only file system",), "Die Backup-Platte lässt sich nur lesen, nicht beschreiben.", "weg"),
-                             (("host key verification failed",), "Diesen Server kennt dein Rechner noch nicht. Verbinde dich einmal im Terminal mit ihm, dann noch einmal hier.", "weg"),
-                             (("permission denied",), "Kniff darf dort nicht schreiben oder lesen.", "weg"),
-                             (("input/output error", "transport endpoint", "no such device"), "Die Verbindung zur Backup-Platte ist abgerissen. Stecke sie neu an und versuche es noch einmal.", "weg"),
-                             (("no such host", "connection refused", "i/o timeout", "network is unreachable", "dial tcp"), "Der Speicherplatz im Netz ist nicht erreichbar.", "weg"),
-                             (("unable to open config file", "is there a repository"), "An dieser Stelle liegt kein Backup mehr.", "weg"),
-                             (("ciphertext verification failed", "does not match id", "invalid data returned", "pack", "unexpected eof"), "Teile des Backups sind beschädigt.", "kaputt")):
-        if any(w in t for w in worte):
-            return satz, art
-    letzte = next((z.strip() for z in reversed(text.splitlines()) if z.strip()), "")
+    """Macht aus einer Meldung von restic einen verständlichen Satz. Was restic selbst als Grund nennt („Fatal“), geht vor."""
+    grund = "\n".join(z for z in text.splitlines() if "fatal:" in z.lower())
+    for t in (grund.lower(), text.lower()):
+        for form, satz, art in MELDUNGEN:
+            if form.search(t):
+                return satz, art
+    letzte = next((z.strip() for z in reversed((grund or text).splitlines()) if z.strip()), "")
     return "Das Backup hat nicht geklappt." + (f" Meldung: {letzte[:200]}" if letzte else ""), ""
+
+
+def eigener_fehler(f):
+    """Aus einem Fehler beim Schreiben auf dem eigenen Rechner"""
+    return Fehler(HEIMVOLL, "heimvoll") if f.errno in (errno.ENOSPC, errno.EDQUOT) else Fehler(f"Das Backup hat nicht geklappt. Meldung: {f.strerror or f}")
 
 
 class Restic:
@@ -403,8 +425,19 @@ class Restic:
     def muss(self, *a, **mehr):
         code, aus, fehl = self.ruf(*a, **mehr)
         if code:
-            raise Fehler(*erklaere(fehl or aus))
+            raise self.fehler(fehl or aus)
         return aus
+
+    def fehler(self, text, ziel=""):
+        """Bei „kein Platz“ kann die Backup-Platte gemeint sein, der eigene Rechner oder der Ordner, in den etwas zurückkommt."""
+        satz, art = erklaere(text)
+        if art == "voll":
+            zeilen = "\n".join(z for z in text.splitlines() if re.search("no space|quota|not enough space", z.lower()))
+            if ziel and ziel in zeilen:
+                return Fehler("Dort, wo die Dateien hinsollen, ist kein Platz mehr frei.", "voll")
+            if not (self.ort in zeilen or eng(self.ort) if self.ort.startswith("/") else not eng(str(Path.home())) and not eng(tempfile.gettempdir())):
+                return Fehler(HEIMVOLL, "heimvoll")
+        return Fehler(satz, art)
 
     def pruefe_passwort(self):
         return json.loads(self.muss("cat", "config", "--no-lock"))["id"]
@@ -550,7 +583,7 @@ def richte_ein(z, passwort, rettung="", geheim=None, e=None):
     r.muss("init")
     z["repo"] = r.pruefe_passwort()
     if rettung:
-        z["rettung"] = neuer_schluessel(r, rettung)
+        z["rettung"] = neuer_schluessel(r, rettung, "--user", ZETTELNAME)
     if neu:
         with contextlib.suppress(OSError):
             (neu / "LIES MICH.txt").write_text(ZETTEL.format(schutz=UNGESCHUETZT if passwort == OFFEN else GESCHUETZT), "utf-8")
@@ -562,17 +595,28 @@ def schluessel(r):
     return {k["id"]: k for k in json.loads(r.muss("key", "list", "--json", "--no-lock"))}
 
 
-def neuer_schluessel(r, passwort):
+def zettelschluessel(z, alle):
+    """Die Kennungen aller Schlüssel, die auf einem Zettel stehen"""
+    return {k for k, v in alle.items() if v.get("userName") == ZETTELNAME or k == z.get("rettung")}
+
+
+def mit_zettel(z, r):
+    """Öffnet Kniff das Backup gerade mit dem Rettungsschlüssel?"""
+    alle = schluessel(r)
+    return any(alle[k].get("current") for k in zettelschluessel(z, alle))
+
+
+def neuer_schluessel(r, passwort, *mehr):
     """Fügt ein zweites Passwort hinzu, prüft es und gibt seine Kennung zurück."""
     vorher = set(schluessel(r))
-    r.muss("key", "add", dazu=passwort)
+    r.muss("key", "add", *mehr, dazu=passwort)
     neu = set(schluessel(r)) - vorher
     Restic(r.ort, passwort, r.umgebung, r.e).pruefe_passwort()
     return next(iter(neu), "")
 
 
-def verbinde(z, passwort, geheim=None, e=None):
-    """Nimmt ein Backup in Betrieb, das es schon gibt, etwa auf einem neuen Rechner. Geht auch mit dem Rettungsschlüssel."""
+def verbinde(z, passwort, geheim=None, e=None, zettel=False):
+    """Nimmt ein Backup in Betrieb, das es schon gibt, etwa auf einem neuen Rechner. Geht auch mit dem Rettungsschlüssel; zettel=True, wenn es sicher einer ist."""
     bekannt = {b["id"] for b in lies()["ziele"]}
     z = {**z, "id": secrets.token_hex(4), "offen": False}
     geheim = {**(geheim or {}), "passwort": passwort or OFFEN}
@@ -591,6 +635,11 @@ def verbinde(z, passwort, geheim=None, e=None):
     else:
         merke_geheimnis(z, geheim)
     alt = schon or {}
+    alle = schluessel(r)
+    jetzt = next((k for k, v in alle.items() if v.get("current")), "")
+    z["mitzettel"] = zettel or jetzt in zettelschluessel(alt, alle)
+    if zettel_ := jetzt if z["mitzettel"] else next(iter(zettelschluessel(alt, alle)), ""):
+        z["rettung"] = zettel_
 
     def tu(e):
         e["ziele"] = [b for b in e["ziele"] if b["id"] != z["id"]] + [{**alt, **z}] if z["id"] in bekannt else e["ziele"] + [z]
@@ -609,35 +658,44 @@ def vergiss(kennung):
         Tresor().vergiss(konto(z))
 
 
-def aendere_passwort(z, neu, e=None):
-    """Das neue gilt erst, wenn es das Backup nachweislich öffnet; dann verschwindet das alte."""
-    geheim = geheimnis(z, True)
-    r = oeffne(z, geheim, e)
-    alt = next(k for k, v in schluessel(r).items() if v.get("current"))
-    neuer_schluessel(r, neu)
-    merke_geheimnis(z, {**geheim, "passwort": neu})
-    if alt != z.get("rettung"):
-        Restic(r.ort, neu, r.umgebung, r.e).muss("key", "remove", alt)
-
+def aendere_ziel(kennung, **werte):
     def tu(e):
         for b in e["ziele"]:
-            if b["id"] == z["id"]:
-                b["offen"] = False
+            if b["id"] == kennung:
+                b.update(werte)
     aendere(tu)
+
+
+def aendere_passwort(z, neu, e=None):
+    """Das neue gilt erst, wenn es das Backup nachweislich öffnet; dann verschwindet das alte. Der Schlüssel auf dem Zettel bleibt.
+
+    Gibt zurück, ob daneben noch ein anderes Passwort gilt, etwa das vergessene oder das eines zweiten Rechners."""
+    geheim = geheimnis(z, True)
+    r = oeffne(z, geheim, e)
+    alle = schluessel(r)
+    alt, zettel = next(k for k, v in alle.items() if v.get("current")), zettelschluessel(z, alle)
+    if z.get("mitzettel"):
+        zettel.add(alt)
+    neuer_schluessel(r, neu)
+    merke_geheimnis(z, {**geheim, "passwort": neu})
+    if alt not in zettel:
+        Restic(r.ort, neu, r.umgebung, r.e).muss("key", "remove", alt)
+    aendere_ziel(z["id"], offen=False, mitzettel=False, **({"rettung": alt} if alt in zettel else {}))
+    return bool(set(alle) - zettel - {alt})
 
 
 def neue_rettung(z, rettung, e=None):
+    """Gibt zurück, ob der alte Zettel nachweislich nicht mehr gilt."""
     r = oeffne(z, None, e, fragen=True)
-    neu = neuer_schluessel(r, rettung)
-    alt = z.get("rettung")
-    if alt and alt in schluessel(r) and not schluessel(r)[alt].get("current"):
-        r.muss("key", "remove", alt)
-
-    def tu(e):
-        for b in e["ziele"]:
-            if b["id"] == z["id"]:
-                b["rettung"] = neu
-    aendere(tu)
+    alle = schluessel(r)
+    jetzt, zettel = next(k for k, v in alle.items() if v.get("current")), zettelschluessel(z, alle)
+    if z.get("mitzettel") or jetzt in zettel:
+        raise Fehler("Kniff öffnet dieses Backup gerade mit deinem alten Zettel. Gib ihm zuerst unter „Passwort ändern“ ein neues Passwort, dann kannst du den Zettel erneuern.", "passwort")
+    neu = neuer_schluessel(r, rettung, "--user", ZETTELNAME)
+    for k in zettel:
+        r.muss("key", "remove", k)
+    aendere_ziel(z["id"], rettung=neu)
+    return not set(alle) - zettel - {jetzt}
 
 
 # ------------------------------------------------------------ Was kommt hinein?
@@ -645,7 +703,44 @@ def quellen(e):
     return [os.path.abspath(os.path.expanduser(p)) for p in e["was"]] or [str(Path.home())]
 
 
-def ausnahmen(e, ziel_ort="", orte=None, kernordner=None):
+def in_einem(pfad, ordner):
+    return any(pfad == o or pfad.startswith(o.rstrip("/") + "/") for o in ordner)
+
+
+def verweise(alle, ziel_ort="", orte=None):
+    """restic sichert von einer Verknüpfung nur den Verweis. Liegt etwa ~/Bilder in Wahrheit auf einer zweiten Platte, muss der echte Ordner dazu.
+
+    -> ({Verknüpfung: echter Ordner}, [(Verknüpfung, Grund)]). Gefolgt wird den gewählten Ordnern und dem, was direkt darin liegt."""
+    orte = einhaengungen() if orte is None else orte
+    heim, dazu, gruende = os.path.realpath(Path.home()), {}, []
+    kandidaten = [(q, True) for q in alle if os.path.islink(q)]
+    for q in alle:
+        with contextlib.suppress(OSError), os.scandir(q) as es:
+            kandidaten += sorted((e.path, False) for e in es if e.is_symlink() and not e.name.startswith("."))
+    for v, gewaehlt in kandidaten:
+        echt = os.path.realpath(v)
+        if not os.path.isdir(echt) or in_einem(echt, [] if gewaehlt else map(os.path.realpath, alle)) or in_einem(heim, [echt]) or echt in dazu.values():
+            continue
+        ort_ = geraet_von(echt, orte)
+        netz = ort_[0] != geraet_von(heim, orte)[0] and (ort_[1] in NETZ or ort_[1].startswith("fuse") and ort_[1] != "fuseblk")
+        if not gewaehlt and netz:
+            gruende.append((v, "geheim" if ort_[1].startswith("fuse") and re.search("gocryptfs|cryfs|encfs", ort_[1]) else "netz"))
+        elif not gewaehlt and (not eigener(echt) or ziel_ort.startswith("/") and in_einem(os.path.realpath(ziel_ort), [echt])):
+            gruende.append((v, "fremd"))
+        else:
+            dazu[v] = echt
+    return dazu, gruende
+
+
+def eigener(ordner):
+    """Ein Ordner, in den nur dieses Konto schreibt, oder wenigstens keiner für alle wie /tmp"""
+    try:
+        return os.access(ordner, os.W_OK) and not os.stat(ordner).st_mode & 0o1000
+    except OSError:
+        return False
+
+
+def ausnahmen(e, ziel_ort="", orte=None, alle=None):
     """-> ([Muster für restic], [(Ordner, Grund)]). Der zweite Teil nennt, was am Dateisystem liegt und nicht an einer Einstellung."""
     heim = str(Path.home())
     aus, gruende = [], []
@@ -654,7 +749,7 @@ def ausnahmen(e, ziel_ort="", orte=None, kernordner=None):
     for m in e["ohne"]:
         m = os.path.expanduser(m)
         aus.append("\\" + m if m.startswith("!") else m)        # „!“ hieße bei restic: doch mitnehmen
-    alle = quellen(e)
+    alle = alle or quellen(e)
     for o, art, geraet, _ in einhaengungen() if orte is None else orte:
         if o in alle or not any(o.startswith(q.rstrip("/") + "/") for q in alle):
             continue
@@ -667,8 +762,7 @@ def ausnahmen(e, ziel_ort="", orte=None, kernordner=None):
             if any(p == q or p.startswith(q.rstrip("/") + "/") for q in alle):
                 aus.append(muster(p))
                 gruende.append((p, "ziel"))
-    zwischen = str(zwischenordner())        # nie die eigenen Zwischenstände
-    aus.append(muster(kernordner or zwischen))
+    aus += [muster(str(zwischenordner())), HOLNAME + "*"]        # nie die eigenen Zwischenstände
     return aus, gruende
 
 
@@ -721,6 +815,31 @@ class Lauf:
                 einstellungen.sichere(laufdatei(), self.d)
 
 
+def nach_lauf(kennung, code, text, seit):
+    """Das Ergebnis eines Vorgangs „kniff backup jetzt“. Konnte er selbst nichts mehr aufschreiben, etwa weil der Rechner voll ist, zählt sein Rückgabewert und nie der Stand von früher."""
+    s = stand().get(kennung, {})
+    if code in (0, 3) and s.get("zeit", 0) >= seit - 1:
+        return s
+    if code == 130:
+        return {**s, "ergebnis": "abgebrochen", "geschrumpft": []}
+    if code == 4:
+        return {**s, "ergebnis": "fehler", "art": "belegt", "text": text, "geschrumpft": []}
+    if s.get("ergebnis") == "fehler" and s.get("fehlerzeit", 0) >= seit - 1:
+        return {**s, "geschrumpft": []}
+    return {**s, "ergebnis": "fehler", "art": "", "text": text or "Das Backup wurde unterbrochen. Versuche es noch einmal.", "geschrumpft": []}
+
+
+def letzte_zeile(datei_):
+    """Der Satz, mit dem ein Vorgang geendet hat"""
+    datei_.seek(0)
+    return next((z.strip() for z in reversed(datei_.read()[-4000:].decode("utf-8", "replace").splitlines()) if z.strip()), "")
+
+
+def ablage():
+    """Eine Datei nur im Arbeitsspeicher, damit sie auch bei voller Platte etwas aufnimmt"""
+    return os.fdopen(os.memfd_create("kniff-backup"), "w+b")
+
+
 def halte_an():
     d = lauf()
     if d:
@@ -739,19 +858,22 @@ def fuehre_aus(befehl):
 
 # ------------------------------------------------------------ Sichern
 def sichere(z, e=None, l=None, geheim=None):
-    """Ein vollständiges Backup mit Probe. Gibt den neuen Stand zurück; ein Fehler ist auch darin vermerkt."""
+    """Ein vollständiges Backup mit Probe. Gibt den neuen Stand zurück; ein Fehler ist auch darin vermerkt, solange sich etwas aufschreiben lässt."""
     e = e or lies()
-    merke_stand(z["id"], versuch=time.time())
     try:
+        merke_stand(z["id"], versuch=time.time())
         aus = _sichere(z, e, l, geheim)
+        merke_stand(z["id"], **aus)
+        return aus
     except Abbruch:
-        merke_stand(z["id"], ergebnis="abgebrochen", text="Du hast das Backup angehalten. Beim nächsten Mal geht es dort weiter.")
+        with contextlib.suppress(OSError):
+            merke_stand(z["id"], ergebnis="abgebrochen", text="Du hast das Backup angehalten. Beim nächsten Mal geht es dort weiter.")
         raise
-    except Fehler as f:
-        merke_stand(z["id"], ergebnis="fehler", text=str(f), art=f.art, fehlerzeit=time.time())
-        raise
-    merke_stand(z["id"], **aus)
-    return aus
+    except (Fehler, OSError) as f:
+        f = f if isinstance(f, Fehler) else eigener_fehler(f)
+        with contextlib.suppress(OSError):
+            merke_stand(z["id"], ergebnis="fehler", text=str(f), art=f.art, fehlerzeit=time.time())
+        raise f
 
 
 def _sichere(z, e, l, geheim):
@@ -760,13 +882,18 @@ def _sichere(z, e, l, geheim):
     r.pruefe_passwort()
     r.ruf("unlock")         # entfernt nur Sperren, deren Vorgang nicht mehr lebt
     alle = quellen(e)
-    fehlen = [q for q in alle if not os.path.lexists(q)]
+    fehlen = [q for q in alle if not os.path.exists(q)]
     if len(fehlen) == len(alle):
         raise Fehler("Keiner der gewählten Ordner ist da. Ist eine Platte nicht angesteckt?", "weg")
     if e["vorher"] and fuehre_aus(e["vorher"]):
         raise Fehler("Dein eigener Befehl vor dem Backup ist fehlgeschlagen. Es wurde nichts gesichert.")
     vorige = stand().get(z["id"], {})
-    ohne, gruende = ausnahmen(e, r.ort)
+    dazu, lose = verweise([q for q in alle if q not in fehlen], r.ort)
+    # Führte eine Verknüpfung letztes Mal zu einem Ordner und jetzt ins Leere, fehlt vermutlich eine Platte.
+    fehlen += [echt for v, echt in (vorige.get("verweise") or {}).items() if os.path.islink(v) and not os.path.exists(v) and echt not in fehlen]
+    alle += [echt for echt in dazu.values() if echt not in alle]
+    ohne, gruende = ausnahmen(e, r.ort, alle=alle)
+    gruende += lose
     unlesbar, summe = [], {}
 
     def zeile(t):
@@ -797,29 +924,63 @@ def _sichere(z, e, l, geheim):
         elif d.get("message_type") == "exit_error":
             rest.append(d.get("message", ""))
     if code not in (0, 3) or not summe.get("snapshot_id"):
-        raise Fehler(*erklaere("\n".join(rest) or fehl))
+        raise r.fehler("\n".join(rest) or fehl)
     kennung = summe["snapshot_id"]
     unlesbar = [u for u in dict.fromkeys(unlesbar) if u]
     aus = {"zeit": time.time(), "stand": kennung, "dateien": summe.get("total_files_processed", 0), "groesse": summe.get("total_bytes_processed", 0), "neu": summe.get("data_added", 0),
-           "dauer": round(summe.get("total_duration", 0)), "unlesbar": unlesbar[:200], "unlesbarzahl": len(unlesbar), "fehlen": fehlen, "ausgelassen": [list(g) for g in gruende], "art": "", "text": ""}
-    probe = probiere(r, kennung, e, zeige)
+           "dauer": round(summe.get("total_duration", 0)), "unlesbar": unlesbar[:200], "unlesbarzahl": len(unlesbar), "fehlen": fehlen, "verweise": dazu, "art": "", "text": ""}
+    weitere = []
+    probe = probiere(r, kennung, e, zeige, weitere)
+    bekannt = {*dazu, *(o for o, _ in gruende)}
+    gruende += [(v, "verweis") for v in weitere if v not in bekannt and eigener(v) and not in_einem(os.path.realpath(v), [os.path.realpath(q) for q in alle])][:50]
+    aus["ausgelassen"] = [list(g) for g in gruende]
     aus["probe"] = probe
     if probe["falsch"]:
+        del aus["zeit"]         # das letzte gute Backup bleibt das von vorher
         merke_stand(z["id"], **aus)
         raise Fehler("Bei der Probe kam eine Datei anders zurück, als sie gesichert wurde. Verlass dich nicht auf dieses Backup und nimm eine andere Platte.", "kaputt")
     if z["art"] != "fern" and e["pruefen"] and time.time() - vorige.get("pruefung", 0) > e["pruefen"] * 86400:
         zeige(schritt="pruefen", anteil=-1)
         r.muss("check", "--read-data-subset=2G")
         aus["pruefung"] = time.time()
-    # Ein plötzlich viel kleineres Backup deutet auf verlorene Dateien hin. Dann bleibt jeder alte Stand liegen.
-    geschrumpft = vorige.get("dateien", 0) > 50 and aus["dateien"] < vorige["dateien"] * .5
-    aus["geschrumpft"] = [vorige.get("dateien", 0), aus["dateien"]] if geschrumpft else []
+    # Ein plötzlich viel kleineres Backup deutet auf verlorene Dateien hin. Verglichen wird mit dem letzten vollen Stand, nicht mit dem letzten;
+    # bis wieder genug da ist oder der Mensch zustimmt, bleibt jeder alte Stand liegen.
+    voll = vorige.get("bestand") or vorige.get("dateien") or (frueherer_bestand(r, kennung) if e["ausduennen"] else 0)
+    geschrumpft = voll > 50 and aus["dateien"] < voll * .5
+    aus["geschrumpft"] = [voll, aus["dateien"]] if geschrumpft else []
+    aus["bestand"] = voll if geschrumpft else aus["dateien"]
+    aus["schrumpfzeit"] = (vorige.get("schrumpfzeit") if vorige.get("geschrumpft") else 0) or time.time() if geschrumpft else 0
     if e["ausduennen"] and not geschrumpft and not fehlen and code == 0:
         zeige(schritt="aufraeumen", anteil=-1)
         aus["geloescht"] = len(duenne_aus(r, e)["weg"])
     aus["frei"] = freier_platz(r.ort)
     aus["ergebnis"] = "teil" if unlesbar or fehlen or code == 3 or geschrumpft else "gut"
     return aus
+
+
+def frueherer_bestand(r, ausser):
+    """Wie viele Dateien der vorige Stand dieses Rechners hat; nach dem Neuverbinden kennt Kniff ihn nicht mehr."""
+    s = next((s for s in r.staende("--host", socket.gethostname(), "--tag", f"{MARKE},heim={marke(str(Path.home()))}") if s["id"] != ausser and not s["id"].startswith(ausser)), None)
+    n = 0
+
+    def zeile(t):
+        nonlocal n
+        n += '"type":"file"' in t
+    if s:
+        r.muss("ls", "--json", "--no-lock", "--recursive", s["id"], zeile=zeile)
+    return n
+
+
+def schrumpfen_gewollt(kennung):
+    """Der Mensch bestätigt, dass viele Dateien absichtlich fehlen."""
+    s = stand().get(kennung, {})
+    if s.get("geschrumpft"):
+        merke_stand(kennung, geschrumpft=[], schrumpfzeit=0, bestand=s.get("dateien", 0), ergebnis="teil" if s.get("unlesbarzahl") or s.get("fehlen") else s.get("ergebnis") if s.get("ergebnis") == "fehler" else "gut")
+
+
+def eng(pfad):
+    f = freier_platz(str(pfad))
+    return bool(f) and f[0] < 64_000_000
 
 
 def freier_platz(pfad):
@@ -830,14 +991,16 @@ def freier_platz(pfad):
     return []
 
 
-def probiere(r, kennung, e, zeige=lambda **_: None):
-    """Holt zufällige Dateien aus dem Backup zurück und vergleicht sie mit den Originalen."""
+def probiere(r, kennung, e, zeige=lambda **_: None, verweise_=None):
+    """Holt zufällige Dateien aus dem Backup zurück und vergleicht sie mit den Originalen. verweise_ sammelt Verknüpfungen zu Ordnern."""
     zahl, gross = max(e["probe"], 1), 64_000_000
     zeige(schritt="proben", anteil=-1)
     wahl, n = [], 0
 
     def zeile(t):       # Zufallsauswahl ohne alles zu merken; bei Hunderttausenden Dateien zählt jede gesparte Zeile
         nonlocal n
+        if verweise_ is not None and '"type":"symlink"' in t and "/." not in t and os.path.isdir(p := json.loads(t)["path"]):
+            verweise_.append(p)
         if '"type":"file"' not in t:
             return
         n += 1
@@ -879,8 +1042,14 @@ def pruefe_alles(z, e=None, l=None, geheim=None):
     r = oeffne(z, geheim, e, l.abbruch if l else None)
     if l:
         l.zeige(schritt="pruefen", anteil=-1)
-    r.muss("check", "--read-data")
-    merke_stand(z["id"], pruefung=time.time(), vollpruefung=time.time())
+    try:
+        r.muss("check", "--read-data")
+    except Fehler as f:
+        if f.art in ("kaputt", ""):
+            merke_stand(z["id"], schaden=time.time())
+            raise Fehler("Teile des Backups sind beschädigt. Lege bald ein neues Backup auf einer anderen Platte an.", "kaputt") from f
+        raise
+    merke_stand(z["id"], pruefung=time.time(), vollpruefung=time.time(), schaden=0)
 
 
 def duenne_aus(r, e, nur_zeigen=False):
@@ -1011,6 +1180,20 @@ def raeume_weg(ordner):
     shutil.rmtree(ordner, ignore_errors=True)
 
 
+def merkort():
+    return zwischenordner() / "backup-zwischen.json"
+
+
+def berge():
+    """Wurde ein Zurückholen abgeschossen, liegt sein Zwischenordner noch unsichtbar herum. Er bekommt einen Namen, den man findet."""
+    d = lies_json(merkort())
+    p = Path(str(d.get("ordner") or "/"))
+    if p.name.startswith(HOLNAME) and p.is_dir() and not p.is_symlink():
+        os.rename(p, freier_name(p.with_name("Zurückgeholt (unvollständig)")))
+    if d:
+        merkort().unlink(missing_ok=True)
+
+
 def hole(z, kennung, pfade, wohin="", bei="beide", e=None, l=None, geheim=None):
     """Holt pfade aus einem Stand zurück: in einen neuen Ordner unter wohin, oder mit wohin="" an den alten Platz."""
     zeige = l.zeige if l else lambda **_: None
@@ -1022,6 +1205,7 @@ def hole(z, kennung, pfade, wohin="", bei="beide", e=None, l=None, geheim=None):
     pfade = [p for p in pfade if not any(p != q and (q == "/" or p.startswith(q + "/")) for q in pfade)]
     zeige(schritt="nachsehen", anteil=-1)
     soll = {"zahl": 0, "bytes": 0, "gefunden": set()}
+    lose = []
 
     def je(d):
         dazu = [p for p in pfade if p == "/" or d["path"] == p or d["path"].startswith(p + "/")]
@@ -1029,7 +1213,16 @@ def hole(z, kennung, pfade, wohin="", bei="beide", e=None, l=None, geheim=None):
         if dazu and d["type"] != "dir":
             soll["zahl"] += 1
             soll["bytes"] += d.get("size", 0)
-    r.inhalt(s["id"], *dict.fromkeys(p if "\ufffd" not in p else p[:p.index("\ufffd")].rpartition("/")[0] or "/" for p in pfade if p != "/"), alles=True, je=je)
+            if d["type"] == "symlink" and (d["path"] in pfade or os.path.dirname(d["path"]) in s["pfade"]):
+                lose.append(d["path"])
+
+    def zaehle_soll():
+        r.inhalt(s["id"], *dict.fromkeys(p if "\ufffd" not in p else p[:p.index("\ufffd")].rpartition("/")[0] or "/" for p in pfade if p != "/"), alles=True, je=je)
+    zaehle_soll()
+    if lose and (echte := verknuepfte(r, s, lose, pfade)):         # die echten Ordner hinter den Verknüpfungen gehören dazu
+        pfade += echte
+        soll.update(zahl=0, bytes=0)
+        zaehle_soll()
     if not soll["gefunden"]:
         raise Fehler("Das ist in diesem Stand nicht enthalten.")
     alt = not wohin
@@ -1043,7 +1236,11 @@ def hole(z, kennung, pfade, wohin="", bei="beide", e=None, l=None, geheim=None):
     frei = os.statvfs(platz)
     if soll["bytes"] * 1.02 + 50_000_000 > frei.f_bavail * frei.f_frsize:
         raise Fehler("Dafür ist nicht genug Platz frei. Hole weniger auf einmal zurück oder wähle eine andere Platte.", "voll")
-    zwischen = tempfile.mkdtemp(prefix=".kniff-holen-", dir=platz)
+    berge()
+    zwischen = tempfile.mkdtemp(prefix=HOLNAME, dir=platz)
+    with contextlib.suppress(OSError):
+        zwischenordner().mkdir(parents=True, exist_ok=True)
+        einstellungen.sichere(merkort(), {"ordner": zwischen})
     vom = time.strftime("%d.%m.%Y %H-%M", time.localtime(s["zeit"]))
     fertig = threading.Event()
 
@@ -1067,15 +1264,15 @@ def hole(z, kennung, pfade, wohin="", bei="beide", e=None, l=None, geheim=None):
         aus["dateien"] = sum(len(ds) + sum(os.path.islink(os.path.join(w, o)) for o in os_) for w, os_, ds in os.walk(zwischen))
         if code or aus["dateien"] < soll["zahl"]:
             if not aus["dateien"]:
-                raise Fehler(*erklaere(fehl))
+                raise r.fehler(fehl, zwischen)
             # Lieber einen Teil als nichts; aber nicht zwischen die guten Dateien mischen.
-            aus.update(unvollstaendig=True, text=erklaere(fehl)[0] if code else "", grund=fehl[-2000:])
+            aus.update(unvollstaendig=True, text=str(r.fehler(fehl, zwischen)) if code else "", grund=fehl[-2000:])
             alt = False
         inhalt = Path(zwischen + basis)
         zeige(schritt="einsortieren", anteil=-1)
         if alt:
             aufheben = True         # ab hier könnte ein Fehler noch nicht einsortierte Dateien zurücklassen
-            for p in pfade:
+            for p in sorted(pfade, key=lambda p: not in_einem(p, [s["heim"]] if s["heim"] else ["/"])):      # was außerhalb des eigenen Ordners liegt, zuletzt
                 for echt in wirkliche(zwischen, p):
                     fuege_ein(zwischen + echt if echt != "/" else zwischen, heimwaerts(echt, s["heim"]), bei, f" (Backup {vom})", aus)
             aufheben = False
@@ -1094,6 +1291,25 @@ def hole(z, kennung, pfade, wohin="", bei="beide", e=None, l=None, geheim=None):
     finally:
         if os.path.isdir(zwischen):
             raeume_weg(zwischen)
+        with contextlib.suppress(OSError):
+            merkort().unlink(missing_ok=True)
+    return aus
+
+
+def verknuepfte(r, s, lose, pfade):
+    """Welche mitgesicherten Ordner hinter den Verknüpfungen in lose stecken. Wohin eine zeigt, verrät restic erst beim Zurückholen."""
+    offen = [q for q in s["pfade"] if not in_einem(q, pfade)]
+    if not offen:
+        return []
+    aus = []
+    with contextlib.suppress(OSError):
+        zwischenordner().mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="verweise-", dir=zwischenordner()) as t:
+            r.muss("restore", s["id"], "--target", t, *(f"--include={muster(p)}" for p in lose))
+            for p in lose:
+                if os.path.islink(t + p):
+                    echt = os.path.normpath(os.path.join(os.path.dirname(p), os.readlink(t + p)))
+                    aus += [q for q in offen if q in (echt, os.path.realpath(echt)) and q not in aus]
     return aus
 
 
@@ -1106,7 +1322,7 @@ def fassungen(r, pfad):
     for t in roh:
         s = staende.get(t["snapshot"])
         for m in t.get("matches") or []:
-            if s and heimwaerts(m["path"], s["heim"]) == pfad:
+            if s and heimwaerts(m["path"], s["heim"]) in (pfad, os.path.realpath(pfad)):
                 treffer[s["id"]] = m
     for k in sorted(treffer, key=lambda k: staende[k]["zeit"]):
         m = treffer[k]
@@ -1143,7 +1359,7 @@ HILFE = """kniff backup – Backup deiner Dateien
   kniff backup fassungen DATEI         zeigt frühere Fassungen im Fenster
   kniff backup restic [NAME] -- ...    ruft restic mit Adresse und Passwort dieses Backups auf
 
-Rückgabewert: 0 gut, 1 Fehler, 3 gesichert, aber einige Dateien fehlen, 130 angehalten.
+Rückgabewert: 0 gut, 1 Fehler, 3 gesichert, aber einige Dateien fehlen, 4 es läuft schon eines, 130 angehalten.
 """
 
 
@@ -1217,7 +1433,8 @@ def main(a):
             if was == "holen":
                 aus = hole(z, rest[0], [os.path.abspath(p) for p in rest[1:]], os.path.abspath(wahl["--nach"]) if "--nach" in wahl else "",
                            "ersetzen" if "--ersetzen" in marken else "fehlende" if "--fehlende" in marken else "beide", e, l, geheim)
-                einstellungen.sichere(zwischenordner() / "backup-geholt.json", {**aus, "zeit": time.time(), "pid": os.getpid()})
+                with contextlib.suppress(OSError):
+                    einstellungen.sichere(zwischenordner() / "backup-geholt.json", {**aus, "zeit": time.time(), "pid": os.getpid()})
                 print(("Unvollständig: " if aus["unvollstaendig"] else "") + f"{aus['dateien']} von {aus['soll']} Dateien zurückgeholt nach {aus['ort']}")
                 return 3 if aus["unvollstaendig"] else 0
             aus = sichere(z, e, l, geheim)
@@ -1230,12 +1447,13 @@ def main(a):
     except Abbruch:
         print("Angehalten.", file=sys.stderr)
         return 130
-    except Fehler as f:
+    except (Fehler, OSError) as f:
+        f = f if isinstance(f, Fehler) else eigener_fehler(f)
         if was == "holen":
             with contextlib.suppress(OSError):
                 einstellungen.sichere(zwischenordner() / "backup-geholt.json", {"fehler": str(f), "art": f.art, "zeit": time.time(), "pid": os.getpid()})
         print(f, file=sys.stderr)
-        return 1
+        return 4 if f.art == "belegt" else 1
 
 
 def nutzer():

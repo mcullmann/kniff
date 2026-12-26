@@ -30,18 +30,33 @@ def erinnerung(e, st, gemerkt, jetzt):
     """Der Satz für eine Erinnerung oder None"""
     if not e["ziele"] or not e["erinnern"] or 0 <= jetzt - gemerkt < RUHE:
         return None
-    letztes = max(st.get(z["id"], {}).get("zeit", 0) for z in e["ziele"])
+    z = max(e["ziele"], key=lambda z: st.get(z["id"], {}).get("zeit", 0))
+    s = st.get(z["id"], {})
+    letztes = s.get("zeit", 0)
     tage = int((jetzt - letztes) // 86400)
     if tage < e["erinnern"]:
         return None
-    name = e["ziele"][0]["name"]
-    wo = f"Stecke „{name}“ an, dann" if e["ziele"][0]["art"] == "laufwerk" else "Ein Klick, und"
-    return (f"Dein letztes Backup ist {tage} Tage her." if letztes else "Dein Backup ist eingerichtet, aber noch nie gelaufen.") + f" {wo} sichert Kniff deine Dateien."
+    vorn = f"Dein letztes Backup ist {tage} Tage her." if letztes else "Dein Backup ist eingerichtet, aber noch nie gelungen."
+    if s.get("ergebnis") == "fehler" and s.get("art") not in ("weg", "belegt") and s.get("text"):
+        return f"{vorn} Zuletzt ging es schief: {s['text']}"
+    return f"{vorn} " + (f"Stecke „{z['name']}“ an, dann sichert Kniff deine Dateien." if z["art"] == "laufwerk" else "Ein Klick, und Kniff sichert deine Dateien.")
+
+
+def zweites(e, st, gemerkt, jetzt):
+    """Ein weiteres Backup, das hinterherhinkt, während ein anderes frisch ist: (Kennung, Satz) oder None. Es darf doppelt so alt werden, weil die zweite Platte oft woanders liegt."""
+    if len(e["ziele"]) < 2 or not e["erinnern"]:
+        return None
+    for z in e["ziele"]:
+        letztes = st.get(z["id"], {}).get("zeit", 0)
+        tage = int((jetzt - letztes) // 86400)
+        if tage >= 2 * e["erinnern"] and not 0 <= jetzt - gemerkt.get("zweites:" + z["id"], 0) < e["erinnern"] * 86400:
+            return z["id"], (f"Auf „{z['name']}“ ist das letzte Backup {tage} Tage her." if letztes else f"Auf „{z['name']}“ ist noch kein Backup gelungen.") + " Dein anderes Backup ist neuer."
+    return None
 
 
 def ergebnis(z, s, angesteckt, gemeldet, jetzt):
     """Was es nach einem Backup zu sagen gibt: (Art, Titel, Text) oder None. Klappt alles, bleibt Kniff still, außer die Platte kam eben erst."""
-    if s.get("geschrumpft"):
+    if s.get("geschrumpft") and (s.get("schrumpfzeit", 0) >= gemeldet or not 0 <= jetzt - gemeldet < 7 * 86400):
         return "schrumpf", "Sind alle Dateien noch da?", "Im neuen Backup sind viel weniger Dateien als davor. Die alten Stände sind noch da."
     if s.get("ergebnis") == "fehler":
         if s.get("art") in ("weg", "belegt") or 0 <= jetzt - gemeldet < 86400:
@@ -90,9 +105,14 @@ class Backupwache(QObject):
             vorher = dict(gemerkt)
             if e["ziele"]:
                 self.sichere(e, gemerkt, angesteckt)
-                if satz := erinnerung(e, backup.stand(), gemerkt.get("erinnert", 0), time.time()):
+                if backup.lauf():
+                    pass        # gerade ist jemand dabei
+                elif satz := erinnerung(e, backup.stand(), gemerkt.get("erinnert", 0), time.time()):
                     gemerkt["erinnert"] = time.time()
                     self.melde("Zeit für ein Backup", satz)
+                elif aus := zweites(e, backup.stand(), gemerkt, time.time()):
+                    gemerkt["zweites:" + aus[0]] = time.time()
+                    self.melde("Ein Backup ist alt", aus[1])
             self.rueckweg(gemerkt)
             if gemerkt != vorher:
                 backup.einstellungen.sichere(merkort, gemerkt)
@@ -106,8 +126,10 @@ class Backupwache(QObject):
         for z in faellig:
             if not backup.erreichbar(z):
                 continue
-            subprocess.run([*zuruf.kniff(), "backup", "jetzt", z["id"], "--still"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            s = backup.stand().get(z["id"], {})
+            seit = time.time()
+            with backup.ablage() as ab:
+                code = subprocess.run([*zuruf.kniff(), "backup", "jetzt", z["id"], "--still"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=ab).returncode
+                s = backup.nach_lauf(z["id"], code, backup.letzte_zeile(ab), seit)
             if aus := ergebnis(z, s, angesteckt, gemerkt.get(z["id"], 0), time.time()):
                 art, titel, text = aus
                 if art == "gut":
