@@ -165,6 +165,26 @@ class Helfer(unittest.TestCase):
         self.assertEqual(v, {"konten": ["kind"], "passwoerter": ["ich"], "orte": [["/daten", 1], ["/meins", 1], ["/srv", 1], ["/home", 1]], "unklar": False})
         self.assertNotIn("$", rueckweg.verlusttext(v) + rueckweg.json.dumps(v), "Prüfwerte von Passwörtern bleiben im Programm")
 
+    def test_platz_zaehlt_auf_der_platte_der_punkte(self):
+        gefragt = []
+
+        def platte(wo):
+            @contextlib.contextmanager
+            def f():
+                yield wo
+            return f
+
+        def statvfs(o):
+            gefragt.append(o)
+            return SimpleNamespace(f_bavail=10**8, f_blocks=10**8, f_frsize=4096)
+        with mock.patch.object(rueckweg.os, "statvfs", statvfs):
+            for wo in ("", "/andere"):
+                with mock.patch.object(rueckweg, "punktplatte", platte(wo)):
+                    self.assertTrue(rueckweg.genug_platz(False)[0])
+            with mock.patch.object(rueckweg, "punktplatte", platte(None)):
+                self.assertTrue(rueckweg.genug_platz(False)[0])
+        self.assertEqual(gefragt, ["/", "/andere"])
+
     def test_zurueck_fragt_erst(self):
         n = "2026-01-01_00-00-00"
         for v, mehr, code, los in (({"konten": ["kind"]}, (), 5, False), ({"konten": []}, (), 1, True), ({"konten": ["kind"]}, ("--trotzdem",), 1, True), ({}, ("--egal",), 1, False)):

@@ -96,9 +96,44 @@ def btrfs_passt():
     return "subvol=/@," in lauf("findmnt", "-no", "OPTIONS", "/").stdout.strip() + ","
 
 
+@contextlib.contextmanager
+def punktplatte():
+    """Wo die Platte mit den Punkten eingehängt ist: „“ für die Systemplatte, ein Ordner für eine andere, None, wenn sie sich nicht öffnen lässt"""
+    try:
+        with open("/etc/timeshift/timeshift.json", encoding="utf-8") as d:
+            uuid = str(json.load(d).get("backup_device_uuid") or "")
+    except (OSError, ValueError, AttributeError):
+        uuid = ""
+    if not re.fullmatch(r"[0-9A-Za-z-]+", uuid) or uuid == lauf("findmnt", "-no", "UUID", "/").stdout.strip():
+        yield ""
+        return
+    schon = lauf("findmnt", "-nro", "TARGET", "-S", "UUID=" + uuid).stdout.split("\n")[0]      # ein zweites Mal nur lesend einhängen lehnt der Kern dann ab
+    if schon and os.path.isdir(schon):
+        yield schon.rstrip("/")
+        return
+    with tempfile.TemporaryDirectory(prefix="kniff-punkt-") as t:
+        da = lauf("mount", "-o", "ro", "UUID=" + uuid, t).returncode == 0
+        try:
+            yield t if da else None
+        finally:
+            if da:
+                lauf("umount", t)
+
+
+@contextlib.contextmanager
+def punktordner(name):
+    """Der Ordner eines Punkts; None, wenn sich nicht hineinsehen lässt"""
+    with punktplatte() as p:
+        dort = None if p is None else f"{p}/timeshift/snapshots/{name}"
+        yield dort if dort and os.path.isdir(dort + "/localhost") else None
+
+
 def genug_platz(erster):
     """Beim ersten Mal wird das ganze System kopiert, danach nur Geändertes. Es soll immer Luft bleiben."""
-    s = os.statvfs("/")
+    with punktplatte() as p:
+        if p is None:
+            return True, 0      # Timeshift sagt selbst, was mit der Platte ist
+        s = os.statvfs(p or "/")
     frei, alles = s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize
     rest = min(5e9, alles * .1)
     noetig = 1e9
@@ -120,7 +155,7 @@ def lege_an(text, s):
     s["punkte"] = alle
     if not neu:
         zeilen = [z.strip() for z in re.split(r"[\r\n]", r.stdout + "\n" + r.stderr) if z.strip().startswith("E:")]
-        raise Fehler("Timeshift konnte keinen Sicherungspunkt anlegen." + (f" Meldung: {zeilen[-1][2:].strip()[:200]}" if zeilen else ""))
+        raise Fehler("Timeshift konnte keinen Sicherungspunkt anlegen." + (f" Meldung: {zeilen[-1][2:].strip()[:200]}" if zeilen else f" Es brach ohne Grund ab (Rückgabewert {r.returncode}). Versuche es noch einmal."))
     eigene = sorted((p for p in alle if p["text"] == VORUPDATE), key=lambda p: p["name"])
     for p in eigene[:-s["behalten"]] if text == VORUPDATE else []:
         lauf("timeshift", "--delete", "--snapshot", p["name"], "--scripted", "--yes")
@@ -175,28 +210,6 @@ def einfacher_aufbau():
     if not any(z[1] == "/" and z[0].startswith(("UUID=", "/dev/")) for z in orte if len(z) > 1):
         return None         # LABEL= versteht Timeshift nicht und bricht still ab
     return zeilen[0][0], zeilen[1][0]
-
-
-@contextlib.contextmanager
-def punktordner(name):
-    """Der Ordner eines Punkts, auch wenn er auf einer anderen Platte liegt; None, wenn sich nicht hineinsehen lässt"""
-    try:
-        with open("/etc/timeshift/timeshift.json", encoding="utf-8") as d:
-            uuid = str(json.load(d).get("backup_device_uuid") or "")
-    except (OSError, ValueError, AttributeError):
-        uuid = ""
-    hier = "/timeshift/snapshots/" + name
-    if os.path.isdir(hier + "/localhost") or not re.fullmatch(r"[0-9A-Za-z-]+", uuid):
-        yield hier if os.path.isdir(hier + "/localhost") else None
-        return
-    with tempfile.TemporaryDirectory(prefix="kniff-punkt-") as t:
-        da = lauf("mount", "-o", "ro", "UUID=" + uuid, t).returncode == 0
-        try:
-            dort = t + hier
-            yield dort if da and os.path.isdir(dort + "/localhost") else None
-        finally:
-            if da:
-                lauf("umount", t)
 
 
 def ausgenommen(punkt):
@@ -301,7 +314,7 @@ def verlusttext(v):
     zeilen += [f"  {o}: {'mehr als ' if n >= HOECHSTENS else ''}{n} neue oder geänderte Dateien" for o, n in v["orte"]]
     if v["unklar"]:
         zeilen.append("  Kniff konnte nicht überall nachsehen; es kann mehr sein.")
-    return "Das ginge beim Zurückgehen verloren:\n" + "\n".join(zeilen) + f"\nDer jetzige Zustand bleibt im Punkt „vor dem Zurückgehen“ unter /timeshift/snapshots. Trotzdem zurück: sudo {AUFRUF} zurueck NAME --trotzdem"
+    return "Das ginge beim Zurückgehen verloren:\n" + "\n".join(zeilen) + f"\nDer jetzige Zustand bleibt im Punkt „vor dem Zurückgehen“ im Ordner timeshift/snapshots der Platte, auf der deine Punkte liegen. Trotzdem zurück: sudo {AUFRUF} zurueck NAME --trotzdem"
 
 
 def zurueck(name, s, trotzdem=False):
