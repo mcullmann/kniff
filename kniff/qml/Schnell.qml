@@ -121,6 +121,7 @@ FocusScope {
             spacing: 8
             Knopf { visible: Funk.stand.da; text: "Bluetooth"; bild: "bluetooth"; onClicked: K.tue("einstellungen-bluetooth") }
             Knopf { text: "Bildschirme"; bild: "monitor"; onClicked: K.tue("einstellungen-bildschirm") }
+            Knopf { text: Spiel.stand.an ? "Spielmodus ausschalten" : "Spielmodus"; bild: "spielgeraet"; betont: Spiel.stand.an; onClicked: Spiel.setze(!Spiel.stand.an) }
             Knopf { text: "Aufnehmen"; bild: "aufnahme"; onClicked: K.tue("film") }
             Knopf { text: "KI: " + Ki.stand.stufenname; bild: "ki"; onClicked: K.zeige("ki") }
             Knopf { text: "Alle Einstellungen"; bild: "zahnrad"; onClicked: K.tue("einstellungen") }

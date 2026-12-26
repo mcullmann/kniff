@@ -519,8 +519,12 @@ class Regelung(QObject):
     # ------------------------------------------------------------ Bildschirm aus, schlafen, Deckel
     def energie(self):
         art = "akku" if self.akkubetrieb else "netz"
-        self.fuehre_aus(strombefehle(self.alle["strom.aus_" + art], self.alle["sperre.nach"], self.alle["strom.wach"] and bool(self.hemmer)))
+        self.fuehre_aus(strombefehle(self.alle["strom.aus_" + art], self.alle["sperre.nach"], self.gehemmt()))
         (self.schlafuhr.start if self.alle["strom.schlaf_" + art] and self.kann_leerlauf else self.schlafuhr.stop)()
+
+    def gehemmt(self):
+        """Soll der Bildschirm an und der Rechner wach bleiben?"""
+        return self.kern.spiel.wach or self.alle["strom.wach"] and bool(self.hemmer)
 
     def leerlauf(self):
         """Schläft nach der eingestellten Zeit ohne Eingabe, außer ein Programm bittet darum, wach zu bleiben."""
@@ -529,7 +533,7 @@ class Regelung(QObject):
         if not frist or ruht < frist:
             self.geschlafen = False
             return
-        if self.geschlafen or self.alle["strom.wach"] and self.hemmer:
+        if self.geschlafen or self.gehemmt():
             return
 
         def da(b, r):
@@ -625,7 +629,7 @@ class Regelung(QObject):
 
     def naechstes_bild(self):
         jetzt = Path(self.kern.e["eigenesBild"] or "/")
-        if self.kern.skin_["werte"]["hintergrund"] != "bleibt" or not jetzt.is_file():
+        if self.kern.skin_["werte"]["hintergrund"] != "bleibt" or not jetzt.is_file() or self.kern.spiel.gilt("effekte"):
             return
         bilder = sorted(p for p in jetzt.parent.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg"))
         if len(bilder) > 1:
@@ -638,6 +642,8 @@ class Regelung(QObject):
         """Darf diese Meldung jetzt aufgehen?"""
         w = self.alle
         if m["programm"] in self.stumme:
+            return False
+        if self.kern.spiel.stoert(m):
             return False
         if m["wichtig"] or m["programm"] == "Kniff":
             return True

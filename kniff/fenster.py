@@ -419,7 +419,7 @@ class Fenster(QObject):
 
     def merke_immer(self):
         if self.wachposten:
-            self.wachposten.immer = {t: k for t, k in self.belegt.items() if k == "ki-aus"}
+            self.wachposten.immer = {t: k for t, k in self.belegt.items() if k in ("ki-aus", "spielmodus")}
 
     angemeldet = None
 

@@ -122,6 +122,7 @@ class Auskunft(QObject):
         self.tonuhr = QTimer(self, singleShot=True, interval=250)
         self.tonuhr.timeout.connect(lambda: self.auffrischen("ton."))
         kern.system_.tongeraete.connect(self.tonuhr.start)
+        kern.spiel.geaendert.connect(lambda: self.auffrischen("spiel."))
         self.takt = QTimer(self, interval=5000)
         self.takt.timeout.connect(lambda: [self.auffrischen(a) for a in ("strom.akku", "netz.jetzt", "drucker.auftraege")])
 
@@ -371,6 +372,14 @@ class Auskunft(QObject):
 
     def t_strom_profil(self, _k, v):
         self.aendere(*self.PROFILE, EIGEN, "Set", GLib.Variant("(ssv)", (self.PROFILE[0], "ActiveProfile", GLib.Variant("s", v))), "strom.profil", "Leistung")
+
+    # ------------------------------------------------------------ Spielmodus
+    def l_spiel_jetzt(self, gib):
+        s = self.kern.spiel
+        gib([{"id": "an", "name": "Spielmodus", "hilfe": s.lage(), "bild": "spielgeraet", "art": "schalter", "wert": s.an}])
+
+    def t_spiel_jetzt(self, _k, v):
+        self.kern.spiel.setze(bool(v))
 
     # ------------------------------------------------------------ Akku schonen
     def l_strom_schonen(self, gib):

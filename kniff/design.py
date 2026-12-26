@@ -269,11 +269,16 @@ def picom_fassung():
     return int(m[0]) if m else 0
 
 
-def picom(s, faktor=1, glx=True):
-    """glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig.
+def picom(s, faktor=1, glx=True, schlicht=False, sofort=False):
+    """schlicht und sofort: für den Spielmodus ohne Schatten, Rundungen und Blenden; ohne auf den Bildschirm zu warten.
+    glx: über die Grafikkarte. Sonst xrender, das um runde Ecken schwarze Zwickel zeichnet; dort bleiben sie eckig.
     Ab Fassung 12 lässt xrender Flächen schwarz, wenn picom nur geänderte Stellen neu malt (geprüft mit 12.5 und 13)."""
     w, v = s["fenster"], s["werte"]
     st = w["schatten"]
+    if schlicht:
+        w = {**w, "schatten": 0, "radius": 0}
+        v = {**v, "blende": 0, "ruhedeckkraft": 100, "ruhedunkel": 0, "fensterunschaerfe": False}
+        st = 0
     schritt = min(12 / max(v["blende"], 1), 1)
     ohne = ['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "_GTK_FRAME_EXTENTS@:c"]
     ecken = ohne + ["window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'",
@@ -285,7 +290,7 @@ def picom(s, faktor=1, glx=True):
     regel = regeln.picom(REGELN)
     durchsichtig = f"opacity-rule = {liste(['100:' + SPERRE] + regel)};\n" if regel else ""
     return f'''backend = "{'glx' if glx else 'xrender'}";
-vsync = {"true" if WAHL.get("bild.takt", True) else "false"};
+vsync = {"true" if WAHL.get("bild.takt", True) and not sofort else "false"};
 use-damage = {"true" if glx or picom_fassung() < 12 else "false"};
 detect-client-opacity = true;
 detect-transient = true;
@@ -303,7 +308,7 @@ fade-in-step = {schritt:.3f};
 fade-out-step = {schritt:.3f};
 fade-delta = 8;
 fade-exclude = {liste(["class_g = 'kniff'", SPERRE])};
-unredir-if-possible = {"true" if WAHL.get("bild.spiele") else "false"};
+unredir-if-possible = {"true" if schlicht or WAHL.get("bild.spiele") else "false"};
 inactive-opacity = {v["ruhedeckkraft"] / 100:.2f};
 inactive-dim = {v["ruhedunkel"] / 100:.2f};
 focus-exclude = {liste(['class_g = "kniff"', "window_type = 'dock'", "window_type = 'desktop'", "window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'", "window_type = 'notification'", SPERRE])};
@@ -378,7 +383,7 @@ def xsettings(s, schrift, faktor=1, gtk=None):
             f'Gtk/CursorThemeSize {WAHL.get("maus.groesse", 24) * faktor}\n' + (f'Gtk/CursorThemeName "{WAHL["maus.bild"]}"\n' if WAHL.get("maus.bild") else ''))
 
 
-def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None):
+def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None, schlicht=False, sofort=False):
     """Schreibt alles und sagt laufenden Programmen Bescheid. Gibt zurück, was sich geändert hat."""
     o = ordner()
     thema = o / "daten/themes/Kniff/openbox-3"
@@ -391,7 +396,7 @@ def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None):
         schreibe(thema / f"{n}.xbm", xbm(n, m))
     if schreibe(thema / "themerc", openbox_design(s, faktor)) | schreibe(o / "openbox.xml", openbox_regeln(schrift, faktor, s["werte"]["knopfstil"] == "ampel")):
         geaendert.add("openbox")
-    ziel, text = o / "picom.conf", picom(s, faktor, glx)
+    ziel, text = o / "picom.conf", picom(s, faktor, glx, schlicht, sofort)
     if not ziel.exists() or ziel.read_text("utf-8") != text:
         vor_picom()         # picom bemerkt die neue Datei selbst und lädt sofort neu
         schreibe(ziel, text)

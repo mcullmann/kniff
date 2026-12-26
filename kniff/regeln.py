@@ -11,7 +11,8 @@ LAGEN = {"": "Wie immer", "gross": "Ganz groß", "voll": "Vollbild", "links": "L
 EBENEN = {"": "Normal", "vorn": "Immer vorn", "hinten": "Immer hinten"}
 VORGABE = {"klasse": "", "titel": "", "lage": "", "flaeche": 0, "schirm": 0, "ebene": "", "rahmen": True, "leiste": True, "fokus": True, "deckkraft": 100}
 EREIGNISSE = {"anmelden": "Beim Anmelden", "sperren": "Beim Sperren", "entsperren": "Nach dem Entsperren", "akku": "Ladekabel ab", "netz": "Ladekabel dran",
-              "schirme": "Bildschirm an- oder abgesteckt", "uhrzeit": "Um eine Uhrzeit", "sonnenaufgang": "Bei Sonnenaufgang", "sonnenuntergang": "Bei Sonnenuntergang"}
+              "schirme": "Bildschirm an- oder abgesteckt", "uhrzeit": "Um eine Uhrzeit", "sonnenaufgang": "Bei Sonnenaufgang", "sonnenuntergang": "Bei Sonnenuntergang",
+              "spiel-an": "Spielmodus geht an", "spiel-aus": "Spielmodus geht aus"}
 
 
 def regel(r):
