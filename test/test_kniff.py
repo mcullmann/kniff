@@ -23,7 +23,7 @@ QML = WURZEL / "kniff/qml"
 
 
 def randwerte(o):
-    return {"regler": [o.get("von"), o.get("bis")], "farbe": FARBEN, "schalter": [True, False], "wahl": list(o.get("werte", {}))}[o["art"]]
+    return {"regler": [o.get("von"), o.get("bis")], "farbe": FARBEN, "schalter": [True, False], "wahl": list(o.get("werte", {})), "reihe": ["uhr,start", ""]}[o["art"]]
 
 
 class Skins(unittest.TestCase):

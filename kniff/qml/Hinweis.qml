@@ -9,7 +9,7 @@ Item {
     property string text: ""
     Timer {
         interval: 550
-        running: hinweis.zeigen && !hinweis.still && hinweis.text !== ""
+        running: hinweis.zeigen && K.skin.werte.hinweise && !hinweis.still && hinweis.text !== ""
         onTriggered: lader.active = true
     }
     onZeigenChanged: if (!zeigen) { lader.active = false; still = false; }

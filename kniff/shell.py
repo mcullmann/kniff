@@ -29,6 +29,7 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
+from .korb import Korb  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
@@ -95,7 +96,9 @@ class Kern(QObject):
         self.lies_server()
         self.programme = programme.Programme()
         self.x = Fenster(eltern=self)
-        self.leiste_ = Zeilen(["id", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft"], self)
+        self.startet = {}               # Programm -> (Fenster beim Start, Zeitpunkt); bis ein neues Fenster kommt, hüpft sein Symbol
+        self.leiste_eng = False         # passen einzelne Fenster gerade nicht in die Leiste?
+        self.leiste_ = Zeilen(["id", "prog", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft", "startet", "neben"], self)
         self.ablage_ = Zeilen(["id", "text", "bild"], self)
         self.info_ = Zeilen(["id", "bild", "name", "text", "ruft"], self)
         self.meldungen_ = dienste.Benachrichtigungen(self.bus, bilder, self)
@@ -169,6 +172,7 @@ class Kern(QObject):
         self.lies_schreibtisch()
         self.widgets = Widgets(self)
         self.downloads = Downloads(self)
+        self.korb = Korb(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -217,6 +221,7 @@ class Kern(QObject):
         self.ideen.werte_geaendert()
         self.lade_hintergrund()
         self.richte_ein()
+        self.lies_fenster()
         self.auftragen.start()
         self.speichern.start()
 
@@ -415,11 +420,14 @@ class Kern(QObject):
         except ValueError as f:
             print("kniff:", f)
             return
-        eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], option)
-        if skins.standard(self.skin_mit(self.e["skin"])).get(option) == wert:
-            eigen.pop(option, None)
-        else:
-            eigen[option] = wert
+        vorgabe = skins.standard(self.skin_mit(self.e["skin"]))
+        jetzt = {**vorgabe, **skins.eigene(self.e["anpassungen"], self.e["skin"])}
+        for o, w in {option: wert, **skins.gekoppelt(option, wert, jetzt)}.items():
+            eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], o)
+            if vorgabe.get(o) == w:
+                eigen.pop(o, None)
+            else:
+                eigen[o] = w
         self.zeige_skin()
 
     @pyqtSlot(str)
@@ -580,13 +588,21 @@ class Kern(QObject):
         return self.leiste_
 
     def lies_fenster(self):
+        w = self.skin_["werte"]
         offen = {}
         for f in self.x.programme():
-            if self.x.hier(f):
+            if w["alleflaechen"] or self.x.hier(f):
                 offen.setdefault(self.programme.zu_fenster(f), []).append(f)
-        zeilen = []
+        einzeln = w["gruppieren"] == "nie" or w["gruppieren"] == "voll" and not self.leiste_eng
+        for k, (zahl, wann) in list(self.startet.items()):
+            if len(offen.get(k, [])) > zahl or time.monotonic() - wann > 9.5:
+                del self.startet[k]
+        zeilen, angeheftet, getrennt = [], False, False
         for k in list(dict.fromkeys(self.e["leiste"] + list(offen))):
             fs = offen.get(k, [])
+            fest = k in self.e["leiste"]
+            if not fs and not w["angeheftet"] and k not in self.startet:
+                continue
             if k in self.programme.alle:
                 z = self.programme.zeile(k)
             elif fs:
@@ -599,12 +615,24 @@ class Kern(QObject):
                 z = {"id": k, "name": f["klasse"] or f["titel"], "bild": "eigen:" + name if name in self.bilder.eigene else (f["klasse"] or "?")}
             else:
                 continue
-            aktiv = next((f for f in fs if f["nr"] == self.x.aktiv), None)
-            zeilen.append({"id": k, "name": z["name"], "bild": z["bild"], "offen": bool(fs), "aktiv": aktiv is not None,
-                           "titel": (aktiv or fs[0])["titel"] if fs else "", "fenster": [f["nr"] for f in fs],
-                           "titelliste": [f["titel"] for f in fs], "fest": k in self.e["leiste"], "ruft": any(f["ruft"] for f in fs)})
+            # „neben“: das erste Programm, das nur offen und nicht angeheftet ist
+            neben = angeheftet and not fest and not getrennt
+            angeheftet, getrennt = angeheftet or fest, getrennt or neben
+            for i, teil in enumerate([[f] for f in fs] if einzeln and len(fs) > 1 else [fs]):
+                aktiv = next((f for f in teil if f["nr"] == self.x.aktiv), None)
+                zeilen.append({"id": f"{k}|{teil[0]['nr']}" if i else k, "prog": k, "name": z["name"], "bild": z["bild"], "offen": bool(teil), "aktiv": aktiv is not None,
+                               "titel": (aktiv or teil[0])["titel"] if teil else "", "fenster": [f["nr"] for f in teil],
+                               "titelliste": [f["titel"] for f in teil], "fest": fest, "ruft": any(f["ruft"] for f in teil),
+                               "startet": i == 0 and k in self.startet, "neben": neben and i == 0})
         self.leiste_.setze(zeilen)
         self.fensterGeaendert.emit()
+
+    @pyqtSlot(bool)
+    def leisteEng(self, eng):
+        """Die Leiste meldet, ob ein Knopf je Fenster noch hineinpasst."""
+        if eng != self.leiste_eng:
+            self.leiste_eng = eng
+            QTimer.singleShot(0, self.lies_fenster)
 
     @pyqtProperty(int, notify=fensterGeaendert)
     def flaeche(self):
@@ -621,19 +649,76 @@ class Kern(QObject):
         if not z:
             return
         self.klappe_zu()
-        if not z["fenster"]:
-            self.starte(z["id"])
-        elif len(z["fenster"]) == 1:
-            if z["aktiv"]:
-                self.x.minimiere(z["fenster"][0])
-            else:
-                self.x.aktiviere(z["fenster"][0])
+        fs, w = z["fenster"], self.skin_["werte"]
+        if not fs:
+            self.starte(z["prog"])
+        elif len(fs) == 1:
+            if not z["aktiv"]:
+                self.x.aktiviere(fs[0])
+            elif w["klickaktiv"] != "nichts":
+                self.x.minimiere(fs[0])
+        elif w["klickmehrere"] == "alle" and not z["aktiv"]:
+            for n in self.nach_gebrauch(fs)[::-1]:      # das zuletzt benutzte kommt zum Schluss und liegt damit vorn
+                self.x.aktiviere(n)
         else:       # mehrere Fenster: das zuletzt benutzte, danach der Reihe nach
-            fs = z["fenster"]
-            if z["aktiv"]:
-                self.x.aktiviere(fs[(fs.index(self.x.aktiv) + 1) % len(fs)])
+            self.x.aktiviere(fs[(fs.index(self.x.aktiv) + 1) % len(fs)] if z["aktiv"] else self.nach_gebrauch(fs)[0])
+
+    def nach_gebrauch(self, fs):
+        return sorted(fs, key=lambda n: self.x.liste.get(n, {}).get("zuletzt", 0), reverse=True)
+
+    @pyqtSlot(int, int)
+    def radProgramm(self, i, um):
+        """Mausrad auf einem Programm der Leiste: um ist negativ, wenn das Rad nach vorn geht."""
+        z = self.leiste_.get(i)
+        if not z or not z["fenster"]:
+            return
+        fs = z["fenster"]
+        if self.skin_["werte"]["radprogramm"] == "klein":
+            if um > 0:
+                for n in fs:
+                    self.x.minimiere(n)
             else:
-                self.x.aktiviere(max(fs, key=lambda n: self.x.liste[n].get("zuletzt", 0)))
+                self.x.aktiviere(self.nach_gebrauch(fs)[0])
+        else:
+            self.x.aktiviere(fs[(fs.index(self.x.aktiv) + (1 if um > 0 else -1)) % len(fs)] if self.x.aktiv in fs else self.nach_gebrauch(fs)[0])
+
+    @pyqtSlot("QVariantList")
+    def fensterKlein(self, nummern):
+        for n in nummern:
+            self.x.minimiere(int(n))
+
+    @pyqtSlot(str, int)
+    def rad(self, was, um):
+        """Mausrad auf der Leiste. um: Rasten, positiv heißt nach hinten gedreht."""
+        if was == "ton":
+            self.system_.ton_um(-4 * um)
+        elif was == "hell":
+            self.system_.hell_um(-5 * um)
+        elif was == "flaeche":
+            self.tue("flaeche-vor" if um > 0 else "flaeche-zurueck")
+        elif was == "fenster":
+            alle = [n for z in self.leiste_.zeilen for n in z["fenster"]]
+            if alle:
+                self.x.aktiviere(alle[(alle.index(self.x.aktiv) + (1 if um > 0 else -1)) % len(alle)] if self.x.aktiv in alle else self.nach_gebrauch(alle)[0])
+
+    @pyqtSlot(int)
+    def geheFlaeche(self, i):
+        self.x.gehe(i)
+
+    @pyqtProperty(int, notify=fensterGeaendert)
+    def flaechenzahl(self):
+        return self.x.flaechen
+
+    @pyqtProperty(str, notify=fensterGeaendert)
+    def vorn(self):
+        """Titel des Fensters, in dem man gerade arbeitet; leer, wenn keins vorn ist."""
+        f = self.x.liste.get(self.x.aktiv)
+        if f and f["klasse"] == "kniff" and self._w["modus"]:       # Startmenü und Klappen zählen nicht
+            return self.vorn_
+        self.vorn_ = f["titel"] if f and self.x.normal(f) and not f["minimiert"] else ""
+        return self.vorn_
+
+    vorn_ = ""
 
     @pyqtSlot(str)
     def starte(self, k):
@@ -644,7 +729,12 @@ class Kern(QObject):
         if k.startswith("tue:"):
             self.tue(k[4:])
             return
+        self.startet[k] = (sum(self.programme.zu_fenster(f) == k for f in self.x.programme()), time.monotonic())
+        self.lies_fenster()
+        QTimer.singleShot(10_000, self.lies_fenster)      # Manche Programme öffnen nie ein Fenster.
         if not self.programme.starte(k):
+            self.startet.pop(k, None)
+            self.lies_fenster()
             self.selbstmeldung("Programm startet nicht", k)
 
     @pyqtSlot(int)
@@ -680,11 +770,12 @@ class Kern(QObject):
     @pyqtSlot(str, int)
     def setzeAn(self, k, platz):
         """Mit der Maus gezogen. Rückt ein nur geöffnetes Programm zwischen die angehefteten, bleibt es dort."""
-        l = self.e["leiste"]
-        if k not in l and (platz >= len(l) or k not in self.programme.alle):
+        l, dort = self.e["leiste"], self.leiste_.get(platz)
+        if not dort or dort["prog"] == k or dort["prog"] not in l or k not in self.programme.alle and k not in l:
             return
+        ziel = l.index(dort["prog"])
         neu = [x for x in l if x != k]
-        neu.insert(platz, k)
+        neu.insert(ziel, k)
         if neu != l:
             self.e["leiste"] = neu
             self.speichern.start()
@@ -836,6 +927,19 @@ class Kern(QObject):
         w = self.fensterobjekte.get("start" if modus == "start" else "klappe")
         if w:
             QTimer.singleShot(0, lambda: self.hole_vor(w))
+
+    @pyqtSlot(str)
+    def zeigeAnpassen(self, gruppe):
+        """Öffnet „Anpassen“ gleich bei einer Gruppe von Optionen."""
+        self.ziel = gruppe
+        self.zeige("skins")
+
+    @pyqtSlot(result=str)
+    def nimmZiel(self):
+        ziel, self.ziel = self.ziel, ""
+        return ziel
+
+    ziel = ""
 
     def hole_vor(self, w):
         if w.isVisible():
@@ -1387,7 +1491,7 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk)):
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Korb", k.korb)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))

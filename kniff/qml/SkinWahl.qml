@@ -8,7 +8,8 @@ FocusScope {
     readonly property var skins: K.alleSkins
     property var geaendert: ({})
     property bool beschaeftigt: false
-    property bool offen: false  // Bereich "Anpassen"; zu, bis man ihn aufmacht
+    property string ziel: K.nimmZiel()      // Gruppe, die gleich offen sein soll
+    property bool offen: ziel !== ""  // Bereich "Anpassen"; zu, bis man ihn aufmacht
     readonly property var skin: skins.find(s => s.id === aktuell) || null
     signal gewaehlt(string kennung)
     signal anpassen(string option, var wert)
@@ -53,6 +54,7 @@ FocusScope {
             Layout.fillWidth: true
             Layout.preferredHeight: gitter.hoehe
             sourceComponent: Anpassen {
+                ziel: wahl.ziel
                 skin: wahl.skin
                 skins: wahl.skins
                 geaendert: wahl.geaendert

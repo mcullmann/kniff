@@ -10,6 +10,7 @@ ColumnLayout {
     property var grundwert
     property var wert
     property bool eigen: false
+    readonly property bool lang: option.art === "reihe"
     signal gewaehlt(var neu)
     signal zuruecksetzen()
     spacing: 2
@@ -17,12 +18,14 @@ ColumnLayout {
     RowLayout {
         spacing: 10
         Schrift {
-            Layout.preferredWidth: 200
+            Layout.preferredWidth: zeile.lang ? -1 : 200
+            Layout.fillWidth: zeile.lang
             text: zeile.option.name
             wrapMode: Text.WordWrap
             font.weight: zeile.eigen ? Font.Bold : Font.Normal
         }
         Loader {
+            visible: !zeile.lang
             Layout.fillWidth: true
             sourceComponent: ({ regler: regler, farbe: farbwahl, schalter: schalter, wahl: auswahl })[zeile.option.art]
         }
@@ -41,6 +44,19 @@ ColumnLayout {
         opacity: .75
         wrapMode: Text.WordWrap
         font.pixelSize: 12
+    }
+
+    Loader {        // braucht die ganze Breite
+        active: zeile.lang
+        visible: active
+        Layout.fillWidth: true
+        Layout.topMargin: 4
+        sourceComponent: Reihenfolge {
+            name: zeile.option.name
+            werte: zeile.option.werte
+            wert: String(zeile.wert)
+            onGewaehlt: neu => zeile.gewaehlt(neu)
+        }
     }
 
     Component {

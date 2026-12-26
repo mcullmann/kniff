@@ -12,6 +12,9 @@ Window {
     property point ort                  // Mitte des Knopfs auf dem Bildschirm
     readonly property bool quer: lage.seite === "unten" || lage.seite === "oben"
     readonly property bool gross: karten.length < 5
+    readonly property real mal: K.skin.werte.vorschaugroesse / 100
+    readonly property int breit: Math.round((gross ? 236 : 170) * mal)
+    readonly property int hoch: Math.round((gross ? 150 : 110) * mal)
     flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.BypassWindowManagerHint | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     title: "Kniff-Vorschau"
@@ -29,6 +32,13 @@ Window {
         wo = knopf;
         fenster = Array.from(nummern);  // Kopie: Qt 6.8 gibt sonst die lebende Liste des Modells weiter, und erneuere() sähe keinen Unterschied
         if (visible) oeffne(); else bald.restart();
+    }
+    // Ein Klick will die Bilder gleich sehen; liegen sie schon da, gehen sie wieder zu.
+    function sofort(knopf, nummern) {
+        if (visible && wo === knopf) { zu(); return; }
+        zeige(knopf, nummern);
+        bald.stop();
+        oeffne();
     }
     function verlasse(knopf) {
         if (knopf === wo) { aufKnopf = false; bald.stop(); weg.restart(); }
@@ -48,7 +58,7 @@ Window {
         ort = wo.mapToGlobal(wo.width / 2, wo.height / 2);
         visible = true;
     }
-    Timer { id: bald; interval: 380; onTriggered: vorschau.oeffne() }
+    Timer { id: bald; interval: K.skin.werte.vorschauverzug; onTriggered: vorschau.oeffne() }
     Timer { id: weg; interval: 260; onTriggered: if (!drin.hovered && !vorschau.aufKnopf) vorschau.zu() }
     Connections { target: K; function onOffenGeaendert() { if (K.modus !== "") vorschau.zu(); } }
 
@@ -64,9 +74,9 @@ Window {
                 Item {
                     id: karte
                     required property var modelData
-                    readonly property real mass: Math.min((vorschau.gross ? 236 : 170) / modelData.breite, (vorschau.gross ? 150 : 110) / modelData.hoehe)
-                    width: vorschau.gross ? 252 : 186
-                    height: (vorschau.gross ? 150 : 110) + 44
+                    readonly property real mass: Math.min(vorschau.breit / modelData.breite, vorschau.hoch / modelData.hoehe)
+                    width: vorschau.breit + 16
+                    height: vorschau.hoch + 44
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.titel
                     Rectangle { anchors.fill: parent; radius: Thema.ecke; color: Qt.alpha(Thema.text, maus.hovered ? .13 : 0) }

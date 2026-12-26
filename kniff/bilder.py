@@ -17,6 +17,9 @@ ZEICHEN = {
     "bluetooth": '<path d="M7 7.500l10 9L12 21V3l5 4.500-10 9"/>',
     "maus": '<rect x="6.500" y="3" width="11" height="18" rx="5.500"/><path d="M12 6.500v3.500"/>',
     "kopfhoerer": '<path d="M4 14.500V12a8 8 0 0116 0v2.500"/><rect x="3" y="13.500" width="4" height="7" rx="1.500"/><rect x="17" y="13.500" width="4" height="7" rx="1.500"/>',
+    "liedzurueck": '<path d="M19 5.500v13L9.500 12zM5.500 5.500v13"/>', "liedvor": '<path d="M5 5.500v13L14.500 12zM18.500 5.500v13"/>',
+    "spielpause": '<path d="M4 5.500v13L12.500 12zM16 6v12M20 6v12"/>',
+    "smiley": '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14a4 4 0 007 0M9 9.500h.01M15 9.500h.01"/>',
     "lautsprecher": '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14.500" r="3.200"/><circle cx="12" cy="7" r="1.200"/>',
     "handy": '<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18.500h2"/>',
     "laptop": '<rect x="4.500" y="5" width="15" height="10.500" rx="1.500"/><path d="M2 19h20"/>',
@@ -108,6 +111,14 @@ STARTZEICHEN = {
 }
 
 
+KORBPAPIER = ('<path d="M17 17l4-9 9 3 2 7z" fill="#ffffff"/><path d="M29 18l3-11 12 2 1 9z" fill="#dfe8f0"/><path d="M24 17l7-6 6 7z" fill="#f4d774"/>')
+KORB = ('<defs><linearGradient id="k" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#aebfcb"/><stop offset=".45" stop-color="#eef4f8"/>'
+        '<stop offset="1" stop-color="#93a6b4"/></linearGradient></defs><ellipse cx="32" cy="17" rx="19" ry="5" fill="#5f7280"/>PAPIER'
+        '<path d="M13 17c0 3 8 5.500 19 5.500S51 20 51 17l-4 38c-.500 3-7 5-15 5s-14.500-2-15-5z" fill="url(#k)"/>'
+        '<path d="M22 27l2 28M32 28v29M42 27l-2 28" stroke="#6d8190" stroke-width="2.500" stroke-linecap="round" fill="none"/>'
+        '<path d="M13 17c0-3 8-5 19-5s19 2 19 5" stroke="#dbe6ee" stroke-width="2" fill="none"/><path d="M13 17c0 3 8 5.500 19 5.500S51 20 51 17" stroke="#ffffff" stroke-width="2" fill="none"/>')
+
+
 def eigenes_symbol(name):
     """Größtes Symbol dieses Namens im eigenen Konto. Qt übersieht den Ordner, wenn er beim Anmelden noch fehlte; Wine legt ihn oft erst später an."""
     o = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "icons/hicolor"
@@ -140,6 +151,21 @@ def lies_bild(pfad, breite=0, hoehe=0):
 def aus_svg(inhalt, breite, hoehe, kasten="0 0 24 24"):
     """Zeichnet SVG-Text. Kein QBuffer aus Python: Zwei Bilder zur gleichen Zeit warten sonst ewig aufeinander."""
     return QImage.fromData(f'<svg xmlns="http://www.w3.org/2000/svg" width="{breite}" height="{hoehe}" viewBox="{kasten}">{inhalt}</svg>'.encode(), "SVG")
+
+
+def entfaerbt(bild, farbe=""):
+    """Das Symbol in Grau oder, mit Farbe, in Abstufungen dieser einen Farbe. Die Form bleibt, wie sie ist."""
+    grau = bild.convertToFormat(QImage.Format.Format_Grayscale8).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    p = QPainter(grau)
+    if farbe:       # Dunkles wird durchsichtiger statt schwarz, sonst verschwände es auf einer dunklen Leiste
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Screen)
+        p.fillRect(grau.rect(), QColor(110, 110, 110))
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Multiply)
+        p.fillRect(grau.rect(), QColor(farbe))
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+    p.drawImage(0, 0, bild)
+    p.end()
+    return grau
 
 
 def weich(bild, stufe=28):
@@ -405,6 +431,8 @@ class Bilder(QQuickImageProvider):
         g = max(groesse.width(), groesse.height(), 0) or 48
         if art == "symbol":
             bild = self.symbol(self.namen[int(teile[1])], g)
+            if len(teile) > 3:
+                bild = entfaerbt(bild, "" if teile[3] == "grau" else "#" + teile[3])
         elif art == "ganz":     # Bild in eigener Größe, etwa aus der Zwischenablage
             bild = self.eigene.get(self.namen[int(teile[1])].removeprefix("eigen:"), QImage())
             if groesse.width() > 0 and groesse.height() > 0 and not bild.isNull():
@@ -418,6 +446,8 @@ class Bilder(QQuickImageProvider):
             a, b = teile[1], teile[2]
             form = STARTZEICHEN.get(teile[3] if len(teile) > 3 else "", STARTZEICHEN["kniff"])
             bild = aus_svg(form.replace("AAA", "#" + a).replace("BBB", "#" + b), g, g)
+        elif art == "korb":     # eigenes Bild: Die Symbole mancher Themen malt Qt mit schwarzem Kasten
+            bild = aus_svg(KORB.replace("PAPIER", KORBPAPIER if teile[1] == "voll" else ""), g, g, "0 0 64 64")
         elif art == "spiegel":
             # Das Symbol kopfüber, nach unten auslaufend, wie auf einer Glasplatte
             bild = self.symbol(self.namen[int(teile[1])], g).mirrored(False, True).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)

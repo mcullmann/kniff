@@ -9,8 +9,16 @@ RowLayout {
     property var geaendert: ({})
     // Ohne „Erweitert“ stehen hier nur die wenigen Einstellungen, die fast jeder braucht.
     readonly property var alle: JSON.parse(K.optionen)
-    readonly property var gruppen: K.erweitert ? alle
+    property string ziel: ""            // diese Gruppe gleich aufschlagen, auch ohne „Erweitert“
+    readonly property var gruppen: K.erweitert || ziel ? alle
         : [{ gruppe: "Einfach", optionen: alle.reduce((a, g) => a.concat(g.optionen.filter(o => o.einfach)), []) }]
+    function wert(id) { return id in geaendert ? geaendert[id] : skin ? skin.standard[id] : undefined; }
+    // „wenn“: Die Option zählt nur, solange eine andere einen dieser Werte hat, etwa "mauseffekt=lupe|wachsen".
+    function gilt(o) {
+        if (!o.wenn) return true;
+        const [id, werte] = o.wenn.split("=");
+        return werte.split("|").includes(String(wert(id)));
+    }
     signal geaendertVonHand(string option, var wert)
     signal zuruecksetzen(string option)
     spacing: 14
@@ -27,7 +35,11 @@ RowLayout {
             clip: true
             keyNavigationEnabled: true
             activeFocusOnTab: true
-            Component.onCompleted: forceActiveFocus()
+            Component.onCompleted: {
+                forceActiveFocus();
+                // Erst wenn alles steht: Ein Wechsel mitten im Aufbau lässt Qt 6.4 abstürzen.
+                if (seite.ziel) Qt.callLater(() => currentIndex = Math.max(0, seite.gruppen.findIndex(g => g.gruppe === seite.ziel)));
+            }
             model: seite.gruppen
             spacing: 2
             delegate: Zeile {
@@ -42,8 +54,8 @@ RowLayout {
         }
         Umschalter {
             text: "Erweitert"
-            checked: K.erweitert
-            onToggled: { K.erweitert = checked; liste.currentIndex = 0; }
+            checked: K.erweitert || seite.ziel !== ""
+            onToggled: { seite.ziel = ""; K.erweitert = checked; liste.currentIndex = 0; }
         }
     }
 
@@ -58,6 +70,7 @@ RowLayout {
             Repeater {
                 model: (seite.gruppen[Math.max(0, liste.currentIndex)] || { optionen: [] }).optionen
                 Option {
+                    visible: seite.gilt(option)
                     Layout.fillWidth: true
                     Layout.rightMargin: 12
                     skins: seite.skins

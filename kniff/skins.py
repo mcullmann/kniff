@@ -114,7 +114,7 @@ def grundwerte(s):
         "leistenschatten": round(l["schatten"] * 100), "glanz": 100, "kachelschatten": 100,
         "leistenrand": deckung(l["rand"]), "tempo": 100,
         "kachelform": y["form"], "symbolgroesse": y["groesse"], "symbolecken": y["radius"],
-        "anzeige": "feld" if y["aktiv"] == "feld" else "strich", "beschriftung": y["beschriftung"],
+        "anzeige": y["aktiv"] if y["aktiv"] in ("feld", "punkt", "punkte") else "strich", "beschriftung": y["beschriftung"],
         "titelfarbe": w["titelAktiv"], "fensterecken": w["radius"], "fensterlicht": deckung(w.get("lichtkante")),
         "fensterschatten": round(w["schatten"] * 100), "fensterrand": deckung(w["rand"]),
         "ablagezahl": a["anzahl"], "ablageform": a["form"], "tippminuten": 10,
@@ -152,6 +152,8 @@ def pruefe(schluessel, wert, skins):
         if wert not in erlaubt:
             raise ValueError(f"{schluessel}: möglich sind {', '.join(erlaubt)}")
         return wert
+    if o["art"] == "reihe":
+        return ",".join(pruefe_reihe(schluessel, str(wert), o["werte"]))
     try:
         zahl = round(float(wert))
     except (ValueError, TypeError, OverflowError):
@@ -159,6 +161,37 @@ def pruefe(schluessel, wert, skins):
     if not o["von"] <= zahl <= o["bis"]:
         raise ValueError(f"{schluessel}: möglich ist {o['von']} bis {o['bis']}")
     return zahl
+
+
+MEHRFACH = ("luft", "trenner")      # Bausteine der Leiste, die mehrmals vorkommen dürfen
+
+
+def pruefe_reihe(schluessel, text, erlaubt):
+    """Bausteine der Leiste in ihrer Reihenfolge. Doppeltes entfällt."""
+    aus = []
+    for k in (t.strip() for t in text.split(",")):
+        if k and k not in erlaubt:
+            raise ValueError(f"{schluessel}: möglich sind {', '.join(erlaubt)}")
+        if k and (k in MEHRFACH or k not in aus):
+            aus.append(k)
+    return aus
+
+
+# Bausteine der Leiste, die sich auch über eine eigene Option abschalten lassen: Baustein -> (Option, Wert für aus, Wert für an)
+SCHALTER = {"suche": ("suche", "keine", "symbol"), "ablage": ("ablagezahl", 0, 4), "streifen": ("schreibtischstreifen", False, True)}
+
+
+def gekoppelt(option, wert, jetzt):
+    """Was sich mitändern muss, damit eine Änderung zu sehen ist: Wer die Suche in die Leiste holt, will sie auch sehen, und umgekehrt."""
+    if option == "inhalt":
+        neu = set(wert.split(",")) - set(jetzt["inhalt"].split(","))
+        return {o: an for k, (o, aus, an) in SCHALTER.items() if k in neu and jetzt[o] == aus}
+    for k, (o, aus, _an) in SCHALTER.items():
+        reihe = [x for x in jetzt["inhalt"].split(",") if x]
+        if o == option and wert != aus and k not in reihe:
+            wo = len(reihe) if k == "streifen" else reihe.index("uhr") if k == "ablage" and "uhr" in reihe else min(1, len(reihe))
+            return {"inhalt": ",".join(reihe[:wo] + [k] + reihe[wo:])}
+    return {}
 
 
 def kontrast(a, b):

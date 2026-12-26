@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import "Lupe.js" as Lupe
 
 Item {
     id: symbol
@@ -13,11 +14,15 @@ Item {
     property bool nummeriert: false
     property var spalt: ({ links: 0, rechts: 0, oben: 0, unten: 0 })    // Abstand der Leiste zum Bildschirmrand
 
+    property string seite: "unten"      // Bildschirmseite der Leiste
+    property real zeigerort: 0          // Maus entlang der Leiste, für die Lupe
+    property real kraft: 0              // 0 bis 1: wie weit die Lupe schon offen ist
     property string fest: ""            // Seite, aus der die Knöpfe herauswachsen; leer bei schwebender Leiste
 
     property bool guss: false           // Leiste aus einem Guss: Das Feld des aktiven Programms zeichnet die Leiste selbst.
     property real fuge: 0
-    property var vorschau: null
+    property var vorschau: null         // Fensterbilder unter der Maus; null, wenn sie abgeschaltet sind
+    property var vorschaufenster: vorschau      // dieselben für einen Klick
 
     readonly property var s: skin ? skin.symbole : null
     readonly property var w: skin ? skin.werte : null
@@ -42,17 +47,39 @@ Item {
 
     // Endet ein Programm unter der Maus, meldet die Maus kein Verlassen mehr. Deshalb räumt der Knopf selbst auf.
     readonly property var nummern: model.fenster
-    onNummernChanged: if (vorschau && vorschau.wo === symbol) vorschau.erneuere(nummern)
-    Component.onDestruction: if (vorschau && vorschau.wo === symbol) vorschau.zu()
+    onNummernChanged: if (vorschaufenster && vorschaufenster.wo === symbol) vorschaufenster.erneuere(nummern)
+    Component.onDestruction: if (vorschaufenster && vorschaufenster.wo === symbol) vorschaufenster.zu()
 
     signal druecken()
     signal gezogen(real x, real y)
     readonly property bool istProgramm: true
-    readonly property real laenge: hochkant ? Layout.preferredHeight : Layout.preferredWidth
+    readonly property real laenge: (hochkant ? Layout.preferredHeight : Layout.preferredWidth) + (getrennt ? 13 : 0)
+    readonly property real einzeln: hochkant ? laenge : knopfbreite + (w && w.titel ? w.titelbreite + 12 : 0)      // höchstens so breit wird der Knopf eines einzelnen Fensters
 
-    readonly property bool mitTitel: !hochkant && offen && w !== null && w.titel
+    readonly property bool mitTitel: !hochkant && w !== null && w.titel && (w.titelwann === "alle" || offen && (w.titelwann === "offen" || aktiv))
+    readonly property bool ruhig: Thema.dauer === 0
+    readonly property bool getrennt: model.neben && w !== null && w.offentrennen
+    readonly property string effekt: ruhig || !w ? "keiner" : w.mauseffekt
+    readonly property bool drauf: zeiger.containsMouse && !zeiger.pressed
+    readonly property bool huepft: !ruhig && w !== null && (model.startet && w.starthuepfen || model.ruft && w.ruf === "huepfen")
+    readonly property var lupe: effekt === "lupe" && kraft > 0
+        ? Lupe.mass((hochkant ? y : x) + knopfmass / 2, knopfmass, bildmass, zeigerort, w.lupenweite, 1 + (w.lupenstaerke / 100 - 1) * kraft, lupenrand[0], lupenrand[1]) : Lupe.aus
+    property var lupenrand: [-1e5, 1e5]     // so weit dürfen die Bilder auseinanderrücken
+    readonly property int bildmass: koerper.g + (kachel ? 10 : 0)
+    readonly property int knopfmass: hochkant ? height : knopfbreite
+    z: lupe.gross > 1.02 ? 1 : 0
     readonly property int knopfbreite: Math.round((glanz ? groesse + (guss ? 18 : 12) : Math.max(groesse + 26, 52)) * (w ? w.knopfbreite / 100 : 1))
-    Layout.preferredWidth: hochkant ? dicke : knopfbreite + (mitTitel ? Math.min(Math.ceil(mass.advanceWidth) + 2, 150) + 12 : 0)
+    Layout.preferredWidth: hochkant ? dicke : knopfbreite + (mitTitel ? Math.min(Math.ceil(mass.advanceWidth) + 2, w.titelbreite) + 12 : 0)
+    Layout.leftMargin: getrennt && !hochkant ? 13 : 0
+    Layout.topMargin: getrennt && hochkant ? 13 : 0
+    Rectangle {
+        visible: symbol.getrennt
+        color: symbol.skin ? Qt.alpha(symbol.skin.leiste.text, .4) : "gray"
+        x: symbol.hochkant ? parent.width * .2 : -7
+        y: symbol.hochkant ? -7 : parent.height * .2
+        width: symbol.hochkant ? parent.width * .6 : 1
+        height: symbol.hochkant ? 1 : parent.height * .6
+    }
     Layout.preferredHeight: hochkant ? groesse + (s && s.beschriftung ? 38 : 22) : dicke
     Layout.fillHeight: !hochkant
     Layout.fillWidth: hochkant
@@ -186,15 +213,54 @@ Item {
         id: koerper
         readonly property int g: symbol.glanz ? Math.round(symbol.groesse * (symbol.guss ? .74 : .68)) : symbol.groesse
         readonly property real spiegel: symbol.w && !symbol.hochkant && symbol.fest === "u" ? symbol.w.spiegelung / 100 : 0
-        readonly property real auf: zeiger.containsMouse && !zeiger.pressed ? 3 : 0
+        readonly property real auf: symbol.drauf && symbol.effekt === "heben" ? 3 : 0
+        // Weg vom Bildschirmrand
+        readonly property int wx: symbol.seite === "links" ? 1 : symbol.seite === "rechts" ? -1 : 0
+        readonly property int wy: symbol.seite === "unten" ? -1 : symbol.seite === "oben" ? 1 : 0
+        property real sprung: 0
+        transform: Translate {
+            x: koerper.wx * koerper.sprung + (symbol.hochkant ? 0 : symbol.lupe.weiter)
+            y: koerper.wy * koerper.sprung + (symbol.hochkant ? symbol.lupe.weiter : 0)
+        }
+        transformOrigin: symbol.effekt === "lupe" || symbol.effekt === "wachsen"
+            ? ({ unten: Item.Bottom, oben: Item.Top, links: Item.Left, rechts: Item.Right })[symbol.seite] : Item.Center
+        SequentialAnimation {
+            running: symbol.huepft
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) koerper.sprung = 0
+            NumberAnimation { target: koerper; property: "sprung"; to: symbol.dicke * .34; duration: 300; easing.type: Easing.OutQuad }
+            NumberAnimation { target: koerper; property: "sprung"; to: 0; duration: 300; easing.type: Easing.InQuad }
+            PauseAnimation { duration: symbol.model.startet ? 60 : 900 }
+        }
+        SequentialAnimation {
+            id: einsprung
+            NumberAnimation { target: koerper; property: "sprung"; to: symbol.dicke * .2; duration: 130; easing.type: Easing.OutQuad }
+            NumberAnimation { target: koerper; property: "sprung"; to: 0; duration: 260; easing.type: Easing.OutBounce }
+        }
+        SequentialAnimation {
+            id: wackler
+            NumberAnimation { target: koerper; property: "rotation"; to: -10; duration: 70 }
+            NumberAnimation { target: koerper; property: "rotation"; to: 9; duration: 110 }
+            NumberAnimation { target: koerper; property: "rotation"; to: -5; duration: 90 }
+            NumberAnimation { target: koerper; property: "rotation"; to: 0; duration: 80 }
+        }
+        Connections {
+            target: symbol
+            function onDraufChanged() {
+                if (!symbol.drauf || symbol.huepft) return;
+                if (symbol.effekt === "huepfen") einsprung.restart();
+                else if (symbol.effekt === "wackeln") wackler.restart();
+            }
+        }
         Behavior on y { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
         width: g
         height: g
         x: symbol.mitTitel ? (symbol.knopfbreite - g) / 2 : taste.visible ? taste.x + (taste.width - g) / 2 : (symbol.width - g) / 2
         y: taste.visible ? taste.y + (taste.height - g) / 2 - (symbol.fest === "u" ? 1 : 0)
                         : (symbol.height - g - (beschriftung.visible ? 18 : 0)) / 2 - (spiegel > 0 ? 6 : 0) + (zeiger.pressed ? 1 : 0) - (symbol.guss ? auf : 0)
-        scale: !taste.visible && zeiger.containsMouse && !zeiger.pressed ? 1.08 : 1
-        Behavior on scale { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+        scale: symbol.effekt === "lupe" ? symbol.lupe.gross : symbol.effekt === "wachsen" ? (symbol.drauf ? symbol.w.lupenstaerke / 100 : 1)
+               : symbol.effekt === "heben" && !taste.visible && symbol.drauf ? 1.08 : 1
+        Behavior on scale { enabled: symbol.effekt !== "lupe"; NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
         Rectangle {
             visible: symbol.kachel
             anchors.fill: parent
@@ -204,8 +270,13 @@ Item {
         }
         Bild {
             anchors.fill: parent
-            symbol: symbolname
-            readonly property string symbolname: symbol.model.bild
+            readonly property string art: !symbol.w ? "bunt" : symbol.w.symbolfarbe
+            readonly property string zusatz: art === "grau" || art === "ruhegrau" && !symbol.offen ? "/grau" : art === "einfarbig" ? "/" + hex(symbol.skin.leiste.text) : ""
+            source: (K.bildstand, K.bild(symbol.model.bild)) + zusatz
+            // Große Symbole gleich groß laden, damit sie unter der Lupe scharf bleiben
+            readonly property real mal: symbol.effekt === "lupe" || symbol.effekt === "wachsen" ? symbol.w.lupenstaerke / 100 : 1
+            sourceSize: Qt.size(Math.round(width * mal), Math.round(height * mal))
+            mipmap: mal > 1
         }
         Image {
             visible: koerper.spiegel > 0
@@ -227,7 +298,7 @@ Item {
         x: symbol.knopfbreite - 4
         width: symbol.width - x - 10
         anchors.verticalCenter: parent.verticalCenter
-        text: symbol.model.titel || symbol.model.name
+        text: symbol.w && symbol.w.titelwas === "programm" ? symbol.model.name : symbol.model.titel || symbol.model.name
         textFormat: Text.PlainText
         elide: Text.ElideRight
         color: symbol.skin ? symbol.skin.leiste.text : "black"
@@ -269,12 +340,59 @@ Item {
 
     // Das Programm möchte etwas
     Rectangle {
-        visible: symbol.model.ruft
+        visible: symbol.model.ruft && (symbol.w.ruf === "punkt" || symbol.ruhig)
         x: koerper.x + koerper.width - 7
         y: koerper.y - 3
         width: 11; height: 11; radius: 6
         color: "#ff6a3d"
         border.color: "white"
+    }
+
+    // Ruft ein Programm, leuchtet auf Wunsch der ganze Knopf
+    Rectangle {
+        anchors.fill: parent
+        z: -1
+        color: "#ff6a3d"
+        visible: symbol.model.ruft && symbol.w !== null && symbol.w.ruf === "leuchten" && !symbol.ruhig
+        SequentialAnimation on opacity {
+            running: visible
+            loops: Animation.Infinite
+            NumberAnimation { from: .15; to: .7; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { from: .7; to: .15; duration: 700; easing.type: Easing.InOutSine }
+        }
+    }
+
+    // Zahl der Fenster
+    Rectangle {
+        visible: symbol.w !== null && symbol.w.fensterzahl && symbol.model.fenster.length > 1 && !symbol.nummeriert
+        x: koerper.x + koerper.width - width * .6
+        y: koerper.y + koerper.height - height * .8
+        width: Math.max(16, anzahl.implicitWidth + 8); height: 16
+        radius: symbol.s && symbol.s.radius ? 8 : 0
+        color: symbol.skin ? symbol.skin.tipp.knopf : "black"
+        Text {
+            id: anzahl
+            anchors.centerIn: parent
+            text: symbol.model.fenster.length
+            color: symbol.skin ? symbol.skin.tipp.knopftext : "white"
+            font.family: Thema.schriftart
+            font.pixelSize: 11
+            font.weight: Font.Bold
+        }
+    }
+
+    // Punkte für offene Programme: einer, oder einer je Fenster
+    Grid {
+        visible: symbol.offen && symbol.w !== null && (symbol.w.anzeige === "punkt" || symbol.w.anzeige === "punkte")
+        rows: symbol.hochkant ? -1 : 1
+        columns: symbol.hochkant ? 1 : -1
+        spacing: 3
+        x: symbol.seite === "links" ? 2 : symbol.seite === "rechts" ? symbol.width - width - 2 : (symbol.mitTitel ? (symbol.knopfbreite - width) / 2 : (symbol.width - width) / 2) + symbol.lupe.weiter
+        y: symbol.seite === "unten" ? symbol.height - height - 2 : symbol.seite === "oben" ? 2 : (symbol.height - height) / 2 + symbol.lupe.weiter
+        Repeater {
+            model: symbol.w && symbol.w.anzeige === "punkte" ? Math.min(4, symbol.model.fenster.length) : 1
+            Rectangle { width: 5; height: 5; radius: 2.5; color: symbol.skin ? (symbol.aktiv ? symbol.skin.leiste.akzent : symbol.skin.leiste.text) : "gray" }
+        }
     }
 
     // Strich für offene Programme
@@ -300,8 +418,17 @@ Item {
         anchors.bottomMargin: symbol.hochkant ? 0 : -symbol.spalt.unten
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        Rad { id: rad }
+        onWheel: e => {
+            if (symbol.w.radprogramm === "nichts" || !symbol.offen) { e.accepted = false; return; }
+            const n = rad.rasten(e);
+            if (n) K.radProgramm(symbol.index, n);
+        }
         onContainsMouseChanged: {
-            if (!symbol.vorschau) return;
+            if (!symbol.vorschau) {
+                if (symbol.vorschaufenster && !containsMouse) symbol.vorschaufenster.verlasse(symbol);
+                return;
+            }
             if (containsMouse && symbol.offen && K.modus === "") symbol.vorschau.zeige(symbol, symbol.model.fenster);
             else if (containsMouse) symbol.vorschau.zu();
             else symbol.vorschau.verlasse(symbol);
@@ -313,7 +440,7 @@ Item {
         onPressed: e => { los = Qt.point(e.x, e.y); zieht = false; }
         onPositionChanged: e => {
             if (!(pressedButtons & Qt.LeftButton)) return;
-            if (!zieht && Math.abs(symbol.hochkant ? e.y - los.y : e.x - los.x) > 16) {
+            if (!zieht && !symbol.w.leistenfest && Math.abs(symbol.hochkant ? e.y - los.y : e.x - los.x) > 16) {
                 zieht = true;
                 if (symbol.vorschau) symbol.vorschau.zu();
             }
@@ -321,12 +448,17 @@ Item {
         }
         onClicked: ereignis => {
             if (zieht) { zieht = false; return; }
-            if (symbol.vorschau) symbol.vorschau.zu();
+            const bilderstattklick = ereignis.button === Qt.LeftButton && symbol.vorschaufenster && symbol.offen
+                && (symbol.model.fenster.length > 1 ? symbol.w.klickmehrere === "vorschau" : symbol.aktiv && symbol.w.klickaktiv === "vorschau");
+            if (symbol.vorschau && !bilderstattklick) symbol.vorschau.zu();
             if (ereignis.button === Qt.LeftButton) {
-                symbol.druecken();
+                if (ereignis.modifiers & Qt.ShiftModifier) K.starte(symbol.model.prog);     // wie in Windows: ein neues Fenster
+                else if (bilderstattklick) { K.klappe_zu(); symbol.vorschaufenster.sofort(symbol, symbol.model.fenster); }
+                else symbol.druecken();
             } else if (ereignis.button === Qt.MiddleButton) {
-                if (symbol.w.mittelklick === "neu") K.starte(symbol.model.id);
+                if (symbol.w.mittelklick === "neu") K.starte(symbol.model.prog);
                 else if (symbol.w.mittelklick === "zu" && symbol.offen) K.fensterZu(symbol.model.fenster);
+                else if (symbol.w.mittelklick === "klein" && symbol.offen) K.fensterKlein(symbol.model.fenster);
             } else {
                 symbol.menue();
             }
@@ -342,7 +474,7 @@ Item {
     function menue() {
         const m = symbol.model, p = symbol.mapToGlobal(0, 0);
         const z = m.titelliste.length > 1 ? m.titelliste.map((t, i) => ({ name: t || m.name, bild: "fenster", tun: () => K.fensterVor(m.fenster[i]) })).concat([{ trenner: true }]) : [];
-        const k = m.id, fenster = m.fenster, i = symbol.index;
+        const k = m.prog, fenster = m.fenster, i = symbol.index;
         if (!k.startsWith("klasse:")) {
             z.push({ name: m.offen ? "Neues Fenster" : "Öffnen", bild: "plus", tun: () => K.starte(k) });
             z.push({ name: m.fest ? "Von der Leiste lösen" : "An die Leiste anheften", bild: "nadel", tun: () => K.hefteAn(k, !m.fest) });
