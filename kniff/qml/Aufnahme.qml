@@ -54,7 +54,7 @@ Window {
         Schrift {
             id: satz
             anchors.centerIn: parent
-            text: (fenster.zweck === "farbe" ? "Klick auf die Farbe, die du haben willst." : fenster.zweck === "text" ? "Zieh mit der Maus über den Text, den du kopieren willst." : "Zieh mit der Maus über den Bereich, den du fotografieren willst.") + " Abbrechen mit Esc."
+            text: (fenster.zweck === "farbe" ? "Klick auf die Farbe, die du haben willst." : fenster.zweck === "text" ? "Zieh mit der Maus über den Text, den du kopieren willst." : fenster.zweck === "film" ? "Zieh mit der Maus über den Bereich, den du aufnehmen willst." : "Zieh mit der Maus über den Bereich, den du fotografieren willst.") + " Abbrechen mit Esc."
         }
     }
     MouseArea {

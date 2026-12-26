@@ -7,9 +7,10 @@ import QtQuick.Window
 Window {
     id: fenster
     required property var lage
+    property var knopf: () => null      // liefert das Rechteck eines Knopfs der Leiste, neben dem ein Menü aufgehen soll
     // Der Bildschirm, auf dem das Menü verlangt wurde, und was dort nicht die Leiste ist
-    readonly property var schirm: { const s = lage.tisch.find(s => ort.x >= s.echtx && ort.x < s.echtx + s.width && ort.y >= s.echty && ort.y < s.echty + s.height); return s ? { x: s.echtx, y: s.echty, width: s.width, height: s.height } : lage.schirm; }
-    readonly property var frei: schirm.x === lage.schirm.x && schirm.y === lage.schirm.y ? lage.frei : schirm
+    readonly property var schirm: { const s = lage.tisch.find(s => ort.x >= s.echtx && ort.x < s.echtx + s.width && ort.y >= s.echty && ort.y < s.echty + s.height); return s ? { x: s.echtx, y: s.echty, width: s.width, height: s.height, frei: s.frei } : lage.schirm; }
+    readonly property var frei: schirm.frei || lage.frei
     property var menue: null
     property var pfad: []       // geöffnete Untermenüs
     property int wahl: -1
@@ -28,9 +29,9 @@ Window {
     // Wie bei den Klappen: Der Fensterverwalter meldet manchmal noch die alte Lage und überschreibt damit die neue.
     // Deshalb gilt "soll", und richte() stellt es wieder her.
     readonly property rect soll: {
-        const s = schirm, f = frei, b = Math.ceil(spalte.implicitWidth) + 60, h = Math.ceil(Math.min(spalte.implicitHeight, s.height - 20)) + 60;
+        const f = frei, b = Math.ceil(spalte.implicitWidth) + 60, h = Math.ceil(Math.min(spalte.implicitHeight, f.height - 20)) + 60;
         const oben = ort.y + h - 48 > f.y + f.height ? Math.min(ort.y, f.y + f.height) - h + 48 : ort.y;
-        return Qt.rect(Math.round(Math.max(s.x, Math.min(ort.x, s.x + s.width - b + 48))) - 24, Math.round(Math.max(s.y, oben)) - 24, b, h);
+        return Qt.rect(Math.round(Math.max(f.x, Math.min(ort.x, f.x + f.width - b + 48))) - 24, Math.round(Math.max(f.y, oben)) - 24, b, h);
     }
     function richte() {
         if (x !== soll.x) x = soll.x;
@@ -59,7 +60,8 @@ Window {
             fenster.pfad = [];
             fenster.wahl = -1;
             fenster.menue = m;
-            fenster.ort = Qt.point(x, y);
+            const k = m.bei ? fenster.knopf(m.bei) : null;
+            fenster.ort = k ? Qt.point(k.x, k.y) : Qt.point(x, y);
             fenster.richte();
             fenster.visible = true;
             nachher.restart();

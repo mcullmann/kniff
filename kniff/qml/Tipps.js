@@ -38,6 +38,7 @@ var alle = [
     { id: "zeit", tasten: ["Win", "C"], name: "Kalender, Wetter und Widgets", text: "zeigt Kalender, Wetter und deine Widgets", ab: 0, aktion: "zeit" },
     { id: "einstellungen", tasten: ["Win", "I"], name: "Einstellungen öffnen", text: "öffnet alle Einstellungen", ab: 0, aktion: "einstellungen" },
     { id: "ausschnitt", tasten: ["Win", "Umschalt", "S"], name: "Bildschirmfoto von einem Bereich", text: "fotografiert einen Bereich vom Bildschirm", ab: 0, aktion: "ausschnitt" },
+    { id: "film", tasten: ["Win", "Umschalt", "R"], name: "Bildschirm aufnehmen", text: "macht ein Video von deinem Bildschirm", ab: 1, aktion: "film" },
     { id: "dateien", tasten: ["Win", "E"], name: "Meine Dateien öffnen", text: "öffnet deine Dateien", ab: 0, aktion: "dateien" },
     { id: "terminal", tasten: ["Win", "T"], name: "Terminal öffnen", text: "öffnet ein Terminal für Befehle", ab: 99, aktion: "terminal" },
     { id: "server", tasten: ["Win", "Strg", "1"], name: "Ersten Server öffnen", text: "öffnet den ersten Server im Terminal", ab: 99, aktion: "server-1" },
@@ -47,7 +48,10 @@ var alle = [
     { id: "schnellmenue", tasten: ["Win", "X"], name: "Schnellmenü am Startknopf", text: "öffnet das Schnellmenü am Startknopf", ab: 99, aktion: "schnellmenue" },
     { id: "aufgaben", tasten: ["Strg", "Umschalt", "Esc"], name: "Laufende Programme beenden", text: "hilft, wenn ein Programm hängt", ab: 99, aktion: "aufgaben" },
     { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
-    { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" }
+    { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" },
+    { id: "ki", tasten: ["Win", "Umschalt", "J"], name: "KI: was darf sie?", text: "", ab: 99, aktion: "ki" },
+    { id: "kistart", tasten: ["Win", "J"], name: "KI-Helfer starten", text: "", ab: 99, aktion: "ki-start" },
+    { id: "kiaus", tasten: ["Win", "Esc"], name: "KI sofort ausschalten", text: "", ab: 99, aktion: "ki-aus" },
 ];
 
 // Tricks ohne eigene Aktion im Befehlsfeld, deren Taste sich trotzdem ändern lässt

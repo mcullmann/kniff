@@ -1629,4 +1629,6 @@ def main(a):
     # Zählt vor dem ersten Fenster; das Bild in der Leiste richtet sich danach.
     GLib.set_prgname(KLASSE)
     GLib.set_application_name("Terminal")
+    if a[:1] == ["--"]:     # GLib verschluckt das „--“, übrig bliebe ein Ordnername
+        a = ["-e", *a[1:]]
     return Terminal().run([KLASSE, *a])

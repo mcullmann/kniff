@@ -99,6 +99,7 @@ class Tastenwache(threading.Thread):
         self.haupt, self.zuhoerer = xdisplay.Display(), xdisplay.Display()
         self.super = {c for s in SUPER for c, _ in self.haupt.keysym_to_keycodes(s)}
         self.unten, self.sauber = False, False
+        self.immer = {}             # (Taste, Zusatztasten): Aktion, die auch gilt, wenn ein Menü die Tastatur hat
 
     def run(self):
         ctx = self.zuhoerer.record_create_context(0, [record.AllClients], [{
@@ -121,6 +122,8 @@ class Tastenwache(threading.Thread):
                 self.melde("win-allein" if self.sauber else "win-oben")
                 self.unten = self.sauber = False
             elif e.type in (X.KeyPress, X.ButtonPress):
+                if e.type == X.KeyPress and self.immer.get((e.detail, e.state & sum(MODS.values()))):
+                    self.melde("immer:" + self.immer[(e.detail, e.state & sum(MODS.values()))])
                 if self.unten and self.sauber:
                     self.sauber = False
                     self.melde("win-mit")
@@ -159,6 +162,8 @@ class Fenster(QObject):
         self.flaeche = 0
         self.belegt = {}
         self.vorher = {}        # Rahmen vor dem Andocken
+        self.leisten = set()    # eigene Leisten; eine ganz neue steht noch nicht in der Fensterliste
+        self.wandelt, self.gefuellt = set(), set()      # siehe halte_frei
         self.zeit = X.CurrentTime
         self.schreibtisch_versteckt = []
         self.wurzel.change_attributes(event_mask=X.PropertyChangeMask | X.SubstructureNotifyMask)
@@ -187,6 +192,7 @@ class Fenster(QObject):
     def starte_wache(self):
         try:
             self.wachposten = Tastenwache(self.wache.emit)
+            self.merke_immer()
             self.wachposten.start()
         except Exception as e:      # ohne RECORD-Erweiterung fehlen nur "Win allein" und die Tastenhilfe
             print("kniff: Win-Taste allein ist hier nicht erkennbar:", e)
@@ -237,6 +243,7 @@ class Fenster(QObject):
             if n not in offen:
                 del self.liste[n]
                 self.vorher.pop(n, None)
+                self.gefuellt.discard(n)
         for n in offen:
             if n not in self.liste:
                 self.fenster(n).change_attributes(event_mask=X.PropertyChangeMask | X.StructureNotifyMask)
@@ -255,6 +262,8 @@ class Fenster(QObject):
             self.schublade = 0
         if self.band:
             self.ordne_band()
+        if self.innenraender:
+            self.halte_frei()
         self.geaendert.emit()
 
     def lies_fenster(self, e):
@@ -403,7 +412,12 @@ class Fenster(QObject):
             else:
                 self.belegt[(c, maske)] = kennung
         self.d.flush()
+        self.merke_immer()
         return vergeben
+
+    def merke_immer(self):
+        if self.wachposten:
+            self.wachposten.immer = {t: k for t, k in self.belegt.items() if k == "ki-aus"}
 
     angemeldet = None
 
@@ -479,8 +493,8 @@ class Fenster(QObject):
         x, y, b, h = self.schirme()[schirm]
         g = self.wurzel.get_geometry()
         l, r, o, u = x, x + b, y, y + h
-        for n in self.reihe:
-            v = self.lese(self.fenster(n), "_NET_WM_STRUT_PARTIAL")
+        for n in self.leisten | set(self.reihe):
+            v = self.lese(self.fenster(n), "_KNIFF_RAND") or self.lese(self.fenster(n), "_NET_WM_STRUT_PARTIAL")
             if not v or len(v) < 12:
                 continue
             sl, sr, so, su, l0, l1, r0, r1, o0, o1, u0, u1 = (int(i) for i in v)
@@ -568,7 +582,7 @@ class Fenster(QObject):
             if not e["gross"] and not e["voll"]:
                 r = self.rahmen(e["nr"])
                 s = self.schirm_von(r)
-                p = welcher_platz(r, self.frei(s))
+                p = welcher_platz(r, self.frei(s)) or ("ganz" if self.fuellt(e["nr"]) else None)
                 if p:
                     aus.append((e["nr"], s, p))
         return aus
@@ -610,7 +624,7 @@ class Fenster(QObject):
         elif richtung == "oben":
             self.merke(n)
             self.mache_gross(n)
-        elif e["gross"] or jetzt:
+        elif e["gross"] or jetzt or self.fuellt(n):
             self.zurueck(n)
         else:
             self.minimiere(n)
@@ -969,13 +983,27 @@ class Fenster(QObject):
     def ordne_neu(self, angelegt):
         for n, schirm, platz in angelegt:
             if n in self.liste:
-                self.setze(n, platz_in(platz, self.frei(schirm)))
+                if platz == "ganz" and not self.innen(schirm):
+                    self.gefuellt.discard(n)
+                    self.mache_gross(n)
+                else:
+                    self.setze(n, self.frei(schirm) if platz == "ganz" else platz_in(platz, self.frei(schirm)))
 
     # ------------------------------------------------------------ Eigene Fenster einrichten
-    def als_leiste(self, nummer, strut, eingabe=None):
+    def flaechenmass(self):
+        """Breite und Höhe aller Bildschirme zusammen."""
+        g = self.wurzel.get_geometry()
+        return g.width, g.height
+
+    def als_leiste(self, nummer, rand, innen=False, eingabe=None, darunter=False):
+        """rand: was Fenster frei lassen sollen. innen: Dort grenzt noch ein Bildschirm an.
+
+        Openbox würde mit diesem Rand den Nachbarn verkleinern. Dann kennt ihn nur Kniff selbst und hält ihn frei (halte_frei).
+        """
         w = self.fenster(nummer)
-        alt = self.lese(w, "_NET_WM_STRUT_PARTIAL")
-        angelegt = self.angelegte() if alt is not None and list(alt) != list(strut) else []
+        self.leisten.add(nummer)
+        strut = [0] * 12 if innen else rand
+        w.change_property(self.a("_KNIFF_RAND"), Xatom.CARDINAL, 32, rand)
         w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DOCK")])
         w.change_property(self.a("_NET_WM_DESKTOP"), Xatom.CARDINAL, 32, [0xFFFFFFFF])
         w.change_property(self.a("_NET_WM_STRUT_PARTIAL"), Xatom.CARDINAL, 32, strut)
@@ -983,8 +1011,64 @@ class Fenster(QObject):
         if eingabe:
             w.shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0,
                                [{"x": eingabe[0], "y": eingabe[1], "width": eingabe[2], "height": eingabe[3]}])
+        # Ein noch nicht gezeigtes Fenster bringt seinen Zustand mit, bei einem gezeigten ändert ihn nur der Fensterverwalter.
+        unten = self.a("_NET_WM_STATE_BELOW")
+        if (unten in (self.lese(w, "_NET_WM_STATE") or [])) != darunter:
+            if w.get_attributes().map_state == X.IsUnmapped:
+                w.change_property(self.a("_NET_WM_STATE"), Xatom.ATOM, 32, [unten] if darunter else [])
+            else:
+                self.zustand(nummer, darunter, "BELOW")
         self.d.flush()
-        self.ordne_neu(angelegt)        # Die Leiste hat jetzt eine andere Größe oder Seite: Angelegtes rückt nach.
+
+    def ohne_rand(self, nummer):
+        w = self.fenster(nummer)
+        for name in ("_KNIFF_RAND", "_NET_WM_STRUT_PARTIAL", "_NET_WM_STRUT"):
+            w.delete_property(self.a(name))
+        self.d.flush()
+
+    # ---- Ganz große Fenster neben einer Leiste, die an einen anderen Bildschirm grenzt: Openbox legte sie unter die Leiste.
+    innenraender = False        # gibt es so eine Leiste?
+
+    def innen(self, schirm):
+        """Belegt eine Leiste, von der Openbox nichts weiß, einen Teil dieses Bildschirms?"""
+        if not self.innenraender:
+            return False
+        s = self.schirme()[schirm]
+        for n in self.leisten:
+            v = self.lese(self.fenster(n), "_KNIFF_RAND")
+            if v and any(v) and not any(self.lese(self.fenster(n), "_NET_WM_STRUT_PARTIAL") or ()):
+                g = self.wurzel.translate_coords(self.fenster(n), 0, 0)
+                if s[0] <= g.x < s[0] + s[2] and s[1] <= g.y < s[1] + s[3]:
+                    return True
+        return False
+
+    def halte_frei(self):
+        """Macht aus einem ganz großen Fenster eines, das genau die freie Fläche füllt. Der nächste Klick auf „groß“ stellt es zurück."""
+        for n, e in list(self.liste.items()):
+            if e["gross"] and not e["voll"] and not e["minimiert"] and self.normal(e) and n not in self.wandelt:
+                schirm = self.schirm_von(self.rahmen(n))
+                if self.innen(schirm):
+                    self.wandelt.add(n)
+                    self.zustand(n, False, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
+                    QTimer.singleShot(80, lambda n=n, schirm=schirm: self.fuelle(n, schirm))
+
+    def fuelle(self, n, schirm):
+        self.wandelt.discard(n)
+        if n not in self.liste or schirm >= len(self.schirme()):
+            return
+        if n in self.gefuellt and self.fuellt(n):
+            self.gefuellt.discard(n)
+            self.zurueck(n)
+            return
+        if n not in self.vorher:
+            self.vorher[n] = self.rahmen(n)
+        self.gefuellt.add(n)
+        self.setze(n, self.frei(schirm))
+
+    def fuellt(self, n):
+        """Füllt dieses Fenster gerade die freie Fläche, ohne für Openbox ganz groß zu sein?"""
+        r = self.rahmen(n)
+        return n in self.gefuellt and all(abs(a - b) <= 16 for a, b in zip(r, self.frei(self.schirm_von(r))))
 
     def setze_luecke(self, g):
         if g != luecke[0]:

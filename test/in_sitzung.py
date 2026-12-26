@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -380,7 +381,7 @@ def terminal_verliert_nichts():
 
 @probe
 def startknopf_in_der_ecke():
-    """Der Startknopf füllt in jedem Skin die Ecke unten links; liegt die Leiste oben oder rechts, die nächstgelegene Ecke."""
+    """Der Startknopf füllt die Ecke unten links; liegt die Leiste oben oder rechts, die nächstgelegene Ecke. Nur Ampel hat stattdessen ein Dock."""
     fenster(1)
     sx, sy, sb, sh = x.schirme()[0]
 
@@ -398,7 +399,7 @@ def startknopf_in_der_ecke():
         taste("Escape")
         assert warte(lambda: not start_offen(), 2), f"{wo}: Startmenü bleibt offen"
     try:
-        for nummer in range(1, 13):
+        for nummer in range(1, 12):
             subprocess.run(["kniff", "setze", str(nummer)], check=True)
             pruefe(f"Skin {nummer}")
         for seite, ex, ey in (("oben", 0, 0), ("rechts", 1, 1), ("links", 0, 1)):
@@ -407,6 +408,64 @@ def startknopf_in_der_ecke():
     finally:
         subprocess.run(["kniff", "zuruecksetzen", "seite"], check=True)
         subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+
+
+@probe
+def leiste_an_jeder_kante():
+    """Ein ganz großes Fenster endet an jeder Leiste, wo und wie sie auch steht; angelegte Fenster rücken nach."""
+    a, b = fenster(2)
+    sx, sy, sb, sh = x.schirme()[0]
+    namen = ("seite", "zweitleiste", "zweithoehe", "hoehe", "schwebend", "leistenabstand", "leistenlaenge", "fensterplatz")
+
+    def stelle(**w):
+        subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in w.items())], check=True)
+    try:
+        x.aktiviere(b)
+        assert warte(lambda: x.aktiv == b)
+        taste("super+Right")
+        time.sleep(.5)
+        taste("Escape")
+        x.aktiviere(a)
+        assert warte(lambda: x.aktiv == a)
+        taste("super+Up")
+        assert warte(lambda: x.liste[a]["gross"]), "nicht groß"
+        for seite in ("unten", "links", "oben", "rechts"):
+            for zweit, schwebt, art in (("aus", "aus", "voll"), ("oben", "an", "inhalt"), ("rechts", "aus", "inhalt")):
+                stelle(seite=seite, zweitleiste=zweit, zweithoehe=30, hoehe=60, schwebend=schwebt, leistenabstand=10, leistenlaenge=art)
+                r = dict.fromkeys(("links", "oben", "rechts", "unten"), 0)
+                r[seite] += 80 if schwebt == "an" else 60
+                if zweit != "aus":
+                    r[zweit] += 30
+                soll = (sx + r["links"], sy + r["oben"], sb - r["links"] - r["rechts"], sh - r["oben"] - r["unten"])
+                wo = f"{seite}, zweite {zweit}, {art}"
+                assert warte(lambda: x.frei(0) == soll), f"{wo}: frei ist {x.frei(0)} statt {soll}"
+                assert warte(lambda: x.rahmen(a) == soll), f"{wo}: das große Fenster liegt auf {x.rahmen(a)} statt {soll}"
+                assert warte(lambda: platz(b) == "rechts"), f"{wo}: das rechte Fenster liegt auf {x.rahmen(b)}"
+        stelle(fensterplatz="darunter")
+        assert warte(lambda: x.rahmen(a) == (sx, sy, sb, sh)), "das große Fenster lässt noch Platz"
+    finally:
+        for n in namen:
+            subprocess.run(["kniff", "zuruecksetzen", n], check=True)
+
+
+@probe
+def programme_enden_im_dock():
+    """Eine Leiste, die so lang ist wie ihr Inhalt, wächst und schrumpft mit den Programmen, ohne dass die Oberfläche abstürzt."""
+    def shell():
+        return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "kniff.shell"], capture_output=True, text=True).stdout
+    vorher = shell()
+    subprocess.run(["kniff", "anpassen", "leistenlaenge=inhalt"], check=True)
+    try:
+        for runde in range(5):
+            for i in range(3):
+                subprocess.Popen(["xterm", "-class", f"Dock{runde}{i}", "-e", "cat"], stderr=subprocess.DEVNULL)
+            assert warte(lambda: sum(f["klasse"].startswith("Dock") for f in x.programme()) == 3), "Fenster fehlen"
+            time.sleep(.4)
+            subprocess.run(["pkill", "-x", "xterm"], check=False)
+            time.sleep(.6)
+        assert shell() == vorher, "die Oberfläche ist abgestürzt"
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "leistenlaenge"], check=True)
 
 
 @probe
@@ -451,6 +510,35 @@ def dateimanager():
     while n := unserer():
         x.schliesse(n)
         assert warte(lambda: n not in x.liste), "Fenster bleibt offen"
+
+
+@probe
+def fresser():
+    """„Fresser“ zeigt einen Ordner; Entf wirft in den Papierkorb, Strg+Z holt zurück, ein zweiter Aufruf nimmt dasselbe Fenster."""
+    def unserer():
+        return next((n for n, e in x.liste.items() if e["titel"] == "Fresser"), None)
+    with tempfile.TemporaryDirectory(dir=Path.home()) as t:     # im eigenen Ordner, sonst gibt es keinen Papierkorb
+        dick = Path(t) / "dick.bin"
+        dick.write_bytes(b"x" * 3_000_000)
+        subprocess.Popen(["kniff", "fresser", "platte", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert warte(unserer, 10), "Fresser geht nicht auf"
+        assert warte(lambda: x.aktiv == unserer()), "Fresser ist nicht vorn"
+        time.sleep(2)
+        taste("Right")
+        time.sleep(.3)
+        taste("Delete")
+        assert warte(lambda: not dick.exists(), 6), "nicht im Papierkorb"
+        time.sleep(1)
+        taste("ctrl+z")
+        assert warte(dick.exists, 6), "nicht zurückgeholt"
+        assert dick.stat().st_size == 3_000_000
+        subprocess.run(["kniff", "tue", "fresser-cpu"], check=True)
+        time.sleep(1.5)
+        assert sum(e["titel"] == "Fresser" for e in x.liste.values()) == 1, "zweites Fenster statt des ersten"
+        taste("alt+2")
+        time.sleep(1)
+        taste("ctrl+w")
+        assert warte(lambda: not unserer()), "Fenster bleibt offen"
 
 
 @probe
@@ -1358,6 +1446,63 @@ def gaeste_ueberleben_absturz():
             assert t.frage("echo $$") == wer
 
 
+def film_laeuft():
+    return subprocess.run(["pgrep", "-f", "ffmpeg.*x11grab"], capture_output=True).returncode == 0
+
+
+def filmdaten(datei):
+    aus = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", str(datei)],
+                         capture_output=True, text=True, check=True).stdout
+    d = json.loads(aus)
+    v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    return v["width"], v["height"], float(d["format"]["duration"]), sum(s["codec_type"] == "audio" for s in d["streams"])
+
+
+@probe
+def bildschirm_aufnehmen():
+    """Ganzer Bildschirm mit Kamerabild, dann ein Fenster; statt einer Kamera dient ein grünes Video."""
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        print("        ausgelassen: ffmpeg fehlt")
+        return
+    a, = fenster(1)
+    with tempfile.TemporaryDirectory() as t:
+        ordner, kamera = Path(t) / "filme", f"{t}/kamera.mkv"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=0x00ff00:s=320x240:d=2", "-c:v", "ffv1", kamera], check=True)
+        werte = {"film.ordner": str(ordner), "film.warten": "1", "film.kamera": "an", "film.geraet": kamera, "film.ton": "aus", "film.mikrofon": "aus"}
+        subprocess.run(["kniff", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+        try:
+            time.sleep(1)
+            taste("super+shift+r")
+            time.sleep(1)
+            taste("1")
+            assert warte(film_laeuft, 12), "die Aufnahme beginnt nicht"
+            time.sleep(3)
+            taste("super+shift+r")
+            assert warte(lambda: list(ordner.glob("*.mp4")) + list(ordner.glob("*.webm")) and not list(ordner.glob("*.mkv")), 12), "kein fertiges Video"
+            film = next(p for p in ordner.iterdir())
+            sb, sh = x.schirme()[0][2:]
+            b, h, dauer, toene = filmdaten(film)
+            assert (b, h, toene) == (sb // 2 * 2, sh // 2 * 2, 0) and 1.5 < dauer < 8, (b, h, dauer, toene)
+            bild = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", "1", "-i", str(film), "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                                  capture_output=True, check=True).stdout
+            gruen = sum(bild[i] < 60 and bild[i + 1] > 200 and bild[i + 2] < 60 for i in range(0, len(bild), 3 * 97))
+            assert gruen > 200, f"das Kamerabild fehlt im Video ({gruen})"
+            film.unlink()
+            subprocess.run(["kniff", "einstellen", "film.kamera=aus"], check=True)
+            time.sleep(.5)
+            x.aktiviere(a)
+            rb, rh = x.rahmen(a)[2:]
+            subprocess.run(["kniff", "tue", "film-fenster"], check=True)
+            assert warte(film_laeuft, 12), "das Fenster wird nicht aufgenommen"
+            time.sleep(2)
+            subprocess.run(["kniff", "tue", "film"], check=True)
+            assert warte(lambda: ordner.exists() and [p for p in ordner.iterdir() if p.suffix != ".mkv"] and not list(ordner.glob("*.mkv")), 12), "kein Video vom Fenster"
+            b, h = filmdaten(next(ordner.iterdir()))[:2]
+            assert (b, h) == (rb // 2 * 2, rh // 2 * 2), (b, h, rb, rh)
+        finally:
+            subprocess.run(["kniff", "einstellen", *(f"{k}=" for k in werte)], check=True)
+
+
 @probe
 def server_mit_einer_taste():
     """Ein eigener Server steht als Programm bereit; Win+Strg+Ziffer öffnet ihn und holt ihn wieder nach vorn."""
@@ -1381,6 +1526,116 @@ def server_mit_einer_taste():
             assert warte(lambda: not terminals()), "Esc schließt nicht"
     finally:
         server.entferne(k)
+
+
+@probe
+def webseite_als_programm():
+    """Adresse angeben, zweimal Eingabe: Die Seite steht in der Leiste und öffnet sich in einem Fenster, das zu ihrem Eintrag gehört."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from kniff import design, webseiten
+    umgebung = {**os.environ, "XDG_CURRENT_DESKTOP": "Kniff:GTK", "XDG_DATA_DIRS": f"{design.ordner()}/daten:/usr/local/share:/usr/share"}     # wie in der Sitzung
+
+    class Seite(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/probe/" else 404)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<title>Start - Kniffprobe</title><meta name='application-name' content='Kniffprobe'>Hallo")
+
+        def log_message(self, *_):
+            pass
+    fenster(0)
+    dienst = HTTPServer(("127.0.0.1", 0), Seite)
+    threading.Thread(target=dienst.serve_forever, daemon=True).start()
+    vorher = {s["id"] for s in webseiten.liste()}
+
+    def neue():
+        return [s for s in webseiten.liste() if s["id"] not in vorher]
+
+    def helfer():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-webseiten"]
+    try:
+        subprocess.Popen(["kniff", "webseite", f"localhost:{dienst.server_port}/probe/"], env=umgebung, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert warte(helfer, 8), "der Assistent öffnet sich nicht"
+        n = helfer()[0]
+        assert warte(lambda: x.aktiv == n)
+        time.sleep(1.5)
+        taste("Return")
+        assert warte(neue, 5), "nichts angelegt"
+        s = neue()[0]
+        assert (s["name"], s["adresse"]) == ("Kniffprobe", f"http://localhost:{dienst.server_port}/probe/"), s
+        k = webseiten.VORNE + s["id"]
+        assert warte(lambda: k in eintraege(), 5), "steht nicht in der Leiste"
+        taste("Return")
+        assert warte(lambda: not helfer(), 5), "der Assistent bleibt offen"
+        assert warte(lambda: any("Kniffprobe" in f["titel"] for f in x.programme()), 40), "die Seite öffnet sich nicht"
+        time.sleep(1)
+        lies()
+        f = next(f for f in x.programme() if "Kniffprobe" in f["titel"])
+        frage = "import json, sys; from kniff.programme import Programme; print(Programme().zu_fenster(json.loads(sys.argv[1])))"
+        wer = subprocess.run([sys.executable, "-c", frage, json.dumps({w: f[w] for w in ("gtk", "klasse", "instanz", "nr")})], env={**umgebung, "PYTHONPATH": sys.path[0]},
+                             capture_output=True, text=True).stdout.strip()
+        assert wer == k, f"das Fenster gehört zu {wer}"
+        x.schliesse(f["nr"])
+        assert warte(lambda: not x.programme(), 8), "die Seite schließt nicht"
+        webseiten.hefte(s["id"], False)
+        assert warte(lambda: k not in eintraege(), 5), "bleibt in der Leiste"
+    finally:
+        for s in neue():
+            webseiten.entferne(s["id"])
+        webseiten.raeume_bilder()
+        dienst.shutdown()
+        subprocess.run(["pkill", "-f", "kniff webseite"], check=False)
+
+
+@probe
+def ki_starten_und_not_aus():
+    """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
+    from kniff import ki
+    if ki.kasten_geht():
+        print("        ausgelassen: " + ki.kasten_geht())
+        return
+    marke = "7391.25"       # so lange schläft nur diese Probe
+    lebt = lambda: subprocess.run(["pgrep", "-xf", f"sleep {marke}"], capture_output=True).returncode == 0  # noqa: E731
+    geheim = Path.home() / "kniff-probe-geheim.txt"
+    geheim.write_text("geheim")
+    try:
+        subprocess.run(["kniff", "einstellen", "ki.helfer=eigener", f"ki.befehl=sh -c 'ls {geheim} && exit; sleep {marke} & wait'"], check=True)
+        taste("super+j")        # noch ist die KI aus
+        time.sleep(1)
+        assert not lebt() and not ki.laufende(), "startet, obwohl die KI aus ist"
+        taste("Escape")
+        subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+        time.sleep(.5)
+        taste("super+j")
+        assert warte(lebt, 8), "der Helfer startet nicht oder sieht persönliche Dateien"
+        assert [z["stufe"] for z in ki.laufende()] == ["reden"]
+        taste("super+Escape")
+        assert warte(lambda: not lebt()), "der Hintergrundprozess überlebt den Not-Aus"
+        assert warte(lambda: ki.einstellung()["stufe"] == "aus"), "die KI bleibt an"
+        taste("Escape")
+        assert warte(lambda: not terminals()), "das Fenster bleibt offen"
+        # Ein offenes Menü hat die Tastatur für sich; der Not-Aus gilt trotzdem.
+        subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+        time.sleep(.5)
+        taste("super+j")
+        assert warte(lebt, 8), "der Helfer startet kein zweites Mal"
+        from Xlib import X, display
+        d = display.Display()
+        try:
+            assert d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime) == X.GrabSuccess
+            d.sync()
+            taste("super+Escape")
+            assert warte(lambda: not lebt()), "der Not-Aus kommt bei belegter Tastatur nicht an"
+        finally:
+            d.close()
+        assert warte(lambda: ki.einstellung()["stufe"] == "aus"), "die KI bleibt an"
+        taste("Escape")
+        assert warte(lambda: not terminals()), "das Fenster bleibt offen"
+    finally:
+        geheim.unlink()
+        subprocess.run(["kniff", "ki", "aus"], check=False)
+        subprocess.run(["kniff", "einstellen", "ki.helfer=", "ki.befehl="], check=True)
 
 
 if __name__ == "__main__":

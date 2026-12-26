@@ -80,7 +80,7 @@
     "zweitleiste": "oben",
     "zweithoehe": 28,
     "inhalt": "start,programme,trenner,papierkorb",
-    "zweitinhalt": "fenstertitel,luft,info,lage,uhr",
+    "zweitinhalt": "programmname,luft,info,lage,uhr",
     "mauseffekt": "lupe",
     "lupenstaerke": 150,
     "starthuepfen": true,

@@ -21,15 +21,17 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, programme, server, skins, suchen, tasten  # noqa: E402
+from . import design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
+from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .korb import Korb  # noqa: E402
+from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
@@ -44,7 +46,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 <method name="NeuLesen"/>
 </interface></node>"""
 
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki")
 # Was „kniff tue“ außer Tasten und Klappen noch annimmt
 WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
@@ -89,12 +91,15 @@ class Kern(QObject):
         self.optionen_ = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
         self.schrift = design.schriftart()
         self.faktor = max(1, round(app.primaryScreen().devicePixelRatio()))
-        self._w = {"bedeckt": False, "modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
+        self._w = {"bedeckt": [], "modus": "", "win": False, "bildstand": 0, "schreibtisch": []}
         self.fensterobjekte = {}
+        self.leistenfenster, self.leisten_zu, self.leistenlaengen = {}, set(), {}     # je Nummer der Leiste
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
         self.lies_server()
+        self.lies_webseiten()
+        self.webwunsch = {}             # Webseiten, die in die Leiste sollen, sobald ihr Eintrag gelesen ist
         self.programme = programme.Programme()
         self.x = Fenster(eltern=self)
         self.startet = {}               # Programm -> (Fenster beim Start, Zeitpunkt); bis ein neues Fenster kommt, hüpft sein Symbol
@@ -130,6 +135,7 @@ class Kern(QObject):
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
         self.auskunft = Auskunft(self)
+        self.film = Aufnehmer(self)
         self.werk = Werkstatt(self)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
@@ -178,6 +184,7 @@ class Kern(QObject):
         self.widgets = Widgets(self)
         self.downloads = Downloads(self)
         self.korb = Korb(self)
+        self.ki = KI(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -208,6 +215,7 @@ class Kern(QObject):
             except ValueError as f:
                 print("kniff:", f)
         self.skin_ = skins.fertig(grund, gueltig)
+        self.lage_ = self.leisten_ = None
         self.bilder.skin = self.skin_
 
     def lade_hintergrund(self):
@@ -396,6 +404,30 @@ class Kern(QObject):
         except OSError as f:
             print("kniff: Server:", f)
 
+    def lies_webseiten(self):
+        try:
+            webseiten.schreibe_starter()
+        except OSError as f:
+            print("kniff: Webseiten:", f)
+
+    def hefte_webseite(self, id, an):
+        """Der Assistent für Webseiten läuft als eigener Vorgang; Leiste und Kacheln ändert nur die Oberfläche."""
+        k = webseiten.VORNE + id
+        if an:
+            self.webwunsch[k] = time.monotonic()
+            self.programmuhr.start()
+            return
+        self.webwunsch.pop(k, None)
+        for wo in ("leiste", "kacheln"):
+            self._hefte(wo, k, False)
+        self.lies_fenster()
+        self.kachelnGeaendert.emit()
+
+    @pyqtSlot(str)
+    def aendereWebseite(self, k):
+        self.klappe_zu()
+        self.starte_kniff("webseite", "--aendern", k.removeprefix(webseiten.VORNE))
+
     def eigenes_neu(self, *_):
         self.achte_auf_eigenes()
         self.auftragen.start()
@@ -421,19 +453,25 @@ class Kern(QObject):
 
     @pyqtSlot(str, "QVariant")
     def anpassen(self, option, wert):
-        try:
-            wert = skins.pruefe(option, wert, self.skins)
-        except ValueError as f:
-            print("kniff:", f)
-            return
+        self.anpassenAlle({option: wert})
+
+    @pyqtSlot("QVariantMap")
+    def anpassenAlle(self, werte):
+        """Mehrere Optionen auf einmal, damit die Oberfläche nur einmal neu zeichnet."""
         vorgabe = skins.standard(self.skin_mit(self.e["skin"]))
-        jetzt = {**vorgabe, **skins.eigene(self.e["anpassungen"], self.e["skin"])}
-        for o, w in {option: wert, **skins.gekoppelt(option, wert, jetzt)}.items():
-            eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], o)
-            if vorgabe.get(o) == w:
-                eigen.pop(o, None)
-            else:
-                eigen[o] = w
+        for option, wert in werte.items():
+            try:
+                wert = skins.pruefe(option, wert, self.skins)
+            except ValueError as f:
+                print("kniff:", f)
+                continue
+            jetzt = {**vorgabe, **skins.eigene(self.e["anpassungen"], self.e["skin"])}
+            for o, w in {option: wert, **skins.gekoppelt(option, wert, jetzt)}.items():
+                eigen = skins.merkort(self.e["anpassungen"], self.e["skin"], o)
+                if vorgabe.get(o) == w:
+                    eigen.pop(o, None)
+                else:
+                    eigen[o] = w
         self.zeige_skin()
 
     @pyqtSlot(str)
@@ -501,90 +539,167 @@ class Kern(QObject):
         f = self.faktor
         return {"x": r[0] // f, "y": r[1] // f, "width": r[2] // f, "height": r[3] // f}
 
-    @pyqtProperty("QVariant", notify=lageGeaendert)
-    def lage(self):
-        """Bildschirm, Fenster der Leiste und ihr sichtbarer Kasten darin. „tisch“: alle Bildschirme, gemessen im Fenster des Schreibtischs."""
+    def leistenluft(self):
+        """So viele Bildpunkte ragt das Fenster einer Leiste zum Schreibtisch hin über sie hinaus."""
+        if not self.durchsichtig:
+            return 0
+        leiste, w = self.skin_["leiste"], self.skin_["werte"]
+        bild = self.skin_["symbole"]["groesse"] + (10 if self.skin_["symbole"]["form"] == "kachel" else 0)
+        # Bilder, die unter der Maus wachsen oder hüpfen, ragen über die Leiste hinaus. Sie sitzen in ihrer Mitte.
+        hoch = bild * (w["lupenstaerke"] / 100 - 1) if w["mauseffekt"] in ("lupe", "wachsen") else 0
+        hoch += leiste["hoehe"] * (.34 if w["starthuepfen"] or w["ruf"] == "huepfen" else .2 if w["mauseffekt"] == "huepfen" else 0)
+        return max(leisten.SCHATTEN if leiste["schatten"] > 0 else 0, round(hoch - (leiste["hoehe"] - bild) / 2))
+
+    def plane_leisten(self):
+        """Rechnet Platz und Größe aller Leisten neu aus. Gemerkt, weil QML sehr oft danach fragt."""
         haupt = self.app.primaryScreen()
-        g, n = haupt.geometry(), haupt.devicePixelRatio()
+        n = haupt.devicePixelRatio()
         # Qt gibt die Ecke eines Bildschirms in echten, seine Größe in vergrößerten Punkten an.
         orte = [s.geometry() for s in self.app.screens()]
+        nr = self.app.screens().index(haupt)
         links, oben = min(o.x() for o in orte), min(o.y() for o in orte)
-        tisch = [{"x": (o.x() - links) / n, "y": (o.y() - oben) / n, "width": o.width(), "height": o.height(), "echtx": o.x(), "echty": o.y()} for o in orte]
-        vorn = tisch[self.app.screens().index(haupt)]
-        l = self.skin_["leiste"]
-        m = 8 if l["schwebend"] else 0
-        s = 24 if l["schatten"] > 0 and self.durchsichtig else 0    # Platz für den Schatten über der Leiste
-        d = l["hoehe"]
-        dick = d + 2 * m
-        seite = l["seite"]
-        if seite in ("unten", "oben"):
-            fb, fh = g.width(), d + m + max(s, m)
-            fx, fy = g.x(), g.y() + (g.height() - fh if seite == "unten" else 0)
-            kasten = (m, fh - m - d if seite == "unten" else m, g.width() - 2 * m, d)
-        else:
-            fb, fh = d + m + max(s, m), g.height()
-            fx, fy = g.x() + (g.width() - fb if seite == "rechts" else 0), g.y()
-            kasten = (fb - m - d if seite == "rechts" else m, m, d, g.height() - 2 * m)
-        rand = dict(zip(("left", "right", "top", "bottom"), (0,) * 4))
-        rand[{"unten": "bottom", "oben": "top", "links": "left", "rechts": "right"}[seite]] = dick
-        return {"schirm": {"x": g.x(), "y": g.y(), "width": g.width(), "height": g.height()},
-                "fenster": {"x": fx, "y": fy, "width": fb, "height": fh},
-                "kasten": {"x": kasten[0], "y": kasten[1], "width": kasten[2], "height": kasten[3]},
-                "frei": {"x": g.x() + rand["left"], "y": g.y() + rand["top"], "width": g.width() - rand["left"] - rand["right"],
-                         "height": g.height() - rand["top"] - rand["bottom"]},
-                "tisch": tisch, "tischx": vorn["x"] + rand["left"], "tischy": vorn["y"] + rand["top"],
-                "seite": seite, "dicke": dick, "stand": self.bilder.stand}
+        plan, frei = leisten.plane([{"x": o.x(), "y": o.y(), "width": o.width(), "height": o.height()} for o in orte], nr,
+                                   self.skin_["leiste"], self.skin_["werte"], self.leistenlaengen, self.leistenluft())
+        tisch = [{"x": (o.x() - links) / n, "y": (o.y() - oben) / n, "width": o.width(), "height": o.height(), "echtx": o.x(), "echty": o.y(), "frei": f}
+                 for o, f in zip(orte, frei)]
+        vorn = tisch[nr]
+        dazu = {"tisch": tisch, "tischx": vorn["x"] + frei[nr]["x"] - orte[nr].x(), "tischy": vorn["y"] + frei[nr]["y"] - orte[nr].y(),
+                "stand": self.bilder.stand, "bild": self.leistenstand}
+        self.leisten_ = [{**l, **dazu} for l in plan]
+        # Was keine eigene Leiste hat (Schreibtisch, Einblendungen), richtet sich nach dem Hauptbildschirm.
+        self.lage_ = next((l for l in self.leisten_ if l["schirmnr"] == nr), {**self.leisten_[0], "schirm": vorn | {"x": orte[nr].x(), "y": orte[nr].y()}, "frei": frei[nr]})
+
+    @pyqtProperty("QVariant", notify=lageGeaendert)
+    def lage(self):
+        """Die Leiste des Hauptbildschirms: sein Rechteck, das Fenster der Leiste und ihr sichtbarer Kasten darin. „tisch“: alle Bildschirme, gemessen im Fenster des Schreibtischs."""
+        if self.lage_ is None:
+            self.plane_leisten()
+        return self.lage_
+
+    @pyqtProperty("QVariant", notify=lageGeaendert)
+    def leisten(self):
+        """Alle Leisten in derselben Form wie „lage“. „teil“ ist haupt oder zweit."""
+        if self.leisten_ is None:
+            self.plane_leisten()
+        return self.leisten_
+
+    @pyqtProperty(int, notify=lageGeaendert)
+    def leistenzahl(self):
+        return len(self.leisten)
+
+    @pyqtSlot(int, int, result="QVariant")
+    def leisteBei(self, x, y):
+        """Die Leiste, zu der ein Punkt auf dem Bildschirm gehört."""
+        for l in self.leisten:
+            f, k = l["fenster"], l["klick"]
+            if f["x"] + k["x"] <= x < f["x"] + k["x"] + k["width"] and f["y"] + k["y"] <= y < f["y"] + k["y"] + k["height"]:
+                return l
+        return self.lage
 
     def richte_ein(self):
-        """Setzt die Maße der Leiste und meldet dem Fensterverwalter, wie viel Platz sie braucht."""
+        """Setzt die Maße der Leisten und meldet dem Fensterverwalter, wie viel Platz sie brauchen."""
         self.durchsichtig = self.x.hat_schatten()
         self.lade_hintergrund()
-        l = self.lage
-        f, k, s = l["fenster"], l["kasten"], l["schirm"]
-        self.bilder.leiste_masse = {"breite": f["width"], "hoehe": f["height"], "kasten": tuple(k.values()),
-                                    "ort": (f["x"] - s["x"], f["y"] - s["y"]), "durchsichtig": self.durchsichtig}
         self.bilder.stand += 1
-        self.lageGeaendert.emit()
+        self.richte_leisten()
         self.skinGeaendert.emit()
-        self.stelle_leiste()
         grund = self.fensterobjekte.get("grund")
         if grund:
             grund.setGeometry(self.app.primaryScreen().virtualGeometry())
             QTimer.singleShot(150, lambda: self.x.ueber_alles(int(grund.winId())))      # erst nach Qt, damit es dabei bleibt
 
-    def stelle_leiste(self):
-        """Platz, freigehaltener Rand und Klickfläche der Leiste."""
-        l = self.lage
-        f, k, s, n = l["fenster"], l["kasten"], l["schirm"], self.faktor
-        leiste = self.fensterobjekte.get("leiste")
-        if leiste:
-            leiste.setGeometry(QRect(f["x"], f["y"], f["width"], f["height"]))
-            strut = [0] * 12
-            i = {"links": 0, "rechts": 1, "oben": 2, "unten": 3}[l["seite"]]
-            strut[i] = 0 if self.skin_["werte"]["verstecken"] else l["dicke"] * n
-            anfang, laenge = (s["y"], s["height"]) if i < 2 else (s["x"], s["width"])
-            strut[4 + 2 * i], strut[5 + 2 * i] = anfang * n, (anfang + laenge) * n - 1
-            # Klicks neben dem Kasten (Schatten) gehören den Fenstern dahinter; der Bildschirmrand gehört zur Leiste.
-            e = [k["x"], k["y"], k["width"], k["height"]]
-            if l["seite"] == "unten":
-                e = [0, k["y"], f["width"], f["height"] - k["y"]]
-            elif l["seite"] == "oben":
-                e = [0, 0, f["width"], k["y"] + k["height"]]
-            elif l["seite"] == "links":
-                e = [0, 0, k["x"] + k["width"], f["height"]]
-            else:
-                e = [k["x"], 0, f["width"] - k["x"], f["height"]]
-            if self.leiste_zu:      # versteckt: nur die äußersten Bildpunkte wecken sie
-                e = {"unten": [0, f["height"] - 2, f["width"], 2], "oben": [0, 0, f["width"], 2],
-                     "links": [0, 0, 2, f["height"]], "rechts": [f["width"] - 2, 0, 2, f["height"]]}[l["seite"]]
-            self.x.als_leiste(int(leiste.winId()), strut, [v * n for v in e])
+    def richte_leisten(self):
+        self.leistenstand += 1
+        self.plane_leisten()
+        self.bilder.leisten_masse = {l["nr"]: {"breite": l["fenster"]["width"], "hoehe": l["fenster"]["height"], "kasten": tuple(l["kasten"].values()),
+                                               "ort": (l["fenster"]["x"] - l["schirm"]["x"], l["fenster"]["y"] - l["schirm"]["y"]),
+                                               "schirm": (l["schirm"]["width"], l["schirm"]["height"]), "durchsichtig": self.durchsichtig,
+                                               "form": {k: l[k] for k in ("seite", "schwebend", "teilweise")} | {"liegt": l["rand"]}} for l in self.leisten_}
+        # Hat eine Leiste jetzt eine andere Größe oder Seite, rücken alle angeordneten Fenster gemeinsam nach.
+        angelegt = self.x.angelegte() if self.bereit and self.raender != self.rechne_raender() else []
+        for nr, fenster in self.leistenfenster.items():
+            if nr >= len(self.leisten_):        # Qt schließt das Fenster erst später; sein Rand darf nicht so lange weiter gelten
+                self.x.ohne_rand(int(fenster.winId()))
+        self.lageGeaendert.emit()       # danach kennt QML die neuen Leisten und hat überzählige geschlossen
+        self.stelle_leiste()
+        self.x.ordne_neu(angelegt)
 
-    @pyqtSlot(bool)
-    def leisteZu(self, zu):
-        self.leiste_zu = zu
+    def rechne_raender(self):
+        """Je Leiste, wie viel Rand Fenster frei lassen."""
+        w = self.skin_["werte"]
+        ohne = lambda l: w["fensterplatz"] != "platz" or w["verstecken"] and l["teil"] == "haupt"
+        return {l["nr"]: [0] * 12 if ohne(l) else leisten.strut(l, self.faktor, self.x.flaechenmass()) for l in self.leisten}
+
+    def stelle_leiste(self):
+        """Platz, freigehaltener Rand und Klickfläche jeder Leiste."""
+        n, w = self.faktor, self.skin_["werte"]
+        raender = self.raender = self.rechne_raender()
+        schirme = [{"x": s["echtx"], "y": s["echty"], "width": s["width"], "height": s["height"]} for s in self.lage["tisch"]]
+        innen = {l["nr"]: leisten.ragt_hinein(raender[l["nr"]], n, l["schirm"], schirme) for l in self.leisten}
+        self.x.innenraender = any(innen.values())
+        self.x.leisten.clear()
+        for l in self.leisten:
+            leiste = self.leistenfenster.get(l["nr"])
+            if not leiste:
+                continue
+            f, k = l["fenster"], l["klick"]
+            leiste.setGeometry(QRect(f["x"], f["y"], f["width"], f["height"]))
+            e = [k["x"], k["y"], k["width"], k["height"]]
+            if l["nr"] in self.leisten_zu:      # versteckt: nur die äußersten Bildpunkte wecken sie
+                e = {"unten": [k["x"], f["height"] - 2, k["width"], 2], "oben": [k["x"], 0, k["width"], 2],
+                     "links": [0, k["y"], 2, k["height"]], "rechts": [f["width"] - 2, k["y"], 2, k["height"]]}[l["seite"]]
+            self.x.als_leiste(int(leiste.winId()), raender[l["nr"]], innen[l["nr"]], [v * n for v in e], w["fensterplatz"] == "darunter")
+
+    @pyqtSlot(int, QObject)
+    def leisteDa(self, nr, fenster):
+        """QML hat das Fenster einer Leiste angelegt."""
+        self.leistenfenster[nr] = fenster
+        if self.bereit:
+            self.stelle_leiste()
+            fenster.show()
+
+    @pyqtSlot(int)
+    def leisteWeg(self, nr):
+        self.leistenfenster.pop(nr, None)
+        self.leisten_zu.discard(nr)
+        self.leistenlaengen.pop(nr, None)
+
+    @pyqtSlot(int, int)
+    def leisteLang(self, nr, laenge):
+        """So lang wäre die Leiste gern, damit alles darin Platz hat."""
+        if self.leistenlaengen.get(nr) != laenge:
+            self.leistenlaengen[nr] = laenge
+            if self.skin_["werte"]["leistenlaenge"] == "inhalt" and self.bereit:
+                self.richte_leisten()
+
+    @pyqtSlot(int, bool)
+    def leisteZu(self, nr, zu):
+        (self.leisten_zu.add if zu else self.leisten_zu.discard)(nr)
         self.stelle_leiste()
 
-    leiste_zu = False
+    @pyqtSlot(int, int, int, bool)
+    def leisteZiehen(self, nr, x, y, fertig):
+        """Zeigt beim Ziehen, an welche Kante die Leiste käme, und stellt sie beim Loslassen dorthin."""
+        l = next((l for l in self.leisten if l["nr"] == nr), self.lage)
+        s, d, w = l["schirm"], self.skin_["leiste"]["hoehe"], self.skin_["werte"]
+        zweit = l["teil"] == "zweit"
+        seite, ort = leisten.ablegen(s, x, y)
+        if fertig:
+            self.kanteGezeigt.emit(None)
+            self.anpassenAlle({"zweitleiste": seite} if zweit else {"seite": seite} | ({"leistenort": ort, "leistenversatz": 0} if w["leistenlaenge"] != "voll" else {}))
+            return
+        d = w["zweithoehe"] if zweit else d
+        self.kanteGezeigt.emit({"x": s["x"] + (s["width"] - d if seite == "rechts" else 0), "y": s["y"] + (s["height"] - d if seite == "unten" else 0),
+                                "width": d if seite in leisten.STEHT else s["width"], "height": s["height"] if seite in leisten.STEHT else d})
+
+    @pyqtSlot()
+    def zeigeKeineKante(self):
+        self.kanteGezeigt.emit(None)
+
+    lage_ = leisten_ = None
+    raender = None      # je Leiste, was Fenster zuletzt frei lassen sollten
+    leistenstand = 0
+    bereit = False      # erst wenn der Schreibtisch steht, zeigen sich die Leisten
     durchsichtig = False
     gesperrt = False
 
@@ -592,6 +707,11 @@ class Kern(QObject):
     @pyqtProperty(QObject, constant=True)
     def leiste(self):
         return self.leiste_
+
+    @pyqtProperty(str, notify=fensterGeaendert)
+    def vorn(self):
+        """Name des Programms, das gerade vorn ist."""
+        return next((z["name"] for z in map(self.leiste_.get, range(self.leiste_.rowCount())) if z["aktiv"]), "Schreibtisch")
 
     def lies_fenster(self):
         w = self.skin_["werte"]
@@ -647,16 +767,18 @@ class Kern(QObject):
 
     def sieh_nach_fenstern(self):
         w = self.skin_["werte"]
-        neu = False
+        neu = []
         if w["verstecken"] and w["versteckwann"] != "immer":
-            l, n = self.lage, self.faktor
-            f, k = l["fenster"], l["kasten"]
-            neu = self.verdeckt((f["x"] * n + k["x"] * n, f["y"] * n + k["y"] * n, k["width"] * n, k["height"] * n))
+            n = self.faktor
+            for l in self.leisten:      # Die Ecke des Bildschirms steht schon in echten Bildpunkten da.
+                s, f, k = l["schirm"], l["fenster"], l["kasten"]
+                if l["teil"] == "haupt" and self.verdeckt((s["x"] + (f["x"] - s["x"] + k["x"]) * n, s["y"] + (f["y"] - s["y"] + k["y"]) * n, k["width"] * n, k["height"] * n)):
+                    neu.append(l["nr"])
         if neu != self._w["bedeckt"]:
             self._w["bedeckt"] = neu
             self.bedecktGeaendert.emit()
 
-    leisteBedeckt = eigenschaft(bool, "bedeckt", bedecktGeaendert)
+    bedeckteLeisten = eigenschaft("QVariant", "bedeckt", bedecktGeaendert)
 
     @pyqtSlot(bool)
     def leisteEng(self, eng):
@@ -741,7 +863,7 @@ class Kern(QObject):
         return self.x.flaechen
 
     @pyqtProperty(str, notify=fensterGeaendert)
-    def vorn(self):
+    def vorntitel(self):
         """Titel des Fensters, in dem man gerade arbeitet; leer, wenn keins vorn ist."""
         f = self.x.liste.get(self.x.aktiv)
         if f and f["klasse"] == "kniff" and self._w["modus"]:       # Startmenü und Klappen zählen nicht
@@ -759,6 +881,9 @@ class Kern(QObject):
             return
         if k.startswith("tue:"):
             self.tue(k[4:])
+            return
+        if k.startswith("webseite:"):
+            self.starte_kniff("webseite", k[9:])
             return
         self.startet[k] = (sum(self.programme.zu_fenster(f) == k for f in self.x.programme()), time.monotonic())
         self.lies_fenster()
@@ -822,6 +947,14 @@ class Kern(QObject):
     # ------------------------------------------------------------ Programme und Suche
     def lies_programme(self):
         self.programme.lies()
+        for k in list(self.webwunsch):
+            if k in self.programme.alle:
+                self._hefte("leiste", k, True)
+                del self.webwunsch[k]
+            elif time.monotonic() - self.webwunsch[k] > 10:
+                del self.webwunsch[k]
+        if self.webwunsch:
+            self.programmuhr.start()
         self.lies_fenster()
         self.programmeGeaendert.emit()
         self.kachelnGeaendert.emit()
@@ -851,6 +984,8 @@ class Kern(QObject):
         wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "preferences-system"}
                 for t in self.regelung.suche(text)[:6]]
         gefunden = suchen.aktionen(text) + self.programme.suche(text)[:30] + wege
+        if webseiten.ist_adresse(text):
+            gefunden = gefunden + [{"id": "webseite:" + text.strip(), "name": "Als eigenes Programm anlegen", "text": "Webseite " + text.strip(), "bild": "kniff-webseiten"}]
         if gefunden or not nachsicht or len(text) > 60:
             return gefunden
         if self.schatz is None:
@@ -937,7 +1072,9 @@ class Kern(QObject):
             self.winGeaendert.emit()
 
     def wache(self, was):
-        if was == "win-unten":
+        if was == "immer:ki-aus":
+            QTimer.singleShot(150, self.ki.mitgehoert)
+        elif was == "win-unten":
             if self.skin_["werte"]["tastenhilfe"]:
                 self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
         elif was in ("win-allein", "win-oben", "win-mit"):
@@ -994,6 +1131,10 @@ class Kern(QObject):
         if aktion == "stumm-still":     # vom Schieberegler aus: Klappe offen lassen
             self.system_.stumm(False)
             return
+        if aktion.partition("-")[0] == "film":
+            self.ideen.wahl_zu()
+            self.film.tue(aktion)
+            return True
         if aktion in KLAPPEN and aktion != "schublade" or aktion == "start":
             self.ideen.wahl_zu()
             if aktion == "schnell":
@@ -1015,7 +1156,7 @@ class Kern(QObject):
             self.zeige("schublade")
             return True
         self.klappe_zu()
-        if self.ideen.tue(aktion) or self.werk.tue(aktion):
+        if self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
             return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
@@ -1053,13 +1194,20 @@ class Kern(QObject):
             self.e.speichern()
             self.app.exit(9)        # alles außer 0 heißt für die Sitzung: noch einmal starten
         elif aktion == "aufgaben":
-            self.starte_eines(AUFGABEN, "Laufende Programme", "Dafür fehlt noch ein Programm, zum Beispiel „Systemüberwachung“ (gnome-system-monitor).")
+            if any(k in self.programme.alle for k in AUFGABEN):
+                self.starte_eines(AUFGABEN, "", "")
+            else:
+                self.starte_kniff("fresser", "cpu")
+        elif art == "fresser":
+            self.starte_kniff("fresser", *([rest] if rest in ("platte", "ram", "cpu") else []))
         elif aktion == "lupe":
             self.starte_eines(("magnus", "org.kde.kmag", "kmag"), "Lupe", "Dafür fehlt noch das Programm „magnus“ aus der Softwareverwaltung.")
         elif aktion == "terminal":
             t = self.terminal()
             if t:
                 self.starte(t)
+        elif art in ("weban", "webab"):
+            self.hefte_webseite(rest, art == "weban")
         elif art == "server":
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
@@ -1102,14 +1250,11 @@ class Kern(QObject):
 
     def schnellmenue(self):
         """Wie Win+X in Windows: die wichtigsten Wege, gleich neben dem Startknopf."""
-        s, f = self.lage["schirm"], self.lage["frei"]
-        rechts, oben = self.lage["seite"] == "rechts", self.lage["seite"] == "oben"
         zeilen = [("Alle Einstellungen", "zahnrad", "einstellungen"), ("Bildschirme", "monitor", "einstellungen-bildschirm"),
                   ("WLAN, Ton und Helligkeit", "regler", "schnell"), None,
-                  ("Laufende Programme beenden", "gitter", "aufgaben"), ("Terminal", "terminal", "terminal"), ("Meine Dateien", "ordner", "dateien"), None,
+                  ("Was füllt den Rechner?", "gitter", "fresser"), ("Laufende Programme beenden", "zu", "aufgaben"), ("Terminal", "terminal", "terminal"), ("Meine Dateien", "ordner", "dateien"), None,
                   ("Bildschirm sperren", "schloss", "sperren"), ("Ausschalten …", "aus", "ausschalten")]
-        self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen]},
-                               s["x"] + s["width"] if rechts else f["x"], f["y"] if oben else f["y"] + f["height"])
+        self.menueGezeigt.emit({"zeilen": [{"name": z[0], "bild": z[1], "tun": z[2]} if z else {"trenner": True} for z in zeilen], "bei": "start"}, 0, 0)
 
     @pyqtProperty(str, constant=True)
     def zeichen(self):
@@ -1129,7 +1274,7 @@ class Kern(QObject):
     @staticmethod
     def kennt(aktion):
         art, _, rest = aktion.partition("-")
-        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != ""
+        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu")
 
     def terminals(self):
         """Alle Terminals; Bekanntes steht vorn."""
@@ -1178,6 +1323,7 @@ class Kern(QObject):
         for k in ("leiste", "kacheln"):
             self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()
         self.regelung.neu_lesen()
+        self.ki.geaendert.emit()
         design.waehle(skins.bedienung(self.e, self.skins), self.e["regeln"])
         self.werk.neu_lesen()
         self.zeige_skin()
@@ -1428,7 +1574,7 @@ class Kern(QObject):
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):
-        """zweck: "foto" oder "text" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
+        """zweck: "foto", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
         warten = self.regelung("foto.warten") if zweck in ("", "foto") else 0
         if warten:
             QTimer.singleShot(warten * 1000, lambda: self.knipse(zweck))
@@ -1451,6 +1597,10 @@ class Kern(QObject):
             c = self.foto.pixelColor(min(self.foto.width() - 1, round(x * f)), min(self.foto.height() - 1, round(y * f)))
             self.zwischenablage.setText(c.name())
             self.selbstmeldung(f"Farbe {c.name()}", f"Kopiert. Rot {c.red()}, Grün {c.green()}, Blau {c.blue()}")
+        elif zweck == "film":
+            if b > 4 and h > 4:
+                o = self.app.primaryScreen().geometry()     # die Ecke steht schon in echten Bildpunkten da
+                self.film.beginne((o.x() + round(x * f), o.y() + round(y * f), round(b * f), round(h * f)))
         elif b > 4 and h > 4:
             bild = self.foto.copy(round(x * f), round(y * f), round(b * f), round(h * f))
             if zweck == "text":
@@ -1522,7 +1672,8 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Korb", k.korb)):
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki),
+                       ("Korb", k.korb)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1531,12 +1682,15 @@ def main():
     wurzel = maschine.rootObjects()[0]
     for w in wurzel.findChildren(QQuickWindow):
         k.fensterobjekte[w.objectName()] = w
-    grund, leiste = k.fensterobjekte["grund"], k.fensterobjekte["leiste"]
+    grund = k.fensterobjekte["grund"]
     k.x.als_schreibtisch(int(grund.winId()))
     k.richte_ein()
     grund.show()
-    leiste.show()
-    for n in ("hilfe", "einblendung", "kante"):
+    k.bereit = True
+    k.richte_leisten()
+    for leiste in list(k.leistenfenster.values()):
+        leiste.show()
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -1546,6 +1700,7 @@ def main():
     k.werk.start()
     k.x.starte_wache()
     k.regelung.start()
+    k.ki.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
     if programme.oeffnet_ordner() == "kniff-dateien.desktop":
@@ -1557,6 +1712,7 @@ def main():
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
     code = app.exec()
+    k.film.schluss()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind
     return code
 

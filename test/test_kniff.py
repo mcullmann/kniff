@@ -267,7 +267,7 @@ class Tasten(unittest.TestCase):
     def test_jede_aktion_der_tipps_gibt_es(self):
         tue = self.shell[self.shell.index("    def tue("):self.shell.index("    def busruf(")]
         klappen = re.search(r"KLAPPEN = \(([^)]*)\)", self.shell)[1]
-        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8") + (WURZEL / "kniff/werkstatt.py").read_text("utf-8")
+        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8") + (WURZEL / "kniff/werkstatt.py").read_text("utf-8") + (WURZEL / "kniff/kistelle.py").read_text("utf-8")
         plaetze = (WURZEL / "kniff/fenster.py").read_text("utf-8")
         # auch die Klassenaktionen „fenster-…“ sind einzeln ausgeschrieben
         for a in {*re.findall(r'aktion: "([a-z-]+)"', self.tipps), *tasten.VORGABE.values(), *tasten.NAMEN}:
@@ -287,7 +287,7 @@ class Tasten(unittest.TestCase):
         zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
         zeichen = {a or b for a, b in zeichen}
         for datei in QML.rglob("*.qml"):
-            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name == "dateien" else zeichen
+            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name in ("dateien", "fresser") else zeichen
             for n in re.findall(r'(?:zeichen|bild): (?:[^;,{}\n]*\? )?"(\w+)"', datei.read_text("utf-8")):
                 self.assertIn(n, alle, datei.name)
 

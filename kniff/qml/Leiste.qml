@@ -6,7 +6,11 @@ import "Lupe.js" as Lupe
 
 Item {
     id: leiste
-    required property var lage
+    required property var lage         // Platz, Form und Bildschirm dieser Leiste, siehe leisten.py
+    readonly property int nr: lage.nr
+    readonly property bool zweit: lage.teil === "zweit"      // die schmale zweite Leiste: Name des Programms, Infobereich, Netz, Uhr
+    readonly property bool geteilt: w.zweitleiste !== "aus"  // Was dort steht, fehlt in der ersten.
+    readonly property bool rechnet: w.leistenlaenge === "inhalt" && !zweit       // Die Leiste ist nur so lang wie ihr Inhalt.
     property var vorschau: null
     readonly property var skin: K.skin
     readonly property var l: skin.leiste
@@ -20,28 +24,29 @@ Item {
     readonly property bool eng: kasten.width < 1500
     // Nur wer die Leiste schweben lässt, hat ringsum einen Spalt. Er gehört zum nächsten Knopf.
     property Item ziel: null           // Knopf des aktiven Programms
-    readonly property var spalt: ({
-        links: lage.seite === "rechts" ? 0 : kasten.x, rechts: lage.seite === "links" ? 0 : width - kasten.x - kasten.width,
-        oben: lage.seite === "unten" ? 0 : kasten.y, unten: lage.seite === "oben" ? 0 : height - kasten.y - kasten.height })
+    readonly property var spalt: lage.spalt
 
-    readonly property bool frei: l.schwebend
-    readonly property bool guss: Thema.guss
+    readonly property bool frei: lage.schwebend
+    readonly property bool guss: w.knopfform === "durchgehend" && !frei
     readonly property bool inseln: w.knopfform === "inseln"
     readonly property real fuge: w.trennlinien / 100 * .42
     // Kennbuchstabe der Bildschirmseite, aus der die Knöpfe herauswachsen; bei schwebender Leiste stehen sie frei.
     readonly property string fest: frei || inseln ? "" : ({ unten: "u", oben: "o", links: "l", rechts: "r" })[lage.seite]
+    // Rundung an den freien Enden einer Leiste, die kürzer ist als ihre Kante
+    readonly property real endecke: frei || lage.teilweise ? Math.min(l.radius, kasten.height / 2, kasten.width / 2) : 0
+    readonly property int endluft: Math.round(Math.min(endecke / 3, 12))
     readonly property int ecke: guss ? 0 : inseln ? Math.max(6, Math.min(skin.symbole.radius, 12)) : Math.min(skin.symbole.radius, 12)
 
     // ---- Leiste versteckt sich (Bastler): Sie fährt aus dem Bild und lässt nur einen schmalen Streifen für die Maus übrig.
     property bool drauf: false
-    readonly property bool gebraucht: !w.verstecken || w.versteckwann !== "immer" && !K.leisteBedeckt || lange || K.modus !== "" || K.winGehalten || (vorschau !== null && vorschau.visible)
+    readonly property bool gebraucht: !w.verstecken || zweit || w.versteckwann !== "immer" && !K.bedeckteLeisten.includes(nr) || lange || K.modus !== "" || K.winGehalten || (vorschau !== null && vorschau.visible)
     property bool zu: false
     onGebrauchtChanged: if (gebraucht) { gleich.stop(); zu = false; } else gleich.restart()
     // Ist sie versteckt, darf die Maus erst eine Weile am Rand stehen; ist sie da, hält jede Berührung sie fest.
     property bool lange: false
     onDraufChanged: if (!drauf) { wecker.stop(); lange = false; } else if (!zu || w.zeigwarten === 0) lange = true; else wecker.restart()
     Timer { id: wecker; interval: leiste.w.zeigwarten; onTriggered: leiste.lange = true }
-    onZuChanged: K.leisteZu(zu)
+    onZuChanged: K.leisteZu(nr, zu)
     Timer { id: gleich; interval: leiste.w.versteckwarten; onTriggered: leiste.zu = true }
     property real raus: zu ? (hochkant ? width : height) : 0
     Behavior on raus { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -51,7 +56,9 @@ Item {
     }
 
     // ---- Bausteine: was in dieser Leiste steht und in welcher Reihenfolge. Jeder bekommt einen Block von Rasterplätzen.
-    readonly property string inhaltstext: w.inhalt
+    // Was in der zweiten steht, entfällt in der ersten; nur Lücken und Striche darf es in beiden geben.
+    readonly property var drueben: geteilt && !zweit ? w.zweitinhalt.split(",") : []
+    readonly property string inhaltstext: (zweit ? w.zweitinhalt : w.inhalt).split(",").filter(k => k === "luft" || k === "trenner" || !drueben.includes(k)).join(",")
     readonly property var inhalt: inhaltstext ? inhaltstext.split(",") : []
     readonly property int block: 200
     readonly property var knoepfe: ({
@@ -64,6 +71,10 @@ Item {
     // Steht der Startknopf vorn, gehört ihm die Ecke; bei senkrechter Leiste liegt sie unten.
     readonly property bool startecke: inhalt[0] === "start"
     function platz(name) { return 2 + (hochkant && startecke && name === "start" ? (inhalt.length + 1) * block : Math.max(0, inhalt.indexOf(name)) * block); }
+    // Aufnahme und KI melden sich, solange sie laufen, vor dem Infobereich, dem Netz oder der Uhr, je nachdem, was da ist.
+    readonly property string meldeort: ["info", "lage", "uhr"].find(hat) || ""
+    readonly property bool meldet: meldeort !== "" || !zweit && !["info", "lage", "uhr"].some(k => drueben.includes(k))
+    readonly property int meldeplatz: meldeort ? platz(meldeort) - 2 : inhalt.length * block + 5
     function spalte(n) { return hochkant ? 0 : n; }
     function zeile(n) { return hochkant ? n : 0; }
     readonly property bool dehnbar: hat("tipp") || hat("luft")
@@ -86,11 +97,12 @@ Item {
     property real vorlauf: 0        // Lücke vor den Programmen, wenn sie genau in der Mitte stehen sollen
     function messe() {
         const lang = hochkant ? raster.height : raster.width, luft = hochkant ? raster.rowSpacing : raster.columnSpacing;
-        let rest = lang, davor = 0, knoepfe = [], fenster = 0;
+        let rest = lang + luft, davor = 0, knoepfe = [], fenster = 0;
         for (let i = 0; i < raster.children.length; i++) {     // mit "of" kann Qt 6.4 diese Liste nicht durchgehen
             const k = raster.children[i];
             if (k.istProgramm) { knoepfe.push(k); fenster += Math.max(1, k.model.fenster.length); }
-            else if (k.visible && k !== mehr && !k.dehnt && k.implicitWidth !== undefined) {
+            else if (k.dehnt && k.visible) rest -= luft;
+            else if (k.visible && k !== mehr && k.implicitWidth !== undefined) {
                 const p = hochkant ? k.Layout.preferredHeight : k.Layout.preferredWidth, eigen = hochkant ? k.implicitHeight : k.implicitWidth;
                 const platz = (p >= 0 ? p : eigen) + luft + (hochkant ? k.Layout.topMargin + k.Layout.bottomMargin : k.Layout.leftMargin + k.Layout.rightMargin);
                 rest -= platz;
@@ -99,12 +111,16 @@ Item {
         }
         const gross = knoepfe.map(k => k.laenge + luft);
         const alle = gross.reduce((a, b) => a + b, 0);
-        if (w.gruppieren === "voll" && knoepfe.length) {
+        if (w.gruppieren === "voll" && knoepfe.length && nr === 0) {     // Bei mehreren Bildschirmen entscheidet die erste Leiste für alle.
             const einer = Math.max(...knoepfe.map(k => k.einzeln)) + luft;
             K.leisteEng(alle + (fenster - knoepfe.length) * einer > rest);
         }
-        vorlauf = w.ausrichtung === "genau" ? Math.max(0, Math.min(rest - alle, (lang - alle) / 2 - davor)) : 0;
+        vorlauf = w.ausrichtung === "genau" && !rechnet ? Math.max(0, Math.min(rest - alle, (lang - alle) / 2 - davor)) : 0;
         Qt.callLater(miss_lupe);
+        if (rechnet && geordnet) {
+            const raender = hochkant ? raster.anchors.topMargin + raster.anchors.bottomMargin : raster.anchors.leftMargin + raster.anchors.rightMargin;
+            K.leisteLang(nr, Math.ceil(lang - rest + alle + raender + (mitte.visible ? mitte.mindestens : 0)));
+        }
         if (alle <= rest) { passen = 999; return; }
         let n = 0, summe = mehr.laenge + luft;
         while (n < gross.length && summe + gross[n] <= rest) summe += gross[n++];
@@ -135,8 +151,23 @@ Item {
             if (drueber && (i > s.index ? wo > m : wo < m)) { K.setzeAn(s.model.prog, i); return; }
         }
     }
-    function messeGleich() { Qt.callLater(messe); }
+    // Eine Uhr statt Qt.callLater: Sie endet mit der Leiste, wenn ein Bildschirm wegfällt.
+    Timer { id: messuhr; interval: 0; onTriggered: leiste.messe() }
+    // Endet ein Programm, kennt das Raster dessen Knopf noch, bis es sich neu geordnet hat. Bekäme es vorher eine neue Größe,
+    // griffe Qt auf den gelöschten Knopf zu und die Oberfläche stürzte ab. Darum meldet die Leiste ihre Länge erst danach.
+    property bool geordnet: true
+    Timer { id: ordnung; interval: 300; onTriggered: { leiste.geordnet = true; leiste.messe(); } }
+    function neueWunschlaenge() { geordnet = true; messeGleich(); }
+    function messeGleich() { messuhr.restart(); }
     onPassenChanged: Qt.callLater(suche_ziel)
+
+    // Der Knopf, zu dem eine Klappe gehört, als Rechteck auf dem Bildschirm; null, wenn er in dieser Leiste nicht steht.
+    function anker(modus) {
+        const k = ({ start: start, schnell: lagebild, zeit: uhr })[modus];
+        if (!k || !k.visible) return null;
+        const p = k.mapToGlobal(0, 0);
+        return Qt.rect(p.x, p.y, k.width, k.height);
+    }
 
     function suche_ziel() {
         let neu = null;
@@ -150,7 +181,7 @@ Item {
     // Schatten, Milchglas, Farbe und Lichtkante in einem Bild
     Image {
         anchors.fill: parent
-        source: leiste.lage.stand > 1 ? "image://kniff/leiste/" + leiste.lage.stand : ""
+        source: leiste.lage.bild > 0 ? "image://kniff/leiste/" + leiste.nr + "/" + leiste.lage.bild : ""
         cache: false
     }
 
@@ -191,16 +222,31 @@ Item {
                 PathLine { x: 0; y: schein.ecke }
                 PathArc { x: schein.ecke; y: 0; radiusX: schein.ecke; radiusY: schein.ecke }
             }
-            readonly property real ecke: leiste.frei ? Math.max(0, Math.min(leiste.l.radius, kasten.height / 2, kasten.width / 2) - 2) : 0
+            readonly property real ecke: Math.max(0, leiste.endecke - (leiste.frei ? 2 : 0))
         }
 
         MouseArea {
+            id: flaeche
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            // An einer freien Stelle angefasst, lässt sich die ganze Leiste an eine andere Kante ziehen.
+            property point los
+            property bool zieht: false
+            preventStealing: true
+            function ziehe(e, fertig) { const p = mapToGlobal(e.x, e.y); K.leisteZiehen(leiste.nr, p.x, p.y, fertig); }
+            onPressed: e => { los = Qt.point(e.x, e.y); zieht = false; }
+            onPositionChanged: e => {
+                if (!leiste.w.leisteziehen || !(pressedButtons & Qt.LeftButton)) return;
+                if (Math.hypot(e.x - los.x, e.y - los.y) > 40) zieht = true;
+                if (zieht) ziehe(e, false);
+            }
+            onReleased: e => { if (zieht) ziehe(e, true); }
+            onCanceled: { zieht = false; K.zeigeKeineKante(); }
             Rad { id: rad }
             onWheel: e => { const n = rad.rasten(e); if (n) K.rad(leiste.w.mausrad, n); }
             onDoubleClicked: e => { if (e.button === Qt.LeftButton && leiste.w.doppelklick !== "nichts") K.tue(leiste.w.doppelklick); }
             onClicked: e => {
+                if (zieht) { zieht = false; return; }
                 K.klappe_zu();
                 if (e.button === Qt.MiddleButton && leiste.w.mittefrei !== "nichts") K.tue(leiste.w.mittefrei);
                 if (e.button === Qt.RightButton) {
@@ -208,6 +254,10 @@ Item {
                     K.menueGezeigt({ zeilen: [
                         { name: "Leiste einrichten …", bild: "regler", tun: () => K.zeigeAnpassen("Leiste: Inhalt") },
                         { name: "Skin wählen …", bild: "pinsel", tun: "skins" },
+                        { name: "Platz der Leiste", bild: "fenster", unter: Object.entries({ unten: "Unten", oben: "Oben", links: "Links", rechts: "Rechts" }).map(([k, name]) => (
+                            { name: name, haken: leiste.lage.seite === k, tun: () => K.anpassen(leiste.zweit ? "zweitleiste" : "seite", k) })).concat([
+                            { trenner: true },
+                            { name: "Mit der Maus verschieben", haken: leiste.w.leisteziehen, tun: () => K.anpassen("leisteziehen", !leiste.w.leisteziehen) }]) },
                         { name: "Tastaturkarte", bild: "tastatur", tun: "karte" },
                         { name: "Trick-Sammlung", bild: "stern", tun: "tricks" },
                         { trenner: true },
@@ -265,10 +315,14 @@ Item {
             readonly property Item leiste: kasten.parent     // Bausteine mit eigener Eigenschaft „leiste“ kämen sonst nicht an sie heran
             onWidthChanged: leiste.messeGleich()
             onHeightChanged: leiste.messeGleich()
-            onImplicitWidthChanged: leiste.messeGleich()
-            onImplicitHeightChanged: leiste.messeGleich()
+            onImplicitWidthChanged: leiste.neueWunschlaenge()
+            onImplicitHeightChanged: leiste.neueWunschlaenge()
             anchors.fill: parent
-            anchors.topMargin: leiste.hochkant && leiste.frei ? 8 : 0
+            readonly property bool amEnde: leiste.lage.rand.includes(leiste.hochkant ? "u" : "r") && !leiste.frei
+            anchors.leftMargin: leiste.hochkant || leiste.startecke || leiste.lage.rand.includes("l") && !leiste.frei ? 0 : leiste.endluft
+            anchors.rightMargin: leiste.hochkant || amEnde ? 0 : leiste.endluft
+            anchors.topMargin: !leiste.hochkant ? 0 : leiste.frei ? Math.max(8, leiste.endluft) : leiste.lage.rand.includes("o") ? 0 : leiste.endluft
+            anchors.bottomMargin: !leiste.hochkant || leiste.startecke || amEnde ? 0 : leiste.endluft
             rowSpacing: leiste.hochkant ? (leiste.guss ? 0 : 4) + leiste.w.knopfabstand : 0
             columnSpacing: leiste.w.knopfabstand + (leiste.guss ? 0 : leiste.skin.symbole.form === "glanz" ? 5 : 2)
 
@@ -284,14 +338,16 @@ Item {
                 Layout.preferredHeight: leiste.hochkant ? Math.round(72 * leiste.w.startbreite / 100) : leiste.dicke
                 Layout.rightMargin: leiste.hochkant || leiste.guss || !leiste.startecke ? 0 : Math.max(0, 6 - raster.columnSpacing)
                 readonly property bool ecke: leiste.startecke
+                // An einem freien Ende der Leiste folgt der Knopf ihrer Rundung.
+                readonly property bool rund: ecke && leiste.lage.teilweise && !leiste.lage.rand.includes(leiste.hochkant ? "u" : "l")
                 Accessible.role: Accessible.Button
                 Accessible.name: "Start"
                 Accessible.onPressAction: K.zeige("start")
                 Lasche {
                     anchors.fill: parent
                     anchors.margins: leiste.fest === "" ? 6 : 0
-                    fest: leiste.fest === "" || !start.ecke ? leiste.fest : (leiste.lage.seite === "rechts" ? "r" : "l") + (leiste.lage.seite === "oben" ? "o" : "u")
-                    ecke: leiste.guss ? 0 : leiste.frei ? Math.max(leiste.ecke, leiste.l.radius - 6) : leiste.inseln ? leiste.ecke : start.feld.ecke
+                    fest: leiste.fest === "" || !start.ecke ? leiste.fest : start.rund ? leiste.fest + (leiste.hochkant ? "o" : "r") : (leiste.lage.seite === "rechts" ? "r" : "l") + (leiste.lage.seite === "oben" ? "o" : "u")
+                    ecke: start.rund ? leiste.endecke : leiste.guss ? 0 : leiste.frei ? Math.max(leiste.ecke, leiste.l.radius - 6) : leiste.inseln ? leiste.ecke : start.feld.ecke
                     verlauf: Gradient {
                         GradientStop { position: 0; color: Qt.lighter(start.feld.fuellung[0], startmaus.pressed ? .92 : start.wach ? 1.14 : 1) }
                         GradientStop { position: 1; color: Qt.lighter(start.feld.fuellung[start.feld.fuellung.length - 1], startmaus.pressed ? .92 : start.wach ? 1.14 : 1) }
@@ -301,7 +357,7 @@ Item {
                 }
                 // Glanz auf der oberen Hälfte, wie auf dickem Glas
                 Rectangle {
-                    visible: leiste.guss
+                    visible: leiste.guss && !start.rund
                     width: parent.width
                     height: Math.round(parent.height * .48)
                     gradient: Gradient {
@@ -309,7 +365,7 @@ Item {
                         GradientStop { position: 1; color: Qt.rgba(1, 1, 1, .05) }
                     }
                 }
-                Rectangle { visible: leiste.guss && !!leiste.l.lichtkante; width: parent.width; height: 1.5; color: leiste.l.lichtkante || "transparent" }
+                Rectangle { visible: leiste.guss && !start.rund && !!leiste.l.lichtkante; width: parent.width; height: 1.5; color: leiste.l.lichtkante || "transparent" }
                 Bild {
                     anchors.centerIn: parent
                     width: Math.min(Math.round(leiste.dicke * .5), 34)
@@ -335,7 +391,7 @@ Item {
             // Ab Werk ganz am anderen Ende, wie in Windows: ein schmaler Streifen, der den Schreibtisch zeigt.
             Item {
                 id: zeigt
-                visible: !leiste.hochkant && leiste.w.schreibtischstreifen && leiste.hat("streifen")
+                visible: !leiste.hochkant && leiste.w.schreibtischstreifen && leiste.hat("streifen") && (leiste.lage.rand.includes("r") || leiste.inhalt[leiste.inhalt.length - 1] !== "streifen")
                 Layout.column: leiste.platz("streifen")
                 Layout.row: 0
                 Layout.preferredWidth: 9
@@ -449,17 +505,22 @@ Item {
                 Layout.column: leiste.spalte(leiste.platz("papierkorb"))
                 Layout.row: leiste.zeile(leiste.platz("papierkorb"))
             }
-            Schrift {
-                visible: leiste.hat("fenstertitel") && !leiste.hochkant && text !== ""
-                text: K.vorn
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                color: leiste.l.text
-                font.weight: Font.DemiBold
-                leftPadding: 12; rightPadding: 12
-                Layout.preferredWidth: Math.min(implicitWidth, 420)
-                Layout.column: leiste.spalte(leiste.platz("fenstertitel"))
-                Layout.row: leiste.zeile(leiste.platz("fenstertitel"))
+            Repeater {
+                model: ["programmname", "fenstertitel"].filter(leiste.hat)
+                Schrift {
+                    required property string modelData
+                    visible: !leiste.hochkant && text !== ""
+                    text: modelData === "programmname" ? K.vorn : K.vorntitel
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: leiste.l.text
+                    font.pixelSize: 14
+                    font.weight: modelData === "programmname" ? Font.DemiBold : Font.Normal
+                    leftPadding: 12; rightPadding: 12
+                    Layout.preferredWidth: Math.min(implicitWidth, 420)
+                    Layout.column: leiste.spalte(leiste.platz(modelData))
+                    Layout.row: leiste.zeile(leiste.platz(modelData))
+                }
             }
 
             Repeater {
@@ -477,8 +538,8 @@ Item {
             // ------------------------------------------------ Programme
             Repeater {
                 id: reihe
-                model: K.leiste
-                onCountChanged: leiste.messeGleich()
+                model: leiste.hat("programme") ? K.leiste : 0
+                onCountChanged: { leiste.geordnet = false; ordnung.restart(); leiste.messeGleich(); }
                 delegate: Symbol {
                     readonly property bool unterLupe: true
                     visible: index < leiste.passen && leiste.hat("programme")
@@ -512,8 +573,8 @@ Item {
                 readonly property int laenge: leiste.hochkant ? 34 : 40
                 readonly property color ton: leiste.l.akzent
                 visible: leiste.passen < reihe.count && leiste.hat("programme")
-                Layout.column: leiste.spalte(leiste.platz("programme") + leiste.block - 1)
-                Layout.row: leiste.zeile(leiste.platz("programme") + leiste.block - 1)
+                Layout.column: leiste.spalte(leiste.platz("programme") + leiste.block - 4)
+                Layout.row: leiste.zeile(leiste.platz("programme") + leiste.block - 4)
                 Layout.preferredWidth: leiste.hochkant ? leiste.dicke : laenge
                 Layout.preferredHeight: leiste.hochkant ? laenge : leiste.dicke
                 Accessible.role: Accessible.Button
@@ -549,12 +610,14 @@ Item {
                 visible: leiste.hat("tipp")
                 Layout.column: leiste.spalte(leiste.platz("tipp"))
                 Layout.row: leiste.zeile(leiste.platz("tipp"))
+                // Eine Leiste, die so lang ist wie ihr Inhalt, hält nur Platz für den kleinen Tippknopf frei.
+                readonly property int mindestens: leiste.rechnet && leiste.tipps.length > 0 ? 40 : 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 readonly property bool passt: !leiste.hochkant && tipp.implicitWidth + (funki.visible ? 2 * funki.width + 12 : 0) <= width
                 Image {
                     id: funki
-                    visible: leiste.w.figur === true && (leiste.hochkant || mitte.width > width)
+                    visible: leiste.w.figur === true && !leiste.zweit && !leiste.rechnet && (leiste.hochkant || mitte.width > width)
                     width: Math.min(52, leiste.dicke - 14)
                     height: width
                     source: "../daten/funki.svg"
@@ -592,14 +655,14 @@ Item {
                     skin: leiste.skin
                     fest: leiste.fest
                     passend: leiste.tipps
-                    visible: passend.length > 0 && mitte.passt
+                    visible: passend.length > 0 && mitte.passt && !leiste.zweit
                     guss: leiste.guss
                     hoehe: leiste.guss ? leiste.dicke : Math.min(leiste.dicke - (leiste.fest ? 6 : 10), 54)
                 }
                 // Kein Platz für den ganzen Satz (senkrechte oder volle Leiste): ein Knopf, der die Sammlung öffnet.
                 Rectangle {
                     id: knopf
-                    visible: leiste.tipps.length > 0 && !mitte.passt && (leiste.hochkant ? mitte.height : mitte.width) >= 34
+                    visible: leiste.tipps.length > 0 && !leiste.zweit && !mitte.passt && (leiste.hochkant ? mitte.height : mitte.width) >= 34
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: leiste.hochkant ? parent.height - height - 6 : (parent.height - height) / 2
                     width: 32; height: 32
@@ -626,7 +689,7 @@ Item {
             }
 
             Repeater {
-                model: K.ablage
+                model: leiste.hat("ablage") ? K.ablage : 0
                 delegate: AblageFeld {
                     skin: leiste.skin
                     hochkant: leiste.hochkant
@@ -639,6 +702,63 @@ Item {
                     Layout.row: leiste.zeile(leiste.platz("ablage") + index)
                     onEinsetzen: K.fuegeEin(index)
                 }
+            }
+
+            // ------------------------------------------------ Läuft eine Aufnahme, steht hier die Zeit; ein Klick beendet sie.
+            Item {
+                id: film
+                readonly property bool schreibt: Film.stand.lage === "schreibt"
+                visible: leiste.meldet && (Film.stand.lage === "laeuft" || schreibt)
+                Layout.column: leiste.spalte(leiste.meldeplatz)
+                Layout.row: leiste.zeile(leiste.meldeplatz)
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : filmzeile.implicitWidth + 24
+                Layout.preferredHeight: leiste.hochkant ? filmzeile.implicitHeight + 16 : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: "Aufnahme beenden"
+                Accessible.onPressAction: Film.stopp()
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: filmmaus.containsMouse ? "#e0483d" : "#c4342b"
+                }
+                Grid {
+                    id: filmzeile
+                    anchors.centerIn: parent
+                    columns: leiste.hochkant ? 1 : 2
+                    spacing: 7
+                    horizontalItemAlignment: Grid.AlignHCenter
+                    verticalItemAlignment: Grid.AlignVCenter
+                    Rectangle { width: 12; height: 12; radius: filmmaus.containsMouse ? 2 : 6; color: "#ffffff"; opacity: film.schreibt ? .5 : 1 }
+                    Schrift { text: Film.stand.zeit; color: "#ffffff"; font.pixelSize: leiste.hochkant ? 12 : 14; font.weight: Font.DemiBold }
+                }
+                MouseArea { id: filmmaus; anchors.fill: parent; hoverEnabled: true; onClicked: Film.stopp() }
+                Hinweis { wo: film; zeigen: filmmaus.containsMouse; text: film.schreibt ? "Das Video wird gespeichert …" : "Aufnahme beenden" }
+            }
+
+            // ------------------------------------------------ KI: sichtbar, solange sie an ist
+            Item {
+                id: kiknopf
+                readonly property var s: Ki.stand
+                visible: leiste.meldet && (s.an || s.knopf)
+                Layout.column: leiste.spalte(leiste.meldeplatz + 1)
+                Layout.row: leiste.zeile(leiste.meldeplatz + 1)
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : 36
+                Layout.preferredHeight: leiste.hochkant ? 34 : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: "KI: " + s.stufenname
+                Accessible.onPressAction: K.zeige("ki")
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: Qt.alpha(leiste.l.text, kimaus.containsMouse || K.modus === "ki" ? .13 : 0)
+                }
+                Bild { anchors.centerIn: parent; width: 20; height: 20; zeichen: "ki"; farbe: kiknopf.s.laeuft.length ? leiste.l.akzent : leiste.l.text; opacity: kiknopf.s.an ? 1 : .45 }
+                MouseArea { id: kimaus; anchors.fill: parent; hoverEnabled: true; onClicked: K.zeige("ki") }
+                Hinweis { wo: kiknopf; zeigen: kimaus.containsMouse; text: "KI: " + kiknopf.s.stufenname + (kiknopf.s.laeuft.length ? ", läuft gerade" : "") }
             }
 
             // ------------------------------------------------ Infobereich
@@ -655,7 +775,7 @@ Item {
                 Layout.row: leiste.zeile(leiste.platz("info"))
             }
             Repeater {
-                model: K.info
+                model: leiste.hat("info") ? K.info : 0
                 delegate: Item {
                     id: eintrag
                     required property var model
@@ -769,7 +889,7 @@ Item {
                 visible: leiste.hat("uhr")
                 Layout.column: leiste.spalte(leiste.platz("uhr"))
                 Layout.row: leiste.zeile(leiste.platz("uhr"))
-                readonly property bool eine: leiste.w.uhrzeilen === "eine" && !leiste.hochkant
+                readonly property bool eine: !leiste.hochkant && (leiste.w.uhrzeilen === "eine" || leiste.zweit && leiste.dicke < 38)
                 function woche(d) {     // nach ISO 8601: Die Woche gehört zu dem Jahr, in dem ihr Donnerstag liegt.
                     const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
                     t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));

@@ -173,6 +173,15 @@
 
   {"id": "programme", "gruppe": "Programme", "name": "Standardprogramme", "bild": "paket", "text": "Womit öffnet sich was?", "worte": "browser email mail pdf musik video bilder öffnen mit standard app",
    "teile": [{"titel": "Damit öffnet Kniff", "liste": "standard", "leer": "Es ist noch kein passendes Programm installiert."}]},
+  {"id": "ki", "gruppe": "Programme", "name": "KI-Helfer", "bild": "ki", "text": "Ein und aus, was die KI darf", "worte": "künstliche intelligenz ai agent assistent chatbot claude codex freigabe rechte abschalten",
+   "teile": [{"titel": "Was darf die KI?", "optionen": [
+      {"id": "ki.stufe", "name": "Freigabe", "hilfe": "Bei allen Stufen außer „Alles“ sperrt Kniff den Rest ab. Was die KI lesen darf, geht an ihren Anbieter.", "art": "wahl", "werte": [["aus", "Aus"], ["reden", "Nur reden"], ["ordner", "Ein Ordner"], ["programme", "Bestimmte Programme"], ["alles", "Alles, was ich auch darf"]], "vor": "aus", "worte": "stufe berechtigung"},
+      {"id": "ki.knopf", "name": "Knopf in der Leiste", "art": "schalter", "vor": false}]},
+    {"titel": "Helfer", "optionen": [
+      {"id": "ki.helfer", "name": "Wer hilft?", "hilfe": "Die meisten brauchen ein eigenes Konto und können Geld kosten.", "art": "wahl", "werte": [["claude", "Claude Code"], ["codex", "Codex"], ["agy", "Antigravity"], ["opencode", "OpenCode"], ["eigener", "Eigener Befehl"]], "vor": "claude"},
+      {"id": "ki.befehl", "fein": true, "name": "Eigener Befehl", "hilfe": "Startet im Terminal, wenn oben „Eigener Befehl“ gewählt ist.", "art": "text", "vor": "", "wenn": "ki.helfer=eigener"},
+      {"id": "ki.ordner", "fein": true, "name": "Freigegebener Ordner", "hilfe": "Gilt für „Ein Ordner“ und „Bestimmte Programme“.", "art": "text", "vor": ""},
+      {"id": "ki.absturz", "name": "Abstürze erklären", "hilfe": "Stürzt ein Programm ab, bietet Kniff eine Erklärung an. Vorher siehst du, was verschickt wird. Braucht das Paket „systemd-coredump“.", "art": "schalter", "vor": true, "worte": "fehler crash"}]}]},
   {"id": "terminal", "gruppe": "Programme", "name": "Terminal", "bild": "terminal", "text": "Schrift, Farben, Serverleiste", "worte": "konsole shell ssh server befehle eingabeaufforderung",
    "teile": [{"titel": "Aussehen", "optionen": [
       {"id": "terminal.groesse", "name": "Schriftgröße", "hilfe": "Im Terminal auch mit Strg und + oder −.", "art": "regler", "von": 6, "bis": 32, "schritt": 1, "vor": 11, "worte": "zoom"},
@@ -239,6 +248,26 @@
       {"id": "foto.warten", "name": "Vorher warten", "hilfe": "So kannst du noch ein Menü öffnen.", "art": "regler", "von": 0, "bis": 10, "schritt": 1, "einheit": "s", "vor": 0, "worte": "verzögerung timer"},
       {"id": "foto.kopieren", "name": "Gleich kopieren", "art": "schalter", "vor": true, "worte": "zwischenablage"},
       {"id": "foto.oeffnen", "name": "Danach öffnen", "art": "schalter", "vor": false}]}]},
+  {"id": "film", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmaufnahme", "bild": "aufnahme", "text": "Ton, Kamerabild, Ordner, Güte", "worte": "screencast video aufnehmen recording webcam mitschnitt film",
+   "teile": [
+    {"titel": "Was kommt mit aufs Video?", "optionen": [
+      {"id": "film.ton", "name": "Ton vom Rechner", "art": "schalter", "vor": true, "worte": "audio musik"},
+      {"id": "film.mikrofon", "name": "Mikrofon", "art": "schalter", "vor": false, "worte": "stimme sprechen"},
+      {"id": "film.kamera", "name": "Kamerabild", "hilfe": "Liegt als kleines Fenster auf dem Bildschirm. Mit der Maus kannst du es verschieben.", "art": "schalter", "vor": false, "worte": "webcam gesicht"},
+      {"id": "film.zeiger", "name": "Mauszeiger", "art": "schalter", "vor": true},
+      {"id": "film.ruhe", "name": "Meldungen so lange zurückhalten", "hilfe": "Sie warten so lange bei den Meldungen.", "art": "schalter", "vor": true, "worte": "nicht stören"}]},
+    {"titel": "Kamerabild", "optionen": [
+      {"id": "film.form", "name": "Form", "art": "wahl", "werte": [["rund", "Rund"], ["eckig", "Eckig"]], "vor": "rund"},
+      {"id": "film.groesse", "name": "Größe", "art": "regler", "von": 10, "bis": 50, "schritt": 5, "einheit": "%", "vor": 25},
+      {"id": "film.ecke", "name": "Ecke", "art": "wahl", "werte": [["untenrechts", "Unten rechts"], ["untenlinks", "Unten links"], ["obenrechts", "Oben rechts"], ["obenlinks", "Oben links"]], "vor": "untenrechts"},
+      {"id": "film.spiegeln", "name": "Wie im Spiegel", "art": "schalter", "vor": true},
+      {"id": "film.geraet", "name": "Andere Kamera", "hilfe": "Gerät wie /dev/video2, ein Video oder eine Adresse, zum Beispiel von einem Handy. Leer heißt: die erste Kamera.", "art": "text", "vor": ""}]},
+    {"titel": "Video", "optionen": [
+      {"id": "film.warten", "name": "Vorher herunterzählen", "art": "regler", "von": 0, "bis": 10, "schritt": 1, "einheit": "s", "vor": 3, "worte": "countdown verzögerung"},
+      {"id": "film.bilder", "name": "Bilder je Sekunde", "art": "wahl", "werte": [[15, "15: kleine Dateien"], [30, "30: normal"], [60, "60: für Spiele"]], "vor": 30, "worte": "fps"},
+      {"id": "film.guete", "name": "Güte", "art": "wahl", "werte": [["klein", "Kleine Datei"], ["normal", "Normal"], ["scharf", "Sehr scharf, große Datei"]], "vor": "normal", "worte": "qualität bitrate"},
+      {"id": "film.ordner", "name": "Ordner", "hilfe": "Leer heißt: „Bildschirmaufnahmen“ bei deinen Videos.", "art": "text", "vor": ""},
+      {"id": "film.name", "name": "Name", "hilfe": "%Y Jahr, %m Monat, %d Tag, %H Stunde, %M Minute, %S Sekunde", "art": "text", "vor": "Aufnahme %Y-%m-%d %H-%M-%S"}]}]},
   {"id": "regeln", "gruppe": "Für Bastler", "fein": true, "name": "Fensterregeln", "bild": "stapel", "text": "Wo und wie bestimmte Programme aufgehen", "worte": "window rules platz arbeitsfläche immer vorn rahmen deckkraft durchsichtig", "teile": [{"block": "Regeln"}]},
   {"id": "ecken", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmecken", "bild": "monitor", "text": "Maus in die Ecke löst etwas aus", "worte": "hot corners heiße ecken aktive ecken",
    "teile": [

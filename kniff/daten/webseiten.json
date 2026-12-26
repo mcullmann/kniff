@@ -1,0 +1,8 @@
+[
+ {"name": "YouTube", "adresse": "https://www.youtube.com/"},
+ {"name": "WhatsApp", "adresse": "https://web.whatsapp.com/"},
+ {"name": "Wikipedia", "adresse": "https://de.wikipedia.org/"},
+ {"name": "ARD Mediathek", "adresse": "https://www.ardmediathek.de/"},
+ {"name": "Landkarte", "adresse": "https://www.openstreetmap.org/"},
+ {"name": "Übersetzer", "adresse": "https://www.deepl.com/translator"}
+]

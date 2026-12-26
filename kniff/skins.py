@@ -183,12 +183,13 @@ SCHALTER = {"suche": ("suche", "keine", "symbol"), "ablage": ("ablagezahl", 0, 4
 
 def gekoppelt(option, wert, jetzt):
     """Was sich mitändern muss, damit eine Änderung zu sehen ist: Wer die Suche in die Leiste holt, will sie auch sehen, und umgekehrt."""
-    if option == "inhalt":
-        neu = set(wert.split(",")) - set(jetzt["inhalt"].split(","))
+    if option in ("inhalt", "zweitinhalt"):
+        neu = set(wert.split(",")) - set(jetzt[option].split(","))
         return {o: an for k, (o, aus, an) in SCHALTER.items() if k in neu and jetzt[o] == aus}
+    dort = jetzt["zweitinhalt"].split(",") if jetzt["zweitleiste"] != "aus" else []
     for k, (o, aus, _an) in SCHALTER.items():
         reihe = [x for x in jetzt["inhalt"].split(",") if x]
-        if o == option and wert != aus and k not in reihe:
+        if o == option and wert != aus and k not in reihe and k not in dort:
             wo = len(reihe) if k == "streifen" else reihe.index("uhr") if k == "ablage" and "uhr" in reihe else min(1, len(reihe))
             return {"inhalt": ",".join(reihe[:wo] + [k] + reihe[wo:])}
     return {}

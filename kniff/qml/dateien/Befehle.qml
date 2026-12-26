@@ -26,6 +26,7 @@ QtObject {
             { id: "suche", name: "Suchen", zeichen: "lupe", tasten: ["Ctrl+F"], laie: ["F3"], tu: () => i.sucheAn() },
             { id: "ordnerneu", name: "Neuer Ordner", zeichen: "neuordner", tasten: ["Ctrl+Shift+N"], tu: () => { if (i.darf) D.neu(i.blick, "ordner", ""); } },
             { id: "versteckte", name: "Versteckte Dateien zeigen", zeichen: "auge", tasten: ["Ctrl+H"], tu: () => D.setze("versteckte", !w.versteckte) },
+            { id: "fresser", name: "Was braucht hier Platz?", zeichen: "kacheln", tasten: [], geht: () => i.blick.uri.startsWith("file:"), tu: () => D.fresser(i.blick.uri) },
             { id: "kacheln", name: "Ansicht: Kacheln", zeichen: "kacheln", tasten: ["Ctrl+1"], tu: () => i.blick.setzeAnsicht("kacheln") },
             { id: "liste", name: "Ansicht: Liste", zeichen: "liste", tasten: ["Ctrl+2"], tu: () => i.blick.setzeAnsicht("liste") },
             { id: "galerie", name: "Ansicht: Große Bilder", zeichen: "galerie", tasten: ["Ctrl+3"], tu: () => i.blick.setzeAnsicht("galerie") },

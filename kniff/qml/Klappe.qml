@@ -8,7 +8,7 @@ Klappfenster {
     auf: gemeint && item !== null
     breite: item ? item.breite : 400
     hoehe: item ? item.hoehe : 300
-    platz: ["schnell", "zeit"].includes(K.modus) ? "ende" : "mitte"
+    platz: ["schnell", "zeit", "ki"].includes(K.modus) ? "ende" : "mitte"
     onWeg: if (gemeint) K.klappe_zu()
 
     Loader {
@@ -18,7 +18,7 @@ Klappfenster {
         active: klappe.gemeint
         sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,
                             bildschirme: bildschirme, ausschalten: ausschalten,
-                            schublade: schublade, diktat: diktat, zeichen: zeichen })[K.modus] || skins
+                            schublade: schublade, diktat: diktat, zeichen: zeichen, film: film, ki: ki })[K.modus] || skins
         onLoaded: item.forceActiveFocus()
         Keys.onEscapePressed: K.klappe_zu()
     }
@@ -48,4 +48,6 @@ Klappfenster {
     Component { id: schublade; Schublade {} }
     Component { id: diktat; Diktat {} }
     Component { id: zeichen; Zeichenwahl {} }
+    Component { id: film; Filmwahl {} }
+    Component { id: ki; KiFeld {} }
 }

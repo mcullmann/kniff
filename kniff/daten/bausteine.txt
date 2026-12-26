@@ -23,6 +23,8 @@ gut | schrift: | Text anzeigen | fonts-dejavu-core | dejavu-sans-fonts dejavu-sa
 gut | schrift:emoji | bunte Smileys | fonts-noto-color-emoji | google-noto-color-emoji-fonts | noto-fonts-emoji | google-noto-coloremoji-fonts | noto-fonts-emoji | font-noto-emoji
 gut | gir:Vte-2.91 | Terminal | gir1.2-vte-2.91 | vte291 | vte3 | typelib-1_0-Vte-2.91 | vte3 | vte3
 gut | bef:ssh | Server im Terminal | openssh-client | openssh-clients | openssh | openssh-clients | openssh | openssh-client-default
+gut | bef:bwrap | KI-Helfer abschotten | bubblewrap | bubblewrap | bubblewrap | bubblewrap | bubblewrap | bubblewrap
+gut | bef:Xephyr | eigener Bildschirm für die KI | xserver-xephyr | xorg-x11-server-Xephyr | xorg-server-xephyr | xorg-x11-server-extra | xorg-server-xephyr | xorg-server-xephyr
 gut | bef:picom | Schatten und Durchsichtigkeit | picom | picom | picom | picom | picom | picom
 gut | bef:xsettingsd | Aussehen der Programme | xsettingsd | xsettingsd | xsettingsd | xsettingsd | xsettingsd | xsettingsd
 gut | bef:i3lock | Bildschirm sperren | i3lock | i3lock | i3lock | i3lock | i3lock | i3lock
@@ -33,6 +35,7 @@ gut | rechtefrage: | nach dem Verwaltungspasswort fragen | lxpolkit | lxpolkit |
 gut | bef:xdg-user-dirs-update | Ordner wie Dokumente und Bilder anlegen | xdg-user-dirs | xdg-user-dirs | xdg-user-dirs | xdg-user-dirs | xdg-user-dirs | xdg-user-dirs
 gut | bef:xdg-open | Dateien und Links öffnen | xdg-utils | xdg-utils | xdg-utils | xdg-utils | xdg-utils | xdg-utils
 gut | bef:pactl | Lautstärke | pulseaudio-utils | pulseaudio-utils | libpulse | pulseaudio-utils | pulseaudio-utils | pulseaudio-utils
+gut | bef:ffmpeg | Bildschirm aufnehmen | ffmpeg | /usr/bin/ffmpeg | ffmpeg | /usr/bin/ffmpeg | ffmpeg | ffmpeg
 gut | bef:zenity | Dateien auswählen | zenity | zenity | zenity | zenity | zenity | zenity
 gut | bef:tesseract/tesseract-ocr | Text aus Bildern lesen | tesseract-ocr tesseract-ocr-deu | tesseract tesseract-langpack-deu | tesseract tesseract-data-deu | tesseract-ocr tesseract-ocr-traineddata-german | tesseract-ocr tesseract-ocr-deu | tesseract-ocr tesseract-ocr-data-deu
 gut | py:numpy | Text aus Bildern lesen | python3-numpy | python3-numpy | python-numpy | python3-numpy | python3-numpy | py3-numpy

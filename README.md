@@ -64,11 +64,14 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + . | Smileys und Sonderzeichen suchen und einsetzen |
 | Win + X | Schnellmenü am Startknopf |
 | Win + + | Bildschirmlupe, sofern „magnus“ oder KMag eingerichtet ist |
-| Strg + Umschalt + Esc | laufende Programme beenden (über die Systemüberwachung des Rechners) |
+| Strg + Umschalt + Esc | laufende Programme beenden (Systemüberwachung des Rechners; fehlt sie, „Fresser“) |
 | Win + T, Strg + Alt + T | Terminal |
 | Win + Strg + 1 … 9 | Server mit dieser Nummer öffnen oder nach vorn holen |
+| Win + J, Win + Umschalt + J | KI-Helfer starten, Freigabe der KI wählen (ab Werk aus) |
+| Win + Esc | Not-Aus: alle KI-Helfer beenden und die KI abschalten |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
+| Win + Umschalt + R | Bildschirm aufnehmen; dieselbe Tastenkombination beendet die Aufnahme |
 | Win + 1 … 9 | Programm an dieser Stelle der Leiste öffnen, wechseln oder verkleinern |
 
 Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
@@ -81,6 +84,8 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
+**Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
+
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
@@ -91,9 +96,13 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 
 **Text aus Bild.** Die Erkennung übernimmt Tesseract auf dem Rechner selbst. Das Paket `tesseract-ocr` wird als Empfehlung mitinstalliert.
 
+**Bildschirmaufnahme.** Win + Umschalt + R öffnet die Auswahl: ganzer Bildschirm, ein Fenster oder ein mit der Maus markierter Bereich, wahlweise mit dem Ton des Rechners, dem Mikrofon und einem Kamerabild. Nach drei Sekunden Vorlauf beginnt die Aufnahme; die Leiste zeigt währenddessen die verstrichene Zeit in Rot, ein Klick darauf beendet sie. Das Kamerabild liegt als verschiebbares Fenster auf dem Bildschirm und wird dadurch mit aufgezeichnet. Meldungen anderer Programme werden solange zurückgehalten, die automatische Sperre ruht. Ein aufgenommenes Fenster sollte an seinem Platz bleiben, da die Aufzeichnung den Bildschirmausschnitt und nicht das Fenster verfolgt.
+
+Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4-Datei (H.264, AAC) im Ordner „Bildschirmaufnahmen“; stellt das System keinen nutzbaren H.264-Kodierer bereit, eine WebM-Datei (VP8, Opus). Während der Aufnahme wird fortlaufend eine MKV-Datei geschrieben. Bricht `ffmpeg` ab, gehen daher nur die letzten Sekunden verloren; stürzt die Oberfläche ab, schließt `ffmpeg` die MKV-Datei ordnungsgemäß. Ordner, Bildrate, Güte sowie Form, Größe und Quelle des Kamerabilds stehen unter „Bildschirmaufnahme“ in den Einstellungen für Bastler. Geprüft ist die Funktion auf einem virtuellen Bildschirm mit virtueller Tonausgabe und einer Videodatei anstelle einer Kamera; echte Kameras und Mikrofone sind nicht geprüft.
+
 **Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
 
-**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
 
@@ -131,6 +140,28 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 „Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
 
+**Fresser.** Das Programm „Fresser“ stellt dar, was Speicherplatz, Arbeitsspeicher und Prozessor belegt. Jede Kachel steht für einen Ordner, eine Datei oder ein Programm; ihre Fläche entspricht dem Anteil am Gesamtwert (verschachtelte Flächenkarte nach dem Verfahren „squarified treemap“). Vorbild der Ansicht für den Speicherplatz ist [Disktree](https://github.com/tobi/disktree) von Tobias Lütke, enthalten in Omarchy 4.5; Programmtext wurde nicht übernommen. Die Ansichten für Arbeitsspeicher und Prozessor übertragen das Prinzip auf laufende Programme.
+
+![„Fresser“: Speicherplatz, Arbeitsspeicher, Prozessor und Widget](docs/bilder/fresser.png)
+
+| Ansicht | Messgröße | Handlung |
+|---|---|---|
+| Speicherplatz | belegte Blöcke je Datei wie bei `du -x`; feste Verknüpfungen zählen einmal, andere Laufwerke nicht | Vormerken mit der Leertaste, Entf wirft in den Papierkorb, Strg + Z holt zurück |
+| Arbeitsspeicher | anteilig aufgeteilter Speicher (PSS) aller Vorgänge eines Programms; bei fremden Vorgängen näherungsweise ohne gemeinsam genutzten Speicher | Programm beenden |
+| Prozessor | Rechenzeit im Verhältnis zur Leistung aller Kerne, geglättet | Programm beenden |
+
+Schraffierte Kacheln kennzeichnen Zwischenspeicher, Papierkorb und Programmbausteine wie `node_modules`, die sich in der Regel ohne Verlust entfernen lassen. Die Fläche „Frei“ ist im Arbeitsspeicher zugunsten der Lesbarkeit auf etwa ein Drittel der Breite begrenzt; das unverzerrte Verhältnis zeigt der Balken darüber.
+
+Nicht löschbar sind Systemdateien, eingebundene Laufwerke, der persönliche Ordner, seine Standardordner und die Ablagen der Programmeinstellungen; ihr Inhalt lässt sich einzeln vormerken. Endgültig löscht „Fresser“ nichts. Platz wird deshalb erst frei, wenn der Papierkorb geleert ist. Beim Beenden werden Programme mit Fenster zum Schließen aufgefordert und können nach ungesicherten Dateien fragen; Programme ohne Fenster erhalten SIGTERM. Reagiert ein Programm nicht, erscheint „Sofort beenden“ (SIGKILL). Bestandteile des Systems und von Kniff sind davon ausgenommen.
+
+Aufzurufen ist „Fresser“ über das Startmenü, Win + X, das Kontextmenü eines Ordners oder Laufwerks in „Dateien“, Einstellungen → Speicherplatz und das gleichnamige Widget. Mit dem Schalter „Für Bastler“ kommen Kachelgröße nach Dateilänge oder Anzahl, Farbe nach Alter, bis zu vier Ebenen und die Liste einzelner Vorgänge hinzu. Eine eigene Taste lässt sich unter Einstellungen → Tasten und Tipps vergeben.
+
+```sh
+kniff fresser                          # zuletzt gezeigte Ansicht
+kniff fresser platte ~/Bilder          # Speicherplatz in diesem Ordner
+kniff fresser ram                      # Arbeitsspeicher; ebenso: cpu
+```
+
 **Terminal.** Win + T öffnet das eigene Programm „Terminal“. Seine Reiter verhalten sich wie in einem Browser: Sie lassen sich umsortieren, mit der Maus zu einem eigenen Fenster herausziehen und in die Reiterreihe eines anderen Fensters zurücklegen. Wird ein Reiter über der Fläche eines Terminals losgelassen, teilt er sie; eine Markierung zeigt vorher die Seite an. Die Knöpfe neben den Reitern halbieren oder vierteln das Fenster. Beim Zurückschalten wird jedes überzählige Terminal zu einem Reiter und kehrt beim nächsten Teilen an seinen Platz zurück. Laufende Programme bleiben bei allen Umzügen erhalten, weil sämtliche Fenster zu einem Vorgang gehören.
 
 | Tasten im Terminal | Wirkung |
@@ -165,6 +196,37 @@ Als Browser dient der im System eingestellte (Einstellungen → Standardprogramm
 kniff terminal ~/Bilder                # Terminal in diesem Ordner
 kniff terminal --server NAME           # Server öffnen, auch mit seiner Nummer
 kniff terminal -- htop                 # Befehl in einem eigenen Fenster
+```
+
+## KI-Helfer
+
+Kniff enthält keine eigene KI, sondern startet einen vorhandenen Helfer im Terminal: Claude Code, Codex, Antigravity, OpenCode oder einen selbst eingetragenen Befehl. Die Funktion ist ab Werk ausgeschaltet. Die meisten Helfer setzen ein eigenes Konto voraus und können Kosten verursachen.
+
+![Freigabestufen der KI](docs/bilder/ki.png)
+
+**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ein Wechsel der Stufe oder des Ordners beendet laufende Helfer.
+
+| Stufe | Umfang | Durchsetzung |
+|---|---|---|
+| Aus | kein Start; laufende Helfer werden beendet | Kniff |
+| Nur reden | Antworten; kein Zugriff auf persönliche Dateien und laufende Programme | Abschottung durch Kniff |
+| Ein Ordner | zusätzlich Lesen und Schreiben im gewählten Ordner | Abschottung durch Kniff |
+| Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen, unsichtbaren Bildschirm | Abschottung durch Kniff |
+| Alles | sämtliche Rechte der angemeldeten Person | keine; es gelten nur die Rückfragen des Helfers selbst |
+
+**Abschottung.** Der Helfer läuft mit [bubblewrap](https://github.com/containers/bubblewrap) in eigenen Namensräumen mit eigenem persönlichen Ordner (`~/.local/share/kniff/ki`). Verbindungen führen ausschließlich über einen Vermittler von Kniff, der öffentliche Adressen an den Ports 80 und 443 zulässt und das Heimnetz sperrt. Verweigert das System die Abschottung, startet der Helfer nicht; `kniff ki pruefen` nennt den Grund. Freigegebene Programme starten ohne die Anmeldungen, Lesezeichen und Dateien der angemeldeten Person. Umgebungsvariablen und Kernel-Schlüsselbund der Sitzung bleiben dem Helfer verborgen, ausgenommen die Zugangsschlüssel, die er selbst benötigt (etwa `ANTHROPIC_API_KEY`).
+
+**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Kniff gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Das Protokoll (`~/.local/state/kniff/ki-protokoll.txt`) verzeichnet Starts und die über Kniff bedienten Programme. Verlangt ein Helfer in der Stufe „Alles“ über Kniff Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
+
+**Aussehen und Regeln in Worten.** Aus einer Beschreibung wie „Sonnenuntergang am Meer“ entsteht ein Skin oder eine Fensterregel. Kniff übernimmt nur geprüfte Werte, zeigt das Ergebnis sofort und nimmt es auf Wunsch zurück.
+
+**Absturzhilfe.** Stürzt ein Programm ab, bietet Kniff eine Erklärung an. Übermittelt werden nach Bestätigung ausschließlich Programmname, Signal und Funktionsnamen, nie das Speicherabbild. Vorausgesetzt wird `systemd-coredump`.
+
+```sh
+kniff ki stufe reden                   # aus, reden, ordner, programme, alles
+kniff ki                               # Helfer starten
+kniff ki aus                           # Not-Aus
+kniff ki pruefen                       # prüft, ob die Abschottung möglich ist
 ```
 
 ## Anpassen
@@ -218,9 +280,9 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 25 Bereiche für alle und 6 weitere für Bastler mit zusammen 135 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 26 Bereiche für alle und 7 weitere für Bastler mit zusammen 156 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 88 der 135 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 105 der 156 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -228,10 +290,10 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
-| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
+| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
-| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
+| Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
 ![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
 
@@ -239,7 +301,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
 
-**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 118 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 126 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
@@ -316,6 +378,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
 | `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
+| `kniff/aufnehmen.py`, `kniff/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
@@ -331,9 +394,12 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
+| `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
+| `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
+| `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
 
@@ -350,8 +416,12 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 ## Grenzen
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Das Zurückholen aus dem Papierkorb setzt den Dienst `gvfs` voraus, in „Dateien“ ebenso.
 - Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Kniff und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen.
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
+- Die Freigabestufen gelten nur für Helfer, die über Kniff gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte oder die Einstellungen und Hooks einer Git-Ablage (`.git`), sobald Git dort im Terminal oder in einer Entwicklungsumgebung ausgeführt wird. „Dateien“ fragt Git deshalb selbst nur abgeschottet ab. In der Stufe „Alles“ kann ein Helfer auch den Not-Aus umgehen, indem er seine Kennzeichnung entfernt.
+- Der Vermittler sperrt private Adressen, nicht jedoch die öffentliche Adresse des eigenen Anschlusses. Hinter einem vorgeschalteten Proxy lassen sich Namen, die nur dieser auflöst, nicht prüfen.
+- KI-Helfer sind in einer Umgebung mit Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Skins, Regeln und Absturzhilfe mit einem nachgebildeten Helfer und nachgebildeten Absturzmeldungen. Claude Code und Codex starten in der Abschottung bis zur Anmeldung. Ungeprüft sind Antworten mit echten Konten, Antigravity, echte Einträge von `systemd-coredump` sowie Linux Mint, wo das System die Abschottung untersagen kann.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.

@@ -36,6 +36,7 @@ ZEICHEN = {
     "brief": '<rect x="3" y="5.500" width="18" height="13" rx="1.500"/><path d="M3.500 7l8.500 6.500L20.500 7"/>',
     "blatt": '<path d="M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 15.500h6"/>',
     "note": '<path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
+    "aufnahme": '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500" fill="FARBE"/>',
     "film": '<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M10 9l5 3-5 3z"/>',
     "muell": '<path d="M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10 10.500v6M14 10.500v6"/>',
     "flugzeug": '<path d="M10.500 3.500a1.500 1.500 0 013 0V9l7.500 4.500v2l-7.500-2V18l2.500 1.700V21L12 20l-4 1v-1.300L10.500 18v-4.500l-7.500 2v-2L10.500 9z"/>',
@@ -61,6 +62,7 @@ ZEICHEN = {
     "widerruf": '<path d="M8.500 5L4.500 9l4 4M4.500 9H14a5 5 0 010 10H8"/>',
     "regler": '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     "haken": '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+    "ki": '<path d="M10.500 4l1.700 4.800 4.800 1.700-4.800 1.700-1.700 4.800-1.700-4.800L4 10.500l4.800-1.700zM17.500 14.500l.9 2.100 2.100.9-2.100.9-.9 2.100-.9-2.100-2.100-.9 2.100-.9z"/>',
     "stern": '<path d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/>',
     "sternvoll": '<path fill="FARBE" d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/>',
     "tipp": '<path d="M9 17.500h6M10 20.500h4M8.500 14.500a6 6 0 117 0V15h-7z"/>',
@@ -205,16 +207,20 @@ def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
     p = QPainter(bild)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     r = QRectF(*kasten)
-    # Nur eine schwebende Leiste hat Ecken; sonst schließt sie mit dem Bildschirmrand ab.
-    ecke = min(leiste["radius"], r.height() / 2, r.width() / 2) if leiste["schwebend"] else 0
-    form = QPainterPath()
-    form.addRoundedRect(r, ecke, ecke)
+    # Rund ist nur, was frei steht: Wo die Leiste anliegt, reicht ihre Form über den Rand hinaus, sodass dort keine Ecke zu sehen ist.
+    frei, liegt = leiste["schwebend"], leiste.get("liegt", "lru")
+    ecke = min(leiste["radius"], r.height() / 2, r.width() / 2) if frei or leiste.get("teilweise") else 0
+    umriss = r if frei else r.adjusted(*(v * (ecke + 30) if s in liegt else 0 for s, v in (("l", -1), ("o", -1), ("r", 1), ("u", 1))))
+    form, rund = QPainterPath(), QPainterPath()
+    form.addRect(r)
+    rund.addRoundedRect(umriss, ecke, ecke)
+    form = form.intersected(rund)
     if leiste["schatten"] > 0:
         aussen = QPainterPath()
         aussen.addRect(QRectF(0, 0, breite, hoehe))
         p.save()
         p.setClipPath(aussen.subtracted(form))
-        male_schatten(p, r, ecke, leiste["schatten"], 22, 3)
+        male_schatten(p, umriss, ecke, leiste["schatten"], 22, 3)
         p.restore()
     if hinten is not None:
         p.save()
@@ -225,8 +231,10 @@ def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
     p.setBrush(Qt.BrushStyle.NoBrush)
     if leiste["rand"]:
         p.setPen(QPen(QColor(leiste["rand"]), 1))
-        if ecke or leiste["schwebend"]:
-            p.drawRoundedRect(r.adjusted(.5, .5, -.5, -.5), ecke, ecke)
+        if frei or leiste.get("teilweise"):
+            p.setClipPath(form)
+            p.drawRoundedRect(umriss.adjusted(.5, .5, -.5, -.5), ecke, ecke)
+            p.setClipping(False)
         else:       # nur die Kante zum Schreibtisch hin
             a, b = {"unten": (r.topLeft(), r.topRight()), "oben": (r.bottomLeft(), r.bottomRight()),
                     "links": (r.topRight(), r.bottomRight()), "rechts": (r.topLeft(), r.bottomLeft())}[leiste["seite"]]
@@ -236,7 +244,16 @@ def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
         c = QColor(leiste["lichtkante"])
         aus = QColor(c)
         aus.setAlpha(0)
-        if leiste["schwebend"]:
+        if not frei and leiste.get("teilweise"):
+            # Der Umriss leuchtet an der Kante zum Schreibtisch und wird zum Bildschirmrand hin dunkel.
+            g = {"unten": QLinearGradient(0, r.top(), 0, r.bottom()), "oben": QLinearGradient(0, r.bottom(), 0, r.top()),
+                 "links": QLinearGradient(r.right(), 0, r.left(), 0), "rechts": QLinearGradient(r.left(), 0, r.right(), 0)}[leiste["seite"]]
+            g.setColorAt(0, c)
+            g.setColorAt(1, aus)
+            p.setClipPath(form)
+            p.setPen(QPen(QBrush(g), 1.4))
+            p.drawRoundedRect(umriss.adjusted(.7, .7, -.7, -.7), ecke, ecke)
+        elif frei:
             g = QLinearGradient(0, r.top(), 0, r.top() + max(ecke, 3))
             g.setColorAt(0, c)
             g.setColorAt(1, aus)
@@ -246,6 +263,15 @@ def male_leiste(breite, hoehe, kasten, leiste, hinten=None):
             lichtkante(p, r, leiste["seite"], c)
     p.end()
     return bild
+
+
+def ausschnitt(bild, m):
+    """Der Teil des Hintergrundbilds, vor dem eine Leiste steht. Auf einem Bildschirm mit anderem Maß füllt das Bild diesen wie der Schreibtisch."""
+    b, h = m["schirm"]
+    if (bild.width(), bild.height()) != (b, h):
+        bild = bild.scaled(b, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+        bild = bild.copy((bild.width() - b) // 2, (bild.height() - h) // 2, b, h)
+    return bild.copy(*m["ort"], m["breite"], m["hoehe"])
 
 
 def lichtkante(p, r, seite, c):
@@ -335,7 +361,7 @@ class Bilder(QQuickImageProvider):
         super().__init__(QQuickImageProvider.ImageType.Image)
         self.namen, self.nummern, self.eigene, self.toene = [], {}, {}, {}
         self.stand, self.vorschau = 0, {}
-        self.skin, self.leiste_masse = None, None
+        self.skin, self.leisten_masse = None, {}
         self.hintergrund, self.unscharf, self.hgmass = None, None, None
 
     # ---- Verwaltung
@@ -475,15 +501,17 @@ class Bilder(QQuickImageProvider):
             x, y, b, h, ecke = (int(t) for t in teile[1:6])
             hinten = self.unscharf.copy(x, y, b, h) if self.skin["leiste"].get("unschaerfe") and self.unscharf is not None else None
             bild = male_klappe(max(b, 1), max(h, 1), ecke, teile[6], self.skin["klappe"], hinten)
-        elif art == "leiste" and self.leiste_masse:
-            m = self.leiste_masse
+        elif art == "leiste" and int(teile[1]) not in self.leisten_masse:       # Diese Leiste fällt gerade weg.
+            bild = QImage(1, 1, QImage.Format.Format_ARGB32_Premultiplied)
+            bild.fill(0)
+        elif art == "leiste":
+            m = self.leisten_masse[int(teile[1])]
             hinten = None
             if self.skin["leiste"].get("unschaerfe") and self.unscharf is not None:
-                x, y = m["ort"]
-                hinten = self.unscharf.copy(x, y, m["breite"], m["hoehe"])
-            leiste = self.skin["leiste"]
+                hinten = ausschnitt(self.unscharf, m)
+            leiste = {**self.skin["leiste"], **m["form"]}
             if not m["durchsichtig"]:      # ohne Compositor bleibt nichts durchsichtig
-                hinten = (self.unscharf if leiste.get("unschaerfe") else self.hintergrund).copy(*m["ort"], m["breite"], m["hoehe"])
+                hinten = ausschnitt(self.unscharf if leiste.get("unschaerfe") else self.hintergrund, m)
             bild = male_leiste(m["breite"], m["hoehe"], m["kasten"], leiste, hinten)
         else:
             bild = QImage()

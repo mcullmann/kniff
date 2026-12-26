@@ -19,6 +19,12 @@
   kniff terminal --server NAME     öffnet einen Server, auch mit seiner Nummer 1 bis 9
   kniff terminal -- BEFEHL ...     führt einen Befehl in einem eigenen Fenster aus
   kniff windows [DATEI]            öffnet ein Windows-Programm (.exe, .msi) mit Anleitung
+  kniff webseite [ADRESSE]         macht aus einer Webseite ein eigenes Programm
+  kniff ki                         startet den KI-Helfer mit der gewählten Freigabestufe
+  kniff ki stufe [NAME]            zeigt oder ändert sie: aus, reden, ordner, programme, alles
+  kniff ki aus                     beendet alle KI-Helfer und schaltet die KI ab
+  kniff fresser [platte|ram|cpu] [ORDNER]
+                                   zeigt, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
@@ -76,6 +82,15 @@ def main(a):
     if a[0] == "windows":
         from kniff import windows
         return windows.main(a[1:]) or 0
+    if a[0] == "webseite":
+        from kniff import webseiten
+        return webseiten.main(a[1:]) or 0
+    if a[0] == "ki":
+        from kniff import ki
+        return ki.main(a[1:]) or 0
+    if a[0] == "fresser":
+        from kniff import fresser
+        return fresser.main(a[1:]) or 0
     if a[0] == "tue" and len(a) == 2:
         ja = rufe("Tue", a[1])
         if not ja:

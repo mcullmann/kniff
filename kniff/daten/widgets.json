@@ -51,6 +51,11 @@
   {"id": "nur", "name": "Nur mit diesen Wörtern", "art": "text", "platz": "Bahn, Wetter", "hilfe": ""},
   {"id": "ohne", "name": "Ohne diese Wörter", "art": "text", "platz": "Fußball", "hilfe": ""},
   {"id": "takt", "name": "Neu holen alle", "art": "regler", "von": 0, "bis": 120, "schritt": 1, "einheit": "Min.", "hilfe": "0: Kniff entscheidet selbst."}]},
+ {"art": "fresser", "name": "Fresser", "bild": "gitter", "hilfe": "Was am meisten Platz, Arbeitsspeicher und Prozessor braucht", "einstellbar": false, "vorgabe": {"was": "ram", "hoehe": 190, "anzahl": 8, "takt": 5, "ordner": ""}, "mehr": [
+  {"id": "hoehe", "name": "Höhe des Bildes", "art": "regler", "von": 100, "bis": 500, "schritt": 10, "einheit": "Punkte"},
+  {"id": "anzahl", "name": "Kacheln", "art": "regler", "von": 2, "bis": 20, "schritt": 1, "einheit": ""},
+  {"id": "takt", "name": "Programme messen alle", "art": "regler", "von": 2, "bis": 60, "schritt": 1, "einheit": "Sek."},
+  {"id": "ordner", "name": "Speicherplatz in", "art": "text", "platz": "/media/daten", "hilfe": "Leer: dein persönlicher Ordner. Gemessen wird einmal am Tag.", "holt": true}]},
  {"art": "rechner", "name": "Mein Rechner", "bild": "chip", "hilfe": "Wie viel dein Computer gerade zu tun hat", "einstellbar": false, "vorgabe": {"verlauf": false, "kerne": false, "temperatur": false, "netz": false, "laufzeit": false, "laufwerke": "", "takt": 2, "prozesse": 0}, "mehr": [
   {"id": "verlauf", "name": "Verlauf des Prozessors", "art": "schalter"},
   {"id": "kerne", "name": "Jeden Kern einzeln", "art": "schalter"},
