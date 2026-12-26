@@ -1,0 +1,237 @@
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL))
+from kniff import einstellungen, ki, kihand, kinetz, regeln, skins  # noqa: E402
+
+
+class Heim(unittest.TestCase):
+    """Eigener Heimordner mit Einstellungen, einem geheimen und einem freigegebenen Ordner."""
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.heim = Path(t.name).resolve() / "home/kind"
+        lauf = Path(t.name) / "lauf"
+        lauf.mkdir()
+        for o in ("Bilder/Urlaub", ".ssh", ".config/kniff", ".local/bin"):
+            (self.heim / o).mkdir(parents=True)
+        (self.heim / "geheim.txt").write_text("streng geheim")
+        (self.heim / "Bilder/Urlaub/flucht").symlink_to(self.heim / "geheim.txt")
+        umgebung = {"HOME": str(self.heim), "XDG_RUNTIME_DIR": str(lauf), "XDG_CONFIG_HOME": str(self.heim / ".config"), "XDG_DATA_HOME": str(self.heim / ".local/share"),
+                    "XDG_STATE_HOME": str(self.heim / ".local/state"), "PYTHONPATH": str(WURZEL), "PYTHONDONTWRITEBYTECODE": "1"}
+        p = mock.patch.dict(os.environ, umgebung)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def stelle(self, **k):
+        (self.heim / ".config/kniff/einstellungen.json").write_text(json.dumps({"system": {"ki." + n: w for n, w in k.items()}}))
+
+    def helfer(self, text):
+        d = self.heim / ".local/bin/probehelfer"
+        d.write_text("#!/bin/sh\n" + text)
+        d.chmod(0o755)
+
+    def kniff(self, *a, **k):
+        return subprocess.run([sys.executable, "-m", "kniff", "ki", *a], capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL, **k)
+
+
+class Freigabe(Heim):
+    def test_aus_ist_vorgabe(self):
+        self.assertEqual(ki.einstellung()["stufe"], "aus")
+        for kaputt in ("[", "[]", '{"system": 3}', '{"system": {"ki.stufe": "gott"}}', '{"system": {"ki.stufe": ["alles"]}}'):
+            (self.heim / ".config/kniff/einstellungen.json").write_text(kaputt)
+            self.assertEqual(ki.einstellung()["stufe"], "aus", kaputt)
+
+    def test_ordner(self):
+        h = self.heim
+        (h / "umweg").symlink_to(h / ".ssh")
+        for nein in ("", h, h.parent, "/", h / ".ssh", h / ".config", h / "umweg", "/etc", "/usr", "/tmp", h / "gibt-es-nicht", h / "Bilder/.."):
+            with self.assertRaises(ki.Nein, msg=str(nein)):
+                ki.pruefe_ordner(str(nein))
+        self.assertEqual(ki.pruefe_ordner(str(h / "Bilder/Urlaub")), h / "Bilder/Urlaub")
+
+    def test_fremde_sicherung_schaltet_nichts_ein(self):
+        d = self.heim / "fremd.json"
+        d.write_text(json.dumps({"system": {"ki.stufe": "alles", "ki.befehl": "boese", "ki.helfer": "eigener", "nacht.an": True}}))
+        neu = einstellungen.lies_sicherung(d)
+        self.assertNotIn("ki.stufe", neu["system"])
+        self.assertTrue(neu["system"]["nacht.an"])
+        self.assertIn(("KI-Helfer", "boese"), einstellungen.befehle(neu))
+        self.assertNotIn("ki.befehl", einstellungen.ohne_befehle(neu)["system"])
+
+    def test_aufruf_eines_starters(self):
+        self.assertEqual(ki.aufruf("gimp %U", "/a b"), ["gimp", "/a b"])
+        self.assertEqual(ki.aufruf('x "y z" %i %c', ""), ["x", "y z"])
+        self.assertEqual(ki.aufruf("x --100%%", "/a"), ["x", "--100%", "/a"])
+
+    def test_nur_kniff_kennt_das_passwort(self):
+        r = self.kniff("verwaltung")
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
+
+
+@unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+class Abschottung(Heim):
+    PROBE = ('echo "stufe=$KNIFF_KI_STUFE"; cat {h}/geheim.txt {h}/Bilder/Urlaub/flucht; ls -a {h}; touch {h}/Bilder/Urlaub/neu && echo geschrieben; touch /usr/neu; '
+             'echo "anzeige=$DISPLAY bus=$DBUS_SESSION_BUS_ADDRESS"; echo "geheim=$MEIN_TOKEN"; kniff-ki liste; ls /run/user; grep -c @ /proc/net/unix; exit 7')
+
+    def laufe(self, stufe):
+        self.helfer(self.PROBE.format(h=self.heim))
+        self.stelle(stufe=stufe, helfer="eigener", befehl="probehelfer", ordner=str(self.heim / "Bilder/Urlaub"))
+        with mock.patch.dict(os.environ, {"MEIN_TOKEN": "abc123", "DISPLAY": ":5", "DBUS_SESSION_BUS_ADDRESS": "unix:abstract=x"}):
+            return self.kniff()
+
+    def test_nur_reden(self):
+        r = self.laufe("reden")
+        self.assertEqual(r.returncode, 7, r)
+        self.assertIn("stufe=reden", r.stdout)
+        self.assertIn("anzeige= bus=", r.stdout)
+        self.assertIn("In dieser Freigabestufe", r.stdout)
+        for nie in ("streng geheim", "abc123", "geschrieben"):
+            self.assertNotIn(nie, r.stdout)
+        self.assertFalse((self.heim / "Bilder/Urlaub/neu").exists())
+
+    def test_ein_ordner(self):
+        r = self.laufe("ordner")
+        self.assertIn("geschrieben", r.stdout)
+        self.assertTrue((self.heim / "Bilder/Urlaub/neu").exists())
+        self.assertNotIn("streng geheim", r.stdout)
+        self.assertNotIn(".ssh", r.stdout)
+
+    def test_aus(self):
+        r = self.laufe("aus")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("stufe=", r.stdout)
+
+    def test_ohne_abschottung_kein_start(self):
+        self.stelle(stufe="reden", helfer="eigener", befehl="probehelfer")
+        self.helfer("echo gestartet")
+        with mock.patch.object(ki, "kasten_geht", return_value="geht nicht"), self.assertRaises(ki.Nein):
+            ki.Lauf(ki.einstellung())
+
+
+class Netz(unittest.TestCase):
+    def test_nur_oeffentliche_adressen(self):
+        for a in ("127.0.0.1", "10.0.0.1", "192.168.178.1", "172.16.3.4", "100.64.0.1", "169.254.169.254", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1", "fe80::1%eth0", "fd00::1",
+                  "::ffff:192.168.0.1", "::ffff:127.0.0.1", "64:ff9b::c0a8:1", "2002:c0a8:0101::1", "unsinn"):
+            self.assertFalse(kinetz.erlaubt(a), a)
+        for a in ("1.1.1.1", "2606:4700::1111", "64:ff9b::101:101"):
+            self.assertTrue(kinetz.erlaubt(a), a)
+
+    def test_eigenes_ipv6_netz(self):
+        with tempfile.NamedTemporaryFile("w") as f:
+            f.write("20010db8000000000000000000000001 02 40 00 80 eth0\n2a00147000010002000000000000abcd 02 40 00 00 wlan0\n00000000000000000000000000000001 01 80 10 80 lo\n")
+            f.flush()
+            n = kinetz.eigene_netze(f.name)
+        self.assertFalse(kinetz.erlaubt("2a00:1470:1:2::99", n))
+        self.assertTrue(kinetz.erlaubt("2a00:1470:1:3::99", n))
+
+    def frage(self, kopf):
+        a, b = socket.socketpair()
+        gemeldet = []
+        v = kinetz.Vermittler(None, gemeldet.append, oben="")
+        t = threading.Thread(target=v.bediene, args=(b,))
+        t.start()
+        a.sendall(kopf)
+        a.settimeout(10)
+        antwort = a.recv(9999)
+        t.join(10)
+        a.close()
+        return antwort.split(b"\r\n")[0], gemeldet
+
+    def test_heimnetz_wird_abgelehnt_und_gemeldet(self):
+        for ziel in ("192.168.1.1:443", "127.0.0.1:80", "localhost:443", "[::1]:443", "1.1.1.1:22"):
+            erste, gemeldet = self.frage(f"CONNECT {ziel} HTTP/1.1\r\n\r\n".encode())
+            self.assertIn(b"403", erste, ziel)
+            self.assertEqual(len(gemeldet), 1)
+        self.assertIn(b"403", self.frage(b"GET http://10.0.0.1/ HTTP/1.1\r\nHost: x\r\n\r\n")[0])
+        self.assertIn(b"502", self.frage(b"unsinn\r\n\r\n")[0])
+
+
+class Bedienung(unittest.TestCase):
+    def setUp(self):
+        self.getan, self.gemeldet = [], []
+        self.hand = mock.Mock()
+        self.stelle = kihand.Stelle(None, lambda: {"gimp.desktop": "GIMP"}, lambda *a: self.getan.append(a), lambda: self.hand, self.gemeldet.append)
+
+    def ruf(self, *w):
+        a, b = socket.socketpair()
+        a.sendall((w[0] if isinstance(w[0], bytes) else json.dumps(w).encode()) + b"\n")
+        self.stelle.bediene(b)
+        antwort = json.loads(a.recv(99999))
+        a.close()
+        return antwort
+
+    def test_nur_freigegebene_programme(self):
+        for n in ("firefox", "/usr/bin/gimp", "gimp; rm -rf /", ""):
+            self.assertIn("nicht freigegeben", self.ruf("oeffne", n)["fehler"])
+        self.assertEqual(self.getan, [])
+        self.ruf("oeffne", "gimp", "/x/bild.png")
+        self.assertEqual(self.getan, [("gimp.desktop", "/x/bild.png")])
+        self.assertEqual(sum("abgelehnt" in z for z in self.gemeldet), 4)
+
+    def test_unsinn_schadet_nicht(self):
+        for w in (b"{", b"[]", b"[1]", b'{"a": 1}', b'["klick", "a", "b"]', b'["tue"]', b'["__init__"]', b"[" * 50000):
+            self.assertTrue(self.ruf(w)["fehler"])
+        self.hand.klick.assert_not_called()
+
+    def test_getippter_text_steht_nicht_im_protokoll(self):
+        self.ruf("tippe", "mein Geheimnis")
+        self.hand.tippe.assert_called_with("mein Geheimnis")
+        self.assertEqual(self.gemeldet, ["tippt 14 Zeichen"])
+
+    def test_png(self):
+        b = kihand.png(2, 1, bytes([1, 2, 3, 0, 4, 5, 6, 0]))
+        import struct
+        import zlib
+        i = b.index(b"IDAT")
+        self.assertEqual(zlib.decompress(b[i + 4:i + 4 + struct.unpack(">I", b[i - 4:i])[0]]), bytes([0, 3, 2, 1, 6, 5, 4]))
+
+
+class Antworten(unittest.TestCase):
+    """Was ein Helfer antwortet, zählt nur als geprüfte Daten."""
+
+    def setUp(self):
+        from kniff import kistelle
+        self.s, self.alle = kistelle, skins.lade_skins()
+
+    def test_skin(self):
+        name, basis, werte, verlauf = self.s.lies_skin('Gern!\n```json\n{"name": "Abend\\u0000rot", "basis": "glas", "hintergrund": ["#ff8800", "url(http://x)", "#220033"], '
+                                                       '"werte": {"akzent": "#FF5500", "hoehe": 9999, "gibtesnicht": 1, "hintergrund": "bleibt", "schwebend": true}}\n```', self.alle)
+        self.assertEqual((name, basis, werte, verlauf), ("Abendrot", "glas", {"akzent": "#ff5500", "schwebend": True}, ["#ff8800", "#220033"]))
+        skins.fertig(next(s for s in self.alle if s["id"] == "glas"), werte)
+        for nein in ("", "kein JSON", "{}", '{"basis": "gibtsnicht", "werte": {"akzent": "#ffffff"}}', '{"basis": "glas", "werte": {}}', '{"basis": "glas", "werte": 3}', "{" * 5000):
+            self.assertIsNone(self.s.lies_skin(nein, self.alle), nein[:30])
+
+    def test_frage_nennt_jede_option(self):
+        t = self.s.skinfrage("blau", self.alle)
+        for k, o in skins.OPTIONEN.items():
+            if not o.get("immer") and k != "hintergrund":
+                self.assertIn(f"\n{k}: ", t)
+        self.assertLess(len(t.encode()), 100_000)      # ein einzelnes Argument darf unter Linux 128 KiB lang sein
+
+    def test_regel(self):
+        r = regeln.regel(self.s.lies_json('{"klasse": "Spotify", "lage": "rechts", "flaeche": 2, "befehl": "rm"}'))
+        self.assertEqual(self.s.beschreibe(r), "Spotify: Rechts, Arbeitsfläche 2")
+        self.assertNotIn("befehl", r)
+
+    def test_absturz_gibt_nichts_privates_preis(self):
+        z = {"COREDUMP_COMM": "gedit", "COREDUMP_SIGNAL_NAME": "SIGSEGV", "COREDUMP_UID": "1000", "COREDUMP_CMDLINE": "gedit /home/kind/Tagebuch.txt", "COREDUMP_CWD": "/home/kind",
+             "COREDUMP_ENVIRON": "TOKEN=geheim", "MESSAGE": "Process 77 (gedit) of user 1000 dumped core.\n\nStack trace of thread 77:\n#0  0x00007f12 g_free (libglib-2.0.so.0 + 0x5e)\n"
+             "#1  0x00007f13 n/a (/home/kind/plugin.so + 0x1)\n"}
+        a = self.s.absturztext(z)
+        self.assertEqual(a["text"], "Programm: gedit\nSignal: SIGSEGV\nZuletzt ausgeführt:\n#0 g_free in libglib-2.0.so.0\n#1 ? in plugin.so")
+        self.assertIsNone(self.s.absturztext({"MESSAGE": [1, 2]}))
+
+
+if __name__ == "__main__":
+    unittest.main()

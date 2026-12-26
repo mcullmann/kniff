@@ -31,7 +31,7 @@ VORGABEN = {
     "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile
 }
 # Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
-SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu")
+SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme")
 SYSTEMTEXTE = ("terminal", "sprache", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
@@ -120,6 +120,7 @@ def befehle(daten):
     stellen = [(" + ".join(tasten.zeige(k)), a) for k, a in tasten.gueltige(daten["tasten"]).items()]
     stellen += [(regeln.EREIGNISSE[a["wann"]], a["was"]) for a in daten["automatik"]]
     stellen += [("Bildschirmecke" if k.startswith("ecke.") else "Maustaste", a) for k, a in daten["system"].items() if k.startswith(("ecke.", "maus.taste"))]
+    stellen += [("KI-Helfer", "befehl:" + daten["system"]["ki.befehl"])] if isinstance(daten["system"].get("ki.befehl"), str) else []
     return [(wo, a[7:]) for wo, a in stellen if isinstance(a, str) and a.startswith("befehl:")]
 
 
@@ -127,7 +128,7 @@ def ohne_befehle(daten):
     def harmlos(a):
         return not (isinstance(a, str) and a.startswith("befehl:"))
     return {**daten, "tasten": {k: a for k, a in daten["tasten"].items() if harmlos(a)}, "automatik": [a for a in daten["automatik"] if harmlos(a["was"])],
-            "system": {k: a for k, a in daten["system"].items() if harmlos(a)}}
+            "system": {k: a for k, a in daten["system"].items() if harmlos(a) and k != "ki.befehl"}}
 
 
 def lies_sicherung(datei):
@@ -138,7 +139,9 @@ def lies_sicherung(datei):
         gelesen = None
     if not isinstance(gelesen, dict) or not set(gelesen) & {"skin", "system", "anpassungen"}:
         raise ValueError("In dieser Datei stehen keine Einstellungen von Kniff.")
-    return gueltig(gelesen)
+    aus = gueltig(gelesen)
+    aus["system"].pop("ki.stufe", None)       # was die KI darf, entscheidet nur die Person selbst, keine Datei
+    return aus
 
 
 def lege_beiseite(datei):

@@ -17,6 +17,7 @@ VORGABE = {
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
     "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal", "Win+t": "terminal",
+    "Win+j": "ki-start", "Win+Umschalt+j": "ki", "Win+Escape": "ki-aus",
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
     "XF86PowerOff": "netztaste",
@@ -49,7 +50,7 @@ AKTIONEN = [
         ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("zeichen", "Smileys und Zeichen"),
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
-        ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten")]
+        ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
@@ -62,7 +63,7 @@ AKTIONEN = [
         ("heller", "Bildschirm heller"), ("dunkler", "Bildschirm dunkler"), ("nachtlicht", "Nachtlicht aus und an")]),
     ("Rechner", [
         ("sperren", "Sperren"), ("ausschalten", "Ausschalten, Abmelden …"), ("schlafen", "Schlafen"), ("nicht-stoeren", "Nicht stören aus und an"),
-        ("wach", "Wach bleiben aus und an"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden")]),
+        ("wach", "Wach bleiben aus und an"), ("netztaste", "Einschaltknopf"), ("aufgaben", "Laufende Programme beenden"), ("neustart", "Kniff neu laden"), ("ki-aus", "KI sofort ausschalten")]),
 ]
 NAMEN = {k: n for _, l in AKTIONEN for k, n in l}
 EIGENE = ("befehl:", "start:")      # Befehl für die Shell, Kennung eines Programms

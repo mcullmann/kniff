@@ -488,6 +488,28 @@ Item {
                 Hinweis { wo: film; zeigen: filmmaus.containsMouse; text: film.schreibt ? "Das Video wird gespeichert …" : "Aufnahme beenden" }
             }
 
+            // ------------------------------------------------ KI: sichtbar, solange sie an ist
+            Item {
+                id: kiknopf
+                readonly property var s: Ki.stand
+                visible: s.an || s.knopf
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : 36
+                Layout.preferredHeight: leiste.hochkant ? 34 : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: "KI: " + s.stufenname
+                Accessible.onPressAction: K.zeige("ki")
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: Qt.alpha(leiste.l.text, kimaus.containsMouse || K.modus === "ki" ? .13 : 0)
+                }
+                Bild { anchors.centerIn: parent; width: 20; height: 20; zeichen: "ki"; farbe: kiknopf.s.laeuft.length ? leiste.l.akzent : leiste.l.text; opacity: kiknopf.s.an ? 1 : .45 }
+                MouseArea { id: kimaus; anchors.fill: parent; hoverEnabled: true; onClicked: K.zeige("ki") }
+                Hinweis { wo: kiknopf; zeigen: kimaus.containsMouse; text: "KI: " + kiknopf.s.stufenname + (kiknopf.s.laeuft.length ? ", läuft gerade" : "") }
+            }
+
             // ------------------------------------------------ Infobereich
             Repeater {
                 model: K.info

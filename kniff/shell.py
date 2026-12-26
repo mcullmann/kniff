@@ -30,6 +30,7 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .ideen import Ideen  # noqa: E402
+from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
@@ -44,7 +45,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 <method name="NeuLesen"/>
 </interface></node>"""
 
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki")
 # Was „kniff tue“ außer Tasten und Klappen noch annimmt
 WEITERE = {"start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
@@ -173,6 +174,7 @@ class Kern(QObject):
         self.lies_schreibtisch()
         self.widgets = Widgets(self)
         self.downloads = Downloads(self)
+        self.ki = KI(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -926,7 +928,7 @@ class Kern(QObject):
             self.zeige("schublade")
             return True
         self.klappe_zu()
-        if self.ideen.tue(aktion) or self.werk.tue(aktion):
+        if self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
             return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
@@ -1091,6 +1093,7 @@ class Kern(QObject):
         for k in ("leiste", "kacheln"):
             self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()
         self.regelung.neu_lesen()
+        self.ki.geaendert.emit()
         design.waehle(skins.bedienung(self.e, self.skins), self.e["regeln"])
         self.werk.neu_lesen()
         self.zeige_skin()
@@ -1439,7 +1442,7 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film)):
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1463,6 +1466,7 @@ def main():
     k.werk.start()
     k.x.starte_wache()
     k.regelung.start()
+    k.ki.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
     if programme.oeffnet_ordner() == "kniff-dateien.desktop":
