@@ -1,0 +1,46 @@
+#!/bin/sh
+# Baut das Paket für Fedora oder openSUSE: paket/rpm-bauen fedora|suse [ZIELORDNER]
+# Braucht rpmbuild (Paket rpm-build); das Paket gilt für alle Prozessoren.
+set -e
+hier=$(cd "$(dirname "$0")/.." && pwd)
+familie=$1
+ziel=$(cd "${2:-$hier}" && pwd)
+fassung=$(cat "$hier/paket/fassung")
+bau=$(mktemp -d)
+trap 'rm -rf "$bau"' EXIT
+sh "$hier/paket/dateien.sh" "$hier" "$bau/dateien"
+{
+    cat <<ENDE
+Name: kniff
+Version: $fassung
+Release: 1
+Summary: Oberfläche im Stil von Windows 10 mit klugen Tasten
+License: GPL-3.0-or-later
+URL: https://github.com/mcullmann/kniff
+BuildArch: noarch
+AutoReqProv: no
+Requires: python3 >= 3.9
+ENDE
+    sh "$hier/paket/bausteine" "$familie" muss | sed 's/^/Requires: /'
+    sh "$hier/paket/bausteine" "$familie" gut | sed 's/^/Recommends: /'
+    cat <<ENDE
+
+%description
+Kniff ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben
+der bisherigen auswählen lässt. Sie bringt elf Skins, viele Win-Tasten,
+eine nummerierte Zwischenablage und dezente Lerntipps mit.
+
+%install
+cp -a "$bau/dateien/." "%{buildroot}/"
+
+%files
+%defattr(-,root,root,-)
+/usr/share/kniff
+/usr/share/doc/kniff
+ENDE
+    (cd "$bau/dateien" && find . -type f ! -path './usr/share/kniff/*' ! -path './usr/share/doc/kniff/*' | sed 's/^\.//')
+} > "$bau/kniff.spec"
+rpmbuild -bb --quiet --define "_topdir $bau/rpm" --define "_rpmdir $bau/fertig" --define "__brp_python_bytecompile %{nil}" \
+    --define "__os_install_post %{nil}" --define "_build_id_links none" "$bau/kniff.spec" >&2
+cp "$bau/fertig/noarch/kniff-$fassung-1.noarch.rpm" "$ziel/"
+echo "$ziel/kniff-$fassung-1.noarch.rpm"

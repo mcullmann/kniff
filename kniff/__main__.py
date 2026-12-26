@@ -15,6 +15,8 @@
   kniff laden DATEI                gesicherte Einstellungen übernehmen; bringt die Datei Befehle mit, fragt Kniff vorher
   kniff laden DATEI --mit-befehlen dasselbe ohne Rückfrage, für eigene Skripte
   kniff dateien [ORDNER ...]       öffnet den Dateimanager
+  kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
+  kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
 """
 import sys
@@ -22,7 +24,7 @@ from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import skins  # noqa: E402
+from kniff import skins, system  # noqa: E402
 from kniff.einstellungen import Einstellungen, befehle, lies_sicherung, ohne_befehle, sichere  # noqa: E402
 
 
@@ -44,8 +46,19 @@ def main(a):
     if not a or a[0] in ("-h", "--help", "hilfe"):
         print(__doc__)
         return 0
+    if a[0] in ("-V", "--version", "fassung"):
+        print("Kniff", system.fassung())
+        return 0
+    if a[0] in ("pruefen", "prüfen"):
+        return system.pruefen()
     if a[0] == "sitzung":
-        from kniff import sitzung
+        try:
+            import PyQt6.sip  # noqa: F401
+            from kniff import modell, sitzung  # noqa: F401
+        except ImportError as f:
+            return system.melde_fehlende(f"{type(f).__name__}: {f}")
+        if not system.vorhanden("bef:openbox"):
+            return system.melde_fehlende()
         sitzung.main()
         return 0
     if a[0] == "dateien":

@@ -15,13 +15,9 @@ from pathlib import Path
 
 from . import anzeige, design, einstellungen, skins, werkstatt
 from .einstellungen import Einstellungen
+from .system import RECHTEFRAGE
 
 HIER = Path(__file__).resolve().parent.parent
-RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-agent-1",
-               "/usr/lib/x86_64-linux-gnu/polkit-mate/polkit-mate-authentication-agent-1", "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1",
-               "/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1", "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
-               "/usr/libexec/polkit-gnome-authentication-agent-1", "/usr/libexec/lxqt-policykit-agent", "/usr/bin/lxqt-policykit-agent",
-               "/usr/libexec/xfce-polkit", "/usr/lib/xfce-polkit/xfce-polkit")
 WEITERGEBEN = ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_TYPE",
                "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE", "LANG", "LANGUAGE", "XCURSOR_SIZE", "XCURSOR_THEME",
                "XDG_DATA_DIRS")      # ohne den eigenen Ordner fänden über D-Bus gestartete Programme das Design nicht
@@ -87,7 +83,12 @@ class Sitzung:
             design.schreibe(profil, "user-db:kniff\nuser-db:user\n")
             e["DCONF_PROFILE"] = str(profil)
         bei = str(design.ordner() / "daten")
-        e["XDG_DATA_DIRS"] = bei + ":" + (e.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share")
+        orte = [bei] + (e.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+        # Nicht jedes Anmeldebild nennt diese Orte; ohne sie fehlten Programme aus Flatpak und Snap im Startmenü.
+        for o in (str(Path.home() / ".local/share/flatpak/exports/share"), "/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop"):
+            if o not in [x.rstrip("/") for x in orte]:
+                orte.append(o)
+        e["XDG_DATA_DIRS"] = ":".join(orte)
 
     def eigenes(self, faktor, system):
         """Mauszeiger und Sprache gelten für alles, was danach startet."""
@@ -200,6 +201,7 @@ class Sitzung:
             self.vorher = {k: os.environ[k] for k in self.dazu if k in os.environ}
         os.environ.update({k: v for k, v in self.dazu.items() if not k.startswith(("KNIFF_", "PYTHON"))})
         still("dbus-update-activation-environment", "--systemd", *[v for v in (*WEITERGEBEN, *self.dazu) if v in os.environ])
+        still("xdg-user-dirs-update")       # legt bei neuen Konten Dokumente, Bilder usw. an; braucht die Sprache von oben
         alle = skins.alle_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
@@ -214,7 +216,9 @@ class Sitzung:
         self.starte("xsettingsd", ["xsettingsd", "-c", str(o / "xsettingsd.conf")])
         self.starte("picom", ["picom", "--config", str(o / "picom.conf")])
         agent = next((a for a in RECHTEFRAGE if os.access(a, os.X_OK)), None)
-        if agent:
+        if agent and not Path("/run/systemd/seats").exists():      # weder systemd-logind noch elogind
+            print("kniff: Ohne Anmeldedienst (logind) gibt es keine Rechteabfrage.", flush=True)
+        elif agent:
             self.starte("rechtefrage", [agent])
         # Die Oberfläche malt selbst; Qt-Designs für Programme würden dabei nur stören. shell.py gibt sie an Programme weiter.
         shell = {**{k: v for k, v in os.environ.items() if not k.startswith(("QT_", "KNIFF_BUS"))},

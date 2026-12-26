@@ -1,0 +1,186 @@
+# Software installieren unter Kniff
+
+Verfahren der Softwareinstallation in Abhängigkeit von der zugrunde liegenden Linux-Distribution. Stand: 26. Dezember 2026.
+
+## Kurzfassung
+
+Kniff ist eine Arbeitsumgebung, keine Distribution. Welche Programme verfügbar sind und wie sie eingerichtet werden, bestimmt das darunterliegende System. Für den Alltag genügt eine feste Reihenfolge:
+
+1. **Programmladen** des Systems öffnen, Namen suchen, installieren.
+2. Fehlt das Programm dort oder ist es zu alt: **[Flathub](https://flathub.org/de)**, möglichst mit Prüfzeichen am Herstellernamen.
+3. Erst danach: **Paketdatei** (`.deb`, `.rpm`) oder **AppImage** von der Seite des Herstellers.
+
+In Kniff steht derselbe Einstieg unter Einstellungen (Win + I) → „Updates und Programme“ → „So kommst du an neue Programme“. Dort erscheinen nur die Wege, die zum erkannten System passen. Welches System das ist, zeigt `kniff pruefen` in der ersten Zeile.
+
+## 1 Begriffe und Bewertungsmaßstab
+
+*Paket* bezeichnet ein Archiv aus Programmdateien und Metadaten. *Paketverwaltung* bezeichnet das Programm, das Pakete samt Abhängigkeiten einrichtet, aktualisiert und entfernt. *Paketquelle* bezeichnet einen Server, dessen Pakete anhand kryptografischer Signaturen geprüft werden.
+
+Die Verfahren werden nach vier Kriterien verglichen: Prüfung der Herkunft, Umfang der gewährten Rechte, Versorgung mit Aktualisierungen und rückstandsfreie Entfernbarkeit.
+
+| Verfahren | Herkunft geprüft durch | Rechte bei der Installation | Aktualisierung | Entfernen |
+|---|---|---|---|---|
+| Paketquelle der Distribution | Distribution | Verwaltungsrechte | mit dem System | vollständig |
+| Flatpak von Flathub | Flathub; Prüfzeichen bestätigt den Hersteller | Verwaltungsrechte oder nur das eigene Konto | `flatpak update` oder Programmladen | vollständig, Programmdaten auf Wunsch |
+| Snap | Snap Store | Verwaltungsrechte | selbsttätig | vollständig |
+| Fremde Paketquelle (PPA, COPR, OBS, Hersteller) | Betreiber der Quelle | Verwaltungsrechte | mit dem System | vollständig, Quelle gesondert austragen |
+| AUR (nur Arch) | niemand; Bauplan selbst lesen | Verwaltungsrechte beim Einrichten | von Hand oder mit Hilfsprogramm | vollständig |
+| Einzelne Paketdatei | niemand; Vertrauen in die Internetseite | Verwaltungsrechte | nur, wenn das Paket eine Quelle einträgt | vollständig |
+| AppImage | niemand; Vertrauen in die Internetseite | keine | meist von Hand | Datei löschen |
+| Sprachwerkzeuge (`pipx`, `npm`, `cargo`) | jeweiliges Verzeichnis, geringe Prüfung | keine | von Hand | vollständig über das Werkzeug |
+
+Pakete dürfen bei der Einrichtung Skripte mit Verwaltungsrechten ausführen. Wer eine fremde Quelle einträgt, vertraut ihrem Betreiber daher den gesamten Rechner an, nicht nur ein einzelnes Programm.
+
+## 2 Bestimmung des Systems
+
+Im Terminal des Rechners:
+
+```sh
+kniff pruefen
+```
+
+Ohne Kniff liefert `cat /etc/os-release` dieselbe Angabe; maßgeblich sind `ID` und `ID_LIKE`.
+
+| Familie | Beispiele | Paketverwaltung | Paketformat |
+|---|---|---|---|
+| Debian | Linux Mint, Ubuntu, Debian, Zorin OS, Pop!_OS | `apt` | `.deb` |
+| Fedora | Fedora, Nobara | `dnf` | `.rpm` |
+| Arch | Arch Linux, Manjaro, EndeavourOS, CachyOS | `pacman` | `.pkg.tar.zst` |
+| openSUSE | Tumbleweed, Leap | `zypper` | `.rpm` |
+| Void | Void Linux | `xbps` | `.xbps` |
+| Alpine | Alpine Linux, postmarketOS | `apk` | `.apk` |
+| schreibgeschützte Systeme | Fedora Silverblue, Kinoite, Bazzite, SteamOS | vorrangig Flatpak | |
+
+Paketformate sind nicht zwischen Familien austauschbar. Auch `.rpm`-Dateien für Fedora und openSUSE unterscheiden sich in den Namen der Abhängigkeiten.
+
+## 3 Paketverwaltung der Distribution
+
+Alle Befehle laufen im Terminal des Rechners (Strg + Alt + T). `NAME` steht für den Paketnamen.
+
+| Vorgang | Debian-Familie | Fedora | Arch | openSUSE | Void | Alpine |
+|---|---|---|---|---|---|---|
+| Suchen | `apt search NAME` | `dnf search NAME` | `pacman -Ss NAME` | `zypper search NAME` | `xbps-query -Rs NAME` | `apk search NAME` |
+| Einrichten | `sudo apt install NAME` | `sudo dnf install NAME` | `sudo pacman -S NAME` | `sudo zypper install NAME` | `sudo xbps-install -S NAME` | `doas apk add NAME` |
+| Entfernen | `sudo apt remove NAME` | `sudo dnf remove NAME` | `sudo pacman -Rs NAME` | `sudo zypper remove NAME` | `sudo xbps-remove -R NAME` | `doas apk del NAME` |
+| Alles aktualisieren | `sudo apt update && sudo apt full-upgrade` | `sudo dnf upgrade` | `sudo pacman -Syu` | Leap: `sudo zypper update`; Tumbleweed: `sudo zypper dup` | `sudo xbps-install -Su` | `doas apk upgrade --update-cache` |
+
+Hinweise zu einzelnen Systemen:
+
+- **Arch.** Teilaktualisierungen werden nicht unterstützt. `pacman -Sy NAME` ohne gleichzeitige Gesamtaktualisierung kann Programme unbrauchbar machen; stattdessen `sudo pacman -Syu NAME`.
+- **Tumbleweed.** Die fortlaufende Ausgabe wird mit `zypper dup` aktualisiert, nicht mit `zypper update`.
+- **Debian.** Die stabile Ausgabe enthält absichtlich ältere Programmfassungen mit Sicherheitskorrekturen. Für neuere Fassungen eignet sich Flatpak besser als das Mischen von Debian-Ausgaben.
+
+## 4 Flatpak
+
+Flatpak-Programme bringen ihre Laufzeitumgebung mit und laufen in einer Sandbox mit einzeln vergebenen Rechten. Das Verfahren ist auf allen genannten Distributionen gleich.
+
+Einmalig einrichten (auf Linux Mint bereits vorhanden):
+
+| System | Befehl im Terminal |
+|---|---|
+| Debian, Ubuntu | `sudo apt install flatpak` |
+| Fedora | meist vorhanden, sonst `sudo dnf install flatpak` |
+| Arch | `sudo pacman -S flatpak` |
+| openSUSE | `sudo zypper install flatpak` |
+| Void | `sudo xbps-install -S flatpak` |
+| Alpine | `doas apk add flatpak` |
+
+Danach überall derselbe Befehl, anschließend einmal ab- und wieder anmelden:
+
+```sh
+sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+```
+
+Verwendung am Beispiel des Mediaspielers VLC:
+
+```sh
+flatpak install flathub org.videolan.VLC
+flatpak update
+flatpak uninstall org.videolan.VLC
+```
+
+Die Programmverwaltung von Linux Mint blendet seit Fassung 22 Flatpaks ohne bestätigten Hersteller standardmäßig aus [1]. Fehlt dort ein Programm, das auf Flathub sichtbar ist, liegt meist diese Voreinstellung vor.
+
+Grenzen: höherer Speicherbedarf durch mitgelieferte Laufzeitumgebungen; Programme sehen unter Umständen nicht alle Ordner. Freigaben lassen sich mit dem Programm „Flatseal“ einsehen und ändern.
+
+## 5 Snap
+
+Snap ist auf Ubuntu vorinstalliert. Linux Mint sperrt die Einrichtung durch die Datei `/etc/apt/preferences.d/nosnap.pref`; das Aufheben der Sperre ist im Handbuch von Snap beschrieben [2]. Auf anderen Systemen ist Snap nachrüstbar, wegen der Abhängigkeit von `systemd` jedoch nicht auf Void und Alpine. Wo ein Programm auch auf Flathub vorliegt, besteht unter Kniff kein Grund für einen zweiten Weg dieser Art.
+
+## 6 Fremde Paketquellen
+
+| System | Quelle | Zweck | Beispiel |
+|---|---|---|---|
+| Ubuntu, Mint | PPA | neuere Fassungen einzelner Programme | `sudo add-apt-repository ppa:NAME/PPA` |
+| Fedora | RPM Fusion | Medienformate, Grafiktreiber | siehe [Anleitung](https://rpmfusion.org/Configuration) |
+| Fedora | COPR | Pakete einzelner Personen | `sudo dnf copr enable NAME/PROJEKT` |
+| Arch | AUR | Baupläne einzelner Personen | siehe unten |
+| openSUSE | Packman, Open Build Service | Medienformate, Pakete einzelner Personen | siehe [software.opensuse.org](https://software.opensuse.org) |
+
+PPAs sind für bestimmte Ubuntu-Ausgaben gebaut und gehören nicht auf Debian; das Debian-Projekt rät von fremden Quellen allgemein ab [3].
+
+Das AUR enthält keine fertigen Pakete, sondern von Nutzerinnen und Nutzern eingestellte Baupläne [4]. Vor dem Bauen ist die Datei `PKGBUILD` zu lesen, da sie beliebige Befehle ausführen kann:
+
+```sh
+sudo pacman -S --needed base-devel git
+git clone https://aur.archlinux.org/NAME.git
+less NAME/PKGBUILD
+cd NAME && makepkg -si
+```
+
+## 7 Einzelne Paketdateien
+
+Paketdateien werden nur von der Internetseite des Herstellers bezogen und über die Paketverwaltung eingerichtet, damit Abhängigkeiten aufgelöst werden. Das `./` ist nötig, sonst sucht die Paketverwaltung in ihren Quellen.
+
+| System | Befehl im Terminal, im Ordner der Datei |
+|---|---|
+| Debian-Familie | `sudo apt install ./datei.deb` |
+| Fedora | `sudo dnf install ./datei.rpm` |
+| openSUSE | `sudo zypper install ./datei.rpm` |
+| Arch | `sudo pacman -U ./datei.pkg.tar.zst` |
+
+## 8 AppImage
+
+Ein AppImage ist eine einzelne ausführbare Datei:
+
+```sh
+chmod +x Programm.AppImage
+./Programm.AppImage
+```
+
+Ältere AppImages benötigen die Bibliothek FUSE 2 [5]. Erscheint die Meldung „AppImages require FUSE to run“, hilft auf Ubuntu 24.04 und Linux Mint 22 das Paket `libfuse2t64`, auf Arch `fuse2`, auf Fedora `fuse-libs`; ersatzweise lässt sich das Programm mit `./Programm.AppImage --appimage-extract-and-run` starten.
+
+## 9 Werkzeuge für Entwicklung und Bastelei
+
+- **Python.** `pip install` ohne virtuelle Umgebung wird von aktuellen Distributionen abgelehnt, weil es Dateien der Paketverwaltung überschreiben kann (PEP 668 [6]). Für Programme eignet sich `pipx install NAME`, für Bibliotheken `python3 -m venv`. Die Option `--break-system-packages` ist zu vermeiden: Kniff selbst verwendet das Python des Systems.
+- **Node, Rust, Go.** Einrichtung in das eigene Benutzerverzeichnis, ohne `sudo`.
+- **Distrobox, Toolbx.** Stellen eine andere Distribution als Container im eigenen Konto bereit. Damit lassen sich etwa AUR-Pakete auf Linux Mint verwenden, ohne das Grundsystem zu verändern.
+- **Homebrew, Nix.** Eigenständige Paketverwaltungen neben der des Systems; geeignet für Kommandozeilenprogramme in aktueller Fassung.
+- **Aus dem Quelltext.** `sudo make install` umgeht die Paketverwaltung und hinterlässt Dateien, die niemand mehr aktualisiert. Vorzuziehen ist ein Zielordner im eigenen Konto (`--prefix="$HOME/.local"`).
+
+## 10 Schreibgeschützte Systeme
+
+Bei Fedora Silverblue, Kinoite, Bazzite und SteamOS wird das Grundsystem als Ganzes ersetzt. Vorgesehen sind Flatpak für Programme mit Oberfläche und Toolbx oder Distrobox für die Kommandozeile [7]. Auf Fedora-Systemen ergänzt `rpm-ostree install NAME` das Grundsystem; die Änderung gilt nach einem Neustart. Auf SteamOS überstehen Änderungen am Grundsystem eine Systemaktualisierung nicht.
+
+## 11 Windows-Programme
+
+Zuerst ist zu prüfen, ob eine Linux-Fassung oder ein gleichwertiges Programm vorliegt. Andernfalls kommen Bottles (Flatpak) für einzelne Anwendungen, Steam mit Proton für Spiele und eine virtuelle Maschine für alles Übrige infrage. Die Verträglichkeit ist je Programm verschieden und vorab nicht zugesichert.
+
+## 12 Sicherheitsregeln
+
+1. Reihenfolge der Kurzfassung einhalten; der Programmladen ist auch der sicherste Weg.
+2. Befehle aus dem Internet erst lesen, dann ausführen. Dies gilt auch für `curl … | sh`.
+3. Dasselbe Programm nicht auf zwei Wegen einrichten; sonst laufen zwei Fassungen mit getrennten Einstellungen.
+4. Vor größeren Eingriffen einen Sicherungspunkt anlegen, etwa mit Timeshift.
+
+## Quellen und Prüfstand
+
+1. OMG! Ubuntu: [Linux Mint will hide unverified Flatpaks](https://www.omgubuntu.co.uk/2024/06/linux-mint-will-hide-unverified-flatpaks), 2024.
+2. Snap-Dokumentation: [Install snap on Linux Mint](https://snapcraft.io/docs/tutorials/install-the-daemon/linux-mint/index.html).
+3. Debian Wiki: [DontBreakDebian](https://wiki.debian.org/DontBreakDebian/).
+4. ArchWiki: [Arch User Repository](https://wiki.archlinux.org/title/Arch_User_Repository).
+5. AppImage-Dokumentation: [FUSE](https://docs.appimage.org/user-guide/troubleshooting/fuse.html).
+6. Python: [PEP 668](https://peps.python.org/pep-0668/).
+7. Fedora-Dokumentation: [Silverblue, Getting Started](https://docs.fedoraproject.org/en-US/fedora-silverblue/getting-started/).
+
+Die Quellen 1, 2 und 5 wurden für diese Fassung gelesen; die übrigen sind als weiterführende Belege angegeben. Die Befehle entsprechen der üblichen Verwendung der Werkzeuge und wurden nicht einzeln auf jeder Distribution ausgeführt.

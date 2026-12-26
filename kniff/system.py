@@ -1,0 +1,202 @@
+"""Auf welchem Linux läuft Kniff, was fehlt dort, und wie kommen Programme darauf?
+
+Braucht nur die Standardbibliothek, damit „kniff pruefen“ auch dann noch antwortet, wenn Bausteine fehlen.
+"""
+import importlib.util
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ANLEITUNG = "https://github.com/mcullmann/kniff/blob/main/docs/software-installieren.md"
+DATEN = Path(__file__).resolve().parent / "daten"
+FAMILIEN = ("debian", "fedora", "arch", "suse", "void", "alpine")
+# Womit die Familie erkannt wird, wenn /etc/os-release nichts sagt
+WERKZEUG = {"debian": "apt-get", "fedora": "dnf", "arch": "pacman", "suse": "zypper", "void": "xbps-install", "alpine": "apk"}
+HOLEN = {"debian": "sudo apt install", "fedora": "sudo dnf install", "arch": "sudo pacman -S --needed", "suse": "sudo zypper install",
+         "void": "sudo xbps-install -S", "alpine": "doas apk add"}
+RECHTEFRAGE = ("/usr/bin/lxpolkit", "/usr/libexec/polkit-mate-authentication-agent-1",
+               "/usr/lib/x86_64-linux-gnu/polkit-mate/polkit-mate-authentication-agent-1", "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1",
+               "/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1", "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
+               "/usr/libexec/polkit-gnome-authentication-agent-1", "/usr/lib/polkit-gnome-authentication-agent-1",
+               "/usr/libexec/lxqt-policykit-agent", "/usr/bin/lxqt-policykit-agent", "/usr/libexec/xfce-polkit", "/usr/lib/xfce-polkit/xfce-polkit")
+
+
+def fassung():
+    for p in (DATEN.parent / "fassung", DATEN.parent.parent / "paket/fassung"):
+        if p.exists():
+            return p.read_text("utf-8").strip()
+    return "unbekannt"
+
+
+def lies_os(text=None):
+    if text is None:
+        text = next((Path(p).read_text("utf-8", "replace") for p in ("/etc/os-release", "/usr/lib/os-release") if Path(p).exists()), "")
+    return {k: v.strip().strip("\"'") for k, _, v in (z.partition("=") for z in text.splitlines()) if v and not k.startswith("#")}
+
+
+def familie(info=None, hat=shutil.which):
+    """Eine aus FAMILIEN oder "" – auch für Abkömmlinge wie Mint, Nobara, Manjaro oder CachyOS."""
+    info = lies_os() if info is None else info
+    namen = [info.get("ID", ""), *info.get("ID_LIKE", "").split()]
+    for n in namen:
+        for f, worte in (("debian", ("debian", "ubuntu", "linuxmint")), ("fedora", ("fedora", "rhel", "centos")), ("arch", ("arch", "archlinux", "manjaro")),
+                         ("suse", ("suse", "opensuse", "sles")), ("void", ("void",)), ("alpine", ("alpine", "postmarketos"))):
+            if n in worte or n.startswith("opensuse") and f == "suse":
+                return f
+    return next((f for f in FAMILIEN if hat(WERKZEUG[f])), "")
+
+
+def unveraenderlich():
+    """Systeme wie Silverblue, Bazzite oder SteamOS, deren Grundsystem nur als Ganzes getauscht wird."""
+    if Path("/run/ostree-booted").exists() or shutil.which("transactional-update") and not os.access("/usr", os.W_OK) and nur_lesbar():
+        return True
+    return lies_os().get("ID") in ("steamos", "nixos")
+
+
+def nur_lesbar(ort="/usr"):
+    try:
+        return bool(os.statvfs(ort).f_flag & os.ST_RDONLY)
+    except OSError:
+        return False
+
+
+def name():
+    i = lies_os()
+    return i.get("PRETTY_NAME") or i.get("NAME") or platform.system()
+
+
+def bausteine():
+    aus = []
+    for z in (DATEN / "bausteine.txt").read_text("utf-8").splitlines():
+        if z and not z.startswith("#"):
+            rang, probe, wozu, *pakete = [t.strip() for t in z.split("|")]
+            aus.append({"rang": rang, "probe": probe, "wozu": wozu, "pakete": {f: [p for p in t.split() if p != "-"] for f, t in zip(FAMILIEN, pakete)}})
+    return aus
+
+
+def qt_ort(was):
+    try:
+        from PyQt6.QtCore import QLibraryInfo
+        return Path(QLibraryInfo.path(getattr(QLibraryInfo.LibraryPath, was)))
+    except (ImportError, AttributeError):
+        return None
+
+
+def vorhanden(probe):
+    art, _, was = probe.partition(":")
+    if art == "py":
+        try:
+            return importlib.util.find_spec(was) is not None
+        except (ImportError, ValueError):
+            return False
+    if art == "bef":
+        return shutil.which(was, path=os.environ.get("PATH", "") + ":/usr/bin:/usr/sbin:/usr/libexec:/usr/lib/xorg") is not None
+    if art == "rechtefrage":
+        return any(os.access(p, os.X_OK) for p in RECHTEFRAGE)
+    ort = qt_ort("QmlImportsPath" if art == "qml" else "PluginsPath")
+    if not ort:
+        return False
+    return (ort / was / "qmldir").exists() if art == "qml" else (ort / "imageformats/libqsvg.so").exists()
+
+
+def fehlende(rang=None):
+    return [b for b in bausteine() if rang in (None, b["rang"]) and not vorhanden(b["probe"])]
+
+
+def befehl_fuer(fehlt, f=None):
+    """Der Befehl, der die fehlenden Bausteine holt, oder "" auf unbekannten Systemen."""
+    f = familie() if f is None else f
+    pakete = list(dict.fromkeys(p for b in fehlt for p in b["pakete"].get(f, [])))
+    return f"{HOLEN[f]} {' '.join(pakete)}" if f and pakete else ""
+
+
+def pruefen():
+    """Für „kniff pruefen“: Rückgabe 0 = vollständig, 1 = es fehlt etwas Nötiges, 2 = nur einzelne Funktionen fehlen."""
+    f = familie()
+    print(f"Kniff {fassung()} auf {name()} (Python {platform.python_version()}, {sys.executable})")
+    fehlt = []
+    for b in bausteine():
+        da = vorhanden(b["probe"])
+        if not da:
+            fehlt.append(b)
+        art, _, was = b["probe"].partition(":")
+        was = was or {"svg": "Qt-SVG", "rechtefrage": "Rechteabfrage"}[art]
+        print(f"  {'✓' if da else '✗'} {was:24} {b['wozu']}" + ("" if da else "  – fehlt" + (", nötig" if b["rang"] == "muss" else "")))
+    if not f:
+        print("Diese Paketverwaltung kennt Kniff nicht. Fehlendes bitte unter ähnlichem Namen suchen.")
+    if fehlt:
+        b = befehl_fuer(fehlt, f)
+        print(f"Es fehlen {len(fehlt)} Bausteine." if len(fehlt) > 1 else "Ein Baustein fehlt." , f"Im Terminal nachholen:\n  {b}" if b else "")
+        return 1 if any(b["rang"] == "muss" for b in fehlt) else 2
+    print("Alles da.")
+    return 0
+
+
+def melde_fehlende(grund=""):
+    """Sagt im Anmeldebild gestarteten Leuten, warum Kniff nicht aufgeht, statt sie wortlos zurückzuwerfen."""
+    fehlt = fehlende("muss")
+    b = befehl_fuer(fehlt)
+    text = "Kniff kann nicht starten, weil etwas fehlt:\n\n" + ("\n".join(f"• {x['probe'].partition(':')[2] or 'Qt-SVG'} ({x['wozu']})" for x in fehlt) or grund)
+    text += "\n\nWähle im Anmeldebild deine andere Oberfläche und öffne dort ein Terminal." + (f"\nDieser Befehl holt alles nach:\n\n{b}" if b else "")
+    print(text + (f"\n\n{grund}" if grund else ""), file=sys.stderr)
+    ort = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff"
+    try:
+        ort.mkdir(parents=True, exist_ok=True)
+        (ort / "sitzung.log").write_text(text + "\n" + grund + "\n", "utf-8")
+    except OSError:
+        pass
+    if os.environ.get("DISPLAY"):
+        for befehl in (["zenity", "--error", "--no-markup", "--title=Kniff", "--width=520", "--text=" + text], ["kdialog", "--error", text],
+                       ["xmessage", "-center", text], ["xterm", "-e", "sh", "-c", 'printf "%s\\n" "$1"; read x', "sh", text]):
+            if shutil.which(befehl[0]):
+                subprocess.run(befehl, check=False)
+                break
+    return 1
+
+
+# ------------------------------------------------------------ Wege zu Programmen
+def wege(f=None, hat=shutil.which):
+    """Die Wege aus software.json, die es auf diesem System gibt, mit eingesetztem Befehl und Stand."""
+    f = familie() if f is None else f
+    fest = unveraenderlich()
+    aus = []
+    for w in json.loads((DATEN / "software.json").read_text("utf-8")):
+        fuer = w.get("fuer")
+        if fuer and f not in fuer or fest and w.get("grundsystem"):
+            continue
+        z = dict(w)
+        for k in ("befehl", "hilfe", "einrichten"):
+            if isinstance(z.get(k), dict):
+                z[k] = z[k].get(f, z[k].get("sonst", ""))
+        if z.get("befehl") == "sudo zypper update" and "tumbleweed" in lies_os().get("ID", ""):
+            z["befehl"] = "sudo zypper dup"
+        z["da"] = not w.get("braucht") or hat(w["braucht"]) is not None
+        aus.append(z)
+    return aus
+
+
+def zaehle_updates(f, code, aus):
+    """Wie viele Pakete warten? None, wenn die Auskunft nichts taugt. `dnf check-upgrade` meldet Funde mit 100."""
+    if f == "fedora":
+        return len(re.findall(r"^\S+\.(?:noarch|x86_64|i686|aarch64)\s+\S+\s+\S+\s*$", aus.split("Obsoleting")[0], re.M)) if code in (0, 100) else None
+    if f == "arch":     # ohne Funde endet pacman -Qu mit 1
+        return len([z for z in aus.splitlines() if " -> " in z and "[ignored]" not in z]) if code in (0, 1) else None
+    if code:
+        return None
+    if f == "debian":
+        return len([z for z in aus.splitlines() if "/" in z])
+    if f == "suse":
+        return len(re.findall(r"^v\s*\|", aus, re.M))
+    if f == "alpine":
+        return len([z for z in aus.splitlines() if " < " in z])
+    return len(aus.splitlines())
+
+
+# Alle lesen nur den Stand der letzten Suche und brauchen keine Verwaltungsrechte.
+UPDATES = {"debian": ["apt", "list", "--upgradable"], "fedora": ["dnf", "-q", "-C", "check-upgrade"], "arch": ["pacman", "-Qu"],
+           "suse": ["zypper", "--no-refresh", "-q", "list-updates"], "void": ["xbps-install", "-nuM"], "alpine": ["apk", "version", "-l", "<"]}

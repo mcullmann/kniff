@@ -1,63 +1,142 @@
 #!/bin/sh
 # Richtet Kniff ein oder entfernt es wieder:  ./installieren   |   ./installieren --zurueck
+# Mit --ja fragt das Skript nicht nach (für Fortgeschrittene und Prüfungen).
 # Die bisherige Oberfläche bleibt unverändert; Kniff steht danach zusätzlich im Anmeldebild zur Wahl.
+# Geht auch ohne vorheriges Herunterladen; dann holt sich das Skript den Rest selbst.
 set -e
-hier=$(cd "$(dirname "$0")" && pwd)
+quelle=https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz
 
+hat() { command -v "$1" >/dev/null 2>&1; }
+stopp() { printf '%s\n' "$@" >&2; exit 1; }
 ja() {
+    [ "$immer" = 1 ] && return
     printf '%s [j/N] ' "$1"
-    read -r antwort || antwort=n
+    # Beim Aufruf über eine Pipe ist die Eingabe das Skript selbst, deshalb direkt vom Terminal lesen.
+    read -r antwort </dev/tty || antwort=n
     case $antwort in [jJyY]*) ;; *) echo "Es wurde nichts verändert."; exit 1 ;; esac
 }
-hat() { command -v "$1" >/dev/null 2>&1; }
-mit_rechten() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
+mit_rechten() {
+    if [ "$(id -u)" = 0 ]; then "$@"
+    elif hat sudo; then sudo "$@"
+    elif hat doas; then doas "$@"
+    else stopp "Dafür braucht es Verwaltungsrechte, aber weder sudo noch doas ist da. Bitte als root wiederholen."; fi
+}
+mit_eingabe() { if [ "$immer" = 1 ]; then "$@"; else "$@" </dev/tty; fi; }
+paketverwaltung() {
+    # os-release zuerst: Auf manchen Rechnern liegt eine zweite Paketverwaltung nur als Werkzeug herum.
+    art=$( [ -r /etc/os-release ] && . /etc/os-release; echo " $ID $ID_LIKE " )
+    case $art in
+        *" debian "*|*" ubuntu "*) hat apt-get && { echo debian; return; } ;;
+        *" fedora "*|*" rhel "*|*" centos "*) hat dnf && { echo fedora; return; } ;;
+        *" arch "*|*" manjaro "*) hat pacman && { echo arch; return; } ;;
+        *suse*) hat zypper && { echo suse; return; } ;;
+        *" void "*) hat xbps-install && { echo void; return; } ;;
+        *" alpine "*) hat apk && { echo alpine; return; } ;;
+    esac
+    for p in apt-get:debian dnf:fedora pacman:arch zypper:suse xbps-install:void apk:alpine; do
+        if hat "${p%:*}"; then echo "${p#*:}"; return; fi
+    done
+}
+# Void und Alpine: kein eigenes Paket, dafür eine Liste, damit sich alles wieder restlos entfernen lässt.
+liste=/usr/share/kniff/dateiliste
+weg_nach_liste() {
+    [ -r "$liste" ] || return 0
+    while read -r d; do
+        case $d in /usr/*kniff*) mit_rechten rm -f "$d" ;; esac
+    done < "$liste"
+    mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff
+}
 
-if [ "$1" = --zurueck ]; then
+immer= zurueck=
+for a in "$@"; do
+    case $a in
+        --ja) immer=1 ;;
+        --zurueck) zurueck=1 ;;
+        *) stopp "Unbekannt: $a" "Aufruf: installieren [--zurueck] [--ja]" ;;
+    esac
+done
+system=$(paketverwaltung)
+name=$( [ -r /etc/os-release ] && . /etc/os-release; echo "${PRETTY_NAME:-diesem System}" )
+
+if [ "$zurueck" = 1 ]; then
     ja "Kniff von diesem Rechner entfernen? Deine Dateien und die andere Oberfläche bleiben."
-    if hat dpkg && dpkg -s kniff >/dev/null 2>&1; then
-        mit_rechten apt-get remove kniff
-    else
-        mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff
-        mit_rechten rm -f /usr/bin/kniff /usr/share/applications/kniff-einstellungen.desktop /usr/share/xsessions/kniff.desktop /usr/share/xdg-desktop-portal/kniff-portals.conf \
-            /usr/share/applications/kniff-dateien.desktop /usr/share/applications/kniff-mimeapps.list /usr/share/icons/hicolor/scalable/apps/kniff-dateien.svg \
-            /usr/share/nemo-python/extensions/kniff_dateien.py
-    fi
+    if hat dpkg && dpkg -s kniff >/dev/null 2>&1; then mit_rechten apt-get remove ${immer:+-y} kniff
+    elif hat rpm && rpm -q kniff >/dev/null 2>&1; then
+        if hat dnf; then mit_rechten dnf remove ${immer:+-y} kniff; else mit_rechten zypper ${immer:+-n} remove kniff; fi
+    elif hat pacman && pacman -Q kniff >/dev/null 2>&1; then mit_rechten pacman -R ${immer:+--noconfirm} kniff
+    elif [ -r "$liste" ]; then weg_nach_liste
+    else stopp "Kniff ist hier nicht eingerichtet."; fi
     echo "Kniff ist entfernt. Deine Einstellungen liegen noch in ~/.config/kniff."
     exit 0
 fi
 
-if hat apt-get; then
-    sh "$hier/paket/deb-bauen" /tmp >/dev/null
-    paket=/tmp/kniff_$(cat "$hier/paket/fassung")_all.deb
-    chmod 644 "$paket"
-    echo "apt zeigt gleich, welche Bausteine dazukommen, und fragt noch einmal nach."
+if [ -e /run/ostree-booted ] || awk '($2 == "/" || $2 == "/usr") && $4 ~ /^ro(,|$)/ { r = 1 } END { exit !r }' /proc/mounts || [ "$(. /etc/os-release 2>/dev/null; echo "$ID")" = steamos ]; then
+    stopp "Auf $name ist das Grundsystem schreibgeschützt; dieses Skript kann es nicht erweitern. Es wurde nichts verändert." \
+        "Was stattdessen geht, steht in docs/einrichten.md: https://github.com/mcullmann/kniff/blob/main/docs/einrichten.md"
+fi
+[ -n "$system" ] || stopp "Die Paketverwaltung von $name kennt Kniff nicht. Es wurde nichts verändert." \
+    "Wie es von Hand geht, steht in docs/einrichten.md: https://github.com/mcullmann/kniff/blob/main/docs/einrichten.md"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+chmod 755 "$tmp"
+hier=
+case $0 in */installieren|installieren) hier=$(cd "$(dirname "$0")" && pwd) ;; esac
+if [ -z "$hier" ] || ! [ -r "$hier/paket/dateien.sh" ]; then
+    echo "Kniff wird heruntergeladen …"
+    if hat curl; then curl -fsSL "$quelle" -o "$tmp/kniff.tar.gz"
+    elif hat wget; then wget -qO "$tmp/kniff.tar.gz" "$quelle"
+    else stopp "Zum Herunterladen fehlt curl oder wget."; fi
+    tar xzf "$tmp/kniff.tar.gz" -C "$tmp"
+    hier=$tmp/kniff-main
+fi
+
+echo "$name erkannt. Gleich zeigt die Paketverwaltung, welche Bausteine dazukommen, und fragt nach."
+case $system in
+debian)
+    sh "$hier/paket/deb-bauen" "$tmp" >/dev/null
+    chmod 644 "$tmp"/kniff_*.deb
     # Der Schalter „Ordner | Pfad“ im Dateiverwalter Nemo braucht dessen Python-Anbindung; ohne Nemo ist sie überflüssig.
     dazu=
     if dpkg -s nemo >/dev/null 2>&1; then dazu=nemo-python; fi
-    mit_rechten apt-get install "$paket" $dazu
-elif hat dnf; then
-    pakete="python3-pyqt6 python3-xlib python3-gobject qt6-qtsvg qt6-qtdeclarative openbox picom xsettingsd i3lock xss-lock
-        xorg-x11-server-Xorg xrandr xset xsetroot xinput procps-ng fontconfig glx-utils lxpolkit tesseract tesseract-langpack-deu python3-numpy pulseaudio-utils"
+    mit_eingabe mit_rechten apt-get install ${immer:+-y} "$tmp"/kniff_*.deb $dazu
+    ;;
+fedora)
+    if ! hat rpmbuild; then
+        echo "Zum Bauen des Pakets braucht es zuerst rpm-build."
+        mit_eingabe mit_rechten dnf install ${immer:+-y} rpm-build
+    fi
+    sh "$hier/paket/rpm-bauen" fedora "$tmp" >/dev/null
+    mit_eingabe mit_rechten dnf install ${immer:+-y} "$tmp"/kniff-*.rpm
+    ;;
+suse)
+    if ! hat rpmbuild; then
+        echo "Zum Bauen des Pakets braucht es zuerst rpm-build."
+        mit_eingabe mit_rechten zypper ${immer:+-n} install rpm-build
+    fi
+    sh "$hier/paket/rpm-bauen" suse "$tmp" >/dev/null
+    # Das Paket ist selbst gebaut und deshalb nicht unterschrieben.
+    mit_eingabe mit_rechten zypper ${immer:+-n} install --allow-unsigned-rpm "$tmp"/kniff-*.rpm
+    ;;
+arch)
+    sh "$hier/paket/pacman-bauen" "$tmp" >/dev/null
+    # Arch rät von Teilaktualisierungen ab; deshalb ohne -y und mit dem Stand, den der Rechner schon hat.
+    mit_eingabe mit_rechten pacman -S --needed --asdeps ${immer:+--noconfirm} $(sh "$hier/paket/bausteine" arch) ||
+        stopp "" "Das hat nicht geklappt. Meist hilft es, zuerst den ganzen Rechner zu aktualisieren:  sudo pacman -Syu"
+    mit_eingabe mit_rechten pacman -U ${immer:+--noconfirm} --overwrite 'usr/*kniff*' "$tmp"/kniff-*.pkg.tar.gz
+    ;;
+void|alpine)
+    pakete=$(sh "$hier/paket/bausteine" $system)
     ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
-    mit_rechten dnf install $pakete
+    if [ $system = void ]; then mit_rechten xbps-install -Sy $pakete; else mit_rechten apk add $pakete; fi
+    weg_nach_liste
+    sh "$hier/paket/dateien.sh" "$hier" "$tmp/dateien"
+    (cd "$tmp/dateien" && find . -type f | sed 's/^\.//') > "$tmp/dateiliste"
     mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
-elif hat pacman; then
-    pakete="python-pyqt6 python-xlib python-gobject qt6-svg qt6-declarative openbox picom xsettingsd i3lock xss-lock
-        xorg-server xorg-xrandr xorg-xset xorg-xsetroot xorg-xinput procps-ng fontconfig mesa-utils polkit-gnome tesseract tesseract-data-deu tesseract-data-eng python-numpy libpulse"
-    ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
-    mit_rechten pacman -S --needed $pakete
-    mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
-elif hat zypper; then
-    pakete="python3-PyQt6 python3-python-xlib python3-gobject qt6-svg-imageformats qt6-declarative-imports openbox picom xsettingsd
-        i3lock xss-lock xorg-x11-server xrandr xset xsetroot xinput procps fontconfig Mesa-demo-x polkit-gnome tesseract-ocr tesseract-ocr-traineddata-german python3-numpy pulseaudio-utils"
-    ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
-    mit_rechten zypper install $pakete
-    mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
-else
-    echo "Für dieses System kennt Kniff die Paketverwaltung nicht. Es wurde nichts verändert."
-    echo "Gebraucht werden: Python ab 3.9 mit PyQt6, python-xlib und PyGObject, dazu openbox, picom, xsettingsd, i3lock und xss-lock."
-    echo "Danach kopiert dieser Befehl die Dateien:  sudo sh paket/dateien.sh . /"
-    exit 1
-fi
+    mit_rechten install -m 644 "$tmp/dateiliste" "$liste"
+    ;;
+esac
+echo
+/usr/bin/kniff pruefen || true
 echo
 echo "Fertig. Jetzt abmelden und im Anmeldebild neben dem Namen die Sitzung „Kniff“ wählen."

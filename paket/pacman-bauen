@@ -1,0 +1,30 @@
+#!/bin/sh
+# Baut das Paket für Arch Linux und seine Abkömmlinge: paket/pacman-bauen [ZIELORDNER]
+# Braucht nur bsdtar, das zu pacman gehört; das Paket gilt für alle Prozessoren.
+set -e
+hier=$(cd "$(dirname "$0")/.." && pwd)
+ziel=$(cd "${1:-$hier}" && pwd)
+fassung=$(cat "$hier/paket/fassung")
+bau=$(mktemp -d)
+trap 'rm -rf "$bau"' EXIT
+sh "$hier/paket/dateien.sh" "$hier" "$bau"
+{
+    cat <<ENDE
+pkgname = kniff
+pkgbase = kniff
+pkgver = $fassung-1
+pkgdesc = Oberfläche im Stil von Windows 10 mit klugen Tasten
+url = https://github.com/mcullmann/kniff
+builddate = $(date +%s)
+packager = mcullmann <mcullmann@users.noreply.github.com>
+size = $(($(du -sk "$bau/usr" | cut -f1) * 1024))
+arch = any
+license = GPL-3.0-or-later
+depend = python
+ENDE
+    sh "$hier/paket/bausteine" arch muss | sed 's/^/depend = /'
+    sh "$hier/paket/bausteine" arch gut | sed 's/^/optdepend = /'
+} > "$bau/.PKGINFO"
+cd "$bau"
+bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/kniff-$fassung-1-any.pkg.tar.gz" .PKGINFO usr
+echo "$ziel/kniff-$fassung-1-any.pkg.tar.gz"

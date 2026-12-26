@@ -18,7 +18,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, programme, werkstatt  # noqa: E402
+from . import design, einstellungen, programme, system, werkstatt  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -764,10 +764,14 @@ class Auskunft(QObject):
         gib([{"id": "zahl", "name": "Bereit zum Aktualisieren", "art": "info", "wert": "wird gezählt …", "bild": "runterladen"}] + mehr)
 
         def da(code, aus, _f):
-            n = len([z for z in aus.splitlines() if "/" in z])
-            gib([code == 0 and {"id": "zahl", "name": "Bereit zum Aktualisieren", "art": "info", "wert": f"{n} Pakete" if n != 1 else "1 Paket", "bild": "runterladen",
+            n = system.zaehle_updates(f, code, aus)
+            gib([n is not None and {"id": "zahl", "name": "Bereit zum Aktualisieren", "art": "info", "wert": f"{n} Pakete" if n != 1 else "1 Paket", "bild": "runterladen",
                                 "hilfe": "Stand der letzten Suche des Systems"}] + mehr)
-        self.b.los(["apt", "list", "--upgradable"], da)
+        f = system.familie()
+        if f in system.UPDATES:
+            self.b.los(system.UPDATES[f], da)
+        else:
+            gib(mehr or [{"id": "keins", "name": "Keine Aktualisierungsverwaltung gefunden", "art": "info", "wert": ""}])
 
     def t_updates(self, k, _v):
         self.werkzeug_oeffnen(k)
@@ -776,6 +780,46 @@ class Auskunft(QObject):
         gib(self.werkzeug("software") + self.werkzeug("quellen")[:1] or [{"id": "keins", "name": "Keine Programmverwaltung gefunden", "art": "info", "wert": ""}])
 
     t_software = t_updates
+
+    def wegzeilen(self, bastler):
+        for w in system.wege():
+            if bool(w.get("bastler")) != bastler:
+                continue
+            z = {"id": w["id"], "name": w["name"], "hilfe": w["hilfe"], "bild": w["bild"], "art": "info", "wert": ""}
+            befehl = w.get("befehl") if w["da"] else w.get("einrichten")
+            if w.get("oeffnen") and w["da"]:
+                z.update(art="knopf", wert="Öffnen")
+            elif befehl:
+                z.update(art="knopf", wert="Befehl kopieren", hilfe=f"{z['hilfe']}\n{'Erst einrichten' if not w['da'] else 'Befehl' if w['id'] == 'alles' else 'Beispiel'}: {befehl}")
+            yield z
+
+    def l_software_wege(self, gib):
+        gib([*self.wegzeilen(False), {"id": "anleitung", "name": "Die ganze Anleitung", "hilfe": f"Alle Wege für {system.name()}, mit Vor- und Nachteilen. Öffnet sich im Internet.",
+                                      "art": "knopf", "wert": "Lesen", "bild": "text"}])
+
+    def l_software_bastler(self, gib):
+        gib(list(self.wegzeilen(True)))
+
+    def t_software_wege(self, k, _v):
+        if k == "anleitung":
+            self.oeffne_adresse(system.ANLEITUNG)
+            return
+        w = next((w for w in system.wege() if w["id"] == k), None)
+        if not w:
+            return
+        if w.get("oeffnen") and w["da"]:
+            self.oeffne_adresse(w["oeffnen"])
+        elif befehl := w.get("befehl") if w["da"] else w.get("einrichten"):
+            self.kern.zwischenablage.setText(befehl)
+            self.kern.selbstmeldung("Befehl kopiert", "Öffne ein Terminal mit Strg + Alt + T und füge ihn dort mit Strg + Umschalt + V ein.")
+
+    t_software_bastler = t_software_wege
+
+    def oeffne_adresse(self, adresse):
+        try:
+            Gio.AppInfo.launch_default_for_uri(adresse, None)
+        except GLib.Error:
+            self.kern.selbstmeldung("Kein Internetprogramm gefunden", adresse)
 
     # ------------------------------------------------------------ Zeit und Sprache
     ZEIT = ("org.freedesktop.timedate1", "/org/freedesktop/timedate1")

@@ -1297,7 +1297,7 @@ def main():
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
     app = QGuiApplication([sys.argv[0], "-name", "kniff"])
     # Ab hier gilt die Umgebung für Programme, die Kniff startet: ohne die eigenen Angaben, mit denen der Sitzung.
-    for v in [v for v in os.environ if v.startswith("QT_") or v == "PYTHONPATH"]:
+    for v in [v for v in os.environ if v.startswith("QT_") or v in ("PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE")]:
         del os.environ[v]
     for v in [v for v in os.environ if v.startswith("KNIFF_QT_")]:
         os.environ[v[6:]] = os.environ.pop(v)

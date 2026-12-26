@@ -1,0 +1,44 @@
+#!/bin/sh
+# Prüft Kniff auf einer frischen Distribution: einrichten, Bausteine, Tests, Sitzung auf virtuellem Bildschirm, entfernen.
+# Nur in einem Wegwerf-Container als root ausführen, zum Beispiel:
+#   docker run --rm -v "$PWD:/quelle:ro" fedora sh /quelle/test/auf_distribution
+# Letzte Zeile der Ausgabe: „ergebnis: gut“ oder die Zahl der Fehler.
+set -u
+quelle=$(cd "$(dirname "$0")/.." && pwd)
+fehler=0
+schritt() { echo "== $1"; shift; if "$@"; then echo "-- gut"; else echo "-- FEHLER ($?)"; fehler=$((fehler + 1)); fi; }
+hat() { command -v "$1" >/dev/null 2>&1; }
+export LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive HOME=/tmp/heim
+mkdir -p $HOME
+
+werkzeug() {    # Nur für die Prüfung, nicht für Kniff selbst
+    if hat apt-get; then apt-get update -q && apt-get install -qy xvfb xterm xdotool xclip dbus-x11
+    elif hat dnf; then dnf install -qy xorg-x11-server-Xvfb xterm xdotool xclip dbus-daemon procps-ng
+    elif hat pacman; then pacman -Sy --noconfirm --needed xorg-server-xvfb xterm xdotool xclip dbus
+    elif hat zypper; then zypper -n -q install xorg-x11-server-Xvfb xterm xdotool xclip dbus-1-daemon awk tar gzip
+    elif hat xbps-install; then xbps-install -Syu xbps && xbps-install -y xorg-server-xvfb xterm xdotool xclip dbus tar
+    elif hat apk; then apk add xvfb xterm xdotool xclip dbus dbus-x11 font-dejavu
+    fi >/tmp/werkzeug.log 2>&1 || { tail -20 /tmp/werkzeug.log; return 1; }
+}
+bildschirm() {
+    Xvfb :77 -screen 0 1600x900x24 >/tmp/xvfb.log 2>&1 &
+    sleep 2
+    DISPLAY=:77 dbus-run-session -- sh -c 'kniff sitzung & p=$!
+        for i in $(seq 40); do kniff tue nichts >/dev/null 2>&1 && break; sleep .5; done
+        sleep 2
+        timeout 300 '"$python"' "$1/test/in_sitzung.py"; r=$?
+        kill $p; wait $p 2>/dev/null; exit $r' sh "$quelle" || { tail -30 $HOME/.cache/kniff/sitzung.log; return 1; }
+}
+python=/usr/bin/python3
+schritt "Prüfwerkzeug holen" werkzeug
+schritt "Einrichten" sh "$quelle/installieren" --ja
+schritt "Bausteine vollständig" kniff pruefen
+schritt "Fassung" sh -c '[ "$(kniff --version)" = "Kniff $(cat '"$quelle"'/paket/fassung)" ]'
+schritt "Autostart anderer Oberflächen unverändert" sh -c '! ls /etc/xdg/autostart/picom.desktop /etc/xdg/autostart/lxpolkit.desktop 2>/dev/null'
+schritt "Tests ohne Bildschirm" sh -c "cd '$quelle' && PYTHONDONTWRITEBYTECODE=1 $python -m unittest discover test"
+schritt "Sitzung bedienen" bildschirm
+schritt "Noch einmal einrichten" sh "$quelle/installieren" --ja
+schritt "Entfernen" sh "$quelle/installieren" --zurueck --ja
+schritt "Nichts bleibt übrig" sh -c '! find /usr /etc -name "*kniff*" ! -name "*.von-kniff-abgeschaltet" | grep .'
+echo "ergebnis: $([ $fehler = 0 ] && echo gut || echo "$fehler Fehler")"
+[ $fehler = 0 ]
