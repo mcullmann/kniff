@@ -1,4 +1,5 @@
-# Spracherkennungen zum Diktieren. Gelesen von paket/assistent; das anspruchsvollste Modell zuerst.
-# Kennung | Name | Erklärung | MB laden | MB Arbeitsspeicher beim Diktieren | empfohlen ab so viel MB Arbeitsspeicher im Rechner (MemTotal)
-# Empfohlen ist die erste Zeile, deren Grenze der Rechner erreicht. Gibt es nur eine Zeile, fragt der Assistent nicht.
-whisper | Whisper | Kommt mit wenig Speicher aus und kann viele Sprachen. | 195 | 400 | 0
+# Spracherkennungen für das Diktieren. Gelesen von kniff/diktat.py und paket/assistent.
+# Kennung | Name | Erklärung | MB Download | MB Arbeitsspeicher beim Diktieren | empfohlen ab so viel MB Arbeitsspeicher im Rechner (MemTotal / 1024)
+# Das Anspruchsvollste zuerst. Empfohlen ist die erste Zeile, deren Grenze der Rechner erreicht. Messwerte: docs/diktieren.md
+parakeet | Parakeet | Versteht dich besser und schreibt schneller. Braucht viel Platz im Arbeitsspeicher und kann 25 Sprachen aus Europa. | 680 | 1400 | 5500
+whisper | Whisper | Passt auch auf Rechner mit wenig Arbeitsspeicher und kann fast 100 Sprachen. Verhört sich öfter und braucht länger. | 195 | 400 | 0

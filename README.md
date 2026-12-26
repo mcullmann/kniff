@@ -200,7 +200,9 @@ Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm f
 
 Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-daemon` 0.21 und dessen Prüftreiber. Nicht untersucht sind der Gewinn an Bildrate, echte Spiele und echte Hardware.
 
-**Diktieren.** Beim ersten Aufruf lädt Kniff nach Rückfrage whisper.cpp und das Modell „small“ (zusammen etwa 195 MB, Prüfsummen sind hinterlegt) nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Mit einer synthetischen Stimme (7 s Sprache, vier virtuelle Prozessorkerne) dauerte die Erkennung etwa 4 s; die Erkennungsgüte mit echten Stimmen ist nicht untersucht.
+**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Kniff empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
+
+![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 
 **Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 

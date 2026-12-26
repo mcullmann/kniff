@@ -168,6 +168,7 @@ class Kern(QObject):
         self.grund.vor_dem_start()
         self.rechne_skin()
         self.ideen = Ideen(self)
+        self.ideen.diktatGeaendert.connect(lambda: self.auskunft.auffrischen("diktat"))
         self.tisch = Schreibtisch(self)
         self.x.geaendert.connect(self.lies_fenster)
         self.weiche = QTimer(self, singleShot=True, interval=120)

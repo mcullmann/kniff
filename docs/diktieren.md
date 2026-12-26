@@ -1,0 +1,82 @@
+# Diktieren: Spracherkennungen, Auswahl und Messwerte
+
+Win + H halten, sprechen, loslassen: Der erkannte Text erscheint an der Schreibmarke und liegt in der Zwischenablage. Aufnahme und Erkennung laufen vollständig auf dem eigenen Rechner. Eine Verbindung ins Internet besteht nur beim einmaligen Laden der Spracherkennung. Stand: 26. Dezember 2026.
+
+## 1 Zwei Spracherkennungen
+
+| | Parakeet | Whisper |
+|---|---|---|
+| Modell | parakeet-tdt-0.6b-v3 von NVIDIA, 8-Bit-Fassung im Format ONNX von istupakov | Whisper „small“ von OpenAI, Fassung q5_1 für whisper.cpp |
+| Ausführung | onnxruntime 1.28.0 | pywhispercpp 1.5.1 |
+| Lizenz des Modells | CC-BY-4.0 (Namensnennung) | MIT |
+| Download | etwa 680 MB | etwa 195 MB |
+| Arbeitsspeicher beim Diktieren | bis etwa 1,4 GB | etwa 0,4 GB |
+| Sprachen | 25 europäische, selbst erkannt, nicht vorgebbar | 99, vorgegeben durch die Sprache des Kontos |
+| Voraussetzungen | Python 3.11 bis 3.14, glibc ab 2.28, x86_64 oder aarch64 | Python 3.9 bis 3.15, glibc ab 2.28, x86_64 oder aarch64 |
+
+**Keine Nutzungsmeldungen.** Neuere Fassungen von onnxruntime (nachgewiesen in 1.30.0 bis 1.32.0) enthalten einen Teil, der Nutzungsdaten an Microsoft sendet; mit 1.32.0 wurde ein solcher Verbindungsversuch beobachtet. Kniff verwendet deshalb 1.28.0, deren Programmdatei diesen Teil nicht enthält. Ein Diktat mit Parakeet öffnete in der Aufzeichnung der Systemaufrufe keine Netzverbindung, eines mit Whisper ebenso wenig. Vor jedem Wechsel der Fassung ist das erneut zu prüfen.
+
+Beide brauchen `numpy`. Alle Dateien haben eine im Quelltext hinterlegte SHA-256-Prüfsumme; eine abweichende Datei wird verworfen. Ablageort ist `~/.local/share/kniff/diktat`. Auf Systemen mit musl (Alpine) steht keine der beiden zur Verfügung, da die fertigen Pakete glibc voraussetzen.
+
+## 2 Welche Spracherkennung gilt
+
+Beschreibungen, Umfang und Grenzwerte stehen in `kniff/daten/diktatmodelle.txt`. Kniff entscheidet in dieser Reihenfolge:
+
+1. Einstellung des Kontos: Win + I, „Diktieren“, oder `kniff einstellen diktat.modell=whisper`
+2. Wahl beim Einrichten des Rechners (`/usr/share/kniff/diktatmodell`), gültig für alle Konten
+3. eine bereits geladene Spracherkennung
+4. Empfehlung nach dem Arbeitsspeicher: Parakeet ab 5500 MB (`MemTotal`), sonst Whisper
+
+Der Grenzwert ist eine Abschätzung aus dem gemessenen Bedarf von 1,4 GB und angenommenen 3 bis 4 GB für Oberfläche und Browser. Rechner mit nominell 6 GB und mehr liegen darüber, solche mit 4 GB darunter. Eine Messung auf Rechnern mit 4, 6 oder 8 GB liegt nicht vor.
+
+Der Prozessor geht nicht in die Empfehlung ein, weil Parakeet in allen untersuchten Fällen die kürzere Wartezeit hatte (Abschnitt 4).
+
+## 3 Ablauf
+
+Beim Drücken der Tasten startet ein eigener Vorgang, der das Modell bereits während des Sprechens lädt. Parakeet bleibt nach dem Diktat zwei Minuten im Arbeitsspeicher (einstellbar von 0 bis 60 Minuten unter „Für Experten“), Whisper wird sofort beendet: Es lädt in etwa 0,2 s, sodass ein Verbleib keinen messbaren Gewinn bringt.
+
+Aufnahmen über 30 s teilt Kniff für Parakeet an der leisesten Stelle zwischen der 20. und der 30. Sekunde. Ungeteilt stieg der Speicherbedarf bei 120 s auf 2,1 GB und die Rechenzeit auf 10 s, geteilt blieb es bei 1,4 GB und 4 bis 5 s. Die Wortfehlerrate zusammengesetzter Aufnahmen von 71 bis 164 s entsprach mit 4,6 % jener der einzelnen Sätze.
+
+## 4 Messwerte
+
+**Umgebung.** Virtuelle Maschine mit vier Kernen (Intel Xeon, 2,1 GHz) und 16 GB Arbeitsspeicher. Um einfachere Prozessoren nachzubilden, wurden Befehlssatzerweiterungen vor den Programmen verborgen; Takt und Speicheranbindung blieben unverändert. Die Zeiten sind Mediane aus drei Läufen und gelten nicht für andere Rechner.
+
+**Genauigkeit auf Deutsch.** Wortfehlerrate nach Angleichung von Großschreibung, Satzzeichen und Zahlen; Zufallsstichprobe.
+
+| Aufnahmen | Parakeet | Whisper |
+|---|---|---|
+| 120 vorgelesene Sätze (FLEURS, 28 min) | 4,5 % | 9,4 % |
+| 80 frei gesprochene Telefonanfragen (MInDS-14, 16 min) | 13,2 % | 16,2 % |
+
+Der Abstand liegt bei 3,5 bis 6,4 und 1,4 bis 4,6 Prozentpunkten (95-%-Bereich, Bootstrap). Die Abschriften von MInDS-14 enthalten selbst Fehler, die absoluten Werte sind dort überhöht.
+
+**Wartezeit in Sekunden nach dem Ende der Aufnahme**, ohne den Vorsprung durch das Laden während des Sprechens:
+
+| Prozessor nachgebildet | Tonlänge | Parakeet, neu geladen | Parakeet, bereit | Whisper, neu geladen |
+|---|---|---|---|---|
+| mit AVX2, ohne AVX-512 | 4 s | 2,0 | 0,3 | 4,8 |
+| | 10 s | 2,2 | 0,7 | 5,1 |
+| | 20 s | 2,9 | 1,2 | 5,5 |
+| ohne AVX (nur für Parakeet wirksam) | 4 s | 1,8 | 0,7 | – |
+| | 10 s | 2,6 | 1,5 | – |
+| | 20 s | 4,0 | 3,0 | – |
+
+Whisper ist fest für AVX2 übersetzt; auf Prozessoren ohne AVX2 ist mit einem Abbruch zu rechnen. Geprüft ist das nicht. Liegt Parakeet nicht im Zwischenspeicher der Festplatte, dauert das Laden länger; einmalig wurden 11 s gemessen.
+
+**Rauschen ohne Sprache** (drei Proben) ergab bei Parakeet keinen Text, bei Whisper Geräuschangaben in Klammern, die Kniff verwirft.
+
+## 5 Prüfstand
+
+Geprüft: Laden, Auswahl, Wechsel, Löschen und Diktieren mit beiden Spracherkennungen in einer Sitzung unter Ubuntu 24.04 (Python 3.12) mit Computerstimme und virtuellem Mikrofon; Erkennung echter Stimmen über Dateien.
+
+Nicht geprüft: echte Mikrofone, einzelne Wörter und sehr kurze Diktate, aarch64, Rechner mit wenig Arbeitsspeicher, andere Sprachen als Deutsch.
+
+## 6 Befehle
+
+Ort: Terminal in der Kniff-Sitzung.
+
+```
+kniff einstellen diktat.modell=parakeet     # oder whisper; leer bedeutet: automatisch
+kniff einstellen diktat.behalten=10         # Minuten, die Parakeet bereitliegt
+python3 -I /usr/share/kniff/kniff/diktat.py modelle     # was es gibt, was geladen ist, was empfohlen wird
+```

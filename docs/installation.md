@@ -1,6 +1,6 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.41.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.46.0, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
 
 ## Kurzfassung
 
@@ -31,7 +31,7 @@ Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet da
 |---|---|
 | weniger als 5 GB frei | „Bildschirm aufnehmen“ ist nicht empfohlen |
 | weniger als 4 GB frei | auch „Diktieren“ ist nicht empfohlen, weil das Sprachmodell hinzukommt |
-| Arbeitsspeicher | bestimmt die empfohlene Spracherkennung, sofern mehrere zur Verfügung stehen; Grenzen und Werte stehen in [`kniff/daten/diktatmodelle.txt`](../kniff/daten/diktatmodelle.txt) |
+| Arbeitsspeicher | bestimmt die empfohlene Spracherkennung: Parakeet ab 5500 MB (`MemTotal`, also ab nominell 6 GB), sonst Whisper; Herleitung in [Diktieren](diktieren.md), Grenzen und Werte stehen in [`kniff/daten/diktatmodelle.txt`](../kniff/daten/diktatmodelle.txt) |
 
 Die Platzgrenzen sind gesetzte Reserven und nicht aus Messungen abgeleitet. Ist Kniff bereits eingerichtet, ändert die Empfehlung nichts von selbst. Die Spracherkennung wird erst beim ersten Diktieren und nach Zustimmung geladen; die Wahl im Assistenten gilt als Vorschlag für alle Konten des Rechners.
 
@@ -137,7 +137,7 @@ Nichts davon gehört zu Express. Kniff fragt vorher und verlangt, wo Verwaltungs
 | Windows-Programme | Wine; auf der Debian-Familie auch die 32-Bit-Fassung, falls verfügbar | etwa 0,7 GB auf der Platte, mit 32 Bit etwa 1,9 GB | erstes Öffnen einer `.exe` oder `.msi` |
 | Rückweg nach Updates | Timeshift; auf Fedora dazu `libdnf5-plugin-actions` | etwa 28 MB, dazu die Sicherungspunkte | „Backup“ → Rückweg einrichten |
 | Handy verbinden | KDE Connect und `sshfs` | etwa 200 MB | „Handy verbinden“; Austausch per QR-Code geht ohne |
-| Sprachmodell für das Diktieren | whisper.cpp und Modell „small“, von PyPI und Hugging Face, mit Prüfsummen | etwa 195 MB im eigenen Konto | erstes Diktat |
+| Spracherkennung für das Diktieren | nach Wahl Parakeet mit onnxruntime oder Whisper „small“ mit whisper.cpp, von PyPI und Hugging Face, mit Prüfsummen, siehe [Diktieren](diktieren.md) | etwa 680 MB (Parakeet) oder 195 MB (Whisper) im eigenen Konto | erstes Diktat |
 | Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `kniff schriften holen` oder Einstellungen |
 | KI-Helfer | nichts bei der Einrichtung von Kniff; später auf Wunsch das Installationsprogramm des Herstellers (Einstellungen, „KI-Helfer“) | – | ausdrückliche Zustimmung im Terminal; setzt `curl` voraus |
 | Ordner in Cloud-Speichern | nichts; Kniff nutzt vorhandenes `rclone` | – | eigene Installation |

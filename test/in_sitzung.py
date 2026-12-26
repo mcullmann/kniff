@@ -886,37 +886,48 @@ def einstellen_im_terminal():
 
 @probe
 def diktieren():
-    """Spielt gesprochenen Text in ein stummes Tongerät, dessen Mitschnitt als Mikrofon dient."""
+    """Spielt gesprochenen Text in ein stummes Tongerät, dessen Mitschnitt als Mikrofon dient. Prüft jede geladene Spracherkennung."""
     from kniff import diktat
-    if not (diktat.bereit() and all(map(shutil.which, ("espeak-ng", "pactl", "paplay")))):
+    da = [m["id"] for m in diktat.modelle() if diktat.bereit(m["id"])]
+    if not (da and all(map(shutil.which, ("espeak-ng", "pactl", "paplay")))):
         print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
         return
-    fenster(1)
-    ziel = Path(tempfile.gettempdir()) / "kniff-diktat.txt"
-    ziel.unlink(missing_ok=True)
-    subprocess.Popen(["xterm", "-T", "Brief", "-e", f"cat > {ziel}"], stderr=subprocess.DEVNULL)
-    assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Brief")
+    helfer = lambda: subprocess.run(["pgrep", "-fa", "diktat.py bleibe"], capture_output=True, text=True).stdout     # noqa: E731
+    vorgabe = subprocess.run(["kniff", "einstellen", "diktat.modell"], capture_output=True, text=True).stdout.strip()
     modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=probe"], capture_output=True, text=True, check=True).stdout.strip()
     vorher = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
+    ziel = Path(tempfile.gettempdir()) / "kniff-diktat.txt"
     try:
         subprocess.run(["pactl", "set-default-source", "probe.monitor"], check=True)
-        with tempfile.TemporaryDirectory() as t:
-            subprocess.run(["espeak-ng", "-v", "de", "-s", "140", "-w", t + "/s.wav", "Hallo Oma, wir kommen am Sonntag."], check=True)
-            subprocess.run(["xdotool", "keydown", "super", "keydown", "h"], check=True)
-            time.sleep(.6)
-            subprocess.run(["paplay", "--device=probe", t + "/s.wav"], check=True)
-            subprocess.run(["xdotool", "keyup", "h", "keyup", "super"], check=True)
-        time.sleep(1)
-        ende = time.monotonic() + 15
-        text = ""
-        while "Oma" not in text and time.monotonic() < ende:
-            time.sleep(.3)
-            text = subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout
-        assert "Hallo Oma" in text, repr(text)
-        time.sleep(.8)
-        taste("Return")
-        assert warte(lambda: "Hallo Oma" in ziel.read_text("utf-8")), "Der Text kommt nicht im Fenster an"
+        for modell in da:
+            fenster(1)
+            ziel.unlink(missing_ok=True)
+            subprocess.run(["kniff", "einstellen", f"diktat.modell={modell}"], check=True)
+            time.sleep(.5)
+            subprocess.Popen(["xterm", "-T", "Brief", "-e", f"cat > {ziel}"], stderr=subprocess.DEVNULL)
+            assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Brief")
+            subprocess.run(["xclip", "-selection", "clipboard"], input="leer", text=True, check=True)
+            with tempfile.TemporaryDirectory() as t:
+                subprocess.run(["espeak-ng", "-v", "de", "-s", "140", "-w", t + "/s.wav", "Hallo Oma, wir kommen am Sonntag."], check=True)
+                subprocess.run(["xdotool", "keydown", "super", "keydown", "h"], check=True)
+                time.sleep(.6)
+                assert modell in helfer(), "Das Laden beginnt nicht schon beim Sprechen"
+                subprocess.run(["paplay", "--device=probe", t + "/s.wav"], check=True)
+                subprocess.run(["xdotool", "keyup", "h", "keyup", "super"], check=True)
+            ende = time.monotonic() + 20
+            text = "leer"
+            while text == "leer" and time.monotonic() < ende:
+                time.sleep(.3)
+                text = subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout
+            assert "Hallo Oma" in text, (modell, text)      # die Computerstimme ist undeutlich
+            time.sleep(.8)
+            assert ("parakeet" in helfer()) == (modell == "parakeet"), "Nur Parakeet bleibt bereit"
+            taste("Return")
+            assert warte(lambda: "Hallo Oma" in ziel.read_text("utf-8")), "Der Text kommt nicht im Fenster an"
+        subprocess.run(["kniff", "einstellen", "diktat.modell=whisper"], check=True)
+        assert warte(lambda: not helfer()), "Nach dem Wechsel liegt Parakeet noch im Arbeitsspeicher"
     finally:
+        subprocess.run(["kniff", "einstellen", f"diktat.modell={vorgabe if vorgabe in da else ''}"], check=False)
         subprocess.run(["pactl", "set-default-source", vorher], check=False)
         subprocess.run(["pactl", "unload-module", modul], check=False)
         ziel.unlink(missing_ok=True)

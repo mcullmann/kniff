@@ -1,6 +1,8 @@
 """Schublade, Überblick, Fensterpaare, Fensterstapel, Text aus Bild und Diktieren."""
+import json
 import os
 import shutil
+import struct
 import sys
 import time
 
@@ -37,7 +39,11 @@ class Ideen(QObject):
         self.gleiter = QTimer(self, interval=15)
         self.gleiter.timeout.connect(self.gleite)
         self.weg, self.herein = [], False
-        self.d = {"lage": "bereit" if diktat.bereit() else "fehlt", "prozent": 0, "fehler": ""}
+        self.d = {"lage": "fehlt", "prozent": 0, "fehler": "", "modell": ""}
+        self.helfer = None          # Spracherkennung, die schon geladen ist oder gerade lädt: (Prozess, Modell, Sprache)
+        self.feierabend = QTimer(self, singleShot=True)
+        self.feierabend.timeout.connect(self.helfer_weg)
+        QTimer.singleShot(0, self.diktat_neu)
         self.aufnahme = None
         self.ton = b""
         self.ausklang = QTimer(self, singleShot=True, interval=90)
@@ -48,6 +54,7 @@ class Ideen(QObject):
         self.x.ordner.regel = k.werk.hat_platz
         self.werte_geaendert()
         k.regelung.werteGeaendert.connect(self.ordnen_geaendert)
+        k.regelung.werteGeaendert.connect(self.diktat_neu)
         QTimer.singleShot(0, self.ordnen_geaendert)
 
     def ordnen_geaendert(self):
@@ -429,6 +436,40 @@ class Ideen(QObject):
         self.d = {**self.d, **neu}
         self.diktatGeaendert.emit()
 
+    @pyqtProperty(str, notify=diktatGeaendert)
+    def diktatModelle(self):
+        """Was dieser Rechner kann, als JSON-Text; „empfohlen“ und „da“ sagen, was passt und was schon geladen ist."""
+        gut = diktat.empfehlung()
+        return json.dumps([{**m, "empfohlen": m["id"] == gut, "da": diktat.bereit(m["id"])} for m in diktat.modelle()])
+
+    @pyqtProperty(int, constant=True)
+    def arbeitsspeicher(self):
+        return round(diktat.arbeitsspeicher() / 1000)
+
+    def diktat_neu(self):
+        """Die Wahl hat sich geändert oder es wurde etwas geladen oder gelöscht."""
+        if self.d["lage"] in ("laedt", "hoert", "schreibt"):
+            return
+        m = diktat.wahl(self.k.regelung("diktat.modell"))
+        neu = {"modell": m, "lage": "bereit" if diktat.bereit(m) else "fehlt"}
+        if self.helfer and self.helfer[1] != m:
+            self.helfer_weg()
+        if {**self.d, **neu} != self.d:
+            self.merke_diktat(**neu, fehler="")
+
+    @pyqtSlot(str)
+    def diktatNimm(self, modell):
+        self.k.regelung.setze("diktat.modell", modell)
+        self.diktat_neu()
+
+    def diktat_loesche(self, modell):
+        if self.d["lage"] in ("laedt", "hoert", "schreibt"):
+            return
+        self.helfer_weg()
+        diktat.loesche(modell)
+        self.merke_diktat()
+        self.diktat_neu()
+
     def diktiere(self):
         self.ausklang.stop()        # gehaltene Tasten melden sich ständig neu
         if self.aufnahme or self.d["lage"] in ("schreibt", "laedt"):
@@ -448,10 +489,69 @@ class Ideen(QObject):
         p.start(diktat.AUFNAHME[0], diktat.AUFNAHME[1:])
         self.hoechstens.start()
         self.merke_diktat(lage="hoert")
+        self.helfer_her()           # das Laden läuft schon, während die Person spricht
+
+    def helfer_her(self):
+        self.feierabend.stop()
+        sprache = next((os.environ[v][:2] for v in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), "de")
+        sprache = sprache if sprache.isalpha() and sprache.islower() else "de"
+        if self.helfer and self.helfer[1:] == (self.d["modell"], sprache):
+            return
+        self.helfer_weg()
+        h = QProcess(self)
+        self.helfer = (h, self.d["modell"], sprache)
+        h.readyReadStandardOutput.connect(lambda: self.erkannt(h))
+        h.finished.connect(lambda *_: self.helfer_aus(h))
+        h.start(sys.executable, ["-I", diktat.__file__, "bleibe", sprache, self.d["modell"]])
+
+    def helfer_weg(self):
+        self.feierabend.stop()
+        if self.helfer:
+            h, self.helfer = self.helfer[0], None
+            h.finished.connect(h.deleteLater)
+            h.kill()
+
+    def helfer_aus(self, h):
+        """Der Helfer ist von selbst zu Ende gegangen, etwa weil der Arbeitsspeicher nicht reichte."""
+        if not self.helfer or self.helfer[0] is not h:
+            return
+        self.helfer = None
+        self.feierabend.stop()
+        fehl = bytes(h.readAllStandardError()).decode("utf-8", "replace")
+        h.deleteLater()
+        print("kniff: Diktieren:", fehl[-400:])
+        if self.d["lage"] == "schreibt":
+            self.geschrieben({"fehler": fehl})
+
+    def erkannt(self, h):
+        while h.canReadLine():
+            zeile = bytes(h.readLine()).decode("utf-8", "replace")
+            if self.helfer and self.helfer[0] is h and self.d["lage"] == "schreibt":
+                h.readAllStandardError()        # whisper.cpp schreibt dort bei jedem Diktat mit
+                self.geschrieben(json.loads(zeile))
+
+    def helfer_ruht(self):
+        """Parakeet lädt lange und bleibt deshalb noch etwas im Arbeitsspeicher. Whisper ist sofort wieder da."""
+        warte = self.k.regelung("diktat.behalten") if self.d["modell"] == "parakeet" else 0
+        self.feierabend.start(warte * 60_000)
+
+    def geschrieben(self, antwort):
+        self.merke_diktat(lage="bereit")
+        self.helfer_ruht()
+        if "fehler" in antwort:
+            print("kniff: Diktieren:", antwort["fehler"][-400:])
+            self.k.selbstmeldung("Diktieren klappt nicht", "Die Spracherkennung meldet einen Fehler.")
+        elif not antwort["text"]:
+            self.k.selbstmeldung("Diktieren", "Ich habe nichts verstanden. Halte Win und H, solange du sprichst.")
+        else:
+            self.k.zwischenablage.setText(antwort["text"])
+            self.k.druecke_einfuegen()
+        self.diktat_neu()
 
     def kein_ton(self):
         self.aufnahme = None
         self.merke_diktat(lage="bereit")
+        self.helfer_ruht()
         self.k.selbstmeldung("Diktieren", "Dafür fehlt noch das Paket pulseaudio-utils.")
 
     def sammle(self, p):
@@ -474,35 +574,18 @@ class Ideen(QObject):
         p.deleteLater()
         if not self.ton:
             self.merke_diktat(lage="bereit")
+            self.helfer_ruht()
             self.k.selbstmeldung("Diktieren", "Ich höre nichts. Ist ein Mikrofon angeschlossen?")
             return
-        sprache = next((os.environ[v][:2] for v in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), "de")
-        h = QProcess(self)
-
-        def fertig(code, _art=None):
-            text = bytes(h.readAllStandardOutput()).decode("utf-8", "replace").strip()
-            fehl = bytes(h.readAllStandardError()).decode("utf-8", "replace")
-            h.deleteLater()
-            self.merke_diktat(lage="bereit")
-            if code:
-                print("kniff: Diktieren:", fehl[-400:])
-                self.k.selbstmeldung("Diktieren klappt nicht", "Die Spracherkennung meldet einen Fehler.")
-            elif not text:
-                self.k.selbstmeldung("Diktieren", "Ich habe nichts verstanden. Halte Win und H, solange du sprichst.")
-            else:
-                self.k.zwischenablage.setText(text)
-                self.k.druecke_einfuegen()
-        h.finished.connect(fertig)
-        h.start(sys.executable, ["-I", diktat.__file__, "hoere", sprache if sprache.isalpha() and sprache.islower() else "de"])
-        h.write(self.ton)
-        h.closeWriteChannel()
+        self.helfer_her()           # falls er inzwischen beendet ist
+        self.helfer[0].write(struct.pack("<I", len(self.ton)) + self.ton)
         self.ton = b""
 
     @pyqtSlot()
     def diktatLaden(self):
         if self.d["lage"] != "fehlt":
             return
-        p = QProcess(self)
+        p, modell = QProcess(self), self.d["modell"]
         rest = [""]
 
         def lies():
@@ -514,11 +597,12 @@ class Ideen(QObject):
         def fertig(code, _art=None):
             fehl = bytes(p.readAllStandardError()).decode("utf-8", "replace").strip()
             p.deleteLater()
-            if code or not diktat.bereit():
+            if code or not diktat.bereit(modell):
                 self.merke_diktat(lage="fehlt", fehler=fehl.splitlines()[-1] if fehl else "Das Laden hat nicht geklappt.")
             else:
                 self.merke_diktat(lage="bereit")
+            self.diktat_neu()       # inzwischen kann die andere gewählt sein
         p.readyReadStandardOutput.connect(lies)
         p.finished.connect(fertig)
         self.merke_diktat(lage="laedt", prozent=0, fehler="")
-        p.start(sys.executable, ["-I", diktat.__file__, "laden"])
+        p.start(sys.executable, ["-I", diktat.__file__, "laden", modell])
