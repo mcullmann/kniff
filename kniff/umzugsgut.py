@@ -4,10 +4,11 @@ Die Platte wird nur gelesen. Verweise werden nie verfolgt, denn sie könnten aus
 Im eigenen Ordner wird nichts ersetzt: Gleiches bleibt liegen, bei gleichem Namen mit anderem Inhalt entsteht „Bild (2).png“.
 """
 import errno
-import hashlib
+import fcntl
 import mmap
 import os
 import re
+import secrets
 import stat
 import struct
 import threading
@@ -32,6 +33,11 @@ NEBENORDNER = {"appdata", "links", "searches", "favorites", "microsoftedgebackup
 KRAM = re.compile(r"desktop\.ini|thumbs\.db|ehthumbs(_vista)?\.db|\.ds_store|~\$.*|.*\.lnk", re.I)
 SCHUBLADE = "Von Windows"
 REPARSE_NUR_ONLINE = 0x1000 | 0x400000         # FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+# Verzweigungen, die Windows selbst anlegt („Eigene Bilder“ in „Dokumente“, „Anwendungsdaten“ im Konto): Ihr Ziel kommt ohnehin mit oder gehört zum System.
+GEWOHNT = re.compile(r"(^|.*/)Users/[^/]+/(Documents|Music|Pictures|Videos)/?", re.I)
+GEWOHNT_IM_KONTO = re.compile(r"(^|.*/)Users/[^/]+/(AppData/(Local|Roaming)(/Microsoft/Windows/.+)?/?|Documents/?)", re.I)
+GEWOHNT_AUF_PLATTE = re.compile(r"(^|.*/)(Users|ProgramData)/?", re.I)
+ZWISCHENDATEI = ".kniff-umzug-"
 WEG = (errno.ENOTCONN, errno.ENODEV, errno.ENXIO, errno.ESTALE, errno.ESHUTDOWN)
 
 
@@ -152,18 +158,25 @@ def umgeleitet(konto):
 
 
 def auf_platte(wurzel, konto, pfad):
-    """Pfad in Windows -> (Ordner auf dieser Platte oder None, fremder Laufwerksbuchstabe oder leer)"""
+    """Pfad in Windows -> (Ordner auf dieser Platte oder None, wo er sonst liegt oder leer)"""
     p = re.sub(r"^%USERPROFILE%", lambda _: "\\".join(("C:", *Path(konto).relative_to(wurzel).parts)), pfad.strip(), flags=re.I)
     p = re.sub(r"^%(SystemDrive|HOMEDRIVE)%", "C:", p, flags=re.I)
+    if m := re.match(r"\\\\([^\\?.][^\\]*)\\", p):
+        return None, f"auf dem Server {lesbar(m[1])}"
     m = re.fullmatch(r"([A-Za-z]):\\+(.+)", p)
     if not m:
         return None, ""
     if m[1].upper() != "C":
-        return None, m[1].upper()
+        return None, f"auf Laufwerk {m[1].upper()}"
     weg = [t for t in m[2].split("\\") if t]
     if not weg or any(t in (".", "..") for t in weg):
         return None, ""
-    return finde(wurzel, *weg), ""
+    da = finde(wurzel, *weg)
+    im_konto = len(weg) > 2 and weg[0].casefold() == "users" and (Path(konto) == Path(wurzel) or weg[1].casefold() == Path(konto).name.casefold())
+    if da is None and im_konto:         # eine Kopie des Kontos ohne den Ordner „Users“ darüber
+        da = finde(konto, *weg[2:])
+    # Fehlt nur der gewohnte Ordner im Konto, gab es ihn nicht. Alles andere hat jemand bewusst verlegt.
+    return da, "" if da or im_konto and len(weg) == 3 else f"an einer anderen Stelle: {lesbar(p)}"
 
 
 # ------------------------------------------------------------ Konten und Auswahl
@@ -196,7 +209,7 @@ def auswahl(konto, ziele, eigener=False):
     """Was sich aus einem Konto mitnehmen lässt.
 
     ziele: {Kennung aus ORDNER: Ordner in Linux, "heim": persönlicher Ordner}; eigener: alles in „Von Windows“ statt in die gewohnten Ordner.
-    Gibt ([{id, name, ziel, quellen, an, bastler, nur}], [fremde Laufwerke]) zurück. nur = einzelne Dateien statt des ganzen Ordners.
+    Gibt ([{id, name, ziel, quellen, an, bastler, nur}], [{name, wo, pfad}]) zurück; das zweite liegt woanders und kommt nicht mit. nur = einzelne Dateien statt des ganzen Ordners.
     """
     wurzel, ort = Path(konto["wurzel"]), Path(konto["pfad"])
     lade = Path(ziele["heim"]) / SCHUBLADE
@@ -221,10 +234,10 @@ def auswahl(konto, ziele, eigener=False):
     for id, name, schluessel, ordner, wolkennamen, _ in ORDNER:
         quellen = [finde(ort, ordner)]
         if schluessel in eintrag:
-            q, laufwerk = auf_platte(wurzel, ort, eintrag[schluessel])
+            q, wo = auf_platte(wurzel, ort, eintrag[schluessel])
             quellen.append(q)
-            if laufwerk:
-                fremd.append({"name": name, "laufwerk": laufwerk})
+            if wo:
+                fremd.append({"name": name, "wo": wo, "pfad": eintrag[schluessel]})
         quellen += [finde(w, n) for w in wolken for n in wolkennamen]
         dazu(id, name, lade / name if eigener else ziele[id], [q for q in quellen if q])
     for w in wolken:
@@ -246,9 +259,17 @@ def auswahl(konto, ziele, eigener=False):
         q = finde(ort, *weg)
         if q:
             dazu("programm:" + name, name, lade / name, [q], an=False, bastler=True)
+    fremd += [f for w in (ort, *wolken) for f in verlegt(w, GEWOHNT_IM_KONTO)]
     if ort != wurzel:
         aus += platteninhalt(wurzel, lade / "Laufwerk", bastler=True)
+        fremd += verlegt(wurzel, GEWOHNT_AUF_PLATTE)
     return aus, fremd
+
+
+def verlegt(ordner, gewohnt):
+    """Verweise unmittelbar in diesem Ordner, die jemand selbst angelegt hat, etwa „Dokumente“ nach D:."""
+    return [{"name": lesbar(e.name), "wo": f"an einer anderen Stelle: {lesbar_pfad(ziel)}" if (ziel := verweisziel(e.path)) else "an einer anderen Stelle", "pfad": e.path}
+            for e in eintraege(ordner) if e.is_symlink() and verweis(e.path, gewohnt) == "verweis"]
 
 
 def platteninhalt(wurzel, ziel, bastler=False):
@@ -276,20 +297,24 @@ def nur_online(pfad):
     return False
 
 
-def verweis(pfad):
-    """Grund, warum ein Verweis fehlt; leer bei gewöhnlichen Verweisen von Windows, deren Ziel ohnehin mitkommt oder zum System gehört."""
+def verweisziel(pfad):
     try:
-        ziel = os.readlink(pfad)
+        return re.sub(r"^.*/\.NTFS-3G/(?=[A-Za-z]:)", "", os.readlink(pfad).replace("\\", "/"))        # so zeigt ntfs-3g andere Laufwerke
     except OSError:
-        return "unlesbar"
-    m = re.match(r"unsupported reparse (?:tag|point)(?: 0x([0-9a-f]+))?", ziel)
-    if not m:
         return ""
-    return "wolke" if m[1] and int(m[1], 16) & 0xFFFF0FFF == 0x9000001A else "unlesbar"
+
+
+def verweis(pfad, gewohnt=GEWOHNT):
+    """Warum dieser Verweis nicht mitkommt: wolke, unlesbar, verweis; leer, wenn Windows ihn selbst angelegt hat und nichts fehlt."""
+    ziel = verweisziel(pfad)
+    m = re.match(r"unsupported reparse (?:tag|point)(?: 0x([0-9a-f]+))?", ziel)
+    if m:
+        return "wolke" if m[1] and int(m[1], 16) & 0xFFFF0FFF == 0x9000001A else "unlesbar"
+    return "" if gewohnt.fullmatch(ziel) else "verweis"
 
 
 def gehe_durch(stueck, sperre, halt, kram=False):
-    """Liefert (art, Pfad, Teilweg, stat) für alles, was mitkommt: ordner, datei; und mit Grund, was fehlt: wolke, unlesbar, verweis, kram.
+    """Liefert (art, Pfad, Teilweg, stat) für alles, was mitkommt: ordner, datei; und mit Grund, was fehlt: wolke, unlesbar, verweis, kram, gewohnt.
 
     sperre: Nummern der Ordner, die ein eigener Punkt der Auswahl sind; sie kämen sonst doppelt.
     """
@@ -318,7 +343,7 @@ def gehe_durch(stueck, sperre, halt, kram=False):
             teil = os.path.join(weg, x.name)
             try:
                 if x.is_symlink():
-                    yield verweis(x.path) or "verweis", x.path, teil, None
+                    yield verweis(x.path) or "gewohnt", x.path, teil, None
                 elif x.is_dir(follow_symlinks=False):
                     if nummer(x.path) not in sperre and x.name.casefold() not in ("$recycle.bin", "system volume information"):
                         offen.append((x.path, teil))
@@ -402,15 +427,16 @@ def kuerze(name):
 class Umzug(threading.Thread):
     """Kopiert die gewählten Punkte. melde(self) kommt bei Fortschritt, fertig(self) am Ende; beide laufen im Hintergrundfaden."""
 
-    def __init__(self, stuecke, gesperrt, gesamt=0, kram=False, melde=None, fertig=None):
+    def __init__(self, stuecke, gesperrt, gesamt=0, kram=False, melde=None, fertig=None, anderswo=(), sperrdatei=None):
         super().__init__(daemon=True)
+        self.sperrdatei = sperrdatei
         self.stuecke, self.gesperrt, self.gesamt, self.kram = stuecke, gesperrt, gesamt, kram
         self.melde, self.fertig = melde or (lambda *_: None), fertig or (lambda *_: None)
         self.geschafft = self.kopiert = self.schon = self.anders = 0
-        self.fehlt = []             # (Grund, Pfad)
+        self.fehlt = [("anderswo", p) for p in anderswo]        # (Grund, Pfad)
         self.umbenannt = []         # (Pfad auf der Platte, neuer Name)
         self.fehler, self.name, self.abgebrochen = "", "", False
-        self.zeiten = []
+        self.zeiten, self.geraeumt = [], set()
         self._zuletzt = 0
 
     def brich_ab(self):
@@ -422,6 +448,19 @@ class Umzug(threading.Thread):
             self.melde(self)
 
     def run(self):
+        """Es läuft immer nur ein Umzug: Zwei nebeneinander kopierten dasselbe doppelt."""
+        try:
+            with open(self.sperrdatei or os.devnull, "w") as s:
+                if self.sperrdatei:
+                    fcntl.flock(s, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.ziehe_um()
+        except BlockingIOError:
+            self.fehler = "In einem anderen Fenster läuft schon ein Umzug. Warte, bis er fertig ist, und versuche es dann noch einmal."
+        except OSError as f:
+            self.fehler = f"Der Umzug kann nicht starten: {f.strerror}"
+        self.fertig(self)
+
+    def ziehe_um(self):
         try:
             for s in self.stuecke:
                 self.stueck(s)
@@ -440,7 +479,6 @@ class Umzug(threading.Thread):
                 pass
         if self.kopiert:
             os.sync()               # Danach löscht vielleicht jemand die Windows-Platte: Alles muss wirklich geschrieben sein.
-        self.fertig(self)
 
     def stueck(self, s):
         """Ordner kommen vor ihrem Inhalt; „wohin“ merkt sich, wo jeder von ihnen gelandet ist."""
@@ -468,7 +506,7 @@ class Umzug(threading.Thread):
                     self.schwer(f)
                     self.fehlt.append(("unlesbar", pfad))
                 self.geschafft = vorher + st.st_size
-            elif art in ("wolke", "unlesbar"):
+            elif art in ("wolke", "unlesbar", "verweis"):
                 self.fehlt.append((art, pfad))
             self.zeige()
 
@@ -484,6 +522,9 @@ class Umzug(threading.Thread):
         for n in range(1, 10000):
             p = os.path.join(oben, name if n == 1 else f"{name} ({n})")
             if os.path.isdir(p):
+                if p not in self.geraeumt:
+                    self.geraeumt.add(p)
+                    self.raeume(p)
                 return p
             if not os.path.lexists(p):
                 os.makedirs(p)
@@ -491,6 +532,12 @@ class Umzug(threading.Thread):
                     self.zeiten.append((p, st.st_mtime_ns))
                 return p
         raise OSError(errno.EEXIST, "Kein freier Name")
+
+    def raeume(self, ordner):
+        """Entfernt halbe Dateien eines abgestürzten Umzugs. Nur mit der Sperre ist sicher, dass sie niemandem mehr gehören."""
+        for e in eintraege(ordner) if self.sperrdatei else ():
+            if re.fullmatch(re.escape(ZWISCHENDATEI) + "[0-9a-f]{16}", e.name) and e.is_file(follow_symlinks=False):
+                os.unlink(e.path)
 
     def datei(self, pfad, ordner, name, st):
         kurz = kuerze(name)
@@ -504,7 +551,7 @@ class Umzug(threading.Thread):
                 self.schon += 1
                 return
             n += 1
-        halb = os.path.join(ordner, ".kniff-umzug-" + hashlib.sha256(os.fsencode(name)).hexdigest()[:16])
+        halb = os.path.join(ordner, ZWISCHENDATEI + secrets.token_hex(8))
         try:
             self.schreibe(pfad, halb, st)
             while True:
@@ -529,20 +576,21 @@ class Umzug(threading.Thread):
         """Gibt der fertigen Datei ihren Namen, ohne je etwas zu ersetzen."""
         try:
             os.link(halb, ziel, follow_symlinks=False)
-        except FileExistsError:
-            raise
-        except OSError:                 # Speicher ohne feste Verknüpfungen, etwa ein Stick
+        except OSError as f:
+            if f.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS, errno.EINVAL, errno.EMLINK, errno.EACCES):
+                raise
+            # Speicher ohne feste Verknüpfungen, etwa ein Stick
             os.close(os.open(ziel, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
-            os.replace(halb, ziel)      # ersetzt nur die eben selbst angelegte leere Datei
+            try:
+                os.replace(halb, ziel)      # ersetzt nur die eben selbst angelegte leere Datei
+            except OSError:
+                os.unlink(ziel)
+                raise
             return
         os.unlink(halb)
 
     def schreibe(self, pfad, halb, st):
         vorher = self.geschafft
-        try:
-            os.unlink(halb)             # Rest eines abgestürzten Umzugs
-        except FileNotFoundError:
-            pass
         with open(os.open(pfad, os.O_RDONLY | os.O_NOFOLLOW), "rb", buffering=0) as q, open(os.open(halb, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666), "wb", buffering=0) as z:
             da = 0
             while stueck := q.read(1 << 20):
@@ -559,31 +607,36 @@ class Umzug(threading.Thread):
             os.utime(z.fileno(), ns=(st.st_mtime_ns, st.st_mtime_ns))
 
     def gleich(self, pfad, st, ziel):
-        """Liegt dieselbe Datei schon da? Gleiche Länge und auf den Bruchteil genau gleiche Zeit hat nur eine Kopie, sonst entscheidet der Inhalt."""
+        """Liegt dieselbe Datei schon da? Das entscheidet allein der Inhalt: Tresore etwa von VeraCrypt behalten beim Ändern Länge und Zeit."""
         z = os.stat(ziel, follow_symlinks=False)
         if not stat.S_ISREG(z.st_mode) or z.st_size != st.st_size:
             return False
-        if z.st_mtime_ns == st.st_mtime_ns and st.st_mtime_ns % 1_000_000_000:
-            return True
-        with open(os.open(pfad, os.O_RDONLY | os.O_NOFOLLOW), "rb") as a, open(ziel, "rb") as b:
-            while True:
-                if self.abgebrochen:
-                    raise Halt
-                x, y = a.read(1 << 20), b.read(1 << 20)
-                if x != y:
-                    return False
-                if not x:
-                    return True
+        vorher, da = self.geschafft, 0
+        try:
+            with open(os.open(pfad, os.O_RDONLY | os.O_NOFOLLOW), "rb") as a, open(ziel, "rb") as b:
+                while True:
+                    if self.abgebrochen:
+                        raise Halt
+                    x, y = a.read(1 << 20), b.read(1 << 20)
+                    if x != y:
+                        return False
+                    if not x:
+                        return da == st.st_size
+                    da += len(x)
+                    self.geschafft = vorher + da
+                    self.zeige()
+        finally:
+            self.geschafft = vorher
 
 
-GRUENDE = {"wolke": "Liegt nur im Internet bei OneDrive", "unlesbar": "Ließ sich nicht lesen", "schreiben": "Ließ sich hier nicht anlegen"}
+GRUENDE = {"anderswo": "Lag bei Windows an einer anderen Stelle", "verweis": "Ist nur ein Verweis auf eine andere Stelle", "wolke": "Liegt nur im Internet bei OneDrive", "unlesbar": "Ließ sich nicht lesen", "schreiben": "Ließ sich hier nicht anlegen"}
 
 
 def bericht(u, quelle):
     """Der Bericht als Text: was fehlt und was einen neuen Namen bekam."""
     z = [f"Umzug von Windows, {time.strftime('%d.%m.%Y %H:%M')}", f"Quelle: {quelle}", "", f"Kopiert: {u.kopiert}", f"War schon da: {u.schon}", f"Fehlt: {len(u.fehlt)}", ""]
     for grund, satz in GRUENDE.items():
-        if liste := [lesbar_pfad(p) for g, p in u.fehlt if g == grund]:
+        if liste := [lesbar_pfad(p) + (f" -> {lesbar_pfad(verweisziel(p))}" if verweisziel(p) else "") for g, p in u.fehlt if g == grund]:
             z += [satz + ":", *("  " + p for p in liste), ""]
     if u.umbenannt:
         z += ["Unter neuem Namen angekommen:", *(f"  {lesbar_pfad(a)} -> {lesbar_pfad(b)}" for a, b in u.umbenannt), ""]

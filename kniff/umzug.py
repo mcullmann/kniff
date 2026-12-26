@@ -51,7 +51,7 @@ def helfer_klasse():
             self._ruf.connect(lambda f: f())
             self.werte_ = {"stand": "platten", "sucht": True, "platten": [], "text": "", "zeile": "", "name": "", "konten": [], "fremd": [], "browser": [], "ziel": "", "marken": 0, "markenAn": True,
                            "markenDefekt": "", "misst": False, "summe": "", "frei": "", "fehlt": "", "prozent": 0, "datei": "", "rest": "", "kopiert": 0, "schon": 0, "umbenannt": 0, "luecken": [], "lueckenzahl": 0,
-                           "bericht": "", "markenStand": "", "markenText": "", "eigener": False, "kram": False, "leer": False, "bricht": False, "abgebrochen": False, "wolke": 0, "markenAus": ""}
+                           "bericht": "", "markenStand": "", "markenText": "", "eigener": False, "kram": False, "leer": False, "bricht": False, "abgebrochen": False, "wolke": 0, "verwiesen": 0, "markenAus": ""}
             self.schrift = design.schriftart()
             self.farben_ = self.lies_skin()
             self.punkte_, self.groessen, self.lauf = [], {}, 0
@@ -293,8 +293,16 @@ def helfer_klasse():
             self.gesamt = sum(self.groessen[p["id"]]["bytes"] for p in wahl)
             self.start = time.monotonic()
             self.setze(stand="laeuft", prozent=0, datei="", rest="", zeile="", bricht=False)
-            self.umzug = umzugsgut.Umzug(wahl, self.gesperrt, self.gesamt, self.werte_["kram"], melde=lambda u: self.rufe(lambda: self.fortschritt(u)), fertig=lambda u: self.rufe(lambda: self.kopiert(u)))
+            self.umzug = umzugsgut.Umzug(wahl, self.gesperrt, self.gesamt, self.werte_["kram"], melde=lambda u: self.rufe(lambda: self.fortschritt(u)), fertig=lambda u: self.rufe(lambda: self.kopiert(u)),
+                                          anderswo=[f["pfad"] for f in self.werte_["fremd"]], sperrdatei=self.sperrdatei())
             self.umzug.start()
+
+        def sperrdatei(self):
+            try:
+                berichtsordner().mkdir(parents=True, exist_ok=True)
+            except OSError:
+                pass                # den Fehler meldet der Umzug selbst
+            return berichtsordner() / "laeuft"
 
         def fortschritt(self, u):
             if u is not self.umzug or self.werte_["stand"] != "laeuft":
@@ -317,9 +325,9 @@ def helfer_klasse():
                 text = str(p)
             except OSError as f:
                 print("kniff:", f, file=sys.stderr)
-            luecken = [{"name": umzugsgut.lesbar(os.path.basename(p)), "grund": umzugsgut.GRUENDE[g]} for g, p in u.fehlt[:6]]
+            luecken = [{"name": umzugsgut.lesbar(p.replace("\\", "/").rstrip("/").rpartition("/")[2]), "grund": umzugsgut.GRUENDE[g]} for g, p in u.fehlt[:6]]
             self.setze(stand="fertig", abgebrochen=u.abgebrochen, text=u.fehler, kopiert=u.kopiert, schon=u.schon, umbenannt=len(u.umbenannt), luecken=luecken, lueckenzahl=len(u.fehlt),
-                       wolke=sum(g == "wolke" for g, _ in u.fehlt), bericht=text, markenStand="")
+                       wolke=sum(g == "wolke" for g, _ in u.fehlt), verwiesen=sum(g in ("verweis", "anderswo") for g, _ in u.fehlt), bericht=text, markenStand="")
             if self.werte_["marken"] and self.werte_["markenAn"] and not u.abgebrochen and not u.fehler:
                 self.lesezeichen()
 

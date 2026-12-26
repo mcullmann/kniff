@@ -264,7 +264,7 @@ Window {
             }
             Repeater {
                 model: fenster.stand === "auswahl" ? w.fremd : []
-                Absatz { required property var modelData; color: F.neben; text: "„" + modelData.name + "“ lag bei Windows auf Laufwerk " + modelData.laufwerk + ". Hole danach auch diese Platte." }
+                Absatz { required property var modelData; color: F.neben; text: "„" + modelData.name + "“ lag bei Windows " + modelData.wo + ". Das kommt nicht mit. Hole es danach von dort." }
             }
             Karte {
                 visible: fenster.stand === "auswahl" && D.erweitert
@@ -310,7 +310,7 @@ Window {
             }
             Karte {
                 visible: fenster.stand === "fertig" && w.lueckenzahl > 0
-                Absatz { font.weight: Font.DemiBold; text: w.lueckenzahl === 1 ? "Eins fehlt noch:" : w.lueckenzahl + " Dateien oder Ordner fehlen:" }
+                Absatz { font.weight: Font.DemiBold; text: w.lueckenzahl === 1 ? "Eins fehlt noch:" : w.lueckenzahl + " Dateien oder Ordner fehlen noch:" }
                 Repeater {
                     model: w.luecken
                     ColumnLayout {
@@ -322,6 +322,7 @@ Window {
                 }
                 Absatz { visible: w.lueckenzahl > w.luecken.length; color: F.neben; text: "Die anderen stehen im Bericht." }
                 Absatz { visible: w.wolke > 0; text: "Was bei OneDrive liegt, lädst du im Browser auf onedrive.live.com herunter." }
+                Absatz { visible: w.verwiesen > 0; text: "Was an einer anderen Stelle liegt, holst du von dort: mit „Weitere Platte“ und dann „Ordner aussuchen“." }
                 Absatz { font.weight: Font.DemiBold; text: "Behalte die Windows-Platte, bis alles da ist." }
             }
             Karte {

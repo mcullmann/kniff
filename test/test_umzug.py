@@ -137,7 +137,7 @@ class Auswahl(Platte):
         self.assertEqual(w["musik"]["quellen"], [str(self.erna / "Klang")])
         self.assertEqual(w["videos"]["quellen"], [str(self.erna / "Videos")], "die ganze Platte ist kein Videoordner")
         self.assertNotIn("schreibtisch", w)
-        self.assertEqual(self.fremd, [{"name": "Bilder", "laufwerk": "D"}])
+        self.assertEqual(self.fremd, [{"name": "Bilder", "wo": "auf Laufwerk D", "pfad": "D:\\Bilder"}])
 
     def test_registrierung_beschaedigt(self):
         gut = regf(SHELL, {"Personal": r"C:\Daten"})
@@ -199,7 +199,47 @@ class Kopieren(Platte):
         os.symlink("unsupported reparse tag 0x80000017", self.c / "d/gepackt")
         u = self.ziehe_um(self.stueck("d"))
         self.assertEqual([p.name for p in (self.heim / "Dokumente").iterdir()], ["ok.txt"])
-        self.assertEqual(sorted((g, os.path.basename(p)) for g, p in u.fehlt), [("unlesbar", "gepackt"), ("wolke", "Cloud")])
+        self.assertEqual(sorted((g, os.path.basename(p)) for g, p in u.fehlt), [("unlesbar", "gepackt"), ("verweis", "Eigene Bilder"), ("verweis", "b.txt"), ("wolke", "Cloud")])
+
+    def test_verweise_von_windows_fehlen_nicht(self):
+        self.lege("Users/Erna/NTUSER.DAT", regf(SHELL, {"Personal": r"\\nas\home\Dokumente", "My Music": r"C:\Weg\Musik", "My Video": r"C:\Users\Erna\Videos"}))
+        self.lege("Users/Erna/Pictures/a.jpg")
+        (self.c / "Users/Erna/Documents").mkdir()
+        for name, ziel in (("Documents/Eigene Bilder", self.erna / "Pictures"), ("Anwendungsdaten", self.erna / "AppData/Roaming"), ("Recent", self.erna / "AppData/Roaming/Microsoft/Windows/Recent"),
+                           ("Pictures/Urlaub", "/media/x/.NTFS-3G/D:/Fotos"), ("Pictures/Minecraft", self.erna / "AppData/Roaming/.minecraft"), ("Downloads", "D:\\Downloads")):
+            os.symlink(ziel, self.erna / name)
+        os.symlink(self.c / "Users", self.c / "Dokumente und Einstellungen")
+        w = self.wahl()
+        self.assertEqual([(f["name"], f["wo"]) for f in self.fremd], [("Dokumente", "auf dem Server nas"), ("Musik", r"an einer anderen Stelle: C:\Weg\Musik"), ("Downloads", "an einer anderen Stelle: D:/Downloads")])
+        u = self.ziehe_um(*w.values(), anderswo=[f["pfad"] for f in self.fremd])
+        self.assertEqual([g for g, _ in u.fehlt], ["anderswo"] * 3 + ["verweis"] * 2)
+        self.assertIn("Urlaub -> D:/Fotos", umzugsgut.bericht(u, "C"))
+
+    def test_tresor_mit_gleicher_laenge_und_zeit(self):
+        for o, b in (("a", b"A"), ("b", b"B")):
+            os.utime(self.lege(f"{o}/tresor.hc", b * 5000), ns=(1700000000123456700,) * 2)
+        u = self.ziehe_um(self.stueck("a", "b"))
+        self.assertEqual((u.kopiert, u.schon), (2, 0))
+
+    def test_nur_ein_umzug_zugleich(self):
+        self.lege("d/a.txt")
+        s = self.t / "sperre"
+        with open(s, "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            u = self.ziehe_um(self.stueck("d"), sperrdatei=s)
+            self.assertIn("anderen Fenster", u.fehler)
+        z = self.heim / "Dokumente"
+        z.mkdir()
+        (z / (umzugsgut.ZWISCHENDATEI + "0" * 16)).write_text("Rest nach Absturz")
+        self.assertEqual(self.ziehe_um(self.stueck("d"), sperrdatei=s).kopiert, 1)
+        self.assertEqual([p.name for p in z.iterdir()], ["a.txt"])
+
+    def test_keine_leere_datei_wenn_die_zwischendatei_verschwindet(self):
+        with self.assertRaises(FileNotFoundError):
+            umzugsgut.Umzug.benenne(self.t / "weg", self.t / "film.mp4")
+        with mock.patch("os.link", side_effect=OSError(errno.EPERM, "x")), self.assertRaises(FileNotFoundError):
+            umzugsgut.Umzug.benenne(self.t / "weg", self.t / "film.mp4")
+        self.assertFalse((self.t / "film.mp4").exists())
 
     def test_nur_online_wird_nicht_als_leere_datei_kopiert(self):
         p = self.lege("d/online.docx", b"\0" * 5000)
