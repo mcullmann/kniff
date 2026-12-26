@@ -57,6 +57,15 @@ if [ "$1" = configure ] && [ -d /var/lib/kniff ]; then
     done
     rm -r /var/lib/kniff
 fi
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl try-restart kniff-kinderzeit.service || true
+fi
+ENDE
+cat > "$bau/DEBIAN/prerm" <<'ENDE'
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && command -v systemctl >/dev/null; then systemctl disable --now kniff-kinderzeit.service 2>/dev/null || true; fi
 ENDE
 cat > "$bau/DEBIAN/postrm" <<'ENDE'
 #!/bin/sh
@@ -71,8 +80,9 @@ for p in picom lxpolkit; do
     fi
 done
 if [ "$1" = remove ]; then rm -rf /usr/share/kniff; fi
+if [ "$1" = purge ]; then rm -rf /etc/kniff /var/lib/kniff-kinderzeit; fi
 ENDE
-chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
+chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/prerm" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
-find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name laufwerk-schloss ! -name 'handy-*' -exec chmod 644 {} +
+find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name laufwerk-schloss ! -name 'handy-*' -exec chmod 644 {} +
 dpkg-deb --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"

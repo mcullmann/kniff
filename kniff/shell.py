@@ -31,9 +31,11 @@ from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
+from .grund import Grund, ist_bewegt  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .iphone import IPhone  # noqa: E402
 from .korb import Korb  # noqa: E402
+from .kinder import Kinder  # noqa: E402
 from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
@@ -160,6 +162,8 @@ class Kern(QObject):
             self.e["leiste"] = self.programme.vorschlag()[:4]
         if self.e["kacheln"] is None:
             self.e["kacheln"] = self.programme.vorschlag()
+        self.grund = Grund(self)
+        self.grund.vor_dem_start()
         self.rechne_skin()
         self.ideen = Ideen(self)
         self.tisch = Schreibtisch(self)
@@ -207,6 +211,7 @@ class Kern(QObject):
         self.bildtext = bildtext.Wache(self)
         self.iphone = IPhone(self, self.system_.dbus)
         self.rundgang = Rundgang(self)
+        self.kinder = Kinder(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -253,6 +258,7 @@ class Kern(QObject):
 
     def zeige_skin(self):
         self.rechne_skin()
+        self.grund.skin_gezeigt()
         self.regelung.skin_gewechselt()
         self.ideen.werte_geaendert()
         self.lade_hintergrund()
@@ -513,8 +519,10 @@ class Kern(QObject):
                     return
                 self.e["eigenesBild"] = pfad
                 self.anpassen("hintergrund", "bleibt")
+                if ist_bewegt(pfad):        # Wer ein GIF nimmt, will es auch laufen sehen.
+                    self.regelung.setze("grund.bewegt", "bild")
         self.befehle.los(["zenity", "--file-selection", "--title=Hintergrundbild wählen",
-                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp"], da)
+                          "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif"], da)
 
     # ------------------------------------------------------------ Lerntipps
     def _tipps(self, name, wert):
@@ -1537,11 +1545,11 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True, kurz=False):
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True, kurz=False, wichtig=False):
         """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen, außer sie soll kurz sein. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
         self.meldungen_.nummer += 1
         m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": k, "name": knopf} for k in (("default", "knopf") if ueberall else ("knopf",))] if knopf else [],
-             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf) and not kurz}
+             "zeit": time.strftime("%H:%M"), "wichtig": wichtig, "fluechtig": False, "bleibt": bool(knopf) and not kurz}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
         self.meldungen_.liste.insert(0, m)
@@ -1632,6 +1640,27 @@ class Kern(QObject):
                 self.sperre()
             QTimer.singleShot(700 if was == "schlaf" else 0, lambda: self.system_.strom(was))
 
+    def achte_auf_entsperren(self):
+        """Wer nach einem Wechsel zum Anmeldebild dort sein Passwort eingetippt hat, soll es am Sperrbild nicht noch einmal eintippen."""
+        def bus_da(_q, erg):
+            try:
+                self.loginbus = Gio.bus_get_finish(erg)
+            except GLib.Error:
+                return
+            dienste.rufe(self.loginbus, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "GetSession",
+                         GLib.Variant("(s)", (os.environ.get("XDG_SESSION_ID", ""),)), horche)
+
+        def horche(v):
+            if v:
+                self.loginbus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Session", "Unlock", v[0], None, Gio.DBusSignalFlags.NONE, lambda *_: self.schliesse_auf())
+        Gio.bus_get(Gio.BusType.SYSTEM, None, bus_da)
+
+    def schliesse_auf(self):
+        self.aufgeschlossen = True
+        for p in list(self.befehle.laufend):
+            if p.program() == "i3lock":
+                p.terminate()
+
     def sperre(self):
         """Sperrbild: der weichgezeichnete Hintergrund mit einem Satz, was zu tun ist."""
         if self.gesperrt:
@@ -1664,12 +1693,15 @@ class Kern(QObject):
         def offen(code, _a, _f):
             self.gesperrt = False
             self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
-            if not code:
+            self.grund.sieh_nach()
+            if not code or self.aufgeschlossen:
                 self.werk.geschieht("entsperren")
-            if code:
+                self.kinder.nochmal()
+            else:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
-        self.gesperrt = True
+        self.gesperrt, self.aufgeschlossen = True, False
         self.spiel.wende_an()
+        self.grund.sieh_nach()
         if self.regelung("ablage.sperre"):
             self.ablage_.setze([])
             self.zwischenablage.clear()
@@ -1801,7 +1833,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Grund", k.grund), ("Kinder", k.kinder)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1826,11 +1858,14 @@ def main():
         QTimer.singleShot(ms, lambda: k.durchsichtig != k.x.hat_schatten() and k.richte_ein())
     QTimer.singleShot(3000, k.sehprobe)
     k.werk.start()
+    k.grund.start()
     k.x.starte_wache()
     k.regelung.start()
     k.zappel.richte_ein()
     k.ki.start()
     k.rundgang.start()
+    k.kinder.start()
+    k.achte_auf_entsperren()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
     if programme.oeffnet_ordner() == "kniff-dateien.desktop":

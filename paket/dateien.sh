@@ -33,6 +33,10 @@ install -m 644 "$q/paket/kniff-bemalen.desktop" "$z/usr/share/applications/kniff
 install -m 644 "$q/paket/kniff-bemalen.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-bemalen.svg"
 install -m 755 "$q/paket/windows-holen" "$z/usr/share/kniff/windows-holen"
 install -m 755 "$q/paket/laufwerk-schloss" "$z/usr/share/kniff/laufwerk-schloss"
+install -m 755 "$q/paket/kinderzeit" "$z/usr/share/kniff/kinderzeit"
+# Der Dienst läuft erst, wenn jemand eine Bildschirmzeit einrichtet. Ohne systemd (Void, Alpine) liegt die Datei ungenutzt da.
+mkdir -p "$z/usr/lib/systemd/system"
+install -m 644 "$q/paket/kniff-kinderzeit.service" "$z/usr/lib/systemd/system/kniff-kinderzeit.service"
 install -m 644 "$q/paket/io.github.mcullmann.kniff.policy" "$z/usr/share/polkit-1/actions/io.github.mcullmann.kniff.policy"
 install -m 644 "$q/paket/fassung" "$z/usr/share/kniff/kniff/fassung"
 install -m 644 "$q/paket/kniff-portals.conf" "$z/usr/share/xdg-desktop-portal/kniff-portals.conf"

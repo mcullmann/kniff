@@ -33,6 +33,10 @@
   kniff schirmmalen                malt direkt auf den Bildschirm; noch einmal gerufen: beenden
   kniff schriften [holen|entfernen]
                                    Ersatz für die Schriften von Word
+  kniff kinderzeit                 zeigt die Bildschirmzeit der Kinder
+  sudo kniff kinderzeit mehr NAME MINUTEN
+                                   legt Zeit nach; 0 nimmt für heute alles Nachgelegte zurück
+  sudo kniff kinderzeit aus [NAME] schaltet die Grenze aus
   kniff pruefen                    zeigt, welche Bausteine fehlen und welcher Befehl sie holt
   kniff --version                  Fassung
   kniff sitzung                    startet die Oberfläche (macht das Anmeldebild)
@@ -117,6 +121,9 @@ def main(a):
     if a[0] == "schirmmalen":
         from kniff import schirmmalen
         return schirmmalen.main(a[1:]) or 0
+    if a[0] == "kinderzeit":
+        from kniff import kinderzeit
+        return kinderzeit.main(a[1:])
     if a[0] == "tue" and len(a) == 2:
         ja = rufe("Tue", a[1])
         if not ja:

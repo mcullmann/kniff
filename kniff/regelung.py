@@ -61,6 +61,8 @@ def listen(art):
     """Auswahlen, die davon abhängen, was installiert ist."""
     if art == "zeiger":
         return [["", "Wie das System"]] + [[n, n] for n in designs("icons", "cursors")]
+    if art == "skins":
+        return [[s["id"], f"{s['name']} ({'dunkel' if s['dunkel'] else 'hell'})"] for s in skins.alle_skins()]
     if art == "programmdesigns":
         return [["", "Passend zum Skin"]] + [[n, n] for n in designs("themes", "gtk-3.0")]
     if art == "symboldesigns":
@@ -592,6 +594,7 @@ class Regelung(QObject):
             self.energie()
             if getattr(self.kern, "bildtext", None):
                 self.kern.bildtext.richte()
+            self.kern.grund.sieh_nach()
         if neu.get("LidIsClosed") and self.alle["strom.deckel"] != "system":
             self.klappe(self.alle["strom.deckel"])
 
@@ -636,7 +639,7 @@ class Regelung(QObject):
         jetzt = Path(self.kern.e["eigenesBild"] or "/")
         if self.kern.skin_["werte"]["hintergrund"] != "bleibt" or not jetzt.is_file() or self.kern.spiel.gilt("effekte"):
             return
-        bilder = sorted(p for p in jetzt.parent.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg"))
+        bilder = sorted(p for p in jetzt.parent.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg", ".gif"))
         if len(bilder) > 1:
             i = bilder.index(jetzt) if jetzt in bilder else -1
             self.kern.e["eigenesBild"] = str(random.choice([b for b in bilder if b != jetzt]) if self.alle["grund.zufall"] else bilder[(i + 1) % len(bilder)])

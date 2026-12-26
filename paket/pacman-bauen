@@ -25,7 +25,10 @@ ENDE
     sh "$hier/paket/bausteine" arch muss | sed 's/^/depend = /'
     sh "$hier/paket/bausteine" arch gut | sed 's/^/optdepend = /'
 } > "$bau/.PKGINFO"
-echo 'pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; }' > "$bau/.INSTALL"
+cat > "$bau/.INSTALL" <<'ENDE'
+post_upgrade() { if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart kniff-kinderzeit.service; fi; }
+pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; systemctl disable --now kniff-kinderzeit.service 2>/dev/null; }
+ENDE
 mkdir -p "$bau/usr/share/libalpm/hooks"
 cat > "$bau/usr/share/libalpm/hooks/kniff-picom.hook" <<'ENDE'
 [Trigger]

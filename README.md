@@ -341,6 +341,16 @@ kniff ki pruefen                       # prüft, ob die Abschottung möglich ist
 
 Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ (derselbe wie „Für Bastler“ in den Einstellungen) öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
 
+**Skin nach Tageszeit.** Unter „Skins“ in den Einstellungen wechselt Kniff auf Wunsch zwischen einem hellen Skin am Tag und einem dunklen am Abend. Maßgeblich ist der Sonnenstand, den Kniff aus der Zeitzone berechnet, oder ein fester Zeitraum. Ein von Hand gewählter Skin gilt fortan für die jeweilige Tageszeit. Während eines Vollbildprogramms, einer Bildschirmaufnahme oder des Spielmodus unterbleibt der Wechsel und wird anschließend nachgeholt.
+
+**Bewegte Hintergründe.** Unter „Hintergrundbild“ lässt sich das Bild in Bewegung setzen; ab Werk ist dies ausgeschaltet. „Das Bild selbst“ zerlegt die mitgelieferten Zeichnungen in Ebenen, die gegeneinander schwingen. Eigene Fotos erhalten eine langsame Kamerafahrt, GIF- und WebP-Dateien mit mehreren Einzelbildern werden abgespielt. Sieben Motive (Lichtwellen, Polarlicht, Sterne, Glühwürmchen, Seifenblasen, Schnee, Blätter) laufen über jedem Bild. Alle Zeichnungen sind eigene und stehen unter der Lizenz von Kniff. Die Bewegung hält an, sobald Fenster den Schreibtisch eines Bildschirms vollständig verdecken, ferner im Akkubetrieb (abschaltbar), bei gesperrtem oder abgeschaltetem Bildschirm, im Spielmodus und wenn Bewegungen unter „Leichter bedienen“ ausgeschaltet sind. Tempo, Menge, Stärke und Bildrate sind unter „Für Bastler“ einstellbar. Fehlt eine Grafikkarte, begrenzt Kniff die Bildrate auf fünf Bilder je Sekunde. Videodateien werden nicht unterstützt.
+
+```sh
+kniff einstellen skin.tageszeit=an           # tagsüber hell, abends dunkel
+kniff einstellen skin.nacht=graphit          # welcher Skin abends gilt
+kniff einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, sterne, funken, blasen, schnee, blaetter
+```
+
 **Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`kniff einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
 
 ```sh
@@ -393,7 +403,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 30 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
 **Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 125 der 185 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
@@ -402,9 +412,9 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
-| Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
+| Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
-| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
+| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
@@ -439,6 +449,10 @@ kniff tue drittel-links                # jede Aktion, die sich auf eine Taste le
 kniff sichern ~/kniff.json             # alle Einstellungen sichern
 kniff laden ~/kniff.json               # und wieder übernehmen
 ```
+
+**Bildschirmzeit für Kinder.** Unter Einstellungen → „Kinder“ lassen sich je Konto eine tägliche Nutzungsdauer und eine Schlafenszeit festlegen; Eltern legen mit ihrem Passwort Zeit nach. Ein Systemdienst setzt die Grenze in jeder Oberfläche durch, auch in Cinnamon und auf Textkonsolen. Er ist ab Werk ausgeschaltet. Verwalterkonten erhalten nie eine Grenze, sodass sich niemand dauerhaft aussperrt. Gegen den Start von einem USB-Stick oder den Rettungsmodus schützt die Funktion nicht. Verfahren, Umgehungsmöglichkeiten und Prüfstand: [Bildschirmzeit für Kinder](docs/kinderzeit.md).
+
+![Bildschirmzeit: Ansicht für Eltern und für das Kind](docs/bilder/kinderzeit.png)
 
 ## Widgets und ihre Datenquellen
 
@@ -500,6 +514,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `kniff/spielmodus.py` | Spielmodus: überlagert Einstellungen auf Zeit |
 | `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
+| `kniff/grund.py`, `kniff/bewegung.py`, `kniff/daten/bewegung.json` | Skin nach Tageszeit, Anhalten der Bewegung; Ebenen und Motive der bewegten Hintergründe |
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
 | `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
 | `kniff/werkstatt.py` | eigene Tasten, Regeln, Ecken, Automatik, Profile und Sicherung in der laufenden Sitzung |
@@ -509,6 +524,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
 | `kniff/widgets.py`, `kniff/holen.py`, `kniff/rechnen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang; Taschenrechner |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
+| `kniff/kinderzeit.py`, `kniff/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Kniff); Anzeige und Aufträge |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
@@ -554,6 +570,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - KI-Helfer sind in einer Umgebung mit Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Skins, Regeln und Absturzhilfe mit einem nachgebildeten Helfer und nachgebildeten Absturzmeldungen. Claude Code und Codex starten in der Abschottung bis zur Anmeldung. Ungeprüft sind Antworten mit echten Konten, Antigravity, echte Einträge von `systemd-coredump` sowie Linux Mint, wo das System die Abschottung untersagen kann.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
+- Bewegte Hintergründe sind nur mit Zeichnung durch den Prozessor geprüft. Stromverbrauch und Bildrate mit Grafikkarte sowie mehrere Bildschirme sind ungeprüft.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
 - HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.
 - Gesten sind an einem Xorg-Server 21.1 mit nachgebautem Touchpad geprüft (`test/touchpad.conf`), nicht an einem echten Gerät; der nötige Weg ist deshalb ein Richtwert. Den Bewegungen der Finger folgt die Arbeitsfläche nicht stufenlos. Solange ein Menü offen oder der Bildschirm gesperrt ist, wirken Gesten nicht.

@@ -27,6 +27,7 @@ from gi.repository import Gio  # noqa: E402
 from kniff.dateien import merke_bastler  # noqa: E402
 from kniff.einstellungen import Einstellungen  # noqa: E402
 from kniff.fenster import Fenster, platz_in, welcher_platz  # noqa: E402
+from kniff.regelung import OPTIONEN  # noqa: E402
 
 app = QCoreApplication([])
 x = Fenster()
@@ -2363,6 +2364,100 @@ def gesten():
     finally:
         subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links="], check=True)
         x.gehe(0)
+
+
+class Eingestellt:
+    """Systemeinstellungen für die Dauer einer Probe; danach gilt wieder, was vorher galt."""
+    def __init__(self, **werte):
+        self.werte = werte
+
+    def __enter__(self):
+        self.vorher, self.skin = Einstellungen()["system"], Einstellungen()["skin"]
+        self.angefasst = set()
+        self(**self.werte)
+        return self
+
+    def __call__(self, **werte):
+        werte = {k.replace("_", ".", 1): v for k, v in werte.items()}
+        self.angefasst |= set(werte)
+        subprocess.run(["kniff", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+
+    def __exit__(self, *_):
+        alt = {k: self.vorher.get(k, OPTIONEN[k]["vor"]) for k in self.angefasst}
+        self(**{k.replace(".", "_", 1): {True: "an", False: "aus"}[v] if isinstance(v, bool) else v for k, v in alt.items()})
+        subprocess.run(["kniff", "setze", self.skin], check=True)
+
+
+def tischbild():
+    """Ein Streifen vom Schreibtisch, an dem keine Dateien liegen."""
+    l, o, b, h = x.frei(0)
+    return bytes(x.wurzel.get_image(l + b // 3, o + h // 4, b // 3, h // 2, 2, 0xffffffff).data)
+
+
+def bewegt_sich(dauer=1.2):
+    x.d.sync()
+    vorher = tischbild()
+    time.sleep(dauer)
+    return tischbild() != vorher
+
+
+def rechenzeit(dauer=2.5):
+    """Wie viel vom Prozessor die Oberfläche braucht, 1 ist ein ganzer Kern."""
+    nr = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "m kniff[.]shell"], capture_output=True, text=True, check=True).stdout.split()[0]
+
+    def verbraucht():
+        return sum(map(int, Path(f"/proc/{nr}/stat").read_text().rpartition(")")[2].split()[11:13])) / os.sysconf("SC_CLK_TCK")
+    a = verbraucht()
+    time.sleep(dauer)
+    return (verbraucht() - a) / dauer
+
+
+@probe
+def hintergrund_bewegt_sich():
+    """Er bewegt sich nur auf Wunsch und nur, solange jemand etwas davon hat."""
+    fenster(0)
+    time.sleep(1.5)
+    assert not bewegt_sich(), "bewegt sich ohne Auftrag"
+    ruhe = rechenzeit()
+    with Eingestellt(grund_bewegt="bild", grund_tempo="300") as stelle:
+        for motiv in ("bild", "wellen", "polarlicht", "sterne", "funken", "blasen", "schnee", "blaetter"):
+            stelle(grund_bewegt=motiv)
+            assert warte(lambda: bewegt_sich(.6), 8), f"{motiv} steht still"
+        stelle(hilfe_ruhe="an")
+        assert warte(lambda: not bewegt_sich(), 9), "bewegt sich trotz „Bewegungen aus“"
+        stelle(hilfe_ruhe="aus")
+        assert warte(lambda: bewegt_sich(.6), 9), "läuft nicht wieder an"
+        taste("super+f")
+        assert warte(lambda: not bewegt_sich(), 9), "bewegt sich trotz Spielmodus"
+        taste("super+f")
+        assert warte(lambda: bewegt_sich(.6), 9), "läuft nach dem Spielmodus nicht wieder an"
+        frei = rechenzeit()
+        a, = fenster(1)
+        taste("super+Up", "super+Up")
+        assert warte(lambda: x.liste[a]["gross"])
+        time.sleep(2)
+        zu = rechenzeit()
+        assert zu - ruhe < max(.05, (frei - ruhe) / 3), f"rechnet hinter dem Fenster weiter: {zu:.2f}, davor {frei:.2f}, ohne Bewegung {ruhe:.2f}"
+
+
+@probe
+def skin_nach_tageszeit():
+    fenster(0)
+    jetzt = time.localtime()
+    vor, nach = (f"{(jetzt.tm_hour + d) % 24:02}:00" for d in (-2, 3))
+    skin = lambda: (time.sleep(.5), Einstellungen()["skin"])[1]
+    with Eingestellt(skin_wann="uhr", skin_von=nach, skin_bis=vor, skin_tag="papier", skin_nacht="graphit") as stelle:
+        subprocess.run(["kniff", "setze", "graphit"], check=True)
+        stelle(skin_tageszeit="an")
+        time.sleep(1)
+        assert skin() == "graphit", "abends nicht der dunkle Skin"
+        stelle(skin_von=vor, skin_bis=nach)
+        assert warte(lambda: skin() == "papier", 9), "tagsüber nicht der helle Skin"
+        subprocess.run(["kniff", "setze", "ampel"], check=True)      # selbst gewählt: gilt ab jetzt für den Tag
+        time.sleep(7)
+        assert skin() == "ampel" and Einstellungen()["system"]["skin.tag"] == "ampel", "die eigene Wahl zählt nicht"
+        stelle(skin_von=nach, skin_bis=vor)
+        assert warte(lambda: skin() == "graphit", 9), "der Abend kommt nicht"
 
 
 if __name__ == "__main__":
