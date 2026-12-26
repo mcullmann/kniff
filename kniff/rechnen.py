@@ -10,7 +10,7 @@ EINS = {ast.UAdd: operator.pos, ast.USub: operator.neg, ast.Invert: operator.inv
 WERTE = {"pi": math.pi, "e": math.e}
 RUFE = {"wurzel": math.sqrt, "sqrt": math.sqrt, "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin, "acos": math.acos, "atan": math.atan,
         "ln": math.log, "log": math.log10, "log2": math.log2, "exp": math.exp, "abs": abs, "runde": round, "grad": math.degrees, "bogen": math.radians,
-        "min": min, "max": max}
+        "min": min, "max": max, "prozent": lambda z: z / 100}
 HOECHSTENS = 10 ** 60
 
 
@@ -35,6 +35,9 @@ def wert(k):
         z = EINS[type(k.op)](wert(k.operand))
     elif isinstance(k, ast.BinOp) and isinstance(k.op, ast.Pow):
         z = hoch(wert(k.left), wert(k.right))
+    elif isinstance(k, ast.BinOp) and type(k.op) in (ast.Add, ast.Sub) and isinstance(k.right, ast.Call) and getattr(k.right.func, "id", "") == "prozent":
+        links = wert(k.left)        # 200 + 10 % sind 220, wie auf jedem Taschenrechner
+        z = ZWEI[type(k.op)](links, links * wert(k.right))
     elif isinstance(k, ast.BinOp) and type(k.op) in ZWEI:
         z = ZWEI[type(k.op)](wert(k.left), wert(k.right))
     elif isinstance(k, ast.Call) and isinstance(k.func, ast.Name) and k.func.id in RUFE and not k.keywords:
@@ -60,7 +63,9 @@ def rechne(text):
         t = t.replace(a, b)
     t = re.sub(r"wurzel\s*(\d+(\.\d+)?)", r"wurzel(\1)", t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%\s*von\b", r"\1/100*", t)
-    t = re.sub(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\d(a-z])", r"(\1/100)", t)
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\d(a-z])", r"prozent(\1)", t)
+    t = re.sub(r"(?<![a-z\d.])(\d+(?:\.\d+)?)\s*(?=\(|pi\b|wurzel)", r"\1*", t)        # 2(3+4), 2π
+    t = re.sub(r"\)\s*(?=[\d(]|pi\b|wurzel)", ")*", t)
     t = re.sub(r"(?<![\w.])0+(?=\d)", "", t)         # 007 ist 7
     try:
         return wert(ast.parse(t.strip(), mode="eval"))

@@ -13,6 +13,8 @@ ColumnLayout {
     readonly property var quelle: Widgets.quellen.find(q => q.id === kennung) || null
     readonly property var daten: Widgets.daten[karte.kennung + teil] || ({})
     readonly property var liste: daten.liste || []
+    // „Dieser Rechner“ ist immer dabei; fehlt er, ist die Liste der Speicher noch unterwegs.
+    readonly property bool fremd: !quelle && kennung !== "" && kennung !== "alle" && Widgets.quellen.some(q => q.id === "hier")
     property int mehr: 0
     spacing: 4
 
@@ -20,18 +22,18 @@ ColumnLayout {
         visible: feld.kopf
         spacing: 7
         Bild { Layout.preferredWidth: 16; Layout.preferredHeight: 16; zeichen: feld.quelle && feld.quelle.art === "hier" ? "laptop" : feld.quelle && feld.quelle.art === "ordner" ? "ordner" : "wolke"; farbe: feld.karte.text }
-        Schrift { Layout.fillWidth: true; text: feld.quelle ? feld.quelle.name : feld.kennung === "alle" ? "Alle Speicher" : "Noch leer"; font.weight: Font.DemiBold; elide: Text.ElideRight }
+        Schrift { Layout.fillWidth: true; text: feld.quelle ? feld.quelle.name : feld.kennung === "alle" ? "Alle Speicher" : feld.fremd ? "Nicht gefunden" : feld.kennung === "" ? "Noch leer" : ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
     }
     Schrift {
-        visible: feld.liste.length === 0 && !feld.daten.fehler
+        visible: feld.fremd || feld.liste.length === 0 && !feld.daten.fehler
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: feld.kennung === "" ? "Hier ist Platz für einen zweiten Speicher." : feld.daten.laedt || !feld.daten.stand ? "Schaue nach …" : feld.karte.o.nur || feld.karte.o.ohne ? "Keine passenden Dateien gefunden." : "Noch nichts da. Sobald du etwas speicherst, steht es hier."
+        text: feld.fremd ? "Diesen Speicher gibt es hier nicht." : feld.kennung === "" ? "Hier ist Platz für einen zweiten Speicher." : feld.daten.laedt || !feld.daten.stand ? "Schaue nach …" : feld.karte.o.nur || feld.karte.o.ohne ? "Keine passenden Dateien gefunden." : "Noch nichts da. Sobald du etwas speicherst, steht es hier."
         color: Thema.neben
     }
-    Knopf { visible: feld.liste.length === 0 && (feld.kennung === "" || !!feld.daten.stand && !feld.daten.laedt && !feld.teil && (feld.kennung === "alle" || feld.kennung === "hier")); text: feld.kennung === "" ? "Speicher aussuchen" : "Speicher verbinden"; padding: 5; onClicked: feld.karte.einstellen = true }
+    Knopf { visible: feld.fremd || feld.liste.length === 0 && (feld.kennung === "" || !!feld.daten.stand && !feld.daten.laedt && !feld.teil && (feld.kennung === "alle" || feld.kennung === "hier")); text: feld.fremd || feld.kennung === "" ? "Speicher aussuchen" : "Speicher verbinden"; padding: 5; onClicked: feld.karte.einstellen = true }
     Repeater {
-        model: feld.liste.slice(0, feld.karte.o.anzahl + feld.mehr)
+        model: feld.fremd ? [] : feld.liste.slice(0, feld.karte.o.anzahl + feld.mehr)
         Zeile {
             id: datei
             required property var modelData
@@ -64,6 +66,6 @@ ColumnLayout {
             }
         }
     }
-    Knopf { visible: feld.liste.length > feld.karte.o.anzahl + feld.mehr; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
+    Knopf { visible: !feld.fremd && feld.liste.length > feld.karte.o.anzahl + feld.mehr; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
     Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: feld.daten.fehler || feld.daten.warnung || "" }
 }

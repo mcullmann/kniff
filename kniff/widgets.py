@@ -40,6 +40,7 @@ STAEDTE = [("London", "Europe/London"), ("Lissabon", "Europe/Lisbon"), ("Athen",
            ("Honolulu", "Pacific/Honolulu"), ("Los Angeles", "America/Los_Angeles"), ("Denver", "America/Denver"), ("Chicago", "America/Chicago"),
            ("Mexiko-Stadt", "America/Mexico_City"), ("New York", "America/New_York"), ("São Paulo", "America/Sao_Paulo"),
            ("Buenos Aires", "America/Argentina/Buenos_Aires")]
+AUSGABE = 16000                         # so viele Bytes eines eigenen Befehls werden höchstens gelesen
 EINRICHTEN = [("apt-get", "install", "-y"), ("dnf", "install", "-y"), ("zypper", "--non-interactive", "install"), ("pacman", "-S", "--needed", "--noconfirm")]
 SPIELER = "org.mpris.MediaPlayer2"
 
@@ -331,7 +332,7 @@ class Widgets(QObject):
                     self.k.selbstmeldung("Widgets", f"Gespeichert: {ziel}")
                 except OSError as e:
                     self.k.selbstmeldung("Widgets", f"Das Speichern hat nicht geklappt: {e.strerror}")
-        self.k.befehle.los(["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Aufbau speichern", "--filename=kniff-widgets.json"], da)
+        self.k.befehle.los(["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Aufbau speichern", f"--filename={Path.home()}/kniff-widgets.json"], da)
 
     @pyqtSlot()
     def aufbauLaden(self):
@@ -340,7 +341,7 @@ class Widgets(QObject):
                 self.k.selbstmeldung("Widgets", self.uebernimm(Path(aus.strip())))
             if not self.offen:
                 self.k.zeige("zeit")
-        self.k.befehle.los(["zenity", "--file-selection", "--title=Aufbau laden", "--file-filter=Aufbau | *.json"], da)
+        self.k.befehle.los(["zenity", "--file-selection", "--title=Aufbau laden", f"--filename={Path.home()}/", "--file-filter=Aufbau | *.json"], da)
 
     def uebernimm(self, datei):
         """Lädt einen Aufbau. Der bisherige bleibt als Datei daneben liegen, und fremde Befehle laufen erst nach Erlaubnis."""
@@ -479,11 +480,15 @@ class Widgets(QObject):
             n = self.finde(i)[2]
             if not n or n["o"]["befehl"] != befehl or not n["o"]["an"]:
                 return
-            text = re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\r", "", (aus if aus.strip() else fehler)).rstrip()
-            self.daten_[i] = {"text": text[-8000:], "code": code, "stand": int(time.time()),
+            text = re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\r", "", aus).rstrip()
+            zahl = fehler.strip().rsplit("\n", 1)[-1]
+            code = int(zahl) if zahl.isdigit() else code
+            code = 0 if code == 141 else code       # nur abgeschnitten, weil es zu viel war
+            self.daten_[i] = {"text": text, "code": code, "stand": int(time.time()),
                               "fehler": "" if code == 0 else "Der Befehl hat zu lange gebraucht." if code == 124 else f"Der Befehl endete mit Code {code}."}
             self.datenGeaendert.emit()
-        self.k.befehle.los(["env", "-u", "LC_ALL", "LANG=" + os.environ.get("LANG", "C.UTF-8"), "timeout", "-k", "2", "20", "sh", "-c", befehl], da)
+        self.k.befehle.los(["env", "-u", "LC_ALL", "LANG=" + os.environ.get("LANG", "C.UTF-8"), "sh", "-c",
+                               f'{{ timeout -k 2 20 sh -c "$1" 2>&1; echo $? >&2; }} | head -c {AUSGABE}', "kniff", befehl], da)
 
     @pyqtSlot(str, str)
     def befehlSetzen(self, kennung, befehl):
