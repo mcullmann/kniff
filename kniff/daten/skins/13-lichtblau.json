@@ -1,0 +1,85 @@
+{
+  "nummer": 13,
+  "id": "lichtblau",
+  "name": "Lichtblau",
+  "beschreibung": "Wie Lichtkante, aber in den Farben von Windows: Blau, Schwarz und Grau.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#202124",
+    "flaeche": "#18191c",
+    "text": "#f3f5f8",
+    "nebentext": "#b0b5bd",
+    "linie": "#3a3d43",
+    "auswahl": "#16405f",
+    "akzent": "#4cc2ff",
+    "akzenttext": "#00192b"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 72,
+    "schwebend": false,
+    "radius": 20,
+    "fuellung": [
+      "#8a9db4ce",
+      "#a61b2430",
+      "#cc0b0e13"
+    ],
+    "rand": "#40ffffff",
+    "lichtkante": "#d9ffffff",
+    "schatten": 0.6,
+    "text": "#f3f5f8",
+    "akzent": "#4cc2ff",
+    "suche": "keine",
+    "mausglanz": "#cdeaff",
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "glanz",
+    "aktiv": "leuchten",
+    "groesse": 52,
+    "feld": null,
+    "radius": 13,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#b32b3440",
+    "text": "#ffffff",
+    "rand": "#66ffffff",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#8c05080d",
+    "text": "#f3f5f8",
+    "knopf": "#4cc2ff",
+    "knopftext": "#00192b",
+    "rand": "#33ffffff"
+  },
+  "fenster": {
+    "titel": "#202124",
+    "titelAktiv": "#2b2d32",
+    "titelText": "#b0b5bd",
+    "titelTextAktiv": "#f3f5f8",
+    "rand": "#4dffffff",
+    "radius": 14,
+    "schatten": 0.6,
+    "lichtkante": "#b3ffffff"
+  },
+  "vorgaben": {
+    "spiegelung": 45,
+    "trennlinien": 100
+  },
+  "klappengrund": "#1c1f25",
+  "startknopf": [
+    "#ffffff",
+    "#cfeaff"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#1a8fe6",
+      "#0a4a8c"
+    ],
+    "ecke": 22
+  }
+}

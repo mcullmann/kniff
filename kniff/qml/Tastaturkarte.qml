@@ -7,7 +7,11 @@ FocusScope {
     id: karte
     readonly property int breite: 984
     readonly property int hoehe: spalte.implicitHeight + 28
-    property var trick: null
+    property string gewaehlt: ""
+    readonly property var liste: Werk.tastenliste
+    readonly property var trick: gewaehlt === "" ? null : erklaere(gewaehlt)
+
+    function erklaere(taste) { return Tipps.fuerTaste(taste, Werk.tasten, liste, nr => K.leistenname(nr - 1)); }
 
     // Breite einer Taste in Tastenbreiten, wo sie von 1 abweicht
     readonly property var breiten: ({ "Tab": 1.5, "Umschalt": 2.2, "Strg": 1.5, "Win": 1.5, "Alt": 1.3, "Leertaste": 5.4, "^": .6 })
@@ -21,11 +25,11 @@ FocusScope {
 
     focus: true
     Keys.onPressed: ereignis => {
-        const pfeile = { [Qt.Key_Left]: "←", [Qt.Key_Right]: "→", [Qt.Key_Space]: "Leertaste", [Qt.Key_Tab]: "Tab",
+        const pfeile = { [Qt.Key_Left]: "←", [Qt.Key_Right]: "→", [Qt.Key_Up]: "↑", [Qt.Key_Down]: "↓", [Qt.Key_Space]: "Leertaste", [Qt.Key_Tab]: "Tab",
                          [Qt.Key_Dead_Circumflex]: "^" };
-        const t = Tipps.fuerTaste(pfeile[ereignis.key] || ereignis.text.toUpperCase(), Werk.tasten);
-        if (t) {
-            trick = t;
+        const taste = pfeile[ereignis.key] || ereignis.text.toUpperCase();
+        if (erklaere(taste)) {
+            gewaehlt = taste;
             ereignis.accepted = true;
         }
     }
@@ -45,6 +49,8 @@ FocusScope {
                 Taste { required property string modelData; text: modelData; schrift: Thema.text }
             }
             Schrift {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
                 text: karte.trick ? karte.trick.text : "Drücke eine farbige Taste oder zeige mit der Maus darauf."
                 font.pixelSize: 16
             }
@@ -61,7 +67,7 @@ FocusScope {
                     Rectangle {
                         id: taste
                         required property string modelData
-                        readonly property var t: Tipps.fuerTaste(modelData, Werk.tasten)
+                        readonly property var t: karte.erklaere(modelData)
                         readonly property bool win: modelData === "Win"
                         readonly property bool kann: t !== null && K.gelernt.indexOf(t.id) >= 0
                         width: 66 * (modelData === "" ? 1.8 : karte.breiten[modelData] || 1)
@@ -69,7 +75,7 @@ FocusScope {
                         radius: 7
                         opacity: modelData === "" ? 0 : 1
                         color: win ? Thema.akzent
-                             : t ? Qt.alpha(Thema.akzent, karte.trick === t ? .65 : .3) : Qt.alpha(Thema.text, .05)
+                             : t ? Qt.alpha(Thema.akzent, karte.gewaehlt === modelData ? .65 : .3) : Qt.alpha(Thema.text, .05)
                         border.color: t || win ? Thema.akzent : Qt.alpha(Thema.text, .2)
                         Accessible.role: Accessible.StaticText
                         Accessible.name: modelData + (t ? ": " + t.name : "")
@@ -87,7 +93,7 @@ FocusScope {
                             width: 14; height: 14
                             zeichen: "sternvoll"
                         }
-                        HoverHandler { onHoveredChanged: if (hovered && taste.t) karte.trick = taste.t }
+                        HoverHandler { onHoveredChanged: if (hovered && taste.t) karte.gewaehlt = taste.modelData }
                     }
                 }
             }

@@ -1,8 +1,8 @@
 # Kniff
 
-Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, zwölf umschaltbaren Skins und dezenten Lernhinweisen.
+Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, dreizehn umschaltbaren Skins und dezenten Lernhinweisen.
 
-![Alle zwölf Skins](docs/bilder/alle-skins.png)
+![Alle dreizehn Skins](docs/bilder/alle-skins.png)
 
 ## Zielsetzung
 
@@ -363,6 +363,8 @@ kniff einstellen skin.nacht=graphit          # welcher Skin abends gilt
 kniff einstellen grund.farben=alles          # aus, akzent, alles
 kniff einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, sterne, funken, blasen, schnee, blaetter
 ```
+
+**Skin in den Farben von Windows.** Der Skin 13, „Lichtblau“, übernimmt Aufbau, Maße und Lichteffekte des Skins 11, „Lichtkante“, und ersetzt dessen Türkis durch das Blau, Schwarz und Grau von Windows 10. Das Hintergrundbild ist eine eigene Zeichnung.
 
 **Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`kniff einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
 

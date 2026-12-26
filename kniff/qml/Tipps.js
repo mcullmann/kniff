@@ -86,6 +86,20 @@ function lernbar(plan) {
     return belegt(plan).filter(t => t.tasten.length > 0 && t.text !== "");
 }
 
-function fuerTaste(taste, plan) {
-    return belegt(plan).find(t => t.tasten.length === 2 && t.tasten[0] === "Win" && (t.tasten[1] === taste || (t.id === "nummer" && /^[1-9]$/.test(taste)))) || null;
+// Was Win und diese Taste tun, oder null. Ziffern nennen das Programm, das gerade an dieser Stelle der Leiste liegt.
+//   liste      Werk.tastenliste; damit erklärt die Karte auch Tasten, zu denen es keinen eigenen Trick gibt
+//   programm   Funktion: Nummer -> Name des Programms in der Leiste oder ""
+function fuerTaste(taste, plan, liste, programm) {
+    const trick = belegt(plan).find(t => t.id !== "nummer" && t.tasten.length === 2 && t.tasten[0] === "Win" && t.tasten[1] === taste);
+    if (trick) return trick;
+    for (const g of liste || []) for (const z of g.zeilen) for (const k of z.tasten) {
+        if (k.zeigt.length !== 2 || k.zeigt[0] !== "Win" || k.zeigt[1] !== taste) continue;
+        const nr = /^programm-(\d)$/.exec(z.aktion);
+        if (!nr) return { id: z.aktion, tasten: k.zeigt, name: z.name, text: z.name };
+        const wer = programm ? programm(Number(nr[1])) : "";
+        return { id: "nummer", tasten: k.zeigt, name: z.name,
+                 text: wer ? "öffnet „" + wer + "“, das " + STELLEN[nr[1]] + " Programm in der Leiste" : "öffnet das " + STELLEN[nr[1]] + " Programm in der Leiste. Da liegt noch keins" };
+    }
+    return null;
 }
+var STELLEN = ["", "erste", "zweite", "dritte", "vierte", "fünfte", "sechste", "siebte", "achte", "neunte"];
