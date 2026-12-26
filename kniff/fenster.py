@@ -147,6 +147,7 @@ class Fenster(QObject):
 
     andocken = True                     # rastet beim Ziehen an den Bildschirmrand ein
     flaechen = 4                        # Zahl der Arbeitsflächen
+    ordner = None                       # ordnet neue Fenster von selbst ein, siehe selbstordnen.py
 
     def __init__(self, eigene=(), eltern=None):
         super().__init__(eltern)
@@ -262,6 +263,8 @@ class Fenster(QObject):
             self.schublade = 0
         if self.band:
             self.ordne_band()
+        if self.ordner:
+            self.ordner.pflege()
         if self.innenraender:
             self.halte_frei()
         self.geaendert.emit()
@@ -280,7 +283,8 @@ class Fenster(QObject):
             flaeche=flaeche[0] if flaeche else 0, art=next((a for a in art if a.startswith("_NET_WM")), "_NET_WM_WINDOW_TYPE_NORMAL"),
             minimiert="_NET_WM_STATE_HIDDEN" in zustand, voll="_NET_WM_STATE_FULLSCREEN" in zustand,
             gross={"_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"} <= zustand,
-            ruft="_NET_WM_STATE_DEMANDS_ATTENTION" in zustand,
+            ruft="_NET_WM_STATE_DEMANDS_ATTENTION" in zustand, gerollt="_NET_WM_STATE_SHADED" in zustand,
+            schwebt=bool({"_NET_WM_STATE_ABOVE", "_NET_WM_STATE_MODAL"} & zustand),
             ohne_leiste="_NET_WM_STATE_SKIP_TASKBAR" in zustand)
 
     def normal(self, e):
@@ -352,6 +356,8 @@ class Fenster(QObject):
                     neu = True
             elif e.type == X.ConfigureNotify:
                 neue_lage = True
+                if self.ordner:
+                    self.ordner.bewegt(e.window.id)
                 g = self.gruppe(e.window.id)
                 if g and g["vorn"] == e.window.id and not self.folgeuhr.isActive():
                     self.folgeuhr.start()
@@ -708,6 +714,14 @@ class Fenster(QObject):
                     self.aktiviere(n)
             self.schreibtisch_versteckt = []
 
+    def zum_nachbarn(self, richtung):
+        """Win+Alt+Pfeil: Das nächste Fenster in dieser Richtung wird aktiv."""
+        n = self.ziel()
+        if n:
+            f = nachbar(self.rahmen(n), {f: self.rahmen(f) for f in self.sichtbare() if f != n}, richtung)
+            if f:
+                self.aktiviere(f)
+
     def hebe(self, nummer):
         """Holt ein Fenster nach oben, ohne dass es die Eingabe bekommt."""
         self.melde(self.fenster(nummer), "_NET_RESTACK_WINDOW", [2, 0, X.Above])
@@ -927,10 +941,14 @@ class Fenster(QObject):
     def maus(self, was):
         if was == "maus-unten":
             self.gezogen = None
-            if self.andocken:
+            if self.ordner:
+                self.ordner.gezogen = None
+            if self.andocken or self.ordner and self.ordner.an:
                 self.zieher.start()
         elif was == "maus-oben" and self.zieher.isActive():
             self.zieher.stop()
+            if self.gezogen and self.gezogen.get("ziel"):
+                self.kante.emit(None)
             if self.gezogen and self.gezogen.get("platz"):
                 n, p = self.gezogen["nr"], self.gezogen["platz"]
                 self.kante.emit(None)
@@ -958,11 +976,22 @@ class Fenster(QObject):
             r = self.rahmen(g["nr"])
             if r[2:] != g["start"][2:]:         # Größe ändern ist kein Ziehen
                 g["start"] = r
+                if self.ordner:
+                    self.ordner.halte_fest()
                 return
             if abs(r[0] - g["start"][0]) + abs(r[1] - g["start"][1]) < 12:
                 return
             g["zieht"] = True
             self.gezogen_start = g["start"]
+        if self.ordner and self.ordner.wo(g["nr"]):
+            self.ordner.halte_fest()
+            ziel = self.ordner.zielplatz(g["nr"])       # hier tauschen gleich zwei Fenster
+            if ziel != g.get("ziel"):
+                g["ziel"] = ziel
+                self.kante.emit(ziel)
+            return
+        if not self.andocken:
+            return
         p = self.wurzel.query_pointer()
         x, y = p.root_x, p.root_y
         s = self.schirme()
@@ -982,12 +1011,15 @@ class Fenster(QObject):
 
     def ordne_neu(self, angelegt):
         for n, schirm, platz in angelegt:
-            if n in self.liste:
+            if n in self.liste and not (self.ordner and self.ordner.wo(n)):
                 if platz == "ganz" and not self.innen(schirm):
                     self.gefuellt.discard(n)
                     self.mache_gross(n)
                 else:
                     self.setze(n, self.frei(schirm) if platz == "ganz" else platz_in(platz, self.frei(schirm)))
+
+        if self.ordner:
+            self.ordner.pflege()
 
     # ------------------------------------------------------------ Eigene Fenster einrichten
     def flaechenmass(self):

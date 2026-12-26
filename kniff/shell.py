@@ -1171,6 +1171,8 @@ class Kern(QObject):
             self.x.zwei_vier()
         elif art == "tausche":
             self.x.tausche(rest)
+        elif art == "zu":
+            self.x.zum_nachbarn(rest)
         elif aktion == "schreibtisch":
             self.x.schreibtisch()
         elif aktion == "naechstes":

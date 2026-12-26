@@ -204,6 +204,8 @@ class Werkstatt(QObject):
             ueberall = jetzt == 0xFFFFFFFF
             x.melde(x.fenster(n), "_NET_WM_DESKTOP", [x.flaeche if ueberall else 0xFFFFFFFF, 2])
             self.k.einblendung.emit("fenster", -1, "Nur noch hier" if ueberall else "Auf allen Flächen")
+        elif was == "lose":
+            self.k.einblendung.emit("fenster", -1, "Erst Ordnen einschalten")
         elif was == "rollen":
             x.zustand(n, "_NET_WM_STATE_SHADED" not in stand, "SHADED")
         elif was == "rahmen":
@@ -389,6 +391,11 @@ class Werkstatt(QObject):
         self.regeln_ = [r for j, r in enumerate(self.regeln_) if j != i]
         self.merke_regeln()
 
+    def hat_platz(self, f):
+        """Bestimmt eine Regel, wo dieses Fenster liegt? Dann ordnet es sich nicht selbst ein."""
+        r = next((r for r in self.regeln_ if (r["schirm"] or r["lage"]) and regeln.passt(r, f["klasse"], f["titel"])), None)
+        return bool(r and r["lage"])
+
     def neue_fenster(self):
         """Lage und Bildschirm neuer Fenster; den Rest erledigt Openbox beim Öffnen."""
         neu = set(self.x.liste) - self.gesehen
@@ -404,7 +411,12 @@ class Werkstatt(QObject):
         x = self.x
         r = x.rahmen(n)
         alle = [s[1:] for s in self.k.schirmwechsel.lage]
-        frei = x.frei(x.schirm_von(alle[schirm - 1] if schirm and schirm <= len(alle) else r))
+        ziel = x.schirm_von(alle[schirm - 1] if schirm and schirm <= len(alle) else r)
+        if not lage and x.ordner.wo(n):
+            if ziel != x.ordner.wo(n)[1]:
+                x.ordner.wechsle(n, ziel)
+            return
+        frei = x.frei(ziel)
         if lage in ("", "mitte", "gross", "voll"):
             b, h = min(r[2], frei[2]), min(r[3], frei[3])
             x.setze(n, (frei[0] + (frei[2] - b) // 2, frei[1] + (frei[3] - h) // 2, b, h))

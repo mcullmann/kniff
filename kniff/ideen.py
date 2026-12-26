@@ -10,6 +10,7 @@ from PyQt6.QtGui import QImage
 from . import design, diktat
 from .fenster import REITER, platz_in
 from .modell import Zeilen
+from .selbstordnen import Selbstordner
 
 VORSCHAU = 640      # so breit werden die verkleinerten Fensterbilder höchstens gerechnet
 
@@ -43,7 +44,17 @@ class Ideen(QObject):
         self.ausklang.timeout.connect(self.aufnahme_ende)
         self.hoechstens = QTimer(self, singleShot=True, interval=120_000)
         self.hoechstens.timeout.connect(self.aufnahme_ende)
+        self.x.ordner = Selbstordner(self.x)
+        self.x.ordner.regel = k.werk.hat_platz
         self.werte_geaendert()
+        k.regelung.werteGeaendert.connect(self.ordnen_geaendert)
+        QTimer.singleShot(0, self.ordnen_geaendert)
+
+    def ordnen_geaendert(self):
+        r = self.k.regelung
+        if r("fenster.ordnen") and self.x.band:     # beides zugleich geht nicht; das zuletzt Eingeschaltete gilt
+            self.k.anpassen("band", "aus")
+        self.x.ordner.stelle(r("fenster.ordnen"), r("fenster.ordnen_art"), r("fenster.ordnen_haupt"), r("fenster.ordnen_flaechen"), r("fenster.ordnen_ohne"))
 
     def werte_geaendert(self):
         """Der Skin oder eine Option hat sich geändert."""
@@ -51,12 +62,24 @@ class Ideen(QObject):
         band = {"aus": 0, "2": 2, "3": 3}[self.k.skin_["werte"]["band"]]
         if band != self.x.band:
             self.x.band, self.x.bandstand = band, None
+            if band and self.x.ordner.an:
+                self.k.regelung.setze("fenster.ordnen", False)
             if band:
                 self.x.ordne_band()
 
     def tue(self, aktion):
         """Führt eine Aktion aus, wenn sie zu den Ideen gehört."""
-        if aktion == "ueberblick":
+        text = self.x.ordner.tue(aktion)
+        if text is not None:
+            if text:
+                self.k.einblendung.emit("fenster", -1, text)
+        elif aktion == "ordnen":
+            an = not self.x.ordner.an
+            self.k.regelung.setze("fenster.ordnen", an)
+            self.k.einblendung.emit("fenster", -1, "Fenster ordnen sich" if an else "Du ordnest selbst")
+        elif aktion.partition("-")[0] == "platz":
+            self.k.einblendung.emit("fenster", -1, "Erst Ordnen einschalten")
+        elif aktion == "ueberblick":
             self.ueberblick()
         elif aktion == "schublade":
             self.schublade()

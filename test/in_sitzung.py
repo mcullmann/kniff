@@ -365,6 +365,134 @@ def endlosband():
         subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
 
 
+def daneben(*n):
+    """Liegen diese Fenster an den Plätzen, die sie sich beim Ordnen teilen? n: (Fenster, Platz), "ganz" für alles"""
+    def passt(f, p):
+        r, frei = x.rahmen(f), x.frei(x.schirm_von(x.rahmen(f)))
+        soll = frei if p == "ganz" else platz_in(p, frei)
+        return abs(r[0] - soll[0]) < 5 and abs(r[1] - soll[1]) < 5 and -40 < r[2] - soll[2] < 5 and -40 < r[3] - soll[3] < 5
+    assert warte(lambda: all(passt(f, p) for f, p in n)), [(titel(f), p, x.rahmen(f)) for f, p in n]
+    time.sleep(.4)      # und dort bleiben sie auch
+    lies()
+    assert all(passt(f, p) for f, p in n), "wieder verrutscht"
+
+
+def geordnet(an=True, *mehr):
+    subprocess.run(["kniff", "einstellen", f"fenster.ordnen={'an' if an else ''}", *mehr], check=True)
+    time.sleep(.3)
+
+
+@probe
+def ordnen_sich_selbst():
+    """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
+    a, = fenster(1)
+    vorher = x.rahmen(a)
+    try:
+        taste("super+o")
+        daneben((a, "ganz"))
+        a, b, c = fenster(3)
+        daneben((a, "links"), (b, "obenrechts"), (c, "untenrechts"))
+        taste("super+q")
+        daneben((c, "links"), (b, "obenrechts"), (a, "untenrechts"))
+        taste("super+Right")
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        taste("super+alt+Left")
+        assert warte(lambda: x.aktiv == b), "Win+Alt+← wechselt nicht nach links"
+        taste("super+Up")
+        assert warte(lambda: x.liste[b]["gross"]), "nicht groß"
+        taste("super+Down")
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        x.minimiere(c)
+        daneben((b, "links"), (a, "rechts"))
+        x.aktiviere(c)
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        taste("super+z")
+        assert warte(lambda: x.rahmen(c)[1] == x.rahmen(a)[1] and x.rahmen(c)[0] < x.rahmen(a)[0]), "Win+Z dreht nicht"
+        taste("super+z")
+        daneben((c, "obenrechts"), (a, "untenrechts"))
+        taste("super+d")
+        assert warte(lambda: all(x.liste[n]["minimiert"] for n in (a, b, c)))
+        taste("super+d")
+        daneben((b, "links"), (c, "obenrechts"), (a, "untenrechts"))
+        x.aktiviere(c)
+        assert warte(lambda: x.aktiv == c)
+        taste("super+shift+o")
+        daneben((b, "links"), (a, "rechts"))
+        assert not x.auf_platz(c), "das freie Fenster liegt noch auf seinem Platz"
+        taste("super+shift+o")
+        assert warte(lambda: x.rahmen(c)[2] < x.frei(0)[2] * .6)
+        x.schliesse(b)
+        x.schliesse(c)
+        daneben((a, "ganz"))
+    finally:
+        geordnet(False)
+    a, = fenster(1)
+    geordnet()
+    daneben((a, "ganz"))
+    geordnet(False)
+    assert warte(lambda: all(abs(i - j) < 6 for i, j in zip(x.rahmen(a), vorher))), f"nicht zurück: {x.rahmen(a)} statt {vorher}"
+
+
+@probe
+def ordnen_mit_der_maus():
+    def ziehen(von, nach):
+        subprocess.run(["xdotool", "mousemove", *map(str, von), "sleep", ".1", "mousedown", "1", "sleep", ".25"], check=True)
+        for i in range(1, 9):
+            subprocess.run(["xdotool", "mousemove", *(str(round(p + (q - p) * i / 8)) for p, q in zip(von, nach)), "sleep", ".04"], check=True)
+        subprocess.run(["xdotool", "sleep", ".3", "mouseup", "1"], check=True)
+    try:
+        geordnet()
+        a, b = fenster(2)
+        daneben((a, "links"), (b, "rechts"))
+        ra, rb = x.rahmen(a), x.rahmen(b)
+        ziehen((rb[0] + 150, rb[1] + 12), (ra[0] + 200, ra[1] + 300))
+        daneben((b, "links"), (a, "rechts"))
+        rb = x.rahmen(b)
+        ziehen((rb[0] + 150, rb[1] + 12), (rb[0] + 190, rb[1] + 90))       # auf den eigenen Platz gezogen: zurück
+        daneben((b, "links"), (a, "rechts"))
+        ra = x.rahmen(a)
+        ziehen((ra[0], ra[1] + 300), (ra[0] - 200, ra[1] + 300))
+        assert warte(lambda: abs(x.rahmen(a)[0] - ra[0] + 200) < 20 and abs(x.rahmen(b)[0] + x.rahmen(b)[2] - x.rahmen(a)[0]) < 20), (ra, x.rahmen(a), x.rahmen(b))
+    finally:
+        geordnet(False)
+
+
+@probe
+def ordnen_arten_und_ausnahmen():
+    try:
+        geordnet(True, "fenster.ordnen_art=haupt")
+        a, b, c = fenster(3)
+        assert warte(lambda: abs(x.rahmen(a)[2] - x.frei(0)[2] * .6) < 25 and x.rahmen(b)[0] == x.rahmen(c)[0] and x.rahmen(b)[1] < x.rahmen(c)[1]), [x.rahmen(n) for n in (a, b, c)]
+        geordnet(True, "fenster.ordnen_art=spalten")
+        daneben((a, "drittel-links"), (b, "drittel-mitte"), (c, "drittel-rechts"))
+        geordnet(True, "fenster.ordnen_art=", "fenster.ordnen_ohne=xterm")
+        assert warte(lambda: x.auf_platz(a) is None), "ausgenommenes Programm wird geordnet"
+        subprocess.run(["kniff", "anpassen", "band=2"], check=True)
+        assert warte(lambda: "an" not in subprocess.run(["kniff", "einstellen", "fenster.ordnen"], capture_output=True, text=True).stdout.split()), "Band und Ordnen zugleich an"
+    finally:
+        subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
+        geordnet(False, "fenster.ordnen_ohne=", "fenster.ordnen_art=")
+
+
+@probe
+def ordnen_und_stapel():
+    try:
+        geordnet()
+        a, b, c = fenster(3)
+        daneben((a, "links"), (b, "obenrechts"), (c, "untenrechts"))
+        taste("super+g")
+        wahl_offen()
+        taste("1")
+        # Zwei liegen jetzt als Reiter auf einem Platz, das dritte hat den Rest.
+        assert warte(lambda: len(x.sichtbare(alle=True)) == 3 and sorted(round(x.rahmen(n)[2] / x.frei(0)[2] * 2) for n in (a, b, c)) == [1, 1, 1])
+        time.sleep(1)
+        lies()
+        lagen = [x.eigener_rahmen(n) for n in (a, b, c)]
+        assert len({(l[0], l[1]) for l in lagen}) == 2, lagen
+    finally:
+        geordnet(False)
+
+
 @probe
 def terminal_verliert_nichts():
     """Kurz nach einem Befehl speichert die Oberfläche. Der nächste Befehl darf dabei nicht untergehen, gleich wie eng er folgt."""
