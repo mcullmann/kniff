@@ -117,6 +117,10 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
+**Umzug von Windows.** „Umzug von Windows“ im Startmenü kopiert Dateien und Lesezeichen von einer Windows-Platte in die entsprechenden Ordner und den Browser. Die Platte wird nur lesend eingebunden, auch bei Verschlüsselung mit BitLocker (Wiederherstellungsschlüssel erforderlich). Vorhandene Dateien werden nicht ersetzt, ein abgebrochener Umzug lässt sich ohne Doppelungen fortsetzen. Verfahren, Grenzen und Prüfstand: [Umzug von Windows](docs/umzug.md).
+
+![Umzugshelfer: Platte wählen, Auswahl, Ergebnis](docs/bilder/umzug.png)
+
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
@@ -471,6 +475,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
 | `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
+| `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |

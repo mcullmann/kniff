@@ -1364,6 +1364,37 @@ def windows_programm():
         assert warte(lambda: not da()), "Esc schließt nicht"
 
 
+@probe
+def umzug_von_windows():
+    """Der Umzugshelfer holt mit der Tastatur Dateien aus der Kopie eines Windows-Kontos und ersetzt dabei nichts."""
+    fenster(0)
+    with tempfile.TemporaryDirectory() as t:
+        for w in ("Users/Probe/NTUSER.DAT", "Users/Probe/Kniffprobe/a.txt"):
+            (Path(t) / w).parent.mkdir(parents=True, exist_ok=True)
+            (Path(t) / w).write_text("neu")
+        ziel = Path.home() / "Von Windows/Kniffprobe"
+        ziel.mkdir(parents=True)
+        (ziel / "a.txt").write_text("alt")
+        try:
+            subprocess.Popen(["kniff", "umzug", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            def da():
+                return [f for f in x.programme() if f["klasse"] == "kniff-umzug"]
+            assert warte(da, 8), "der Umzugshelfer öffnet sich nicht"
+            assert warte(lambda: x.aktiv == da()[0]["nr"])
+            time.sleep(1)
+            taste("Return")
+            assert warte(lambda: (ziel / "a (2).txt").exists(), 6), "nichts kopiert"
+            assert (ziel / "a.txt").read_text() == "alt" and (ziel / "a (2).txt").read_text() == "neu"
+            time.sleep(1)
+            taste("Escape")
+            assert warte(lambda: not da()), "Esc schließt nicht"
+        finally:
+            shutil.rmtree(ziel)
+            if not any(ziel.parent.iterdir()):
+                ziel.parent.rmdir()
+
+
 def terminals():
     return [f for f in x.programme() if f["klasse"].startswith(("kniff-terminal", "kniff-server-"))]
 
