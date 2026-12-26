@@ -259,6 +259,8 @@ kniff einstellen pad.natuerlich=an           # Rollrichtung des Touchpads umkehr
 kniff anpassen knopfstil=ampel               # Fensterknöpfe als bunte Punkte
 ```
 
+![Der Skin „Ampel“ mit Dock und schmaler Leiste oben](docs/bilder/ampel.png)
+
 Fensterrahmen zeichnet Openbox ohne Kantenglättung; die Punkte wirken dort bei einfacher Auflösung etwas kantiger als in „Dateien“, „Terminal“ und GTK-Programmen. Programme mit vollständig eigenem Fensterrahmen (etwa einige Browser und Electron-Programme) bestimmen Form und Lage ihrer Knöpfe selbst. Eine gemeinsame Menüzeile aller Programme am oberen Bildschirmrand ist nicht enthalten.
 
 **Inhalt und Verhalten der Leiste.** Ein Rechtsklick auf die freie Leiste und „Leiste einrichten …“ öffnet die zugehörigen Gruppen. Alle Angaben gelten je Skin.
