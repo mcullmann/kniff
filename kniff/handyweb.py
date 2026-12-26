@@ -25,6 +25,7 @@ DATEN = Path(__file__).resolve().parent / "daten"
 PORTS = range(1717, 1739)
 RESERVE = 200 * 1024 * 1024     # so viel bleibt auf der Platte immer frei
 TEXTGRENZE = 100_000
+GLEICHZEITIG = 32       # Verbindungen; ein Handy braucht höchstens eine Handvoll
 # Schnittstellen, hinter denen kein Handy im selben WLAN steckt
 FREMD = re.compile(r"lo$|docker|veth|br-|virbr|tun|tap|wg|tailscale|zt|ppp|vnet|lxc|podman")
 
@@ -79,10 +80,59 @@ def belege(ordner, name):
 
 
 # ------------------------------------------------------------ Die Seite
+def trenne(verbindung):
+    """Weckt den Faden, der sie bedient; schließen muss er sie selbst."""
+    try:
+        verbindung.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
 class Dienst(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
     request_queue_size = 16
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.wache, self.zu = threading.Lock(), False
+        self.offen = {}         # Verbindung -> hat sie schon den richtigen Schlüssel gezeigt? Die älteste steht vorn.
+
+    def process_request(self, request, client_address):
+        with self.wache:
+            fremd = next((v for v, bekannt in self.offen.items() if not bekannt), None) if len(self.offen) >= GLEICHZEITIG else None
+            if fremd:           # Wer nur dasteht, macht Platz. So sperrt niemand das Handy aus.
+                trenne(fremd)
+                del self.offen[fremd]
+            frei = not self.zu and len(self.offen) < GLEICHZEITIG
+            if frei:
+                self.offen[request] = False
+        if frei:
+            super().process_request(request, client_address)
+        else:
+            self.shutdown_request(request)
+
+    def shutdown_request(self, request):
+        with self.wache:
+            self.offen.pop(request, None)
+        super().shutdown_request(request)
+
+    def bekannt(self, request):
+        """Diese Verbindung kennt den Schlüssel. Falsch, wenn sie nicht mehr bedient werden soll."""
+        with self.wache:
+            if self.zu or request not in self.offen:
+                return False
+            self.offen[request] = True
+            return True
+
+    def schliesse(self):
+        """Beendet auch, was schon verbunden ist; sonst bediente es sein Faden weiter."""
+        with self.wache:
+            self.zu = True
+            for v in self.offen:
+                trenne(v)
+        self.shutdown()
+        self.server_close()
 
     def handle_error(self, *_):     # Das Handy ist weggegangen; das ist kein Fehler des Programms.
         pass
@@ -117,8 +167,7 @@ class Briefkasten:
 
     def halte(self):
         if self.dienst:
-            self.dienst.shutdown()
-            self.dienst.server_close()
+            self.dienst.schliesse()
             self.dienst = None
             self.adresse = ""
 
@@ -153,7 +202,8 @@ class Seite(BaseHTTPRequestHandler):
     kasten = None
     protocol_version = "HTTP/1.1"
     server_version, sys_version = "Kniff", ""
-    timeout = 60
+    timeout = 10        # bis zur ersten Anfrage mit Schlüssel, danach GEDULD
+    GEDULD = 60
 
     def log_message(self, *_):
         pass
@@ -166,6 +216,9 @@ class Seite(BaseHTTPRequestHandler):
         teile = urllib.parse.urlsplit(self.path).path.split("/", 2)
         if len(teile) < 3 or not hmac.compare_digest(teile[1].encode(), self.kasten.schluessel.encode()):
             return None
+        if not self.server.bekannt(self.request):
+            return None
+        self.request.settimeout(self.GEDULD)
         return teile[2]
 
     def antworte(self, code, daten=b"", art="application/json", **kopf):
@@ -258,7 +311,7 @@ class Seite(BaseHTTPRequestHandler):
             with open(teil, "xb") as d:
                 while rest:
                     stueck = self.rfile.read(min(rest, 256 * 1024))
-                    if not stueck:
+                    if not stueck or self.server.zu:
                         raise ConnectionError
                     d.write(stueck)
                     rest -= len(stueck)
@@ -297,6 +350,10 @@ class Seite(BaseHTTPRequestHandler):
         elif not 0 < n <= TEXTGRENZE:
             self.antworte(413)
         else:
-            t = self.rfile.read(n).decode("utf-8", "replace")
+            t = self.rfile.read(n)
+            if len(t) < n or self.server.zu:
+                self.close_connection = True
+                return
+            t = t.decode("utf-8", "replace")
             self.kasten.melde("text", "".join(z for z in t if z.isprintable() or z in "\n\t"))
             self.antworte(200, b"{}")

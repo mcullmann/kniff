@@ -103,7 +103,7 @@ Window {
         visible: w.firewall !== ""
         wichtig: true
         Fett { text: "Die Firewall lässt dein Handy noch nicht herein" }
-        Absatz { text: "Soll Kniff sie dafür öffnen? Das gilt nur für Geräte in deinem Heimnetz und nur für die Verbindung mit dem Handy." }
+        Absatz { text: "Soll Kniff sie dafür öffnen? Das gilt nur für die Verbindung mit dem Handy, aber in jedem WLAN, auch im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen." }
         Row { spacing: 10; Knopf { text: "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
     }
 
@@ -272,7 +272,11 @@ Window {
                         Knopf { required property var modelData; text: modelData.name + " · " + modelData.ip; betont: modelData.ip === w.ip; onClicked: D.anderesNetz(modelData.ip) }
                     }
                 }
-                Row { visible: w.geoeffnet; Knopf { text: "Firewall wieder schließen"; onClicked: D.firewallAuf(false) } }
+            }
+            Karte {
+                visible: w.geoeffnet && (fenster.seite === "teilen" || fenster.seite === "kde")
+                Neben { text: "Die Firewall ist für Handys offen, auch in fremden WLANs." }
+                Row { Knopf { text: "Firewall wieder schließen"; onClicked: D.firewallAuf(false) } }
             }
 
             // ==================================================== Text als Code
