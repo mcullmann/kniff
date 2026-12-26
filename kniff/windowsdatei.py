@@ -2,11 +2,14 @@
 
 Braucht nur die Standardbibliothek. Die Dateien kommen aus dem Internet: Jede Längenangabe darin kann falsch sein.
 """
+import itertools
 import re
 import struct
 from pathlib import Path
 
-GROSS = 48 << 20            # mehr als das liest Kniff nie auf einmal
+GROSS = 8 << 20             # mehr als das liest Kniff insgesamt nicht aus einer Datei
+ZUGRIFFE = 8000             # und so oft höchstens: Tabellen können vielfach aufeinander zeigen
+OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 PROZESSOR = {0x14C: 32, 0x8664: 64, 0xAA64: "arm", 0x1C4: "arm"}
 EINRICHTER = re.compile(rb"Nullsoft\.NSIS|JR\.Inno\.Setup|InstallShield|WixBurn|\.wixburn", re.I)
 EINRICHTWORT = re.compile(r"set-?up|install|update", re.I)
@@ -18,10 +21,15 @@ class Quelle:
         self.d = datei
         self.d.seek(0, 2)
         self.laenge = self.d.tell()
+        self.zugriffe, self.rest = ZUGRIFFE, GROSS
 
     def lies(self, wo, n):
-        if wo < 0 or n < 0 or n > GROSS or wo + n > self.laenge:
+        if wo < 0 or n < 0 or wo + n > self.laenge:
             raise ValueError("Angabe zeigt aus der Datei hinaus")
+        self.zugriffe -= 1
+        self.rest -= n
+        if self.zugriffe < 0 or self.rest < 0:
+            raise ValueError("Datei ist zu verschachtelt")
         self.d.seek(wo)
         return self.d.read(n)
 
@@ -29,14 +37,11 @@ class Quelle:
         return struct.unpack(muster, self.lies(wo, struct.calcsize(muster)))
 
 
-def verzeichnis(q, anfang, wo):
+def verzeichnis(q, anfang, wo, hoechstens=512):
     """Einträge einer Ressourcentabelle: [(Kennung, zeigt auf Tabelle?, Stelle)]"""
     namen, nummern = q.zahlen("<12x2H", anfang + wo)
-    aus = []
-    for i in range(min(namen + nummern, 512)):
-        kennung, ziel = q.zahlen("<2I", anfang + wo + 16 + 8 * i)
-        aus.append((kennung, bool(ziel >> 31), ziel & 0x7FFFFFFF))
-    return aus
+    roh = q.lies(anfang + wo + 16, 8 * min(namen + nummern, hoechstens))
+    return [(kennung, bool(ziel >> 31), ziel & 0x7FFFFFFF) for kennung, ziel in struct.iter_unpack("<2I", roh)]
 
 
 def ressourcen(q, anfang, versatz, art):
@@ -46,7 +51,7 @@ def ressourcen(q, anfang, versatz, art):
         if a != art or not tief:
             continue
         for kennung, tief2, wo2 in verzeichnis(q, anfang, wo):
-            blaetter = verzeichnis(q, anfang, wo2) if tief2 else []
+            blaetter = verzeichnis(q, anfang, wo2, 1) if tief2 else []
             if blaetter and not blaetter[0][1]:
                 adresse, laenge = q.zahlen("<2I", anfang + blaetter[0][2])
                 aus[kennung] = (adresse - versatz + anfang, laenge)
@@ -90,6 +95,13 @@ def symbol(q, anfang, versatz):
     return struct.pack("<3H4B2H2I", 0, 1, 1, b, h, 0, 0, 1, tiefe, len(bild), 22) + bild
 
 
+def ist_windowsdatei(pfad):
+    """Nur ein Blick auf den Dateianfang, schnell genug für den Hauptfaden der Oberfläche."""
+    with open(pfad, "rb") as d:
+        kopf = d.read(8)
+    return kopf[:2] == b"MZ" or kopf == OLE and Path(pfad).suffix.lower() == ".msi"
+
+
 def lies(pfad):
     """Art: exe, msi, dos (für uralte Systeme), kein (keine Windows-Datei). „bits“ ist 32, 64 oder "arm"."""
     p = Path(pfad)
@@ -97,7 +109,7 @@ def lies(pfad):
     with open(p, "rb") as d:
         q = Quelle(d)
         kopf = d.seek(0) or d.read(8)
-        if kopf == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+        if kopf == OLE:
             if p.suffix.lower() == ".msi":
                 aus.update(art="msi", einrichter=True)
             return aus
@@ -124,11 +136,12 @@ def lies(pfad):
                     aus["einrichter"] = True
                 if res_adresse and adresse <= res_adresse < adresse + max(gross, roh):
                     anfang = wo + res_adresse - adresse
-                    for ort, laenge in ressourcen(q, anfang, res_adresse, 16).values():
+                    for ort, laenge in itertools.islice(ressourcen(q, anfang, res_adresse, 16).values(), 8):
                         aus.update(angaben(q.lies(ort, min(laenge, 65536))))
-                    for ort, laenge in ressourcen(q, anfang, res_adresse, 24).values():
+                    for ort, laenge in itertools.islice(ressourcen(q, anfang, res_adresse, 24).values(), 8):
                         aus["einrichter"] |= bool(EINRICHTER.search(q.lies(ort, min(laenge, 65536))))
                     aus["bild"] = symbol(q, anfang, res_adresse)
+                    res_adresse = 0     # nur der erste passende Abschnitt zählt
         except (ValueError, struct.error):
             pass
         aus["einrichter"] |= bool(EINRICHTWORT.search(f"{p.stem} {aus['text']}"))
