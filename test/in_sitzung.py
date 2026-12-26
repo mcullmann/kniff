@@ -628,7 +628,7 @@ def viele_programme():
     fenster(0)
     for i in range(24):
         subprocess.Popen(["xterm", "-name", f"p{i}", "-class", f"P{i}", "-T", f"p{i}", "-e", "cat"], stderr=subprocess.DEVNULL)
-    assert warte(lambda: len(x.programme()) == 24, 12)
+    assert warte(lambda: sum(f["klasse"].startswith("P") for f in x.programme()) == 24, 12)
     time.sleep(1.5)
     sx, sy, sb, sh = x.schirme()[0]
     y = leiste()(0)[1]
@@ -656,7 +656,7 @@ def viele_programme():
 @probe
 def programm_ziehen():
     fenster(0)
-    vorher = eintraege()
+    vorher, offene = eintraege(), len(x.programme())
     ort = leiste()
     try:
         maus(*ort(0), "mousedown", "1")
@@ -665,7 +665,7 @@ def programm_ziehen():
             time.sleep(.04)
         subprocess.run(["xdotool", "mouseup", "1"], check=True)
         assert warte(lambda: eintraege() == [vorher[1], vorher[2], vorher[0], *vorher[3:]]), f"{vorher} wurde {eintraege()}"
-        assert not x.programme(), "Ziehen hat ein Programm geöffnet"
+        assert len(x.programme()) == offene, "Ziehen hat ein Programm geöffnet"
     finally:
         maus(*ort(2), "mousedown", "1")
         for i in range(1, 16):
