@@ -1,10 +1,12 @@
 """Bildschirmaufnahme, soweit es ohne Bildschirm geht."""
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -62,6 +64,24 @@ class Aufnehmen(unittest.TestCase):
             while not (Path(o) / "zahl").exists() and time.monotonic() < frist:
                 time.sleep(.05)
             self.assertEqual((Path(o) / "zahl").read_text(), "1")
+
+    def test_zweites_signal_mitten_im_ersten(self):
+        """Trifft ein weiteres Signal ein, während das erste gerade weitergegeben wird, bleibt es bei einem."""
+        from kniff import mitgehen
+        gezaehlt = []
+
+        class Lauf:
+            def terminate(self):
+                gezaehlt.append(1)
+                if len(gezaehlt) < 5:
+                    signal.raise_signal(signal.SIGTERM)
+        vorher = signal.signal(signal.SIGTERM, mitgehen.schluss)
+        try:
+            with unittest.mock.patch.object(mitgehen, "lauf", Lauf()):
+                signal.raise_signal(signal.SIGTERM)
+        finally:
+            signal.signal(signal.SIGTERM, vorher)
+        self.assertEqual(len(gezaehlt), 1)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg fehlt")
     def test_kamerabild_hat_die_richtige_groesse(self):
