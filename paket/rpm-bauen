@@ -36,8 +36,14 @@ cp -a "$bau/dateien/." "%{buildroot}/"
 %triggerin -- picom
 sh /usr/share/kniff/picom-nur-hier wieder || :
 
+%post
+if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; systemctl try-restart kniff-kinderzeit.service || :; fi
+
 %preun
-if [ "\$1" = 0 ]; then sh /usr/share/kniff/picom-nur-hier aus || :; fi
+if [ "\$1" = 0 ]; then
+    sh /usr/share/kniff/picom-nur-hier aus || :
+    systemctl disable --now kniff-kinderzeit.service 2>/dev/null || :
+fi
 
 %files
 %defattr(-,root,root,-)

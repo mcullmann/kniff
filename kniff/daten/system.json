@@ -229,6 +229,8 @@
    "teile": [{"titel": "Zeit", "liste": "zeit"}, {"titel": "Sprache", "liste": "sprache"}]},
   {"id": "konto", "gruppe": "Person und Zeit", "name": "Konto", "bild": "person", "text": "Name, Bild, Passwort, andere Personen", "worte": "benutzer passwort profilbild anmeldung familie nutzer",
    "teile": [{"titel": "Du", "liste": "konto"}, {"titel": "Alle Personen an diesem Rechner", "liste": "konto.alle"}]},
+  {"id": "kinder", "gruppe": "Person und Zeit", "name": "Kinder", "bild": "uhr", "text": "Bildschirmzeit und Schlafenszeit", "worte": "kind kinderkonto kindersicherung jugendschutz eltern bildschirmzeit zeitlimit limit schlafenszeit nachlegen",
+   "teile": [{"block": "Bildschirmzeit"}]},
   {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Firewall, Zwischenablage", "worte": "datenschutz sperre sperrbildschirm firewall verlauf privat",
    "teile": [
     {"titel": "Sperren", "optionen": [

@@ -364,7 +364,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 27 Bereiche für alle und 7 weitere für Bastler mit zusammen 163 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 28 Bereiche für alle und 7 weitere für Bastler mit zusammen 163 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
 **Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 116 der 174 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
@@ -375,7 +375,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
-| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
+| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
@@ -410,6 +410,10 @@ kniff tue drittel-links                # jede Aktion, die sich auf eine Taste le
 kniff sichern ~/kniff.json             # alle Einstellungen sichern
 kniff laden ~/kniff.json               # und wieder übernehmen
 ```
+
+**Bildschirmzeit für Kinder.** Unter Einstellungen → „Kinder“ lassen sich je Konto eine tägliche Nutzungsdauer und eine Schlafenszeit festlegen; Eltern legen mit ihrem Passwort Zeit nach. Ein Systemdienst setzt die Grenze in jeder Oberfläche durch, auch in Cinnamon und auf Textkonsolen. Er ist ab Werk ausgeschaltet. Verwalterkonten erhalten nie eine Grenze, sodass sich niemand dauerhaft aussperrt. Gegen den Start von einem USB-Stick oder den Rettungsmodus schützt die Funktion nicht. Verfahren, Umgehungsmöglichkeiten und Prüfstand: [Bildschirmzeit für Kinder](docs/kinderzeit.md).
+
+![Bildschirmzeit: Ansicht für Eltern und für das Kind](docs/bilder/kinderzeit.png)
 
 ## Widgets und ihre Datenquellen
 
@@ -479,6 +483,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
 | `kniff/widgets.py`, `kniff/holen.py`, `kniff/rechnen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang; Taschenrechner |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
+| `kniff/kinderzeit.py`, `kniff/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Kniff); Anzeige und Aufträge |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |

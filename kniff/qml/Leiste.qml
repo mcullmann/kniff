@@ -70,11 +70,11 @@ Item {
     function hat(name) { return inhalt.includes(name); }
     // Steht der Startknopf vorn, gehört ihm die Ecke; bei senkrechter Leiste liegt sie unten.
     readonly property bool startecke: inhalt[0] === "start"
-    function platz(name) { return 3 + (hochkant && startecke && name === "start" ? (inhalt.length + 1) * block : Math.max(0, inhalt.indexOf(name)) * block); }
-    // Aufnahme, KI und Spielmodus melden sich, solange sie laufen, vor dem Infobereich, dem Netz oder der Uhr, je nachdem, was da ist.
+    function platz(name) { return 4 + (hochkant && startecke && name === "start" ? (inhalt.length + 1) * block : Math.max(0, inhalt.indexOf(name)) * block); }
+    // Aufnahme, KI, Spielmodus und die Zeit eines Kindes melden sich, solange sie laufen, vor dem Infobereich, dem Netz oder der Uhr, je nachdem, was da ist.
     readonly property string meldeort: ["info", "lage", "uhr"].find(hat) || ""
     readonly property bool meldet: meldeort !== "" || !zweit && !["info", "lage", "uhr"].some(k => drueben.includes(k))
-    readonly property int meldeplatz: meldeort ? platz(meldeort) - 3 : inhalt.length * block + 5
+    readonly property int meldeplatz: meldeort ? platz(meldeort) - 4 : inhalt.length * block + 5
     function spalte(n) { return hochkant ? 0 : n; }
     function zeile(n) { return hochkant ? n : 0; }
     readonly property bool dehnbar: hat("tipp") || hat("luft")
@@ -771,6 +771,42 @@ Item {
                 onGeklickt: Spiel.setze(false)
                 Layout.column: leiste.spalte(leiste.meldeplatz + 2)
                 Layout.row: leiste.zeile(leiste.meldeplatz + 2)
+            }
+
+            // ------------------------------------------------ Bildschirmzeit eines Kindes: die letzte halbe Stunde zählt hier herunter
+            Item {
+                id: kindzeit
+                readonly property var s: Kinder.eigen
+                readonly property bool da: s.name !== undefined && s.rest !== null
+                readonly property bool knapp: da && s.rest <= 300
+                visible: leiste.meldet && da && s.rest <= 1800
+                Layout.column: leiste.spalte(leiste.meldeplatz + 3)
+                Layout.row: leiste.zeile(leiste.meldeplatz + 3)
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : kindzeile.implicitWidth + 20
+                Layout.preferredHeight: leiste.hochkant ? kindzeile.implicitHeight + 14 : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: hinweis.text
+                Accessible.onPressAction: K.oeffne_einstellungen("kinder")
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: kindzeit.knapp ? (kindmaus.containsMouse ? "#d9661f" : "#b84f0c") : Qt.alpha(leiste.l.text, kindmaus.containsMouse ? .13 : 0)
+                }
+                Grid {
+                    id: kindzeile
+                    readonly property color farbe: kindzeit.knapp ? "#ffffff" : leiste.l.text
+                    anchors.centerIn: parent
+                    columns: leiste.hochkant ? 1 : 2
+                    spacing: 6
+                    horizontalItemAlignment: Grid.AlignHCenter
+                    verticalItemAlignment: Grid.AlignVCenter
+                    Bild { width: 18; height: 18; zeichen: "uhr"; farbe: kindzeile.farbe }
+                    Schrift { text: (kindzeit.da ? Math.max(0, Math.ceil(kindzeit.s.rest / 60)) : 0) + " Min."; color: kindzeile.farbe; font.pixelSize: leiste.hochkant ? 11 : 13; font.weight: Font.DemiBold }
+                }
+                MouseArea { id: kindmaus; anchors.fill: parent; hoverEnabled: true; onClicked: K.oeffne_einstellungen("kinder") }
+                Hinweis { id: hinweis; wo: kindzeit; zeigen: kindmaus.containsMouse; text: !kindzeit.da ? "" : kindzeit.s.rest > 0 ? "Noch " + kindzeit.s.text + (kindzeit.s.grund === "schlaf" ? " bis zur Schlafenszeit" : " für heute") : "Die Zeit ist um" }
             }
 
             // ------------------------------------------------ Infobereich
