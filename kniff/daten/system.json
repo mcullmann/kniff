@@ -171,6 +171,16 @@
 
   {"id": "programme", "gruppe": "Programme", "name": "Standardprogramme", "bild": "paket", "text": "Womit öffnet sich was?", "worte": "browser email mail pdf musik video bilder öffnen mit standard app",
    "teile": [{"titel": "Damit öffnet Kniff", "liste": "standard", "leer": "Es ist noch kein passendes Programm installiert."}]},
+  {"id": "terminal", "gruppe": "Programme", "name": "Terminal", "bild": "terminal", "text": "Schrift, Farben, Serverleiste", "worte": "konsole shell ssh server befehle eingabeaufforderung",
+   "teile": [{"titel": "Aussehen", "optionen": [
+      {"id": "terminal.groesse", "name": "Schriftgröße", "hilfe": "Im Terminal auch mit Strg und + oder −.", "art": "regler", "von": 6, "bis": 32, "schritt": 1, "vor": 11, "worte": "zoom"},
+      {"id": "terminal.farben", "name": "Farben", "art": "wahl", "werte": [["skin", "Passend zum Skin"], ["dunkel", "Immer dunkel"]], "vor": "skin"},
+      {"id": "terminal.zeiger", "fein": true, "name": "Schreibmarke", "art": "wahl", "werte": [["block", "Kästchen"], ["strich", "Strich"], ["unten", "Unterstrich"]], "vor": "block", "worte": "cursor"},
+      {"id": "terminal.blinken", "fein": true, "name": "Schreibmarke blinkt", "art": "schalter", "vor": true, "worte": "cursor"}]},
+    {"titel": "Verhalten", "optionen": [
+      {"id": "terminal.server", "name": "Serverleiste", "hilfe": "Zeigt deine Server als Knöpfe unter den Reitern.", "art": "schalter", "vor": true, "worte": "ssh"},
+      {"id": "terminal.zeilen", "fein": true, "name": "So viele Zeilen zurück", "hilfe": "Mehr Zeilen brauchen mehr Speicher.", "art": "regler", "von": 1000, "bis": 200000, "schritt": 1000, "vor": 10000, "worte": "scrollback verlauf"},
+      {"id": "terminal.ton", "fein": true, "name": "Ton bei Fehlern", "art": "schalter", "vor": false, "worte": "glocke bell piepen"}]}]},
   {"id": "autostart", "gruppe": "Programme", "name": "Autostart", "bild": "neustart", "text": "Was beim Anmelden von selbst startet", "worte": "automatisch starten anmelden login",
    "teile": [{"titel": "Startet beim Anmelden", "liste": "autostart", "leer": "Nichts."}, {"titel": "Dazu nehmen", "liste": "autostart.dazu"}]},
   {"id": "updates", "gruppe": "Programme", "name": "Updates und Programme", "bild": "runterladen", "text": "Aktualisieren, installieren, entfernen", "worte": "aktualisierung software installieren deinstallieren treiber paket flatpak flathub appimage snap aur copr ppa deb rpm store laden herunterladen anleitung",

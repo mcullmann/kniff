@@ -39,6 +39,8 @@ var alle = [
     { id: "einstellungen", tasten: ["Win", "I"], name: "Einstellungen öffnen", text: "öffnet alle Einstellungen", ab: 0, aktion: "einstellungen" },
     { id: "ausschnitt", tasten: ["Win", "Umschalt", "S"], name: "Bildschirmfoto von einem Bereich", text: "fotografiert einen Bereich vom Bildschirm", ab: 0, aktion: "ausschnitt" },
     { id: "dateien", tasten: ["Win", "E"], name: "Meine Dateien öffnen", text: "öffnet deine Dateien", ab: 0, aktion: "dateien" },
+    { id: "terminal", tasten: ["Win", "T"], name: "Terminal öffnen", text: "öffnet ein Terminal für Befehle", ab: 99, aktion: "terminal" },
+    { id: "server", tasten: ["Win", "Strg", "1"], name: "Ersten Server öffnen", text: "öffnet den ersten Server im Terminal", ab: 99, aktion: "server-1" },
     { id: "sperren", tasten: ["Win", "L"], name: "Bildschirm sperren", text: "sperrt den Bildschirm, wenn du weggehst", ab: 0, aktion: "sperren" },
     { id: "bildschirme", tasten: ["Win", "P"], name: "Zweiter Bildschirm oder Beamer", text: "", ab: 99, aktion: "bildschirme" },
     { id: "zeichen", tasten: ["Win", "."], name: "Smileys und Zeichen", text: "zeigt Smileys und besondere Zeichen", ab: 1, aktion: "zeichen" },

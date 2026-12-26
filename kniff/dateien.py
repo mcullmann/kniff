@@ -1298,7 +1298,7 @@ class Dateien(QObject):
             except TypeError:
                 continue
             if befehl and p:
-                subprocess.Popen([befehl], cwd=p, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.Popen([befehl, "terminal"] if k == "kniff-terminal" else [befehl], cwd=p, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
         self.meldung.emit("Hier geht kein Terminal auf.", False)
 

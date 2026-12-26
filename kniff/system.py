@@ -121,6 +121,13 @@ def vorhanden(probe):
     if art == "bef":
         orte = os.environ.get("PATH", "") + ":/usr/bin:/usr/sbin:/usr/libexec:/usr/lib/xorg"
         return any(shutil.which(w, path=orte) for w in was.split("/"))
+    if art == "gir":
+        try:
+            import gi
+            gi.require_version(*was.rsplit("-", 1))
+            return True
+        except (ImportError, ValueError):
+            return False
     if art == "rechtefrage":
         return any(os.access(p, os.X_OK) for p in RECHTEFRAGE)
     if art == "schrift":
@@ -193,6 +200,16 @@ def pruefen():
         return 1
     print("Alles da.")
     return 0
+
+
+def melde_ersatz(probe):
+    """Ein einzelner Baustein fehlt: sagt, welcher Befehl ihn holt, und zeigt es auch auf dem Bildschirm."""
+    fehlt = [b for b in bausteine() if b["probe"] == probe]
+    text = f"Dafür fehlt noch ein Baustein ({fehlt[0]['wozu']}). Dieser Befehl holt ihn:\n\n{befehl_fuer(fehlt)}"
+    print(text, file=sys.stderr)
+    if os.environ.get("DISPLAY") and shutil.which("zenity"):
+        subprocess.run(["zenity", "--error", "--no-markup", "--title=Kniff", "--text=" + text], check=False)
+    return 1
 
 
 def melde_fehlende(grund=""):

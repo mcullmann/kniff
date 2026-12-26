@@ -1,0 +1,1424 @@
+"""„Terminal“: Reiter wie im Browser, geteilte Flächen und die eigenen Server mit einem Klick.
+
+Ein Vorgang für alle Fenster. Nur deshalb kann ein laufendes Terminal zwischen Reitern, Flächen und Fenstern umziehen, ohne neu zu starten.
+Die Anzeige selbst übernimmt VTE (GTK 3), derselbe Baustein wie im GNOME-Terminal.
+
+  Fenster   ein Fenster mit einer Reihe Reiter
+  Blatt     der Inhalt eines Reiters: ein bis vier Felder, für Bastler auch mehr
+  Feld      ein Terminal
+"""
+import json
+import os
+import re
+import shlex
+import signal
+import sys
+import time
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("Vte", "2.91")
+from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Pango, Vte  # noqa: E402
+
+from . import dateiverwalter, design, einstellungen, regelung, server, skins  # noqa: E402
+
+KENNUNG, KLASSE = "io.github.mcullmann.Kniff.Terminal", "kniff-terminal"
+REITERZIEL = "GTK_NOTEBOOK_TAB"       # so nennt GTK einen gezogenen Reiter
+# Schwarz, Rot, Grün, Gelb, Blau, Lila, Türkis, Weiß; danach dieselben heller. Vor dem Gebrauch auf Lesbarkeit gebracht.
+PALETTE = {True: "#3b4252 #f0616d #7bd88f #f2c063 #61a8ff #c792ea #56d4dd #d5dae3 #667085 #ff8b94 #a0e8af #ffd68a #8fc2ff #ddb4f6 #8be9ef #ffffff",
+           False: "#20242c #c4232f #1d7a3a #8f6200 #1f5fc4 #8437b0 #0b7285 #5d6675 #4b5563 #d92d3a #22883f #9a6700 #2a6fdb #9a4bc6 #0d8091 #3a4150"}
+LINK = r"https?://[^\s<>\"'`]*[^\s<>\"'`.,;:!?)\]}]"
+HILFE = (("Reiter", (("Strg+Umschalt+T", "neuer Reiter"), ("Strg+Tab", "nächster Reiter"), ("Alt+1 … 9", "zu diesem Reiter"), ("Strg+Umschalt+O", "herausnehmen und zurücklegen"), ("Strg+Umschalt+N", "neues Fenster"))),
+         ("Teilen", (("Strg+Umschalt+2", "halbieren"), ("Strg+Umschalt+4", "vierteln"), ("Strg+Umschalt+1", "wieder eins, der Rest wird zu Reitern"), ("Alt+Pfeil", "zum Nachbarn"), ("Strg+Umschalt+→ ↓", "nur dieses Feld teilen"))),
+         ("Server", (("Win+Strg+1 … 9", "Server öffnen, von überall"), ("Strg+Umschalt+S", "Liste der Server"))),
+         ("Text", (("Strg+Umschalt+C, V", "kopieren, einfügen"), ("Strg+Umschalt+F", "suchen"), ("Strg und +, −, 0", "größer, kleiner, normal"), ("Strg+Umschalt+W", "schließen"))))
+
+
+def rgba(c, deck=1.0):
+    r = Gdk.RGBA()
+    r.parse(skins.farbe(c)[0])
+    r.alpha = deck
+    return r
+
+
+def knopf(inhalt, hilfe, tun, *klassen):
+    b = Gtk.Button(relief=Gtk.ReliefStyle.NONE, focus_on_click=False, can_focus=False, tooltip_text=hilfe, valign=Gtk.Align.CENTER)
+    b.add(Gtk.Label(label=inhalt) if isinstance(inhalt, str) else inhalt)
+    b.get_accessible().set_name(hilfe)
+    for k in ("flach", *klassen):
+        b.get_style_context().add_class(k)
+    b.connect("clicked", lambda *_: tun())
+    return b
+
+
+def teilbild(n, breite=16, hoehe=12):
+    """Kleines Bild einer Aufteilung aus umrandeten Kästchen: Das braucht keine Bilddatei und folgt den Farben."""
+    g = Gtk.Grid(row_spacing=0, column_spacing=0, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    spalten, reihen = {1: (1, 1), 2: (2, 1), 4: (2, 2)}[n]
+    for i in range(spalten * reihen):
+        k = Gtk.Box()
+        k.set_size_request(breite // spalten, hoehe // reihen)
+        k.get_style_context().add_class("teil")
+        g.attach(k, i % spalten, i // spalten, 1, 1)
+    return g
+
+
+def punkt(farbe):
+    """Ein Farbtupfer, an dem man den Server wiedererkennt."""
+    p = Gtk.Label(use_markup=True, label=f'<span foreground="{farbe}">●</span>')
+    p.get_style_context().add_class("punkt")
+    return p
+
+
+class Feld(Gtk.Box):
+    """Ein Terminal. Es kennt seinen Server und den Vorgang darin, aber nicht, wo es gerade liegt."""
+
+    def __init__(self, app, was=None, ordner=None, befehl=None):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.app, self.server, self.ordner, self.befehl = app, was, ordner, befehl
+        self.pid, self.wartet, self.seit, self.laeuft = 0, False, 0.0, ""
+        self.vte = Vte.Terminal(hexpand=True, vexpand=True, allow_hyperlink=True, pointer_autohide=True, scroll_on_output=False, scroll_on_keystroke=True)
+        self.get_style_context().add_class("feld")
+        # Namenszeile, nur bei geteilter Fläche zu sehen
+        self.kopf = Gtk.Box(spacing=4, no_show_all=True)
+        self.kopf.get_style_context().add_class("feldkopf")
+        self.name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, hexpand=True)
+        if was:
+            self.kopf.pack_start(punkt(was["farbe"]), False, False, 0)
+        self.kopf.pack_start(self.name, True, True, 0)
+        self.kopf.pack_end(knopf("×", "Schließen (Strg+Umschalt+W)", self.schliesse, "mini"), False, False, 0)
+        self.kopf.pack_end(knopf("↗", "Als eigenen Reiter", lambda: self.blatt.fenster.als_reiter(self), "mini"), False, False, 0)
+        mitte = Gtk.Box()
+        rolle = Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL, adjustment=self.vte.get_vadjustment())
+        mitte.pack_start(self.vte, True, True, 0)
+        mitte.pack_start(rolle, False, False, 0)
+        self.pack_start(self.kopf, False, False, 0)
+        self.pack_start(mitte, True, True, 0)
+        for k in self.kopf.get_children():
+            k.show_all()
+        self.vte.connect("window-title-changed", lambda *_: self.neuer_titel())
+        self.vte.connect("child-exited", self.zu_ende)
+        self.vte.connect("button-press-event", self.maus)
+        self.vte.connect("focus-in-event", lambda *_: self.blatt and self.blatt.aktiviere(self))
+        self.vte.connect("key-press-event", self.taste)
+        self.vte.connect("bell", lambda *_: self.klingelt())
+        try:
+            nr = self.vte.match_add_regex(Vte.Regex.new_for_match(LINK, -1, 0x00000400 | 0x00080000), 0)     # PCRE2_MULTILINE | PCRE2_UTF
+            self.vte.match_set_cursor_name(nr, "pointer")
+        except GLib.Error as f:
+            print("kniff:", f.message)
+        self.male()
+        self.neuer_titel()
+        self.show_all()
+        self.starte()
+
+    @property
+    def blatt(self):
+        w = self.get_parent()
+        while w is not None and not isinstance(w, Blatt):
+            w = w.get_parent()
+        return w
+
+    # ---- Vorgang
+    def starte(self):
+        self.wartet, self.seit = False, time.monotonic()
+        umgebung = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE", "DESKTOP_STARTUP_ID", "WINDOWID")}
+        if self.server:
+            befehl = server.befehl(self.server)
+        else:
+            befehl = self.befehl or [Vte.get_user_shell() or os.environ.get("SHELL") or "/bin/sh"]
+        ort = self.ordner if self.ordner and os.path.isdir(self.ordner) else str(Path.home())
+        try:
+            self.vte.spawn_async(Vte.PtyFlags.DEFAULT, ort, befehl, [f"{k}={v}" for k, v in umgebung.items()], GLib.SpawnFlags.SEARCH_PATH,
+                                 None, None, -1, None, self.gestartet, None)
+        except GLib.Error as f:
+            self.gestartet(self.vte, -1, f)
+
+    def gestartet(self, _vte, pid, fehler, *_):
+        if fehler or pid <= 0:
+            self.sage(f"{(self.server or {}).get('name') or 'Das'} startet nicht: {getattr(fehler, 'message', '')}")
+            self.wartet = True
+            return
+        self.pid = pid
+
+    def zu_ende(self, _vte, stand):
+        self.pid = 0
+        if stand == 0 or not (self.server or self.befehl) and time.monotonic() - self.seit > 2:
+            self.app.nach(self.schliesse)
+            return
+        self.wartet = True
+        if self.server:
+            self.sage(f"Die Verbindung zu {self.server['name']} ist zu Ende.")
+        else:
+            self.sage("Der Befehl ist zu Ende.")
+
+    def sage(self, text):
+        self.vte.feed(f"\r\n\x1b[1m {server.klar(text)}\x1b[0m\r\n Eingabe: noch einmal    Esc: schließen\r\n".encode())
+
+    def taste(self, _w, e):
+        if self.wartet and e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self.starte()
+            return True
+        if self.wartet and e.keyval == Gdk.KEY_Escape:
+            self.schliesse()
+            return True
+        return False
+
+    def arbeitet(self):
+        """Läuft hier außer der Shell noch etwas? Bei Servern lässt sich das von hier aus nicht sehen."""
+        pty = self.vte.get_pty()
+        if not self.pid or not pty or self.server:
+            return False
+        try:
+            return self.befehl is not None or os.tcgetpgrp(pty.get_fd()) != self.pid
+        except OSError:
+            return False
+
+    def programm(self):
+        """Name des Programms, das gerade in der Shell läuft, sonst leer."""
+        pty = self.vte.get_pty()
+        try:
+            vorn = os.tcgetpgrp(pty.get_fd()) if self.pid and pty and not self.server and not self.befehl else 0
+            return "" if vorn in (0, self.pid) else server.klar(Path(f"/proc/{vorn}/comm").read_text("utf-8", "replace"))
+        except OSError:
+            return ""
+
+    def pruefe_programm(self):
+        neu = self.programm()
+        if neu != self.laeuft:
+            self.laeuft = neu
+            self.neuer_titel()
+
+    def wo(self):
+        """Der Ordner, in dem die Shell gerade steht."""
+        try:
+            return os.readlink(f"/proc/{self.pid}/cwd") if self.pid else self.ordner
+        except OSError:
+            return self.ordner
+
+    def zwilling(self):
+        """Ein neues Terminal am selben Ort: gleicher Server oder gleicher Ordner."""
+        return Feld(self.app, self.server, None if self.server else self.wo())
+
+    def schliesse(self, fragen=True):
+        if not self.blatt:
+            return
+        if fragen and self.arbeitet() and not self.app.frage(self.get_toplevel(), "Hier läuft noch etwas. Trotzdem schließen?", "Schließen"):
+            return
+        self.blatt.nimm(self)
+        self.beende()
+
+    def beende(self):
+        if self.pid:
+            try:
+                os.killpg(self.pid, signal.SIGHUP)
+            except OSError:
+                pass
+        self.app.vergiss(self)
+        self.destroy()
+
+    # ---- Aussehen
+    def titel(self):
+        t = server.klar(self.vte.get_window_title() or "")
+        if self.server:
+            return self.server["name"]
+        if self.befehl:
+            return t or self.befehl[0].split("/")[-1]
+        if self.laeuft:
+            return self.laeuft
+        m = re.fullmatch(r"[^@\s]+@[^:\s]+:\s*(.+)", t)        # „name@rechner: ~/Bilder“: der Ordner genügt
+        return m[1] if m else t or "Terminal"
+
+    def neuer_titel(self):
+        self.name.set_text(self.titel())
+        self.kopf.set_tooltip_text(server.klar(self.vte.get_window_title() or "") or None)
+        if self.blatt:
+            self.blatt.neuer_titel()
+
+    def klingelt(self):
+        f = self.get_toplevel()
+        if isinstance(f, Fenster) and not f.is_active():
+            f.set_urgency_hint(True)
+
+    def male(self):
+        c, w = self.app.farben, self.app.werte
+        self.vte.set_colors(rgba(c["feldtext"]), rgba(c["feldgrund"]), [rgba(x) for x in c["palette"]])
+        self.vte.set_color_cursor(rgba(c["zeiger"]))
+        self.vte.set_color_cursor_foreground(rgba(c["feldgrund"]))
+        self.vte.set_color_highlight(rgba(c["marke"]))
+        self.vte.set_color_highlight_foreground(rgba(c["feldtext"]))
+        self.vte.set_font(Pango.FontDescription(f"{w['schrift.fest'] or 'monospace'} {w['terminal.groesse']}"))
+        self.vte.set_scrollback_lines(w["terminal.zeilen"])
+        self.vte.set_cursor_blink_mode(Vte.CursorBlinkMode.ON if w["terminal.blinken"] else Vte.CursorBlinkMode.OFF)
+        self.vte.set_cursor_shape({"block": Vte.CursorShape.BLOCK, "strich": Vte.CursorShape.IBEAM, "unten": Vte.CursorShape.UNDERLINE}[w["terminal.zeiger"]])
+        self.vte.set_audible_bell(w["terminal.ton"])
+
+    # ---- Maus
+    def link(self, e):
+        return self.vte.hyperlink_check_event(e) or self.vte.match_check_event(e)[0]
+
+    def maus(self, _w, e):
+        if e.type != Gdk.EventType.BUTTON_PRESS:
+            return False
+        if e.button == 1 and e.state & Gdk.ModifierType.CONTROL_MASK and (l := self.link(e)):
+            self.oeffne(l)
+            return True
+        if e.button == 3 and not e.state & Gdk.ModifierType.SHIFT_MASK:
+            self.vte.grab_focus()
+            l, f = self.link(e), self.blatt.fenster
+            self.app.menue([("Link öffnen", lambda: self.oeffne(l)) if l else None, ("Link kopieren", lambda: self.app.kopiere(l)) if l else None, "-" if l else None,
+                            ("Kopieren", self.kopiere) if self.vte.get_has_selection() else None, ("Einfügen", self.vte.paste_clipboard), ("Suchen …", self.blatt.suche), "-",
+                            ("Daneben noch eins", lambda: self.blatt.teile(self, "rechts")), ("Darunter noch eins", lambda: self.blatt.teile(self, "unten")), "-",
+                            ("Als eigener Reiter", lambda: f.als_reiter(self)) if len(self.blatt.felder()) > 1 else None,
+                            ("Als eigenes Fenster", lambda: f.als_fenster(self)) if f.mehrere() else None,
+                            ("Zurück als Reiter in das andere Fenster", f.zurueck) if f.allein() and self.app.anderes(f) else None,
+                            ("Schließen", self.schliesse)], e)
+            return True
+        return False
+
+    @staticmethod
+    def oeffne(l):
+        if re.match(r"(https?|mailto):", l):        # was ein Server schickt, darf hier nichts anderes starten
+            try:
+                Gio.AppInfo.launch_default_for_uri(l, None)
+            except GLib.Error as f:
+                print("kniff:", f.message)
+
+    def kopiere(self):
+        self.vte.copy_clipboard_format(Vte.Format.TEXT)
+
+    def nimm_dateien(self, uris):
+        wege = [Gio.File.new_for_uri(u).get_path() for u in uris]
+        text = " ".join(shlex.quote(w) for w in wege if w and w.isprintable())
+        if text:
+            self.vte.paste_text(text + " ")
+
+
+class Blatt(Gtk.Box):
+    """Der Inhalt eines Reiters. Die Aufteilung ist ein Baum aus Gtk.Paned, dessen Blätter Felder sind."""
+
+    def __init__(self, app, feld):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.app, self.aktiv, self.gefaehrten, self.plaetze = app, feld, [], []
+        self.leiste = Gtk.Box()
+        self.buehne = Gtk.Overlay()
+        self.grund = Gtk.Box()
+        self.grund.get_style_context().add_class("buehne")
+        self.buehne.add(self.grund)
+        self.marke = Gtk.Box(no_show_all=True, halign=Gtk.Align.START, valign=Gtk.Align.START)       # zeigt beim Ziehen, wohin der Reiter käme
+        self.marke.get_style_context().add_class("ablage")
+        self.buehne.add_overlay(self.marke)
+        self.buehne.set_overlay_pass_through(self.marke, True)
+        self.sucher = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_UP)
+        self.wort = Gtk.Entry(placeholder_text="Suchen, Eingabe springt weiter", hexpand=True)
+        zeile = Gtk.Box(spacing=6)
+        zeile.get_style_context().add_class("sucher")
+        zeile.pack_start(self.wort, True, True, 0)
+        zeile.pack_start(knopf("×", "Suche schließen (Esc)", self.suche_zu), False, False, 0)
+        self.sucher.add(zeile)
+        self.wort.connect("activate", lambda *_: self.suche_weiter())
+        self.wort.connect("key-press-event", self.suchtaste)
+        for k, dehnen in ((self.leiste, False), (self.buehne, True), (self.sucher, False)):
+            self.pack_start(k, dehnen, dehnen, 0)
+        # Ein gezogener Reiter teilt die Fläche, gezogene Dateien werden zu ihrem Pfad
+        ziele = Gtk.TargetList.new([])
+        ziele.add(Gdk.Atom.intern(REITERZIEL, False), Gtk.TargetFlags.SAME_APP, 1)
+        ziele.add_uri_targets(2)
+        self.buehne.drag_dest_set(0, [], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
+        self.buehne.drag_dest_set_target_list(ziele)
+        self.buehne.connect("drag-motion", self.zieht)
+        self.buehne.connect("drag-leave", lambda *_: self.marke.hide())
+        self.buehne.connect("drag-drop", self.faellt)
+        self.buehne.connect("drag-data-received", self.kommt_an)
+        # Schild des Reiters
+        self.schild = Gtk.Box(spacing=6)
+        self.farbtupfer = Gtk.Box()
+        self.text = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        self.schild.pack_start(self.farbtupfer, False, False, 0)
+        self.schild.pack_start(self.text, True, True, 0)
+        self.schild.pack_start(knopf("×", "Reiter schließen", lambda: self.fenster.schliesse_reiter(self), "mini"), False, False, 0)
+        self.schild.get_style_context().add_class("reiterschild")
+        self.schildrahmen = Gtk.EventBox(visible_window=False, above_child=False)
+        self.schildrahmen.add(self.schild)
+        self.schildrahmen.connect("button-press-event", self.schildmaus)
+        self.schildrahmen.show_all()
+        self.setze([feld])
+        self.serverleiste()
+        self.show_all()
+
+    @property
+    def fenster(self):
+        w = self.get_toplevel()
+        return w if isinstance(w, Fenster) else None
+
+    # ---- Aufteilung
+    def felder(self):
+        """Alle Felder in Leserichtung."""
+        def lauf(w):
+            if isinstance(w, Feld):
+                return [w]
+            return [f for k in w.get_children() for f in lauf(k)] if isinstance(w, Gtk.Container) else []
+        return lauf(self.grund)
+
+    def setze(self, felder):
+        """Ordnet bis zu vier Felder neu an: eins, zwei nebeneinander, drei oder vier im Quadrat."""
+        # Auch was nicht bleibt, muss vorher heraus: Mit einem Gtk.Paned verschwände sonst jedes Terminal darin.
+        for f in {*felder, *self.felder()}:
+            if f.get_parent():
+                f.get_parent().remove(f)
+        for k in self.grund.get_children():
+            self.grund.remove(k)
+        if len(felder) < 2:
+            baum = felder[0]
+        elif len(felder) == 2:
+            baum = self.paar("rechts", *felder)
+        elif len(felder) == 3:
+            baum = self.paar("rechts", felder[0], self.paar("unten", *felder[1:]))
+        else:
+            oben, unten = self.paar("rechts", *felder[:2]), self.paar("rechts", *felder[2:4])
+            # Die senkrechte Fuge läuft durch: Zieht man oben, geht sie unten mit.
+            oben.bind_property("position", unten, "position", GObject.BindingFlags.BIDIRECTIONAL)
+            baum = self.paar("unten", oben, unten)
+        self.grund.pack_start(baum, True, True, 0)
+        self.nach_umbau()
+
+    def paar(self, richtung, a, b):
+        p = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL if richtung == "rechts" else Gtk.Orientation.VERTICAL, wide_handle=True)
+        p.pack1(a, True, False)
+        p.pack2(b, True, False)
+
+        def mitte(w, r):        # die Größe steht erst fest, wenn das Paar zum ersten Mal Platz bekommt
+            w.disconnect(nr)
+            self.app.nach(lambda: w.set_position(((r.width if richtung == "rechts" else r.height) - 6) // 2))
+        nr = p.connect("size-allocate", mitte)
+        p.show()
+        return p
+
+    def teile(self, feld, richtung, neu=None):
+        """Teilt den Platz eines Feldes; neu: vorhandene Felder, sonst entsteht ein Zwilling."""
+        neu = neu or feld.zwilling()
+        eltern = feld.get_parent()
+        erstes = isinstance(eltern, Gtk.Paned) and eltern.get_child1() is feld
+        eltern.remove(feld)
+        a, b = (feld, neu) if richtung in ("rechts", "unten") else (neu, feld)
+        p = self.paar("rechts" if richtung in ("rechts", "links") else "unten", a, b)
+        if isinstance(eltern, Gtk.Paned):
+            (eltern.pack1 if erstes else eltern.pack2)(p, True, False)
+        else:
+            eltern.pack_start(p, True, True, 0)
+        self.nach_umbau(neu)
+
+    def nimm(self, feld):
+        """Nimmt ein Feld heraus; der Nachbar bekommt den Platz. Ist keins mehr da, verschwindet der Reiter."""
+        eltern = feld.get_parent()
+        eltern.remove(feld)
+        if isinstance(eltern, Gtk.Paned):
+            rest = eltern.get_child1() or eltern.get_child2()
+            eltern.remove(rest)
+            gross = eltern.get_parent()
+            erstes = isinstance(gross, Gtk.Paned) and gross.get_child1() is eltern
+            gross.remove(eltern)
+            if isinstance(gross, Gtk.Paned):
+                (gross.pack1 if erstes else gross.pack2)(rest, True, False)
+            else:
+                gross.pack_start(rest, True, True, 0)
+            self.nach_umbau()
+        elif self.fenster:
+            self.fenster.buch.remove(self)
+
+    def ordne(self, n):
+        """Halbieren, vierteln und zurück. Es geht nichts verloren: Was keinen Platz hat, wird ein eigener Reiter und kommt beim nächsten Teilen wieder."""
+        f, felder = self.fenster, self.felder()
+        if n < len(felder):
+            behalten = ([self.aktiv] + [x for x in felder if x is not self.aktiv])[:n]
+            behalten.sort(key=felder.index)
+            weg = [x for x in felder if x not in behalten]
+            aktiv = self.aktiv
+            self.setze(behalten)
+            for i, x in enumerate(weg):
+                f.dazu(Blatt(self.app, x), hinter=self, versatz=i, zeigen=False)
+            self.gefaehrten, self.plaetze = weg, felder
+            self.nach_umbau(aktiv)
+            return
+        zurueck = [x for x in self.gefaehrten if x.blatt and x.blatt is not self and x.blatt.fenster is f and len(x.blatt.felder()) == 1][:n - len(felder)]
+        for x in zurueck:
+            x.blatt.nimm(x)
+        neu = [self.aktiv.zwilling() for _ in range(n - len(felder) - len(zurueck))]
+        self.gefaehrten = []
+        aktiv = self.aktiv
+        alle = felder + zurueck
+        if all(x in self.plaetze for x in alle):        # jedes zurück an seinen alten Platz
+            alle.sort(key=self.plaetze.index)
+        self.setze(alle + neu)
+        self.nach_umbau(neu[0] if n == 2 and neu else aktiv)
+
+    def nach_umbau(self, aktiv=None):
+        felder = self.felder()
+        for f in felder:
+            f.kopf.set_visible(len(felder) > 1)
+        if aktiv or self.aktiv not in felder:
+            self.aktiv = aktiv or felder[0]
+        self.aktiviere(self.aktiv)
+        # Erst nach dem Umbau, sonst holt sich ein Feld ohne Platz die Tasten nicht
+        self.app.nach(lambda: self.fenster and self.fenster.blatt is self and self.aktiv.vte.grab_focus())
+
+    def aktiviere(self, feld):
+        self.aktiv = feld
+        viele = len(self.felder()) > 1
+        for f in self.felder():
+            c = f.get_style_context()
+            (c.add_class if viele and f is feld else c.remove_class)("aktiv")
+        self.neuer_titel()
+
+    def nachbar(self, wohin):
+        """Das Feld in dieser Richtung, das am nächsten liegt."""
+        def mitte(f):
+            a = f.get_allocation()
+            x, y = f.translate_coordinates(self.grund, 0, 0) or (0, 0)
+            return x + a.width / 2, y + a.height / 2
+        x0, y0 = mitte(self.aktiv)
+        aus = []
+        for f in self.felder():
+            x, y = mitte(f)
+            vor, quer = {"links": (x0 - x, y - y0), "rechts": (x - x0, y - y0), "oben": (y0 - y, x - x0), "unten": (y - y0, x - x0)}[wohin]
+            if f is not self.aktiv and vor > 20:
+                aus.append((abs(quer) * 2 + vor, id(f), f))
+        return min(aus)[2] if aus else None
+
+    # ---- Reiterschild
+    def neuer_titel(self):
+        n = len(self.felder())
+        t = kurz = self.aktiv.titel()
+        if t.startswith(("/", "~/")):       # Auf dem Reiter genügt der letzte Ordner, der ganze Weg steht im Hinweis.
+            kurz = t.rstrip("/").rsplit("/", 1)[-1] or "/"
+        self.text.set_text(kurz + (f"  +{n - 1}" if n > 1 else ""))
+        self.schildrahmen.set_tooltip_text(t)
+        farbe = self.aktiv.server["farbe"] if self.aktiv.server else ""
+        if getattr(self, "tupfer", None) != farbe:
+            self.tupfer = farbe
+            for k in self.farbtupfer.get_children():
+                k.destroy()
+            if farbe:
+                p = punkt(farbe)
+                p.show()
+                self.farbtupfer.add(p)
+        if self.fenster and self.fenster.blatt is self:
+            self.fenster.set_title(t)
+            self.fenster.zeige_teiler(self)
+
+    def schildmaus(self, _w, e):
+        f = self.fenster
+        if e.type == Gdk.EventType.BUTTON_PRESS and e.button == 2:
+            f.schliesse_reiter(self)
+            return True
+        if e.type == Gdk.EventType.BUTTON_PRESS and e.button == 3:
+            andere = [x for x in self.app.fensterliste() if x is not f]
+            self.app.menue([("Als eigenes Fenster", lambda: f.blatt_als_fenster(self)) if f.buch.get_n_pages() > 1 else None,
+                            *[(f"In das Fenster „{x.get_title()[:40]}“", lambda x=x: x.uebernimm(self)) for x in andere[:8]], "-",
+                            ("Halbieren", lambda: self.ordne(2)) if len(self.felder()) < 2 else None, ("Vierteln", lambda: self.ordne(4)) if len(self.felder()) < 4 else None,
+                            ("Wieder eins, der Rest wird zu Reitern", lambda: self.ordne(1)) if len(self.felder()) > 1 else None, "-",
+                            ("Neuer Reiter hier", lambda: f.dazu(Blatt(self.app, self.aktiv.zwilling()), hinter=self)),
+                            ("Reiter schließen", lambda: f.schliesse_reiter(self))], e)
+            return True
+        return False
+
+    # ---- Ziehen und ablegen
+    def ziel(self, x, y):
+        """Auf welche Seite welchen Feldes zeigt die Maus?"""
+        for f in self.felder():
+            a = f.get_allocation()
+            fx, fy = f.translate_coordinates(self.buehne, 0, 0)
+            if fx <= x <= fx + a.width and fy <= y <= fy + a.height:
+                u, v = (x - fx) / max(a.width, 1), (y - fy) / max(a.height, 1)
+                seite = min((u, "links"), (1 - u, "rechts"), (v, "oben"), (1 - v, "unten"))[1]
+                return f, seite, (fx, fy, a.width, a.height)
+        return None
+
+    def zieht(self, w, ctx, x, y, zeit):
+        art = w.drag_dest_find_target(ctx, None)
+        reiter = art and art.name() == REITERZIEL
+        z = self.ziel(x, y)
+        if not art or art.name() == "NONE" or not z or reiter and self.app.gezogen in (None, self):
+            self.marke.hide()
+            return False        # dann ist das Reiterbuch darunter zuständig
+        if reiter:
+            fx, fy, b, h = z[2]
+            halb = {"links": (fx, fy, b // 2, h), "rechts": (fx + b // 2, fy, b // 2, h), "oben": (fx, fy, b, h // 2), "unten": (fx, fy + h // 2, b, h // 2)}[z[1]]
+            self.marke.set_margin_start(halb[0])
+            self.marke.set_margin_top(halb[1])
+            self.marke.set_size_request(halb[2], halb[3])
+            self.marke.show()
+        Gdk.drag_status(ctx, Gdk.DragAction.MOVE if reiter else Gdk.DragAction.COPY, zeit)
+        return True
+
+    def faellt(self, w, ctx, x, y, zeit):
+        art = w.drag_dest_find_target(ctx, None)
+        if not art or art.name() == "NONE":
+            return False
+        if art.name() != REITERZIEL:
+            w.drag_get_data(ctx, art, zeit)
+            return True
+        z, von = self.ziel(x, y), self.app.gezogen
+        self.marke.hide()
+        if not z or von in (None, self):
+            return False
+        # Erst wenn GTK mit dem Ziehen fertig ist, darf der Reiter aus seinem Fenster verschwinden.
+        self.app.nach_dem_ziehen = lambda: self.nimm_auf(von, z[0], z[1])
+        Gtk.drag_finish(ctx, True, False, zeit)
+        return True
+
+    def nimm_auf(self, von, feld, seite):
+        """Legt alle Felder eines anderen Reiters neben ein Feld von hier."""
+        if feld not in self.felder():
+            feld = self.aktiv
+        for f in von.felder():
+            von.nimm(f)
+            self.teile(feld, seite, f)
+            feld, seite = f, "unten" if seite in ("links", "rechts") else "rechts"
+        self.fenster.zeige(self)
+
+    def kommt_an(self, _w, ctx, x, y, daten, _art, zeit):
+        z = self.ziel(x, y)
+        if z and daten.get_uris():
+            z[0].nimm_dateien(daten.get_uris())
+            z[0].vte.grab_focus()
+        Gtk.drag_finish(ctx, True, False, zeit)
+
+    # ---- Suche
+    def suche(self):
+        self.sucher.set_reveal_child(True)
+        self.wort.grab_focus()
+
+    def suche_zu(self):
+        self.sucher.set_reveal_child(False)
+        self.aktiv.vte.grab_focus()
+
+    def suche_weiter(self, zurueck=True):
+        """Neuestes zuerst: Im Terminal steht das Gesuchte meist kurz über der Eingabe."""
+        t, v = self.wort.get_text(), self.aktiv.vte
+        if not t:
+            return
+        v.search_set_regex(Vte.Regex.new_for_search(re.escape(t), -1, 0x00000008 | 0x00000400 | 0x00080000), 0)      # PCRE2_CASELESS dazu
+        v.search_set_wrap_around(True)
+        gefunden = v.search_find_previous() if zurueck else v.search_find_next()
+        c = self.wort.get_style_context()
+        (c.remove_class if gefunden else c.add_class)("nichts")
+
+    def suchtaste(self, _w, e):
+        if e.keyval == Gdk.KEY_Escape:
+            self.suche_zu()
+        elif e.keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
+            self.suche_weiter(e.keyval == Gdk.KEY_Up)
+        else:
+            return False
+        return True
+
+    # ---- Server
+    def serverleiste(self):
+        """Die eigenen Server als Knöpfe unter den Reitern, wie Lesezeichen im Browser: ein Klick öffnet."""
+        for k in self.leiste.get_children():
+            k.destroy()
+        alle = self.app.server
+        self.leiste.set_no_show_all(not self.app.werte["terminal.server"])
+        self.leiste.set_visible(self.app.werte["terminal.server"])
+        if not self.app.werte["terminal.server"]:
+            return
+        reihe = Gtk.Box(spacing=4)
+        reihe.get_style_context().add_class("serverleiste")
+        for i, s in enumerate(alle):
+            inhalt = Gtk.Box(spacing=5)
+            inhalt.pack_start(punkt(s["farbe"]), False, False, 0)
+            inhalt.pack_start(Gtk.Label(label=s["name"], ellipsize=Pango.EllipsizeMode.END, max_width_chars=22), False, False, 0)
+            if i < 9:
+                z = Gtk.Label(label=str(i + 1))
+                z.get_style_context().add_class("ziffer")
+                inhalt.pack_start(z, False, False, 0)
+            b = knopf(inhalt, s["zusatz"] + (f"\nVon überall: Win+Strg+{i + 1}" if i < 9 else "") + "\nRechtsklick: mehr", lambda s=s: self.fenster.oeffne_server(s), "server")
+            b.connect("button-press-event", lambda _b, e, s=s: self.servermaus(s, e))
+            reihe.pack_start(b, False, False, 0)
+        reihe.pack_start(knopf("+" if alle else "+ Server eintragen", "Server eintragen", lambda: self.app.server_dialog(self.fenster), "server"), False, False, 0)
+        rolle = Gtk.ScrolledWindow(vscrollbar_policy=Gtk.PolicyType.NEVER, hscrollbar_policy=Gtk.PolicyType.EXTERNAL, hexpand=True)
+        rolle.add(reihe)
+
+        def rad(_w, e):
+            ja, dx, dy = e.get_scroll_deltas()
+            um = dx + dy if ja else {Gdk.ScrollDirection.UP: -1, Gdk.ScrollDirection.LEFT: -1}.get(e.direction, 1)
+            a = rolle.get_hadjustment()
+            a.set_value(a.get_value() + 60 * um)
+            return True
+        rolle.connect("scroll-event", rad)
+        self.leiste.pack_start(rolle, True, True, 0)
+        rolle.show_all()
+
+    def servermaus(self, s, e):
+        if e.type == Gdk.EventType.BUTTON_PRESS and e.button == 2:
+            self.teile(self.aktiv, "rechts", Feld(self.app, s))
+            return True
+        if e.type == Gdk.EventType.BUTTON_PRESS and e.button == 3:
+            f = self.fenster
+            self.app.menue([("Als Reiter öffnen", lambda: f.oeffne_server(s)), ("Daneben öffnen", lambda: self.teile(self.aktiv, "rechts", Feld(self.app, s))),
+                            ("Als eigenes Fenster", lambda: self.app.neues_fenster(Feld(self.app, s))), "-",
+                            ("Ohne Passwort anmelden …", lambda: f.dazu(Blatt(self.app, Feld(self.app, befehl=server.schluesselbefehl(s))))),
+                            ("Adresse kopieren", lambda: self.app.kopiere(server.adresse(s))), "-",
+                            ("Weiter nach links", lambda: self.app.aendere_server(server.verschiebe, s["id"], -1)), ("Weiter nach rechts", lambda: self.app.aendere_server(server.verschiebe, s["id"], 1)),
+                            ("Ändern …", lambda: self.app.server_dialog(f, s)) if s["quelle"] == "eigen" else None,
+                            ("Entfernen", lambda: self.app.entferne_server(f, s)) if s["quelle"] == "eigen" else ("Ausblenden", lambda: self.app.aendere_server(server.entferne, s["id"]))], e)
+            return True
+        return False
+
+
+class Fenster(Gtk.ApplicationWindow):
+    RAND = 5
+
+    def __init__(self, app, klasse=KLASSE):
+        super().__init__(application=app, title="Terminal", decorated=False)
+        self.app = app
+        # Server bekommen eine eigene Klasse: So steht jeder als eigenes Programm in der Leiste.
+        self.set_wmclass(klasse, klasse)
+        self.set_icon_name("kniff-terminal")
+        self.set_default_size(*app.groesse)
+        self.get_style_context().add_class("kniff-terminal")
+        self.buch = Gtk.Notebook(scrollable=True, show_border=False, group_name="kniff-terminal", can_focus=False)
+        self.buch.connect("switch-page", self.gewechselt)
+        self.buch.connect("page-added", self.seite_da)
+        self.buch.connect("page-removed", self.seite_weg)
+        self.buch.connect("create-window", self.herausgezogen)
+        self.buch.connect_after("drag-begin", self.zieht_los)
+        self.buch.connect_after("drag-end", self.zieht_aus)
+        self.buch.connect("button-press-event", self.kopfmaus)
+        self.buch.connect("size-allocate", lambda *_: self.reiterbreite())
+        self.zuletzt = []
+        self.breite_ = 0
+        kopf = Gtk.Box(spacing=1)
+        kopf.get_style_context().add_class("kopfknoepfe")
+        self.teiler = {}
+        for n, t in ((1, "Nur eins, der Rest wird zu Reitern (Strg+Umschalt+1)"), (2, "Halbieren (Strg+Umschalt+2)"), (4, "Vierteln (Strg+Umschalt+4)")):
+            self.teiler[n] = knopf(teilbild(n), t, lambda n=n: self.blatt.ordne(n), "teiler")
+            kopf.pack_start(self.teiler[n], False, False, 0)
+        self.mehrknopf = knopf("⋯", "Mehr", self.mehr)
+        kopf.pack_start(self.mehrknopf, False, False, 0)
+        for t, h, tun, k in (("–", "Verkleinern", self.iconify, "klein"), (teilbild(1, 10, 9), "Vergrößern", self.gross, "gross"), ("×", "Schließen", self.close, "zu")):
+            kopf.pack_start(knopf(t, h, tun, "rahmenknopf", k), False, False, 0)
+        kopf.show_all()
+        self.kopf = kopf
+        self.zeige_teiler()
+        self.buch.set_action_widget(kopf, Gtk.PackType.END)
+        self.buch.set_margin_start(self.RAND)
+        self.buch.set_margin_end(self.RAND)
+        self.buch.set_margin_bottom(self.RAND)
+        # Wie im Browser steht das Plus gleich hinter dem letzten Reiter. GTK hat dort keinen Platz für Knöpfe, deshalb liegt es darüber.
+        self.plus = knopf("+", "Neuer Reiter (Strg+Umschalt+T)", self.neuer_reiter, "plus")
+        self.plus.set_halign(Gtk.Align.START)
+        self.plus.set_valign(Gtk.Align.START)
+        self.plus.set_margin_top(7)
+        lage = Gtk.Overlay()
+        lage.add(self.buch)
+        lage.add_overlay(self.plus)
+        lage.show()
+        self.plus.show_all()
+        self.add(lage)
+        self.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        self.connect("button-press-event", self.randmaus)
+        self.connect("motion-notify-event", self.randzeiger)
+        self.connect("key-press-event", self.taste)
+        self.connect("delete-event", lambda *_: self.darf_nicht_zu())
+        self.connect("window-state-event", self.zustand)
+        self.connect("configure-event", lambda *_: self.app.merke_groesse(self))
+        self.connect("notify::is-active", lambda *_: self.is_active() and self.vorn())
+        self.buch.show()
+
+    @property
+    def blatt(self):
+        return self.buch.get_nth_page(self.buch.get_current_page())
+
+    def blaetter(self):
+        return [self.buch.get_nth_page(i) for i in range(self.buch.get_n_pages())]
+
+    def zeige_teiler(self, blatt=None):
+        """Nur Knöpfe, die gerade etwas tun."""
+        n = len(blatt.felder()) if blatt else 1
+        for k, b in self.teiler.items():
+            b.set_visible(n > 1 if k == 1 else n != k and n <= 4)
+
+    def vorn(self):
+        self.set_urgency_hint(False)
+        self.app.reihenfolge = [self] + [f for f in self.app.reihenfolge if f is not self]
+
+    # ---- Reiter
+    def dazu(self, blatt, hinter=None, versatz=0, zeigen=True):
+        platz = self.buch.page_num(hinter) + 1 + versatz if hinter else -1
+        i = self.buch.insert_page(blatt, blatt.schildrahmen, platz)
+        if zeigen:
+            self.buch.set_current_page(i)
+            blatt.aktiv.vte.grab_focus()
+        return blatt
+
+    def zeige(self, blatt):
+        self.buch.set_current_page(self.buch.page_num(blatt))
+        blatt.aktiv.vte.grab_focus()
+
+    def neuer_reiter(self):
+        self.dazu(Blatt(self.app, Feld(self.app, ordner=self.blatt.aktiv.wo() if self.blatt and not self.blatt.aktiv.server else None)))
+
+    def oeffne_server(self, s):
+        self.dazu(Blatt(self.app, Feld(self.app, s)))
+
+    def seite_da(self, buch, blatt, _i):
+        buch.set_tab_reorderable(blatt, True)
+        buch.set_tab_detachable(blatt, True)
+        buch.child_set_property(blatt, "tab-expand", False)
+        self.breite_ = 0
+        self.app.nach(self.reiterbreite)
+        self.app.nach(blatt.neuer_titel)
+
+    def seite_weg(self, buch, blatt, _i):
+        self.zuletzt = [b for b in self.zuletzt if b is not blatt]
+        if buch.get_n_pages() == 0:
+            self.app.nach(self.destroy)
+            self.hide()
+        self.breite_ = 0
+        self.app.nach(self.reiterbreite)
+
+    def gewechselt(self, _buch, blatt, _i):
+        self.zuletzt = ([blatt] + [b for b in self.zuletzt if b is not blatt])[:20]
+        self.set_title(blatt.aktiv.titel())
+        self.zeige_teiler(blatt)
+        self.app.nach(lambda: self.blatt is blatt and not self.app.gezogen and blatt.aktiv.vte.grab_focus())
+
+    def reiterbreite(self):
+        """Reiter sind gleich breit und werden schmaler, wenn viele da sind. Rechts bleibt immer etwas Platz zum Anfassen des Fensters."""
+        n = self.buch.get_n_pages()
+        if not n:
+            return
+        platz = self.buch.get_allocated_width() - self.kopf.get_preferred_width()[1] - 56
+        b = max(64, min(190, platz // n - 22))
+        if b != self.breite_:
+            self.breite_ = b
+            for s in self.blaetter():
+                s.schildrahmen.set_size_request(b, -1)
+        rechts = [t.translate_coordinates(self.buch, t.get_allocated_width(), 0)[0] for t in (s.schildrahmen for s in self.blaetter())
+                  if t.get_mapped() and t.get_toplevel() is self]       # ein gezogenes Schild hängt an der Maus
+        x = self.buch.get_allocated_width() - self.kopf.get_allocated_width() + 8
+        if len(rechts) == n:        # sonst stehen Pfeile zum Blättern neben den Reitern, und das „+“ rückt dahinter
+            x = min(max(rechts) + self.RAND + 10, x)
+        if rechts and x != self.plus.get_margin_start():
+            self.app.nach(lambda: self.plus.set_margin_start(max(0, x)))
+
+    def schliesse_reiter(self, blatt):
+        if any(f.arbeitet() for f in blatt.felder()) and not self.app.frage(self, "In diesem Reiter läuft noch etwas. Trotzdem schließen?", "Schließen"):
+            return
+        for f in blatt.felder():
+            f.schliesse(False)
+
+    def darf_nicht_zu(self):
+        felder = [f for b in self.blaetter() for f in b.felder()]
+        lebt = [f for f in felder if f.pid]
+        if any(f.arbeitet() for f in felder) or len(lebt) > 1:
+            text = f"Hier sind noch {len(lebt)} Terminals offen. Alle schließen?" if len(lebt) > 1 else "Hier läuft noch etwas. Trotzdem schließen?"
+            if not self.app.frage(self, text, "Schließen"):
+                return True
+        for f in felder:
+            f.beende()
+        return False
+
+    # ---- Herausnehmen und zurücklegen
+    def mehrere(self):
+        return self.buch.get_n_pages() > 1 or len(self.blatt.felder()) > 1
+
+    def allein(self):
+        return not self.mehrere()
+
+    def als_reiter(self, feld):
+        von = feld.blatt
+        if len(von.felder()) > 1:
+            von.nimm(feld)
+            self.dazu(Blatt(self.app, feld), hinter=von)
+
+    def als_fenster(self, feld):
+        if len(feld.blatt.felder()) == 1:
+            self.blatt_als_fenster(feld.blatt)
+            return
+        feld.blatt.nimm(feld)
+        self.app.neues_fenster(feld, neben=self)
+
+    def blatt_als_fenster(self, blatt):
+        if self.buch.get_n_pages() > 1:
+            self.app.neues_fenster(blatt, neben=self)
+
+    def uebernimm(self, blatt):
+        """Holt einen Reiter aus einem anderen Fenster hierher."""
+        von = blatt.fenster
+        if von and von is not self:
+            blatt.gefaehrten = []
+            von.buch.detach_tab(blatt)
+        self.dazu(blatt)
+        self.present()
+
+    def zurueck(self):
+        """Legt alle Reiter dieses Fensters in das Fenster, das zuletzt vorn war."""
+        ziel = self.app.anderes(self)
+        for b in self.blaetter() if ziel else []:
+            ziel.uebernimm(b)
+
+    def zieht_los(self, _w, _ctx):
+        self.app.gezogen = blatt = self.blatt
+        self.app.nach_dem_ziehen = None
+        # Der Reiter hängt jetzt an der Maus. Dahinter erscheint der vorige, damit man ihn dort zum Teilen ablegen kann.
+        andere = [b for b in self.zuletzt + self.blaetter() if b is not blatt and b.get_parent() is self.buch]
+        if andere:
+            self.app.nach(lambda: self.app.gezogen is blatt and self.buch.set_current_page(self.buch.page_num(andere[0])))
+
+    def zieht_aus(self, _w, _ctx):
+        tun, blatt = self.app.nach_dem_ziehen, self.app.gezogen
+        self.app.gezogen = self.app.nach_dem_ziehen = None
+        self.app.nach(tun or (lambda: blatt and blatt.fenster and blatt.fenster.zeige(blatt)))
+
+    def herausgezogen(self, _buch, blatt, x, y):
+        """GTK fragt: Der Reiter wurde im Freien losgelassen, welches Fenster soll ihn bekommen?"""
+        if self.buch.get_n_pages() < 2:
+            return None
+        f = Fenster(self.app, self.app.klasse_fuer(blatt.aktiv))
+        f.stelle(x - 60, y - 16)
+        f.show()
+        self.app.nach(f.present)
+        return f.buch
+
+    def stelle(self, x, y):
+        """Setzt ein neues Fenster an diesen Ort, aber nie halb hinter die Leiste."""
+        g = self.get_display().get_monitor_at_point(int(x), int(y)).get_workarea()
+        b, h = self.app.groesse
+        self.move(max(g.x, min(int(x), g.x + g.width - b)), max(g.y, min(int(y), g.y + g.height - h)))
+
+    # ---- Fensterrahmen
+    def kopfmaus(self, _w, e):
+        """Freie Stellen neben den Reitern bewegen das Fenster."""
+        x, y = self.buch.translate_coordinates(self, 0, 0)
+        ox, oy = e.window.get_origin()[1:]
+        wx, wy = self.get_window().get_origin()[1:]
+        px, py = ox + e.x - wx, oy + e.y - wy
+        a = self.kopf.get_allocation()
+        kx, _ky = self.kopf.translate_coordinates(self, 0, 0)
+        if py > y + max(a.height, 34) + 4 or px >= kx:
+            return False
+        for b in self.blaetter():
+            t = b.schildrahmen
+            if t.get_mapped():
+                tx, _ty = t.translate_coordinates(self, 0, 0)
+                if tx - 12 <= px <= tx + t.get_allocated_width() + 12:
+                    return False
+        if e.type == Gdk.EventType._2BUTTON_PRESS and e.button == 1:
+            self.gross()
+        elif e.type == Gdk.EventType.BUTTON_PRESS and e.button == 1:
+            self.begin_move_drag(e.button, int(e.x_root), int(e.y_root), e.time)
+        elif e.type == Gdk.EventType.BUTTON_PRESS and e.button == 2:
+            self.neuer_reiter()
+        elif e.type == Gdk.EventType.BUTTON_PRESS and e.button == 3:
+            self.mehr(e)
+        return True
+
+    def kante(self, e):
+        if self.is_maximized() or e.window is not self.get_window():
+            return None
+        b, h, r = self.get_allocated_width(), self.get_allocated_height(), self.RAND
+        l, re_, o, u = e.x < r, e.x >= b - r, e.y < r, e.y >= h - r
+        if not (l or re_ or o or u):
+            return None
+        l, re_, o, u = e.x < 14, e.x >= b - 14, e.y < 14, e.y >= h - 14
+        k = ("NORTH" if o else "SOUTH" if u else "") + ("_" if (o or u) and (l or re_) else "") + ("WEST" if l else "EAST" if re_ else "")
+        return k or None
+
+    def randmaus(self, _w, e):
+        k = self.kante(e)
+        if k and e.button == 1:
+            self.begin_resize_drag(getattr(Gdk.WindowEdge, k), e.button, int(e.x_root), int(e.y_root), e.time)
+            return True
+        return False
+
+    def randzeiger(self, _w, e):
+        if e.window is not self.get_window():
+            return False
+        k = self.kante(e)
+        name = {"NORTH": "n", "SOUTH": "s", "WEST": "w", "EAST": "e", "NORTH_WEST": "nw", "NORTH_EAST": "ne", "SOUTH_WEST": "sw", "SOUTH_EAST": "se"}.get(k)
+        self.get_window().set_cursor(Gdk.Cursor.new_from_name(self.get_display(), name + "-resize") if name else None)
+        return False
+
+    def gross(self):
+        self.unmaximize() if self.is_maximized() else self.maximize()
+
+    def zustand(self, _w, e):
+        voll = bool(e.new_window_state & (Gdk.WindowState.MAXIMIZED | Gdk.WindowState.FULLSCREEN))
+        self.vollbild = bool(e.new_window_state & Gdk.WindowState.FULLSCREEN)
+        for setze in (self.buch.set_margin_start, self.buch.set_margin_end, self.buch.set_margin_bottom):
+            setze(0 if voll else self.RAND)
+        return False
+
+    vollbild = False
+
+    # ---- Menüs
+    def mehr(self, e=None):
+        schmal = self.app.werte["terminal.server"]
+        self.app.menue([("Neues Fenster", self.app.neues_fenster),
+                        ("Als eigenes Fenster", lambda: self.als_fenster(self.blatt.aktiv)) if self.mehrere() else None,
+                        ("Zurück als Reiter in das andere Fenster", self.zurueck) if self.app.anderes(self) else None, "-",
+                        ("Suchen …", lambda: self.blatt.suche()), ("Schrift größer", lambda: self.app.zoome(1)), ("Schrift kleiner", lambda: self.app.zoome(-1)), "-",
+                        ("Server eintragen …", lambda: self.app.server_dialog(self)),
+                        ("Serverleiste ausblenden" if schmal else "Serverleiste zeigen", lambda: self.app.setze_wert("terminal.server", not schmal)),
+                        ("Ausgeblendete Server zeigen", lambda: self.app.aendere_server(server.zeige_alle)) if server.lies()["weg"] else None, "-",
+                        ("Alle Tasten", lambda: self.app.zeige_tasten(self))], e, self.mehrknopf)
+
+    def serverliste(self):
+        if not self.app.server:
+            self.app.server_dialog(self)
+            return
+        self.app.menue([(f"_{i + 1}  {s['name']}" if i < 9 else s["name"], lambda s=s: self.oeffne_server(s), i < 9) for i, s in enumerate(self.app.server)]
+                       + ["-", ("Server eintragen …", lambda: self.app.server_dialog(self))], None, self.blatt.leiste if self.blatt.leiste.get_visible() else self.mehrknopf)
+
+    # ---- Tasten
+    def taste(self, _w, e):
+        if self.blatt is None:
+            return False
+        m = e.state & Gtk.accelerator_get_default_mod_mask()
+        strg, um, alt = Gdk.ModifierType.CONTROL_MASK, Gdk.ModifierType.SHIFT_MASK, Gdk.ModifierType.MOD1_MASK
+        # Was ohne Umschalt auf der Taste steht: Sonst hieße Umschalt+2 je nach Tastatur anders.
+        ja, k, *_ = Gdk.Keymap.get_for_display(self.get_display()).translate_keyboard_state(e.hardware_keycode, Gdk.ModifierType(0), e.group)
+        n = Gdk.keyval_name(k if ja else e.keyval) or ""
+        n = {"KP_Add": "plus", "KP_Subtract": "minus", "KP_0": "0", "equal": "plus", "Page_Up": "Prior", "Page_Down": "Next"}.get(n, n)
+        b, feld = self.blatt, self.blatt.aktiv
+        pfeil = {"Left": "links", "Right": "rechts", "Up": "oben", "Down": "unten"}.get(n)
+        if m == strg | um:
+            tun = {"t": self.neuer_reiter, "n": self.app.neues_fenster, "w": feld.schliesse, "c": feld.kopiere, "v": feld.vte.paste_clipboard, "f": b.suche,
+                   "o": lambda: self.als_fenster(feld) if self.mehrere() else self.zurueck(), "s": self.serverliste, "plus": lambda: self.app.zoome(1),
+                   "1": lambda: b.ordne(1), "2": lambda: b.ordne(2), "4": lambda: b.ordne(4), "Tab": lambda: self.blaettere(-1), "ISO_Left_Tab": lambda: self.blaettere(-1),
+                   "Prior": lambda: self.schiebe(-1), "Next": lambda: self.schiebe(1)}.get(n)
+            if pfeil:
+                def tun():
+                    b.teile(feld, pfeil)
+        elif m == strg:
+            tun = {"Tab": lambda: self.blaettere(1), "Prior": lambda: self.blaettere(-1), "Next": lambda: self.blaettere(1), "plus": lambda: self.app.zoome(1),
+                   "minus": lambda: self.app.zoome(-1), "0": lambda: self.app.zoome(0)}.get(n)
+        elif m == alt and pfeil:
+            ziel = b.nachbar(pfeil)
+            tun = ziel and ziel.vte.grab_focus      # ohne Nachbarn gehört die Taste dem Programm im Terminal
+        elif m == alt and n in "123456789" and n and int(n) <= self.buch.get_n_pages() > 1:
+            def tun():
+                self.buch.set_current_page(int(n) - 1)
+        elif m == 0 and n == "F11":
+            tun = self.unfullscreen if self.vollbild else self.fullscreen
+        else:
+            tun = None
+        if tun:
+            tun()
+            return True
+        # Alles andere bekommt zuerst das Terminal, nicht die Tastensteuerung von GTK.
+        return False
+
+    def blaettere(self, um):
+        self.buch.set_current_page((self.buch.get_current_page() + um) % self.buch.get_n_pages())
+
+    def schiebe(self, um):
+        self.buch.reorder_child(self.blatt, max(0, min(self.buch.get_n_pages() - 1, self.buch.get_current_page() + um)))
+
+
+class Terminal(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=KENNUNG, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.gezogen = self.nach_dem_ziehen = None
+        self.reihenfolge, self.server, self.werte, self.farben = [], [], {}, {}
+        self.groesse = (960, 600)
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+        GLib.set_prgname(KLASSE)
+        self.stand = design.ordner() / "terminal.json"
+        try:
+            b, h = json.loads(self.stand.read_text("utf-8"))
+            self.groesse = (max(420, min(int(b), 4000)), max(260, min(int(h), 3000)))
+        except (OSError, ValueError, TypeError, RecursionError):
+            pass
+        self.css = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        self.lies_werte()
+        self.lies_server()
+        self.wachen, self.uhren = [], {}
+        for o, name, tun in ((einstellungen.ordner(), "einstellungen.json", self.neu_malen), (einstellungen.ordner(), "server.json", self.lies_server), (server.ssh_ordner(), "config", self.lies_server)):
+            if o == einstellungen.ordner():
+                o.mkdir(parents=True, exist_ok=True)
+            if o.is_dir():
+                w = Gio.File.new_for_path(str(o)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+                w.connect("changed", lambda _m, a, b, _e, name=name, tun=tun: any(x and x.get_basename() == name for x in (a, b)) and self.bald(tun))
+                self.wachen.append(w)
+
+        GLib.timeout_add(700, self.puls)
+
+    def puls(self):
+        """Der Reiter heißt nach dem Programm, das darin läuft. VTE meldet das nicht, also sieht Kniff nach."""
+        for f in self.reihenfolge:
+            for b in f.blaetter():
+                for x in b.felder():
+                    x.pruefe_programm()
+        return True
+
+    def nach(self, tun):
+        """Gleich danach, wenn GTK mit dem laufenden Ereignis fertig ist."""
+        def los():
+            tun()
+            return False
+        GLib.idle_add(los)
+
+    def bald(self, tun):
+        """Fasst mehrere Meldungen über dieselbe Datei zusammen."""
+        if tun in self.uhren:
+            GLib.source_remove(self.uhren[tun])
+
+        def los():
+            del self.uhren[tun]
+            tun()
+            return False
+        self.uhren[tun] = GLib.timeout_add(200, los)
+
+    # ---- Aufruf
+    def do_command_line(self, zeile):
+        a = zeile.get_arguments()[1:]
+        ort = zeile.get_cwd() or str(Path.home())
+        s, feld = None, None
+        if a[:1] == ["--neuer-server"]:
+            f = self.reihenfolge[0] if self.reihenfolge else self.neues_fenster()
+            f.present()
+            self.server_dialog(f)
+            return 0
+        if a[:1] == ["--server"] and len(a) == 2:
+            s = server.finde(a[1])
+            if not s:
+                zeile.printerr_literal(f"Diesen Server gibt es nicht: {a[1]}\n") if hasattr(zeile, "printerr_literal") else print(f"Diesen Server gibt es nicht: {a[1]}", file=sys.stderr)
+                if not self.reihenfolge:
+                    self.neues_fenster()
+                return 1
+            feld = Feld(self, s)
+        elif a[:1] in (["--"], ["-e"]) and len(a) > 1:
+            feld = Feld(self, ordner=ort, befehl=a[1:])
+        elif a:
+            ort = os.path.join(ort, os.path.expanduser(a[0]))
+        self.neues_fenster(feld or Feld(self, ordner=ort))
+        return 0
+
+    # ---- Fenster
+    def fensterliste(self):
+        return [f for f in self.reihenfolge if f.buch.get_n_pages()]
+
+    def anderes(self, fenster):
+        return next((f for f in self.fensterliste() if f is not fenster), None)
+
+    @staticmethod
+    def klasse_fuer(feld):
+        return server.VORNE + feld.server["id"] if feld.server else KLASSE
+
+    def neues_fenster(self, was=None, neben=None):
+        """was: ein Feld oder ein ganzes Blatt, sonst ein neues Terminal"""
+        if was is None:
+            f0 = self.reihenfolge[0] if self.reihenfolge else None
+            was = Feld(self, ordner=f0.blatt.aktiv.wo() if f0 and f0.blatt and not f0.blatt.aktiv.server else None)
+        f = Fenster(self, self.klasse_fuer(was.aktiv if isinstance(was, Blatt) else was))
+        self.reihenfolge.insert(0, f)
+        f.connect("destroy", lambda *_: self.reihenfolge.remove(f) if f in self.reihenfolge else None)
+        if neben:
+            x, y = neben.get_position()
+            f.stelle(x + 48, y + 48)
+        if isinstance(was, Blatt):
+            f.uebernimm(was)
+        else:
+            f.dazu(Blatt(self, was))
+        f.present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+        return f
+
+    def do_window_added(self, f):
+        Gtk.Application.do_window_added(self, f)
+        if isinstance(f, Fenster) and f not in self.reihenfolge:
+            self.reihenfolge.insert(0, f)
+            f.connect("destroy", lambda *_: self.reihenfolge.remove(f) if f in self.reihenfolge else None)
+
+    def merke_groesse(self, f):
+        """Angedockte und bildschirmfüllende Fenster zählen nicht als Wunschgröße."""
+        if f.is_maximized() or f.vollbild:
+            return
+        g = f.get_display().get_monitor_at_window(f.get_window()).get_workarea() if f.get_window() else None
+        neu = tuple(f.get_size())
+        if g and neu[1] < g.height / 2 - 20 or g and g.height / 2 + 20 < neu[1] < g.height - 60:
+            if neu != self.groesse:
+                self.groesse = neu
+                self.bald(self.schreibe_groesse)
+
+    def schreibe_groesse(self):
+        try:
+            design.schreibe(self.stand, json.dumps(self.groesse))
+        except OSError:
+            pass
+
+    def vergiss(self, feld):
+        for f in self.reihenfolge:
+            for b in f.blaetter():
+                b.gefaehrten = [x for x in b.gefaehrten if x is not feld]
+                b.plaetze = [x for x in b.plaetze if x is not feld]
+
+    # ---- Werte und Farben
+    def lies_werte(self):
+        e = einstellungen.Einstellungen()
+        g = regelung.gueltige(e["system"])
+        self.werte = {k: g.get(k, o["vor"]) for k, o in regelung.OPTIONEN.items() if k.startswith("terminal.") or k == "schrift.fest"}
+        design.waehle(e["system"])
+        alle = skins.alle_skins()
+        grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+        try:
+            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+        except (ValueError, TypeError, KeyError):
+            s = skins.fertig(grund, {})
+        c = dateiverwalter.farben(s)
+        grund_, text = c["karte"], c["text"]
+        if self.werte["terminal.farben"] == "dunkel" and not s["dunkel"]:
+            grund_, text = "#1b1f27", "#e6e9ef"
+        dunkel = skins.helligkeit(grund_) < .3
+        self.farben = {**c, "feldgrund": grund_, "feldtext": text, "palette": [skins.abgesetzt(x, grund_, 1.6 if i == 0 else 4.5) for i, x in enumerate(PALETTE[dunkel].split())],
+                       "zeiger": skins.abgesetzt(c["akzent"], grund_, 3), "marke": skins.getoent(grund_, c["akzent"], .35, text),
+                       "kante": skins.misch(c["rahmen"], text if s["dunkel"] else c["text"], .22)}
+        r = dateiverwalter.ecken(s)
+        k = max(r - 4, 3)
+        self.css.load_from_data(self.stil(self.farben, r, k).encode())
+
+    def stil(self, c, r, k):
+        w = ".kniff-terminal"
+        fuge = skins.misch(c["feldgrund"], c["feldtext"], .16)
+        return f'''
+window{w} {{ background-color: {c["rahmen"]}; background-image: none; color: {c["text"]}; border: 1px solid {c["kante"]}; }}
+window{w}.maximized, window{w}.fullscreen {{ border: none; }}
+{w} notebook, {w} notebook > stack, {w} notebook > header, {w} notebook > header > tabs {{ background: none; border: none; box-shadow: none; margin: 0; padding: 0; }}
+{w} notebook > header {{ padding: 5px 0 0 0; }}
+{w} notebook > header > tabs > tab {{ min-height: 32px; min-width: 0; padding: 0 5px 0 11px; margin: 0 2px 0 0; border: 1px solid transparent; border-radius: {k + 1}px {k + 1}px 0 0;
+    background: alpha({c["text"]}, .035); color: {c["neben"]}; box-shadow: none; outline: none; }}
+{w} notebook > header > tabs > tab:hover {{ background: {c["hauch"]}; }}
+{w} notebook > header > tabs > tab:checked {{ background: {c["karte"]}; color: {c["text"]}; box-shadow: inset 0 2px {c["akzent"]}; }}
+.reiterschild {{ background: {c["karte"]}; color: {c["text"]}; padding: 8px 10px; border-top: 2px solid {c["akzent"]}; }}
+.reiterschild button {{ background: none; border: none; box-shadow: none; min-width: 20px; min-height: 20px; padding: 0; color: {c["neben"]}; }}
+{w} .reiterschild {{ background: none; color: inherit; padding: 0; border: none; }}
+{w} notebook > header > tabs > tab label {{ color: inherit; }}
+{w} notebook > header > tabs > tab:checked label {{ font-weight: bold; }}
+{w} notebook > header > tabs > arrow {{ color: {c["text"]}; min-width: 18px; }}
+{w} button.flach {{ background: none; border: none; box-shadow: none; text-shadow: none; min-width: 32px; min-height: 28px; padding: 0; margin: 0; border-radius: {k}px; color: {c["text"]}; outline: none; }}
+{w} button.flach label {{ color: inherit; }}
+{w} button.flach:hover {{ background: {c["hauch"]}; }}
+{w} button.flach:active {{ background: {c["druck"]}; }}
+{w} button.plus label {{ font-size: 17px; }}
+{w} button.mini {{ min-width: 20px; min-height: 20px; color: {c["neben"]}; }}
+{w} button.rahmenknopf {{ min-width: 38px; }}
+{w} button.rahmenknopf label {{ font-size: 16px; }}
+{w} button.klein {{ margin-left: 10px; }}
+{w} button.zu:hover {{ background: #c42b1c; color: #ffffff; }}
+{w} .teil {{ border: 1px solid {c["text"]}; margin: 0; }}
+{w} .kopfknoepfe {{ padding: 0 3px 3px 46px; }}
+{w} .serverleiste {{ background: {c["karte"]}; padding: 4px 6px; }}
+{w} button.server {{ min-height: 25px; padding: 0 9px; background: {c["kartenhauch"]}; }}
+{w} button.server:hover {{ background: {c["wahl"]}; }}
+{w} .ziffer {{ color: {c["neben"]}; font-size: 11px; }}
+{w} .punkt {{ font-size: 11px; }}
+{w} .buehne, {w} .feld {{ background: {c["feldgrund"]}; }}
+{w} .feld vte-terminal, {w} vte-terminal {{ padding: 4px 6px; }}
+{w} paned > separator {{ background: {fuge}; background-image: none; min-width: 4px; min-height: 4px; margin: 0; padding: 0; border: none; box-shadow: none; }}
+{w} paned > separator:hover {{ background: {c["akzent"]}; }}
+{w} .feldkopf {{ background: {skins.misch(c["feldgrund"], c["feldtext"], .07)}; color: {skins.misch(c["feldgrund"], c["feldtext"], .7)}; padding: 1px 4px 1px 9px; font-size: 12px; }}
+{w} .feldkopf label, {w} .feldkopf button.mini {{ color: inherit; }}
+{w} .aktiv .feldkopf {{ background: {c["akzent"]}; color: {c["akzenttext"]}; }}
+{w} .ablage {{ background: alpha({c["akzent"]}, .35); border: 2px solid {c["akzent"]}; border-radius: {k}px; }}
+{w} .sucher {{ background: {c["rahmen"]}; padding: 6px; }}
+{w} entry {{ background: {c["feld"]}; color: {c["text"]}; border: 1px solid {c["linie"]}; border-radius: {k}px; min-height: 30px; padding: 0 10px; box-shadow: none; caret-color: {c["akzentwort"]}; }}
+{w} entry:focus {{ border-color: {c["akzent"]}; }}
+{w} entry.nichts {{ border-color: #e5484d; }}
+{w} scrollbar {{ background: {c["feldgrund"]}; border: none; }}
+{w} scrollbar trough {{ background: none; border: none; }}
+{w} scrollbar slider {{ background: alpha({c["feldtext"]}, .28); border-radius: 8px; border: 2px solid transparent; min-width: 5px; min-height: 24px; }}
+{w} scrollbar slider:hover {{ background: alpha({c["feldtext"]}, .5); background-clip: padding-box; }}
+dialog{w} > box, {w} .kasten {{ background: {c["rahmen"]}; }}
+{w} .kasten {{ padding: 18px; }}
+{w} .kasten .gross {{ font-size: 17px; font-weight: bold; }}
+{w} .kasten .leise {{ color: {c["neben"]}; }}
+{w} .kasten .fehler {{ color: {skins.abgesetzt("#e5484d", c["rahmen"], 4.5)}; }}
+{w} .kasten button {{ background: {c["druck"]}; background-image: none; color: {c["text"]}; border: none; box-shadow: none; text-shadow: none; border-radius: {k}px; min-height: 32px; padding: 0 16px; }}
+{w} .kasten button label {{ color: inherit; }}
+{w} .kasten button:focus {{ box-shadow: inset 0 0 0 2px {c["akzentwort"]}; }}
+{w} .kasten button.haupt {{ background: {c["akzent"]}; color: {c["akzenttext"]}; }}
+menu.kniff-menue {{ background-color: {c["karte"]}; background-image: none; color: {c["text"]}; border: 1px solid {c["linie"]}; border-radius: 0; padding: 6px; }}
+menu.kniff-menue menuitem {{ min-height: 20px; padding: 6px 12px; border-radius: {k}px; color: {c["text"]}; }}
+menu.kniff-menue menuitem:hover {{ background: {c["wahl"]}; color: {c["text"]}; }}
+menu.kniff-menue menuitem label {{ color: inherit; }}
+menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin: 5px 8px; }}
+'''
+
+    def neu_malen(self):
+        self.lies_werte()
+        for f in self.reihenfolge:
+            for b in f.blaetter():
+                b.serverleiste()
+                for x in b.felder():
+                    x.male()
+
+    def setze_wert(self, k, v):
+        """Merkt sich eine Einstellung dort, wo auch das Einstellungsfenster sie zeigt."""
+        e = einstellungen.Einstellungen()
+        e["system"].pop(k, None)
+        if v != regelung.OPTIONEN[k]["vor"]:
+            e["system"][k] = v
+        e.speichern()
+        self.neu_malen()
+        self.bald(self.sage_bescheid)
+
+    @staticmethod
+    def sage_bescheid():
+        try:
+            Gio.bus_get_sync(Gio.BusType.SESSION).call("io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff", "io.github.mcullmann.Kniff", "NeuLesen", None, None,
+                                                       Gio.DBusCallFlags.NO_AUTO_START, 5000, None, None)
+        except GLib.Error:
+            pass
+
+    def zoome(self, um):
+        o = regelung.OPTIONEN["terminal.groesse"]
+        self.setze_wert("terminal.groesse", max(o["von"], min(o["bis"], self.werte["terminal.groesse"] + um)) if um else o["vor"])
+
+    # ---- Server
+    def lies_server(self):
+        neu = server.liste()
+        if neu != self.server:
+            self.server = neu
+            for f in self.reihenfolge:
+                for b in f.blaetter():
+                    b.serverleiste()
+
+    def aendere_server(self, tun, *werte):
+        try:
+            tun(*werte)
+        except OSError as f:
+            print("kniff:", f)
+        self.nach(self.lies_server)     # nicht sofort: Der Knopf, der dazu gedrückt wurde, verschwindet dabei
+
+    def entferne_server(self, fenster, s):
+        if self.frage(fenster, f"„{s['name']}“ aus der Liste nehmen? Der Server selbst bleibt, wie er ist.", "Entfernen"):
+            self.aendere_server(server.entferne, s["id"])
+
+    def kasten(self, fenster, titel):
+        d = Gtk.Dialog(title=titel, transient_for=fenster, modal=True, resizable=False, use_header_bar=0)
+        d.get_style_context().add_class("kniff-terminal")
+        d.set_wmclass(KLASSE, KLASSE)
+        k = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        k.get_style_context().add_class("kasten")
+        d.get_content_area().set_border_width(0)
+        d.get_content_area().add(k)
+        return d, k
+
+    def schrift(self, text, *klassen):
+        l = Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=52)
+        for k in klassen:
+            l.get_style_context().add_class(k)
+        return l
+
+    def server_dialog(self, fenster, s=None):
+        d, k = self.kasten(fenster, "Server ändern" if s else "Server eintragen")
+        k.pack_start(self.schrift("Wohin soll es gehen?", "gross"), False, False, 0)
+        wo = Gtk.Entry(placeholder_text="name@rechner", width_chars=44, activates_default=True, text=server.adresse(s) if s else "")
+        name = Gtk.Entry(placeholder_text="Name, zum Beispiel: Zuhause", activates_default=True, text=s["name"] if s else "")
+        dann = Gtk.Entry(placeholder_text="Danach gleich ausführen (darf leer bleiben)", activates_default=True, text=s["befehl"] if s else "")
+        fehler = self.schrift("", "fehler")
+        fehler.set_no_show_all(True)
+        for w, t in ((wo, "Adresse"), (name, "Name"), (dann, "Befehl nach dem Anmelden")):
+            w.get_accessible().set_name(t)
+            k.pack_start(w, False, False, 0)
+        k.pack_start(fehler, False, False, 0)
+        k.pack_start(self.schrift("Das Passwort trägst du hier nicht ein. Danach fragt der Server selbst.\nServer aus ~/.ssh/config stehen schon in der Liste.", "leise"), False, False, 0)
+        zeile = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        ab, ja = Gtk.Button(label="Abbrechen"), Gtk.Button(label="Sichern" if s else "Sichern und verbinden", can_default=True)
+        ja.get_style_context().add_class("haupt")
+        zeile.pack_start(ab, False, False, 0)
+        zeile.pack_start(ja, False, False, 0)
+        k.pack_start(zeile, False, False, 0)
+        ab.connect("clicked", lambda *_: d.destroy())
+
+        def sichern(*_):
+            try:
+                id = server.merke(name.get_text(), wo.get_text(), dann.get_text(), s["id"] if s else "")
+            except (ValueError, OSError) as f:
+                fehler.set_text(str(f))
+                fehler.show()
+                wo.grab_focus()
+                return
+            d.destroy()
+            self.lies_server()
+            neu = server.finde(id)
+            if not s and neu and fenster in self.reihenfolge:
+                fenster.oeffne_server(neu)
+        ja.connect("clicked", sichern)
+        d.show_all()
+        ja.grab_default()
+        wo.grab_focus()
+
+    # ---- Kleinigkeiten
+    def frage(self, fenster, text, ja):
+        d, k = self.kasten(fenster, "Terminal")
+        k.pack_start(self.schrift(text), False, False, 0)
+        zeile = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        for t, antwort in (("Abbrechen", Gtk.ResponseType.CANCEL), (ja, Gtk.ResponseType.OK)):
+            b = Gtk.Button(label=t)
+            b.connect("clicked", lambda _b, a=antwort: d.response(a))
+            zeile.pack_start(b, False, False, 0)
+        b.get_style_context().add_class("haupt")
+        k.pack_start(zeile, False, False, 0)
+        d.show_all()
+        b.grab_focus()
+        antwort = d.run()
+        d.destroy()
+        return antwort == Gtk.ResponseType.OK
+
+    def zeige_tasten(self, fenster):
+        d, k = self.kasten(fenster, "Tasten im Terminal")
+        g = Gtk.Grid(column_spacing=22, row_spacing=5)
+        i = 0
+        for gruppe, zeilen in HILFE:
+            g.attach(self.schrift(gruppe, "gross"), 0, i, 2, 1)
+            i += 1
+            for taste, text in zeilen:
+                g.attach(self.schrift(taste, "leise"), 0, i, 1, 1)
+                g.attach(self.schrift(text), 1, i, 1, 1)
+                i += 1
+        k.pack_start(g, False, False, 0)
+        k.pack_start(self.schrift("Reiter lassen sich auch mit der Maus herausziehen, in ein anderes Fenster legen oder neben ein Terminal.", "leise"), False, False, 0)
+        d.show_all()
+
+    def menue(self, eintraege, e=None, an=None):
+        m = Gtk.Menu()
+        m.get_style_context().add_class("kniff-menue")
+        vorher = "-"
+        for z in eintraege:
+            if z is None or z == vorher == "-":
+                continue
+            if z == "-":
+                w = Gtk.SeparatorMenuItem()
+            else:
+                w = Gtk.MenuItem(label=z[0], use_underline=len(z) > 2 and z[2])
+                w.connect("activate", lambda _w, tun=z[1]: self.nach(tun))
+            m.append(w)
+            vorher = z
+        m.show_all()
+        self.offenes_menue = m      # sonst räumt Python es sofort wieder weg
+        if e is not None or an is None:
+            m.popup_at_pointer(e)
+        else:
+            m.popup_at_widget(an, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        m.select_first(False)
+
+    def kopiere(self, text):
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+
+
+def main(a):
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    # Zählt vor dem ersten Fenster; das Bild in der Leiste richtet sich danach.
+    GLib.set_prgname(KLASSE)
+    GLib.set_application_name("Terminal")
+    return Terminal().run([KLASSE, *a])

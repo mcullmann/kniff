@@ -11,7 +11,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 # Was zuerst an der Leiste hängt: je Zeile das erste, das es gibt.
 WUNSCH = (("text/html", "x-scheme-handler/https"), ("inode/directory",), ("x-scheme-handler/mailto",))
-WUNSCH_NAMEN = (("org.gnome.Terminal", "mint-terminal", "xfce4-terminal", "org.kde.konsole", "kitty", "xterm", "debian-xterm"),
+WUNSCH_NAMEN = (("kniff-terminal", "org.gnome.Terminal", "mint-terminal", "xfce4-terminal", "org.kde.konsole", "kitty", "xterm", "debian-xterm"),
                 ("org.x.editor", "xed", "org.gnome.TextEditor", "org.gnome.gedit", "org.kde.kate", "org.xfce.mousepad"),
                 ("mintinstall", "org.gnome.Software", "org.kde.discover"), ("libreoffice-writer",), ("org.gnome.Calculator",))
 # Einstellungen von Cinnamon laufen nur dort; Werkzeuge mit diesem Vermerk zeigt Kniff trotzdem.
@@ -174,6 +174,18 @@ def uebernimm_dateien(e, alle):
         if e[wo] is not None:
             e[wo] = list(dict.fromkeys("kniff-dateien" if k in DATEIMANAGER else k for k in e[wo]))
     e["dateien"] = True
+    return True
+
+
+def uebernimm_terminal(e, alle):
+    """Setzt das eigene Terminal einmal an die Stelle des bisherigen in Leiste und Kacheln. Wer eins ausgesucht hat, behält es."""
+    if e["terminal"] or "kniff-terminal" not in alle:
+        return False
+    if not e["system"].get("terminal"):
+        for wo in ("leiste", "kacheln"):
+            if e[wo] is not None:
+                e[wo] = list(dict.fromkeys("kniff-terminal" if k in WUNSCH_NAMEN[0] else k for k in e[wo]))
+    e["terminal"] = True
     return True
 
 

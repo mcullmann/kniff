@@ -3,7 +3,9 @@ import faulthandler
 import json
 import os
 import pwd
+import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -19,7 +21,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, dienste, einstellungen, programme, skins, suchen, tasten  # noqa: E402
+from . import design, dienste, einstellungen, programme, server, skins, suchen, tasten  # noqa: E402
 from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -89,6 +91,7 @@ class Kern(QObject):
         self.zugeklappt = {}
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.befehle = dienste.Befehle(self)
+        self.lies_server()
         self.programme = programme.Programme()
         self.x = Fenster(eltern=self)
         self.leiste_ = Zeilen(["id", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft"], self)
@@ -106,6 +109,10 @@ class Kern(QObject):
         self.eigenwache.directoryChanged.connect(self.eigenes_neu)
         self.eigenwache.fileChanged.connect(self.eigenes_neu)
         self.achte_auf_eigenes()
+        self.serveruhr = QTimer(self, singleShot=True, interval=300)
+        self.serveruhr.timeout.connect(self.lies_server)
+        self.serverwache = QFileSystemWatcher([str(o) for o in (einstellungen.ordner(), server.ssh_ordner()) if o.is_dir()], self)
+        self.serverwache.directoryChanged.connect(lambda *_: self.serveruhr.start())
         self.neue_lage = QTimer(self, singleShot=True, interval=500)
         self.neue_lage.timeout.connect(self.richte_ein)
         if self.e["erweitert"]:      # bis 0.8 hatte „Anpassen“ einen eigenen Schalter
@@ -119,7 +126,7 @@ class Kern(QObject):
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
         self.auskunft = Auskunft(self)
         self.werk = Werkstatt(self)
-        if programme.uebernimm_dateien(self.e, self.programme.alle):
+        if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
@@ -366,6 +373,13 @@ class Kern(QObject):
         o = einstellungen.ordner() / "eigenes"
         if o.is_dir():
             self.eigenwache.addPaths([str(p) for p in (o, *o.iterdir()) if str(p) not in self.eigenwache.files() + self.eigenwache.directories()])
+
+    def lies_server(self):
+        """Jeder Server steht als Programm bereit. Ändert sich etwas, meldet das die Programmwache."""
+        try:
+            server.schreibe_starter()
+        except OSError as f:
+            print("kniff: Server:", f)
 
     def eigenes_neu(self, *_):
         self.achte_auf_eigenes()
@@ -907,6 +921,8 @@ class Kern(QObject):
             t = self.terminal()
             if t:
                 self.starte(t)
+        elif art == "server":
+            self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
             self.fotografiere("foto" if aktion == "ausschnitt" else "")
         elif aktion in ("lauter", "leiser"):
@@ -920,6 +936,23 @@ class Kern(QObject):
         else:
             return False
         return True
+
+    def oeffne_server(self, i):
+        """Win+Strg+Ziffer: holt das Fenster dieses Servers nach vorn; liegt es schon vorn oder fehlt es, geht ein neues auf."""
+        alle = server.liste()
+        if i >= len(alle):
+            self.starte_kniff("terminal", "--neuer-server")
+            return
+        klasse = server.VORNE + alle[i]["id"]
+        offen = [f["nr"] for f in self.x.programme() if f["klasse"] == klasse]
+        if offen and self.x.aktiv not in offen:
+            self.x.aktiviere(max(offen, key=lambda n: self.x.liste[n].get("zuletzt", 0)))
+        else:
+            self.starte_kniff("terminal", "--server", alle[i]["id"])
+
+    @staticmethod
+    def starte_kniff(*a):
+        subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", *a], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
     def starte_eines(self, kennungen, titel, sonst):
         k = next((k for k in kennungen if k in self.programme.alle), None)
@@ -1086,7 +1119,7 @@ class Kern(QObject):
             return
         if self.x.aktiv != n:
             self.x.aktiviere(n)
-        if f["klasse"] in TERMINALS or "terminal" in f["klasse"].lower():
+        if f["klasse"] in TERMINALS or "terminal" in f["klasse"].lower() or f["klasse"].startswith(server.VORNE):
             if f["klasse"] in ("XTerm", "UXTerm") and self.zwischenablage.text():     # die fügen nur die "Auswahl" ein
                 self.zwischenablage.setText(self.zwischenablage.text(), QClipboard.Mode.Selection)
             QTimer.singleShot(60, lambda: self.x.tippe("Shift_L", "Insert") if f["klasse"] in ("XTerm", "UXTerm")

@@ -65,6 +65,8 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + X | Schnellmenü am Startknopf |
 | Win + + | Bildschirmlupe, sofern „magnus“ oder KMag eingerichtet ist |
 | Strg + Umschalt + Esc | laufende Programme beenden (über die Systemüberwachung des Rechners) |
+| Win + T, Strg + Alt + T | Terminal |
+| Win + Strg + 1 … 9 | Server mit dieser Nummer öffnen oder nach vorn holen |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
 | Win + 1 … 9 | Programm an dieser Stelle der Leiste öffnen, wechseln oder verkleinern |
@@ -125,6 +127,30 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 „Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
 
+**Terminal.** Win + T öffnet das eigene Programm „Terminal“. Seine Reiter verhalten sich wie in einem Browser: Sie lassen sich umsortieren, mit der Maus zu einem eigenen Fenster herausziehen und in die Reiterreihe eines anderen Fensters zurücklegen. Wird ein Reiter über der Fläche eines Terminals losgelassen, teilt er sie; eine Markierung zeigt vorher die Seite an. Die Knöpfe neben den Reitern halbieren oder vierteln das Fenster. Beim Zurückschalten wird jedes überzählige Terminal zu einem Reiter und kehrt beim nächsten Teilen an seinen Platz zurück. Laufende Programme bleiben bei allen Umzügen erhalten, weil sämtliche Fenster zu einem Vorgang gehören.
+
+| Tasten im Terminal | Wirkung |
+|---|---|
+| Strg + Umschalt + 2 / 4 / 1 | halbieren / vierteln / nur eins, die übrigen werden zu Reitern |
+| Strg + Umschalt + Pfeil | nur das aktive Feld in diese Richtung teilen |
+| Alt + Pfeil | zum benachbarten Feld wechseln |
+| Strg + Umschalt + T, Strg + Tab, Alt + 1 … 9 | neuer Reiter, nächster Reiter, bestimmter Reiter |
+| Strg + Umschalt + O | als eigenes Fenster herausnehmen; im Einzelfenster: zurück als Reiter |
+| Strg + Umschalt + S | Liste der Server, Auswahl mit der Ziffer |
+| Strg + Umschalt + C / V / F / W | kopieren / einfügen / suchen / schließen |
+
+![Terminal: geteiltes Fenster mit Serverleiste; ein Reiter wird zum Teilen abgelegt](docs/bilder/terminal.png)
+
+**Server.** Unter den Reitern stehen die eigenen Server als Knöpfe; ein Klick öffnet die SSH-Verbindung in einem neuen Reiter, ein mittlerer Klick neben dem aktiven Terminal. Namen aus `~/.ssh/config` (einschließlich `Include`) erscheinen ohne weiteres Zutun, Git-Dienste wie GitHub ausgenommen; die Datei selbst wird nicht verändert. Weitere Server lassen sich über „+“ eintragen, auch durch Einfügen eines vollständigen Aufrufs wie `ssh -p 2222 name@rechner`. In Kniff-Sitzungen ist jeder Server zugleich ein Programm: Er erscheint in Startmenü, Suche und Befehlsfeld, lässt sich an die Leiste heften und mit Win + Strg + Ziffer öffnen.
+
+Ein zweites Terminal zum selben Server nutzt die bestehende Verbindung mit (OpenSSH `ControlMaster`, fünf Sekunden Nachlauf) und fragt nicht erneut nach dem Passwort. „Ohne Passwort anmelden …“ im Kontextmenü eines Servers erzeugt bei Bedarf einen Schlüssel (Ed25519) und überträgt ihn mit `ssh-copy-id`. Kniff speichert keine Passwörter; `~/.config/kniff/server.json` enthält Name, Adresse, Farbe und den wahlweisen Befehl nach der Anmeldung und ist nur für die angemeldete Person lesbar. Adressen werden geprüft und ohne Zwischenschritt über eine Shell an `ssh` übergeben.
+
+```sh
+kniff terminal ~/Bilder                # Terminal in diesem Ordner
+kniff terminal --server NAME           # Server öffnen, auch mit seiner Nummer
+kniff terminal -- htop                 # Befehl in einem eigenen Fenster
+```
+
 ## Anpassen
 
 Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ (derselbe wie „Für Bastler“ in den Einstellungen) öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
@@ -148,9 +174,9 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 24 Bereiche für alle und 6 weitere für Bastler mit zusammen 126 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 25 Bereiche für alle und 6 weitere für Bastler mit zusammen 133 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 84 der 126 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 88 der 133 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -158,7 +184,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Mauszeiger); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
-| Programme | Standardprogramme (Womit öffnet sich was?); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
+| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Bastler | Bildschirmfoto (Ordner, Name, Format, Wartezeit); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
@@ -169,13 +195,13 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
 
-**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 109 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 118 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
 **Automatik.** Aktionen oder Befehle lassen sich an Ereignisse binden: Anmelden, Sperren, Entsperren, An- und Abstecken von Ladekabel oder Bildschirm, eine Uhrzeit sowie Sonnenauf- und -untergang, jeweils mit einer Wartezeit bis zehn Minuten. Ein Befehl erhält das Ereignis in `KNIFF_EREIGNIS`. Während des Ruhezustands versäumte Uhrzeiten werden nicht nachgeholt.
 
-**Sichern.** Skins, Tasten, Regeln, Bildschirme und Einstellungen lassen sich in eine Datei schreiben, auf einem anderen Rechner laden und unter Namen als Profile ablegen. Vor jedem Laden wird der bisherige Stand als `einstellungen.vorher.json` aufbewahrt. Widgets, der Dateimanager, eigene Skin-Dateien und Zugangsdaten sind nicht enthalten. Enthält eine geladene Datei Befehle für Tasten, Ecken oder Automatik, die auf dem Rechner noch nicht eingerichtet sind, listet Kniff sie auf und lädt sie nur nach ausdrücklicher Zustimmung. Unbrauchbare Werte werden beim Laden und beim Anmelden verworfen. Beendet sich die Oberfläche beim Start dennoch mehrmals, legt die Sitzung die Einstellungen als `einstellungen.defekt` beiseite, startet mit den Vorgaben und meldet dies. Hilft das nicht, kehren die Einstellungen an ihren Platz zurück, und derselbe Versuch folgt mit den Widgets (`widgets.defekt`).
+**Sichern.** Skins, Tasten, Regeln, Bildschirme und Einstellungen lassen sich in eine Datei schreiben, auf einem anderen Rechner laden und unter Namen als Profile ablegen. Vor jedem Laden wird der bisherige Stand als `einstellungen.vorher.json` aufbewahrt. Widgets, der Dateimanager, die Serverliste des Terminals, eigene Skin-Dateien und Zugangsdaten sind nicht enthalten. Enthält eine geladene Datei Befehle für Tasten, Ecken oder Automatik, die auf dem Rechner noch nicht eingerichtet sind, listet Kniff sie auf und lädt sie nur nach ausdrücklicher Zustimmung. Unbrauchbare Werte werden beim Laden und beim Anmelden verworfen. Beendet sich die Oberfläche beim Start dennoch mehrmals, legt die Sitzung die Einstellungen als `einstellungen.defekt` beiseite, startet mit den Vorgaben und meldet dies. Hilft das nicht, kehren die Einstellungen an ihren Platz zurück, und derselbe Versuch folgt mit den Widgets (`widgets.defekt`).
 
 **Bildschirme.** Die Bildschirme lassen sich mit der Maus, den Pfeiltasten oder über Zahlenfelder anordnen: Seite des Nachbarn und Höhenunterschied (bei Anordnung übereinander der seitliche Versatz) sind auf den Bildpunkt genau einstellbar; „Oben gleich“, „Mitte auf Mitte“ und „Unten gleich“ setzen häufige Fälle. Umschalt mit Pfeiltaste verschiebt um zehn Punkte. Je Bildschirm stehen Verwendung (eigenes Bild, gleiches Bild, aus), Hauptbildschirm, Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 500 %, mit Empfehlung nach Bildpunktdichte), Drehung, Spiegelung, Helligkeit, Kontrast, Gamma und Farbprofil (ICC) zur Wahl, unter „Für Bastler“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe), eigene Auflösungen und technische Angaben. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
 
@@ -261,6 +287,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
+| `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
 
@@ -272,11 +299,12 @@ Ohne laufende Oberfläche:
 python3 -m unittest discover test
 ```
 
-Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze und das gleichzeitige Laden von Bildern. `test/auf_distribution` prüft Einrichtung, Bedienung und Entfernen in einem frischen Container der jeweiligen Distribution. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
+Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung und Lesbarkeit, ferner die Anordnung der Bildschirme, den Katalog der Einstellungen, die Tastenbelegung, die Fensterplätze, Adressen und Liste der Server und das gleichzeitige Laden von Bildern. `test/auf_distribution` prüft Einrichtung, Bedienung und Entfernen in einem frischen Container der jeweiligen Distribution. In einer laufenden Testsitzung führt `python3 test/in_sitzung.py` die Bedienung mit echten Tastendrücken aus und misst die Lage der Fenster.
 
 ## Grenzen
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.

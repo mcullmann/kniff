@@ -16,13 +16,13 @@ VORGABE = {
     "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
-    "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal",
+    "Win+Umschalt+s": "ausschnitt", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal", "Win+t": "terminal",
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
     "XF86PowerOff": "netztaste",
     "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Strg+Umschalt+Escape": "aufgaben",
 }
-VORGABE |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)}
+VORGABE |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)} | {f"Win+Strg+{i}": f"server-{i}" for i in range(1, 10)}
 
 # Alles, was sich auf Tasten, Ecken, Mausknöpfe und Ereignisse legen lässt.
 AKTIONEN = [
@@ -50,7 +50,7 @@ AKTIONEN = [
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten")]
-        + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)]),
+        + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
         ("text", "Text aus einem Bild kopieren"), ("farbe", "Farbe vom Bildschirm kopieren"), ("diktieren", "Diktieren")]),

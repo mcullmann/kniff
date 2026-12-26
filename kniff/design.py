@@ -218,6 +218,8 @@ def openbox_regeln(schrift, faktor=1):
 <applications>
 <application class="kniff"><decor>no</decor><focus>yes</focus><skip_pager>yes</skip_pager><skip_taskbar>yes</skip_taskbar></application>
 <application class="kniff-dateien"><decor>no</decor></application>
+<application class="kniff-terminal" type="normal"><decor>no</decor></application>
+<application class="kniff-server-*"><decor>no</decor></application>
 {eigenes("fenster.xml")}
 {regeln.openbox(REGELN)}
 </applications>

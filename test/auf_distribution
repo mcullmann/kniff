@@ -30,7 +30,7 @@ bildschirm() {    # Neuere Xvfb melden immer 1280x1024, egal wie groß die Fläc
     DISPLAY=:$(cat /tmp/nummer) dbus-run-session -- sh -c 'kniff sitzung & p=$!
         for i in $(seq 40); do kniff tue nichts >/dev/null 2>&1 && break; sleep .5; done
         sleep 2
-        timeout 300 '"$python"' "$1/test/in_sitzung.py"; r=$?
+        timeout 400 '"$python"' "$1/test/in_sitzung.py"; r=$?
         kill $p; wait $p 2>/dev/null; exit $r' sh "$quelle" || { tail -30 $HOME/.cache/kniff/sitzung.log; return 1; }
 }
 python=/usr/bin/python3

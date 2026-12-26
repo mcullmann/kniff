@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Terminal
+Comment=Befehle eintippen, mit Reitern, geteiltem Fenster und deinen Servern
+Exec=/usr/bin/kniff terminal
+Icon=kniff-terminal
+Categories=System;TerminalEmulator;
+Keywords=Konsole;Shell;Befehl;Eingabeaufforderung;SSH;Server;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-terminal
+Actions=server;
+
+[Desktop Action server]
+Name=Server eintragen
+Exec=/usr/bin/kniff terminal --neuer-server

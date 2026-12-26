@@ -867,6 +867,127 @@ def skinwechsel_ohne_schwarz():
         subprocess.run(["kniff", "setze", "lichtkante"], check=True)
 
 
+def terminals():
+    return [f for f in x.programme() if f["klasse"].startswith(("kniff-terminal", "kniff-server-"))]
+
+
+class Tippe:
+    """Tippt im Terminal von Kniff und liest, was die Shell darin sieht."""
+    def __enter__(self):
+        subprocess.run(["pkill", "-f", "m kniff terminal"], check=False)
+        fenster(0)
+        assert warte(lambda: not terminals()), "altes Terminal bleibt offen"
+        self.ort = tempfile.TemporaryDirectory()
+        return self
+
+    def __exit__(self, *_):
+        subprocess.run(["pkill", "-f", "m kniff terminal"], check=False)
+        warte(lambda: not terminals())
+        self.ort.cleanup()
+
+    nummer = 0
+
+    def frage(self, befehl):
+        """Führt einen Befehl im Feld aus, das gerade die Tasten bekommt, und gibt seine Ausgabe zurück."""
+        self.nummer += 1
+        ziel = Path(self.ort.name) / str(self.nummer)
+        time.sleep(.6)
+        subprocess.run(["xdotool", "type", "--delay", "8", f"{befehl} > {ziel}.x; mv {ziel}.x {ziel}\n"], check=True)
+        assert warte(ziel.exists, 6), f"keine Antwort auf: {befehl}"
+        return ziel.read_text().strip()
+
+
+@probe
+def terminal_teilen_und_reiter():
+    """Halbieren, vierteln und zurück; herausnehmen und zurücklegen. Die Shells laufen dabei weiter."""
+    with Tippe() as t:
+        taste("super+t")
+        assert warte(lambda: len(terminals()) == 1, 8), "Win+T öffnet kein Terminal"
+        erste = t.frage("echo $$")
+        _z, breit = map(int, t.frage("stty size").split())
+        taste("ctrl+shift+2")
+        zweite = t.frage("echo $$")
+        assert zweite != erste, "kein neues Feld"
+        halb = int(t.frage("stty size").split()[1])
+        assert abs(halb - breit / 2) < 6, f"{halb} statt {breit / 2} Spalten"
+        taste("alt+Left")
+        assert t.frage("echo $$") == erste, "Alt+Links wechselt nicht"
+        taste("ctrl+shift+4")
+        assert t.frage("echo $$") == erste
+        zeilen = int(t.frage("stty size").split()[0])
+        assert zeilen < _z * .55, f"{zeilen} Zeilen im Viertel, vorher {_z}"
+        taste("ctrl+shift+1")
+        assert t.frage("echo $$") == erste and int(t.frage("stty size").split()[1]) == breit, "nicht wieder ganz"
+        taste("alt+2")
+        assert t.frage("echo $$") == zweite, "die zweite Hälfte ist kein Reiter geworden"
+        taste("ctrl+shift+o")
+        assert warte(lambda: len(terminals()) == 2), "kein eigenes Fenster"
+        assert t.frage("echo $$") == zweite, "die Shell überlebt den Umzug nicht"
+        taste("ctrl+shift+o")
+        assert warte(lambda: len(terminals()) == 1), "nicht zurück"
+        assert t.frage("echo $$") == zweite
+        n = terminals()[0]["nr"]
+        taste("super+Left")
+        erwarte(n, "links")
+
+
+@probe
+def terminal_mit_der_maus():
+    """Ein Reiter lässt sich ins Freie ziehen und wieder in die Reihe des ersten Fensters legen."""
+    def ziehe(a, b):
+        subprocess.run(["xdotool", "mousemove", *map(str, a), "sleep", ".2", "mousedown", "1", "sleep", ".2"], check=True)
+        for i in range(1, 13):
+            subprocess.run(["xdotool", "mousemove", *(str(round(p + (q - p) * i / 12)) for p, q in zip(a, b)), "sleep", ".04"], check=True)
+        subprocess.run(["xdotool", "sleep", ".3", "mouseup", "1"], check=True)
+    with Tippe() as t:
+        taste("super+t")
+        assert warte(lambda: len(terminals()) == 1, 8)
+        time.sleep(.6)
+        taste("super+q")
+        a = terminals()[0]["nr"]
+        erwarte(a, "obenlinks")
+        taste("ctrl+shift+t")
+        shell = t.frage("echo $$")
+        ax, ay, ab, ah = x.rahmen(a)
+        taste("alt+1")
+        time.sleep(.3)
+        ziehe((ax + 40, ay + 22), (ax + ab + 200, ay + ah + 100))
+        assert warte(lambda: len(terminals()) == 2), "Herausziehen öffnet kein Fenster"
+        b = next(f["nr"] for f in terminals() if f["nr"] != a)
+        time.sleep(.8)
+        bx, by, _b, _h = x.rahmen(b)
+        ziehe((bx + 40, by + 22), (ax + ab // 2, ay + 22))
+        assert warte(lambda: len(terminals()) == 1), "Zurücklegen klappt nicht"
+        taste("ctrl+shift+Tab")
+        taste("alt+1")
+        assert t.frage("echo $$") == shell
+
+
+@probe
+def server_mit_einer_taste():
+    """Ein eigener Server steht als Programm bereit; Win+Strg+Ziffer öffnet ihn und holt ihn wieder nach vorn."""
+    from kniff import server
+    k = server.merke("Kniffprobe", "niemand@127.0.0.1:1")
+    try:
+        nummer = [s["id"] for s in server.liste()].index(k) + 1
+        assert nummer < 10, "zu viele Server für diese Probe"
+        time.sleep(1)
+        with Tippe():
+            taste(f"super+ctrl+{nummer}")
+            assert warte(lambda: any(f["klasse"] == server.VORNE + k for f in terminals()), 8), "kein Fenster für den Server"
+            n = terminals()[0]["nr"]
+            assert warte(lambda: x.liste[n]["titel"] == "Kniffprobe"), x.liste[n]["titel"]
+            subprocess.Popen(["xterm", "-T", "davor", "-e", "cat"], stderr=subprocess.DEVNULL)
+            assert warte(lambda: any(f["titel"] == "davor" and x.aktiv == f["nr"] for f in x.programme()))
+            taste(f"super+ctrl+{nummer}")
+            assert warte(lambda: x.aktiv == n), "kommt nicht nach vorn"
+            assert len(terminals()) == 1
+            taste("Escape")         # die Verbindung kommt nicht zustande, Esc räumt das Fenster weg
+            assert warte(lambda: not terminals()), "Esc schließt nicht"
+    finally:
+        server.entferne(k)
+
+
 if __name__ == "__main__":
     schlecht = 0
     for f in proben:

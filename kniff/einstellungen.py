@@ -23,6 +23,7 @@ VORGABEN = {
     "schublade": "",        # Programm, das Win+^ öffnet
     "willkommen": False,
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
+    "terminal": False,      # dasselbe für „Terminal“
     "tasten": {},           # eigene Belegung, soweit sie von tasten.VORGABE abweicht
     "regeln": [],           # Fensterregeln (regeln.py)
     "automatik": [],        # Wenn etwas passiert, tut Kniff etwas (regeln.py)

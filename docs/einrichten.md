@@ -52,6 +52,8 @@ Die Prüfung erfolgte am 26. Dezember 2026 in Containern mit virtuellem Bildschi
 
 Einschränkungen der Prüfung:
 
+- Die Tabelle gilt für Fassung 0.10. Fassung 0.11 mit dem Terminal (Bausteine VTE und OpenSSH) wurde unter Ubuntu 24.04, Fedora 45, Arch Linux und Alpine Linux 3.25 mit 37 Bedienproben geprüft. Einrichtung, Terminal und Serverzugriff arbeiten auf allen vier Systemen. Debian 13 und Void Linux sind mit 0.11 nicht erneut geprüft. Fehlt VTE, bleibt Kniff ohne dieses Programm voll nutzbar.
+- Die mit 0.10.3 eingeführte Probe `skinwechsel_ohne_schwarz` besteht nur unter Ubuntu 24.04 (picom 10). Unter Fedora, Arch und Alpine (picom 13) misst sie beim Skinwechsel schwarze Bildpunkte; unter Arch und Alpine ist das für 0.10.3 ebenso nachgewiesen. Ob dies sichtbar ist oder an der Messung liegt, ist offen.
 - Das verwendete Abbild `linuxmintd/mint22.3-amd64` enthält nur das Grundsystem von Ubuntu 24.04 und meldet sich auch so; die Mint-eigene Paketquelle war in der Prüfumgebung nicht erreichbar. Cinnamon und die Programme von Mint waren damit nicht Teil der Prüfung.
 - openSUSE ließ sich nicht prüfen; die Paketnamen in der Bausteinliste sind dort unbestätigt.
 - Nicht geprüft sind Anmeldebild, echte Bildschirme, Zeichnen über die Grafikkarte, WLAN, Ton, Akku und Bereitschaft.
