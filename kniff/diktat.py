@@ -70,8 +70,7 @@ def laden():
     if not rad():
         raise ValueError("Für diesen Rechner gibt es noch keine Spracherkennung.")
     if not importlib.util.find_spec("numpy"):
-        from kniff import system
-        raise ValueError("Es fehlt der Baustein numpy. " + (system.befehl_fuer([b for b in system.bausteine() if b["probe"] == "py:numpy"]) and "„kniff pruefen“ im Terminal nennt den Befehl dafür."))
+        raise ValueError("Es fehlt der Baustein numpy. „kniff pruefen“ im Terminal nennt den Befehl dafür.")
     o = ordner()
     o.mkdir(parents=True, exist_ok=True)
     fertig, letzter = 0, -1

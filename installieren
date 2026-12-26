@@ -41,6 +41,7 @@ paketverwaltung() {
 liste=/usr/share/kniff/dateiliste
 weg_nach_liste() {
     [ -r "$liste" ] || return 0
+    if [ "$1" = ganz ]; then mit_rechten sh /usr/share/kniff/picom-nur-hier aus; fi
     while read -r d; do
         case $d in /usr/*kniff*) mit_rechten rm -f "$d" ;; esac
     done < "$liste"
@@ -64,7 +65,7 @@ if [ "$zurueck" = 1 ]; then
     elif hat rpm && rpm -q kniff >/dev/null 2>&1; then
         if hat dnf; then mit_rechten dnf remove ${immer:+-y} kniff; else mit_rechten zypper ${immer:+-n} remove kniff; fi
     elif hat pacman && pacman -Q kniff >/dev/null 2>&1; then mit_rechten pacman -R ${immer:+--noconfirm} kniff
-    elif [ -r "$liste" ]; then weg_nach_liste
+    elif [ -r "$liste" ]; then weg_nach_liste ganz
     else stopp "Kniff ist hier nicht eingerichtet."; fi
     echo "Kniff ist entfernt. Deine Einstellungen liegen noch in ~/.config/kniff."
     exit 0
@@ -91,6 +92,9 @@ if [ -z "$hier" ] || ! [ -r "$hier/paket/dateien.sh" ]; then
     hier=$tmp/kniff-main
 fi
 
+# War picom vorher nicht da, soll es sich nicht in den anderen Oberflächen starten; im .deb erledigt das dessen postinst.
+picom_da=
+if hat picom; then picom_da=1; fi
 echo "$name erkannt. Gleich zeigt die Paketverwaltung, welche Bausteine dazukommen, und fragt nach."
 case $system in
 debian)
@@ -136,6 +140,7 @@ void|alpine)
     mit_rechten install -m 644 "$tmp/dateiliste" "$liste"
     ;;
 esac
+if [ "$system" != debian ] && [ -z "$picom_da" ]; then mit_rechten sh /usr/share/kniff/picom-nur-hier an; fi
 echo
 /usr/bin/kniff pruefen || true
 echo

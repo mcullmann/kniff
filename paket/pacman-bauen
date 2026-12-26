@@ -25,6 +25,20 @@ ENDE
     sh "$hier/paket/bausteine" arch muss | sed 's/^/depend = /'
     sh "$hier/paket/bausteine" arch gut | sed 's/^/optdepend = /'
 } > "$bau/.PKGINFO"
+echo 'pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; }' > "$bau/.INSTALL"
+mkdir -p "$bau/usr/share/libalpm/hooks"
+cat > "$bau/usr/share/libalpm/hooks/kniff-picom.hook" <<'ENDE'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = picom
+
+[Action]
+Description = picom startet weiterhin nur in Kniff
+When = PostTransaction
+Exec = /usr/share/kniff/picom-nur-hier wieder
+ENDE
 cd "$bau"
-bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/kniff-$fassung-1-any.pkg.tar.gz" .PKGINFO usr
+bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/kniff-$fassung-1-any.pkg.tar.gz" .PKGINFO .INSTALL usr
 echo "$ziel/kniff-$fassung-1-any.pkg.tar.gz"

@@ -8,7 +8,7 @@ quelle=$(cd "$(dirname "$0")/.." && pwd)
 fehler=0
 schritt() { echo "== $1"; shift; if "$@"; then echo "-- gut"; else echo "-- FEHLER ($?)"; fehler=$((fehler + 1)); fi; }
 hat() { command -v "$1" >/dev/null 2>&1; }
-export LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive HOME=/tmp/heim
+export PYTHONUNBUFFERED=1 LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive HOME=/tmp/heim
 mkdir -p $HOME
 
 werkzeug() {    # Nur für die Prüfung, nicht für Kniff selbst
@@ -20,10 +20,10 @@ werkzeug() {    # Nur für die Prüfung, nicht für Kniff selbst
     elif hat apk; then apk add xvfb xterm xdotool xclip dbus dbus-x11 font-dejavu
     fi >/tmp/werkzeug.log 2>&1 || { tail -20 /tmp/werkzeug.log; return 1; }
 }
-bildschirm() {
-    Xvfb :77 -screen 0 1600x900x24 >/tmp/xvfb.log 2>&1 &
-    sleep 2
-    DISPLAY=:77 dbus-run-session -- sh -c 'kniff sitzung & p=$!
+bildschirm() {    # Neuere Xvfb melden immer 1280x1024, egal wie groß die Fläche ist; nur dieses Maß passt überall.
+    Xvfb -displayfd 3 -screen 0 1280x1024x24 3>/tmp/nummer >/tmp/xvfb.log 2>&1 &
+    for i in $(seq 20); do [ -s /tmp/nummer ] && break; sleep .5; done
+    DISPLAY=:$(cat /tmp/nummer) dbus-run-session -- sh -c 'kniff sitzung & p=$!
         for i in $(seq 40); do kniff tue nichts >/dev/null 2>&1 && break; sleep .5; done
         sleep 2
         timeout 300 '"$python"' "$1/test/in_sitzung.py"; r=$?
@@ -34,7 +34,8 @@ schritt "Prüfwerkzeug holen" werkzeug
 schritt "Einrichten" sh "$quelle/installieren" --ja
 schritt "Bausteine vollständig" kniff pruefen
 schritt "Fassung" sh -c '[ "$(kniff --version)" = "Kniff $(cat '"$quelle"'/paket/fassung)" ]'
-schritt "Autostart anderer Oberflächen unverändert" sh -c '! ls /etc/xdg/autostart/picom.desktop /etc/xdg/autostart/lxpolkit.desktop 2>/dev/null'
+schritt "Autostart anderer Oberflächen unverändert" sh -c 'for d in /etc/xdg/autostart/picom.desktop /etc/xdg/autostart/lxpolkit.desktop; do
+    if [ -e $d ] && ! grep -q "^OnlyShowIn=" $d; then echo "$d startet überall"; exit 1; fi; done'
 schritt "Tests ohne Bildschirm" sh -c "cd '$quelle' && PYTHONDONTWRITEBYTECODE=1 $python -m unittest discover test"
 schritt "Sitzung bedienen" bildschirm
 schritt "Noch einmal einrichten" sh "$quelle/installieren" --ja

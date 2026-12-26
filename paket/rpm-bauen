@@ -33,6 +33,12 @@ eine nummerierte Zwischenablage und dezente Lerntipps mit.
 %install
 cp -a "$bau/dateien/." "%{buildroot}/"
 
+%triggerin -- picom
+sh /usr/share/kniff/picom-nur-hier wieder || :
+
+%preun
+if [ "\$1" = 0 ]; then sh /usr/share/kniff/picom-nur-hier aus || :; fi
+
 %files
 %defattr(-,root,root,-)
 /usr/share/kniff

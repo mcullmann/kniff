@@ -2072,7 +2072,7 @@ def main(a):
     os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
     app = QGuiApplication([sys.argv[0], "-name", "kniff-dateien"])
     # Programme, die von hier aus starten, sollen diese Angaben nicht erben.
-    for v in ("QT_SCALE_FACTOR", "QT_QUICK_CONTROLS_STYLE", "PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE"):
+    for v in ("QT_SCALE_FACTOR", "QT_QUICK_CONTROLS_STYLE", "PYTHONPATH", "PYTHONNOUSERSITE"):
         os.environ.pop(v, None)
     app.setApplicationName("kniff-dateien")
     app.setDesktopFileName("kniff-dateien")

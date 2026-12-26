@@ -10,7 +10,8 @@ FocusScope {
     readonly property bool bastler: R.werte["kniff.erweitert"]
     property bool mehr: false           // „Erweitert“ auf dieser Seite aufgeklappt
     readonly property bool alles: bastler || mehr || !!jetzt.fein
-    readonly property var seiten: bastler ? R.seiten : R.seiten.filter(s => !s.fein || s.id === seite)
+    readonly property var katalog: JSON.parse(R.seiten)
+    readonly property var seiten: bastler ? katalog : katalog.filter(s => !s.fein || s.id === seite)
     readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => teilFein(t) || (t.optionen || []).some(o => o.fein))
     function teilFein(t) { return !!t.fein || !!t.optionen && t.optionen.every(o => o.fein); }
     property string seite: "start"
@@ -20,7 +21,7 @@ FocusScope {
     readonly property var treffer: eingabe.text.trim() ? R.suche(eingabe.text) : []
 
     function gehe(ziel, option) {
-        const s = R.seiten.find(s => s.id === ziel);
+        const s = katalog.find(s => s.id === ziel);
         if (s) {
             seite = ziel;
             // Führt die Suche zu etwas Erweitertem, klappt es gleich auf.
@@ -43,7 +44,7 @@ FocusScope {
     // Eine Zeile gilt nur, wenn auch die gilt, von der sie abhängt.
     readonly property var bedingungen: {
         const b = {};
-        for (const s of R.seiten) for (const t of s.teile) for (const o of t.optionen || []) b[o.id] = o.wenn;
+        for (const s of katalog) for (const t of s.teile) for (const o of t.optionen || []) b[o.id] = o.wenn;
         return b;
     }
     function gilt(wenn) {

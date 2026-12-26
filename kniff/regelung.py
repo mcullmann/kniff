@@ -293,9 +293,13 @@ class Regelung(QObject):
     def werte(self):
         return self.alle
 
-    @pyqtProperty("QVariant", constant=True)
+    @pyqtProperty(str, constant=True)
     def seiten(self):
-        """Der Katalog mit ausgefüllten Auswahlen."""
+        """Der Katalog mit ausgefüllten Auswahlen, als JSON.
+
+        Qt 6.12 (anders als 6.9) fragt bei Listen aus Python für jeden gelesenen Eintrag wieder nach dem Ganzen;
+        damit stand die Oberfläche beim Öffnen der Einstellungen über zehn Sekunden still.
+        """
         aus = json.loads(json.dumps(KATALOG))
         for s in aus:
             for t in s["teile"]:
@@ -306,7 +310,7 @@ class Regelung(QObject):
                     if w is not None:
                         o["art"] = "wahl"
                         o["werte"] = listen(w) if isinstance(w, str) else w
-        return aus
+        return json.dumps(aus)
 
     @pyqtSlot(str, "QVariant")
     def setze(self, k, v):
