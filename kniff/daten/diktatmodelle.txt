@@ -1,0 +1,4 @@
+# Spracherkennungen zum Diktieren. Gelesen von paket/assistent; das anspruchsvollste Modell zuerst.
+# Kennung | Name | Erklärung | MB laden | MB Arbeitsspeicher beim Diktieren | empfohlen ab so viel MB Arbeitsspeicher im Rechner (MemTotal)
+# Empfohlen ist die erste Zeile, deren Grenze der Rechner erreicht. Gibt es nur eine Zeile, fragt der Assistent nicht.
+whisper | Whisper | Kommt mit wenig Speicher aus und kann viele Sprachen. | 195 | 400 | 0

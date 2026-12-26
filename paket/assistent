@@ -1,35 +1,86 @@
 #!/bin/sh
-# Fragt beim Einrichten, welche Funktionen dazukommen: paket/assistent PAKETVERWALTUNG DATEI [--auswahl] [--text]
-# Liest KNIFF_OHNE (bisher Abgewähltes) und schreibt die neue Liste der abgewählten Kennungen in DATEI. Rückgabe 1 = abgebrochen.
-# Mit Bildschirm und zenity erscheinen Fenster, sonst Fragen im Terminal.
+# Fragt beim Einrichten, welche Funktionen dazukommen: paket/assistent PAKETVERWALTUNG DATEI [--auswahl] [--text] [--empfehlung]
+# Erklärt jede Wahl und empfiehlt, was zu diesem Rechner passt (freier Platz, Arbeitsspeicher).
+# Liest KNIFF_OHNE (bisher Abgewähltes) und KNIFF_DIKTAT (bisher gewähltes Modell zum Diktieren). Schreibt die abgewählten Kennungen
+# in DATEI und ein ausdrücklich gewähltes Modell in DATEI.diktat; ohne diese Datei richtet sich Kniff nach dem Rechner.
+# Rückgabe 1 = abgebrochen. Mit Bildschirm und zenity erscheinen Fenster, sonst Fragen im Terminal.
+# --empfehlung schreibt nur auf, was zu diesem Rechner passt, und fragt nichts.
 system=$1 datei=$2
-gleich= fenster=1
-for a in "$@"; do case $a in --auswahl) gleich=1 ;; --text) fenster= ;; esac; done
+gleich= fenster=1 nur=
+for a in "$@"; do case $a in --auswahl) gleich=1 ;; --text) fenster= ;; --empfehlung) nur=1 ;; esac; done
 hier=$(cd "$(dirname "$0")" && pwd)
 liste=$hier/../kniff/daten/funktionen.txt
+modelle=$hier/../kniff/daten/diktatmodelle.txt
 ohne=" $KNIFF_OHNE "
+diktat=$KNIFF_DIKTAT
+da=                 # Kniff ist schon eingerichtet; dann bleibt ohne neue Wahl alles, wie es ist
+if [ -e /usr/share/kniff/kniff ] || [ -n "$(echo $ohne$diktat)" ]; then da=1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+nl='
+'
 
 zeilen() { grep -v '^#' "$liste" | sed 's/ *| */|/g'; }
+modellzeilen() { grep -v '^#' "$modelle" | sed 's/ *| */|/g'; }
 kennungen() { zeilen | cut -d'|' -f1; }
 ist_weg() { case $ohne in *" $1 "*) return 0 ;; esac; return 1; }
 namen_ohne() { zeilen | while IFS='|' read -r k n _; do if ist_weg "$k"; then printf '%s%s' "$t" "$n"; t=', '; fi; done; }
-fertig() { echo $ohne > "$datei"; exit 0; }
+fertig() {
+    echo $ohne > "$datei"
+    rm -f "$datei.diktat"
+    if [ -n "$diktat" ] && ! ist_weg diktat; then echo "$diktat" > "$datei.diktat"; fi
+    exit 0
+}
 abbruch() { exit 1; }
+
+# ------------------------------------------------------------ Was passt zu diesem Rechner?
+speicher=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null)
+speicher=${speicher:-0}
+frei=$(df -Pk /usr 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }')
+frei=${frei:-999}
+passt() { [ "$frei" -ge "$1" ]; }     # GB freier Platz, ab dem eine Funktion empfohlen ist
+zu_gross() { zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do if ! passt "$ab"; then echo "$k"; fi; done; }
+bestes_modell() { modellzeilen | while IFS='|' read -r k n text mb ram ab; do if [ "$speicher" -ge "$ab" ]; then echo "$k"; break; fi; done; }
+modellname() { modellzeilen | sed -n "s/^$1|\([^|]*\)|.*/\1/p"; }
+empfohlen=$(bestes_modell)
+mehrere() { [ "$(modellzeilen | wc -l)" -gt 1 ]; }     # mit nur einem Modell gibt es nichts zu fragen
+rechner() {
+    # Einen Teil des Arbeitsspeichers behält das System für sich; aufgerundet ergibt sich die Zahl, die auf der Packung steht.
+    if [ "$speicher" -gt 0 ]; then printf 'Dein Rechner hat %s GB Arbeitsspeicher und %s GB freien Platz.' $(((speicher + 1023) / 1024)) "$frei"
+    else printf 'Dein Rechner hat %s GB freien Platz.' "$frei"; fi
+}
+empfehlung() {      # setzt die Auswahl auf das, was hierher passt
+    ohne=" $(zu_gross | tr '\n' ' ') "
+    diktat=
+}
+rat() {             # erklärt die Empfehlung in Worten
+    weg=$(zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do if ! passt "$ab"; then printf '%s%s' "$t" "$n"; t=' und '; fi; done)
+    if [ -n "$weg" ]; then echo "Weil wenig Platz frei ist, lässt Express weg: $weg."
+    else echo "Alles, was Kniff kann, passt darauf."; fi
+    if mehrere && passt "$(zeilen | sed -n 's/^diktat|//p' | cut -d'|' -f6)"; then echo "Zum Diktieren passt am besten: $(modellname "$empfohlen")."; fi
+}
+modelltext() {      # Erklärung, Zahlen, Rat; $1 = Kennung, $2 = Text, $3 = MB laden, $4 = MB Arbeitsspeicher, $5 = Trenner
+    printf '%s%sLädt %s MB beim ersten Diktieren, belegt dabei etwa %s,%s GB Arbeitsspeicher.' "$2" "$5" "$3" $((($4 + 50) / 1000)) $((($4 + 50) % 1000 / 100))
+    if [ "$1" = "$empfohlen" ]; then printf '%sEmpfohlen für deinen Rechner.' "$5"; fi
+}
 
 uebersicht() {      # alles, was installiert würde, mit Zweck
     echo "Das kommt auf den Rechner. Was schon da ist, wird nicht noch einmal geholt."
     echo
     echo "IMMER DABEI"
     pakete kern
-    zeilen | while IFS='|' read -r k n wozu fehlt mb _; do
+    zeilen | while IFS='|' read -r k n wozu fehlt mb fuer ab _; do
         echo
         echo "$n  (etwa $mb MB, abwählbar)"
         echo "  $wozu."
+        echo "  $fuer"
         echo "  Ohne das: $fehlt"
+        if ! passt "$ab"; then echo "  Hier nicht empfohlen: Es ist wenig Platz frei."; fi
         pakete "$k"
     done
+    echo
+    echo "ZUM DIKTIEREN, erst beim ersten Mal"
+    modellzeilen | while IFS='|' read -r k n text mb ram _; do echo "  $n: $(modelltext "$k" "$text" "$mb" "$ram" ' ')"; done
     echo
     echo "Das ganze Handbuch: https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
 }
@@ -49,44 +100,72 @@ zeige() {
 }
 frage_fenster() {
     bisher=$(namen_ohne)
-    if [ -n "$bisher" ]; then
-        erste="Wie beim letzten Mal" text="Beim letzten Mal hast du abgewählt: $bisher."
+    # Mit einer früheren Auswahl heißt der Hauptknopf anders, die Empfehlung bleibt aber einen Klick entfernt.
+    if [ -n "$da" ]; then
+        erste="Wie beim letzten Mal" text="Beim letzten Mal hast du abgewählt: ${bisher:-nichts}."
+        if [ -n "$diktat" ]; then text="$text Zum Diktieren: $(modellname "$diktat")."; fi
+        text="$text$nl${nl}Express stellt alles auf die Empfehlung zurück."
+        set -- --extra-button="Express"
     else
-        erste="Express" text="Express richtet alles Empfohlene ein. Das passt für die meisten."
+        erste="Express" text="Express nimmt, was wir für deinen Rechner empfehlen."
+        set --
     fi
-    zeige --question --title="Kniff einrichten" --width=460 --no-markup --text="$text
+    zeige --question --title="Kniff einrichten" --width=520 --no-markup --text="$(rechner)$nl$(rat)$nl$nl$text
 
-Oder wähle selbst, was dazukommt. Ändern lässt sich das später jederzeit." \
-        --ok-label="$erste" --cancel-label="Abbrechen" --extra-button="Genau ansehen" --extra-button="Selbst auswählen"
+Oder wähle selbst, was dazukommt. Jede Wahl ist kurz erklärt. Ändern lässt sich das später jederzeit." \
+        --ok-label="$erste" --cancel-label="Abbrechen" "$@" --extra-button="Genau ansehen" --extra-button="Selbst auswählen"
     code=$?
     if [ $code = 2 ] && [ -z "$fenster" ]; then return 2; fi
-    [ $code = 0 ] && fertig
+    if [ $code = 0 ]; then
+        if [ "$erste" = Express ]; then empfehlung; fi
+        fertig
+    fi
     case $aus in
+        Express) empfehlung; fertig ;;
         "Genau ansehen")
             uebersicht > "$tmp/uebersicht"
             if zenity --text-info --title="Das wird installiert" --width=760 --height=620 --filename="$tmp/uebersicht" \
-                --ok-label="Selbst auswählen" --cancel-label="Zurück" 2>/dev/null; then waehle_fenster; else frage_fenster; fi ;;
-        "Selbst auswählen") waehle_fenster ;;
+                --ok-label="Selbst auswählen" --cancel-label="Zurück" 2>/dev/null; then vorauswahl; waehle_fenster; else frage_fenster; fi ;;
+        "Selbst auswählen") vorauswahl; waehle_fenster ;;
         *) abbruch ;;
     esac
 }
+# Wer zum ersten Mal wählt, findet die Empfehlung schon angekreuzt.
+vorauswahl() { if [ -z "$da" ]; then ohne=" $(zu_gross | tr '\n' ' ') "; fi; }
 waehle_fenster() {
     set --
-    while IFS='|' read -r k n wozu fehlt mb _; do
+    while IFS='|' read -r k n wozu fehlt mb fuer ab _; do
         if ist_weg "$k"; then an=FALSE; else an=TRUE; fi
-        set -- "$@" $an "$k" "$n" "$wozu" "$mb MB"
+        if passt "$ab"; then r="empfohlen"; else r="eher nicht,${nl}wenig Platz frei"; fi
+        set -- "$@" $an "$k" "$n" "$wozu.$nl$fuer" "$mb MB" "$r"
     done <<LISTE
 $(zeilen)
 LISTE
-    zeige --list --checklist --title="Kniff einrichten" --width=900 --height=680 --text="Was soll dazukommen? Nimm das Häkchen weg, wo du etwas nicht brauchst." \
-        --column="" --column=Kennung --column=Funktion --column="Wozu" --column="Platz" --hide-column=2 --print-column=2 --separator=" " \
+    zeige --list --checklist --title="Kniff einrichten" --width=1000 --height=700 \
+        --text="$(rechner)${nl}Was soll dazukommen? Nimm das Häkchen weg, wo du etwas nicht brauchst." \
+        --column="" --column=Kennung --column=Funktion --column="Wozu und für wen" --column="Platz" --column="Unser Rat" --hide-column=2 --print-column=2 --separator=" " \
         --ok-label="Weiter" --cancel-label="Abbrechen" "$@"
     code=$?
     if [ $code = 2 ] && [ -z "$fenster" ]; then return 2; fi
     [ $code = 0 ] || abbruch
     ohne=" "
     for k in $(kennungen); do case " $aus " in *" $k "*) ;; *) ohne="$ohne$k " ;; esac; done
+    if mehrere && ! ist_weg diktat; then modell_fenster; fi
     fertig
+}
+modell_fenster() {
+    set --
+    while IFS='|' read -r k n text mb ram _; do
+        if [ "$k" = "${diktat:-$empfohlen}" ]; then an=TRUE; else an=FALSE; fi
+        set -- "$@" $an "$k" "$n" "$(modelltext "$k" "$text" "$mb" "$ram" "$nl")"
+    done <<LISTE
+$(modellzeilen)
+LISTE
+    zeige --list --radiolist --title="Womit soll Kniff beim Diktieren zuhören?" --width=820 --height=420 \
+        --text="$(rechner)${nl}Beides läuft nur auf deinem Rechner, nichts geht ins Internet." \
+        --column="" --column=Kennung --column=Name --column="Was dafür und dagegen spricht" --hide-column=2 --print-column=2 \
+        --ok-label="Weiter" --cancel-label="Abbrechen" "$@" || abbruch
+    [ -z "$aus" ] || diktat=$aus
 }
 
 # ------------------------------------------------------------ Terminal
@@ -98,20 +177,23 @@ frage_text() {
         echo
         echo "Kniff einrichten"
         echo
-        if [ -n "$bisher" ]; then echo "  1  Wie beim letzten Mal (ohne: $bisher)"
-        else echo "  1  Express: alles Empfohlene, das passt für die meisten"; fi
-        echo "  2  Selbst auswählen, was dazukommt"
+        rechner; echo
+        rat
+        echo
+        if [ -n "$da" ]; then echo "  1  Wie beim letzten Mal (ohne: ${bisher:-nichts}${diktat:+; Diktieren: $(modellname "$diktat")})"
+        else echo "  1  Express: was wir für deinen Rechner empfehlen"; fi
+        echo "  2  Selbst auswählen, jede Wahl ist kurz erklärt"
         echo "  3  Erst genau ansehen, was installiert wird"
-        if [ -n "$bisher" ]; then echo "  4  Express: diesmal alles Empfohlene"; fi
+        if [ -n "$da" ]; then echo "  4  Express: diesmal die Empfehlung"; fi
         echo "  0  Abbrechen"
         echo
         lies "Zahl eingeben (nur Enter bedeutet 1): "
         case $antwort in
-            ""|1) fertig ;;
-            2) waehle_text ;;
+            ""|1) if [ -z "$da" ]; then empfehlung; fi; fertig ;;
+            2) vorauswahl; waehle_text ;;
             3) uebersicht > "$tmp/uebersicht"
                if command -v less >/dev/null 2>&1; then { echo "(Blättern mit den Pfeiltasten, zurück mit Q)"; echo; cat "$tmp/uebersicht"; } > "$tmp/seiten"; less "$tmp/seiten" </dev/tty; else cat "$tmp/uebersicht"; fi ;;
-            4) if [ -n "$bisher" ]; then ohne=" "; fertig; fi ;;
+            4) if [ -n "$da" ]; then empfehlung; fertig; fi ;;
             0) abbruch ;;
             *) echo "Das habe ich nicht verstanden." ;;
         esac
@@ -121,16 +203,17 @@ waehle_text() {
     while :; do
         echo
         nr=0
-        while IFS='|' read -r k n wozu fehlt mb _; do
+        while IFS='|' read -r k n wozu fehlt mb fuer ab _; do
             nr=$((nr + 1))
             if ist_weg "$k"; then an=' '; else an=x; fi
-            printf ' [%s] %2d  %s (%s MB)\n         %s\n' "$an" $nr "$n" "$mb" "$wozu"
+            if passt "$ab"; then r=empfohlen; else r="eher nicht, wenig Platz frei"; fi
+            printf ' [%s] %2d  %s (%s MB, %s)\n         %s.\n         %s\n' "$an" $nr "$n" "$mb" "$r" "$wozu" "$fuer"
         done <<LISTE
 $(zeilen)
 LISTE
         echo
         lies "Nummern eintippen, um Häkchen zu ändern, zum Beispiel: 2 5   Enter = weiter, 0 = abbrechen: "
-        [ -n "$antwort" ] || fertig
+        if [ -z "$antwort" ]; then if mehrere && ! ist_weg diktat; then modell_text; fi; fertig; fi
         set -f
         for a in $(echo "$antwort" | tr ',;' '  '); do
             case $a in
@@ -145,10 +228,38 @@ LISTE
         set +f
     done
 }
+modell_text() {
+    while :; do
+        echo
+        echo "Womit soll Kniff beim Diktieren zuhören? Beides läuft nur auf deinem Rechner, nichts geht ins Internet."
+        echo
+        nr=0 vor=
+        while IFS='|' read -r k n text mb ram _; do
+            nr=$((nr + 1))
+            if [ "$k" = "${diktat:-$empfohlen}" ]; then vor=$nr; fi
+            printf '  %s  %s\n     %s\n' $nr "$n" "$(modelltext "$k" "$text" "$mb" "$ram" "$nl     ")"
+        done <<LISTE
+$(modellzeilen)
+LISTE
+        echo
+        lies "Zahl eingeben (nur Enter bedeutet $vor, 0 = abbrechen): "
+        case ${antwort:-$vor} in
+            0) abbruch ;;
+            *[!0-9]*) k= ;;
+            *) k=$(modellzeilen | sed -n "${antwort:-$vor}p" | cut -d'|' -f1) ;;
+        esac
+        if [ -n "$k" ]; then diktat=$k; return; fi
+        echo "Das habe ich nicht verstanden."
+    done
+}
 
+if [ -n "$nur" ]; then empfehlung; fertig; fi
 if [ -n "$fenster" ] && [ -n "$DISPLAY" ] && command -v zenity >/dev/null 2>&1; then
-    if [ -n "$gleich" ]; then waehle_fenster; else frage_fenster; fi
+    if [ -n "$gleich" ]; then vorauswahl; waehle_fenster; else frage_fenster; fi
 fi
 # Hier geht es nur weiter, wenn es ohne Fenster sein muss.
-if ! ( : </dev/tty ) 2>/dev/null; then fertig; fi
-if [ -n "$gleich" ]; then waehle_text; else frage_text; fi
+if ! ( : </dev/tty ) 2>/dev/null; then
+    if [ -z "$da" ]; then empfehlung; fi
+    fertig
+fi
+if [ -n "$gleich" ]; then vorauswahl; waehle_text; else frage_text; fi

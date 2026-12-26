@@ -99,7 +99,7 @@ def funktionen():
     ohne, aus = abgewaehlt(), []
     for z in (DATEN / "funktionen.txt").read_text("utf-8").splitlines():
         if z and not z.startswith("#"):
-            k, titel, wozu, fehlt, mb, _starter = [t.strip() for t in z.split("|")]
+            k, titel, wozu, fehlt, mb, _fuer, _ab, _starter = [t.strip() for t in z.split("|")]
             teile = [b for b in bausteine() if b["funktion"] == k]
             da = all(vorhanden(b["probe"]) or familie() in b["nirgends"] for b in teile)
             aus.append({"id": k, "name": titel, "wozu": wozu, "ohne": fehlt, "mb": int(mb), "teile": teile, "stand": ("rest" if da else "weg") if k in ohne else "da" if da else "fehlt"})

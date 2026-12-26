@@ -57,6 +57,29 @@ class Bausteine(unittest.TestCase):
             aus = subprocess.run(["sh", str(WURZEL / "paket/bausteine"), f], capture_output=True, text=True, check=True, env={**os.environ, "KNIFF_OHNE": " ".join(kennungen)}).stdout.split()
             self.assertEqual(aus, list(dict.fromkeys(p for b in system.bausteine() if b["funktion"] == "kern" for p in b["pakete"][f])))
 
+    def test_assistent_empfiehlt_passend_zum_rechner(self):
+        """Ein nachgemachtes df gibt den freien Platz vor."""
+        skript = (WURZEL / "paket/assistent").read_text("utf-8").replace('hier=$(cd "$(dirname "$0")" && pwd)', f"hier={WURZEL}/paket")
+        self.assertIn(f"hier={WURZEL}/paket", skript)
+        zeilen = [[t.strip() for t in z.split("|")] for z in (WURZEL / "kniff/daten/funktionen.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]
+        for frei in (1, 1000):
+            with self.subTest(frei=frei), tempfile.TemporaryDirectory() as o:
+                (Path(o) / "assistent").write_text(skript, "utf-8")
+                (Path(o) / "df").write_text(f"#!/bin/sh\necho Kopf\necho a 1 1 {frei * 1048576} 1% /\n")
+                (Path(o) / "df").chmod(0o755)
+                subprocess.run(["sh", f"{o}/assistent", "debian", f"{o}/aus", "--empfehlung"], check=True,
+                               env={"PATH": f"{o}:{os.environ['PATH']}", "KNIFF_OHNE": "terminal", "KNIFF_DIKTAT": "whisper"})
+                self.assertEqual((Path(o) / "aus").read_text().split(), [z[0] for z in zeilen if int(z[6]) > frei])
+                self.assertFalse((Path(o) / "aus.diktat").exists(), "die Empfehlung legt sich beim Modell nicht fest")
+
+    def test_diktatmodelle(self):
+        """Der Assistent nimmt die erste Zeile, deren Grenze der Rechner erreicht; die letzte muss deshalb überall passen."""
+        m = [[t.strip() for t in z.split("|")] for z in (WURZEL / "kniff/daten/diktatmodelle.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]
+        self.assertTrue(all(len(z) == 6 for z in m))
+        grenzen = [int(z[5]) for z in m]
+        self.assertEqual(grenzen, sorted(grenzen, reverse=True))
+        self.assertEqual(grenzen[-1], 0)
+
     def test_abgewaehltes_fehlt_im_startmenue(self):
         with tempfile.TemporaryDirectory() as o:
             for ohne, da in (("", True), ("terminal ki", False)):
