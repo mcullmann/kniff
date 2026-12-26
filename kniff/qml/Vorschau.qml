@@ -33,6 +33,13 @@ Window {
     function verlasse(knopf) {
         if (knopf === wo) { aufKnopf = false; bald.stop(); weg.restart(); }
     }
+    // Ein Fenster kam dazu oder ging zu, während die Bilder zu sehen sind
+    function erneuere(nummern) {
+        const neu = Array.from(nummern), alt = Array.from(fenster);
+        if (neu.join() === alt.join()) return;
+        fenster = neu;
+        if (neu.length === 0) zu(); else if (visible) oeffne();
+    }
     function zu() { aufKnopf = false; bald.stop(); weg.stop(); visible = false; karten = []; wo = null; }
     function oeffne() {
         if (!wo || K.modus !== "") return;

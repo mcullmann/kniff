@@ -668,24 +668,47 @@ def viele_programme():
 
 
 @probe
+def vorschau_geht_mit_dem_programm():
+    """Endet das Programm, während die Maus auf seinem Knopf steht, verschwindet die Vorschau. Endet nur eines von zweien, bleibt ein Bild."""
+    fenster(0)
+    a, b = (subprocess.Popen(["xterm", "-name", "allein", "-class", "Allein", "-T", t, "-e", "cat"], stderr=subprocess.DEVNULL) for t in ("a", "b"))
+    assert warte(lambda: sum(f["klasse"] == "Allein" for f in x.programme()) == 2)
+    time.sleep(1)
+    wo = leiste()(len(eintraege()))
+    maus(wo[0], wo[1] - 300)
+    time.sleep(.3)
+    maus(*wo)
+    assert warte(vorschaufenster), "keine Vorschau"
+    time.sleep(.5)
+    breit = vorschaufenster()[2]
+    a.terminate()
+    assert warte(lambda: vorschaufenster() and vorschaufenster()[2] < breit - 100), "Das Bild des beendeten Fensters bleibt"
+    b.terminate()
+    assert warte(lambda: not vorschaufenster()), "Die Vorschau bleibt stehen"
+
+
+@probe
 def programm_ziehen():
     fenster(0)
+    time.sleep(1.5)     # Nach vielen geschlossenen Fenstern rückt die Leiste noch zusammen.
     vorher, offene = eintraege(), len(x.programme())
     ort = leiste()
-    try:
-        maus(*ort(0), "mousedown", "1")
+
+    def ziehe(von, um):
+        maus(*ort(von))
+        time.sleep(.2)
+        subprocess.run(["xdotool", "mousedown", "1"], check=True)
         for i in range(1, 16):
-            maus(ort(0)[0] + i * 10, ort(0)[1])
+            maus(ort(von)[0] + um * i / 15, ort(von)[1])
             time.sleep(.04)
         subprocess.run(["xdotool", "mouseup", "1"], check=True)
-        assert warte(lambda: eintraege() == [vorher[1], vorher[2], vorher[0], *vorher[3:]]), f"{vorher} wurde {eintraege()}"
-        assert len(x.programme()) == offene, "Ziehen hat ein Programm geöffnet"
-    finally:
-        maus(*ort(2), "mousedown", "1")
-        for i in range(1, 16):
-            maus(ort(2)[0] - i * 10, ort(0)[1])
-            time.sleep(.04)
-        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+    ziehe(0, 150)
+    gezogen = warte(lambda: eintraege() == [vorher[1], vorher[2], vorher[0], *vorher[3:]])
+    danach = eintraege()
+    if danach != vorher:        # von dort zurück, wo es wirklich liegt
+        ziehe(danach.index(vorher[0]), -70 * danach.index(vorher[0]) - 10)
+    assert gezogen, f"{vorher} wurde {danach}"
+    assert len(x.programme()) == offene, "Ziehen hat ein Programm geöffnet"
     assert warte(lambda: eintraege() == vorher), "nicht zurück"
 
 

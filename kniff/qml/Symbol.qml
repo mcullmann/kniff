@@ -40,6 +40,11 @@ Item {
         return Qt.hsva(c.hsvHue, Math.min(1, c.hsvSaturation * 1.15), Math.max(.8, c.hsvValue), 1);
     }
 
+    // Endet ein Programm unter der Maus, meldet die Maus kein Verlassen mehr. Deshalb räumt der Knopf selbst auf.
+    readonly property var nummern: model.fenster
+    onNummernChanged: if (vorschau && vorschau.wo === symbol) vorschau.erneuere(nummern)
+    Component.onDestruction: if (vorschau && vorschau.wo === symbol) vorschau.zu()
+
     signal druecken()
     signal gezogen(real x, real y)
     readonly property bool istProgramm: true
