@@ -147,6 +147,7 @@ Item {
                 z.gruppe === "bild" && eins ? { name: "Als Hintergrundbild", zeichen: "bild", tu: () => D.alsHintergrund(z.uri) } : null,
                 !gewaehlt.some(e => e.ordner) ? { name: "Ans Handy schicken", zeichen: "handy", tu: () => D.ansHandy(uris) } : null,
                 D.packen ? { name: "Einpacken …", zeichen: "paket", tu: () => D.archiv(uris, false) } : null,
+                eins && !ordner && z.uri.startsWith("file:") ? { name: "Frühere Fassungen …", zeichen: "uhr", tu: () => D.fruehere(z.uri) } : null,
                 uris.every(u => u.startsWith("file:")) ? { name: "Verschlüsseln …", zeichen: "schloss", tu: () => D.verschluesseln(uris) } : null,
                 { name: "Pfad kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.pfadVon(u)).join("\n")) },
                 bastler ? { name: "Nur den Namen kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.dateiname(u)).join("\n")) } : null,

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Richtet restic aus den Quellen der Distribution ein. restic sichert die eigenen Dateien verschlüsselt.
+# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/backup-holen
+set -e
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+hat() { command -v "$1" >/dev/null 2>&1; }
+if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0" >&2; exit 1; fi
+if hat apt-get; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -q -o DPkg::Lock::Timeout=300 update || echo "Eine Paketquelle antwortet nicht. Es geht mit den übrigen weiter."
+    apt-get install -y -q -o DPkg::Lock::Timeout=300 restic
+elif hat dnf; then dnf install -y restic
+elif hat pacman; then pacman -S --needed --noconfirm restic
+elif hat zypper; then zypper --non-interactive install restic
+elif hat xbps-install; then xbps-install -Sy restic
+elif hat apk; then apk add restic
+else
+    echo "Diese Paketverwaltung kennt Kniff nicht. Bitte „restic“ von Hand installieren." >&2
+    exit 5
+fi

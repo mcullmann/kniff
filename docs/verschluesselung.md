@@ -123,7 +123,7 @@ Vollständig vermeidet diese Spuren nur die Verschlüsselung der gesamten System
 
 ## 7 Verhältnis zum Backup
 
-Verschlüsselung schützt vor Einsicht, nicht vor Verlust. Ein Geheimfach wird gesichert, indem der Ordner `NAME.geheim` vollständig kopiert wird, vorzugsweise bei geschlossenem Fach. Die Sicherung bleibt verschlüsselt und benötigt dasselbe Passwort. Fehlt `daten/gocryptfs.conf`, genügt der Rettungsschlüssel mit `rettung.conf`; fehlen beide Dateien, ist der Inhalt verloren.
+Verschlüsselung schützt vor Einsicht, nicht vor Verlust. Ein Geheimfach wird gesichert, indem der Ordner `NAME.geheim` vollständig kopiert wird, vorzugsweise bei geschlossenem Fach. Die Sicherung bleibt verschlüsselt und benötigt dasselbe Passwort. Fehlt `daten/gocryptfs.conf`, genügt der Rettungsschlüssel mit `rettung.conf`; fehlen beide Dateien, ist der Inhalt verloren. Das Programm „Backup“ verfährt so von selbst: Es sichert den verschlüsselten Ordner und lässt geöffnete Fächer aus ([Backup und Rückweg](backup.md)).
 
 ## 8 Prüfstand
 

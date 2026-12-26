@@ -1342,6 +1342,12 @@ class Dateien(QObject):
         if pfade:
             subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", *pfade], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
+    @pyqtSlot(str)
+    def fruehere(self, uri):
+        """Frühere Fassungen aus dem Backup"""
+        if p := Gio.File.new_for_uri(uri).get_path():
+            subprocess.Popen([*zuruf.kniff(), "backup", "fassungen", p], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
     @pyqtSlot("QVariantList", str, str, bool)
     def oeffneMit(self, uris, kennung, mime, immer):
         try:

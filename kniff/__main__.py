@@ -33,6 +33,8 @@
   kniff schirmmalen                malt direkt auf den Bildschirm; noch einmal gerufen: beenden
   kniff schriften [holen|entfernen]
                                    Ersatz für die Schriften von Word
+  kniff backup                     öffnet „Backup“; alles für das Terminal zeigt: kniff backup hilfe
+  kniff backup jetzt               sichert sofort und prüft das Ergebnis
   kniff kinderzeit                 zeigt die Bildschirmzeit der Kinder
   sudo kniff kinderzeit mehr NAME MINUTEN
                                    legt Zeit nach; 0 nimmt für heute alles Nachgelegte zurück
@@ -109,6 +111,13 @@ def main(a):
     if a[0] == "ki":
         from kniff import ki
         return ki.main(a[1:]) or 0
+    if a[0] == "backup":
+        from kniff import backup
+        code = backup.main(a[1:])
+        if code is None:
+            from kniff import backupfenster
+            code = backupfenster.main([x for x in a[1:] if x != "--fenster"])
+        return code or 0
     if a[0] == "fresser":
         from kniff import fresser
         return fresser.main(a[1:]) or 0

@@ -44,6 +44,7 @@ from .schreibtisch import Schreibtisch  # noqa: E402
 from .schuetteln import Schuetteln  # noqa: E402
 from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
+from .backupwache import Backupwache  # noqa: E402
 from .downloads import Downloads  # noqa: E402
 from .werkstatt import Werkstatt  # noqa: E402
 from .widgets import Widgets  # noqa: E402
@@ -207,6 +208,7 @@ class Kern(QObject):
         self.lies_schreibtisch()
         self.widgets = Widgets(self)
         self.downloads = Downloads(self)
+        self.backupwache = Backupwache(self)
         self.korb = Korb(self)
         self.ki = KI(self)
         self.bildtext = bildtext.Wache(self)
@@ -1340,6 +1342,8 @@ class Kern(QObject):
                 self.starte(t)
         elif art in ("weban", "webab"):
             self.hefte_webseite(rest, art == "weban")
+        elif art == "backup":
+            self.starte_kniff("backup", *([rest] if rest == "rueckweg" else []))
         elif aktion == "handy":
             self.starte_kniff("handy")
         elif aktion == "qr":

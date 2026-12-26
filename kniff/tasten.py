@@ -53,7 +53,7 @@ AKTIONEN = [
     ("Öffnen", [
         ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"),
         ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("rundgang", "Rundgang"), ("zeichen", "Smileys und Zeichen"),
-        ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
+        ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("backup", "Backup: sichern und zurückholen"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),

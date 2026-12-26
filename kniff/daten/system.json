@@ -71,6 +71,11 @@
     {"titel": "Laufwerke", "liste": "speicher.laufwerke"},
     {"titel": "Deine Ordner", "liste": "speicher.ordner"}]},
 
+  {"id": "backup", "gruppe": "Rechner", "name": "Backup", "bild": "schild", "text": "Dateien doppelt aufheben und zurückholen",
+   "worte": "backup sicherung sichern datensicherung wiederherstellen zurückholen gelöscht verloren usb platte dateiversionsverlauf frühere fassung restic timeshift sicherungspunkt wiederherstellungspunkt rückweg update kaputt",
+   "teile": [
+    {"titel": "Deine Dateien", "liste": "backup"},
+    {"titel": "Rückweg nach Updates", "liste": "backup.rueckweg"}]},
   {"id": "bildtext", "gruppe": "Rechner", "name": "Text in Bildern finden", "bild": "lupe", "text": "Die Suche findet auch Wörter auf Fotos und Scans",
    "worte": "suche suchen fotos scans bilder schrift wörter ocr texterkennung pdf screenshot bildschirmfoto verzeichnis index",
    "teile": [

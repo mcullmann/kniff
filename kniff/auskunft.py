@@ -18,7 +18,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bildtext, design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
+from . import backup, bildtext, design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -542,6 +542,30 @@ class Auskunft(QObject):
     def t_drucker_auftraege(self, k, _v):
         self.los(["cancel", k.rpartition("/")[0]], "drucker.auftraege", "Drucker")
 
+    # ------------------------------------------------------------ Backup
+    def l_backup(self, gib):
+        e, st = backup.lies(), backup.stand()
+        if not e["ziele"]:
+            gib([{"id": "start", "name": "Noch kein Backup", "hilfe": "Geht der Rechner kaputt, sind deine Dateien weg. Mit einer USB-Platte richtest du in wenigen Minuten ein Backup ein.", "art": "knopf", "wert": "Einrichten", "bild": "schild"}])
+            return
+        aus = []
+        for z in e["ziele"]:
+            s = st.get(z["id"], {})
+            gut = s.get("ergebnis") == "gut"
+            aus.append({"id": "ziel:" + z["id"], "name": z["name"], "hilfe": f"Zuletzt gesichert: {backup.wann_text(s.get('zeit'))}" + ("" if gut or not s.get("text") else f". {s['text']}"), "art": "knopf", "wert": "Öffnen", "bild": "schild" if gut else "info"})
+        gib([*aus, {"id": "wann", "name": "Von selbst sichern", "art": "info", "wert": backup.WANNTEXT[e["wann"]], "bild": "uhr"}])
+
+    def l_backup_rueckweg(self, gib):
+        s = backup.lies_json("/var/lib/kniff-rueckweg/stand.json")
+        gib([{"id": "rueckweg", "name": "Sicherungspunkt vor jedem Update", "hilfe": "Geht nach einem Update etwas nicht mehr, stellst du das System damit wieder zurück.", "art": "knopf", "wert": "Ansehen" if s.get("an") is True else "Einschalten", "bild": "widerruf"}, *self.werkzeug("sicherung")])
+
+    def t_backup(self, k, _v):
+        self.kern.starte_kniff("backup")
+
+    def t_backup_rueckweg(self, k, _v):
+        if not self.werkzeug_oeffnen(k):
+            self.kern.starte_kniff("backup", "rueckweg")
+
     # ------------------------------------------------------------ Handy
     def l_handy(self, gib):
         gib([{"id": "start", "name": "Handy verbinden", "hilfe": "Fotos und Dateien schicken, Meldungen am Rechner lesen. Für iPhone und Android.", "art": "knopf", "wert": "Öffnen", "bild": "handy"},
@@ -781,7 +805,7 @@ class Auskunft(QObject):
 
     # ------------------------------------------------------------ Updates und Programme
     def l_updates(self, gib):
-        mehr = self.werkzeug("updates")[:1] + self.werkzeug("treiber")[:1] + self.werkzeug("sicherung")
+        mehr = self.werkzeug("updates")[:1] + self.werkzeug("treiber")[:1]
         gib([{"id": "zahl", "name": "Bereit zum Aktualisieren", "art": "info", "wert": "wird gezählt …", "bild": "runterladen"}] + mehr)
 
         def da(code, aus, _f):

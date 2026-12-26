@@ -27,6 +27,18 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/handy-firewall</annotate>
   </action>
+  <action id="io.github.mcullmann.kniff.backup">
+    <description>„restic“ einrichten, das Programm für Backups</description>
+    <message>Kniff möchte „restic“ einrichten, das Programm für Backups. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/backup-holen</annotate>
+  </action>
+  <action id="io.github.mcullmann.kniff.rueckweg">
+    <description>Sicherungspunkte des Systems anlegen, löschen oder dorthin zurückgehen</description>
+    <message>Kniff möchte die Sicherungspunkte deines Systems verwalten. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/rueckweg</annotate>
+  </action>
   <!-- Ohne „keep“: Sonst könnte das Kind nach der Eingabe eines Elternteils minutenlang selbst weiter nachlegen. -->
   <action id="io.github.mcullmann.kniff.kinderzeit">
     <description>Bildschirmzeit für Kinder ändern</description>

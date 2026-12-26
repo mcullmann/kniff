@@ -42,6 +42,7 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; systemctl try-
 %preun
 if [ "\$1" = 0 ]; then
     sh /usr/share/kniff/picom-nur-hier aus || :
+    /usr/share/kniff/rueckweg aus || :
     systemctl disable --now kniff-kinderzeit.service 2>/dev/null || :
 fi
 

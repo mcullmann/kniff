@@ -2157,6 +2157,26 @@ def handy_und_code():
 
 
 @probe
+def backup_fenster():
+    """Das Fenster „Backup“ öffnet sich auf Zuruf, ein zweiter Aufruf nimmt dasselbe Fenster, Esc schließt es."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-backup"]
+    try:
+        subprocess.run(["kniff", "tue", "backup"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        subprocess.run(["kniff", "backup", "rueckweg"], check=True, timeout=10)
+        time.sleep(1)
+        assert len(offen_()) == 1, "zweites Fenster statt des ersten"
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff backup"], check=False)
+
+
+@probe
 def ki_starten_und_not_aus():
     """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
     from kniff import ki

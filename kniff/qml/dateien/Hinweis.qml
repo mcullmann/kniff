@@ -6,7 +6,7 @@ Rectangle {
     property bool zurueck: false
     function zeige(t, z) { wort.text = t; zurueck = z; da = true; uhr.restart(); }
     property bool da: false
-    width: reihe.width + 28; height: 44; radius: F.ecke
+    width: reihe.width + 28; height: Math.max(44, wort.implicitHeight + 24); radius: F.ecke
     color: F.dunkel ? Qt.lighter(F.karte, 1.35) : "#1f2937"
     opacity: da ? 1 : 0
     visible: opacity > 0
@@ -19,7 +19,7 @@ Rectangle {
     Row {
         id: reihe
         x: 16; height: parent.height; spacing: 14
-        T { id: wort; anchors.verticalCenter: parent.verticalCenter; color: "white"; width: Math.min(implicitWidth, 460) }
+        T { id: wort; anchors.verticalCenter: parent.verticalCenter; color: "white"; width: Math.min(implicitWidth, 460); wrapMode: Text.Wrap; elide: Text.ElideNone }
         Rectangle {
             visible: h.zurueck; anchors.verticalCenter: parent.verticalCenter
             width: rw.implicitWidth + 22; height: 28; radius: F.klein; color: Qt.rgba(1, 1, 1, rm.containsMouse ? .26 : .15)

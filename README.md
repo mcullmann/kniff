@@ -248,6 +248,10 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 „Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
 
+**Backup.** Das Programm „Backup“ sichert die persönlichen Dateien verschlüsselt auf eine USB-Platte, in einen Ordner oder in einen Speicher im Netz. Nach jedem Lauf holt es zufällig gewählte Dateien zur Probe zurück und vergleicht sie; erst dann gilt die Sicherung. Beim Zurückholen wird nichts ohne ausdrückliche Wahl überschrieben. Ein Rettungszettel öffnet das Backup, falls das Passwort vergessen ist. Der „Rückweg nach Updates“ legt auf Wunsch vor jedem Update einen Sicherungspunkt des Systems an, zu dem sich zurückkehren lässt. Beides ist ab Werk ausgeschaltet. Die Arbeit leisten die freien Programme restic und Timeshift. Verfahren, Grenzen und Prüfstand: [Backup und Rückweg](docs/backup.md).
+
+![„Backup“: Übersicht, Zurückholen und Rückweg nach Updates](docs/bilder/backup.png)
+
 **Fresser.** Das Programm „Fresser“ stellt dar, was Speicherplatz, Arbeitsspeicher und Prozessor belegt. Jede Kachel steht für einen Ordner, eine Datei oder ein Programm; ihre Fläche entspricht dem Anteil am Gesamtwert (verschachtelte Flächenkarte nach dem Verfahren „squarified treemap“). Vorbild der Ansicht für den Speicherplatz ist [Disktree](https://github.com/tobi/disktree) von Tobias Lütke, enthalten in Omarchy 4.5; Programmtext wurde nicht übernommen. Die Ansichten für Arbeitsspeicher und Prozessor übertragen das Prinzip auf laufende Programme.
 
 ![„Fresser“: Speicherplatz, Arbeitsspeicher, Prozessor und Widget](docs/bilder/fresser.png)
@@ -406,13 +410,13 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 ## Einstellungen
 
-Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 30 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
+Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Bastler mit zusammen 185 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
 **Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 125 der 185 Optionen bleiben ausgeblendet. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Bastler: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Bastler sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
-| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren) |
+| Rechner | Bildschirme (Anordnung, Auflösung, Größe, Nachtlicht); Ton (Lautsprecher, Mikrofon, Lautstärke je Programm); Meldungen (Nicht stören, Dauer, Platz); Akku und Energie (Sparen, Bildschirm aus, Schlafen, Deckel); Spielmodus (Leistung, Effekte, Meldungen, von selbst einschalten); Speicherplatz (Was belegt den Platz? Papierkorb leeren); Backup (Stand der Sicherungen, Rückweg nach Updates) |
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
@@ -536,6 +540,8 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `kniff/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
 | `kniff/rundgang.py`, `kniff/qml/Rundgang.qml`, `kniff/qml/rundgang/` | Rundgang beim ersten Start |
+| `kniff/backup.py`, `kniff/backupfenster.py`, `kniff/backupwache.py`, `kniff/qml/backup/` | „Backup“: Kern ohne Oberfläche und Terminalbefehle, Fenster (eigener Vorgang), selbsttätiges Sichern und Erinnern in der Sitzung |
+| `paket/rueckweg`, `paket/backup-holen` | Hilfsprogramme mit Verwaltungsrechten: Sicherungspunkte mit Timeshift, Einrichten von restic |
 | `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
@@ -564,6 +570,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 - „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
 - „Verschlüsseln“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Laufwerke mit nachgebildeten USB-Sticks in einer virtuellen Maschine. Ungeprüft sind echte Datenträger, BitLocker, eine verschlüsselte Systemplatte und der Ausdruck des Rettungszettels.
+- „Backup“ ist unter Ubuntu 24.04 mit restic 0.16.4 auf virtuellem Bildschirm und mit einem nachgebildeten USB-Stick in einer virtuellen Maschine geprüft, der Rückweg mit Timeshift 24.01 dort einschließlich Zurücksetzen und Neustart. Ungeprüft sind echte USB-Platten, Speicher im Netz und der Rückweg auf Fedora und Arch. Einzelheiten: [Backup und Rückweg](docs/backup.md#prüfstand)
 - „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Strg + Z holt auch ohne den Dienst `gvfs` aus dem Papierkorb zurück; die Anzeige des Papierkorbs in „Dateien“ setzt ihn voraus.
 - Das Malen auf dem Bildschirm und der große Mauszeiger sind unter Ubuntu 24.04 auf einem virtuellen Bildschirm mit simulierter Maus geprüft. Ungeprüft sind mehrere Bildschirme, vergrößerte Anzeigen, Touchpad, Stift und echte Mäuse. Über einem Programm, das die Tastatur für sich beansprucht, erreichen Tasten die Malfläche nicht; die Werkzeugleiste bleibt bedienbar.
 - „Bemalen“ ist unter Ubuntu 24.04 (Qt 6.4) auf virtuellem Bildschirm geprüft. Ungeprüft sind vergrößerte Anzeigen, Stift und Touchbildschirm, sehr große Fotos sowie das Zeichnen über die Grafikkarte. Drehen und das spätere Weiterbearbeiten bereits gespeicherter Formen sind nicht vorgesehen.

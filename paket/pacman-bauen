@@ -27,7 +27,7 @@ ENDE
 } > "$bau/.PKGINFO"
 cat > "$bau/.INSTALL" <<'ENDE'
 post_upgrade() { if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart kniff-kinderzeit.service; fi; }
-pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; systemctl disable --now kniff-kinderzeit.service 2>/dev/null; }
+pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; /usr/share/kniff/rueckweg aus; systemctl disable --now kniff-kinderzeit.service 2>/dev/null; }
 ENDE
 mkdir -p "$bau/usr/share/libalpm/hooks"
 cat > "$bau/usr/share/libalpm/hooks/kniff-picom.hook" <<'ENDE'

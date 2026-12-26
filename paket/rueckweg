@@ -1,0 +1,254 @@
+#!/usr/bin/python3 -I
+"""Sicherungspunkte des Systems anlegen und zurückgehen. Die Arbeit macht Timeshift; deine eigenen Dateien gehören nicht dazu.
+
+Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/rueckweg BEFEHL
+  einrichten       holt Timeshift, legt den ersten Punkt an und schaltet „vor jedem Update“ ein
+  punkt [TEXT]     legt jetzt einen Punkt an
+  an | aus         vor jedem Update einen Punkt anlegen oder nicht
+  behalten ZAHL    so viele Punkte von „vor Updates“ bleiben (1 bis 30); andere löscht Kniff nie von selbst
+  pause STUNDEN    frühestens nach so vielen Stunden wieder ein Punkt vor Updates (0 bis 168)
+  loesche NAME     löscht einen Punkt
+  zurueck NAME     setzt das System auf diesen Punkt zurück und startet neu
+  vorher           ruft die Paketverwaltung vor jedem Update auf; hält sie nie an
+Den Stand liest die Oberfläche aus /var/lib/kniff-rueckweg/stand.json.
+"""
+import contextlib
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+ORT = "/var/lib/kniff-rueckweg"
+STAND = ORT + "/stand.json"
+NAME = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
+ZEILE = re.compile(r"^\s*\d+\s+>?\s*(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)\s+((?:[OBHDWM]\s)*)\s*(.*?)\s*$", re.M)
+VORUPDATE, VORZURUECK, VONHAND = "Kniff: vor Updates", "Kniff: vor dem Zurückgehen", "Kniff: "
+AUFRUF = "/usr/share/kniff/rueckweg"
+# Wo sich die Paketverwaltungen vor einem Update melden. Fehlt Kniff später, tut der Eintrag nichts.
+HAKEN = {
+    "/usr/bin/apt-get": ("/etc/apt/apt.conf.d/05kniff-rueckweg", f'// Kniff legt vor Updates einen Sicherungspunkt an. Ausschalten: sudo {AUFRUF} aus\nDPkg::Pre-Invoke {{"[ ! -x {AUFRUF} ] || {AUFRUF} vorher || true";}};\n'),
+    "/usr/bin/pacman": ("/etc/pacman.d/hooks/05-kniff-rueckweg.hook", f"# Ausschalten: sudo {AUFRUF} aus\n[Trigger]\nOperation = Upgrade\nType = Package\nTarget = *\n\n[Action]\nDescription = Kniff legt einen Sicherungspunkt an\nWhen = PreTransaction\nExec = /bin/sh -c '[ ! -x {AUFRUF} ] || {AUFRUF} vorher || true'\n"),
+    "/usr/bin/dnf5": ("/etc/dnf/libdnf5-plugins/actions.d/kniff-rueckweg.actions", f"# Ausschalten: sudo {AUFRUF} aus\npre_transaction::::{AUFRUF} vorher\n"),
+}
+
+
+class Fehler(Exception):
+    pass
+
+
+def lauf(*a, **mehr):
+    return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", "HOME": "/root", "DEBIAN_FRONTEND": "noninteractive"}, **mehr)
+
+
+def lies():
+    try:
+        with open(STAND, encoding="utf-8") as d:
+            s = json.load(d)
+        s = s if isinstance(s, dict) else {}
+    except (OSError, ValueError):
+        s = {}
+    return {"an": s.get("an") is True, "behalten": s["behalten"] if type(s.get("behalten")) is int and 1 <= s["behalten"] <= 30 else 3,
+            "pause": s["pause"] if type(s.get("pause")) is int and 0 <= s["pause"] <= 168 else 6, "punkte": s.get("punkte") if isinstance(s.get("punkte"), list) else [], "letzter": s.get("letzter") if isinstance(s.get("letzter"), dict) else {}}
+
+
+def schreibe(s):
+    os.makedirs(ORT, mode=0o755, exist_ok=True)
+    neu = STAND + ".neu"
+    with open(neu, "w", encoding="utf-8") as d:
+        json.dump(s, d, ensure_ascii=False)
+    os.chmod(neu, 0o644)
+    os.replace(neu, STAND)
+
+
+def punkte():
+    aus = lauf("timeshift", "--list", "--scripted").stdout
+    return [{"name": n, "zeit": time.mktime(time.strptime(n, "%Y-%m-%d_%H-%M-%S")), "text": t} for n, _, t in ZEILE.findall(aus)]
+
+
+def melde(text):
+    print(text, flush=True)
+
+
+def btrfs():
+    return lauf("findmnt", "-no", "FSTYPE", "/").stdout.strip() == "btrfs"
+
+
+def btrfs_passt():
+    """Timeshift kann auf Btrfs nur Unterlaufwerke mit den Namen @ und @home."""
+    return "subvol=/@," in lauf("findmnt", "-no", "OPTIONS", "/").stdout.strip() + ","
+
+
+def genug_platz(erster):
+    """Beim ersten Mal wird das ganze System kopiert, danach nur Geändertes. Es soll immer Luft bleiben."""
+    s = os.statvfs("/")
+    frei, alles = s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize
+    rest = min(5e9, alles * .1)
+    noetig = 1e9
+    if erster and not btrfs():
+        aus = lauf("du", "-sxB1", "--exclude=/home", "--exclude=/timeshift", "--exclude=/root", "--exclude=/swapfile", "--exclude=/var/cache", "/").stdout.split()
+        noetig = int(aus[0]) if aus else 15e9
+    return frei - noetig > rest, noetig + rest - frei
+
+
+def lege_an(text, s):
+    vorher = {p["name"] for p in punkte()}
+    passt, fehlt = genug_platz(not vorher)
+    if not passt:
+        raise Fehler(f"Für einen Sicherungspunkt fehlen auf der Festplatte noch {max(fehlt, 1e8) / 1e9:.1f} GB.".replace(".", ",", 1) if fehlt < 1e12 else "Auf der Festplatte ist nicht genug Platz.")
+    art = [] if os.path.exists("/etc/timeshift/timeshift.json") else ["--btrfs"] if btrfs() and btrfs_passt() else ["--rsync"]
+    r = lauf("timeshift", "--create", "--scripted", *art, "--comments", text)
+    alle = punkte()
+    neu = [p for p in alle if p["name"] not in vorher]
+    s["punkte"] = alle
+    if not neu:
+        zeilen = [z.strip() for z in re.split(r"[\r\n]", r.stdout + "\n" + r.stderr) if z.strip().startswith("E:")]
+        raise Fehler("Timeshift konnte keinen Sicherungspunkt anlegen." + (f" Meldung: {zeilen[-1][2:].strip()[:200]}" if zeilen else ""))
+    eigene = sorted((p for p in alle if p["text"] == VORUPDATE), key=lambda p: p["name"])
+    for p in eigene[:-s["behalten"]] if text == VORUPDATE else []:
+        lauf("timeshift", "--delete", "--snapshot", p["name"], "--scripted", "--yes")
+        s["punkte"] = punkte()
+    s["letzter"] = {"zeit": time.time(), "gut": True, "text": ""}
+    return neu[-1]
+
+
+def haken(an):
+    gesetzt = False
+    for programm, (datei, inhalt) in HAKEN.items():
+        if an and os.path.exists(programm):
+            os.makedirs(os.path.dirname(datei), exist_ok=True)
+            with open(datei, "w", encoding="utf-8") as d:
+                d.write(inhalt)
+            os.chmod(datei, 0o644)
+            gesetzt = True
+        elif not an and os.path.exists(datei):
+            os.unlink(datei)
+    if an and os.path.exists("/usr/bin/dnf5"):
+        lauf("dnf", "install", "-y", "libdnf5-plugin-actions")
+    return gesetzt
+
+
+def hole_timeshift():
+    if shutil.which("timeshift"):
+        return
+    melde("Timeshift wird geholt …")
+    for probe, *befehl in (("apt-get", "apt-get", "install", "-y", "-q", "-o", "DPkg::Lock::Timeout=300", "timeshift"), ("dnf", "dnf", "install", "-y", "timeshift"), ("pacman", "pacman", "-S", "--needed", "--noconfirm", "timeshift"),
+                           ("zypper", "zypper", "--non-interactive", "install", "timeshift"), ("xbps-install", "xbps-install", "-Sy", "timeshift"), ("apk", "apk", "add", "timeshift")):
+        if shutil.which(probe):
+            if probe == "apt-get":
+                lauf("apt-get", "-q", "-o", "DPkg::Lock::Timeout=300", "update")
+            r = lauf(*befehl)
+            if not shutil.which("timeshift"):
+                letzte = (r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]
+                raise Fehler("Dein System bietet „Timeshift“ nicht an, oder es ließ sich nicht holen." + (f" Meldung: {letzte[0][:200]}" if letzte else ""))
+            return
+    raise Fehler("Diese Paketverwaltung kennt Kniff nicht. Bitte „timeshift“ von Hand installieren.")
+
+
+def einfacher_aufbau():
+    """(Laufwerk des Systems, Platte), wenn Kniff das Zurückgehen selbst starten kann. Sonst übernimmt das Fenster von Timeshift."""
+    if btrfs():
+        return None
+    wurzel = lauf("findmnt", "-no", "SOURCE", "/").stdout.strip()
+    zeilen = [z.split() for z in lauf("lsblk", "-snlo", "PATH,TYPE", wurzel).stdout.splitlines()]
+    if [z[1] for z in zeilen if len(z) == 2] != ["part", "disk"]:
+        return None         # verschlüsselt, LVM oder RAID
+    with open("/etc/fstab", encoding="utf-8", errors="replace") as d:
+        orte = [z.split() for z in d if z.strip() and not z.lstrip().startswith("#")]
+    if not any(z[1] == "/" and z[0].startswith(("UUID=", "/dev/")) for z in orte if len(z) > 1):
+        return None         # LABEL= versteht Timeshift nicht und bricht still ab
+    return zeilen[0][0], zeilen[1][0]
+
+
+def zurueck(name, s):
+    if name not in {p["name"] for p in punkte()}:
+        raise Fehler("Diesen Sicherungspunkt gibt es nicht mehr.")
+    aufbau = einfacher_aufbau()
+    if not aufbau:
+        raise Fehler("fenster")
+    melde("Vorher wird der jetzige Zustand gesichert …")
+    lege_an(VORZURUECK, s)
+    schreibe(s)
+    melde("Das System geht zurück und startet gleich neu …")
+    befehl = ["timeshift", "--restore", "--snapshot", name, "--target-device", aufbau[0], "--grub-device", aufbau[1], "--scripted", "--yes"]
+    if os.path.isdir("/run/systemd/system"):        # überlebt das Ende der Oberfläche
+        r = lauf("systemd-run", "--unit=kniff-rueckweg", "--collect", "--wait", *befehl)
+    else:
+        r = lauf(*befehl, start_new_session=True)
+    raise Fehler("Timeshift hat das Zurückgehen nicht begonnen. Öffne „Timeshift“ und wähle dort den Punkt aus." + (f" ({r.returncode})" if r.returncode else ""))
+
+
+def main(a):
+    was = a[0] if a else ""
+    if os.geteuid() != 0:
+        print(f"Bitte mit Verwaltungsrechten starten: sudo {AUFRUF} {was}", file=sys.stderr)
+        return 1
+    if was not in ("einrichten", "punkt", "an", "aus", "behalten", "pause", "loesche", "zurueck", "vorher"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    os.umask(0o022)
+    os.makedirs(ORT, mode=0o755, exist_ok=True)
+    sperre = open(ORT + "/sperre", "w", encoding="utf-8")
+    try:
+        fcntl.flock(sperre, fcntl.LOCK_EX | (fcntl.LOCK_NB if was == "vorher" else 0))
+    except OSError:
+        return 0
+    s = lies()
+    try:
+        if was == "vorher":
+            letzter = max((p.get("zeit", 0) for p in s["punkte"] if isinstance(p, dict)), default=0)
+            if not s["an"] or not shutil.which("timeshift") or 0 <= time.time() - letzter < s["pause"] * 3600:
+                return 0
+            melde("Kniff legt vor dem Update einen Sicherungspunkt an. Das kann ein paar Minuten dauern …")
+            lege_an(VORUPDATE, s)
+            melde("Der Sicherungspunkt ist fertig.")
+        elif was == "einrichten":
+            hole_timeshift()
+            if btrfs() and not btrfs_passt() and not os.path.exists("/etc/timeshift/timeshift.json"):
+                melde("Dieses System nutzt Btrfs mit eigener Aufteilung. Timeshift kopiert deshalb, statt Schnappschüsse zu machen.")
+            s["punkte"] = punkte()
+            s["an"] = haken(True)
+            if not s["punkte"]:
+                melde("Der erste Sicherungspunkt entsteht. Das kann einige Minuten dauern …")
+                schreibe(s)         # gehört mit in den Punkt, sonst wäre der Rückweg nach dem Zurückgehen aus
+                try:
+                    lege_an(VONHAND + "der erste Punkt", s)
+                except Fehler:
+                    s["an"] = haken(False)
+                    raise
+        elif was == "punkt":
+            text = re.sub(r"[^\w .,:()!?-]", "", " ".join(a[1:]))[:80].strip() or "von Hand"
+            hole_timeshift()
+            melde("Der Sicherungspunkt entsteht …")
+            lege_an(VONHAND + text, s)
+        elif was in ("an", "aus"):
+            s["an"] = haken(was == "an") and was == "an"
+        elif was in ("behalten", "pause"):
+            von, bis = (1, 30) if was == "behalten" else (0, 168)
+            if len(a) != 2 or not re.fullmatch(r"\d{1,3}", a[1]) or not von <= int(a[1]) <= bis:
+                raise Fehler(f"Bitte eine Zahl von {von} bis {bis} angeben.")
+            s[was] = int(a[1])
+        elif was in ("loesche", "zurueck"):
+            if len(a) != 2 or not NAME.fullmatch(a[1]):
+                raise Fehler("Bitte den Namen eines Sicherungspunkts angeben.")
+            if was == "zurueck":
+                zurueck(a[1], s)
+            lauf("timeshift", "--delete", "--snapshot", a[1], "--scripted", "--yes")
+            s["punkte"] = punkte()
+            if a[1] in {p["name"] for p in s["punkte"]}:
+                raise Fehler("Dieser Sicherungspunkt ließ sich nicht löschen.")
+        return 0
+    except Fehler as f:
+        s["letzter"] = {"zeit": time.time(), "gut": False, "text": str(f)} if was in ("vorher", "punkt", "einrichten") else s["letzter"]
+        print("Kniff:", f, file=sys.stderr)
+        return 0 if was == "vorher" else 4 if str(f) == "fenster" else 1
+    finally:
+        with contextlib.suppress(OSError):
+            schreibe(s)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
