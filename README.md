@@ -102,6 +102,8 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Windows-Programme.** Ein Doppelklick auf eine `.exe` oder `.msi` öffnet einen Assistenten. Er weist auf vorhandene Linux-Fassungen hin, richtet beim ersten Mal die Kompatibilitätsschicht Wine ein und startet anschließend das Programm. Erscheint eine solche Datei im Ordner „Downloads“, bietet eine Meldung den Assistenten von selbst an. Umfang, Grenzen und Sicherheitshinweise: [Windows-Programme](docs/software-installieren.md#11-windows-programme).
 
+**Word-Dokumente.** Freie Schriften mit denselben Maßen vertreten Calibri, Aptos, Arial, Times New Roman und andere, damit Zeilen und Seiten nicht verrutschen. Rund 40 weitere lädt Kniff auf Wunsch: [Schriften](docs/software-installieren.md#115-schriften-für-dokumente-aus-word).
+
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
@@ -455,6 +457,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
+| `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
@@ -495,4 +498,4 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 ## Lizenz
 
-GPL-3.0-or-later, siehe [LICENSE](LICENSE).
+GPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Schriften in `paket/schriften/` stehen unter der SIL Open Font License 1.1, siehe [OFL.txt](paket/schriften/OFL.txt).

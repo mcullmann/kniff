@@ -43,6 +43,7 @@ if [ "\$1" = 0 ]; then sh /usr/share/kniff/picom-nur-hier aus || :; fi
 %defattr(-,root,root,-)
 /usr/share/kniff
 /usr/share/doc/kniff
+%dir /usr/share/fonts/kniff
 ENDE
     (cd "$bau/dateien" && find . -type f ! -path './usr/share/kniff/*' ! -path './usr/share/doc/kniff/*' | sed 's/^\.//')
 } > "$bau/kniff.spec"

@@ -40,5 +40,5 @@ When = PostTransaction
 Exec = /usr/share/kniff/picom-nur-hier wieder
 ENDE
 cd "$bau"
-bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/kniff-$fassung-1-any.pkg.tar.gz" .PKGINFO .INSTALL usr
+bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/kniff-$fassung-1-any.pkg.tar.gz" .PKGINFO .INSTALL usr etc
 echo "$ziel/kniff-$fassung-1-any.pkg.tar.gz"
