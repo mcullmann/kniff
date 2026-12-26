@@ -22,7 +22,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import design, dienste, einstellungen, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
-from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
+from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
@@ -37,6 +37,7 @@ from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .rundgang import OFFEN, Rundgang, erster_start  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
+from .schuetteln import Schuetteln  # noqa: E402
 from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .downloads import Downloads  # noqa: E402
@@ -143,6 +144,7 @@ class Kern(QObject):
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
         self.gesten = Gesten(self)
+        self.zappel = Schuetteln(self)
         self.werk = Werkstatt(self)
         self.gesten.geaendert.connect(self.werk.tastenGeaendert)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
@@ -1243,6 +1245,10 @@ class Kern(QObject):
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
             self.fotografiere("foto" if aktion == "ausschnitt" else "")
+        elif aktion == "schirmmalen":
+            self.starte_kniff("schirmmalen")
+        elif aktion == "bemalen":
+            self.fotografiere("malen")
         elif aktion in ("lauter", "leiser"):
             self.system_.ton_um(5 if aktion == "lauter" else -5)
         elif aktion == "stumm":
@@ -1483,11 +1489,11 @@ class Kern(QObject):
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
-    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True):
-        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
+    def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True, kurz=False):
+        """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen, außer sie soll kurz sein. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""
         self.meldungen_.nummer += 1
         m = {"id": self.meldungen_.nummer, "programm": "Kniff", "bild": bild, "titel": titel, "text": text, "tun": [{"id": k, "name": knopf} for k in (("default", "knopf") if ueberall else ("knopf",))] if knopf else [],
-             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf)}
+             "zeit": time.strftime("%H:%M"), "wichtig": False, "fluechtig": False, "bleibt": bool(knopf) and not kurz}
         if knopf:
             self.eigene_knoepfe[m["id"]] = tun
         self.meldungen_.liste.insert(0, m)
@@ -1612,8 +1618,8 @@ class Kern(QObject):
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):
-        """zweck: "foto", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
-        warten = self.regelung("foto.warten") if zweck in ("", "foto") else 0
+        """zweck: "foto", "malen", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
+        warten = self.regelung("foto.warten") if zweck in ("", "foto", "malen") else 0
         if warten:
             QTimer.singleShot(warten * 1000, lambda: self.knipse(zweck))
         else:
@@ -1644,12 +1650,11 @@ class Kern(QObject):
             if zweck == "text":
                 self.ideen.lies_text(bild)
             else:
-                self.speichere_foto(bild)
+                self.speichere_foto(bild, zweck == "malen")
 
-    def speichere_foto(self, bild):
+    def speichere_foto(self, bild, malen=False):
         r = self.regelung
-        ort = Path(r("foto.ordner").strip()).expanduser() if r("foto.ordner").strip() else Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or Path.home()) / "Bildschirmfotos"
-        ort = Path.home() / ort
+        ort = fotoordner(r("foto.ordner"))
         name = time.strftime(r("foto.name")).replace("/", "-").strip(" .") or time.strftime("Foto %Y-%m-%d %H-%M-%S")
         datei = ort / f"{name}.{r('foto.art')}"
         i = 2
@@ -1665,7 +1670,10 @@ class Kern(QObject):
         if not gut:
             self.selbstmeldung("Bildschirmfoto", f"In {ort} lässt sich nichts speichern." + (" Kopiert ist es." if r("foto.kopieren") else ""))
             return
-        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name}" + (" und kopiert. Einfügen mit Strg+V." if r("foto.kopieren") else "."))
+        if malen or r("foto.bemalen"):
+            self.starte_kniff("bemalen", str(datei))
+            return
+        self.selbstmeldung("Bildschirmfoto", f"Gespeichert unter {ort.name}" + (" und kopiert. Einfügen mit Strg+V." if r("foto.kopieren") else "."), "Bemalen", lambda: self.starte_kniff("bemalen", str(datei)), kurz=True)
         if r("foto.oeffnen"):
             programme.oeffne(datei)
 
@@ -1711,7 +1719,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Gang", k.rundgang)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1728,7 +1736,7 @@ def main():
     k.richte_leisten()
     for leiste in list(k.leistenfenster.values()):
         leiste.show()
-    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen"):
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -1738,6 +1746,7 @@ def main():
     k.werk.start()
     k.x.starte_wache()
     k.regelung.start()
+    k.zappel.richte_ein()
     k.ki.start()
     k.rundgang.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
