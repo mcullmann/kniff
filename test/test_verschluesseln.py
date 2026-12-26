@@ -1,4 +1,6 @@
 """Verschlüsselte Dateien zum Verschicken und das Deuten der Laufwerke. Echte Laufwerke fasst hier nichts an, siehe laufwerke_in_maschine."""
+import importlib.machinery
+import importlib.util
 import os
 import shutil
 import sys
@@ -46,6 +48,28 @@ class Deuten(unittest.TestCase):
         self.assertEqual(self.eins(platte("/dev/sdb", teil("/dev/sdb1", fs="BitLocker")))["schloesser"][0]["art"], "BitLocker")
 
 
+class Vertauscht(unittest.TestCase):
+    """Zwischen Auswahl und Löschen darf niemand unbemerkt den Datenträger wechseln, auch nicht im Kartenleser ohne Seriennummern."""
+    def setUp(self):
+        l = importlib.machinery.SourceFileLoader("schloss", str(Path(__file__).resolve().parent.parent / "paket/laufwerk-schloss"))
+        self.m = importlib.util.module_from_spec(importlib.util.spec_from_loader("schloss", l))
+        l.exec_module(self.m)
+
+    def test_kennung_ist_ueberall_dieselbe(self):
+        k = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="A-1", children=[teil("/dev/mapper/x", "crypt", "ext4")]), ptuuid="p")
+        self.assertEqual(laufwerke.kennung(k), self.m.kennung(k))
+        zu = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="A-1"), ptuuid="p")
+        self.assertEqual(self.m.kennung(k), self.m.kennung(zu))     # Öffnen und Schließen zählt nicht als Wechsel
+        self.assertNotEqual(self.m.kennung(k), self.m.kennung(platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="B-2"), ptuuid="p")))
+
+    def test_anderes_medium_wird_abgelehnt(self):
+        alt = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="A-1"), serial="", ro=False)
+        neu = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="B-2"), serial="", ro=False)
+        self.m.baum = lambda p: neu
+        with self.assertRaisesRegex(self.m.Fehler, "nicht mehr dasselbe"):
+            self.m.pruefe_ziel("/dev/kniffx", 10 ** 9, "", self.m.kennung(alt))
+
+
 @unittest.skipUnless(shutil.which("7z") or shutil.which("7zz"), "7z fehlt")
 class Verschicken(unittest.TestCase):
     def setUp(self):
@@ -75,6 +99,29 @@ class Verschicken(unittest.TestCase):
 
     def test_7z_verbirgt_die_namen(self):
         self.assertNotIn("Brief".encode("utf-16-le"), Path(verschluesseln.verpacke(self.was, P)).read_bytes())
+
+    def test_sternchen_im_namen_sind_keine_platzhalter(self):
+        for n in ("Liste*.txt", "Liste geheim.txt", "Was?.txt", "Was1.txt", "@Post.txt", "a[1].txt", "a1.txt"):
+            (self.o / n).write_text(n)
+        for art in ("7z", "zip"):
+            for n in ("Liste*.txt", "Was?.txt", "@Post.txt", "a[1].txt"):
+                z = verschluesseln.verpacke([str(self.o / n)], "Baeren tanzen", art)
+                aus = Path(verschluesseln.packe_aus(z, "Baeren tanzen"))
+                self.assertEqual([p.name for p in aus.iterdir()], [n], art)
+
+    def test_ungewoehnliche_namen(self):
+        for n in ("Zeile\nzwei.txt", "schräg\\strich", "„Zitat“ 😀.txt", "a\tb"):
+            (self.o / n).write_text("x")
+            self.assertTrue(Path(verschluesseln.verpacke([str(self.o / n)], P)).exists(), n)
+
+    def test_fremdes_im_archiv_faellt_auf(self):
+        echt = verschluesseln.inhalt
+        self.addCleanup(setattr, verschluesseln, "inhalt", echt)
+        verschluesseln.inhalt = lambda *a: echt(*a) | {"fremd.txt"}
+        vorher = set(self.o.iterdir())
+        with self.assertRaisesRegex(geheim.Fehler, "nicht genau"):
+            verschluesseln.verpacke(self.was, P)
+        self.assertEqual(set(self.o.iterdir()), vorher)
 
     def test_ersetzt_nichts(self):
         self.assertNotEqual(verschluesseln.verpacke(self.was, P), verschluesseln.verpacke(self.was, P))

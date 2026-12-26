@@ -21,7 +21,7 @@ def stick(n):
 def tu(was, n, geraet=None, **w):
     k, w = stick(n), {"zeit": 200, "speicher": 32, **w}     # ohne KVM rechnet die Maschine sehr langsam
     if was == "formatiere":
-        w = {"groesse": k["groesse"], "seriennummer": k["seriennummer"], "name": "Opas Bilder", **w}
+        w = {"groesse": k["groesse"], "seriennummer": k["seriennummer"], "kennung": k["kennung"], "name": "Opas Bilder", **w}
     schritte = []
     a = laufwerke.Auftrag(was, geraet or (k["geraet"] if was == "formatiere" else k["schloesser"][0]["teil"]), schritte.append, **w)
     a.schritte = schritte
@@ -167,18 +167,31 @@ def bastler_und_ueberschreiben():
     ort = laufwerke.oeffne(t, "ein langes passwort")
     (Path(ort) / "b").write_text("1")
     laufwerke.schliesse(t, abziehen=False)
-    tu("formatiere", 2, passwort="ein langes passwort", rettung=Z, typ="luks1", dateisystem="ext4")
+    scheitert(lambda: tu("formatiere", 2, passwort="ein langes passwort", rettung=Z, typ="luks1", dateisystem="ext4"), "LUKS1")
+    tu("formatiere", 2, passwort="ein langes passwort", typ="luks1", dateisystem="ext4")
     d, _ = tu("lies", 2)
-    assert d["version"] == 1 and len(d["slots"]) == 2, d
+    assert d["version"] == 1 and len(d["slots"]) == 1 and stick(2)["schloesser"][0]["version"] == "1", d
+    scheitert(lambda: tu("zettel", 2, passwort="ein langes passwort", neu=Z), "LUKS1")
+    scheitert(lambda: tu("passwort", 2, passwort="ein langes passwort", neu="ein anderes", mit_zettel=True), "LUKS1")
     d, _ = tu("passwort", 2, passwort="ein langes passwort", neu="ein anderes")
-    assert len(d["slots"]) == 2, d
+    assert len(d["slots"]) == 1, d
+    scheitert(lambda: laufwerke.oeffne(t, "ein langes passwort"), art=laufwerke.Falsch)
     ort = laufwerke.oeffne(t, "ein anderes")
     (Path(ort) / "b").write_text("1")
 
 
 @probe
+def vertauschter_datentraeger():
+    """Karten ohne eigene Nummer: Gleich groß und am selben Platz genügt nicht."""
+    alt = stick(3)["kennung"]
+    scheitert(lambda: tu("formatiere", 3, passwort="ein langes passwort", kennung=stick(2)["kennung"]), "nicht mehr dasselbe")
+    tu("formatiere", 3, passwort="ein langes passwort")
+    scheitert(lambda: tu("formatiere", 3, passwort="ein langes passwort", kennung=alt), "nicht mehr dasselbe")
+
+
+@probe
 def abbruch_beim_ueberschreiben():
-    a = laufwerke.Auftrag("formatiere", stick(3)["geraet"], lambda z: z["schritt"].startswith("Alte") and a.halt(), groesse=stick(3)["groesse"], seriennummer="KNIFF3", name="x",
+    a = laufwerke.Auftrag("formatiere", stick(3)["geraet"], lambda z: z["schritt"].startswith("Alte") and a.halt(), groesse=stick(3)["groesse"], seriennummer="KNIFF3", kennung=stick(3)["kennung"], name="x",
                           passwort="ein langes passwort", ueberschreiben=True, zeit=200, speicher=32)
     scheitert(a.lauf, "Abgebrochen")
     tu("formatiere", 3, passwort="ein langes passwort")      # danach geht es wieder

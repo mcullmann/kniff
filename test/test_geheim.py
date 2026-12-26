@@ -1,4 +1,5 @@
 """Geheimfächer: anlegen, öffnen, Passwort vergessen, hineinlegen, schließen. Braucht gocryptfs und /dev/fuse, sonst fallen die Proben aus."""
+import errno
 import json
 import os
 import subprocess
@@ -16,6 +17,26 @@ SCHNELL = {"scryptn": 14}
 
 
 class Ohne(unittest.TestCase):
+    def test_fehler_in_einfachen_worten(self):
+        self.assertEqual(geheim.grund(OSError(errno.ENOSPC, "No space left on device")), "Der Speicher ist voll")
+        self.assertEqual(geheim.grund(OSError(errno.EXDEV, "Etwas anderes")), "Etwas anderes")
+
+    def test_gleich_merkt_spaetere_aenderungen(self):
+        """Auch wenn Größe und Zeit gleich bleiben und schon einmal verglichen wurde."""
+        with tempfile.TemporaryDirectory() as t:
+            for o in "ab":
+                (Path(t) / o / "tief").mkdir(parents=True)
+                (Path(t) / o / "tief/x.txt").write_text("eins")
+            a, b = Path(t) / "a", Path(t) / "b"
+            self.assertTrue(geheim.gleich(a, b))
+            zeit = (a / "tief/x.txt").stat()
+            (a / "tief/x.txt").write_text("zwei")
+            os.utime(a / "tief/x.txt", ns=(zeit.st_atime_ns, zeit.st_mtime_ns))
+            self.assertFalse(geheim.gleich(a, b))
+            (a / "tief/x.txt").write_text("eins")
+            (a / "neu.txt").write_text("")
+            self.assertFalse(geheim.gleich(a, b))
+
     def test_mounts(self):
         t = "/home/a/x\\040y/daten /home/a/Geheimfächer/x\\040y fuse.gocryptfs rw 0 0\n/dev/sda1 / ext4 rw 0 0\n"
         self.assertEqual(geheim.mounts(t), {"/home/a/Geheimfächer/x y": "/home/a/x y/daten"})
@@ -184,6 +205,16 @@ class Fach(unittest.TestCase):
             geheim.lege_hinein([q], o, halt=lambda: True)
         self.assertEqual(list(o.iterdir()), [])
         self.assertTrue((q / "a.bin").exists())
+
+    def test_voller_speicher(self):
+        q = self.heim / "a.txt"
+        q.write_text("wichtig")
+        o = Path(geheim.oeffne(self.neu(), "altes wort -x"))
+        with mock.patch("os.fsync", side_effect=OSError(errno.ENOSPC, "No space left on device")), self.assertRaises(geheim.Fehler) as f:
+            geheim.lege_hinein([q], o)
+        self.assertEqual(str(f.exception), "Der Speicher ist voll. Es wurde nichts verändert.")
+        self.assertEqual(list(o.iterdir()), [])
+        self.assertEqual(q.read_text(), "wichtig")
 
     def test_nicht_in_sich_selbst(self):
         o = Path(geheim.oeffne(self.neu(), "altes wort -x"))

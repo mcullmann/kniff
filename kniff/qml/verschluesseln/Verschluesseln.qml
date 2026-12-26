@@ -19,6 +19,8 @@ Window {
     readonly property bool neuesLaufwerk: w.zweck === "laufwerk"
     property bool gelesen: false        // „ich habe nachgesehen“ vor dem Löschen
     property bool mitZettel: true
+    readonly property bool zettelDazu: mitZettel && !(neuesLaufwerk && b.typ === "luks1")
+    readonly property bool luks1: platte && w.laufwerk.version === "1"      // merkt sich nicht, welcher Schlüssel zum Zettel gehört
     property bool offenLegen: false     // Einstellungen für Bastler aufgeklappt
     property var b: ({})                // deren Werte
     property string packart: "7z"
@@ -58,7 +60,7 @@ Window {
     function los() {
         if (laeuft) return;
         if (stand === "loeschen") D.neu(w.laufwerk.geraet);
-        else if (stand === "neu") D.weiter(name.text, neues.p, neues.p2, mitZettel, JSON.stringify(neuesLaufwerk || !w.wo ? b : Object.assign({ wo: w.wo }, b)));
+        else if (stand === "neu") D.weiter(name.text, neues.p, neues.p2, zettelDazu, JSON.stringify(neuesLaufwerk || !w.wo ? b : Object.assign({ wo: w.wo }, b)));
         else if (stand === "zettel") D.fuehreAus(probe.text);
         else if (stand === "oeffnen") D.oeffne(auf.text, merken);
         else if (stand === "vergessen") D.rette(rettung.text, neues.p, neues.p2);
@@ -334,7 +336,7 @@ Window {
             Karte {
                 visible: fenster.stand === "neu" && D.bastler
                 Wahl { text: "Für Bastler"; hilfe: "Verfahren, Speicherort und mehr. Die Vorgaben sind gut."; an: fenster.offenLegen; onGeklickt: fenster.offenLegen = !fenster.offenLegen }
-                Wahl { visible: fenster.offenLegen; text: "Mit Rettungszettel"; hilfe: "Ohne ihn ist bei vergessenem Passwort alles verloren."; an: fenster.mitZettel; onGeklickt: fenster.mitZettel = !fenster.mitZettel }
+                Wahl { visible: fenster.offenLegen && !(fenster.neuesLaufwerk && fenster.b.typ === "luks1"); text: "Mit Rettungszettel"; hilfe: "Ohne ihn ist bei vergessenem Passwort alles verloren."; an: fenster.mitZettel; onGeklickt: fenster.mitZettel = !fenster.mitZettel }
 
                 // Geheimfach
                 RowLayout {
@@ -359,7 +361,7 @@ Window {
                     werte: [["ext4", "ext4"], ["btrfs", "Btrfs"], ["xfs", "XFS"], ["exfat", "exFAT"]]; wert: fenster.b.dateisystem || "ext4"; onGewaehlt: v => fenster.setzeB("dateisystem", v) }
                 Auswahl { visible: fenster.offenLegen && fenster.neuesLaufwerk; text: "Verfahren"; hilfe: "Adiantum ist auf Prozessoren ohne AES-Einheit deutlich schneller."
                     werte: [["aes", "AES-XTS, 256 Bit"], ["aes128", "AES-XTS, 128 Bit"], ["adiantum", "Adiantum"], ["serpent", "Serpent-XTS"], ["twofish", "Twofish-XTS"]]; wert: fenster.b.chiffre || "aes"; onGewaehlt: v => fenster.setzeB("chiffre", v) }
-                Auswahl { visible: fenster.offenLegen && fenster.neuesLaufwerk; text: "Format"; hilfe: "LUKS1 nur für sehr alte Systeme."; werte: [["luks2", "LUKS2"], ["luks1", "LUKS1"]]; wert: fenster.b.typ || "luks2"; onGewaehlt: v => fenster.setzeB("typ", v) }
+                Auswahl { visible: fenster.offenLegen && fenster.neuesLaufwerk; text: "Format"; hilfe: "LUKS1 nur für sehr alte Systeme. Damit gibt es keinen Rettungszettel; trage später einen weiteren Schlüssel ein."; werte: [["luks2", "LUKS2"], ["luks1", "LUKS1"]]; wert: fenster.b.typ || "luks2"; onGewaehlt: v => fenster.setzeB("typ", v) }
                 Auswahl { visible: fenster.offenLegen && fenster.neuesLaufwerk && fenster.b.typ !== "luks1"; text: "Aufwand beim Raten (Argon2id)"; hilfe: "So viel Arbeitsspeicher braucht jeder Versuch. Ein Rechner mit weniger kann das Laufwerk nicht öffnen."
                     werte: [[128, "128 MB"], [512, "512 MB"], [1024, "1 GB"], [2048, "2 GB"]]; wert: fenster.b.speicher || 512; onGewaehlt: v => fenster.setzeB("speicher", v) }
                 Auswahl { visible: fenster.offenLegen && fenster.neuesLaufwerk && fenster.b.typ !== "luks1"; text: "Sektorgröße"; werte: [[0, "Automatisch"], [512, "512"], [4096, "4096"]]; wert: fenster.b.sektor || 0; onGewaehlt: v => fenster.setzeB("sektor", v || undefined) }
@@ -410,7 +412,7 @@ Window {
                 T { text: fenster.w.laufwerk.schlossart === "BitLocker" ? "Passwort oder Wiederherstellungsschlüssel" : "Passwort"; color: F.neben }
                 Geheimfeld { id: auf; Layout.fillWidth: true; enabled: !fenster.laeuft; Accessible.name: "Passwort"; onAccepted: fenster.los() }
                 Wahl { visible: D.bastler && !fenster.platte; text: "Im Schlüsselbund merken"; hilfe: "Dann öffnet sich das Fach ohne Frage, solange du angemeldet bist. Bequem, aber wer an deinen offenen Rechner kommt, kommt auch ins Fach."; an: fenster.merken; onGeklickt: fenster.merken = !fenster.merken }
-                Knopf { visible: fenster.platte ? fenster.w.laufwerk.schlossart === "LUKS" : !!fenster.w.fach.zettel; text: "Passwort vergessen?"; onClicked: { fenster.letzter = ""; D.gehe("vergessen"); } }
+                Knopf { visible: fenster.platte ? fenster.w.laufwerk.schlossart === "LUKS" && !fenster.luks1 : !!fenster.w.fach.zettel; text: "Passwort vergessen?"; onClicked: { fenster.letzter = ""; D.gehe("vergessen"); } }
             }
 
             // ================================================================ Vergessen, ändern, neuer Zettel
@@ -486,8 +488,8 @@ Window {
                 RowLayout {
                     spacing: 8
                     Knopf { text: "Passwort ändern"; onClicked: { fenster.letzter = ""; D.gehe("aendern"); } }
-                    Knopf { text: fenster.w.fach.ort && !fenster.w.fach.zettel ? "Rettungszettel anlegen" : "Neuer Rettungszettel"; onClicked: D.gehe("zettelneu") }
-                    Knopf { visible: !fenster.w.fach.ort || !!fenster.w.fach.zettel; text: "Passwort vergessen"; onClicked: { fenster.letzter = ""; D.gehe("vergessen"); } }
+                    Knopf { visible: !fenster.luks1; text: fenster.w.fach.ort && !fenster.w.fach.zettel ? "Rettungszettel anlegen" : "Neuer Rettungszettel"; onClicked: D.gehe("zettelneu") }
+                    Knopf { visible: !fenster.luks1 && !fenster.w.fach.ort || !!fenster.w.fach.zettel; text: "Passwort vergessen"; onClicked: { fenster.letzter = ""; D.gehe("vergessen"); } }
                 }
             }
             Absatz { visible: fenster.stand === "laufwerk" && fenster.w.laufwerk.schlossart === "BitLocker"; text: "Dieses Laufwerk stammt von Windows. Öffnen geht hier, das Passwort änderst du an einem Windows-Rechner." }
@@ -557,7 +559,7 @@ Window {
                 Absatz { text: "Vergisst du das Passwort, das der Rechner beim Einschalten verlangt, ist sonst alles darauf verloren. Kniff trägt einen zweiten Schlüssel ein. An deinen Dateien ändert sich dabei nichts." }
                 RowLayout {
                     spacing: 8
-                    Knopf { text: "Rettungszettel anlegen"; betont: true; onClicked: D.rechnerZettel("zettelneu") }
+                    Knopf { visible: fenster.w.rechner.version !== "1"; text: "Rettungszettel anlegen"; betont: true; onClicked: D.rechnerZettel("zettelneu") }
                     Knopf { text: "Passwort ändern"; onClicked: { fenster.letzter = ""; D.rechnerZettel("aendern"); } }
                     Knopf { visible: D.bastler; text: "Alle Schlüssel"; onClicked: D.rechnerZettel("laufwerk") }
                 }
@@ -618,12 +620,12 @@ Window {
             }
             Knopf {
                 id: weiter
-                readonly property var worte: ({ loeschen: "Weiter", neu: fenster.mitZettel ? "Weiter" : fenster.neuesLaufwerk ? "Leeren und verschlüsseln" : "Anlegen", zettel: fenster.w.zweck === "neuerzettel" ? "Fertig" : fenster.neuesLaufwerk ? "Leeren und verschlüsseln" : "Fach anlegen",
+                readonly property var worte: ({ loeschen: "Weiter", neu: fenster.zettelDazu ? "Weiter" : fenster.neuesLaufwerk ? "Leeren und verschlüsseln" : "Anlegen", zettel: fenster.w.zweck === "neuerzettel" ? "Fertig" : fenster.neuesLaufwerk ? "Leeren und verschlüsseln" : "Fach anlegen",
                                                 oeffnen: "Öffnen", vergessen: "Passwort eintragen", aendern: "Passwort ändern", zettelneu: "Weiter", verschicken: "Verschlüsseln", auspacken: "Auspacken", fertig: fenster.w.ziel ? "Zeigen" : "Fertig" })
                 visible: worte[fenster.stand] !== undefined
                 enabled: !fenster.laeuft && (fenster.stand !== "loeschen" || fenster.gelesen) && (fenster.stand !== "zettel" || probe.text.length >= 4)
                 betont: true
-                rot: fenster.neuesLaufwerk && (fenster.stand === "zettel" || fenster.stand === "neu" && !fenster.mitZettel)
+                rot: fenster.neuesLaufwerk && (fenster.stand === "zettel" || fenster.stand === "neu" && !fenster.zettelDazu)
                 text: worte[fenster.stand] || ""
                 onClicked: fenster.los()
             }

@@ -7,6 +7,7 @@ Aufbau eines Fachs „Tagebuch“ in ~/Geheimfächer:
   Tagebuch/                     der offene Inhalt; diesen Ordner gibt es nur, solange das Fach offen ist
 Passwörter gehen nur über Pipes an gocryptfs, nie auf die Befehlszeile und nie in Dateien.
 """
+import errno
 import filecmp
 import json
 import os
@@ -228,7 +229,7 @@ def lege_an(name, passwort, rettungsschluessel="", wo=None, **bastler):
         try:
             os.rename(bau, ort)
         except OSError as f:
-            raise Fehler(f"Das Geheimfach ließ sich nicht anlegen. ({f.strerror})") from None
+            raise Fehler(f"Das Geheimfach ließ sich nicht anlegen. ({grund(f)})") from None
     except BaseException:
         shutil.rmtree(bau, ignore_errors=True)
         raise
@@ -388,6 +389,13 @@ class Abbruch(Exception):
     pass
 
 
+def grund(f):
+    """Ein Fehler des Systems in einfachen Worten, ohne Punkt am Ende."""
+    return {errno.ENOSPC: "Der Speicher ist voll", errno.EDQUOT: "Der Speicher ist voll", errno.EACCES: "Das darfst du hier nicht", errno.EPERM: "Das darfst du hier nicht",
+            errno.EROFS: "Hier lässt sich nichts speichern, nur lesen", errno.EIO: "Das Laufwerk antwortet nicht richtig. Vielleicht ist es kaputt",
+            errno.ENOENT: "Das gibt es nicht mehr", errno.EEXIST: "Diese Datei gibt es schon", errno.EFBIG: "Die Datei ist zu groß für dieses Laufwerk"}.get(f.errno) or f.strerror or type(f).__name__
+
+
 def umfang(pfade):
     n = summe = 0
     for p in pfade:
@@ -398,6 +406,23 @@ def umfang(pfade):
                 continue
             n, summe = n + 1, summe + (s.st_size if stat.S_ISREG(s.st_mode) else 0)
     return n, summe
+
+
+def gleich(q, z, zeige=lambda n: None):
+    """Stimmen zwei Dateien oder Ordner Byte für Byte überein?"""
+    q, z = Path(q), Path(z)
+    s, t = os.lstat(q), os.lstat(z)
+    if stat.S_IFMT(s.st_mode) != stat.S_IFMT(t.st_mode):
+        return False
+    if stat.S_ISLNK(s.st_mode):
+        return os.readlink(q) == os.readlink(z)
+    if stat.S_ISDIR(s.st_mode):
+        namen = sorted(os.listdir(q))
+        return namen == sorted(os.listdir(z)) and all(gleich(q / e, z / e, zeige) for e in namen)
+    filecmp.clear_cache()       # sonst zählte ein früherer Vergleich
+    selbe = s.st_size == t.st_size and filecmp.cmp(q, z, shallow=False)
+    zeige(s.st_size)
+    return selbe
 
 
 def lege_hinein(pfade, offen, melde=lambda anteil: None, halt=lambda: False):
@@ -447,18 +472,6 @@ def lege_hinein(pfade, offen, melde=lambda anteil: None, halt=lambda: False):
         else:
             raise Fehler(f"„{q.name}“ ist keine gewöhnliche Datei und lässt sich nicht verschlüsseln.")
 
-    def vergleiche(q, z):
-        s, t = os.lstat(q), os.lstat(z)
-        if stat.S_IFMT(s.st_mode) != stat.S_IFMT(t.st_mode):
-            return False
-        if stat.S_ISLNK(s.st_mode):
-            return os.readlink(q) == os.readlink(z)
-        if stat.S_ISDIR(s.st_mode):
-            namen = sorted(os.listdir(q))
-            return namen == sorted(os.listdir(z)) and all(vergleiche(q / e, z / e) for e in namen)
-        gleich = s.st_size == t.st_size and filecmp.cmp(q, z, shallow=False)
-        zeige(s.st_size)
-        return gleich
     try:
         for p in pfade:
             z, n = offen / p.name, 2
@@ -468,7 +481,7 @@ def lege_hinein(pfade, offen, melde=lambda anteil: None, halt=lambda: False):
             neue.append(z)
             kopiere(p, z)
         for p, z in zip(pfade, neue):
-            if not vergleiche(p, z):
+            if not gleich(p, z, zeige):
                 raise Fehler(f"„{p.name}“ hat sich beim Kopieren verändert. Schließe Programme, die darin schreiben, und versuche es noch einmal.")
     except BaseException as f:
         filecmp.clear_cache()
@@ -480,7 +493,8 @@ def lege_hinein(pfade, offen, melde=lambda anteil: None, halt=lambda: False):
                     os.chmod(o, 0o700)
                 shutil.rmtree(z, ignore_errors=True)
         if isinstance(f, OSError):
-            raise Fehler(f"„{Path(f.filename or '').name}“: {f.strerror}. Es wurde nichts verändert.") from None
+            wo = f"„{Path(os.fsdecode(f.filename)).name}“: " if f.filename else ""
+            raise Fehler(f"{wo}{grund(f)}. Es wurde nichts verändert.") from None
         raise
     filecmp.clear_cache()
     return [str(z) for z in neue]

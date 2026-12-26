@@ -72,7 +72,7 @@ sudo cryptsetup open /dev/sdX1 offen && sudo mount /dev/mapper/offen /mnt
 
 Passwörter und Schlüssel werden den Werkzeugen über die Standardeingabe oder anonyme Dateideskriptoren übergeben und erscheinen nicht in der Prozessliste.
 
-Schreibende Zugriffe auf Laufwerke führt allein der Helfer `laufwerk-schloss` aus. Er prüft unmittelbar vor dem Löschen erneut Größe und Seriennummer und verweigert Laufwerke, die eingehängte Systemteile, Auslagerungsspeicher oder Teile eines Verbunds (LVM, RAID, ZFS) enthalten.
+Schreibende Zugriffe auf Laufwerke führt allein der Helfer `laufwerk-schloss` aus. Er vergleicht unmittelbar vor dem Löschen Größe, Seriennummer, die vom Kern vergebene laufende Nummer des Mediums (`diskseq`, ab Linux 5.15) sowie Kennungen von Partitionen und Dateisystemen mit dem Stand der Auswahl. Ein zwischenzeitlich gewechselter Datenträger wird dadurch auch ohne eigene Seriennummer erkannt, etwa im Kartenleser. Der Helfer verweigert Laufwerke, die eingehängte Systemteile, Auslagerungsspeicher oder Teile eines Verbunds (LVM, RAID, ZFS) enthalten.
 
 ### 4.1 Optionen für Bastler
 
@@ -82,6 +82,8 @@ Mit dem Schalter „Für Bastler“ in den Einstellungen erscheinen:
 - **Laufwerk:** ext4, Btrfs, XFS, exFAT; AES-128, Adiantum, Serpent, Twofish; LUKS1; Argon2id mit 128 MB bis 2 GB; Sektorgröße; vorheriges Überschreiben; interne Laufwerke
 - **Schlüssel eines Laufwerks:** Schlüsselplätze ansehen, hinzufügen, entfernen; Kopf (Header) sichern
 - **Verschicken:** 7z oder ZIP
+
+LUKS1 speichert nicht, welcher Schlüsselplatz zu welchem Zweck gehört. Für dieses Format bietet Kniff deshalb keinen Rettungszettel an; als Ersatz dient ein weiterer Schlüssel. Fassungen vor 0.35.2 stellten auch für LUKS1 Zettel aus: Ein dort ersetzter Zettel kann weiterhin gültig sein. Überzählige Schlüsselplätze lassen sich unter „Schlüssel ansehen“ entfernen.
 
 Nicht über die Oberfläche, aber mit den erzeugten Laufwerken vereinbar:
 

@@ -15,7 +15,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MODEL,VENDOR,SERIAL,TRAN,RM,HOTPLUG,RO,MOUNTPOINTS"
+FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MODEL,VENDOR,SERIAL,TRAN,RM,HOTPLUG,RO,MOUNTPOINTS,FSVER,UUID,PTUUID,PARTUUID"
 UD, UDPFAD = "org.freedesktop.UDisks2", "/org/freedesktop/UDisks2"
 WECHSELORTE = ("/media/", "/run/media/", "/mnt/")
 SCHLOESSER = {"crypto_LUKS": "LUKS", "BitLocker": "BitLocker"}
@@ -53,6 +53,18 @@ def alle(k):
         yield from alle(u)
 
 
+def kennung(k):
+    """Woran sich ein Laufwerk nach einem Wechsel verrät, auch ohne Seriennummer: Der Kern zählt jedes eingelegte Medium (diskseq),
+    dazu kommt, was darauf liegt. Dieselbe Funktion steht in paket/laufwerk-schloss."""
+    try:
+        with open(f"/sys/class/block/{k['name']}/diskseq", encoding="ascii") as f:
+            nr = f.read().strip()
+    except OSError:         # Linux vor 5.15
+        nr = ""
+    inhalt = [[t["name"], t["type"], int(t["size"] or 0), t.get("fstype") or "", t.get("uuid") or "", t.get("ptuuid") or "", t.get("partuuid") or ""] for t in alle(k) if t["type"] in ("disk", "loop", "part")]
+    return json.dumps([nr, sorted(inhalt)])
+
+
 def ja(v):
     return v in (True, "1", 1)
 
@@ -80,11 +92,11 @@ def deute(geraete):
                 offen = next((u for u in t.get("children") or () if u["type"] == "crypt"), None)
                 innen = list(alle(offen)) if offen else []
                 ort = next((m for u in innen for m in u.get("mountpoints") or () if m), "")
-                schloesser.append({"teil": t["path"], "art": SCHLOESSER[t["fstype"]], "offen": bool(offen), "ort": ort, "name": t.get("label") or (offen or {}).get("label") or "",
+                schloesser.append({"teil": t["path"], "version": t.get("fsver") or "", "art": SCHLOESSER[t["fstype"]], "offen": bool(offen), "ort": ort, "name": t.get("label") or (offen or {}).get("label") or "",
                                    "system": bool(offen) and any(not (m + "/").startswith(WECHSELORTE) for u in innen for m in u.get("mountpoints") or () if m)})
         inhalt = [{"name": t.get("label") or t["name"], "art": t["fstype"], "ort": next((m for m in t.get("mountpoints") or () if m), "")} for t in teile
                   if t["fstype"] and t["fstype"] not in SCHLOESSER and t["type"] != "crypt"]
-        aus.append({"geraet": k["path"], "name": benannt(k), "groesse": int(k["size"]), "seriennummer": k.get("serial") or "", "usb": k.get("tran") == "usb", "wechsel": wechsel, "system": system, "verbund": verbund,
+        aus.append({"geraet": k["path"], "name": benannt(k), "groesse": int(k["size"]), "seriennummer": k.get("serial") or "", "kennung": kennung(k), "usb": k.get("tran") == "usb", "wechsel": wechsel, "system": system, "verbund": verbund,
                     "nurlesen": ja(k.get("ro")), "schloesser": schloesser, "inhalt": inhalt, "waehlbar": not system and not verbund and not ja(k.get("ro"))})
     return aus
 
@@ -132,7 +144,8 @@ def rechner():
         pass
     werte = [t["an"] for t in aus]
     stand = "unklar" if None in werte[:2] else "ja" if all(werte) else "teils" if any(werte) else "nein"
-    return {"stand": stand, "teile": aus, "geraet": geraet}
+    version = next((t.get("fsver") or "" for k in lsblk(geraet) for t in alle(k) if t["path"] == geraet), "") if geraet else ""
+    return {"stand": stand, "teile": aus, "geraet": geraet, "version": version}
 
 
 # ---------------------------------------------------------------- Öffnen und schließen über udisks2

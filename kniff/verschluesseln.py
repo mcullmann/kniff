@@ -11,8 +11,10 @@ Passwörter und Rettungsschlüssel stehen nur im Arbeitsspeicher dieses Vorgangs
 In QML heißt das Objekt „D“, weil es sich die Bausteine mit „Dateien“ teilt.
 """
 import base64
+import errno
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -55,6 +57,19 @@ def freier_name(ordner, stamm, endung):
     return p
 
 
+def schlicht(name):
+    """Name ohne alles, was 7z beim Speichern oder Anzeigen umschreiben könnte."""
+    return re.sub(r"[^\w .*?()&$+,;=@~#%-]", "_", os.fsencode(name).decode("utf-8", "replace"))
+
+
+def inhalt(archiv, passwort):
+    """Was in einem Archiv zuoberst liegt. -spd: Zeichen wie * und ? sind Teil des Namens und keine Platzhalter."""
+    code, text = ruf7z(["l", "-slt", "-ba", "-spd", "-bd", "--", str(archiv)], passwort)
+    if code:
+        raise geheim.Fehler("Die Prüfung der verschlüsselten Datei ist gescheitert. Es wurde nichts angelegt.")
+    return {schlicht(z.split("/")[0]) for z in re.findall(r"^Path = (.*)$", text, re.M)}
+
+
 def verpacke(pfade, passwort, art="7z"):
     """Packt Dateien verschlüsselt neben die erste und prüft das Ergebnis. Gibt den Pfad zurück."""
     pfade = [Path(os.path.abspath(p)) for p in pfade]
@@ -68,11 +83,14 @@ def verpacke(pfade, passwort, art="7z"):
     ziel = freier_name(ordner, pfade[0].name if pfade[0].is_dir() else pfade[0].stem, "." + art)
     with tempfile.TemporaryDirectory(prefix=".kniff-", dir=ordner) as t:
         neu = Path(t) / ziel.name
-        code, text = ruf7z(["a", "-t" + art, *(["-mhe=on"] if art == "7z" else ["-mem=AES256"]), "-p", "-bd", "--", str(neu), *map(str, pfade)], passwort)
+        code, text = ruf7z(["a", "-t" + art, *(["-mhe=on"] if art == "7z" else ["-mem=AES256"]), "-spd", "-p", "-bd", "--", str(neu), *map(str, pfade)], passwort)
         if code or not neu.is_file():
             raise geheim.Fehler("Das Verschlüsseln hat nicht geklappt." + (" Der Platz reicht nicht." if "space" in text else " Lässt sich jede Datei lesen?"))
         if ruf7z(["t", "-bd", "--", str(neu)], passwort)[0] or not ruf7z(["t", "-bd", "--", str(neu)], passwort + "x")[0]:
             raise geheim.Fehler("Die Prüfung der verschlüsselten Datei ist gescheitert. Es wurde nichts angelegt.")
+        if (drin := inhalt(neu, passwort)) != {schlicht(p.name) for p in pfade}:
+            print("kniff: im Archiv steht", sorted(drin), file=sys.stderr)
+            raise geheim.Fehler("In der verschlüsselten Datei lag nicht genau das, was du ausgewählt hast. Es wurde nichts angelegt.")
         os.chmod(neu, 0o600)
         ziel = freier_name(ordner, ziel.name.removesuffix("." + art), "." + art)
         os.rename(neu, ziel)
@@ -228,7 +246,7 @@ def helfer_klasse():
                     self.liest = False
                     if any(self.w_[k] != v for k, v in neu.items()):
                         for k, n, id in (("fach", "faecher", "ort"), ("laufwerk", "laufwerke", "geraet")):
-                            if self.w_[k] and n in neu:
+                            if self.w_[k] and n in neu and self.w_["stand"] in ("start", "fach", "laufwerk"):       # nicht zwischen Bestätigen und Löschen
                                 neu[k] = {**self.w_[k], **next((x for x in neu[n] if x[id] == self.w_[k][id]), {})}      # „teil“ und Co. bleiben stehen
                         self.setze(**neu)
                 self._ruf.emit(da)
@@ -245,7 +263,7 @@ def helfer_klasse():
         def tue(self, titel, arbeit, danach, text="", hier=False):
             """Führt etwas im Hintergrund aus. Scheitert es, steht der Grund dort, wo man herkam. hier: ohne die Seite zu wechseln."""
             self.lauf += 1
-            nr, vorher = self.lauf, self.w_["stand"]
+            nr, vorher = self.lauf, {k: self.w_[k] for k in ("stand", "titel", "text")}
             self.halt = False
             self.setze(zeile="", titel=titel, text=text, anteil=-1, laeuft=True, **({} if hier else {"stand": "arbeit"}))
 
@@ -258,14 +276,14 @@ def helfer_klasse():
                     erg, fehler = None, "Abgebrochen. Es ist alles wie vorher."
                 except Exception as f:      # noqa: BLE001
                     print("kniff:", repr(f), file=sys.stderr)
-                    erg, fehler = None, f"Das hat nicht geklappt. ({getattr(f, 'strerror', None) or type(f).__name__})"
+                    erg, fehler = None, f"Das hat nicht geklappt. ({geheim.grund(f) if isinstance(f, OSError) else type(f).__name__})"
 
                 def da():
                     if nr != self.lauf:
                         return
                     self.auftrag = None
                     if fehler:
-                        self.setze(stand=vorher, zeile=fehler, laeuft=False, faecher=geheim.liste())
+                        self.setze(**vorher, zeile=fehler, laeuft=False, faecher=geheim.liste())
                     else:
                         self.setze(laeuft=False)      # melden, sonst weigert sich das Fenster noch, zuzugehen
                         danach(erg)
@@ -320,7 +338,7 @@ def helfer_klasse():
         @pyqtSlot(str)
         def neu(self, geraet):
             """Leer: ein Geheimfach. Sonst das Laufwerk, dessen Löschen gerade bestätigt wurde."""
-            k = next((k for k in self.w_["laufwerke"] if k["geraet"] == geraet), {}) if geraet else {}
+            k = self.w_["laufwerk"] if geraet else {}       # genau das bestätigte; was inzwischen am selben Platz steckt, weist der Helfer ab
             self.setze(stand="neu", zweck="laufwerk" if geraet else "fach", laufwerk=k, wo="", zeile="")
 
         @pyqtSlot(str)
@@ -378,7 +396,7 @@ def helfer_klasse():
             elif zweck == "laufwerk":
                 k = self.w_["laufwerk"]
                 gross = b.get("ueberschreiben")
-                self.auftrag = a = laufwerke.Auftrag("formatiere", k["geraet"], lambda z: self.fortschritt(z["anteil"], z["schritt"] + " …"), groesse=k["groesse"], seriennummer=k["seriennummer"],
+                self.auftrag = a = laufwerke.Auftrag("formatiere", k["geraet"], lambda z: self.fortschritt(z["anteil"], z["schritt"] + " …"), groesse=k["groesse"], seriennummer=k["seriennummer"], kennung=k["kennung"],
                                                      name=name, passwort=p, rettung=s, **b)
 
                 def arbeit():
@@ -438,11 +456,11 @@ def helfer_klasse():
                 def schreibe():
                     try:
                         if os.path.lexists(p):
-                            raise OSError(0, "Diese Datei gibt es schon")
+                            raise FileExistsError(errno.EEXIST, "")
                         rettung.als_pdf(html, p)
                         self.meldung.emit("Gespeichert. Auf diesem Rechner nützt der Zettel dir nichts, wenn er kaputtgeht: Leg ihn woandershin.", False)
                     except OSError as f:
-                        self.meldung.emit(f"Das ging nicht: {f.strerror}.", False)
+                        self.meldung.emit(f"Das ging nicht: {geheim.grund(f)}.", False)
                 self._ruf.emit(schreibe)
             threading.Thread(target=arbeit, daemon=True).start()
 
@@ -466,7 +484,7 @@ def helfer_klasse():
                 if s["ort"]:
                     zeige_ordner(s["ort"])
                 else:
-                    self.setze(stand="oeffnen", fach={}, laufwerk={**k, "teil": id, "schlossart": s["art"], "anzeige": s["name"]}, zeile="")
+                    self.setze(stand="oeffnen", fach={}, laufwerk={**k, "teil": id, "schlossart": s["art"], "version": s["version"], "anzeige": s["name"]}, zeile="")
 
         def aus_schluesselbund(self, f):
             def arbeit():
@@ -578,7 +596,7 @@ def helfer_klasse():
                 if f["merken"]:
                     geheim.merke(f["ort"], merken=False)
                     merker().vergiss("geheim:" + f["ort"])
-            self.tue("Das neue Passwort wird eingetragen …", arbeit, lambda _: self.fertig("Das neue Passwort gilt", "Dein Rettungszettel bleibt gültig."), "Das dauert bis zu einer Minute.")
+            self.tue("Das neue Passwort wird eingetragen …", arbeit, lambda _: self.fertig("Das neue Passwort gilt", "Das alte gilt nicht mehr." if k.get("version") == "1" else "Dein Rettungszettel bleibt gültig."), "Das dauert bis zu einer Minute.")
 
         @pyqtSlot(str)
         def neuerZettel(self, p):
@@ -609,13 +627,13 @@ def helfer_klasse():
             k = next((k for k in self.w_["laufwerke"] if any(s["teil"] == id for s in k["schloesser"])), None)
             if k:
                 s = next(s for s in k["schloesser"] if s["teil"] == id)
-                self.setze(stand="laufwerk", fach={}, laufwerk={**k, "teil": id, "schlossart": s["art"], "anzeige": s["name"]}, schluessellager={}, zeile="")
+                self.setze(stand="laufwerk", fach={}, laufwerk={**k, "teil": id, "schlossart": s["art"], "version": s["version"], "anzeige": s["name"]}, schluessellager={}, zeile="")
 
         @pyqtSlot(str)
         def rechnerZettel(self, was):
             """Rettungszettel oder neues Passwort für die Platte, auf der das System liegt."""
             r = self.w_["rechner"]
-            self.setze(stand=was, fach={}, laufwerk={"teil": r["geraet"], "name": "Festplatte dieses Rechners", "zettelart": "rechner", "schlossart": "LUKS", "schloesser": [], "geraet": ""}, zeile="", schluessellager={})
+            self.setze(stand=was, fach={}, laufwerk={"teil": r["geraet"], "name": "Festplatte dieses Rechners", "zettelart": "rechner", "schlossart": "LUKS", "version": r.get("version", ""), "schloesser": [], "geraet": ""}, zeile="", schluessellager={})
 
         @pyqtSlot(str, "QVariant")
         def setzeFach(self, k, v):
@@ -697,7 +715,7 @@ def helfer_klasse():
                             f.write(base64.b64decode(d["kopf"]))
                         self.meldung.emit("Gesichert. Mit dieser Datei gelten auch die heutigen Passwörter weiter, selbst wenn du sie später änderst.", False)
                     except OSError as f:
-                        self.meldung.emit("Diese Datei gibt es schon." if isinstance(f, FileExistsError) else f"Das ging nicht: {f.strerror}.", False)
+                        self.meldung.emit("Diese Datei gibt es schon." if isinstance(f, FileExistsError) else f"Das ging nicht: {geheim.grund(f)}.", False)
                 threading.Thread(target=arbeit, daemon=True).start()
                 self.setze()
             self.helfe("kopf", da)
@@ -726,6 +744,11 @@ def helfer_klasse():
             from gi.repository import Gio, GLib
 
             def arbeit():
+                for p, z in zip(self.dateien, self.neue):       # erst alles prüfen: Seit dem Kopieren kann jemand weitergeschrieben haben
+                    if not os.path.lexists(z):
+                        raise geheim.Fehler(f"„{Path(z).name}“ ist im Fach nicht zu sehen. Ist das Fach noch offen? Das Original bleibt liegen.")
+                    if not os.path.lexists(p) or not geheim.gleich(p, z):
+                        raise geheim.Fehler(f"„{Path(p).name}“ ist nicht mehr dasselbe wie im Fach. Sieh nach, welche Fassung du brauchst. Das Original bleibt liegen.")
                 for p in self.dateien:
                     try:
                         Gio.File.new_for_path(p).trash(None)

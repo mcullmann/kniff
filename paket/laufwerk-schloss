@@ -23,7 +23,10 @@ ERLAUBTE_ORTE = ("/media/", "/run/media/", "/mnt/")
 LUKSTYP = "CA7D7CCB-63ED-4C53-861C-1742536059CC"
 CHIFFREN = {"aes": ("aes-xts-plain64", 512), "aes128": ("aes-xts-plain64", 256), "adiantum": ("xchacha12,aes-adiantum-plain64", 256),
             "serpent": ("serpent-xts-plain64", 512), "twofish": ("twofish-xts-plain64", 512)}
-FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS,SERIAL,RO"
+FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS,SERIAL,RO,UUID,PTUUID,PARTUUID"
+
+
+OHNE_ZETTEL = "Das alte Format LUKS1 merkt sich nicht, welcher Schlüssel zum Zettel gehört. Deshalb gibt es hier keinen Rettungszettel. Trage stattdessen unter „Für Bastler“ einen weiteren Schlüssel ein."
 
 
 class Fehler(Exception):
@@ -83,13 +86,25 @@ def alle(k):
         yield from alle(u)
 
 
-def pruefe_ziel(p, groesse, seriennummer):
+def kennung(k):
+    """Woran sich ein Laufwerk nach einem Wechsel verrät, auch ohne Seriennummer: Der Kern zählt jedes eingelegte Medium (diskseq),
+    dazu kommt, was darauf liegt. Dieselbe Funktion steht in kniff/laufwerke.py."""
+    try:
+        with open(f"/sys/class/block/{k['name']}/diskseq", encoding="ascii") as f:
+            nr = f.read().strip()
+    except OSError:         # Linux vor 5.15
+        nr = ""
+    inhalt = [[t["name"], t["type"], int(t["size"] or 0), t.get("fstype") or "", t.get("uuid") or "", t.get("ptuuid") or "", t.get("partuuid") or ""] for t in alle(k) if t["type"] in ("disk", "loop", "part")]
+    return json.dumps([nr, sorted(inhalt)])
+
+
+def pruefe_ziel(p, groesse, seriennummer, erwartet):
     """Nur ein ganzes Laufwerk, das nicht zum laufenden System gehört und dasselbe ist, das ausgewählt wurde."""
     k = baum(p)
     if k["type"] not in ("disk", "loop"):
         raise Fehler("Es geht nur mit ganzen Laufwerken, nicht mit einzelnen Teilen.")
-    if int(k["size"]) != groesse or (k["serial"] or "") != seriennummer:
-        raise Fehler("Das ist nicht mehr dasselbe Laufwerk wie eben. Fang bitte noch einmal von vorn an.")
+    if int(k["size"]) != groesse or (k["serial"] or "") != seriennummer or kennung(k) != erwartet:
+        raise Fehler("Das ist nicht mehr dasselbe Laufwerk wie eben, oder sein Inhalt hat sich geändert. Es wurde nichts gelöscht. Fang bitte noch einmal von vorn an.")
     if k["ro"] in (True, "1"):
         raise Fehler("Das Laufwerk ist schreibgeschützt. Manche Sticks und Karten haben dafür einen kleinen Schieber.")
     if int(k["size"]) < 64 << 20:
@@ -170,12 +185,14 @@ def formatiere(a):
         raise Fehler("Dafür fehlt der Baustein „dmsetup“.")
     if len(a["passwort"]) < 1 or a.get("rettung") == a["passwort"]:
         raise Fehler("Das Passwort fehlt.")
+    if typ == "luks1" and a.get("rettung"):
+        raise Fehler(OHNE_ZETTEL)
     kdf(a, typ)
     besitzer = int(os.environ.get("PKEXEC_UID") or os.environ.get("SUDO_UID") or 0)
-    k = pruefe_ziel(p, int(a["groesse"]), a["seriennummer"])
+    k = pruefe_ziel(p, int(a["groesse"]), a["seriennummer"], a["kennung"])
     sag(schritt="Laufwerk frei machen", anteil=0)
     gib_frei(k)
-    pruefe_ziel(p, int(a["groesse"]), a["seriennummer"])
+    pruefe_ziel(p, int(a["groesse"]), a["seriennummer"], a["kennung"])
     frei_zum_schreiben(p)
 
     # Ab hier sind die alten Daten weg.
@@ -346,6 +363,8 @@ def nimm_weg(p, nr, passwort):
 def zettel(a):
     """Neuer Rettungsschlüssel. Ein früherer von Kniff verliert dabei seine Gültigkeit."""
     p = luks(a["geraet"])
+    if lies(p)["version"] == 1:
+        raise Fehler(OHNE_ZETTEL)
     alte = nach_rolle(p, "kniff-rettung")
     offen_mit, nr = dazu(p, a, a["neu"])
     for s in alte:
@@ -359,6 +378,8 @@ def zettel(a):
 def passwort(a):
     """Tauscht das Passwort. Kam jemand mit dem Zettel, wird das vergessene Passwort entfernt und der Zettel bleibt gültig."""
     p = luks(a["geraet"])
+    if a.get("mit_zettel") and lies(p)["version"] == 1:     # welcher Schlüssel der vergessene ist, steht nirgends; er bliebe unbemerkt gültig
+        raise Fehler(OHNE_ZETTEL)
     rettung = nach_rolle(p, "kniff-rettung")
     alt, nr = dazu(p, a, a["neu"])
     weg = nach_rolle(p, "kniff-passwort") if alt in rettung or a.get("mit_zettel") else [alt]
