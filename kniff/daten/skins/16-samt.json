@@ -1,0 +1,87 @@
+{
+  "nummer": 16,
+  "id": "samt",
+  "name": "Samt",
+  "beschreibung": "Matt und ruhig wie Stoff: kein Glas, kein Leuchten, kein Spiegeln, nur warme Töne und eine feine Linie.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#2a2326",
+    "flaeche": "#201a1d",
+    "text": "#f7eee9",
+    "nebentext": "#c4b2ac",
+    "linie": "#463b3f",
+    "auswahl": "#553a37",
+    "akzent": "#f2a582",
+    "akzenttext": "#33150a"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 62,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#251e21"
+    ],
+    "rand": "#ff4a3d41",
+    "lichtkante": null,
+    "schatten": 0,
+    "text": "#f7eee9",
+    "akzent": "#f2a582",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "ruhig"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 46,
+    "feld": "#ff3a2f33",
+    "radius": 10,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#3a2f33",
+    "text": "#f7eee9",
+    "rand": "#5a4b50",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#322a2d",
+    "text": "#f7eee9",
+    "knopf": "#f2a582",
+    "knopftext": "#33150a",
+    "rand": "#4a3d41"
+  },
+  "fenster": {
+    "titel": "#251e21",
+    "titelAktiv": "#33292d",
+    "titelText": "#b3a19b",
+    "titelTextAktiv": "#f7eee9",
+    "rand": "#ff4a3d41",
+    "radius": 6,
+    "schatten": 0.3,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "trennlinien": 0,
+    "mauseffekt": "keiner",
+    "symbolfarbe": "ruhegrau",
+    "klappendeckung": 100,
+    "startzeichen": "blatt",
+    "titelhoehe": 10
+  },
+  "klappengrund": "#2a2326",
+  "startknopf": [
+    "#fff4ec",
+    "#ffd2ba"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#a4533a",
+      "#a4533a"
+    ],
+    "ecke": 0
+  }
+}

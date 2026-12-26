@@ -41,8 +41,8 @@ class Skins(unittest.TestCase):
             for hinten in ("#ffffff", "#000000"):
                 self.assertGreaterEqual(round(skins.kontrast(skins.misch(k["grund"], hinten, .14), k["text"]), 2), 3, f"{wo}: Klappe auf Milchglas")
 
-    def test_dreizehn_skins(self):
-        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 14)))
+    def test_achtzehn_skins(self):
+        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 19)))
         for s in SKINS:
             self.assertTrue((skins.DATEN / f"skins/hintergrund/{s['id']}.svg").is_file())
 
@@ -52,6 +52,20 @@ class Skins(unittest.TestCase):
             return {k: ohne_farben(w) for k, w in v.items()} if isinstance(v, dict) else [ohne_farben(w) for w in v] if isinstance(v, list) else "Farbe" if str(v).startswith("#") else v
         a, b = ({k: ohne_farben(v) for k, v in s.items() if k not in ("id", "name", "nummer", "beschreibung")} for s in SKINS if s["id"] in ("lichtkante", "lichtblau"))
         self.assertEqual(a, b)
+
+    def test_effekte_sind_verschieden_gewichtet(self):
+        """Die Skins 14 bis 18 stehen neben Lichtkante, weil jeder andere Effekte betont."""
+        w = {s["id"]: skins.standard(s) for s in SKINS}
+        self.assertGreater(w["nordlicht"]["leuchten"], w["lichtkante"]["leuchten"])
+        self.assertGreater(w["klavierlack"]["spiegelung"], w["lichtkante"]["spiegelung"])
+        self.assertTrue(w["milchglas"]["unschaerfe"] and w["milchglas"]["schwebend"])
+        for k in ("lichtkante", "leuchten", "mausglanz", "spiegelung", "leistenschatten", "unschaerfe"):
+            self.assertFalse(w["samt"][k], k)
+        for s in SKINS[13:]:
+            self.assertFalse(w[s["id"]]["lichtkante"] and w[s["id"]]["leuchten"], s["id"])
+            self.assertLessEqual(set(s["vorgaben"]), set(skins.OPTIONEN), s["id"])
+            for k, v in s["vorgaben"].items():
+                self.assertEqual(w[s["id"]][k], v, (s["id"], k))
 
     def test_skin_bringt_bedienung_mit(self):
         """Der Skin schlägt vor, die eigene Wahl gilt, und wer nur das Aussehen will, schaltet den Rest ab."""
@@ -110,7 +124,7 @@ class Skins(unittest.TestCase):
                                ("liste", "[1]"), ("fremd", '{"name": "x", "basis": "quatsch", "werte": {}}'), ("falsch", '{"name": "x", "basis": "glas", "werte": {"akzent": "rot"}}')):
                 Path(t, name + ".json").write_text(text)
             neu = skins.eigene_skins(SKINS, t)
-        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 14, {"akzent": "#c0358f"})])
+        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 19, {"akzent": "#c0358f"})])
         self.assertEqual(skins.standard(neu[0])["akzent"], "#c0358f")
         self.lesbar(skins.fertig(neu[0], {}), "eigener Skin")
         self.assertEqual(skins.kennung("Übergroß & schön!"), "uebergross-schoen")

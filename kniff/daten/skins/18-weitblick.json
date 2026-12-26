@@ -1,0 +1,94 @@
+{
+  "nummer": 18,
+  "id": "weitblick",
+  "name": "Weitblick",
+  "beschreibung": "Eigenständig und hell: schmale, runde Leiste links am Rand, viel Luft, ruhige Flächen in Meergrün und Koralle.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#fffdf9",
+    "flaeche": "#f4f1e9",
+    "text": "#17302f",
+    "nebentext": "#556a67",
+    "linie": "#dcd9cd",
+    "auswahl": "#cfe8e0",
+    "akzent": "#0b6b60",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "links",
+    "hoehe": 76,
+    "schwebend": true,
+    "radius": 30,
+    "fuellung": [
+      "#ebfffcf5",
+      "#e0f7f3e8"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0.3,
+    "text": "#17302f",
+    "akzent": "#b8432b",
+    "suche": "keine",
+    "mausglanz": "#ffb59e",
+    "startkacheln": "ruhig"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "feld",
+    "groesse": 48,
+    "feld": "#ffbfe3d8",
+    "radius": 18,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 3,
+    "flaeche": "#e4efe7",
+    "text": "#17302f",
+    "rand": "#b9d3c8",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#ffffff",
+    "text": "#17302f",
+    "knopf": "#0b6b60",
+    "knopftext": "#ffffff",
+    "rand": "#dcd9cd"
+  },
+  "fenster": {
+    "titel": "#f4f1e9",
+    "titelAktiv": "#fffdf9",
+    "titelText": "#6d7f7b",
+    "titelTextAktiv": "#17302f",
+    "rand": "#40708a80",
+    "radius": 16,
+    "schatten": 0.35,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "knopfform": "inseln",
+    "trennlinien": 0,
+    "leistenabstand": 12,
+    "leistenlaenge": "voll",
+    "luecke": 12,
+    "titelmitte": true,
+    "titelhoehe": 10,
+    "mauseffekt": "wachsen",
+    "lupenstaerke": 120,
+    "startzeichen": "punkte",
+    "klappendeckung": 96,
+    "schreibtischstreifen": false
+  },
+  "klappengrund": "#fffcf5",
+  "startknopf": [
+    "#ffffff",
+    "#ffd9cb"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#e0664a",
+      "#c94f34"
+    ],
+    "ecke": 24
+  }
+}

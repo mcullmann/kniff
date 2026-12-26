@@ -1,0 +1,92 @@
+{
+  "nummer": 15,
+  "id": "milchglas",
+  "name": "Milchglas",
+  "beschreibung": "Eine schwebende Leiste aus hellem Milchglas mit weichem Schatten; nichts leuchtet, nichts spiegelt.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#fdfcff",
+    "flaeche": "#f3f1f9",
+    "text": "#25213a",
+    "nebentext": "#625d7a",
+    "linie": "#dedaea",
+    "auswahl": "#e3dcfb",
+    "akzent": "#6a3fd0",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 66,
+    "schwebend": true,
+    "radius": 24,
+    "fuellung": [
+      "#8cfaf8ff",
+      "#80f8f5ff"
+    ],
+    "rand": "#59ffffff",
+    "lichtkante": null,
+    "schatten": 0.3,
+    "text": "#1d1930",
+    "akzent": "#5a30c0",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "ruhig"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "punkt",
+    "groesse": 50,
+    "feld": "#66ffffff",
+    "radius": 16,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#a6ffffff",
+    "text": "#1d1930",
+    "rand": "#8cffffff",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#a6ffffff",
+    "text": "#1d1930",
+    "knopf": "#6a3fd0",
+    "knopftext": "#ffffff",
+    "rand": "#80ffffff"
+  },
+  "fenster": {
+    "titel": "#f3f1f9",
+    "titelAktiv": "#ffffff",
+    "titelText": "#74708a",
+    "titelTextAktiv": "#25213a",
+    "rand": "#8cd5cfe6",
+    "radius": 18,
+    "schatten": 0.45,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "knopfform": "inseln",
+    "trennlinien": 0,
+    "leistenabstand": 12,
+    "klappendeckung": 66,
+    "luecke": 10,
+    "mauseffekt": "heben",
+    "schreibtischstreifen": false,
+    "uhrdatum": "wochentag",
+    "startzeichen": "kreis",
+    "fensterunschaerfe": true
+  },
+  "klappengrund": "#f7f4ff",
+  "startknopf": [
+    "#ffffff",
+    "#ffd9ef"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#8a63e6",
+      "#6a3fd0"
+    ],
+    "ecke": 16
+  }
+}

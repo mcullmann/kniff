@@ -1,0 +1,92 @@
+{
+  "nummer": 17,
+  "id": "klavierlack",
+  "name": "Klavierlack",
+  "beschreibung": "Tiefschwarzer, polierter Lack: Symbole mit viel 3D-Glanz und klarem Spiegelbild, aber ohne Lichtschein.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#1b1b1d",
+    "flaeche": "#111112",
+    "text": "#f6f4f0",
+    "nebentext": "#b8b4ac",
+    "linie": "#3a3936",
+    "auswahl": "#4a3a1c",
+    "akzent": "#e9bd6a",
+    "akzenttext": "#2a1c02"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 80,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#f0424246",
+      "#f7161618",
+      "#ff060607",
+      "#ff0f0f11"
+    ],
+    "rand": "#ff000000",
+    "lichtkante": "#4dffffff",
+    "schatten": 0.9,
+    "text": "#f6f4f0",
+    "akzent": "#e9bd6a",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "glanz",
+    "aktiv": "strich",
+    "groesse": 54,
+    "feld": null,
+    "radius": 14,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#26262a",
+    "text": "#f6f4f0",
+    "rand": "#59e9bd6a",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#1c1c1f",
+    "text": "#f6f4f0",
+    "knopf": "#e9bd6a",
+    "knopftext": "#2a1c02",
+    "rand": "#4de9bd6a"
+  },
+  "fenster": {
+    "titel": "#161617",
+    "titelAktiv": "#29292c",
+    "titelText": "#a8a49c",
+    "titelTextAktiv": "#f6f4f0",
+    "rand": "#73000000",
+    "radius": 4,
+    "schatten": 1,
+    "lichtkante": "#59ffffff"
+  },
+  "vorgaben": {
+    "leuchtfarbe": "akzent",
+    "spiegelung": 100,
+    "trennlinien": 0,
+    "glanz": 150,
+    "kachelschatten": 150,
+    "startzeichen": "kniff",
+    "mauseffekt": "heben",
+    "klappendeckung": 96
+  },
+  "klappengrund": "#17171a",
+  "startknopf": [
+    "#ffe9bd",
+    "#e9bd6a"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#3b3a3c",
+      "#0b0b0c"
+    ],
+    "ecke": 0
+  }
+}

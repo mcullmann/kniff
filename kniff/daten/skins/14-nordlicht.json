@@ -1,0 +1,90 @@
+{
+  "nummer": 14,
+  "id": "nordlicht",
+  "name": "Nordlicht",
+  "beschreibung": "Fast schwarze Leiste ohne Glanz und Kante; dafür leuchten offene Programme kräftig in Grün und Violett.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#15162a",
+    "flaeche": "#0d0e1c",
+    "text": "#f1f0fb",
+    "nebentext": "#b0aecb",
+    "linie": "#30314f",
+    "auswahl": "#2c2a5a",
+    "akzent": "#7cf5b4",
+    "akzenttext": "#04241a"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 66,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#6605060f",
+      "#d9080915"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0,
+    "text": "#f1f0fb",
+    "akzent": "#7cf5b4",
+    "suche": "keine",
+    "mausglanz": "#a98bff",
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "leuchten",
+    "groesse": 48,
+    "feld": null,
+    "radius": 12,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#b3202140",
+    "text": "#ffffff",
+    "rand": "#5c7cf5b4",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#a6101124",
+    "text": "#f1f0fb",
+    "knopf": "#7cf5b4",
+    "knopftext": "#04241a",
+    "rand": "#407cf5b4"
+  },
+  "fenster": {
+    "titel": "#15162a",
+    "titelAktiv": "#1d1e39",
+    "titelText": "#a5a3c2",
+    "titelTextAktiv": "#f1f0fb",
+    "rand": "#667cf5b4",
+    "radius": 10,
+    "schatten": 0.7,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "trennlinien": 0,
+    "mauseffekt": "wachsen",
+    "lupenstaerke": 125,
+    "leuchten": 150,
+    "leuchtfarbe": "akzent",
+    "mausglanz": 60,
+    "mausgroesse": 260,
+    "startzeichen": "stern"
+  },
+  "klappengrund": "#12132a",
+  "startknopf": [
+    "#ffffff",
+    "#7cf5b4"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#5b3fc4",
+      "#2a1c74"
+    ],
+    "ecke": 0
+  }
+}

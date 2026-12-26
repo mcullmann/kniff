@@ -102,8 +102,9 @@ def standard(s):
 
 def grundwerte(s):
     l, y, w, a = s["leiste"], s["symbole"], s["fenster"], s["ablage"]
+    vor = s.get("vorgaben", {})
     return {
-        **{k: s.get("vorgaben", {}).get(k, o["vor"]) for k, o in OPTIONEN.items() if "vor" in o},
+        **{k: vor.get(k, o["vor"]) for k, o in OPTIONEN.items() if "vor" in o},
         "akzent": s["farben"]["akzent"], "effekte": 100, "hoehe": l["hoehe"], "hintergrund": s.get("basis", s["id"]),
         "leistenfarbe": farbe(l["fuellung"][-1])[0], "deckkraft": deckung(l["fuellung"][-1]),
         "unschaerfe": any(farbe(c)[1] < 1 for c in l["fuellung"]), "seite": l["seite"], "schwebend": l["schwebend"],
@@ -114,12 +115,14 @@ def grundwerte(s):
         "leistenschatten": round(l["schatten"] * 100), "glanz": 100, "kachelschatten": 100,
         "leistenrand": deckung(l["rand"]), "tempo": 100,
         "kachelform": y["form"], "symbolgroesse": y["groesse"], "symbolecken": y["radius"],
-        "anzeige": s.get("vorgaben", {}).get("anzeige") or (y["aktiv"] if y["aktiv"] in ("feld", "punkt", "punkte") else "strich"), "beschriftung": y["beschriftung"],
+        "anzeige": vor.get("anzeige") or (y["aktiv"] if y["aktiv"] in ("feld", "punkt", "punkte") else "strich"), "beschriftung": y["beschriftung"],
         "titelfarbe": w["titelAktiv"], "fensterecken": w["radius"], "fensterlicht": deckung(w.get("lichtkante")),
         "fensterschatten": round(w["schatten"] * 100), "fensterrand": deckung(w["rand"]),
         "ablagezahl": a["anzahl"], "ablageform": a["form"], "tippminuten": 10,
         "tastenhilfe": True, "hilfeverzug": 700, "figur": l.get("figur", False), "startkacheln": l.get("startkacheln", "ruhig"),
         "partner": True, "band": "aus",
+        # Wie stark ein Skin leuchtet und glänzt, darf er selbst festlegen.
+        **{k: vor[k] for k in ("leuchten", "leuchtfarbe", "mausglanz", "mausgroesse", "glanz", "kachelschatten") if k in vor},
     }
 
 
