@@ -641,6 +641,8 @@ class Regelung(QObject):
             return False
         if m["wichtig"] or m["programm"] == "Kniff":
             return True
+        if w["film.ruhe"] and self.kern.film.laeuft:
+            return False
         if w["meldung.still"] or w["meldung.vollbild"] and self.kern.x.vollbild():
             return False
         return not (w["meldung.nachts"] and schirme.in_spanne(schirme.jetzt_in_minuten(), schirme.minuten(w["meldung.von"]), schirme.minuten(w["meldung.bis"])))

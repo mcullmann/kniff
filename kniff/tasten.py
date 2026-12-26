@@ -12,7 +12,7 @@ VORGABE = {
     "Win+space": "befehle", "Win+n": "schnell", "Win+c": "zeit", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
     "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
     "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
-    "Win+h": "diktieren", "Win+Umschalt+t": "text",
+    "Win+h": "diktieren", "Win+Umschalt+r": "film", "Win+Umschalt+t": "text",
     "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
@@ -53,7 +53,9 @@ AKTIONEN = [
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
-        ("text", "Text aus einem Bild kopieren"), ("farbe", "Farbe vom Bildschirm kopieren"), ("diktieren", "Diktieren")]),
+        ("text", "Text aus einem Bild kopieren"), ("film", "Bildschirm aufnehmen, noch einmal: beenden"),
+        ("film-schirm", "Ganzen Bildschirm sofort aufnehmen"), ("film-fenster", "Fenster sofort aufnehmen"), ("film-bereich", "Bereich aufnehmen"),
+        ("farbe", "Farbe vom Bildschirm kopieren"), ("diktieren", "Diktieren")]),
     ("Ton und Licht", [
         ("lauter", "Lauter"), ("leiser", "Leiser"), ("stumm", "Ton aus und an"), ("mikrofon", "Mikrofon aus und an"),
         ("medien-PlayPause", "Musik anhalten und weiter"), ("medien-Next", "Nächstes Lied"), ("medien-Previous", "Voriges Lied"),

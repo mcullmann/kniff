@@ -33,6 +33,7 @@ ZEICHEN = {
     "brief": '<rect x="3" y="5.500" width="18" height="13" rx="1.500"/><path d="M3.500 7l8.500 6.500L20.500 7"/>',
     "blatt": '<path d="M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 15.500h6"/>',
     "note": '<path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
+    "aufnahme": '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500" fill="FARBE"/>',
     "film": '<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M10 9l5 3-5 3z"/>',
     "muell": '<path d="M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10 10.500v6M14 10.500v6"/>',
     "flugzeug": '<path d="M10.500 3.500a1.500 1.500 0 013 0V9l7.500 4.500v2l-7.500-2V18l2.500 1.700V21L12 20l-4 1v-1.300L10.500 18v-4.500l-7.500 2v-2L10.500 9z"/>',

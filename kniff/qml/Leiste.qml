@@ -457,6 +457,37 @@ Item {
                 }
             }
 
+            // ------------------------------------------------ Läuft eine Aufnahme, steht hier die Zeit; ein Klick beendet sie.
+            Item {
+                id: film
+                readonly property bool schreibt: Film.stand.lage === "schreibt"
+                visible: Film.stand.lage === "laeuft" || schreibt
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : filmzeile.implicitWidth + 24
+                Layout.preferredHeight: leiste.hochkant ? filmzeile.implicitHeight + 16 : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: "Aufnahme beenden"
+                Accessible.onPressAction: Film.stopp()
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: filmmaus.containsMouse ? "#e0483d" : "#c4342b"
+                }
+                Grid {
+                    id: filmzeile
+                    anchors.centerIn: parent
+                    columns: leiste.hochkant ? 1 : 2
+                    spacing: 7
+                    horizontalItemAlignment: Grid.AlignHCenter
+                    verticalItemAlignment: Grid.AlignVCenter
+                    Rectangle { width: 12; height: 12; radius: filmmaus.containsMouse ? 2 : 6; color: "#ffffff"; opacity: film.schreibt ? .5 : 1 }
+                    Schrift { text: Film.stand.zeit; color: "#ffffff"; font.pixelSize: leiste.hochkant ? 12 : 14; font.weight: Font.DemiBold }
+                }
+                MouseArea { id: filmmaus; anchors.fill: parent; hoverEnabled: true; onClicked: Film.stopp() }
+                Hinweis { wo: film; zeigen: filmmaus.containsMouse; text: film.schreibt ? "Das Video wird gespeichert …" : "Aufnahme beenden" }
+            }
+
             // ------------------------------------------------ Infobereich
             Repeater {
                 model: K.info

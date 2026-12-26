@@ -1241,6 +1241,63 @@ def gaeste_ueberleben_absturz():
             assert t.frage("echo $$") == wer
 
 
+def film_laeuft():
+    return subprocess.run(["pgrep", "-f", "ffmpeg.*x11grab"], capture_output=True).returncode == 0
+
+
+def filmdaten(datei):
+    aus = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", str(datei)],
+                         capture_output=True, text=True, check=True).stdout
+    d = json.loads(aus)
+    v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    return v["width"], v["height"], float(d["format"]["duration"]), sum(s["codec_type"] == "audio" for s in d["streams"])
+
+
+@probe
+def bildschirm_aufnehmen():
+    """Ganzer Bildschirm mit Kamerabild, dann ein Fenster; statt einer Kamera dient ein grünes Video."""
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        print("        ausgelassen: ffmpeg fehlt")
+        return
+    a, = fenster(1)
+    with tempfile.TemporaryDirectory() as t:
+        ordner, kamera = Path(t) / "filme", f"{t}/kamera.mkv"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=0x00ff00:s=320x240:d=2", "-c:v", "ffv1", kamera], check=True)
+        werte = {"film.ordner": str(ordner), "film.warten": "1", "film.kamera": "an", "film.geraet": kamera, "film.ton": "aus", "film.mikrofon": "aus"}
+        subprocess.run(["kniff", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+        try:
+            time.sleep(1)
+            taste("super+shift+r")
+            time.sleep(1)
+            taste("1")
+            assert warte(film_laeuft, 12), "die Aufnahme beginnt nicht"
+            time.sleep(3)
+            taste("super+shift+r")
+            assert warte(lambda: list(ordner.glob("*.mp4")) + list(ordner.glob("*.webm")) and not list(ordner.glob("*.mkv")), 12), "kein fertiges Video"
+            film = next(p for p in ordner.iterdir())
+            sb, sh = x.schirme()[0][2:]
+            b, h, dauer, toene = filmdaten(film)
+            assert (b, h, toene) == (sb // 2 * 2, sh // 2 * 2, 0) and 1.5 < dauer < 8, (b, h, dauer, toene)
+            bild = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", "1", "-i", str(film), "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                                  capture_output=True, check=True).stdout
+            gruen = sum(bild[i] < 60 and bild[i + 1] > 200 and bild[i + 2] < 60 for i in range(0, len(bild), 3 * 97))
+            assert gruen > 200, f"das Kamerabild fehlt im Video ({gruen})"
+            film.unlink()
+            subprocess.run(["kniff", "einstellen", "film.kamera=aus"], check=True)
+            time.sleep(.5)
+            x.aktiviere(a)
+            rb, rh = x.rahmen(a)[2:]
+            subprocess.run(["kniff", "tue", "film-fenster"], check=True)
+            assert warte(film_laeuft, 12), "das Fenster wird nicht aufgenommen"
+            time.sleep(2)
+            subprocess.run(["kniff", "tue", "film"], check=True)
+            assert warte(lambda: ordner.exists() and [p for p in ordner.iterdir() if p.suffix != ".mkv"] and not list(ordner.glob("*.mkv")), 12), "kein Video vom Fenster"
+            b, h = filmdaten(next(ordner.iterdir()))[:2]
+            assert (b, h) == (rb // 2 * 2, rh // 2 * 2), (b, h, rb, rh)
+        finally:
+            subprocess.run(["kniff", "einstellen", *(f"{k}=" for k in werte)], check=True)
+
+
 @probe
 def server_mit_einer_taste():
     """Ein eigener Server steht als Programm bereit; Win+Strg+Ziffer öffnet ihn und holt ihn wieder nach vorn."""

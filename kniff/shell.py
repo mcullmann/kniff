@@ -24,6 +24,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 from . import design, dienste, einstellungen, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
+from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
@@ -128,6 +129,7 @@ class Kern(QObject):
         self.funk = Bluetooth(self.system_.dbus, self.befehle, self)
         self.funk.gefragt.connect(lambda: self.oeffne_einstellungen("bluetooth"))
         self.auskunft = Auskunft(self)
+        self.film = Aufnehmer(self)
         self.werk = Werkstatt(self)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
@@ -899,6 +901,10 @@ class Kern(QObject):
         if aktion == "stumm-still":     # vom Schieberegler aus: Klappe offen lassen
             self.system_.stumm(False)
             return
+        if aktion.partition("-")[0] == "film":
+            self.ideen.wahl_zu()
+            self.film.tue(aktion)
+            return True
         if aktion in KLAPPEN and aktion != "schublade" or aktion == "start":
             self.ideen.wahl_zu()
             if aktion == "schnell":
@@ -1335,7 +1341,7 @@ class Kern(QObject):
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):
-        """zweck: "foto" oder "text" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
+        """zweck: "foto", "text" oder "film" für einen Bereich, den man noch markiert, "farbe" für einen Punkt; leer für den ganzen Bildschirm."""
         warten = self.regelung("foto.warten") if zweck in ("", "foto") else 0
         if warten:
             QTimer.singleShot(warten * 1000, lambda: self.knipse(zweck))
@@ -1358,6 +1364,10 @@ class Kern(QObject):
             c = self.foto.pixelColor(min(self.foto.width() - 1, round(x * f)), min(self.foto.height() - 1, round(y * f)))
             self.zwischenablage.setText(c.name())
             self.selbstmeldung(f"Farbe {c.name()}", f"Kopiert. Rot {c.red()}, Grün {c.green()}, Blau {c.blue()}")
+        elif zweck == "film":
+            if b > 4 and h > 4:
+                o = self.app.primaryScreen().geometry()     # die Ecke steht schon in echten Bildpunkten da
+                self.film.beginne((o.x() + round(x * f), o.y() + round(y * f), round(b * f), round(h * f)))
         elif b > 4 and h > 4:
             bild = self.foto.copy(round(x * f), round(y * f), round(b * f), round(h * f))
             if zweck == "text":
@@ -1429,7 +1439,7 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk)):
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1443,7 +1453,7 @@ def main():
     k.richte_ein()
     grund.show()
     leiste.show()
-    for n in ("hilfe", "einblendung", "kante"):
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -1464,6 +1474,7 @@ def main():
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu))
     code = app.exec()
+    k.film.schluss()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind
     return code
 
