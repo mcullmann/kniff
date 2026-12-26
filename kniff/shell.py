@@ -82,8 +82,8 @@ class Kern(QObject):
         super().__init__()
         self.app, self.bilder = app, bilder
         self.e = Einstellungen()
-        design.waehle(self.e["system"], self.e["regeln"])
         self.skins = skins.alle_skins()
+        design.waehle(skins.bedienung(self.e, self.skins), self.e["regeln"])
         self.optionen_ = json.loads((skins.DATEN / "optionen.json").read_text("utf-8"))
         self.schrift = design.schriftart()
         self.faktor = max(1, round(app.primaryScreen().devicePixelRatio()))
@@ -214,6 +214,7 @@ class Kern(QObject):
 
     def zeige_skin(self):
         self.rechne_skin()
+        self.regelung.skin_gewechselt()
         self.ideen.werte_geaendert()
         self.lade_hintergrund()
         self.richte_ein()
@@ -1043,7 +1044,7 @@ class Kern(QObject):
         for k in ("leiste", "kacheln"):
             self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()
         self.regelung.neu_lesen()
-        design.waehle(self.e["system"], self.e["regeln"])
+        design.waehle(skins.bedienung(self.e, self.skins), self.e["regeln"])
         self.werk.neu_lesen()
         self.zeige_skin()
         self.tippsGeaendert.emit()

@@ -10,7 +10,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 
-from . import design, einstellungen, programme, regeln, schirme, tasten
+from . import design, einstellungen, programme, regeln, schirme, skins, tasten
 from .fenster import platz_in
 from .regelung import KATALOG
 
@@ -366,7 +366,7 @@ class Werkstatt(QObject):
     def merke_regeln(self):
         self.k.e["regeln"] = self.regeln_
         self.k.speichern.start()
-        design.waehle(self.k.e["system"], self.regeln_)
+        design.waehle(skins.bedienung(self.k.e, self.k.skins), self.regeln_)
         self.k.auftragen.start()
         self.regelnGeaendert.emit()
 

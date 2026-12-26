@@ -16,6 +16,7 @@ from .skins import farbe, misch
 
 
 SPERRE = "class_g = 'i3lock'"      # der Sperrbildschirm darf nie durchscheinen
+AMPEL = {"close": "#f0594f", "iconify": "#f3b02f", "max": "#3dbb58"}      # die bunten Fensterknöpfe
 REGELN = []     # geprüfte Fensterregeln
 WAHL = {}       # was unter „Einstellungen“ zu Schrift, Programmen, Fenstern und Mauszeiger gewählt ist
 
@@ -99,6 +100,26 @@ def knopfbilder(faktor):
             for k, m in {"close": zu, "iconify": klein, "max": gross, "max_toggled": zurueck}.items()}
 
 
+def ampelbilder(faktor):
+    """Runde Knöpfe; unter der Maus ist das Zeichen ausgespart."""
+    n, r = 14 * faktor, 6.6 * faktor
+    m = (n - 1) / 2
+    dick = .75 * faktor
+
+    def scheibe(frei):
+        return ["".join("#" if (x - m) ** 2 + (y - m) ** 2 <= r * r and not frei((x - m) / faktor, (y - m) / faktor) else " " for x in range(n)) for y in range(n)]
+    d = dick / faktor
+    formen = {"close": lambda x, y: max(abs(x), abs(y)) <= 3 and abs(abs(x) - abs(y)) < 2 * d - .4,
+              "iconify": lambda x, y: abs(x) <= 3.5 and abs(y) < d,
+              "max": lambda x, y: abs(x) <= 3.5 and abs(y) < d or abs(y) <= 3.5 and abs(x) < d,
+              "max_toggled": lambda x, y: abs(x) <= 3.5 and abs(y) < d}
+    voll = scheibe(lambda x, y: False)
+    aus = {}
+    for k, f in formen.items():
+        aus |= {k: voll, f"{k}_hover": scheibe(f), f"{k}_pressed": scheibe(f)}
+    return aus
+
+
 def openbox_design(s, faktor=1):
     w = s["fenster"]
     an, aus = farbe(w["titelAktiv"])[0], farbe(w["titel"])[0]
@@ -137,13 +158,21 @@ def openbox_design(s, faktor=1):
             if anteil:
                 zeilen[q + "bg.color"] = misch(grund, schrift, anteil)
             zeilen[q + "image.color"] = schrift if art != "disabled" else misch(schrift, grund, .6)
+        if s["werte"]["knopfstil"] == "ampel":
+            # Ab Openbox 3.5 hat jeder Knopf eigene Farben. Hinter dem Punkt bleibt die Titelleiste zu sehen.
+            for knopf, c in AMPEL.items():
+                for art in ("unpressed", "toggled.unpressed", "hover", "toggled.hover", "pressed", "toggled.pressed", "disabled"):
+                    q = f"{p}button.{knopf}.{art}."
+                    ton = misch(grund, schrift, .22) if art == "disabled" or zustand == "inactive" and "unpressed" in art else misch(c, "#000000", .18) if art.endswith("pressed") and "un" not in art else c
+                    zeilen |= {q + "bg": "Parentrelative", q + "image.color": ton}
+            continue
         for art, rot in (("hover", "#c42b1c"), ("pressed", "#9c2015")):
             q = f"{p}button.close.{art}."   # Openbox 3.5 und neuer; ältere übergehen die Zeilen
             zeilen |= {q + "bg": "Flat Solid", q + "bg.color": rot, q + "image.color": "#ffffff"}
     return "".join(f"{n}: {v}\n" for n, v in zeilen.items())
 
 
-def openbox_regeln(schrift, faktor=1):
+def openbox_regeln(schrift, faktor=1, ampel=False):
     """Die Einrichtung von Openbox. Die Win-Tasten verteilt die Oberfläche selbst (tasten.py)."""
     def taste(k, inhalt):
         return f'<keybind key="{k}">{inhalt}</keybind>'
@@ -169,8 +198,10 @@ def openbox_regeln(schrift, faktor=1):
     flaechen = w("fenster.flaechen", 4)
     namen = [n.strip() for n in w("flaeche.namen", "").split(",")][:flaechen]
     namen = [n or str(i + 1) for i, n in enumerate(namen + [""] * (flaechen - len(namen)))]
-    leiste = {"links": "CMINL", "rechts": "NLIMC"}[w("fenster.knoepfe", "rechts")]
-    leiste = leiste.replace("I", "I" + w("fenster.mehr", "") if w("fenster.knoepfe", "rechts") == "links" else w("fenster.mehr", "") + "I")
+    leiste = {"links": "CIMNL", "rechts": "NLIMC"}[w("fenster.knoepfe", "rechts")]
+    leiste = leiste.replace("MN", "M" + w("fenster.mehr", "") + "N") if w("fenster.knoepfe", "rechts") == "links" else leiste.replace("I", w("fenster.mehr", "") + "I")
+    if ampel:
+        leiste = leiste.replace("N", "")        # ein buntes Symbol neben den Punkten sähe aus wie ein vierter Knopf
     mitte = {"hinten": tut("Lower"), "rollen": tut("ToggleShade"), "zu": tut("Close")}.get(w("fenster.mitte", "nichts"))
     griff = w("fenster.greif", "A")
     wo = w("fenster.wo", "mitte")
@@ -329,7 +360,7 @@ def xsettings(s, schrift, faktor=1, gtk=None):
     grund, bild = programmdesign(s)
     gtk = gtk or grund
     dpi = round(96 * 1024 * WAHL.get("schrift.groesse", 100) / 100)
-    knoepfe = "close,maximize,minimize:icon" if WAHL.get("fenster.knoepfe") == "links" else "icon:minimize,maximize,close"
+    knoepfe = "close,minimize,maximize:icon" if WAHL.get("fenster.knoepfe") == "links" else "icon:minimize,maximize,close"
     return (f'Net/ThemeName "{gtk}"\nNet/IconThemeName "{bild}"\nGtk/FontName "{schrift} 10"\n'
             f'Gtk/DecorationLayout "{knoepfe}"\nXft/Antialias 1\nXft/Hinting 1\nXft/HintStyle "{WAHL.get("schrift.kanten", "hintslight")}"\n'
             f'Xft/RGBA "{WAHL.get("schrift.reihe", "rgb") if WAHL.get("schrift.farbig", True) else "none"}"\nGdk/WindowScalingFactor {faktor}\nGdk/UnscaledDPI {dpi}\nXft/DPI {dpi * faktor}\n'
@@ -342,9 +373,13 @@ def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None):
     o = ordner()
     thema = o / "daten/themes/Kniff/openbox-3"
     geaendert = set()
-    for n, m in knopfbilder(faktor).items():
+    knoepfe = ampelbilder(faktor) if s["werte"]["knopfstil"] == "ampel" else knopfbilder(faktor)
+    for p in thema.glob("*.xbm"):
+        if p.stem not in knoepfe:
+            p.unlink()
+    for n, m in knoepfe.items():
         schreibe(thema / f"{n}.xbm", xbm(n, m))
-    if schreibe(thema / "themerc", openbox_design(s, faktor)) | schreibe(o / "openbox.xml", openbox_regeln(schrift, faktor)):
+    if schreibe(thema / "themerc", openbox_design(s, faktor)) | schreibe(o / "openbox.xml", openbox_regeln(schrift, faktor, s["werte"]["knopfstil"] == "ampel")):
         geaendert.add("openbox")
     ziel, text = o / "picom.conf", picom(s, faktor, glx)
     if not ziel.exists() or ziel.read_text("utf-8") != text:

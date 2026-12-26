@@ -73,6 +73,7 @@
     {"id": "fensterrand", "name": "Randlinie", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
     {"id": "luecke", "name": "Abstand zwischen angeordneten Fenstern", "art": "regler", "von": 0, "bis": 40, "schritt": 2, "einheit": "px", "vor": 0},
     {"id": "titelhoehe", "name": "Höhe der Titelleiste", "art": "regler", "von": 2, "bis": 20, "schritt": 1, "einheit": "px", "vor": 8},
+    {"id": "knopfstil", "name": "Fensterknöpfe", "hilfe": "Bei den bunten Punkten erscheint das Zeichen unter der Maus. Links oder rechts wählst du unter „Einstellungen“, „Fenster“.", "art": "wahl", "werte": {"zeichen": "Zeichen", "ampel": "Bunte Punkte"}, "vor": "zeichen"},
     {"id": "titelmitte", "name": "Titel in der Mitte", "art": "schalter", "vor": false},
     {"id": "ruhedeckkraft", "name": "Deckkraft wartender Fenster", "art": "regler", "von": 50, "bis": 100, "schritt": 5, "einheit": "%", "vor": 100},
     {"id": "ruhedunkel", "name": "Wartende Fenster abdunkeln", "art": "regler", "von": 0, "bis": 60, "schritt": 5, "einheit": "%", "vor": 0},

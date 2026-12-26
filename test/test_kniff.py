@@ -41,10 +41,31 @@ class Skins(unittest.TestCase):
             for hinten in ("#ffffff", "#000000"):
                 self.assertGreaterEqual(round(skins.kontrast(skins.misch(k["grund"], hinten, .14), k["text"]), 2), 3, f"{wo}: Klappe auf Milchglas")
 
-    def test_elf_skins(self):
-        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 12)))
+    def test_zwoelf_skins(self):
+        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 13)))
         for s in SKINS:
             self.assertTrue((skins.DATEN / f"skins/hintergrund/{s['id']}.svg").is_file())
+
+    def test_skin_bringt_bedienung_mit(self):
+        """Der Skin schlägt vor, die eigene Wahl gilt, und wer nur das Aussehen will, schaltet den Rest ab."""
+        for s in SKINS:
+            self.assertEqual(bool(s.get("system")), bool(s.get("bringt")), s["id"])
+        e = {"skin": "ampel", "system": {}}
+        self.assertEqual((skins.bedienung(e, SKINS)["fenster.knoepfe"], skins.bedienung(e, SKINS)["maus.natuerlich"]), ("links", True))
+        e["system"] = {"fenster.knoepfe": "rechts"}
+        self.assertEqual((skins.bedienung(e, SKINS)["fenster.knoepfe"], skins.bedienung(e, SKINS)["maus.natuerlich"]), ("rechts", True))
+        e["system"] = {"skin.bedienung": False}
+        self.assertEqual(skins.bedienung(e, SKINS), e["system"])
+        self.assertEqual(skins.bedienung({"skin": "vertraut", "system": {}}, SKINS), {})
+
+    def test_bunte_fensterknoepfe(self):
+        bilder = design.ampelbilder(2)
+        self.assertEqual({(len(b), len(z)) for b in bilder.values() for z in b}, {(28, 28)})
+        self.assertNotEqual(bilder["close"], bilder["close_hover"])
+        bunt = design.openbox_design(skins.fertig(SKINS[0], {"knopfstil": "ampel"}))
+        self.assertIn(f"window.active.button.close.unpressed.image.color: {design.AMPEL['close']}", bunt)
+        self.assertNotIn(design.AMPEL["close"], design.openbox_design(skins.fertig(SKINS[0], {})))
+        self.assertIn("button.titlebutton.minimize", dateiverwalter.kopf_css(skins.fertig(SKINS[0], {"knopfstil": "ampel"})))
 
     def test_schrift_ist_lesbar(self):
         """Mindestens 4,5:1 nach WCAG 2.2 (AA) für normalen Text, 3:1 für Nebentext."""
@@ -82,7 +103,7 @@ class Skins(unittest.TestCase):
                                ("liste", "[1]"), ("fremd", '{"name": "x", "basis": "quatsch", "werte": {}}'), ("falsch", '{"name": "x", "basis": "glas", "werte": {"akzent": "rot"}}')):
                 Path(t, name + ".json").write_text(text)
             neu = skins.eigene_skins(SKINS, t)
-        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 12, {"akzent": "#c0358f"})])
+        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 13, {"akzent": "#c0358f"})])
         self.assertEqual(skins.standard(neu[0])["akzent"], "#c0358f")
         self.lesbar(skins.fertig(neu[0], {}), "eigener Skin")
         self.assertEqual(skins.kennung("Übergroß & schön!"), "uebergross-schoen")

@@ -398,7 +398,7 @@ def startknopf_in_der_ecke():
         taste("Escape")
         assert warte(lambda: not start_offen(), 2), f"{wo}: Startmenü bleibt offen"
     try:
-        for nummer in range(1, 12):
+        for nummer in range(1, 13):
             subprocess.run(["kniff", "setze", str(nummer)], check=True)
             pruefe(f"Skin {nummer}")
         for seite, ex, ey in (("oben", 0, 0), ("rechts", 1, 1), ("links", 0, 1)):
@@ -823,6 +823,42 @@ def eigene_belegung():
         time.sleep(1.2)
         subprocess.run(["xdotool", "keyup", "super"], check=True)
     assert oberflaeche() == vorher, "die Oberfläche ist abgestürzt"
+
+
+@probe
+def skin_bringt_bedienung_mit():
+    """Skin 12 setzt die Fensterknöpfe nach links und dreht das Rollen um; der nächste Skin nimmt beides zurück, die eigene Wahl bleibt."""
+    def wert(k):
+        return subprocess.run(["kniff", "einstellen", k], capture_output=True, text=True, check=True).stdout.strip()
+
+    def leiste_ist(folge):
+        rc = Path.home() / ".cache/kniff/openbox.xml"
+        assert warte(lambda: f"<titleLayout>{folge}</titleLayout>" in rc.read_text("utf-8")), f"Fensterknöpfe nicht {folge}"
+    vorher = {k: Einstellungen()["system"].get(k) for k in ("fenster.knoepfe", "maus.natuerlich", "skin.bedienung")}
+    skin = Einstellungen()["skin"]
+    try:
+        subprocess.run(["kniff", "einstellen", *(f"{k}=" for k in vorher)], check=True)
+        subprocess.run(["kniff", "setze", "ampel"], check=True)
+        leiste_ist("CIML")
+        assert wert("maus.natuerlich") == "an"
+        a, = fenster(1)
+        r = x.rahmen(a)
+        maus(r[0] + 18, r[1] + 15, "click", "1")
+        assert warte(lambda: a not in x.liste), "der linke Punkt schließt nicht"
+        subprocess.run(["kniff", "einstellen", "fenster.knoepfe=rechts"], check=True)
+        leiste_ist("LIMC")
+        subprocess.run(["kniff", "einstellen", "fenster.knoepfe=", "skin.bedienung=aus"], check=True)
+        leiste_ist("LIMC")
+        assert wert("maus.natuerlich") == "aus"
+        subprocess.run(["kniff", "einstellen", "skin.bedienung="], check=True)
+        leiste_ist("CIML")
+        subprocess.run(["kniff", "setze", "vertraut"], check=True)
+        leiste_ist("NLIMC")
+        assert wert("maus.natuerlich") == "aus"
+    finally:
+        subprocess.run(["kniff", "setze", skin], check=True)
+        subprocess.run(["kniff", "einstellen", *(f"{k}=" + ("" if v is None else {True: "an", False: "aus"}.get(v, v)) for k, v in vorher.items())], check=True)
+        time.sleep(1.5)
 
 
 @probe

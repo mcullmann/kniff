@@ -27,7 +27,7 @@ Recommends: xserver-xorg, fonts-dejavu-core, fonts-noto-color-emoji, tesseract-o
 Suggests: nemo-python
 Description: Oberfläche im Stil von Windows 10 mit klugen Tasten
  Kniff ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben
- der bisherigen auswählen lässt. Sie bringt elf Skins, viele Win-Tasten,
+ der bisherigen auswählen lässt. Sie bringt zwölf Skins, viele Win-Tasten,
  eine nummerierte Zwischenablage und dezente Lerntipps mit.
 ENDE
 # picom und lxpolkit starten sich nach der Installation in jeder Oberfläche selbst, auch neben Cinnamon.

@@ -1,0 +1,112 @@
+{
+  "nummer": 12,
+  "id": "ampel",
+  "name": "Ampel",
+  "beschreibung": "Im Stil von macOS: helles Glas, Dock in der Mitte, Leiste oben und bunte Fensterknöpfe links.",
+  "bringt": "Fensterknöpfe links, Rollen wie am Handy, Rechtsklick mit zwei Fingern, Meldungen oben rechts",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f3f3f6",
+    "text": "#1d1d21",
+    "nebentext": "#5f5f69",
+    "linie": "#dddde3",
+    "auswahl": "#d3e4fd",
+    "akzent": "#1668dc",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 74,
+    "schwebend": true,
+    "radius": 22,
+    "fuellung": [
+      "#a8ffffff",
+      "#94eceef6"
+    ],
+    "rand": "#4dffffff",
+    "lichtkante": "#b3ffffff",
+    "schatten": 0.35,
+    "text": "#111114",
+    "akzent": "#0f5fd0",
+    "suche": "keine",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 52,
+    "feld": "#1f000000",
+    "radius": 13,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 0,
+    "flaeche": "#ffffff",
+    "text": "#1d1d21",
+    "rand": "#c9c9d2",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#ffffff",
+    "text": "#1d1d21",
+    "knopf": "#1668dc",
+    "knopftext": "#ffffff",
+    "rand": "#d2d2da"
+  },
+  "fenster": {
+    "titel": "#f3f3f6",
+    "titelAktiv": "#e9e9ee",
+    "titelText": "#74747e",
+    "titelTextAktiv": "#2c2c31",
+    "rand": "#b9b9c3",
+    "radius": 12,
+    "schatten": 0.6,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "knopfstil": "ampel",
+    "titelmitte": true,
+    "titelhoehe": 6,
+    "trennlinien": 0,
+    "startzeichen": "punkte",
+    "startgroesse": "gross",
+    "schreibtischstreifen": false,
+    "uhrdatum": "wochentag",
+    "leistenlaenge": "inhalt",
+    "leistenort": "mitte",
+    "leistenabstand": 6,
+    "zweitleiste": "oben",
+    "zweithoehe": 28,
+    "inhalt": "start,programme,trenner,papierkorb",
+    "zweitinhalt": "fenstertitel,luft,info,lage,uhr",
+    "mauseffekt": "lupe",
+    "lupenstaerke": 150,
+    "starthuepfen": true,
+    "ruf": "huepfen",
+    "anzeige": "punkt",
+    "offentrennen": true,
+    "uhrzeilen": "eine"
+  },
+  "system": {
+    "fenster.knoepfe": "links",
+    "maus.natuerlich": true,
+    "pad.natuerlich": true,
+    "pad.klick": "finger",
+    "meldung.ort": "obenrechts",
+    "fenster.alttab": "symbole"
+  },
+  "klappengrund": "#f1f1f5",
+  "startknopf": [
+    "#ffffff",
+    "#ffd479"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#7d8494",
+      "#4c5263"
+    ],
+    "ecke": 14
+  }
+}

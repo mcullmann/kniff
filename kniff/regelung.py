@@ -19,7 +19,7 @@ from Xlib.ext import screensaver, xinput
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, fenster, schirme, suchen, tasten  # noqa: E402
+from . import design, fenster, schirme, skins, suchen, tasten  # noqa: E402
 from .programme import einfach  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
@@ -114,6 +114,11 @@ def aus_text(k, v):
         except ValueError:
             pass
     return pruefe(k, v)
+
+
+def vorgaben(skin, gemerkt):
+    """Was gilt, solange niemand selbst etwas wählt: die Vorgabe von Kniff oder die des Skins."""
+    return {k: o["vor"] for k, o in OPTIONEN.items()} | gueltige(skins.mitgebracht(skin, gemerkt))
 
 
 def gueltige(gemerkt):
@@ -265,7 +270,8 @@ class Regelung(QObject):
     def lies(self):
         self.gemerkt = self.kern.e["system"]
         self.eigene = gueltige(self.gemerkt)
-        self.alle = {k: o["vor"] for k, o in OPTIONEN.items()} | self.eigene
+        self.vorgaben_ = vorgaben(self.kern.skin_mit(self.kern.e["skin"]), self.gemerkt)
+        self.alle = self.vorgaben_ | self.eigene
         self.kern.system_.tonmax = 150 if self.alle["ton.ueber"] else 100
         self.kern.system_.grenzen = (self.alle["strom.warnung"], 5)
         x = self.kern.x
@@ -275,10 +281,18 @@ class Regelung(QObject):
         if knoepfe != x.knoepfe:
             x.belege_knoepfe(knoepfe)
 
+    def skin_gewechselt(self):
+        """Ein anderer Skin bringt vielleicht andere Fensterknöpfe oder eine andere Rollrichtung mit."""
+        if vorgaben(self.kern.skin_mit(self.kern.e["skin"]), self.gemerkt) != self.vorgaben_:
+            self.neu_lesen()
+
     def neu_lesen(self):
         """Die Datei wurde von außen geändert, etwa mit `kniff einstellen`."""
-        vorher = self.alle
         self.angelegt = self.kern.x.angelegte()
+        self.uebernimm()
+
+    def uebernimm(self):
+        vorher = self.alle
         self.lies()
         anders = {k for k in self.alle if self.alle[k] != vorher[k]}
         self.werteGeaendert.emit()
@@ -292,6 +306,10 @@ class Regelung(QObject):
     @pyqtProperty("QVariant", notify=werteGeaendert)
     def werte(self):
         return self.alle
+
+    @pyqtProperty("QVariant", notify=werteGeaendert)
+    def vorgaben(self):
+        return self.vorgaben_
 
     @pyqtProperty(str, constant=True)
     def seiten(self):
@@ -323,20 +341,16 @@ class Regelung(QObject):
             return
         if k == "fenster.teilung" and k not in self.angefasst:
             self.angelegt = self.kern.x.angelegte()     # was jetzt auf einem Platz liegt, rückt gleich nach
-        if v == OPTIONEN[k]["vor"]:
+        if v == self.vorgaben_[k]:
             self.gemerkt.pop(k, None)
         else:
             self.gemerkt[k] = v
-        self.lies()
         self.kern.speichern.start()
-        self.werteGeaendert.emit()
-        self.angefasst.add(k)
-        self.offen.add(k.split(".")[0])
-        self.uhr.start()
+        self.uebernimm()
 
     @pyqtSlot(str)
     def zuruecksetzen(self, k):
-        self.setze(k, OPTIONEN[k]["vor"])
+        self.setze(k, self.vorgaben_[k])
 
     @pyqtSlot(str, result=bool)
     def eigen(self, k):
@@ -423,7 +437,7 @@ class Regelung(QObject):
         if "fenster.flaechen" in self.angefasst:
             self.kern.x.melde(self.kern.x.wurzel, "_NET_NUMBER_OF_DESKTOPS", [self.alle["fenster.flaechen"]])
         if gruppen & {"schrift", "design", "fenster", "flaeche", "maus", "bild"} or "hilfe.kontrast" in self.angefasst:
-            design.waehle(self.gemerkt, self.kern.e["regeln"])
+            design.waehle(skins.bedienung(self.kern.e, self.kern.skins), self.kern.e["regeln"])
             self.kern.trage_auf()
         if self.angefasst & {"maus.groesse", "maus.bild"}:
             self.zeiger()
@@ -457,7 +471,7 @@ class Regelung(QObject):
             self.kern.befehle.los(liste[0], lambda *_: self.fuehre_aus(liste[1:]))
 
     def eingabe(self, dazu=()):
-        eigene = set(self.eigene) | set(dazu)
+        eigene = {k for k in self.alle if k in self.eigene or self.alle[k] != OPTIONEN[k]["vor"]} | set(dazu)
         if not any(k.startswith(("maus.", "pad.")) for k in eigene):
             return
 

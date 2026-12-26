@@ -112,22 +112,23 @@ def main(a):
     if a[0] == "einstellen":
         from kniff import regelung
         eigene = regelung.gueltige(e["system"])
+        vor = regelung.vorgaben(next((s for s in alle if s["id"] == e["skin"]), alle[-1]), e["system"])
         if len(a) == 1:
             for k, o in regelung.OPTIONEN.items():
-                print(f"{'*' if k in eigene else ' '} {k:22} {skins.zeige(eigene.get(k, o['vor'])):26} {o['name']}")
+                print(f"{'*' if k in eigene else ' '} {k:22} {skins.zeige(eigene.get(k, vor[k])):26} {o['name']}")
             return 0
         for teil in a[1:]:
             k, gleich, v = teil.partition("=")
             if not gleich and k in regelung.OPTIONEN:       # nur nachsehen
-                print(skins.zeige(eigene.get(k, regelung.OPTIONEN[k]["vor"])))
+                print(skins.zeige(eigene.get(k, vor[k])))
                 continue
             try:
-                wert = regelung.aus_text(k, v) if v or k not in regelung.OPTIONEN else regelung.OPTIONEN[k]["vor"]
+                wert = regelung.aus_text(k, v) if v or k not in regelung.OPTIONEN else vor[k]
             except ValueError as f:
                 print(f, file=sys.stderr)
                 return 1
             e["system"].pop(k, None)
-            if wert != regelung.OPTIONEN[k]["vor"]:
+            if wert != vor[k]:
                 e["system"][k] = wert
         if any("=" in t for t in a[1:]):
             e.speichern()
