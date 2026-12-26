@@ -1,0 +1,421 @@
+#!/usr/bin/python3 -I
+"""Verschlüsselt USB-Sticks und externe Platten mit LUKS und verwaltet deren Schlüssel. Braucht Verwaltungsrechte.
+
+„Verschlüsseln“ (kniff/laufwerke.py) ruft es über pkexec auf. Der Auftrag kommt als eine Zeile JSON über die Eingabe, weil auf der
+Befehlszeile alle Personen am Rechner die Passwörter sähen. Endet die Eingabe, bricht langes Überschreiben ab.
+Ausgabe: Zeilen {"schritt": Text, "anteil": 0…1}, zuletzt {"ok": …} oder {"fehler": Text}.
+Formatiert wird nie ein Laufwerk, auf dem das System liegt oder das nicht mehr dasselbe ist wie in der Auswahl.
+"""
+import base64
+import json
+import os
+import re
+import select
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+UMGEBUNG = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", "LVM_SUPPRESS_FD_WARNINGS": "1"}
+ERLAUBTE_ORTE = ("/media/", "/run/media/", "/mnt/")
+LUKSTYP = "CA7D7CCB-63ED-4C53-861C-1742536059CC"
+CHIFFREN = {"aes": ("aes-xts-plain64", 512), "aes128": ("aes-xts-plain64", 256), "adiantum": ("xchacha12,aes-adiantum-plain64", 256),
+            "serpent": ("serpent-xts-plain64", 512), "twofish": ("twofish-xts-plain64", 512)}
+FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINTS,SERIAL,RO"
+
+
+class Fehler(Exception):
+    pass
+
+
+def sag(**k):
+    print(json.dumps(k, ensure_ascii=False), flush=True)
+
+
+def rufe(*a, geheim=None, neu=None, ok=(0,), frist=600):
+    """Ruft ein Programm auf. geheim geht über die Eingabe, neu über eine zweite Pipe, deren Pfad statt „{neu}“ eingesetzt wird."""
+    fds = ()
+    if neu is not None:
+        l, s = os.pipe()
+        os.write(s, neu.encode())       # Passwörter sind kürzer als der Puffer einer Pipe
+        os.close(s)
+        a, fds = [f"/proc/self/fd/{l}" if x == "{neu}" else x for x in a], (l,)
+    try:
+        r = subprocess.run(a, input=(geheim or "").encode(), capture_output=True, env=UMGEBUNG, pass_fds=fds, timeout=frist, cwd="/")
+    except FileNotFoundError:
+        raise Fehler(f"Dafür fehlt das Programm „{a[0]}“.") from None
+    except subprocess.TimeoutExpired:
+        raise Fehler("Das Laufwerk antwortet nicht mehr.") from None
+    finally:
+        for f in fds:
+            os.close(f)
+    r.text = (r.stdout + r.stderr).decode("utf-8", "replace")
+    if r.returncode not in ok:
+        zeilen = [z for z in r.text.strip().splitlines() if z]
+        raise Fehler(f"„{a[0]}“ meldet: {zeilen[-1] if zeilen else r.returncode}")
+    return r
+
+
+def settle():
+    if shutil.which("udevadm", path=UMGEBUNG["PATH"]):
+        rufe("udevadm", "settle", "--timeout=15", ok=(0, 1))
+
+
+def geraet_von(p):
+    if not isinstance(p, str) or not p.startswith("/dev/"):
+        raise Fehler("Das ist kein Laufwerk.")
+    p = os.path.realpath(p)
+    if not p.startswith("/dev/") or not stat.S_ISBLK(os.stat(p).st_mode):
+        raise Fehler("Das ist kein Laufwerk.")
+    return p
+
+
+def baum(p):
+    alle = json.loads(rufe("lsblk", "-J", "-b", "-o", FELDER, p).stdout)["blockdevices"]
+    return alle[0]
+
+
+def alle(k):
+    yield k
+    for u in k.get("children") or ():
+        yield from alle(u)
+
+
+def pruefe_ziel(p, groesse, seriennummer):
+    """Nur ein ganzes Laufwerk, das nicht zum laufenden System gehört und dasselbe ist, das ausgewählt wurde."""
+    k = baum(p)
+    if k["type"] not in ("disk", "loop"):
+        raise Fehler("Es geht nur mit ganzen Laufwerken, nicht mit einzelnen Teilen.")
+    if int(k["size"]) != groesse or (k["serial"] or "") != seriennummer:
+        raise Fehler("Das ist nicht mehr dasselbe Laufwerk wie eben. Fang bitte noch einmal von vorn an.")
+    if k["ro"] in (True, "1"):
+        raise Fehler("Das Laufwerk ist schreibgeschützt. Manche Sticks und Karten haben dafür einen kleinen Schieber.")
+    if int(k["size"]) < 64 << 20:
+        raise Fehler("Das Laufwerk ist zu klein.")
+    for t in alle(k):
+        if t["type"] not in ("disk", "loop", "part", "crypt"):
+            raise Fehler("Dieses Laufwerk gehört zu einem Verbund (RAID oder LVM). Kniff fasst es nicht an.")
+        if (t["fstype"] or "") in ("LVM2_member", "linux_raid_member", "zfs_member"):
+            raise Fehler("Dieses Laufwerk gehört zu einem Verbund (RAID, LVM oder ZFS). Kniff fasst es nicht an.")
+        for m in t["mountpoints"] or ():
+            if m and not (m + "/").startswith(ERLAUBTE_ORTE):
+                raise Fehler("Auf diesem Laufwerk liegt ein Teil deines Systems. Kniff fasst es nicht an.")
+    # lsblk nennt bei Btrfs und bind-Mounts nicht jeden Ort; mountinfo kennt alle.
+    nummern = {f"{os.major(n)}:{os.minor(n)}" for n in (os.stat(t["path"]).st_rdev for t in alle(k))}
+    with open("/proc/self/mountinfo", encoding="utf-8", errors="surrogateescape") as f:
+        for z in f:
+            t = z.split(" ")
+            if t[2] in nummern and not (t[4] + "/").startswith(ERLAUBTE_ORTE):
+                raise Fehler("Auf diesem Laufwerk liegt ein Teil deines Systems. Kniff fasst es nicht an.")
+    with open("/proc/swaps", encoding="utf-8") as f:
+        swaps = {os.path.realpath(z.split()[0]) for z in f.read().splitlines()[1:]}
+    if swaps & {os.path.realpath(t["path"]) for t in alle(k)}:
+        raise Fehler("Dieses Laufwerk benutzt dein System gerade. Kniff fasst es nicht an.")
+    return k
+
+
+def gib_frei(k):
+    """Hängt alles auf dem Laufwerk aus und schließt offene Verschlüsselung."""
+    for t in reversed(list(alle(k))):
+        for m in t["mountpoints"] or ():
+            if m:
+                r = rufe("umount", m, ok=range(256))
+                if r.returncode:
+                    raise Fehler("Auf dem Laufwerk ist noch etwas offen. Schließe Dateien und Fenster davon und versuche es noch einmal.")
+        if t["type"] == "crypt":
+            rufe("cryptsetup", "close", t["name"])
+    settle()
+
+
+def frei_zum_schreiben(p):
+    try:
+        os.close(os.open(p, os.O_RDWR | os.O_EXCL))
+    except OSError:
+        raise Fehler("Ein anderes Programm benutzt das Laufwerk gerade. Schließe es und versuche es noch einmal.") from None
+
+
+def kurz(text, bytes_):
+    return re.sub(r"[\x00-\x1f/]", " ", text).encode()[:bytes_].decode("utf-8", "ignore").strip() or "Geheim"
+
+
+def kdf(a, typ):
+    """Wie aufwendig das Raten von Passwörtern wird."""
+    aus = []
+    if typ == "luks2":
+        art = a.get("pbkdf", "argon2id")
+        if art not in ("argon2id", "pbkdf2"):
+            raise Fehler("Dieses Verfahren kennt Kniff nicht.")
+        aus += ["--pbkdf", art]
+        if art == "argon2id":       # 512 MB: So lässt sich das Laufwerk auch an kleinen Rechnern öffnen.
+            aus += ["--pbkdf-memory", str(min(max(int(a.get("speicher", 512)), 32), 4096) * 1024)]
+    return aus + ["--iter-time", str(min(max(int(a.get("zeit", 2000)), 200), 20000))]
+
+
+def formatiere(a):
+    p = geraet_von(a["geraet"])
+    typ, fs = a.get("typ", "luks2"), a.get("dateisystem", "ext4")
+    if typ not in ("luks1", "luks2") or a.get("chiffre", "aes") not in CHIFFREN:
+        raise Fehler("Dieses Verfahren kennt Kniff nicht.")
+    mkfs = {"ext4": "mkfs.ext4", "btrfs": "mkfs.btrfs", "xfs": "mkfs.xfs", "exfat": "mkfs.exfat"}.get(fs)
+    if not mkfs:
+        raise Fehler("Dieses Dateisystem kennt Kniff nicht.")
+    for b in ("cryptsetup", "sfdisk", "wipefs", mkfs):      # nachsehen, bevor etwas gelöscht wird
+        if not shutil.which(b, path=UMGEBUNG["PATH"]):
+            raise Fehler(f"Dafür fehlt das Programm „{b}“.")
+    # Ohne diese Regel (Debian: Paket dmsetup) wartet cryptsetup beim Öffnen endlos auf udev.
+    regeln = ("/usr/lib/udev/rules.d", "/lib/udev/rules.d", "/etc/udev/rules.d")
+    if shutil.which("udevadm", path=UMGEBUNG["PATH"]) and not any(re.fullmatch(r"\d+-dm\.rules", n) for o in regeln if os.path.isdir(o) for n in os.listdir(o)):
+        raise Fehler("Dafür fehlt der Baustein „dmsetup“.")
+    if len(a["passwort"]) < 1 or a.get("rettung") == a["passwort"]:
+        raise Fehler("Das Passwort fehlt.")
+    kdf(a, typ)
+    besitzer = int(os.environ.get("PKEXEC_UID") or os.environ.get("SUDO_UID") or 0)
+    k = pruefe_ziel(p, int(a["groesse"]), a["seriennummer"])
+    sag(schritt="Laufwerk frei machen", anteil=0)
+    gib_frei(k)
+    pruefe_ziel(p, int(a["groesse"]), a["seriennummer"])
+    frei_zum_schreiben(p)
+
+    # Ab hier sind die alten Daten weg.
+    sag(schritt="Altes entfernen", anteil=.05, geloescht=True)
+    for t in reversed(list(alle(k))):
+        if t["type"] == "part":
+            rufe("wipefs", "-a", "-q", t["path"])
+    rufe("wipefs", "-a", "-q", p)
+    rufe("sfdisk", "-q", "--wipe", "always", "--wipe-partitions", "always", p, geheim=f"label: gpt\ntype={LUKSTYP}\n")
+    teil = ""
+    for _ in range(40):
+        settle()
+        teil = next((t["path"] for t in baum(p).get("children") or () if t["type"] == "part"), "")
+        if teil and os.path.exists(teil):
+            break
+        time.sleep(.25)
+    if not teil:
+        raise Fehler("Das Laufwerk meldet sich nach dem Einteilen nicht zurück. Stecke es ab und wieder an.")
+    teil = geraet_von(teil)
+
+    sag(schritt="Verschlüsselung anlegen", anteil=.1)
+    chiffre, laenge = CHIFFREN[a.get("chiffre", "aes")]
+    b = ["cryptsetup", "luksFormat", "-q", "--type", typ, "--cipher", chiffre, "--key-size", str(laenge), "--key-file", "-", *kdf(a, typ)]
+    if typ == "luks2":
+        b += ["--label", kurz(a["name"], 47)]
+        if a.get("sektor") in (512, 4096):
+            b += ["--sector-size", str(a["sektor"])]
+    rufe(*b, teil, geheim=a["passwort"])
+    if a.get("rettung"):
+        sag(schritt="Rettungsschlüssel eintragen", anteil=.15)
+        rufe("cryptsetup", "luksAddKey", "-q", "--key-file", "-", *kdf(a, typ), teil, "{neu}", geheim=a["passwort"], neu=a["rettung"])
+        rolle(teil, "kniff-passwort", slot(teil, a["passwort"]))
+        rolle(teil, "kniff-rettung", slot(teil, a["rettung"]))
+
+    name = f"kniff-neu-{os.getpid()}"
+    rufe("cryptsetup", "open", "--type", "luks", "--key-file", "-", teil, name, geheim=a["passwort"])
+    offen = "/dev/mapper/" + name
+    try:
+        if a.get("ueberschreiben"):
+            ueberschreibe(offen)
+        sag(schritt="Laufwerk einrichten", anteil=.95)
+        settle()
+        wort = a["name"]
+        if fs == "ext4":
+            rufe("mkfs.ext4", "-q", "-F", "-m", "0", "-E", f"root_owner={besitzer}:{gruppe(besitzer)}", "-L", kurz(wort, 16), offen)
+        elif fs == "exfat":
+            rufe("mkfs.exfat", "-L", kurz(wort, 11), offen)
+        else:
+            rufe(mkfs, "-f", "-L", kurz(wort, 12), offen)
+            ort = tempfile.mkdtemp(prefix="kniff-", dir="/run")
+            try:
+                rufe("mount", "-t", fs, offen, ort)
+                try:
+                    os.chown(ort, besitzer, gruppe(besitzer))
+                finally:
+                    rufe("umount", ort)
+            finally:
+                os.rmdir(ort)
+        rufe("sync")
+    finally:
+        for _ in range(20):
+            settle()
+            if not rufe("cryptsetup", "close", name, ok=range(256)).returncode:
+                break
+            time.sleep(.25)
+    if shutil.which("udevadm", path=UMGEBUNG["PATH"]):
+        rufe("udevadm", "trigger", "--settle", teil, ok=range(256))
+    return {"teil": teil}
+
+
+def gruppe(uid):
+    import pwd
+    try:
+        return pwd.getpwuid(uid).pw_gid
+    except KeyError:
+        return uid
+
+
+def ueberschreibe(offen):
+    """Füllt das Laufwerk durch die Verschlüsselung hindurch mit Nullen; auf dem Laufwerk steht danach überall Zufall."""
+    leer, fertig, zuletzt = bytes(4 << 20), 0, 0
+    fd = os.open(offen, os.O_WRONLY)
+    try:
+        ganz = os.lseek(fd, 0, os.SEEK_END)
+        os.lseek(fd, 0, os.SEEK_SET)
+        while fertig < ganz:
+            n = os.write(fd, leer[:min(len(leer), ganz - fertig)])
+            fertig += n
+            if fertig - zuletzt >= 64 << 20 or fertig == ganz:
+                os.fdatasync(fd)
+                zuletzt = fertig
+                sag(schritt="Alte Daten überschreiben", anteil=.15 + .8 * fertig / ganz)
+                if select.select([0], [], [], 0)[0] and not os.read(0, 1):
+                    raise Fehler("Abgebrochen. Das Laufwerk ist jetzt leer und noch nicht benutzbar.")
+    finally:
+        os.close(fd)
+
+
+# ---------------------------------------------------------------- Schlüssel
+def luks(p):
+    p = geraet_von(p)
+    if rufe("cryptsetup", "isLuks", p, ok=range(256)).returncode:
+        raise Fehler("Dieses Laufwerk ist nicht mit LUKS verschlüsselt.")
+    return p
+
+
+def slot(p, passwort):
+    """Der Platz des Schlüssels, den dieses Passwort öffnet, oder None."""
+    r = rufe("cryptsetup", "open", "--type", "luks", "--test-passphrase", "-v", "--key-file", "-", p, geheim=passwort, ok=(0, 1, 2))
+    m = re.search(r"Key slot (\d+) unlocked", r.text)
+    return int(m[1]) if m and not r.returncode else None
+
+
+def lies(p):
+    if rufe("cryptsetup", "isLuks", "--type", "luks2", p, ok=range(256)).returncode:
+        t = rufe("cryptsetup", "luksDump", p).text
+        def feld(n):
+            m = re.search(rf"^{n}:\s*(.*)$", t, re.M)
+            return m[1].strip() if m else ""
+        return {"version": 1, "chiffre": f"{feld('Cipher name')}-{feld('Cipher mode')}", "bits": int(feld("MK bits") or 0), "marken": [],
+                "slots": [{"nr": int(n), "kdf": "pbkdf2", "rolle": ""} for n in re.findall(r"^Key Slot (\d+): ENABLED", t, re.M)]}
+    d = json.loads(rufe("cryptsetup", "luksDump", "--dump-json-metadata", p).stdout)
+    rollen = {int(s): t["type"] for t in d["tokens"].values() for s in t["keyslots"]}
+    teil = next(iter(d["segments"].values()), {})
+    return {"version": 2, "chiffre": teil.get("encryption", ""), "sektor": teil.get("sector_size", 512), "bits": 8 * next((s["key_size"] for s in d["keyslots"].values()), 0),
+            "umbau": bool(d.get("config", {}).get("requirements")), "marken": [{"id": int(i), "art": t["type"], "slots": [int(s) for s in t["keyslots"]]} for i, t in d["tokens"].items()],
+            "slots": sorted(({"nr": int(n), "kdf": s["kdf"]["type"], "speicher": s["kdf"].get("memory", 0) // 1024, "rolle": rollen.get(int(n), "")} for n, s in d["keyslots"].items() if s["type"] == "luks2"), key=lambda s: s["nr"])}
+
+
+def rolle(p, art, nr):
+    """Vermerkt im Kopf, welcher Schlüssel zum Zettel gehört. LUKS1 kann das nicht."""
+    d = lies(p)
+    if d["version"] != 2 or nr is None:
+        return
+    for m in d["marken"]:
+        if m["art"] == art:
+            rufe("cryptsetup", "token", "remove", "--token-id", str(m["id"]), p)
+    rufe("cryptsetup", "token", "import", "--json-file", "-", p, geheim=json.dumps({"type": art, "keyslots": [str(nr)]}))
+
+
+def nach_rolle(p, art):
+    return [s["nr"] for s in lies(p)["slots"] if s["rolle"] == art]
+
+
+def dazu(p, a, neu):
+    alt = slot(p, a["passwort"])
+    if alt is None:
+        raise Fehler("Das Passwort passt nicht.")
+    if not neu or slot(p, neu) is not None:
+        raise Fehler("Dieses Passwort gilt schon. Nimm ein anderes.")
+    rufe("cryptsetup", "luksAddKey", "-q", "--key-file", "-", *kdf(a, f"luks{lies(p)['version']}"), p, "{neu}", geheim=a["passwort"], neu=neu)
+    nr = slot(p, neu)
+    if nr is None:
+        raise Fehler("Der neue Schlüssel ließ sich nicht prüfen. Das alte Passwort gilt weiter.")
+    return alt, nr
+
+
+def nimm_weg(p, nr, passwort):
+    """Entfernt einen Schlüssel, aber nur, wenn „passwort“ danach noch passt."""
+    bleibt = slot(p, passwort)
+    if bleibt is None or bleibt == nr:
+        raise Fehler("Zum Entfernen braucht es ein anderes Passwort, das danach noch gilt.")
+    rufe("cryptsetup", "luksKillSlot", "-q", "--key-file", "-", p, str(nr), geheim=passwort)
+    if slot(p, passwort) is None:
+        raise Fehler("Die Prüfung nach dem Entfernen ist gescheitert.")
+
+
+def zettel(a):
+    """Neuer Rettungsschlüssel. Ein früherer von Kniff verliert dabei seine Gültigkeit."""
+    p = luks(a["geraet"])
+    alte = nach_rolle(p, "kniff-rettung")
+    offen_mit, nr = dazu(p, a, a["neu"])
+    for s in alte:
+        nimm_weg(p, s, a["neu"])
+    rolle(p, "kniff-rettung", nr)
+    if offen_mit not in alte and not nach_rolle(p, "kniff-passwort"):
+        rolle(p, "kniff-passwort", offen_mit)
+    return lies(p)
+
+
+def passwort(a):
+    """Tauscht das Passwort. Kam jemand mit dem Zettel, wird das vergessene Passwort entfernt und der Zettel bleibt gültig."""
+    p = luks(a["geraet"])
+    rettung = nach_rolle(p, "kniff-rettung")
+    alt, nr = dazu(p, a, a["neu"])
+    weg = nach_rolle(p, "kniff-passwort") if alt in rettung or a.get("mit_zettel") else [alt]
+    for s in weg:
+        if s not in rettung and s != nr:
+            nimm_weg(p, s, a["neu"])
+    rolle(p, "kniff-passwort", nr)
+    return lies(p)
+
+
+def schluessel(a):
+    p = luks(a["geraet"])
+    dazu(p, a, a["neu"])
+    return lies(p)
+
+
+def weg(a):
+    p = luks(a["geraet"])
+    nr = int(a["slot"])
+    if nr not in [s["nr"] for s in lies(p)["slots"]]:
+        raise Fehler("Diesen Schlüssel gibt es nicht mehr.")
+    nimm_weg(p, nr, a["passwort"])
+    return lies(p)
+
+
+def kopf(a):
+    """Der Kopf mit allen Schlüsseln, für eine Sicherung. Ohne ihn ist nach einem Schaden am Anfang des Laufwerks alles verloren."""
+    p = luks(a["geraet"])
+    ort = tempfile.mkdtemp(prefix="kniff-", dir="/run")
+    try:
+        rufe("cryptsetup", "luksHeaderBackup", p, "--header-backup-file", ort + "/kopf")
+        with open(ort + "/kopf", "rb") as f:
+            return {"kopf": base64.b64encode(f.read()).decode()}
+    finally:
+        shutil.rmtree(ort, ignore_errors=True)
+
+
+AUFTRAEGE = {"formatiere": formatiere, "zettel": zettel, "passwort": passwort, "schluessel": schluessel, "weg": weg, "kopf": kopf, "lies": lambda a: lies(luks(a["geraet"]))}
+
+
+def main():
+    if os.geteuid():
+        sys.exit("Bitte mit Verwaltungsrechten starten.")
+    os.umask(0o077)
+    zeile = b""         # ungepuffert lesen, damit select() später das Ende der Eingabe bemerkt
+    while not zeile.endswith(b"\n") and len(zeile) < 100_000 and (c := os.read(0, 1)):
+        zeile += c
+    try:
+        a = json.loads(zeile)
+        sag(ok=AUFTRAEGE[a["was"]](a))
+        return 0
+    except Fehler as f:
+        sag(fehler=str(f))
+    except (KeyError, ValueError, TypeError, AttributeError, OSError) as f:
+        sag(fehler=f"Das hat nicht geklappt. ({type(f).__name__}: {f})")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

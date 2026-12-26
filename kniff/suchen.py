@@ -15,6 +15,7 @@ AKTIONEN = (
     ("aufgaben", "Laufende Programme beenden", "utilities-system-monitor", "taskmanager task manager hängt prozesse systemüberwachung"),
     ("zeichen", "Smileys und Zeichen", "face-smile", "emoji emojis symbole sonderzeichen"),
     ("karte", "Tastaturkarte", "input-keyboard", "tasten shortcuts tastenkürzel hilfe"),
+    ("faecher-zu", "Alle Geheimfächer schließen", "system-lock-screen", "tresor verschlüsselt abschließen"),
     ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
 )
 

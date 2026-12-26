@@ -145,6 +145,7 @@ Item {
                 ordner ? { farben: f => D.faerbe(uris, f) } : null,
                 z.gruppe === "bild" && eins ? { name: "Als Hintergrundbild", zeichen: "bild", tu: () => D.alsHintergrund(z.uri) } : null,
                 D.packen ? { name: "Einpacken …", zeichen: "paket", tu: () => D.archiv(uris, false) } : null,
+                uris.every(u => u.startsWith("file:")) ? { name: "Verschlüsseln …", zeichen: "schloss", tu: () => D.verschluesseln(uris) } : null,
                 { name: "Pfad kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.pfadVon(u)).join("\n")) },
                 bastler ? { name: "Nur den Namen kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.dateiname(u)).join("\n")) } : null,
                 bastler ? { name: "Pfad mit Anführungszeichen kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => "'" + D.pfadVon(u).replace(/'/g, "'\\''") + "'").join(" ")) } : null

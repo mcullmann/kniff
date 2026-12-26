@@ -13,7 +13,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import anzeige, design, einstellungen, skins, werkstatt
+from . import anzeige, design, einstellungen, geheim, skins, werkstatt
 from .einstellungen import Einstellungen
 from .system import RECHTEFRAGE
 
@@ -280,6 +280,8 @@ class Sitzung:
                     t[1].wait(3)
                 except subprocess.TimeoutExpired:
                     t[1].kill()
+        if geheim.schliesse_alle():         # was noch benutzt wird, geht zu, sobald das Programm endet
+            geheim.schliesse_alle(trotzdem=True)
 
 
 def main():

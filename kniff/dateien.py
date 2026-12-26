@@ -29,7 +29,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, programme, skins, zuruf  # noqa: E402
+from . import bilder, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, programme, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}</interface></node>"""
@@ -292,6 +292,9 @@ class Blick(QObject):
 
     @pyqtSlot(str)
     def gehe(self, uri):
+        if uri.endswith(geheim.ENDUNG) and geheim.ist_fach(lokal(uri) or "/"):       # Doppelklick auf ein Geheimfach
+            self.d.verschluessle("--oeffne", lokal(uri))
+            return
         if self.stelle >= 0 and uri == self.verlauf[self.stelle]:
             self.setzeSuche("")
             self.lies(True)
@@ -876,6 +879,9 @@ class Dateien(QObject):
         self.laufwerkuhr.timeout.connect(self.orteGeaendert)
         for s in ("mount-added", "mount-removed", "mount-changed", "volume-added", "volume-removed", "volume-changed"):
             self.laufwerke.connect(s, lambda *_: self.laufwerkuhr.start())
+        self.einhaenger = Gio.UnixMountMonitor.get() if hasattr(Gio, "UnixMountMonitor") else None      # Geheimfächer, die sich von selbst schließen
+        if self.einhaenger:
+            self.einhaenger.connect("mounts-changed", lambda *_: self.laufwerkuhr.start())
         self.ausgeschnitten = set()
         self.ablage = app.clipboard()
         self.ablage.dataChanged.connect(self.ablage_neu)
@@ -1024,6 +1030,9 @@ class Dateien(QObject):
         namen = sorted({n for ns in self.e["etiketten"].values() for n in ns}, key=ordnung)
         if namen and self.e["bastler"]:
             aus.append({"kopf": "Etiketten", "eintraege": [{"name": n, "uri": ETIKETT + GLib.uri_escape_string(n, None, True), "zeichen": "fahne", "farbe": self.etikettfarbe(n)} for n in namen]})
+        if faecher := [f for f in geheim.liste() if f["da"]]:
+            aus.append({"kopf": "Geheimfächer", "eintraege": [{"name": f["name"], "uri": Gio.File.new_for_path(f["offen"]).get_uri() if f["offen"] else "geheim:" + f["ort"], "zeichen": "schloss",
+                                                               "farbe": "#2f9e62" if f["offen"] else "#7b8794", "raus": bool(f["offen"]), "zu": not f["offen"], "geheim": True} for f in faecher]})
         aus.append({"kopf": "Laufwerke", "eintraege": self.laufwerkliste()})
         netz = [{"name": "Netzwerk", "uri": "network:///", "zeichen": "welt", "farbe": "#3b7ff0"}] if "network" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
         korb = [{"name": "Papierkorb", "uri": "trash:///", "zeichen": "muell", "farbe": "#64748b"}] if "trash" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
@@ -1040,9 +1049,9 @@ class Dateien(QObject):
 
     def laufwerkliste(self):
         aus = [{"name": "Dieser Computer", "uri": "file:///", "zeichen": "platte", "farbe": "#64748b", **self.platz(Gio.File.new_for_path("/"))}]
-        self.vorgaenge = {}
+        self.vorgaenge, offen = {}, geheim.mounts()
         for m in self.laufwerke.get_mounts():
-            if m.is_shadowed():
+            if m.is_shadowed() or geheim.im_fach(m.get_root().get_path() or "", offen):
                 continue
             uri = m.get_root().get_uri()
             raus = m.can_eject() or m.can_unmount()
@@ -1059,7 +1068,10 @@ class Dateien(QObject):
 
     @pyqtSlot(str, QObject)
     def bindeEin(self, kennung, blick):
-        """Ein angestecktes, noch nicht geöffnetes Laufwerk öffnen."""
+        """Ein angestecktes, noch nicht geöffnetes Laufwerk oder ein geschlossenes Geheimfach öffnen."""
+        if kennung.startswith("geheim:"):
+            self.verschluessle("--oeffne", kennung[7:])
+            return
         v = self.vorgaenge.get(kennung)
         if not v:
             return
@@ -1128,8 +1140,35 @@ class Dateien(QObject):
             o.set_password_save(Gio.PasswordSave.FOR_SESSION)
         o.reply(Gio.MountOperationResult.HANDLED)
 
+    @staticmethod
+    def verschluessle(*a):
+        subprocess.Popen([*zuruf.kniff(), "verschluesseln", *a], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot("QVariantList")
+    def verschluesseln(self, uris):
+        self.verschluessle(*(lokal(u) for u in uris))
+
+    def schliesse_fach(self, offen):
+        """Schließt ein Geheimfach. Eigene Fenster gehen vorher hinaus, sonst hielten sie es selbst offen."""
+        uri = Gio.File.new_for_path(offen).get_uri()
+        for b in self.blicke:
+            if b.uri_ == uri or b.uri_.startswith(uri + "/"):
+                b.gehe(START)
+
+        def arbeit():
+            try:
+                geheim.schliesse(offen)
+                text = f"„{os.path.basename(offen)}“ ist geschlossen."
+            except (geheim.Fehler, OSError) as e:
+                text = str(e)
+            self.rufe(lambda: (self.meldung.emit(text, False), self.orteGeaendert.emit()))
+        threading.Thread(target=arbeit, daemon=True).start()
+
     @pyqtSlot(str)
     def wirfAus(self, uri):
+        if lokal(uri) in geheim.mounts():
+            self.schliesse_fach(lokal(uri))
+            return
         m = self.vorgaenge.get(uri)
         if not m:
             return
@@ -1449,7 +1488,7 @@ class Dateien(QObject):
         """Was beim Loslassen geschähe: kopieren, verschieben, papierkorb oder nichts. Ohne Angabe zählen die gedrückten Tasten."""
         tasten = tasten or self.app.queryKeyboardModifiers().value
         uris = [bytes(u.toEncoded()).decode() if isinstance(u, QUrl) else str(u) for u in urls]
-        if not uris or not ziel or ziel.startswith(("kniff:", "laufwerk:", "network:")) or ziel in uris:
+        if not uris or not ziel or ziel.startswith(("kniff:", "laufwerk:", "geheim:", "network:")) or ziel in uris:
             return ""
         if ziel.startswith("trash:"):
             return "" if uris[0].startswith("trash:") else "papierkorb"

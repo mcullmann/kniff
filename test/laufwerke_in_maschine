@@ -1,0 +1,43 @@
+#!/bin/sh
+# Prüft das Verschlüsseln von Laufwerken in einer virtuellen Maschine mit drei leeren, nachgebildeten USB-Sticks:
+#   test/laufwerke_in_maschine [PROBE …]
+# Das System der Maschine ist der eigene Rechner, aber nur zum Lesen; Änderungen landen in ihrem Arbeitsspeicher. Echte Laufwerke sieht sie nicht.
+# Als root starten. Braucht qemu-system-x86, busybox-static, zstd, cpio, udisks2, dmsetup, polkit und einen Ubuntu- oder Debian-Kern in /boot
+# (KERN=6.8.0-… wählt einen aus). Kniff muss eingerichtet sein, denn pkexec kennt nur den Helfer unter /usr/share/kniff.
+set -e
+hier=$(cd "$(dirname "$0")/.." && pwd)
+kern=${KERN:-$(ls /boot | sed -n 's/^vmlinuz-//p' | sort -V | tail -1)}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/i/bin" "$tmp/i/m" "$tmp/i/neu" "$tmp/i/rw" "$tmp/i/ro"
+cp /bin/busybox "$tmp/i/bin/"
+for m in 9p 9pnet_virtio overlay dm-crypt xhci-pci usb-storage uas btrfs xfs exfat; do modprobe -S "$kern" --show-depends $m 2>/dev/null || true; done |
+    awk '$1 == "insmod" && !($2 in da) { da[$2]; print $2 }' | while read -r m; do
+        z=$(basename "$m" .zst)
+        case $m in *.zst) zstd -dqc "$m" > "$tmp/i/m/$z" ;; *) cp "$m" "$tmp/i/m/$z" ;; esac
+        echo "$z"
+    done > "$tmp/liste"
+cp "$tmp/liste" "$tmp/i/m/liste"
+cat > "$tmp/i/init" <<ENDE
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+export PATH=/bin
+mkdir -p /proc /sys /dev
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
+while read m; do insmod /m/\$m 2>/dev/null; done < /m/liste
+mount -t tmpfs -o size=1200m rw /rw; mkdir /rw/o /rw/w
+mount -t 9p -o trans=virtio,version=9p2000.L,ro,cache=loose,msize=262144 wurzel /ro
+mount -t overlay -o lowerdir=/ro,upperdir=/rw/o,workdir=/rw/w neu /neu
+mount --move /dev /neu/dev; mount --move /proc /neu/proc; mount --move /sys /neu/sys
+exec switch_root /neu /bin/sh "$hier/test/laufwerke_start.sh" "$hier" "$*"
+ENDE
+chmod +x "$tmp/i/init"
+(cd "$tmp/i" && find . | cpio -o -H newc --quiet | gzip -1) > "$tmp/initrd"
+for n in 1 2 3; do truncate -s 260M "$tmp/$n.img"; done
+stick() { echo "-drive if=none,id=s$1,format=raw,cache=unsafe,file=$tmp/$1.img -device usb-storage,bus=x.0,drive=s$1,serial=KNIFF$1,removable=on"; }
+[ -w /dev/kvm ] && art="-enable-kvm -cpu host" || art="-accel tcg,thread=multi -cpu max"
+timeout "${FRIST:-900}" qemu-system-x86_64 $art -smp "$(nproc)" -m 3500 -nographic -no-reboot -nic none \
+    -kernel "/boot/vmlinuz-$kern" -initrd "$tmp/initrd" -append "console=ttyS0 quiet loglevel=3 panic=-1" \
+    -fsdev local,id=w,path=/,security_model=none,readonly=on,multidevs=remap -device virtio-9p-pci,fsdev=w,mount_tag=wurzel \
+    -device qemu-xhci,id=x $(stick 1) $(stick 2) $(stick 3) < /dev/null | tee "$tmp/aus"
+grep -q "^LAUFWERKE OK" "$tmp/aus"

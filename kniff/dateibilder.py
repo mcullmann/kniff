@@ -13,7 +13,7 @@ from PyQt6.QtCore import QSize, Qt, QUrl
 from PyQt6.QtGui import QIcon, QImage, QImageReader
 from PyQt6.QtQuick import QQuickImageProvider
 
-from . import bilder, design
+from . import bilder, design, geheim
 from .skins import helligkeit, misch
 
 ZEICHEN = {
@@ -188,12 +188,17 @@ def vorschau(uri, pfad, zeit, mime):
     global BEFEHLE
     if str(pfad).startswith(str(vorschauordner())):
         return str(pfad)
+    lager = vorschauordner()
+    if geheim.im_fach(pfad):        # sonst läge ein lesbares Abbild auf der Festplatte; dieser Ordner lebt nur im Arbeitsspeicher
+        if not os.path.isdir(os.environ.get("XDG_RUNTIME_DIR", "")):
+            return ""
+        lager = Path(os.environ["XDG_RUNTIME_DIR"]) / "kniff-vorschau"
     name = hashlib.md5(uri.encode()).hexdigest() + ".png"
-    ziel = vorschauordner() / "x-large" / name
-    for alt in (ziel, vorschauordner() / "large" / name) if not mime.startswith("image/") else (ziel,):
+    ziel = lager / "x-large" / name
+    for alt in (ziel, lager / "large" / name) if not mime.startswith("image/") else (ziel,):
         if alt.exists() and QImageReader(str(alt)).text("Thumb::MTime") == str(zeit):
             return str(alt)
-    if (vorschauordner() / "fail/kniff" / name).exists() and QImageReader(str(vorschauordner() / "fail/kniff" / name)).text("Thumb::MTime") == str(zeit):
+    if (lager / "fail/kniff" / name).exists() and QImageReader(str(lager / "fail/kniff" / name)).text("Thumb::MTime") == str(zeit):
         return ""
     bild = QImage()
     if mime in SELBST:
@@ -222,7 +227,7 @@ def vorschau(uri, pfad, zeit, mime):
                     pass
     gut = not bild.isNull()
     if not gut:
-        ziel = vorschauordner() / "fail/kniff" / name
+        ziel = lager / "fail/kniff" / name
         bild = QImage(1, 1, QImage.Format.Format_ARGB32)
         bild.fill(0)
     bild.setText("Thumb::URI", uri)

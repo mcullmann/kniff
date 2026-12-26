@@ -39,3 +39,9 @@ gut | bef:ffmpeg | Bildschirm aufnehmen | ffmpeg | /usr/bin/ffmpeg | ffmpeg | /u
 gut | bef:zenity | Dateien auswählen | zenity | zenity | zenity | zenity | zenity | zenity
 gut | bef:tesseract/tesseract-ocr | Text aus Bildern lesen | tesseract-ocr tesseract-ocr-deu | tesseract tesseract-langpack-deu | tesseract tesseract-data-deu | tesseract-ocr tesseract-ocr-traineddata-german | tesseract-ocr tesseract-ocr-deu | tesseract-ocr tesseract-ocr-data-deu
 gut | py:numpy | Text aus Bildern lesen | python3-numpy | python3-numpy | python-numpy | python3-numpy | python3-numpy | py3-numpy
+gut | bef:gocryptfs | Geheimfächer | gocryptfs | gocryptfs | gocryptfs | gocryptfs | gocryptfs | gocryptfs
+gut | bef:fusermount3/fusermount | Geheimfächer | fuse3 | fuse3 | fuse3 | fuse3 | fuse3 | fuse3
+gut | bef:cryptsetup | Laufwerke verschlüsseln | cryptsetup-bin dmsetup | cryptsetup | cryptsetup | cryptsetup | cryptsetup | cryptsetup
+gut | bef:sfdisk | Laufwerke verschlüsseln | fdisk | util-linux | util-linux | util-linux | util-linux | sfdisk lsblk
+gut | bef:udisksctl | Laufwerke öffnen | udisks2 | udisks2 | udisks2 | udisks2 | udisks2 | udisks2
+gut | bef:7z/7zz/7za | verschlüsselte Dateien verschicken | 7zip | 7zip | 7zip | 7zip | 7zip | 7zip

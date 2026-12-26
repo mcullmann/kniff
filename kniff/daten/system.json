@@ -205,7 +205,7 @@
    "teile": [{"titel": "Zeit", "liste": "zeit"}, {"titel": "Sprache", "liste": "sprache"}]},
   {"id": "konto", "gruppe": "Person und Zeit", "name": "Konto", "bild": "person", "text": "Name, Bild, Passwort, andere Personen", "worte": "benutzer passwort profilbild anmeldung familie nutzer",
    "teile": [{"titel": "Du", "liste": "konto"}, {"titel": "Alle Personen an diesem Rechner", "liste": "konto.alle"}]},
-  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Firewall, Zwischenablage", "worte": "datenschutz sperre sperrbildschirm firewall verlauf privat",
+  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Verschlüsseln, Firewall, Zwischenablage", "worte": "verschlüsselung verschlüsseln geheimfach tresor passwort datenschutz sperre sperrbildschirm firewall verlauf privat",
    "teile": [
     {"titel": "Sperren", "optionen": [
       {"id": "sperre.nach", "name": "Von selbst sperren nach", "hilfe": "Mit Win + L geht es sofort.", "art": "minuten", "vor": 10},
