@@ -101,7 +101,10 @@
       {"id": "pad.schreiben", "fein": true, "name": "Beim Tippen auf der Tastatur ausschalten", "art": "schalter", "vor": true, "wenn": "pad.an"}]},
     {"titel": "Mauszeiger", "optionen": [
       {"id": "maus.groesse", "name": "Größe des Mauszeigers", "hilfe": "Offene Programme übernehmen das nach dem nächsten Start.", "art": "wahl", "werte": [[24, "Normal"], [32, "Groß"], [48, "Sehr groß"], [64, "Riesig"]], "vor": 24, "worte": "zeiger cursor"},
-      {"id": "maus.bild", "name": "Aussehen", "art": "wahl", "werte": "zeiger", "vor": "", "worte": "zeiger cursor"}]}]},
+      {"id": "maus.bild", "name": "Aussehen", "art": "wahl", "werte": "zeiger", "vor": "", "worte": "zeiger cursor"},
+      {"id": "maus.schuetteln", "name": "Beim Schütteln riesig", "hilfe": "Zeiger weg? Beweg die Maus schnell hin und her.", "art": "schalter", "vor": true, "worte": "zeiger finden suchen vergrößern shake"},
+      {"id": "maus.schuettelgross", "fein": true, "name": "Größe beim Schütteln", "art": "regler", "von": 80, "bis": 400, "schritt": 20, "einheit": "", "vor": 180, "wenn": "maus.schuetteln"},
+      {"id": "maus.schuettelsinn", "fein": true, "name": "Wie stark schütteln?", "art": "wahl", "werte": [["leicht", "Leicht"], ["mittel", "Mittel"], ["schwer", "Kräftig"]], "vor": "mittel", "wenn": "maus.schuetteln"}]}]},
   {"id": "tastatur", "gruppe": "Geräte", "name": "Tastatur", "bild": "tastatur", "text": "Sprache der Tasten, Wiederholung, Feststelltaste", "worte": "layout belegung qwertz caps lock num compose umschalten sprache",
    "teile": [
     {"titel": "Belegung", "liste": "tastatur.belegung"},
@@ -260,7 +263,9 @@
       {"id": "foto.warten", "name": "Vorher warten", "hilfe": "So kannst du noch ein Menü öffnen.", "art": "regler", "von": 0, "bis": 10, "schritt": 1, "einheit": "s", "vor": 0, "worte": "verzögerung timer"},
       {"id": "foto.kopieren", "name": "Gleich kopieren", "art": "schalter", "vor": true, "worte": "zwischenablage"},
       {"id": "foto.bemalen", "name": "Gleich bemalen", "hilfe": "Öffnet jedes neue Foto mit Pfeilen, Text und Textmarker.", "art": "schalter", "vor": false, "worte": "zeichnen markieren beschriften pfeil"},
-      {"id": "foto.oeffnen", "name": "Danach öffnen", "art": "schalter", "vor": false}]}]},
+      {"id": "foto.oeffnen", "name": "Danach öffnen", "art": "schalter", "vor": false}]},
+    {"titel": "Auf dem Bildschirm malen", "optionen": [
+      {"id": "malen.weg", "name": "Gemaltes verschwindet von selbst", "art": "wahl", "werte": [[0, "Nie"], [3, "Nach 3 Sekunden"], [6, "Nach 6 Sekunden"], [15, "Nach 15 Sekunden"]], "vor": 0, "worte": "verblassen vorführen erklären"}]}]},
   {"id": "film", "gruppe": "Für Bastler", "fein": true, "name": "Bildschirmaufnahme", "bild": "aufnahme", "text": "Ton, Kamerabild, Ordner, Güte", "worte": "screencast video aufnehmen recording webcam mitschnitt film",
    "teile": [
     {"titel": "Was kommt mit aufs Video?", "optionen": [

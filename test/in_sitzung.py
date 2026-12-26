@@ -1597,6 +1597,90 @@ def foto_bemalen():
             subprocess.run(["kniff", "einstellen", "foto.ordner=", "foto.bemalen="], check=True)
 
 
+def sichtbar(titel):
+    """Wie offen(), aber auch für Flächen, die an der Fensterverwaltung vorbeigehen"""
+    return subprocess.run(["xdotool", "search", "--onlyvisible", "--name", f"^{titel}$"], capture_output=True).returncode == 0
+
+
+def bildpunkt(px, py):
+    r = x.wurzel.get_image(round(px), round(py), 1, 1, 2, 0xffffffff).data
+    return tuple(r[2::-1])
+
+
+@probe
+def auf_dem_bildschirm_malen():
+    """Win+Umschalt+P: malen, durch die Fläche hindurch bedienen, weitermalen, mit derselben Taste beenden."""
+    a, b = fenster(2)
+    taste("super+Left")
+    wahl_offen()
+    taste("Escape")
+    wahl_offen(False)
+    x.aktiviere(a)
+    assert warte(lambda: x.aktiv == a)
+    taste("super+Right")
+    erwarte(a, "rechts")
+    x.aktiviere(b)
+    assert warte(lambda: x.aktiv == b)
+    time.sleep(1)       # Fenster blenden ein
+
+    def bus():
+        return subprocess.run(["pgrep", "-f", "kniff schirmmalen"], capture_output=True).returncode == 0
+    fx, fy, fb, fh = x.rahmen(a)
+    mx, my = fx + fb / 2, fy + fh / 2 + 30
+    vorher = bildpunkt(mx, my)
+    taste("super+shift+p")
+    assert warte(lambda: sichtbar("Kniff-Malen"), 12), "die Malfläche erscheint nicht"
+    time.sleep(1)
+    taste("s")      # Stift
+    maus(mx - 80, my, "mousedown", "1")
+    for i in range(9):
+        time.sleep(.03)
+        maus(mx - 80 + 20 * i, my)
+    subprocess.run(["xdotool", "mouseup", "1"], check=True)
+    maus(mx, my + 90)
+    assert warte(lambda: bildpunkt(mx, my) != vorher), "der Strich ist nicht zu sehen"
+    gemalt = bildpunkt(mx, my)
+    taste("b")
+    time.sleep(.4)
+    klick((mx, my + 60))
+    assert warte(lambda: x.aktiv == a), "der Klick geht nicht hindurch"
+    assert bildpunkt(mx, my) == gemalt, "das Gemalte ist weg"
+    taste("super+shift+p")
+    time.sleep(.6)
+    assert bus(), "statt weiterzumalen ist Schluss"
+    taste("Delete")
+    assert warte(lambda: bildpunkt(mx, my) != gemalt), "Entf wischt nicht weg"
+    taste("super+shift+p")
+    assert warte(lambda: not bus()), "die Taste beendet es nicht"
+    assert warte(lambda: bildpunkt(mx, my) == vorher), "auf dem Bildschirm bleibt etwas zurück"
+
+
+@probe
+def zeiger_beim_schuetteln():
+    fenster(0)
+
+    def schuettle():
+        for i in range(24):     # nur die Bewegung um ein Stück sieht für den Grafikserver aus wie eine echte Maus
+            subprocess.run(["xdotool", "mousemove_relative", "--", str(-60 if i // 4 % 2 else 60), "0"], check=True)
+            time.sleep(.012)
+
+    def riesig():
+        return sichtbar("Kniff-Zeiger")
+    maus(640, 420)
+    time.sleep(1)
+    schuettle()
+    assert warte(riesig, 2), "der Zeiger wird nicht riesig"
+    time.sleep(.25)
+    assert warte(lambda: not riesig(), 3), "der Zeiger bleibt riesig"
+    subprocess.run(["kniff", "einstellen", "maus.schuetteln=aus"], check=True)
+    try:
+        time.sleep(1)
+        schuettle()
+        assert not warte(riesig, 1), "abgeschaltet und trotzdem riesig"
+    finally:
+        subprocess.run(["kniff", "einstellen", "maus.schuetteln="], check=True)
+
+
 def film_laeuft():
     return subprocess.run(["pgrep", "-f", "ffmpeg.*x11grab"], capture_output=True).returncode == 0
 

@@ -134,6 +134,7 @@ class Blatt(QQuickPaintedItem):
 
 
 class Bemalen(QObject):
+    reihe = tuple(w[0] for w in WERKZEUGE)      # welche Werkzeuge in welcher Reihenfolge
     skinGeaendert = pyqtSignal()
     werteGeaendert = pyqtSignal()
     standGeaendert = pyqtSignal()
@@ -192,7 +193,7 @@ class Bemalen(QObject):
 
     @pyqtProperty("QVariant", notify=werteGeaendert)
     def werkzeuge(self):
-        return [{"id": w[0], "name": w[1], "zeichen": w[2], "taste": w[3], "hilfe": w[4]} for w in WERKZEUGE if self.bastler or not w[5]]
+        return [{"id": w[0], "name": w[1], "zeichen": w[2], "taste": w[3], "hilfe": w[4]} for w in sorted((w for w in WERKZEUGE if w[0] in self.reihe and (self.bastler or not w[5])), key=lambda w: self.reihe.index(w[0]))]
 
     @pyqtProperty("QVariant", notify=werteGeaendert)
     def werte(self):

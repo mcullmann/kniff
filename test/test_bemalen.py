@@ -11,7 +11,8 @@ sys.path.insert(0, str(WURZEL))
 try:
     from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-    from kniff import bemalen, malen
+    from kniff import bemalen, malen, schirmmalen
+    from kniff.schuetteln import Erkenner
     app = QGuiApplication.instance() or QGuiApplication([])
 except ImportError:
     malen = None
@@ -104,8 +105,7 @@ class Malen(unittest.TestCase):
             malen.form("herz", [(0, 0)])
 
 
-@unittest.skipIf(malen is None, "PyQt6 fehlt")
-class Fenster(unittest.TestCase):
+class MitFoto:
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
         self.addCleanup(self.t.cleanup)
@@ -129,6 +129,9 @@ class Fenster(unittest.TestCase):
         self.d.ziehe(x + b[0] * s, y + b[1] * s, gerade)
         self.d.lasse()
 
+
+@unittest.skipIf(malen is None, "PyQt6 fehlt")
+class Fenster(MitFoto, unittest.TestCase):
     def test_malen_zuruecknehmen_und_wiederholen(self):
         d = self.d
         d.nimmWerkzeug("pfeil")
@@ -233,6 +236,111 @@ class Fenster(unittest.TestCase):
             e = bemalen.gueltige_werte(roh)
             self.assertEqual((e["farbe"], e["werkzeug"], e["fenster"]), (bemalen.VORGABEN["farbe"], "pfeil", bemalen.VORGABEN["fenster"]))
             self.assertTrue(1 <= e["staerke"] <= 40)
+
+
+class Handattrappe:
+    """Merkt sich, was an den Grafikserver ginge"""
+
+    def __init__(self, klar=True):
+        self.klar, self.tasten, self.klicks = klar, None, None
+
+    def durchsichtig(self):
+        return self.klar
+
+    def nimm_klicks(self, _nummer, r=None):
+        self.klicks = r
+
+    def nimm_tasten(self, _nummer):
+        self.tasten = True
+
+    def gib_tasten(self):
+        self.tasten = False
+
+
+class Fensterattrappe:
+    def winId(self):
+        return 1
+
+    def isActive(self):
+        return False
+
+
+@unittest.skipIf(malen is None, "PyQt6 fehlt")
+class Schirm(MitFoto, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.hand = Handattrappe()
+        self.d = schirmmalen.Schirmmalen(app, self.hand)
+        self.d.fenster = Fensterattrappe()
+
+    def test_bedienen_laesst_klicks_durch_und_behaelt_das_gemalte(self):
+        d = self.d
+        d.leisteLiegt(10, 20, 300, 50)
+        d.nimmWerkzeug("pfeil")
+        self.zieh((50, 50), (150, 90))
+        d.bediene(True)
+        self.assertEqual((self.hand.klicks, self.hand.tasten), ((10, 20, 300, 50), False))
+        d.nimmWerkzeug("stift")
+        self.assertEqual((self.hand.klicks, self.hand.tasten, d.lage["bedient"]), (None, True, False))
+        self.assertEqual([f["art"] for f in d.formen], ["pfeil"])
+
+    def test_ohne_compositor_kein_bedienen(self):
+        d = schirmmalen.Schirmmalen(app, Handattrappe(False))
+        d.fenster = Fensterattrappe()
+        d.bediene(True)
+        self.assertFalse(d.lage["bedient"])
+        self.assertIsNotNone(d.grund)
+
+    def test_tafel_und_wegwischen(self):
+        d = self.d
+        self.zieh((50, 50), (150, 90))
+        d.wechsleTafel()
+        self.assertEqual((d.lage["tafel"], len(d.formen)), (1, 1))
+        d.leere()
+        self.assertEqual(d.formen, ())
+        d.nimmZurueck()
+        self.assertEqual(len(d.formen), 1)
+        d.bediene(True)         # unter einer Tafel gäbe es nichts zu bedienen
+        self.assertEqual(d.lage["tafel"], 0)
+
+    def test_gemaltes_verschwindet_nach_seiner_zeit(self):
+        d = self.d
+        d.verblassen = 3
+        self.zieh((50, 50), (150, 90))
+        self.zieh((50, 150), (150, 190))
+        self.assertTrue(d.uhr.isActive())
+        d.alter[id(d.formen[0])] -= 5
+        zweite = d.formen[1]
+        d.raeume_auf()
+        self.assertEqual(d.formen, (zweite,))
+        d.nimmZurueck()
+        self.assertEqual(d.formen, (zweite,))
+
+
+@unittest.skipIf(malen is None, "PyQt6 fehlt")
+class Schuetteln(unittest.TestCase):
+    def gab(self, orte, abstand=.016, **k):
+        e = Erkenner(**k)
+        return any([e.neu(x, y, i * abstand) for i, (x, y) in enumerate(orte)])
+
+    def hin_und_her(self, weite, schritte=6, mal=8):
+        eins = [i * weite / schritte for i in range(schritte)]
+        return [(500 + x, 300) for _ in range(mal // 2) for x in eins + [weite - y for y in eins]]
+
+    def test_schuetteln(self):
+        self.assertTrue(self.gab(self.hin_und_her(300)))
+        self.assertFalse(self.gab(self.hin_und_her(300), abstand=.06), "langsames Hin und Her")
+        self.assertFalse(self.gab(self.hin_und_her(40)), "Zittern")
+        self.assertFalse(self.gab(self.hin_und_her(150), groesse=2.0), "kleine Bewegung auf vergrößerter Anzeige")
+
+    def test_gewoehnliche_wege(self):
+        self.assertFalse(self.gab([(i * 60, i * 20) for i in range(30)]))
+        self.assertFalse(self.gab(self.hin_und_her(400, mal=2)), "einmal hin und zurück")
+
+    def test_empfindlichkeit(self):
+        weg = self.hin_und_her(300, mal=4)
+        self.assertTrue(self.gab(weg, sinn=3.0))
+        self.assertFalse(self.gab(weg, sinn=6.0))
 
 
 class Paket(unittest.TestCase):

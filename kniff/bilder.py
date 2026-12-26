@@ -475,6 +475,9 @@ class Bilder(QQuickImageProvider):
             strich = teile[3] if len(teile) > 3 else "1.700"
             bild = aus_svg(f'<g fill="none" stroke="{farbe}" stroke-width="{strich}" '
                            f'stroke-linecap="round" stroke-linejoin="round">{ZEICHEN.get(teile[1], "").replace("FARBE", farbe)}</g>', g, g)
+        elif art == "mauszeiger":   # die Spitze liegt genau in der Ecke
+            bild = aus_svg(f'<path d="M.6 .6V18.400l4.300-3.900 3 6.900 3.200-1.400-3-6.700h6.200z" fill="#ffffff" stroke="#{teile[1]}" '
+                           'stroke-width="1.200" stroke-linejoin="round"/>', g, g)
         elif art == "start":
             a, b = teile[1], teile[2]
             form = STARTZEICHEN.get(teile[3] if len(teile) > 3 else "", STARTZEICHEN["kniff"])

@@ -35,6 +35,7 @@ from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
+from .schuetteln import Schuetteln  # noqa: E402
 from .spielmodus import Spielmodus  # noqa: E402
 from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .downloads import Downloads  # noqa: E402
@@ -140,6 +141,7 @@ class Kern(QObject):
         self.spiel = Spielmodus(self)
         self.auskunft = Auskunft(self)
         self.film = Aufnehmer(self)
+        self.zappel = Schuetteln(self)
         self.werk = Werkstatt(self)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
@@ -1229,6 +1231,8 @@ class Kern(QObject):
             self.oeffne_server(int(rest) - 1)
         elif aktion in ("foto", "ausschnitt"):
             self.fotografiere("foto" if aktion == "ausschnitt" else "")
+        elif aktion == "schirmmalen":
+            self.starte_kniff("schirmmalen")
         elif aktion == "bemalen":
             self.fotografiere("malen")
         elif aktion in ("lauter", "leiser"):
@@ -1696,7 +1700,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb)):
+                       ("Korb", k.korb), ("Zappel", k.zappel)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1713,7 +1717,7 @@ def main():
     k.richte_leisten()
     for leiste in list(k.leistenfenster.values()):
         leiste.show()
-    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen"):
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -1723,6 +1727,7 @@ def main():
     k.werk.start()
     k.x.starte_wache()
     k.regelung.start()
+    k.zappel.richte_ein()
     k.ki.start()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.
     Gio.bus_own_name_on_connection(k.bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
