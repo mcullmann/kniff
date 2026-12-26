@@ -3,6 +3,7 @@ import grp
 import json
 import os
 import pwd
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,12 +64,25 @@ class Rechnen(unittest.TestCase):
 
     def test_nachlegen(self):
         for r, heute, jetzt in ((regel(60), tag(60), MO), (regel(60), tag(95), MO), (regel(60), tag(50), MO), (regel(0), tag(), MO), (regel(None, ["14:00", "16:00"]), tag(), MO),
-                                (regel(60, ["15:10", "07:00"]), tag(20), MO), (regel(60, ["15:10", "07:00"]), tag(200), MO), (regel(60), tag(60), MO.replace(hour=23, minute=50))):
+                                (regel(60, ["15:10", "07:00"]), tag(20), MO), (regel(60, ["15:10", "07:00"]), tag(200), MO)):
             vorher = z.lage(r, heute, None, jetzt)["rest"]
             neu, frei = z.lege_nach(r, heute, None, jetzt, 30)
             self.assertAlmostEqual(z.lage(r, neu, frei, jetzt)["rest"], vorher + 1800, delta=1, msg=(r, heute, jetzt))
             wieder, frei = z.lege_nach(r, neu, frei, jetzt, 0)
             self.assertAlmostEqual(z.lage(r, wieder, frei, jetzt)["rest"], vorher, delta=1)
+
+    def test_kurz_vor_mitternacht_zaehlt_der_naechste_tag(self):
+        spaet = MO.replace(hour=23, minute=50)
+        r = {**regel(None), "minuten": [None, 0, 45, None, None, None, None]}
+        self.assertEqual(self.rest(r, jetzt=spaet)[:2], (10, "zeit"))                            # Montag frei, Dienstag gar nicht
+        self.assertEqual(self.rest(r, jetzt=MO.replace(hour=23, minute=29))[0], None)            # vorher zählt nur heute
+        self.assertEqual(self.rest(regel(60), tag(20), jetzt=spaet)[0], 70)
+        self.assertEqual(self.rest(regel(60), tag(55), jetzt=spaet)[0], 5)                       # heute ist schon vorher Schluss
+        self.assertEqual(self.rest({**r, "schlaf": [["23:55", "07:00"]] * 7}, jetzt=spaet), (5, "schlaf", "07:00"))
+        neu, frei = z.lege_nach(regel(0), tag(), None, spaet, 30)
+        self.assertEqual(self.rest(regel(0), neu, frei, spaet)[0], 30)
+        neu, frei = z.lege_nach(regel(60), tag(60), None, spaet, 30)                             # reicht bis in den neuen Tag, dessen Zeit kommt dazu
+        self.assertEqual(self.rest(regel(60), neu, frei, spaet)[0], 70)
 
     def test_nachgelegtes_gilt_ueber_mitternacht(self):
         jetzt = MO.replace(hour=23, minute=50)
@@ -106,6 +120,72 @@ class Regeln(unittest.TestCase):
                 self.assertFalse(z.begrenzbar(person(999)))
 
 
+class Ausweg(unittest.TestCase):
+    """Niemand darf sich aussperren, auch nicht dort, wo das einzige Konto keine Verwaltungsrechte hat."""
+    @staticmethod
+    def konten(*namen):
+        return [pwd.struct_passwd((n, "x", 0 if n == "root" else 1000 + i, 1000, n, "/", "/bin/bash")) for i, n in enumerate(namen)]
+
+    def grund(self, begrenzt, namen, zu=(), eltern=()):
+        return z.ohne_ausweg(set(begrenzt), self.konten(*namen), set(zu), lambda p: p.pw_name in eltern)
+
+    def test_faelle(self):
+        self.assertIn("kein Konto ohne Grenze", self.grund(["papa"], ["root", "papa"]))                      # Debian mit root-Passwort, ein Konto
+        self.assertIn("kein Konto ohne Grenze", self.grund(["papa", "mia"], ["root", "papa", "mia"]))
+        self.assertEqual(self.grund(["mia"], ["root", "papa", "mia"]), "")                                   # root hat ein Passwort
+        self.assertIn("wieder ausschalten", self.grund(["mia"], ["root", "papa", "mia"], zu=["root"]))       # niemand verwaltet
+        self.assertEqual(self.grund(["mia"], ["root", "papa", "mia"], zu=["root"], eltern=["papa"]), "")     # Mint, Ubuntu
+        self.assertIn("kein Konto ohne Grenze", self.grund(["mia"], ["root", "papa", "mia"], zu=["papa"], eltern=["papa"]))
+        self.assertIn("wieder ausschalten", self.grund(["mia"], ["root", "papa", "oma", "mia"], zu=["root", "papa"], eltern=["papa"]))
+
+    def test_gesperrte_konten(self):
+        with tempfile.TemporaryDirectory() as o:
+            d = Path(o) / "shadow"
+            d.write_text("root:!:1::::::\npapa:$y$abc:1:0:99999:7:::\nleer::1::::::\ndienst:*:1::::::\nalt:$y$abc:1::::100:20000:\nneu:$y$abc:1:::::20002:\n", "utf-8")
+            self.assertEqual(z.gesperrte(d, 20001), {"root", "dienst", "alt"})
+            self.assertEqual(z.gesperrte(d, 20002), {"root", "dienst", "alt", "neu"})
+            self.assertEqual(z.gesperrte(Path(o) / "fehlt"), set())
+
+    def test_setze_lehnt_ab(self):
+        with tempfile.TemporaryDirectory() as o, mock.patch.object(z, "REGELN", Path(o) / "r.json"), mock.patch.object(z, "konto", lambda _n: MIA), \
+                mock.patch.object(z, "begrenzbar", lambda _p: True), mock.patch.object(z, "ohne_ausweg", lambda _n: "geht nicht"), mock.patch.object(z, "systemctl") as s:
+            with self.assertRaisesRegex(ValueError, "geht nicht"):
+                z.setze({"mia": regel()})
+            self.assertFalse((Path(o) / "r.json").exists())
+            s.return_value.returncode = 0
+            z.setze({"mia": regel(an=False)})       # ausschalten geht immer
+
+
+class Logind(unittest.TestCase):
+    """Was ein Konto über seine Sitzung behauptet, darf es nicht unsichtbar machen."""
+    def alle(self, *sitzungen, warten=False, mal=1):
+        a = z.Anmeldungen.__new__(z.Anmeldungen)
+        a.herrenlos, a.GLib = 0, mock.Mock(Error=OSError)
+        grund = {"State": "active", "Class": "user", "Type": "x11", "Service": "gdm-password", "Seat": ("seat0", "/"), "Remote": False, "Desktop": ""}
+        werte = {f"/{i}": {**grund, "Active": s.get("State", "active") == "active", **s} for i, s in enumerate(sitzungen)}
+        a.ruf = lambda _n, pfad, _s, was, *_w: ([(p[1:], 1001, "mia", "", p) for p in werte],) if was == "ListSessions" else (werte[pfad],)
+        with mock.patch.object(z, "wartet_auf_anmeldung", lambda: warten):
+            for _ in range(mal):
+                aus = a.alle()
+        return [s["id"] for s in aus]
+
+    def test_gefaelschte_klasse(self):
+        for klasse in ("user", "user-early", "background", "greeter", "lock-screen", "manager", ""):
+            self.assertEqual(self.alle({"Class": klasse}), ["0"], klasse)
+
+    def test_ohne_mensch(self):
+        for dienst in ("cron", "crond", "atd", "systemd-user"):
+            self.assertEqual(self.alle({"Class": "background", "Service": dienst, "Seat": ("", "/")}), [], dienst)
+        self.assertEqual(self.alle({"Service": "sshd", "Class": "background", "Seat": ("", "/")}), ["0"])
+
+    def test_gefaelschte_konsole(self):
+        """Mit falscher Nummer der Konsole gilt eine Sitzung als „im Hintergrund“, obwohl sie zu sehen ist."""
+        self.assertEqual(self.alle({"State": "online"}), [])                                # der Wechsel dauert einen Augenblick
+        self.assertEqual(self.alle({"State": "online"}, mal=3), ["0"])
+        self.assertEqual(self.alle({"State": "online"}, {"Service": "lightdm-greeter", "Class": "greeter"}, mal=5), ["1"])     # davor steht das Anmeldebild
+        self.assertEqual(self.alle({"State": "online"}, mal=5, warten=True), [])            # davor steht eine leere Textkonsole
+
+
 class Falsch:
     """Statt logind und Anmeldebild."""
     def __init__(self):
@@ -131,12 +211,13 @@ class Dienst(unittest.TestCase):
         self.addCleanup(o.cleanup)
         self.o = Path(o.name)
         (self.o / "auftrag").mkdir()
-        self.a, self.zeit, self.t, self.darf = Falsch(), MO, 1000.0, True
+        self.a, self.zeit, self.t, self.darf, self.gefahr = Falsch(), MO, 1000.0, True, ""
         self.neu()
         self.regeln(regel(60))
 
     def neu(self):
-        self.w = z.Waechter(self.a, self.o / "regeln.json", self.o / "stand", self.o, lambda: self.zeit, lambda: self.t, lambda n: MIA if n == "mia" else None, lambda _p: self.darf)
+        self.w = z.Waechter(self.a, self.o / "regeln.json", self.o / "stand", self.o, lambda: self.zeit, lambda: self.t, lambda n: MIA if n == "mia" else None, lambda _p: self.darf,
+                             lambda _namen: self.gefahr)
 
     def regeln(self, r):
         z.schreibe(self.o / "regeln.json", {"konten": {"mia": r}})
@@ -269,6 +350,28 @@ class Dienst(unittest.TestCase):
         self.laufe(300)
         self.assertEqual((self.a.getan, self.stand()), ([], {}))
 
+    def test_ohne_ausweg_gilt_keine_grenze(self):
+        """Verliert das letzte Elternkonto später Passwort oder Rechte, endet jede Grenze; kommt es zurück, gilt sie wieder."""
+        self.regeln(regel(0))
+        self.da()
+        self.gefahr = "niemand übrig"
+        self.laufe(300)
+        self.assertEqual((self.a.getan, self.stand()), ([], {}))
+        self.gefahr = ""
+        self.laufe(200)
+        self.assertIn("bild", self.a.getan)
+
+    def test_warnt_vor_mitternacht(self):
+        self.regeln({**regel(None), "minuten": [None, 0, None, None, None, None, None]})     # Montag frei, Dienstag gar nicht
+        self.zeit = MO.replace(hour=23, minute=0)
+        self.da()
+        self.laufe(49 * 60)
+        self.assertEqual(self.a.getan, [])
+        self.laufe(10 * 60 + 30)
+        self.assertEqual(self.a.getan, ["Noch 10 Minuten", "Noch 5 Minuten", "Noch 1 Minute"])
+        self.laufe(120)
+        self.assertEqual(self.a.getan[3:5], ["Deine Zeit für heute ist um", "bild"])
+
     def test_abschalten_wirkt_sofort(self):
         self.regeln(regel(0))
         self.da()
@@ -298,7 +401,21 @@ class Paket(unittest.TestCase):
         t = (WURZEL / "paket/io.github.mcullmann.kniff.policy").read_text("utf-8")
         teil = t[t.index("kniff.kinderzeit"):]
         self.assertNotIn("_keep</", teil)
-        self.assertEqual(teil.count(">auth_admin<"), 3)
+        self.assertEqual(teil.count(">auth_admin<"), 6)
+        self.assertNotIn(">yes<", teil)
+
+    def test_jede_passwortfrage_sagt_was_geschieht(self):
+        t = (WURZEL / "paket/io.github.mcullmann.kniff.policy").read_text("utf-8")
+        fragen = {w[0]: re.search("<message>([^<]*)<", a)[1] for a in t.split("<action ") if (w := re.findall("/usr/share/kniff/(kinderzeit[^<]*)<", a))}
+        self.assertEqual(set(fragen), {"kinderzeit", "kinderzeit-mehr"})
+        self.assertIn("höchstens eine Stunde", fragen["kinderzeit-mehr"])
+        self.assertIn("ausgeschaltet", fragen["kinderzeit"])
+        with mock.patch.object(os, "geteuid", lambda: 0), mock.patch.object(z, "mehr") as mehr, mock.patch("sys.stderr"):
+            self.assertEqual(z.main(["nachlegen", "mia", "15"]), 0)
+            mehr.assert_called_once_with("mia", 15, 60)
+            self.assertEqual(z.main(["nachlegen", "mia", "0"]), 2)      # Zurücknehmen gehört zur anderen Frage
+        with mock.patch.object(z, "lies_regeln", lambda: {"mia": regel()}), self.assertRaisesRegex(ValueError, "höchstens 60"):
+            z.mehr("mia", 61, z.KURZ)
 
     def test_ohne_kniff_lauffaehig(self):
         """Der Dienst läuft als root mit „python3 -I“ und findet den Rest von Kniff nicht."""

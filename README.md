@@ -457,7 +457,7 @@ kniff sichern ~/kniff.json             # alle Einstellungen sichern
 kniff laden ~/kniff.json               # und wieder übernehmen
 ```
 
-**Bildschirmzeit für Kinder.** Unter Einstellungen → „Kinder“ lassen sich je Konto eine tägliche Nutzungsdauer und eine Schlafenszeit festlegen; Eltern legen mit ihrem Passwort Zeit nach. Ein Systemdienst setzt die Grenze in jeder Oberfläche durch, auch in Cinnamon und auf Textkonsolen. Er ist ab Werk ausgeschaltet. Verwalterkonten erhalten nie eine Grenze, sodass sich niemand dauerhaft aussperrt. Gegen den Start von einem USB-Stick oder den Rettungsmodus schützt die Funktion nicht. Verfahren, Umgehungsmöglichkeiten und Prüfstand: [Bildschirmzeit für Kinder](docs/kinderzeit.md).
+**Bildschirmzeit für Kinder.** Unter Einstellungen → „Kinder“ lassen sich je Konto eine tägliche Nutzungsdauer und eine Schlafenszeit festlegen; Eltern legen mit ihrem Passwort Zeit nach. Ein Systemdienst setzt die Grenze in jeder Oberfläche durch, auch in Cinnamon und auf Textkonsolen. Er ist ab Werk ausgeschaltet. Verwalterkonten erhalten nie eine Grenze, und ohne verbleibendes freies Konto und Zugang zur Verwaltung lehnt Kniff jede Grenze ab, sodass sich niemand dauerhaft aussperrt. Gegen den Start von einem USB-Stick oder den Rettungsmodus schützt die Funktion nicht. Verfahren, Umgehungsmöglichkeiten und Prüfstand: [Bildschirmzeit für Kinder](docs/kinderzeit.md).
 
 ![Bildschirmzeit: Ansicht für Eltern und für das Kind](docs/bilder/kinderzeit.png)
 

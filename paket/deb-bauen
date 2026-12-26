@@ -87,5 +87,5 @@ if [ "$1" = purge ]; then rm -rf /etc/kniff /var/lib/kniff-kinderzeit; fi
 ENDE
 chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/prerm" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
-find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name laufwerk-schloss ! -name 'handy-*' ! -name backup-holen ! -name rueckweg -exec chmod 644 {} +
+find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name backup-holen ! -name rueckweg -exec chmod 644 {} +
 dpkg-deb --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"

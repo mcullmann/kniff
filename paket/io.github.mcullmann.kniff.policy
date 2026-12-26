@@ -41,9 +41,15 @@
   </action>
   <!-- Ohne „keep“: Sonst könnte das Kind nach der Eingabe eines Elternteils minutenlang selbst weiter nachlegen. -->
   <action id="io.github.mcullmann.kniff.kinderzeit">
-    <description>Bildschirmzeit für Kinder ändern</description>
-    <message>Kniff möchte die Bildschirmzeit ändern. Dafür braucht es das Passwort eines Elternteils.</message>
+    <description>Regeln der Bildschirmzeit für Kinder ändern oder ausschalten</description>
+    <message>Achtung, Eltern: Hier werden die REGELN der Bildschirmzeit geändert oder ganz ausgeschaltet. Das gilt auf Dauer. Wolltest du nur etwas Zeit nachlegen, brich hier ab.</message>
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/kinderzeit</annotate>
+  </action>
+  <action id="io.github.mcullmann.kniff.kinderzeit-mehr">
+    <description>Einem Kind für heute etwas Zeit nachlegen</description>
+    <message>Ein Kind bekommt mehr Zeit am Rechner, höchstens eine Stunde. Sonst ändert sich nichts. Dafür braucht es das Passwort eines Elternteils.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/kinderzeit-mehr</annotate>
   </action>
 </policyconfig>

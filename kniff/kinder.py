@@ -11,7 +11,9 @@ from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
 from . import kinderzeit
 
-HELFER = Path("/usr/share/kniff/kinderzeit")      # nur diesen Pfad kennt die Passwortfrage (paket/*.policy)
+# Jeder Pfad hat eine eigene Passwortfrage (paket/*.policy), damit Eltern lesen, wofür sie ihr Passwort eingeben.
+HELFER = Path("/usr/share/kniff/kinderzeit")            # Regeln ändern, Nachgelegtes zurücknehmen
+NACHLEGER = Path("/usr/share/kniff/kinderzeit-mehr")    # nur Zeit nachlegen, höchstens eine Stunde
 VORSCHLAG = {"an": False, "minuten": [60] * 5 + [120] * 2, "schlaf": [["20:00", "07:00"]] * 4 + [["21:00", "08:00"]] * 2 + [["20:00", "07:00"]]}
 
 
@@ -37,16 +39,31 @@ class Kinder(QObject):
     @pyqtSlot()
     def lies(self):
         """Alle Personen mit ihren Regeln; geschieht beim Öffnen der Seite und nach jeder Änderung."""
-        regeln, aus = kinderzeit.lies_regeln(), []
-        for p in pwd.getpwall():
-            if 1000 <= p.pw_uid < 60000 and not p.pw_shell.endswith(("nologin", "false")):
-                aus.append({"name": p.pw_name, "voll": p.pw_gecos.split(",")[0] or p.pw_name, "uid": p.pw_uid, "geht": kinderzeit.begrenzbar(p),
+        regeln, aus, alle = kinderzeit.lies_regeln(), [], pwd.getpwall()
+        begrenzt = {n for n, k in regeln.items() if k["an"]}
+        for p in alle:
+            if kinderzeit.person(p):
+                warum = self.warum_nicht(p, alle, begrenzt)
+                aus.append({"name": p.pw_name, "voll": p.pw_gecos.split(",")[0] or p.pw_name, "uid": p.pw_uid, "geht": not warum, "warum": warum,
                             "du": p.pw_uid == os.getuid(), "regel": regeln.get(p.pw_name, VORSCHLAG)})
         neu = json.dumps(sorted(aus, key=lambda k: k["voll"].casefold()), ensure_ascii=False)
         if neu != self.konten_:
             self.konten_ = neu
             self.kontenGeaendert.emit()
         self.lies_stand()
+
+    @staticmethod
+    def warum_nicht(p, alle, begrenzt):
+        """Warum für diese Person keine Grenze angeboten wird; leer, wenn es geht. Das letzte Wort hat der Helfer mit root-Rechten."""
+        if kinderzeit.verwalter(p):
+            return "Darf den Rechner verwalten. Dafür gibt es keine Grenze, damit sich niemand aussperrt."
+        if p.pw_name in begrenzt:       # ausschalten und nachlegen muss immer gehen
+            return ""
+        if p.pw_uid == os.getuid() and not any(kinderzeit.person(q) and kinderzeit.verwalter(q) for q in alle):
+            return "Das ist dein eigenes Konto. Eine Grenze könnte dich selbst aussperren."
+        if kinderzeit.ohne_ausweg(begrenzt | {p.pw_name}, alle):
+            return "Ein Konto muss ohne Grenze bleiben, sonst kommt niemand mehr an den Rechner."
+        return ""
 
     def lies_stand(self):
         neu = {}
@@ -111,7 +128,7 @@ class Kinder(QObject):
             self.meldungGeaendert.emit()
 
     # ---- Ändern, immer mit Passwort
-    def los(self, *was):
+    def los(self, helfer, *was):
         if self.wartet_:
             return
 
@@ -122,16 +139,19 @@ class Kinder(QObject):
                 "Die Passwortfrage ist nicht verfügbar. Im Terminal geht es mit: sudo kniff kinderzeit" if code == 127 else (fehl.strip().splitlines() or ["Das hat nicht geklappt."])[-1][:300]
             self.meldungGeaendert.emit()
             self.lies()
-            if code and was[0] == "mehr":
+            if code and helfer == NACHLEGER:
                 self.k.selbstmeldung("Keine Zeit nachgelegt", self.meldung_)
         self.wartet_, self.meldung_ = True, ""
         self.meldungGeaendert.emit()
-        self.k.befehle.los(["pkexec", str(HELFER), *was], da)
+        self.k.befehle.los(["pkexec", str(helfer), *was], da)
 
     @pyqtSlot(str)
     def setze(self, regeln):
-        self.los("setze", regeln)
+        self.los(HELFER, "setze", regeln)
 
     @pyqtSlot(str, int)
     def mehr(self, name, minuten):
-        self.los("mehr", name, str(minuten))
+        if minuten > 0:
+            self.los(NACHLEGER, name, str(minuten))
+        else:
+            self.los(HELFER, "mehr", name, "0")

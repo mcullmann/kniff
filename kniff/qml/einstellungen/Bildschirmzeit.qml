@@ -105,7 +105,7 @@ Column {
             Stellzeile {
                 width: parent.width
                 z_: ({ name: "Bildschirmzeit begrenzen", art: "schalter", bild: "person", hilfe: !karte.modelData.regel.an ? "Gilt in jeder Oberfläche, nicht nur in Kniff."
-                    : !karte.stand ? "Der Dienst läuft gerade nicht, deshalb gilt keine Grenze." : (karte.stand.da ? "Gerade angemeldet. " : "") + "Heute benutzt: " + karte.stand.benutzttext + (karte.stand.rest === null ? ", ohne Grenze" : ", übrig: " + karte.stand.text) })
+                    : !karte.stand ? "Gerade gilt keine Grenze. Der Dienst läuft nicht, oder es gäbe kein freies Elternkonto mehr." : (karte.stand.da ? "Gerade angemeldet. " : "") + "Heute benutzt: " + karte.stand.benutzttext + (karte.stand.rest === null ? ", ohne Grenze" : ", übrig: " + karte.stand.text) })
                 wert: karte.regel.an
                 onGeaendert: neu => { const r = JSON.parse(JSON.stringify(karte.regel)); r.an = neu; karte.regel = r; }
             }
@@ -169,7 +169,7 @@ Column {
                 required property int index
                 width: ohne.width
                 strich: index > 0
-                z_: ({ name: modelData.voll, bild: "schild", art: "info", hilfe: "Darf den Rechner verwalten. Dafür gibt es keine Grenze, damit sich niemand aussperrt." })
+                z_: ({ name: modelData.voll, bild: "schild", art: "info", hilfe: modelData.warum })
                 wert: modelData.du ? "Du" : ""
             }
         }
