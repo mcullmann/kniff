@@ -48,6 +48,7 @@ var alle = [
     { id: "zeichen", tasten: ["Win", "."], name: "Smileys und Zeichen", text: "zeigt Smileys und besondere Zeichen", ab: 1, aktion: "zeichen" },
     { id: "schnellmenue", tasten: ["Win", "X"], name: "Schnellmenü am Startknopf", text: "öffnet das Schnellmenü am Startknopf", ab: 99, aktion: "schnellmenue" },
     { id: "aufgaben", tasten: ["Strg", "Umschalt", "Esc"], name: "Laufende Programme beenden", text: "hilft, wenn ein Programm hängt", ab: 99, aktion: "aufgaben" },
+    { id: "spielmodus", tasten: ["Win", "F"], name: "Spielmodus an und aus", text: "gibt volle Kraft zum Spielen, und nichts stört", ab: 99, aktion: "spielmodus" },
     { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" },
     { id: "ki", tasten: ["Win", "Umschalt", "J"], name: "KI: was darf sie?", text: "", ab: 99, aktion: "ki" },

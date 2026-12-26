@@ -84,7 +84,7 @@ class Regeln(unittest.TestCase):
             self.assertIsNone(regeln.automatik(a), a)
 
     def test_jedes_ereignis_wird_ausgeloest(self):
-        code = "".join((WURZEL / f"kniff/{d}.py").read_text("utf-8") for d in ("shell", "regelung", "werkstatt"))
+        code = "".join((WURZEL / f"kniff/{d}.py").read_text("utf-8") for d in ("shell", "regelung", "werkstatt", "spielmodus"))
         for e in regeln.EREIGNISSE:
             self.assertRegex(code, rf'"{e}"', e)
 
