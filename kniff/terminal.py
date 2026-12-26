@@ -116,17 +116,39 @@ def punkt(farbe):
 def nach_vorn(fenster):
     """Holt ein Fenster nach vorn, das von außen bestellt wurde, etwa mit einem Klick in den Einstellungen.
 
-    Openbox hält es sonst für aufdringlich, wenn in der letzten Sekunde ein anderes Fenster bedient wurde, und lässt es dahinter."""
+    Openbox hält es sonst für aufdringlich, wenn in der letzten Sekunde ein anderes Fenster bedient wurde, und lässt es dahinter. Die Bitte verpufft,
+    solange Openbox das Fenster noch nicht führt; deshalb geht sie erst danach hinaus, und wenn sie nichts bewirkt, noch höchstens zweimal."""
     nr = nummer(fenster)
     if not nr:
         return
     d = display.Display()
-    try:
-        w = d.create_resource_object("window", nr)
-        d.screen().root.send_event(xevent.ClientMessage(window=w, client_type=d.intern_atom("_NET_ACTIVE_WINDOW"), data=(32, [2, X.CurrentTime, 0, 0, 0])),
-                                   event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
-    finally:
-        d.close()
+    wurzel, aktiv, alle = d.screen().root, d.intern_atom("_NET_ACTIVE_WINDOW"), d.intern_atom("_NET_CLIENT_LIST")
+    stand = {"runde": 0, "gebeten": 0, "weg": False}
+    fenster.connect("destroy", lambda *_: stand.update(weg=True))
+
+    def werte(name):
+        w = wurzel.get_full_property(name, X.AnyPropertyType)
+        return list(w.value) if w else []
+
+    def runde():
+        stand["runde"] += 1
+        weiter = False
+        try:
+            if not stand["weg"] and stand["runde"] <= 100 and nr not in werte(aktiv):
+                if nr in werte(alle) and stand["runde"] >= stand.get("naechste", 0):
+                    w = d.create_resource_object("window", nr)
+                    wurzel.send_event(xevent.ClientMessage(window=w, client_type=aktiv, data=(32, [2, X.CurrentTime, 0, 0, 0])),
+                                      event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+                    d.flush()
+                    stand["gebeten"] += 1
+                    stand["naechste"] = stand["runde"] + 8
+                weiter = stand["gebeten"] < 3
+        finally:
+            if not weiter:
+                d.close()
+        return weiter
+    if runde():
+        GLib.timeout_add(30, runde)
 
 
 class Feld(Gtk.Box):
@@ -229,7 +251,7 @@ class Feld(Gtk.Box):
             self.fraglich = True
             self.vte.feed(("\r\n\x1b[1m Vorsicht: In der Datei zu diesem Server steht ein Befehl.\x1b[0m\r\n"
                            f" Er würde gleich auf {server.klar(server.adresse(self.server))} laufen:\r\n\r\n   {server.klar(self.server['befehl'])}\r\n\r\n"
-                           " Du kennst ihn nicht? Dann nimm die Eingabetaste.\r\n\r\n Eingabe: nur verbinden    J: Befehl immer erlauben    Esc: schließen\r\n").encode())
+                           " Du kennst ihn nicht? Dann nimm die Eingabetaste.\r\n\r\n Eingabe: nur verbinden\r\n J: Befehl immer erlauben\r\n Esc: schließen\r\n").encode())
             return
         umgebung = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE", "DESKTOP_STARTUP_ID", "WINDOWID")}
         if self.server:
@@ -1542,11 +1564,14 @@ class Terminal(Gtk.Application):
             f.uebernimm(was)
         else:
             f.dazu(Blatt(self, was))
+        self.zeige_vorn(f)
+        return f
+
+    def zeige_vorn(self, f):
         zeit = Gtk.get_current_event_time()
         f.present_with_time(zeit or Gdk.CURRENT_TIME)
-        if not zeit:
+        if not zeit:        # von außen bestellt, nicht mit einem Klick oder einer Taste hier im Terminal
             self.nach(lambda: nach_vorn(f))
-        return f
 
     def do_window_added(self, f):
         Gtk.Application.do_window_added(self, f)
@@ -1770,7 +1795,7 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
         da = self.offener_platz(p)
         if da:
             da[0].zeige(da[1])
-            da[0].present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+            self.zeige_vorn(da[0])
         elif fenster:
             neu = [fenster.dazu(self.blatt_aus(b, p["id"]), zeigen=False) for b in p["reiter"]]
             if not fenster.gast:
@@ -1785,7 +1810,7 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
         f.dazu(erstes)
         for b in rest:
             f.dazu(b, zeigen=False)
-        f.present_with_time(Gtk.get_current_event_time() or Gdk.CURRENT_TIME)
+        self.zeige_vorn(f)
         return f
 
     def neues_nach_wunsch(self, ort):
