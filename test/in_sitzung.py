@@ -1383,6 +1383,39 @@ def webseite_als_programm():
         subprocess.run(["pkill", "-f", "kniff webseite"], check=False)
 
 
+@probe
+def ki_starten_und_not_aus():
+    """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
+    from kniff import ki
+    if ki.kasten_geht():
+        print("        ausgelassen: " + ki.kasten_geht())
+        return
+    marke = "7391.25"       # so lange schläft nur diese Probe
+    lebt = lambda: subprocess.run(["pgrep", "-xf", f"sleep {marke}"], capture_output=True).returncode == 0  # noqa: E731
+    geheim = Path.home() / "kniff-probe-geheim.txt"
+    geheim.write_text("geheim")
+    try:
+        subprocess.run(["kniff", "einstellen", "ki.helfer=eigener", f"ki.befehl=sh -c 'ls {geheim} && exit; sleep {marke} & wait'"], check=True)
+        taste("super+j")        # noch ist die KI aus
+        time.sleep(1)
+        assert not lebt() and not ki.laufende(), "startet, obwohl die KI aus ist"
+        taste("Escape")
+        subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+        time.sleep(.5)
+        taste("super+j")
+        assert warte(lebt, 8), "der Helfer startet nicht oder sieht persönliche Dateien"
+        assert [z["stufe"] for z in ki.laufende()] == ["reden"]
+        taste("super+Escape")
+        assert warte(lambda: not lebt()), "der Hintergrundprozess überlebt den Not-Aus"
+        assert warte(lambda: ki.einstellung()["stufe"] == "aus"), "die KI bleibt an"
+        taste("Escape")
+        assert warte(lambda: not terminals()), "das Fenster bleibt offen"
+    finally:
+        geheim.unlink()
+        subprocess.run(["kniff", "ki", "aus"], check=False)
+        subprocess.run(["kniff", "einstellen", "ki.helfer=", "ki.befehl="], check=True)
+
+
 if __name__ == "__main__":
     schlecht = 0
     for f in proben:
