@@ -197,7 +197,7 @@ kniff anpassen mauseffekt=lupe lupenstaerke=180               # Lupe wie in eine
 kniff anpassen verstecken=an versteckwann=beruehrt            # Leiste weicht Fenstern aus
 ```
 
-Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Ist „Bewegungen verringern“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
+Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Ist „Weniger Bewegung“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
 
 **Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
 
