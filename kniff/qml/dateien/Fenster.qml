@@ -23,7 +23,7 @@ Window {
     readonly property var blick: jetzt && !jetzt.gast ? jetzt : blatt && ordner.includes(blatt.letzter) ? blatt.letzter : ordner[0] || alleOrdner.find(b => b === letzter) || alleOrdner[0] || ersatz || null
     readonly property var alleOrdner: [].concat(...reiter.map(r => r.felder)).filter(b => !b.gast)
     readonly property var drueben: { const i = ordner.indexOf(blick); return ordner.length > 1 ? ordner[(i + 1) % ordner.length] : null; }
-    property bool schliesst: false          // Das Fenster geht zu, sobald alle Gäste weg sind.
+    property var geht: null                 // Dieses Fenster oder einer seiner Reiter geht zu, sobald die Gäste darin weg sind. Bleibt einer, bleibt alles.
     property var geschlossen: []
     readonly property bool gross: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property bool schmal: width < 760
@@ -64,13 +64,13 @@ Window {
     }
     function hoere(b) { if (b.gast) b.weg.connect(() => gastWeg(b)); }
     function neuerReiter(uri, hinten) {
-        schliesst = false;
+        geht = null;
         const r = amt.neuesBlatt(D.blick(uri));
         fuegeEin([r], reiter.length, hinten ? null : r);
     }
     // „Dazu“: ein Terminal im gerade gezeigten Ordner oder der Browser, gleich neben dem jetzigen Reiter
     function neuerGast(art) {
-        schliesst = false;
+        geht = null;
         const g = gastHier(art);
         if (g) { const r = amt.neuesBlatt(g); fuegeEin([r], aktuell + 1, r); }
     }
@@ -83,21 +83,24 @@ Window {
         const i = reiter.findIndex(r => r.felder.includes(g));
         if (i < 0) return;
         const r = reiter[i];
-        if (r.geteilt) { r.nimm(g); Qt.callLater(zeigeStand); }
-        else if (schliesst && !reiter.some(x => x !== r && x.felder.some(b => b.gast))) { reiter = reiter.filter(x => x !== r); r.destroy(400); close(); return; }
+        if (r.geteilt) {
+            r.nimm(g);
+            if (geht === r && !r.felder.some(b => b.gast)) { schliesseReiter(i); return; }
+            Qt.callLater(zeigeStand);
+        }
+        else if (geht === w && !reiter.some(x => x !== r && x.felder.some(b => b.gast))) { reiter = reiter.filter(x => x !== r); r.destroy(400); close(); return; }
         else { nimmHeraus(i); r.destroy(400); }
-        if (schliesst && reiter.length && !reiter.some(x => x.felder.some(b => b.gast))) close();
+        if (geht === w && reiter.length && !reiter.some(x => x.felder.some(b => b.gast))) close();
     }
     function schliesseReiter(i) {
-        const r = reiter[i];
-        for (const b of r.felder.slice().reverse()) {
-            if (b.gast) {           // Er fragt vielleicht noch nach, deshalb kommt er dazu nach vorn.
-                springe(i);
-                G.schliesse(b);
-            } else if (r.geteilt)
-                schliesseFeld(b);
+        const r = reiter[i], gaeste = r.felder.filter(b => b.gast);
+        if (gaeste.length) {        // Sie fragen vielleicht noch nach, deshalb kommt der Reiter nach vorn. Die Ordner gehen erst, wenn alle Gäste weg sind.
+            springe(i);
+            geht = r;
+            for (const g of gaeste) G.schliesse(g);
+            return;
         }
-        if (r.geteilt || r.felder[0].gast) return;
+        for (const b of r.felder.slice(1).reverse()) schliesseFeld(b);
         if (reiter.length < 2) { close(); return; }
         const b = r.felder[0];
         if (!b.start) geschlossen = geschlossen.concat([b.uri]).slice(-20);
@@ -109,7 +112,7 @@ Window {
     // ---- Felder: ein Reiter, mehrere Bereiche
     function nimmFeld(b) {
         if (!blatt || !b || b === jetzt || !blatt.felder.includes(b)) return;
-        schliesst = false;
+        geht = null;
         blatt.aktiv = b;
         zeigeStand();
     }
@@ -130,7 +133,7 @@ Window {
     }
     function teile(seite, neu) {
         if (!blatt) return;
-        schliesst = false;
+        geht = null;
         const b = neu || zwilling(jetzt);
         blatt.teile(jetzt, seite, b, b);
         zeigeStand();
@@ -145,7 +148,7 @@ Window {
     function ordne(n) {
         const r = blatt;
         if (!r || n === r.felder.length) return;
-        schliesst = false;
+        geht = null;
         const felder = r.felder, vorn = r.aktiv;
         if (n < felder.length) {
             // Unbenutzte Startseiten gehen zuerst.
@@ -252,7 +255,7 @@ Window {
     // Alle Felder eines anderen Reiters kommen neben ein Feld von hier.
     function nimmDazu(r, s) {
         if (!blatt || r === blatt || !blatt.felder.includes(s.feld)) return;
-        schliesst = false;
+        geht = null;
         r.felder.forEach(hoere);
         blatt.teile(s.feld, s.seite, r.baum, r.aktiv);
         zeigeStand();
@@ -326,8 +329,8 @@ Window {
         neuerReiter(geschlossen[geschlossen.length - 1]);
         geschlossen = geschlossen.slice(0, -1);
     }
-    function wechsle(um) { schliesst = false; aktuell = (aktuell + um + reiter.length) % reiter.length; }
-    function springe(i) { schliesst = false; if (i < reiter.length) aktuell = i; }
+    function wechsle(um) { geht = null; aktuell = (aktuell + um + reiter.length) % reiter.length; }
+    function springe(i) { geht = null; if (i < reiter.length) aktuell = i; }
     Instantiator {      // Ist ein Gast vorn, greift gaeste.py dieselben Tasten ab.
         model: 9
         Shortcut { required property int index; sequence: "Alt+" + (index + 1); onActivated: w.springe(index) }
@@ -349,7 +352,8 @@ Window {
             else if (art === "browser") w.neuerGast(art);
             else w.neuerReiter(ort);
         }
-        function onFeld(wirt, g) { if (wirt === w.nr) w.nimmFeld(g); }
+        function onFeld(wirt, g) { if (wirt === w.nr) { w.geht = null; w.nimmFeld(g); } }
+        function onBleibt(wirt) { if (wirt === w.nr) w.geht = null; }
         function onNaechstes(wirt) { if (wirt === w.nr) w.naechstes(1); }
         function onNachbar(wirt, wohin) { if (wirt === w.nr) w.nachbar(wohin); }
         function onTeile(wirt, seite) { if (wirt === w.nr) w.teile(seite); }
@@ -403,7 +407,7 @@ Window {
         const felder = [].concat(...reiter.map(r => r.felder)), gaeste = felder.filter(b => b.gast);
         if (gaeste.length) {            // erst dürfen alle Gäste gehen, das letzte „weg“ schließt dann das Fenster
             e.accepted = false;
-            schliesst = true;
+            geht = w;
             for (const g of gaeste) G.schliesse(g);
             return;
         }

@@ -1127,6 +1127,8 @@ class Fenster(Gtk.ApplicationWindow):
         if any(f.arbeitet() for f in felder) or len(lebt) > 1:
             text = f"Hier sind noch {len(lebt)} Terminals offen. Alle schließen?" if len(lebt) > 1 else "Hier läuft noch etwas. Trotzdem schließen?"
             if not self.app.frage(self, text, "Schließen"):
+                if self.gast:
+                    self.app.ruf_dateien("bleibt", nummer(self))
                 return True
         for f in felder:
             f.beende()

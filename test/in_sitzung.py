@@ -1928,6 +1928,38 @@ def terminal_neben_ordner():
 
 
 @probe
+def abbrechen_laesst_alles_stehen():
+    """Läuft im Terminal noch etwas und jemand antwortet „Abbrechen“, bleiben Reiter und Fenster, wie sie sind, auch später."""
+    with Gemischt() as t:
+        n, ordner = t.oeffne(), Path(t.ort.name).name
+        t.terminal_dazu(n)
+        rx, ry, rb, rh = x.rahmen(n)
+        ziehe((rx + 260, ry + 22), (rx + rb - 60, ry + rh // 2))
+        time.sleep(1)
+        titel = lambda: x.liste[n]["titel"]      # noqa: E731
+        for schliesse in (lambda: taste("alt+F4"), lambda: maus(rx + 60, ry + 22, "click", "2")):
+            time.sleep(.5)
+            subprocess.run(["xdotool", "type", "--delay", "8", "sleep 300\n"], check=True)
+            time.sleep(.6)
+            schliesse()
+            time.sleep(1.2)
+            taste("Escape")
+            time.sleep(.6)
+            assert n in x.liste, "das Fenster ist trotz „Abbrechen“ zu"
+            taste("ctrl+c")
+            assert t.frage("echo da") == "da", "das Terminal ist trotz „Abbrechen“ weg"
+        taste("alt+Left")
+        assert warte(lambda: titel() == ordner), "der Ordner daneben ist weg"
+        taste("F6")
+        time.sleep(.4)
+        taste("ctrl+d")
+        time.sleep(1.5)
+        assert n in x.liste and titel() == ordner, "mit der Shell ging auch das Fenster zu"
+        taste("alt+F4")
+        assert warte(lambda: not dateifenster()), "das Fenster schließt nicht mehr"
+
+
+@probe
 def ordner_neben_terminal():
     """Im Terminalfenster „Ordner daneben“: Ordner und Terminal teilen sich danach einen Reiter."""
     with Gemischt() as t:

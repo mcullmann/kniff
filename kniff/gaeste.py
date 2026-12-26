@@ -146,6 +146,7 @@ class Gaeste(QObject):
     teile = pyqtSignal(int, str)
     ordne = pyqtSignal(int, int)                            # Wirt, wie viele Felder
     alsReiter = pyqtSignal(int, QObject)
+    bleibt = pyqtSignal(int)                                # Wirt; „Abbrechen“ auf die Frage, ob ein Terminal zugehen darf
     mische = pyqtSignal(str, str, str, "QVariantList")      # Terminalfenster, was dazukommt, Ordner, Platz
     meldung = pyqtSignal(str, bool)
 
@@ -712,9 +713,11 @@ class Gaeste(QObject):
             (self.weiter if was == "weiter" else self.schiebe).emit(g.wirt, int(w[1]))
         elif was == "dazu" and len(w) == 3 and (g := self.gaeste.get(int(w[0]))):
             self.dazu.emit(g.wirt, w[1], w[2])
-        elif was in ("nachbar", "teile", "ordne", "alsreiter") and w and (g := self.gaeste.get(int(w[0]))):
+        elif was in ("nachbar", "teile", "ordne", "alsreiter", "bleibt") and w and (g := self.gaeste.get(int(w[0]))):
             if was == "ordne":
                 self.ordne.emit(g.wirt, int(w[1]))
+            elif was == "bleibt":
+                self.bleibt.emit(g.wirt)
             elif was == "alsreiter":
                 self.alsReiter.emit(g.wirt, g)
             else:
