@@ -21,6 +21,8 @@
   kniff windows [DATEI]            öffnet ein Windows-Programm (.exe, .msi) mit Anleitung
   kniff umzug [ORDNER]             holt Dateien und Lesezeichen von einer Windows-Platte
   kniff webseite [ADRESSE]         macht aus einer Webseite ein eigenes Programm
+  kniff handy [DATEI ...]          verbindet Handy und Rechner; mit Dateien: legt sie fürs Handy bereit
+  kniff handy --code               zeigt den kopierten Text als QR-Code (mit „-“ dahinter: den Text aus der Eingabe)
   kniff ki                         startet den KI-Helfer mit der gewählten Freigabestufe
   kniff ki stufe [NAME]            zeigt oder ändert sie: aus, reden, ordner, programme, alles
   kniff ki aus                     beendet alle KI-Helfer und schaltet die KI ab
@@ -96,6 +98,9 @@ def main(a):
     if a[0] == "webseite":
         from kniff import webseiten
         return webseiten.main(a[1:]) or 0
+    if a[0] == "handy":
+        from kniff import handy
+        return handy.main(a[1:]) or 0
     if a[0] == "ki":
         from kniff import ki
         return ki.main(a[1:]) or 0

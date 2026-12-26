@@ -145,6 +145,7 @@ Item {
                 ordner && eins ? { name: D.werte.favoriten.includes(z.uri) ? "Kein Lieblingsordner mehr" : "Zu den Lieblingsordnern", zeichen: "stern", tu: () => D.favorit(z.uri, !D.werte.favoriten.includes(z.uri)) } : null,
                 ordner ? { farben: f => D.faerbe(uris, f) } : null,
                 z.gruppe === "bild" && eins ? { name: "Als Hintergrundbild", zeichen: "bild", tu: () => D.alsHintergrund(z.uri) } : null,
+                !gewaehlt.some(e => e.ordner) ? { name: "Ans Handy schicken", zeichen: "handy", tu: () => D.ansHandy(uris) } : null,
                 D.packen ? { name: "Einpacken …", zeichen: "paket", tu: () => D.archiv(uris, false) } : null,
                 { name: "Pfad kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.pfadVon(u)).join("\n")) },
                 bastler ? { name: "Nur den Namen kopieren", zeichen: "text", tu: () => D.kopiereText(uris.map(u => D.dateiname(u)).join("\n")) } : null,

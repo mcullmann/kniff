@@ -2068,6 +2068,30 @@ def webseite_als_programm():
 
 
 @probe
+def handy_und_code():
+    """Das Fenster „Handy“ öffnet sich auf Zuruf; Kopiertes wird mit Win+V und Q zum QR-Code."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-handy"]
+    try:
+        subprocess.run(["kniff", "tue", "handy"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(.5)
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+        subprocess.run(["xclip", "-selection", "clipboard"], input="https://example.org/probe", text=True, check=True)
+        time.sleep(.8)
+        taste("super+v")
+        time.sleep(1)
+        taste("q")
+        assert warte(offen_, 8), "Q zeigt keinen Code"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff handy"], check=False)
+
+
+@probe
 def ki_starten_und_not_aus():
     """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
     from kniff import ki
