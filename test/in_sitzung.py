@@ -786,6 +786,60 @@ def einstellungsfenster():
 
 
 @probe
+def rundgang():
+    """Beim ersten Start von selbst offen; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
+    datei = Path.home() / ".config/kniff/einstellungen.json"
+    protokoll = Path.home() / ".cache/kniff/sitzung.log"
+    vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
+    skin = json.loads(datei.read_text("utf-8"))["skin"]
+
+    def da():
+        return next((f["nr"] for f in x.programme() if f["klasse"] == "kniff-rundgang"), 0)
+
+    def merkt(k, wert):
+        return warte(lambda: json.loads(datei.read_text("utf-8"))[k] == wert)
+    fenster(0)
+    subprocess.run(["kniff", "tue", "rundgang"], check=True)
+    assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich nicht"
+    n, r = da(), x.rahmen(da())
+    try:
+        subprocess.run(["kniff", "setze", "papier"], check=True)
+        time.sleep(1.5)
+        lies()
+        assert da() == n, "der Rundgang übersteht den Skinwechsel nicht"
+        x.aktiviere(n)
+        time.sleep(.3)
+        taste("Return")     # weiter zu den Tasten; hat der Rechner WLAN ohne Verbindung, liegt eine Seite dazwischen
+        time.sleep(.5)
+        taste("super+Left")
+        assert warte(lambda: x.auf_platz(n) == "links"), "Win + ← bewegt den Rundgang nicht"
+        taste("super+Right")
+        assert warte(lambda: x.auf_platz(n) == "rechts"), "Win + → bewegt den Rundgang nicht"
+        taste("Super_L")
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "das Startmenü bleibt zu"
+        taste("Super_L")
+        assert warte(lambda: x.aktiv == n), "der Rundgang ist nach dem Startmenü nicht mehr vorn"
+        for _ in range(5):
+            if da():
+                taste("Return")
+                time.sleep(.5)
+                lies()
+        assert warte(lambda: not da()), "der Rundgang endet nicht"
+        assert merkt("rundgang", "fertig"), "das Ende ist nicht gemerkt"
+        subprocess.run(["kniff", "tue", "rundgang"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich kein zweites Mal"
+        neu = x.rahmen(da())       # senkrecht hängt alles an der Leiste des Skins, der inzwischen ein anderer ist
+        assert all(abs(neu[i] - r[i]) < 6 for i in (0, 2)), f"steht nicht wieder in der Mitte: {neu} statt {r}"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "der Rundgang lässt sich nicht schließen"
+    finally:
+        subprocess.run(["kniff", "tue", "rundgang-zu"], check=True)
+        subprocess.run(["kniff", "setze", skin], check=True)
+    if protokoll.exists():
+        assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
+
+
+@probe
 def einstellen_im_terminal():
     """Werte wirken sofort und gehen wieder auf die Vorgabe zurück."""
     def verzug():
@@ -2040,6 +2094,7 @@ def gesten():
 
 if __name__ == "__main__":
     schlecht = 0
+    subprocess.run(["kniff", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem
     for f in proben:
         if sys.argv[1:] and f.__name__ not in sys.argv[1:]:
             continue
