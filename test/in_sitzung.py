@@ -2133,7 +2133,7 @@ def arbeitsplatz_mit_einem_klick():
             assert warte(lambda: x.aktiv == n)
             assert os.path.realpath(t.frage("pwd")) == os.path.realpath(ordner)
             taste("alt+Right")
-            assert t.frage("pwd; echo $PROBE").split() == ["/", "da"], "das zweite Feld beginnt anders als gespeichert"
+            assert t.frage("echo $PWD $PROBE") == "/ da", "das zweite Feld beginnt anders als gespeichert"
             subprocess.run(["kniff", "terminal", "--arbeitsplatz", "kniffprobe"], check=True)
             time.sleep(1)
             assert len(terminals()) == 2, "der offene Arbeitsplatz öffnet sich doppelt"
