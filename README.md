@@ -28,7 +28,7 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 
 | System | Stand der Prüfung |
 |---|---|
-| Linux Mint 22.3, Ubuntu 24.04, Debian 13, Fedora 45, Arch Linux, Void Linux, Alpine Linux 3.25 | in Containern eingerichtet, auf virtuellem Bildschirm mit 32 Bedienproben geprüft, rückstandsfrei entfernt |
+| Ubuntu 24.04 (Grundsystem von Linux Mint 22), Debian 13, Fedora 45, Arch Linux, Void Linux, Alpine Linux 3.25 | in Containern eingerichtet, auf virtuellem Bildschirm mit 32 Bedienproben geprüft, rückstandsfrei entfernt |
 | openSUSE | vorbereitet, Paketnamen nicht geprüft |
 | Anmeldebild, echte Hardware, Grafikbeschleunigung | noch nicht geprüft |
 

@@ -40,13 +40,19 @@ Die Paketnamen je System stehen an einer Stelle: [`kniff/daten/bausteine.txt`](.
 
 Die Prüfung erfolgte am 26. Dezember 2026 in Containern mit virtuellem Bildschirm (1280 × 1024 Bildpunkte, Zeichnen ohne Grafikkarte). Das Skript [`test/auf_distribution`](../test/auf_distribution) richtet Kniff ein, prüft die Bausteine, führt die Tests ohne Bildschirm und anschließend 32 Bedienproben in einer laufenden Sitzung aus, richtet erneut ein, entfernt Kniff und sucht nach Rückständen.
 
-| System | Python | Qt | Bedienproben | Entfernen ohne Rückstand |
-|---|---|---|---|---|
-@@TABELLE@@
+| System | Python | Qt | picom | Bedienproben | Entfernen ohne Rückstand |
+|---|---|---|---|---|---|
+| Ubuntu 24.04 | 3.12 | 6.4 | 10 | 32 von 32 | ja |
+| Linux Mint 22.3 (nur Grundsystem) | 3.12 | 6.4 | 10 | 32 von 32 | ja |
+| Debian 13 | 3.13 | 6.8 | 12.5 | 32 von 32 | ja |
+| Void Linux | 3.14 | 6.11 | 13 | 32 von 32 | ja |
+| Fedora 45 | 3.15 | 6.12 | 13 | 32 von 32 | ja |
+| Arch Linux | 3.14 | 6.12 | 13 | 32 von 32 | ja |
+| Alpine Linux 3.25 | 3.14 | 6.12 | 13 | 32 von 32 | ja |
 
 Einschränkungen der Prüfung:
 
-- Das Abbild von Linux Mint wurde ohne die Mint-eigene Paketquelle geprüft, da diese in der Prüfumgebung nicht erreichbar war. Alle Bausteine stammten aus den Quellen von Ubuntu 24.04.
+- Das verwendete Abbild `linuxmintd/mint22.3-amd64` enthält nur das Grundsystem von Ubuntu 24.04 und meldet sich auch so; die Mint-eigene Paketquelle war in der Prüfumgebung nicht erreichbar. Cinnamon und die Programme von Mint waren damit nicht Teil der Prüfung.
 - openSUSE ließ sich nicht prüfen; die Paketnamen in der Bausteinliste sind dort unbestätigt.
 - Nicht geprüft sind Anmeldebild, echte Bildschirme, Zeichnen über die Grafikkarte, WLAN, Ton, Akku und Bereitschaft.
 
