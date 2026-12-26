@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import gi
-from PyQt6.QtCore import QObject, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, QRect, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QGuiApplication, QIcon
 from PyQt6.QtQml import QJSValue, QQmlApplicationEngine
 
@@ -69,10 +69,14 @@ def laufwerke(text=None):
 class Fensterliste:
     """Welche Fenster gehören zu welchem Vorgang? Fehlt der Bildschirm X11, gibt es eben keine."""
 
+    kennt_vorgang = False       # Der Bildschirm selbst weiß, welcher Vorgang ein Fenster geöffnet hat
+
     def __init__(self):
         try:
             from Xlib import display
             self.d = display.Display()
+            if self.d.has_extension("X-Resource") and (v := self.d.res_query_version(1, 2)) and (v.server_major, v.server_minor) >= (1, 2):
+                self.kennt_vorgang = True
             self.wurzel = self.d.screen().root
         except Exception:       # noqa: BLE001  python-xlib meldet hier viele verschiedene Fehler
             self.d = None
@@ -84,6 +88,9 @@ class Fensterliste:
         from Xlib import X, error
         liste = self.wurzel.get_full_property(self.d.intern_atom("_NET_CLIENT_LIST"), X.AnyPropertyType)
         for nr in liste.value if liste else []:
+            if p := self.vorgang(int(nr)):
+                aus.setdefault(p, []).append(int(nr))
+                continue
             try:
                 p = self.d.create_resource_object("window", nr).get_full_property(self.d.intern_atom("_NET_WM_PID"), X.AnyPropertyType)
             except error.XError:
@@ -91,6 +98,20 @@ class Fensterliste:
             if p and len(p.value):
                 aus.setdefault(int(p.value[0]), []).append(int(nr))
         return aus
+
+    def vorgang(self, nr):
+        """Abgeschottete Programme (Flatpak) nennen in _NET_WM_PID eine Nummer, die nur bei ihnen gilt. Der Bildschirm kennt die richtige."""
+        if not self.kennt_vorgang:
+            return 0
+        from Xlib import error
+        from Xlib.ext import res
+        try:
+            for i in self.d.res_query_client_ids([{"client": nr, "mask": res.LocalClientPIDMask}]).ids:
+                if i.spec.mask & res.LocalClientPIDMask and len(i.value):
+                    return int(i.value[0])
+        except error.XError:
+            pass
+        return 0
 
     def bitte(self, nr, was):
         """was: _NET_CLOSE_WINDOW oder _NET_ACTIVE_WINDOW"""
@@ -100,6 +121,23 @@ class Fensterliste:
         daten = [0, 2, 0, 0, 0] if was == "_NET_CLOSE_WINDOW" else [2, 0, 0, 0, 0]
         self.wurzel.send_event(event.ClientMessage(window=w, client_type=self.d.intern_atom(was), data=(32, daten)), event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
         self.d.flush()
+
+
+class Wegwerfen(dateiarbeit.Auftrag):
+    """In den Papierkorb, aber nur, was beim Messen schon dort lag: Unter demselben Namen kann inzwischen etwas anderes liegen."""
+
+    def __init__(self, nach_pfad, **mehr):
+        super().__init__("papierkorb", [Gio.File.new_for_path(p) for p in nach_pfad], **mehr)
+        self.ausweise = {p: k.ausweis for p, k in nach_pfad.items()}
+
+    def _papierkorb(self, q):
+        try:
+            s = os.lstat(q.get_path())
+        except OSError:
+            s = None        # den Grund nennt gleich der Papierkorb selbst
+        if s and (s.st_dev, s.st_ino) != self.ausweise[q.get_path()]:
+            raise GLib.Error.new_literal(Gio.io_error_quark(), "Hier liegt inzwischen etwas anderes. Miss noch einmal, bevor du es wegwirfst.", Gio.IOErrorEnum.FAILED)
+        super()._papierkorb(q)
 
 
 class Fresser(QObject):
@@ -301,7 +339,7 @@ class Fresser(QObject):
     def name(self, k):
         """Versteckte Ordner heißen für Laien nach dem, was darin liegt; Bastler sehen den echten Namen."""
         if not self.bastler and k.eltern and k.ordner:
-            wort = messen.VERSTAENDLICH.get(os.path.relpath(k.pfad(), Path.home())) if k.name[0] == "." or k.name == "Trash" else None
+            wort = "Papierkorb" if messen.MUELL.match(k.name) else messen.VERSTAENDLICH.get(os.path.relpath(k.pfad(), Path.home())) if k.name[0] == "." or k.name in ("Trash", "share", "state") else None
             if wort:
                 return wort
         return messen.zeigbar(k.name)
@@ -445,7 +483,7 @@ class Fresser(QObject):
         def frage(a, daten):        # beantwortet sofort: überspringen, nie endgültig löschen
             probleme.append(daten.get("text") or "Auf diesem Laufwerk gibt es keinen Papierkorb. Lösche es in „Dateien“.")
             a.antworte("nein")
-        a = dateiarbeit.Auftrag("papierkorb", [Gio.File.new_for_path(p) for p in nach_pfad], frage=frage, fertig=lambda a: self.rufe(lambda: self.weggeworfen(a, nach_pfad, probleme)))
+        a = Wegwerfen(nach_pfad, frage=frage, fertig=lambda a: self.rufe(lambda: self.weggeworfen(a, nach_pfad, probleme)))
         self.wirft = a
         self.wahlGeaendert.emit()
         a.start()
@@ -474,6 +512,10 @@ class Fresser(QObject):
             if a.fehler or fehler or a.abgebrochen:
                 self.meldung.emit((fehler or [a.fehler])[0], False)
                 self.neuMessen()        # was genau zurückkam, weiß nur die Platte
+                return
+            if a.daneben:
+                self.meldung.emit(dateiarbeit.daneben(a), False)
+                self.neuMessen()
                 return
             if messung is self.messung:
                 for k in knoten:
@@ -654,7 +696,7 @@ class Fresser(QObject):
             return {"id": self.wahl_, "name": self.name(k), "bild": "", "ordner": k.ordner, "farbe": FARBEN[k.art], "gross": groesse(k.groesse), "schutz": self.schutz(k),
                     "zeilen": [["Anteil", prozent(100 * k.groesse / oben)]] + ([["Inhalt", zahl(k.anzahl, "Datei", "Dateien")]] if k.ordner else []) + [["Meistens", ARTNAMEN[k.art]] if k.ordner else ["Art", ARTNAMEN[k.art]],
                                ["Geändert", seit(k.zeit)]] + ([["Länge", groesse(k.laenge)]] if self.bastler else []),
-                    "pfad": messen.zeigbar(k.pfad()), "hinweis": messen.GRUENDE.get(self.grund_von(k), ""), "hinein": k.ordner and bool(k.kinder), "teile": []}
+                    "pfad": messen.zeigbar(k.pfad()), "hinweis": messen.GRUENDE.get(self.grund_von(k), "") or ("" if self.schutz(k) else messen.warnung(k.pfad())), "hinein": k.ordner and bool(k.kinder), "teile": []}
         g = self.gruppen.get(self.wahl_)
         if not g:
             hinweis = {"frei": "Diesen Speicher kann jedes Programm sofort haben. Einen Teil nutzt Linux bis dahin als schnelle Ablage.", "kern": "Linux selbst und Speicher, der zu keinem Programm gehört.",
@@ -665,7 +707,7 @@ class Fresser(QObject):
         return {"id": self.wahl_, "name": g["name"], "bild": self.programmbild(g["bild"]), "farbe": self.farben_["akzent"], "gross": groesse(g["ram"]) if ram else prozent(g["ruhig"]),
                 "zeilen": [["Prozessor", prozent(g["ruhig"])] if ram else ["Arbeitsspeicher", groesse(g["ram"])], ["Läuft in", zahl(len(g["teile"]), "Teil", "Teilen")]],
                 "hinweis": "Das gehört zu deinem System und bleibt besser an." if g["system"] else "Das Programm läuft noch. Vielleicht fragt es dich gerade etwas." if self.haengt == self.wahl_ else "",
-                "system": g["system"], "fenster": bool(self.fenster_von(g)), "haengt": self.haengt == self.wahl_, "schutz": "", "pfad": "",
+                "system": g["system"], "fenster": not g["system"] and bool(self.fenster_von(g)), "haengt": self.haengt == self.wahl_, "schutz": "", "pfad": "",
                 "teile": [{"nr": t["nr"], "text": groesse(t["ram"]) if ram else prozent(t["last"]), "zeile": t["zeile"], "meins": t["meins"] and not g["system"]} for t in g["teile"][:40]] if self.bastler else []}
 
     def grund_von(self, k):
@@ -685,6 +727,11 @@ class Fresser(QObject):
         feld, text = ("ram", groesse) if self.e["seite"] == "ram" else ("ruhig", prozent)
         liste = sorted((g for g in self.gruppen.values() if not g["system"] and g[feld] > (5e6 if feld == "ram" else .1)), key=lambda g: -g[feld])[:8]
         return [{"id": g["id"], "name": g["name"], "text": text(g[feld]), "bild": self.programmbild(g["bild"]), "farbe": self.farben_["akzent"], "ordner": False, "wo": ""} for g in liste]
+
+    @pyqtProperty(QRect, constant=True)
+    def frei(self):
+        """Der Bildschirm ohne Leisten. Bei mehreren Bildschirmen kennt Qt die Leisten nicht, dann ist es der ganze."""
+        return QGuiApplication.primaryScreen().availableGeometry()
 
     @pyqtProperty("QVariant", notify=standGeaendert)
     def stand(self):

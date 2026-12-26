@@ -1544,7 +1544,7 @@ class Dateien(QObject):
         n = len(a.neu) or len(a.zurueck)
         if isinstance(a, dateiarbeit.Zuruecknehmen):
             if not a.fehler and not a.abgebrochen:
-                self.meldung.emit("Rückgängig gemacht.", False)
+                self.meldung.emit(dateiarbeit.daneben(a) or "Rückgängig gemacht.", False)
         elif a.zurueck:
             self.merke_ruecknahme(UEBERTRAGEN[a.was], a.zurueck)
             if a.was == "papierkorb":
@@ -1554,7 +1554,7 @@ class Dateien(QObject):
         elif a.was == "loeschen" and not a.fehler and not a.abgebrochen:
             self.meldung.emit("Endgültig gelöscht.", False)
         elif a.was == "zurueckholen" and a.neu:
-            self.meldung.emit(f"{zahl(n, 'Element', 'Elemente')} zurückgeholt.", False)
+            self.meldung.emit(dateiarbeit.daneben(a) or f"{zahl(n, 'Element', 'Elemente')} zurückgeholt.", False)
         neu = [f.get_uri() for f in a.neu]
         for b in self.blicke:
             if neu and any(f.get_parent() and f.get_parent().get_uri() == b.uri_ for f in a.neu):
@@ -1734,7 +1734,7 @@ class Dateien(QObject):
                    "zeichen": z["zeichen"], "ort": anzeigename(f.get_parent().get_uri()) if f.get_parent() else "", "pfad": pfad or uri, "mime": z["mime"], "vorschau": "", "text": "", "masse": "", "inhalt": [],
                    "modus": i.get_attribute_uint32("unix::mode") & 0o7777, "etiketten": ", ".join(self.lies_etiketten(f)), "darf": pfad != "" and os.stat(pfad).st_uid == os.getuid() if pfad and os.path.exists(pfad) else False,
                    "startbar": bool(i.get_attribute_uint32("unix::mode") & 0o100), "besitzer": i.get_attribute_string("owner::user") or "", "voll": True,
-                   "typname": Gio.content_type_get_description(z["mime"]) if z["mime"] else "", "alt": i.get_attribute_byte_string("trash::orig-path") or ""}
+                   "typname": Gio.content_type_get_description(z["mime"]) if z["mime"] else "", "alt": dateiarbeit.alter_platz(i).encode("utf-8", "surrogateescape").decode("utf-8", "replace")}
             if pfad and not z["ordner"]:
                 v = dateibilder.vorschau(uri, pfad, z["sek"], z["mime"])
                 aus["vorschau"] = QUrl.fromLocalFile(v).toString() + f"?{z['sek']}" if v else ""
