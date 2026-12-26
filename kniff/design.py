@@ -356,6 +356,16 @@ def schriftart():
     return "Sans"
 
 
+def qt_masse():
+    """Vergrößerung für eigene Programme. Qt liest aus xsettings die Punktdichte, in der die Verdopplung schon steckt;
+    zusammen mit QT_SCALE_FACTOR gälte sie zweimal. Deshalb steht die Punktdichte hier ohne sie."""
+    faktor = os.environ.get("GDK_SCALE", "1")
+    if faktor == "1":
+        return {}
+    from .einstellungen import Einstellungen
+    return {"QT_SCALE_FACTOR": faktor, "QT_FONT_DPI": str(round(.96 * (Einstellungen()["system"].get("schrift.groesse") or 100)))}
+
+
 def xsettings(s, schrift, faktor=1, gtk=None):
     grund, bild = programmdesign(s)
     gtk = gtk or grund

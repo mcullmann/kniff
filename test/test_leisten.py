@@ -109,5 +109,17 @@ class Raender(unittest.TestCase):
         self.assertEqual(leisten.ablegen(s, 2870, 600), ("rechts", "ende"))
 
 
+class Vergroesserung(unittest.TestCase):
+    """Bei doppelter Größe darf die Punktdichte aus xsettings die Verdopplung nicht ein zweites Mal bringen."""
+
+    def test_eigene_programme(self):
+        from unittest import mock
+        from kniff import design
+        with mock.patch.dict("os.environ", {"GDK_SCALE": "2"}), mock.patch("kniff.einstellungen.Einstellungen", lambda: {"system": {"schrift.groesse": 150}}):
+            self.assertEqual(design.qt_masse(), {"QT_SCALE_FACTOR": "2", "QT_FONT_DPI": "144"})
+        with mock.patch.dict("os.environ", {"GDK_SCALE": "1"}):
+            self.assertEqual(design.qt_masse(), {})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2067,13 +2067,12 @@ def main(a):
     for v in [v for v in os.environ if v.startswith("QT_")]:
         if v != "QT_QPA_PLATFORM":
             del os.environ[v]
-    if os.environ.get("GDK_SCALE", "1") != "1":
-        os.environ["QT_SCALE_FACTOR"] = os.environ["GDK_SCALE"]
+    os.environ.update(design.qt_masse())
     os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
     app = QGuiApplication([sys.argv[0], "-name", "kniff-dateien"])
     bilder.ohne_grafikkarte()
     # Programme, die von hier aus starten, sollen diese Angaben nicht erben.
-    for v in ("QT_SCALE_FACTOR", "QT_QUICK_CONTROLS_STYLE", "PYTHONPATH", "PYTHONNOUSERSITE"):
+    for v in ("QT_SCALE_FACTOR", "QT_FONT_DPI", "QT_QUICK_CONTROLS_STYLE", "PYTHONPATH", "PYTHONNOUSERSITE"):
         os.environ.pop(v, None)
     app.setApplicationName("kniff-dateien")
     app.setDesktopFileName("kniff-dateien")
