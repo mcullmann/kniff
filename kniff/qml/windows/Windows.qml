@@ -122,7 +122,7 @@ Window {
 
             // ---- Es gibt etwas Besseres
             Karte {
-                visible: fenster.stand === "frage" && !!w.linux
+                visible: !!w.linux && (fenster.stand === "frage" || fenster.stand === "geht_nicht" && w.text !== w.linux.text)
                 border { color: F.akzent; width: 2 }
                 RowLayout {
                     spacing: 10
@@ -132,7 +132,7 @@ Window {
                 Knopf {
                     visible: !!w.linux && (w.linux.da || w.linux.ziel) !== ""
                     betont: true
-                    text: !w.linux ? "" : w.linux.da ? w.linux.name + " öffnen" : w.linux.name + " für Linux holen"
+                    text: !w.linux ? "" : w.linux.da ? w.linux.name + " öffnen" : w.linux.name + (w.linux.web ? " im Internet öffnen" : " für Linux holen")
                     onClicked: w.linux.da ? D.oeffneProgramm(w.linux.da) : D.adresse(w.linux.ziel)
                 }
             }
@@ -200,6 +200,12 @@ Window {
             Titel { visible: fenster.stand === "fehler"; font.pixelSize: 16; text: "Das hat nicht geklappt" }
             Titel { visible: fenster.stand === "geht_nicht"; font.pixelSize: 16; text: "Das geht hier nicht" }
             Absatz { visible: fenster.stand === "fehler" || fenster.stand === "geht_nicht"; text: w.text }
+            Knopf {
+                visible: fenster.stand === "geht_nicht" && !!w.linux && w.text === w.linux.text && w.linux.ziel !== ""
+                betont: true
+                text: visible ? w.linux.name + " im Internet öffnen" : ""
+                onClicked: D.adresse(w.linux.ziel)
+            }
             Karte {
                 visible: fenster.stand === "fehler" && w.befehl !== ""
                 RowLayout {

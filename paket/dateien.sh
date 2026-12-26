@@ -28,3 +28,7 @@ install -m 644 "$q/paket/kniff-portals.conf" "$z/usr/share/xdg-desktop-portal/kn
 install -m 644 "$q/LICENSE" "$z/usr/share/doc/kniff/copyright"
 install -m 644 "$q/nemo/kniff_dateien.py" "$z/usr/share/nemo-python/extensions/kniff_dateien.py"
 install -m 755 "$q/paket/picom-nur-hier" "$z/usr/share/kniff/picom-nur-hier"
+# Ersatz für „Aptos“, die Standardschrift von Word seit 2023. Die Lizenz (OFL) liegt daneben.
+mkdir -p "$z/usr/share/fonts/kniff" "$z/etc/fonts/conf.d"
+install -m 644 "$q"/paket/schriften/* "$z/usr/share/fonts/kniff/"
+install -m 644 "$q/paket/30-kniff-schriften.conf" "$z/etc/fonts/conf.d/30-kniff-schriften.conf"
