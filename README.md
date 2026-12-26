@@ -106,9 +106,17 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
+**Umzug von Windows.** „Umzug von Windows“ im Startmenü kopiert Dateien und Lesezeichen von einer Windows-Platte in die entsprechenden Ordner und den Browser. Die Platte wird nur lesend eingebunden, auch bei Verschlüsselung mit BitLocker (Wiederherstellungsschlüssel erforderlich). Vorhandene Dateien werden nicht ersetzt, ein abgebrochener Umzug lässt sich ohne Doppelungen fortsetzen. Verfahren, Grenzen und Prüfstand: [Umzug von Windows](docs/umzug.md).
+
+![Umzugshelfer: Platte wählen, Auswahl, Ergebnis](docs/bilder/umzug.png)
+
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
+
+**Rundgang.** Bei der ersten Anmeldung öffnet sich ein Fenster mit höchstens fünf Seiten: Auswahl des Skins mit sofortiger Wirkung, Verbindung mit einem WLAN (nur ohne bestehende Verbindung), Übung der ersten Tastenkombinationen, Schutz der eigenen Dateien und zwei Schalter für Lernhinweise und erweiterte Einstellungen. Geübt wird am Fenster des Rundgangs selbst, das den Tasten folgt; ein Stern bestätigt jeden Schritt. Keine Seite verlangt eine Eingabe, „Überspringen“ beendet den Rundgang dauerhaft. Wer Kniff bereits vor dieser Fassung genutzt hat, wird nicht unterbrochen. Erneut aufrufen lässt er sich über das Startmenü („Rundgang“), Einstellungen → Tasten und Tipps oder `kniff tue rundgang`. Die Seite zum Schutz der Dateien erscheint, sobald ein Teil von Kniff dafür eine Karte in `kniff/daten/rundgang.json` hinterlegt.
+
+![Rundgang: Skin wählen, WLAN, Tasten üben](docs/bilder/rundgang.png)
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 
@@ -458,12 +466,14 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
 | `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `kniff/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
+| `kniff/rundgang.py`, `kniff/qml/Rundgang.qml`, `kniff/qml/rundgang/` | Rundgang beim ersten Start |
 | `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
 | `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
 | `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
+| `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
 | `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |

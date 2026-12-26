@@ -15,6 +15,7 @@ Column {
         Stellzeile { width: parent.width; z_: ({ name: "Lerntipps in der Leiste zeigen", art: "schalter", bild: "tipp" }); wert: K.tippsAn; onGeaendert: neu => K.tippsAn = neu }
         Stellzeile { width: parent.width; strich: true; z_: ({ name: "Trick-Sammlung", hilfe: K.gelernt.length + " von " + Tipps.lernbar(Werk.tasten).length + " gelernt", art: "knopf", bild: "stern" }); wert: "Öffnen"; onGeaendert: K.tue("tricks") }
         Stellzeile { width: parent.width; strich: true; z_: ({ name: "Tastaturkarte", art: "knopf", bild: "tastatur" }); wert: "Öffnen"; onGeaendert: K.tue("karte") }
+        Stellzeile { width: parent.width; strich: true; z_: ({ name: "Rundgang", hilfe: "Skin, WLAN, die ersten Tasten und deine Dateien, wie beim ersten Start", art: "knopf", bild: "rakete" }); wert: "Starten"; onGeaendert: K.tue("rundgang") }
     }
     Karte {
         width: parent.width

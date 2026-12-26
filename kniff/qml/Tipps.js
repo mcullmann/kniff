@@ -53,6 +53,7 @@ var alle = [
     { id: "spielmodus", tasten: ["Win", "F"], name: "Spielmodus an und aus", text: "gibt volle Kraft zum Spielen, und nichts stört", ab: 99, aktion: "spielmodus" },
     { id: "neustart", tasten: [], name: "Kniff neu laden", text: "", ab: 99, aktion: "neustart" },
     { id: "tricks", tasten: [], name: "Trick-Sammlung zeigen", text: "", ab: 99, aktion: "tricks" },
+    { id: "rundgang", tasten: [], name: "Rundgang noch einmal machen", text: "", ab: 99, aktion: "rundgang" },
     { id: "ki", tasten: ["Win", "Umschalt", "J"], name: "KI: was darf sie?", text: "", ab: 99, aktion: "ki" },
     { id: "kistart", tasten: ["Win", "J"], name: "KI-Helfer starten", text: "", ab: 99, aktion: "ki-start" },
     { id: "kiaus", tasten: ["Win", "Esc"], name: "KI sofort ausschalten", text: "", ab: 99, aktion: "ki-aus" },
