@@ -397,6 +397,7 @@ def platz_mit_der_maus_waehlen():
         fx, fy, fb, fh = next(r for n, r in wahl["karten"][karte][1] if n == platz_)
         r = x.rahmen(a)
         subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] // 2), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+        zieh(mitte, 300)        # Openbox zieht erst ab der zweiten Bewegung mit
         zieh(mitte, 400)
         zieh(mitte, 20)
         zieh(fx + fb // 2, fy + fh // 2)
