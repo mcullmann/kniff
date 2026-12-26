@@ -10,7 +10,7 @@ Column {
     Karte {
         width: parent.width
         titel: "In eine Datei"
-        Stellzeile { width: parent.width; z_: ({ name: "Alles sichern", hilfe: "Skins, Tasten, Regeln, Bildschirme, alle Einstellungen. Widgets und Passwörter sind nicht dabei.", art: "knopf", bild: "runterladen" }); wert: "Datei speichern …"; onGeaendert: Werk.sichere() }
+        Stellzeile { width: parent.width; z_: ({ name: "Alles sichern", hilfe: "Skins, Tasten, Regeln, Bildschirme, alle Einstellungen. Widgets und Passwörter sind nicht dabei.", art: "knopf", bild: "runterladen" }); wert: "Ordner wählen …"; onGeaendert: Werk.sichere() }
         Stellzeile { width: parent.width; strich: true; z_: ({ name: "Gesicherte Datei laden", hilfe: "Ersetzt alles Jetzige. Nimm nur Dateien, denen du traust: Sie können Befehle enthalten.", art: "knopf", bild: "ordner" }); wert: "Datei öffnen …"; onGeaendert: Werk.lade() }
         Stellzeile { width: parent.width; strich: true; visible: Werk.gibtVorher; z_: ({ name: "Letztes Laden rückgängig machen", art: "knopf", bild: "widerruf" }); wert: "Rückgängig"; onGeaendert: Werk.ladeVorher() }
     }

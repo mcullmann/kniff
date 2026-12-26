@@ -533,17 +533,19 @@ class Werkstatt(QObject):
     # ------------------------------------------------------------ Sichern und übertragen
     @pyqtSlot()
     def sichere(self):
+        """Fragt nur nach dem Ordner: Einen Namen schlägt zenity 4.0.1 beim Speichern nicht vor."""
         def da(code, aus, _f):
-            pfad = aus.strip()
-            if code == 0 and pfad:
-                pfad = pfad if pfad.endswith(".json") else pfad + ".json"
-                try:
-                    einstellungen.sichere(Path(pfad), self.k.e)
-                    self.k.selbstmeldung("Gesichert", f"Alle Einstellungen stehen in {Path(pfad).name}.")
-                except OSError as e:
-                    self.k.selbstmeldung("Sichern klappt nicht", e.strerror or str(e))
-        self.k.befehle.los(["zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=Einstellungen sichern",
-                            f"--filename={Path.home()}/kniff-{time.strftime('%Y-%m-%d')}.json"], da)
+            o = Path(aus.strip())
+            if code or not aus.strip():
+                return
+            stamm = "kniff-" + time.strftime("%Y-%m-%d")
+            pfad = next(p for p in (o / f"{stamm}{'-%d' % i if i > 1 else ''}.json" for i in range(1, 10000)) if not p.exists())
+            try:
+                einstellungen.sichere(pfad, self.k.e)
+                self.k.selbstmeldung("Gesichert", f"Alle Einstellungen stehen in {pfad.name} im Ordner {o.name or '/'}.")
+            except OSError as e:
+                self.k.selbstmeldung("Sichern klappt nicht", e.strerror or str(e))
+        self.k.befehle.los(["zenity", "--file-selection", "--directory", "--title=Wohin mit der Sicherung?", f"--filename={Path.home()}/"], da)
 
     @pyqtSlot()
     def lade(self):
