@@ -281,7 +281,7 @@
       {"id": "ki.stufe", "name": "Freigabe", "hilfe": "Bei allen Stufen außer „Alles“ sperrt Kniff den Rest ab. Was die KI lesen darf, geht an ihren Anbieter.", "art": "wahl", "werte": [["aus", "Aus"], ["reden", "Nur reden"], ["ordner", "Bestimmte Ordner"], ["programme", "Bestimmte Programme"], ["alles", "Alles, was ich auch darf"]], "vor": "aus", "worte": "stufe berechtigung"},
       {"id": "ki.knopf", "name": "Knopf in der Leiste", "art": "schalter", "vor": false}]},
     {"block": "KiFreigabe"},
-    {"block": "KiHelfer", "optionen": [
+    {"block": "KiHelfer", "mehr": true, "optionen": [
       {"id": "ki.helfer", "name": "Wer hilft?", "hilfe": "Die meisten brauchen ein eigenes Konto und können Geld kosten.", "art": "wahl", "werte": [["claude", "Claude Code"], ["codex", "Codex"], ["copilot", "GitHub Copilot"], ["agy", "Antigravity"], ["vibe", "Mistral Vibe"], ["opencode", "OpenCode"], ["grok", "Grok Build"], ["qwen", "Qwen Code"], ["eigener", "Eigener Befehl"]], "vor": "claude", "worte": "gpt gemini installieren einrichten anmelden konto"}]},
     {"titel": "Mehr", "optionen": [
       {"id": "ki.befehl", "fein": true, "name": "Eigener Befehl", "hilfe": "Startet im Terminal, wenn oben „Eigener Helfer“ gewählt ist.", "art": "text", "vor": "", "wenn": "ki.helfer=eigener"},
