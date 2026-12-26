@@ -698,7 +698,8 @@ def rundgang():
         assert merkt("rundgang", "fertig"), "das Ende ist nicht gemerkt"
         subprocess.run(["kniff", "tue", "rundgang"], check=True)
         assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich kein zweites Mal"
-        assert all(abs(i - j) < 6 for i, j in zip(x.rahmen(da()), r)), f"steht nicht wieder in der Mitte: {x.rahmen(da())} statt {r}"
+        neu = x.rahmen(da())       # senkrecht hängt alles an der Leiste des Skins, der inzwischen ein anderer ist
+        assert all(abs(neu[i] - r[i]) < 6 for i in (0, 2)), f"steht nicht wieder in der Mitte: {neu} statt {r}"
         taste("alt+F4")
         assert warte(lambda: not da()), "der Rundgang lässt sich nicht schließen"
     finally:
