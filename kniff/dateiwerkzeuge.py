@@ -3,7 +3,6 @@ import fnmatch
 import hashlib
 import os
 import re
-import shlex
 import stat
 import time
 from datetime import datetime, timedelta
@@ -205,20 +204,86 @@ def setze_rechte(pfad, modus, rekursiv=False):
     """Bei Ordnern mit Inhalt bekommt nur, wer lesen darf, auch das Recht zum Betreten; Dateien werden dadurch nie ausführbar."""
     def ordnermodus(m):
         return m | (m & 0o444) >> 2
-    os.chmod(pfad, modus)
     if not rekursiv or os.path.islink(pfad) or not os.path.isdir(pfad):
+        os.chmod(pfad, modus)
         return
-    for wo, ordner, dateien in os.walk(pfad):
-        for n in ordner:
-            if not os.path.islink(os.path.join(wo, n)):
-                os.chmod(os.path.join(wo, n), ordnermodus(modus))
-        for n in dateien:
-            p = os.path.join(wo, n)
-            if not os.path.islink(p):
-                os.chmod(p, modus & ~0o111 | os.stat(p).st_mode & 0o111)
+    # Ordner bleiben offen, bis ihr Inhalt fertig ist; sonst sperrt etwa 600 den Weg nach unten zu.
+    fertig = [pfad]
+    try:
+        os.chmod(pfad, ordnermodus(modus) | 0o700)
+        for wo, ordner, dateien in os.walk(pfad):
+            for n in ordner:
+                p = os.path.join(wo, n)
+                if not os.path.islink(p):
+                    fertig.append(p)
+                    os.chmod(p, ordnermodus(modus) | 0o700)
+            for n in dateien:
+                p = os.path.join(wo, n)
+                if not os.path.islink(p):
+                    os.chmod(p, modus & ~0o111 | os.stat(p).st_mode & 0o111)
+    finally:
+        for p in reversed(fertig):
+            os.chmod(p, ordnermodus(modus))
 
 
-def befehl(vorlage, pfade, ordner):
-    """Setzt Pfade in einen Befehl ein: %f erste Datei, %F alle, %n Name, %d Ordner, %% Prozentzeichen. Alles kommt geschützt an."""
-    werte = {"f": shlex.quote(pfade[0]) if pfade else "", "F": " ".join(map(shlex.quote, pfade)), "n": shlex.quote(os.path.basename(pfade[0])) if pfade else "", "d": shlex.quote(ordner), "%": "%"}
-    return re.sub(r"%([fFnd%])", lambda m: werte[m[1]], vorlage)
+ALLEIN = re.compile(r"""(?<![^\s"'])%[fFnd](?![^\s"';|&)])""")
+
+
+def befehl(vorlage, pfade, ordner, nur_allein=False):
+    """Der Aufruf für einen Befehl mit Platzhaltern: %f erste Datei, %F alle, %n Name, %d Ordner, %% Prozentzeichen.
+
+    Dateinamen stehen nie im Text, den bash liest, sondern kommen als Argumente an ($1 Pfad, $2 Name, $3 Ordner, $4 Name am
+    Wortanfang, ab $5 alle). Deshalb kann ein Name wie „$(befehl).txt“ nichts starten, gleich welche Anführungszeichen
+    jemand um den Platzhalter setzt. nur_allein lässt „date +%F“ in Ruhe und ersetzt nur Platzhalter, die ein ganzes Wort sind.
+    """
+    aus, lage, i = [], [""], 0         # lage: offene Anführungszeichen, je Klammerebene eines
+    while i < len(vorlage):
+        c, zwei = vorlage[i], vorlage[i:i + 2]
+        offen = lage[-1]
+        if offen != "'" and c == "\\":
+            aus.append(zwei)
+            i += 2
+        elif offen != "'" and zwei == "$(":
+            lage.append("")
+            aus.append(zwei)
+            i += 2
+        elif not offen and c == "(":
+            lage.append("")
+            aus.append(c)
+            i += 1
+        elif not offen and c == ")" and len(lage) > 1:
+            lage.pop()
+            aus.append(c)
+            i += 1
+        elif c in "'\"" and offen in ("", c):
+            lage[-1] = "" if offen else c
+            aus.append(c)
+            i += 1
+        elif len(zwei) == 2 and c == "%" and zwei[1] in "fFnd" and (not nur_allein or ALLEIN.match(vorlage, i)):
+            anfang = not re.search(r"""[^\s"']$""", vorlage[:i])       # hier wäre „-rf“ ein Schalter, „./-rf“ ist keiner
+            nr = {"f": "1", "n": "4" if anfang else "2", "d": "3", "F": "@:5"}[zwei[1]]
+            wert = "${" + nr + "}"
+            if not offen:
+                wert = f'"{wert}"' if nr == "@:5" else f'${{{nr}:+"{wert}"}}'
+            elif offen == "'":
+                wert = f"'\"{wert}\"'"
+            aus.append(wert)
+            i += 2
+        elif zwei == "%%" and not nur_allein:
+            aus.append("%")
+            i += 2
+        else:
+            aus.append(c)
+            i += 1
+    name = os.path.basename(pfade[0]) if pfade else ""
+    return ["bash", "-c", "".join(aus), "kniff", pfade[0] if pfade else "", name, ordner, "./" + name if name[:1] == "-" else name, *pfade]
+
+
+def git_wurzel(pfad):
+    """Der nächste Ordner darüber mit einer Ablage von Git, ohne git selbst zu starten."""
+    p = os.path.realpath(pfad)
+    while not os.path.lexists(os.path.join(p, ".git")):
+        if p == os.path.dirname(p):
+            return ""
+        p = os.path.dirname(p)
+    return p

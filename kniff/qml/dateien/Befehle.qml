@@ -55,6 +55,8 @@ QtObject {
             { id: "zeile", nerd: true, name: "Befehlszeile", zeichen: "code", tasten: ["Ctrl+."], tu: () => i.befehlszeile() },
             { id: "terminal", nerd: true, name: "Terminal hier öffnen", zeichen: "code", tasten: ["Shift+F4"], geht: () => i.blick.uri.startsWith("file:"), tu: () => D.terminal(i.blick.uri) },
             { id: "server", nerd: true, name: "Mit Server verbinden", zeichen: "welt", tasten: ["Ctrl+K"], tu: () => i.verbinde() },
+            { id: "gitja", nerd: true, name: "Git: diesem Ordner vertrauen", zeichen: "schild", tasten: [], geht: () => i.blick.gitfremd !== "", tu: () => i.frageGit() },
+            { id: "gitnein", nerd: true, name: "Git: diesem Ordner nicht mehr vertrauen", zeichen: "schild", tasten: [], geht: () => i.blick.zweig !== "", tu: () => D.vertraueGit(i.blick, false) },
             { id: "verwalter", nerd: true, name: "Mit Verwaltungsrechten öffnen", zeichen: "schild", tasten: [], geht: () => i.blick.uri.startsWith("file:"), tu: () => D.alsVerwalter(i.blick.uri) }
         ].concat(JSON.parse(aktionen).map((a, n) => ({ id: "eigene:" + a.name, nerd: true, name: a.name, zeichen: "blitz", tasten: [], geht: () => passt(a), tu: () => D.fuehreAus(a, i.uris, i.blick.uri) })));
     }
@@ -98,7 +100,7 @@ QtObject {
             { k: "bastler", name: "Werkzeuge für Bastler", hilfe: "Geteiltes Fenster, Befehlspalette, Filter, Umbenennen mit Mustern, Prüfsummen, Rechte, Etiketten, doppelte Dateien und mehr", art: "schalter" },
             { k: "elternspalten", nerd: true, name: "Übergeordnete Ordner als Spalten", art: "schalter" },
             { k: "befehlszeile", nerd: true, name: "Befehlszeile unter den Dateien", art: "schalter" },
-            { k: "git", nerd: true, name: "Stand von Git anzeigen", hilfe: "Zeigt Zweig und geänderte Dateien. Nur für Ordner, denen du vertraust: git kann darin hinterlegte Befehle starten", art: "schalter" },
+            { k: "git", nerd: true, name: "Stand von Git anzeigen", hilfe: "Zeigt Zweig und geänderte Dateien. Jedem Ordner musst du einmal zustimmen, denn git kann darin hinterlegte Befehle starten", art: "schalter" },
             { k: "terminal", nerd: true, name: "Terminal", art: "programm", werte: [["", "Automatisch"]].concat(D.terminals) }] }
     ]
 }

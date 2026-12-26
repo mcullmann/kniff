@@ -17,13 +17,15 @@ Popup {
         open();
         spalte.forceActiveFocus();
     }
+    property var danach: null       // läuft, wenn das Menü ganz zu ist und die Tasten zurückgegeben hat
+    onClosed: { const t = danach; danach = null; if (t) Qt.callLater(t); }
     function nimm(e) {
         if (!e || e.trenner || e.aus || e.farben)
             return;
         if (e.zurueck) { weg = weg.slice(0, -1); wahl = -1; return; }
         if (e.unter) { weg = weg.concat([e]); wahl = -1; return; }
+        danach = e.tu;
         close();
-        Qt.callLater(e.tu);
     }
     function weiter(um) {
         const n = jetzt.length;
@@ -35,7 +37,7 @@ Popup {
     parent: V.Overlay.overlay
     x: Math.max(8, Math.min(mx, parent.width - width - 8))
     y: my + height > parent.height - 8 ? Math.max(8, parent.height - height - 8) : my
-    width: 268
+    width: jetzt.some(e => (e.name || "").length * 7 + (e.taste || "").length * 7 > 200) ? 344 : 268
     height: Math.min(spalte.implicitHeight + 12, parent ? parent.height - 16 : 600)
     padding: 6
     modal: true

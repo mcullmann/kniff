@@ -1,15 +1,22 @@
 """Prüft Suchausdrücke, Umbenennen nach Muster, Doppelte, Vergleich und Rechte."""
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import unittest.mock as mock
 from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from kniff import dateiwerkzeuge as w  # noqa: E402
+
+try:
+    from kniff import dateien
+except ImportError:     # ohne PyQt6
+    dateien = None
 
 
 def z(name, byte=1000, sek=None, gruppe="text", ordner=False):
@@ -92,10 +99,55 @@ class Ordner(unittest.TestCase):
         w.setze_rechte(str(self.o / "x"), 0o755, True)
         self.assertEqual([oct((self.o / p).stat().st_mode & 0o777) for p in ("x/y", "x/y/d")], ["0o755", "0o644"])
 
-    def test_befehl_schuetzt_namen(self):
-        boese = str(self.o / "a; touch gehackt 'x'")
-        aus = subprocess.run(["bash", "-c", w.befehl("printf '%%s|' %F", [boese, "b"], "/")], capture_output=True, text=True).stdout
-        self.assertEqual(aus, boese + "|b|")
+    def test_rechte_sperren_niemanden_aus(self):
+        (self.o / "x/y").mkdir(parents=True)
+        (self.o / "x/y/d").write_text("")
+        w.setze_rechte(str(self.o / "x"), 0o600, True)
+        self.assertEqual([oct((self.o / p).stat().st_mode & 0o777) for p in ("x", "x/y", "x/y/d")], ["0o700", "0o700", "0o600"])
+
+    def rufe(self, vorlage, pfade, **mehr):
+        return subprocess.run(w.befehl(vorlage, pfade, str(self.o), **mehr), capture_output=True, text=True, cwd=self.o).stdout
+
+    def test_dateiname_wird_nie_zum_befehl(self):
+        for name in ("$(touch gehackt).txt", "`touch gehackt`", ";touch gehackt;", "a' ; touch gehackt; '", 'a"; touch gehackt; "', "a b  *", "$1 \\", "zeile\nzwei"):
+            pfad = str(self.o / name.replace("/", "_"))
+            for vorlage, soll in (("printf '%%s' %f", pfad), ('printf "%%s" "%f"', pfad), ("printf '%%s' '%f'", pfad), ('printf %%s "vor %f nach"', f"vor {pfad} nach"),
+                                  ("printf %%s 'vor %f nach'", f"vor {pfad} nach"), ("printf %%s klein-%n", "klein-" + name), ("printf '%%s|' %F", f"{pfad}|b|"),
+                                  ('printf "%%s|" "%F"', f"{pfad}|b|"), ("printf '%%s|' '%F'", f"{pfad}|b|"), ('printf %%s "$(printf %%s "%f")"', pfad),
+                                  ('x="$(printf %%s "$(printf %%s %f)")"; printf %%s "$x"', pfad), ("printf %%s it\\'s%n", "it's" + name)):
+                with self.subTest(name=name, vorlage=vorlage):
+                    self.assertEqual(self.rufe(vorlage, [pfad, "b"]), soll)
+                    self.assertFalse((self.o / "gehackt").exists())
+
+    def test_befehl_kleinigkeiten(self):
+        self.assertEqual(self.rufe("printf %%s %n", ["/x/-rf"]), "./-rf")
+        self.assertEqual(self.rufe("echo a %f %F b", []), "a b\n")
+        self.assertEqual(self.rufe("printf '%s %d.' x 5; printf %s %f", ["/x"], nur_allein=True), "x 5./x")
+        self.assertEqual(w.befehl("date +%F", ["/x"], "/", True)[2], "date +%F")
+
+    def test_git_laeuft_nur_mit_zustimmung(self):
+        if not shutil.which("git") or dateien is None:
+            self.skipTest("git oder PyQt6 fehlt")
+        o = self.o / "ablage"
+        (o / "tief").mkdir(parents=True)
+
+        def git(*a):
+            subprocess.run(["git", "-C", str(o), "-c", "user.name=x", "-c", "user.email=x@example.org", *a], check=True, capture_output=True)
+        git("init", "-b", "main")
+        (o / "tief/a.txt").write_text("eins")
+        (o / ".gitattributes").write_text("* filter=f")
+        git("add", "."), git("commit", "-m", "x")
+        git("config", "filter.f.clean", f"touch {self.o}/gestartet; cat")
+        (o / "tief/a.txt").write_text("zwei")
+        (o / "tief/neu.txt").write_text("")
+        zeilen = [{"uri": (o / "tief" / n).as_uri(), "git": ""} for n in ("a.txt", "neu.txt")]
+        blick = mock.Mock(lauf=1, alle=zeilen, d=mock.Mock(e={"gitvertraut": []}, rufe=lambda f: f()))
+        dateien.Blick.lies_git(blick, 1, str(o / "tief"))
+        self.assertEqual(blick.gitfremd_, str(o.resolve()))
+        self.assertFalse((self.o / "gestartet").exists())
+        blick.d.e["gitvertraut"].append(str(o.resolve()))
+        dateien.Blick.lies_git(blick, 1, str(o / "tief"))
+        self.assertEqual(([z["git"] for z in zeilen], blick.zweig_), (["geändert", "neu"], "main"))
 
     def test_pruefsummen(self):
         (self.o / "p").write_text("abc")

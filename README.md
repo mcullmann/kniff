@@ -126,6 +126,8 @@ In der Grundeinstellung zeigt die Werkzeugleiste ausschließlich Schaltflächen,
 
 ![„Erweitert“: geteiltes Fenster, Umbenennen nach Muster, Einstellungen und Befehlspalette](docs/bilder/dateien-erweitert.png)
 
+Eigene Aktionen und die Befehlszeile ersetzen `%f` (erste gewählte Datei), `%F` (alle), `%n` (Name) und `%d` (Ordner). Dateinamen werden der Shell als Argumente übergeben und nicht in den Befehlstext eingesetzt; ein Name mit Sonderzeichen kann daher keinen Befehl auslösen. Dieser Schutz endet, wo ein Befehl seinen Text ein zweites Mal auswerten lässt, etwa mit `eval` oder `sh -c`. Die Anzeige von Git setzt je Ablage eine einmalige Zustimmung voraus, weil `git status` in der Ablage hinterlegte Filter ausführt.
+
 Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:pdf`, `größe:>10mb`, `seit:7t`, `vor:2025`, `inhalt:Wort` und `re:Ausdruck`; mehrere Angaben gelten gemeinsam.
 
 „Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
@@ -261,7 +263,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 ## Grenzen
 
-- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten, die Verbindung zu Servern und die Anzeige von Git in der Oberfläche. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
 - Nicht geprüft: echte Hardware, Anmeldebild, WLAN-Anmeldung, Akku- und Helligkeitsanzeige, Bereitschaft, hochauflösende Bildschirme und Touchbedienung.
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.

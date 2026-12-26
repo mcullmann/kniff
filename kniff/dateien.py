@@ -40,7 +40,7 @@ VORGABEN = {"pfadzeile": False, "ansicht": "kacheln", "groesse": 96, "spalte": "
             "leiste": 214, "favoriten": [], "farben": {}, "fenster": [1120, 700],
             # ab hier: „Erweitert“
             "bastler": False, "einklick": False, "endungen": True, "ordnerzuerst": True, "dichte": "normal", "binaer": False, "zeitgenau": False, "ordnergroessen": False,
-            "spalten": ["zeit", "typ", "umfang"], "elternspalten": False, "befehlszeile": False, "git": False, "jeordner": False, "ansichten": {}, "startort": START,
+            "spalten": ["zeit", "typ", "umfang"], "elternspalten": False, "befehlszeile": False, "git": False, "gitvertraut": [], "jeordner": False, "ansichten": {}, "startort": START,
             "wiederoeffnen": False, "reiter": [], "loeschfrage": False, "grundstaerke": 18, "vorschaubilder": True, "aktionen": [], "tasten": {}, "etiketten": {}, "terminal": ""}
 SPALTEN = ("zeit", "erstellt", "typ", "endung", "umfang", "rechte", "besitzer", "etikett")
 ETIKETT = "kniff:etikett/"
@@ -165,8 +165,9 @@ class Liste(QAbstractListModel):
         umzuege = 0
         for i, z in enumerate(zeilen):
             if i < len(alt) and alt[i]["uri"] == z["uri"]:
-                if alt[i] != z:
-                    alt[i] = z
+                anders = alt[i] != z
+                alt[i] = z          # auch bei gleichem Inhalt: Größe und Git-Stand trägt der Blick später in genau diese Zeile ein
+                if anders:
                     self.dataChanged.emit(self.index(i), self.index(i))
                 continue
             j = next((k for k in range(i + 1, len(alt)) if alt[k]["uri"] == z["uri"]), -1)
@@ -217,7 +218,7 @@ class Blick(QObject):
         self.halt, self.wacht, self.schreibbar_ = None, None, False
         self.merke_auswahl, self.merke_umbenennen = [], False
         self.angefragt = set()
-        self.filter_, self.sonder, self.zweig_ = "", False, ""
+        self.filter_, self.sonder, self.zweig_, self.gitfremd_ = "", False, "", ""
         self.uhr = QTimer(self, singleShot=True, interval=220)
         self.uhr.timeout.connect(lambda: self.lies(True))
         self.suchuhr = QTimer(self, singleShot=True, interval=260)
@@ -242,6 +243,7 @@ class Blick(QObject):
     filter = pyqtProperty(str, lambda s: s.filter_, notify=standGeaendert)
     sonderliste = pyqtProperty(bool, lambda s: s.sonder, notify=standGeaendert)
     etikett = pyqtProperty(bool, lambda s: s.uri_.startswith(ETIKETT), notify=ortGeaendert)
+    gitfremd = pyqtProperty(str, lambda s: s.gitfremd_, notify=standGeaendert)      # Ablage, der noch niemand zugestimmt hat
     zweig = pyqtProperty(str, lambda s: s.zweig_, notify=standGeaendert)
     auswahlzahl = pyqtProperty(int, lambda s: len(s.liste_.auswahl), notify=auswahlGeaendert)
 
@@ -300,7 +302,7 @@ class Blick(QObject):
 
     def _oeffne(self, waehle=""):
         self.uri_ = self.verlauf[self.stelle]
-        self.suche_, self.fehler_, self.alle, self.filter_, self.sonder, self.zweig_ = "", "", [], "", False, ""
+        self.suche_, self.fehler_, self.alle, self.filter_, self.sonder, self.zweig_, self.gitfremd_ = "", "", [], "", False, "", ""
         self.liste_.auswahl = {waehle} if waehle else set()
         self.merke_auswahl = [waehle] if waehle else []
         self.fokus_ = self.anker = -1
@@ -442,6 +444,7 @@ class Blick(QObject):
         alt = {z["uri"]: z for z in self.alle}
         for z in zeilen:            # schon geladene Vorschaubilder bleiben stehen
             a = alt.get(z["uri"])
+            z["git"] = a["git"] if a and self.d.e["git"] else ""
             if a and a["sek"] == z["sek"] and self.d.e["vorschaubilder"]:
                 z["vorschau"], z["inhalt"] = a["vorschau"], a["inhalt"]
             else:
@@ -475,18 +478,31 @@ class Blick(QObject):
                 break
 
     def lies_git(self, lauf, pfad):
-        # Eine fremde Ablage kann über ihre Einstellungen Programme starten lassen; fsmonitor ist der eine Weg bei „status“.
-        e = subprocess.run(["git", "-C", pfad, "-c", "core.fsmonitor=false", "--no-optional-locks", "status", "--porcelain=v1", "--branch", "-z", "--ignored=no", "."],
+        # Eine Ablage kann über ihre Einstellungen Programme starten lassen (fsmonitor, Filter). Deshalb läuft git nur nach
+        # Zustimmung und nur mit genau dieser Ablage, nicht mit einer anderen, die weiter unten versteckt liegt.
+        wurzel = dateiwerkzeuge.git_wurzel(pfad)
+        if not wurzel:
+            return
+        if wurzel not in self.d.e["gitvertraut"]:
+            def fremd():
+                if lauf == self.lauf:
+                    self.gitfremd_ = wurzel
+                    self.standGeaendert.emit()
+            self.d.rufe(fremd)
+            return
+        git = ["git", f"--git-dir={wurzel}/.git", f"--work-tree={wurzel}", "-C", pfad, "-c", "core.fsmonitor=false"]
+        e = subprocess.run([*git, "--no-optional-locks", "status", "--porcelain=v1", "--branch", "-z", "--ignored=no", "--ignore-submodules=dirty", "."],
                            capture_output=True, timeout=20)
         if e.returncode:
             return
         teile = e.stdout.decode("utf-8", "replace").split("\0")
-        wurzel = subprocess.run(["git", "-C", pfad, "rev-parse", "--show-prefix"], capture_output=True, text=True, timeout=5).stdout.rstrip("\n")
+        davor = os.path.relpath(os.path.realpath(pfad), wurzel) + "/"
+        davor = "" if davor == "./" else davor
         stand, i = {}, 1
         while i < len(teile):
             t = teile[i]
-            if len(t) > 3 and t[3:].startswith(wurzel):
-                stand.setdefault(t[3:][len(wurzel):].split("/")[0], "neu" if t[:2] == "??" else "geändert")
+            if len(t) > 3 and t[3:].startswith(davor):
+                stand.setdefault(t[3:][len(davor):].split("/")[0], "neu" if t[:2] == "??" else "geändert")
             i += 2 if t[:1] in "RC" and t else 1
 
         def fertig():
@@ -1837,6 +1853,19 @@ class Dateien(QObject):
                     b.merke_auswahl = [n.get_uri() for _, n, _ in schritte]
                     b.uhr.start(30)
 
+    @pyqtSlot(QObject, bool)
+    def vertraueGit(self, blick, ja):
+        w = dateiwerkzeuge.git_wurzel(lokal(blick.uri_)) if lokal(blick.uri_) else ""
+        if w:
+            self.setze("gitvertraut", [x for x in self.e["gitvertraut"] if x != w] + ([w] if ja else []))
+            for b in self.blicke:
+                b.zweig_ = b.gitfremd_ = ""
+                for z in b.alle:
+                    z["git"] = ""
+                b.liste_.male_alles()
+                b.standGeaendert.emit()
+                b.neuLaden()
+
     @pyqtSlot(result="QVariantList")
     def ausAblage(self):
         return self.in_ablage()[0]
@@ -1866,7 +1895,7 @@ class Dateien(QObject):
         text = dateiwerkzeuge.befehl(a.get("befehl", ""), [lokal(u) for u in uris if lokal(u)], wo)
 
         def arbeit():
-            e = subprocess.run(["bash", "-c", text], cwd=wo, capture_output=True, text=True, errors="replace")
+            e = subprocess.run(text, cwd=wo, capture_output=True, text=True, errors="replace")
             if e.returncode:
                 t = (e.stderr or e.stdout).strip().split("\n")[-1][:200] or f"Ende mit Fehler {e.returncode}"
                 self.rufe(lambda: self.meldung.emit(f"{a.get('name')}: {t}", False))
@@ -1888,9 +1917,9 @@ class Dateien(QObject):
             if fehler := blick.geheZuText(os.path.normpath(os.path.join(wo, os.path.expanduser(ziel)))):
                 self.ausgabe.emit(fehler + "\n")
             return
-        fertig = dateiwerkzeuge.befehl(text, [lokal(u) for u in blick.uris if lokal(u)], wo) if re.search(r"%[fFnd]", text) else text
+        fertig = dateiwerkzeuge.befehl(text, [lokal(u) for u in blick.uris if lokal(u)], wo, True)
         try:
-            p = subprocess.Popen(["bash", "-c", fertig], cwd=wo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+            p = subprocess.Popen(fertig, cwd=wo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         except OSError as e:
             self.ausgabe.emit(e.strerror + "\n")
             return

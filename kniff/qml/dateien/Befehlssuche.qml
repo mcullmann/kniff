@@ -15,7 +15,9 @@ Tafel {
         return befehle.gueltig.filter(x => befehle.geht(x) && x.id !== "palette").concat(o).filter(x => w.every(t => x.name.toLowerCase().includes(t)))
             .map((x, n) => ({ x: x, n: n - (w.length && x.name.toLowerCase().startsWith(w[0]) ? 1000 : 0) })).sort((a, b) => a.n - b.n).map(y => y.x);     // sort() allein behält die Reihenfolge nicht
     }
-    function nimm(x) { if (!x) return; close(); Qt.callLater(x.tu); }
+    function nimm(x) { if (!x) return; danach = x.tu; close(); }
+    property var danach: null       // erst wenn alles zu ist; sonst holt sich die Dateiliste die Tasten hinter einem neuen Kasten zurück
+    onZu: { const t = danach; danach = null; if (t) Qt.callLater(t); }
     y: Math.min(90, parent ? parent.height * .1 : 90); padding: 10
     width: Math.min(560, parent ? parent.width - 40 : 560)
     height: 70 + Math.min(10, treffer.length) * 38

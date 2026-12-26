@@ -18,7 +18,7 @@ Item {
     readonly property bool bastler: D.werte.bastler
     readonly property bool breit: !!fenster && fenster.width >= 1060
 
-    function fokus() { Qt.callLater(() => { if (!pfad.tippt && !zeile.an_) flaeche.forceActiveFocus(); }); }
+    function fokus() { Qt.callLater(() => { if (!pfad.tippt && !zeile.an_ && ![dialog, erweitert, umbenenner, palette].some(p => p.visible)) flaeche.forceActiveFocus(); }); }
     function nimmHalbe(n) { fenster.seite = n; fokus(); }
     function zeigeTasten() { dialog.tasten(); }
     function zeigeErweitert(seite) { erweitert.seite = seite || 0; erweitert.open(); }
@@ -38,6 +38,9 @@ Item {
     function nachPfad(was) {
         const u = uris;
         dialog.frage({ zeichen: "ordner", titel: was === "kopieren" ? "Kopieren nach" : "Verschieben nach", feld: "Ordner, zum Beispiel ~/Bilder", wert: fenster.geteilt ? fenster.drueben.pfad : blick.pfad, ja: was === "kopieren" ? "Kopieren" : "Verschieben", pruefe: t => D.nachPfad(u, t, was) });
+    }
+    function frageGit() {
+        dialog.frage({ zeichen: "schild", titel: "Diesem Ordner vertrauen?", text: blick.gitfremd + "\n\nGit kann Befehle starten, die in diesem Ordner hinterlegt sind. Vertraue nur Ordnern, die von dir oder von bekannten Leuten stammen.", ja: "Vertrauen", tu: () => D.vertraueGit(blick, true) });
     }
     function verbinde() {
         dialog.frage({ zeichen: "welt", titel: "Mit Server verbinden", text: "Adresse mit Art davor: smb://, sftp://, ftp:// oder davs://", feld: "sftp://rechner/ordner", ja: "Verbinden", pruefe: t => blick.geheZuText(t) || "" });
@@ -331,7 +334,12 @@ Item {
         id: fuss
         anchors.bottom: parent.bottom
         width: parent.width; height: 34
-        T { x: 20; anchors.verticalCenter: parent.verticalCenter; text: i.start || !i.blick ? "" : (i.blick.sonderliste ? "Doppelte Dateien, Esc zeigt wieder den Ordner   ·   " : "") + i.blick.zeile + (i.blick.zweig ? "   ·   Zweig: " + i.blick.zweig : ""); color: F.neben; font.pixelSize: 12 }
+        T {
+            visible: i.bastler && D.werte.git && !i.start && !!i.blick && i.blick.gitfremd !== ""
+            x: stand.x + stand.width + 18; anchors.verticalCenter: parent.verticalCenter; text: "Git: diesem Ordner vertrauen?"; color: F.akzentwort; font.pixelSize: 12
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: i.frageGit() }
+        }
+        T { id: stand; x: 20; anchors.verticalCenter: parent.verticalCenter; text: i.start || !i.blick ? "" : (i.blick.sonderliste ? "Doppelte Dateien, Esc zeigt wieder den Ordner   ·   " : "") + i.blick.zeile + (i.blick.zweig ? "   ·   Zweig: " + i.blick.zweig : ""); color: F.neben; font.pixelSize: 12 }
         Row {
             visible: !!i.blick && i.blick.ansicht !== "liste" && !i.start
             anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
