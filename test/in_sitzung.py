@@ -1297,7 +1297,7 @@ def programm_ziehen():
             time.sleep(.04)
         subprocess.run(["xdotool", "mouseup", "1"], check=True)
     ziehe(0, 150)
-    gezogen = warte(lambda: eintraege() == [vorher[1], vorher[2], vorher[0], *vorher[3:]])
+    gezogen = warte(lambda: eintraege() == [*vorher[1:3], vorher[0], *vorher[3:]])      # bei nur zwei Einträgen ans Ende
     danach = eintraege()
     if danach != vorher:        # von dort zurück, wo es wirklich liegt
         ziehe(danach.index(vorher[0]), -70 * danach.index(vorher[0]) - 10)
@@ -1686,9 +1686,7 @@ def vierteln_fragt_nach_offenen():
         taste("ctrl+shift+1")
         taste("ctrl+shift+t")                           # ein fünfter; von ihm aus einzeln wählen: nur Reiter 2
         fuenf = t.frage("echo $$")
-        viertel("2", "Tab", "space", "Return")
-        taste("alt+Up")
-        taste("alt+Left")
+        viertel("2", "Tab", "space", "Return")          # die Tasten bleiben im ersten Feld; ein Alt+Pfeil ohne Nachbarn ginge an die Shell
         assert t.frage("echo $$") == fuenf
         taste("alt+Right")
         assert t.frage("echo $$") == shells[1], "der angehakte Reiter fehlt"
