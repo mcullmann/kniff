@@ -107,6 +107,21 @@ Window {
         Row { spacing: 10; Knopf { text: "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
     }
 
+    component Freigabekarte: Karte {
+        id: freigabe
+        property bool offen: false
+        property string wohin
+        property string dazu: ""
+        T { text: "Muss ich am Router etwas freigeben?"; font.pixelSize: 14; color: F.akzentwort
+            Accessible.role: Accessible.Button; Accessible.name: text; Accessible.onPressAction: freigabe.offen = !freigabe.offen
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: freigabe.offen = !freigabe.offen } }
+        Absatz { visible: freigabe.offen; text: "Zu Hause meistens nicht. Und zum Internet hin nie: Handy und Rechner reden nur in eurem eigenen Netz miteinander." }
+        Absatz { visible: freigabe.offen; text: "Nur wenn sie in getrennten Netzen sind, muss der Router sie zueinander lassen. Das ist oft so, wenn das Handy im Gäste-WLAN ist. Am einfachsten: Nimm für beide dasselbe WLAN." }
+        Absatz { visible: freigabe.offen && !D.erweitert; text: "Die genauen Angaben für den Router stehen hier, wenn in den Einstellungen „Für Experten“ an ist." }
+        Neben { visible: freigabe.offen && D.erweitert; text: freigabe.wohin + freigabe.dazu }
+        Row { visible: freigabe.offen && D.erweitert; Knopf { text: "Angaben kopieren"; onClicked: D.kopiere(freigabe.wohin) } }
+    }
+
     Flickable {
         id: roller
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: fuss.top }
@@ -251,6 +266,10 @@ Window {
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: fenster.mehr = !fenster.mehr } }
                 Absatz { visible: fenster.mehr; text: "Ist das Handy wirklich im WLAN und nicht nur im Mobilfunk? Im Gäste-WLAN dürfen Geräte meist nicht miteinander reden. Ein VPN auf dem Handy stört ebenfalls, schalte es kurz aus." }
             }
+            Freigabekarte {
+                visible: fenster.seite === "teilen" && w.netz && !w.da
+                wohin: "Vom Handy zum Rechner (" + w.ip + "): TCP " + D.ports + "."
+            }
             Karte {
                 visible: fenster.seite === "teilen" && D.erweitert
                 T { text: "Für Experten"; color: F.neben }
@@ -337,6 +356,12 @@ Window {
             Schritt {
                 visible: fenster.seite === "kde" && w.dienst && !fenster.apfel && fenster.gekoppelt.length > 0
                 nr: 4; text: "Damit Meldungen ankommen: Öffne in der App dein Rechner-Symbol und erlaube dort den Zugriff auf Benachrichtigungen."
+            }
+
+            Freigabekarte {
+                visible: fenster.seite === "kde" && w.dienst && !fenster.gekoppelt.some(g => g.nah)
+                wohin: "Zwischen Handy und Rechner" + (w.ip ? " (" + w.ip + ")" : "") + ", in beide Richtungen: TCP und UDP 1714 bis 1764."
+                dazu: " In einem anderen Netz findet das Handy den Rechner nicht von selbst. Trage dann seine Adresse in der App von Hand ein."
             }
 
             // ==================================================== iPhone

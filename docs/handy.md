@@ -55,16 +55,38 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für E
 sudo /usr/share/kniff/handy-firewall zu
 ```
 
-## 5 Prüfstand
+## 5 Freigaben im Netz
+
+Eine Portfreigabe aus dem Internet (Portweiterleitung am Router) ist **in keinem Fall** erforderlich und sollte nicht eingerichtet werden. Befinden sich Handy und Rechner im selben Netz und reicht der Router Verbindungen zwischen den Geräten durch, ist am Router nichts einzustellen; maßgeblich ist dann allein die Firewall des Rechners (Abschnitt 4).
+
+Eine Ausnahme im Router oder in der Netz-Firewall ist nur nötig, wenn beide Geräte in getrennten Netzen (VLANs) liegen:
+
+| Funktion | Richtung | Protokoll und Zielanschluss |
+|---|---|---|
+| Seite hinter dem QR-Code | Handy → Rechner | TCP 1717–1738 |
+| KDE Connect: Ankündigung | beide Richtungen | UDP 1716 |
+| KDE Connect: Verbindung und Dateien | beide Richtungen | TCP 1716–1764 |
+| Meldungen vom iPhone | – | keine, Bluetooth |
+| Kopiertes als QR-Code, Kabel | – | keine |
+
+- **Seite hinter dem QR-Code.** Alle Verbindungen gehen vom Handy aus; Antworten lässt eine zustandsbehaftete Firewall ohne eigene Regel durch. Kniff verwendet den ersten freien Anschluss, in der Regel 1717. Besitzt der Rechner mehrere Adressen, muss der Code die vom Handy erreichbare enthalten („Für Experten“ bietet die Auswahl).
+- **KDE Connect.** Wer eine Ankündigung über UDP empfängt, baut die TCP-Verbindung zum Absender auf; bei Dateien stellt der Sender einen Anschluss ab 1739 bereit. Deshalb sind beide Richtungen nötig. Der Rundruf zum Auffinden verlässt das eigene Netz nicht: Zwischen getrennten Netzen ist die Adresse des Rechners in der App von Hand einzutragen. Das Projekt selbst nennt pauschal [1714–1764 für TCP und UDP](https://userbase.kde.org/KDEConnect); diesen Bereich verwendet auch die Freigabe von Kniff.
+- **Eng fassen.** Die Regel sollte nur die Adressen des Handys und des Rechners betreffen. Dafür benötigen beide feste Adressen (DHCP-Reservierung); am Handy ist für dieses WLAN eine gleichbleibende, nicht wechselnde MAC-Adresse einzustellen.
+- **Gäste-WLAN und Geräteisolation.** Gäste-WLANs und die Einstellung „Client-Isolation“ (auch „AP-Isolation“) unterbinden Verbindungen zwischen Geräten oft bereits im Zugangspunkt. Eine Firewall-Regel genügt dann unter Umständen nicht; beide Geräte gehören in dasselbe WLAN, oder die Isolation ist für dieses WLAN aufzuheben.
+
+Im Fenster steht die Kurzfassung unter „Muss ich am Router etwas freigeben?“, mit „Für Experten“ samt Adresse und Anschlüssen zum Kopieren.
+
+## 6 Prüfstand
 
 | Gegenstand | Stand |
 |---|---|
 | Übertragung per QR-Code | geprüft mit Chromium in der Größe eines Handys: mehrere Dateien, Text, Herunterladen; dazu Abbruch, volle Platte, unzulässige Namen und Zugriffe ohne Schlüssel |
 | QR-Codes | mit zbar in allen Größen gelesen, auch vom Bildschirmfoto |
 | KDE Connect | geprüft gegen den echten Dienst 23.08.5 (Ubuntu 24.04) mit einer zweiten Instanz als Gegenstelle: Finden, Koppeln, gleicher Code, Dateien in beide Richtungen, Rechte |
-| Meldungen vom iPhone | geprüft gegen ein nachgebautes BlueZ mit nachgebautem iPhone |
+| Meldungen vom iPhone | geprüft gegen ein nachgebautes BlueZ mit nachgebautem iPhone; am 27.12.2026 zusätzlich aus der Praxis über echtes Bluetooth als funktionierend gemeldet, Gerät und iOS-Fassung sind nicht festgehalten |
 | Paketnamen | Alpine, Arch, Fedora, Void und Debian/Ubuntu nachgesehen; openSUSE nicht geprüft |
 | Firewall-Regeln | ufw nimmt sie an, zeigt sie und nimmt sie zurück; firewalld nimmt sie an; Rücknahme bei Fehlern mit nachgebautem firewalld geprüft; Wirkung auf den Netzverkehr nicht geprüft |
-| Echtes iPhone, echtes Android-Handy, echtes Bluetooth, Kabel | **nicht geprüft** |
+| Verbindung zwischen getrennten Netzen (VLANs) | Anschlüsse und Richtungen am Quelltext von Kniff und KDE Connect abgelesen; nicht in einem solchen Netz geprüft |
+| Übertragung per QR-Code mit echtem Handy, echtes Android-Handy, Kabel | **nicht geprüft** |
 
-Beim iPhone ist insbesondere offen, ob es den Rechner zuverlässig in seiner Bluetooth-Liste zeigt und ob es ihn zusätzlich als Tonausgabe anbietet.
+Beim iPhone ist offen, ob jedes Modell den Rechner zuverlässig in seiner Bluetooth-Liste zeigt und ob es ihn zusätzlich als Tonausgabe anbietet.

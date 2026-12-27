@@ -132,7 +132,7 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
-**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (echte Handys sind noch nicht geprüft): [Handy und Rechner verbinden](docs/handy.md).
+**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher nur die Meldungen vom iPhone erprobt): [Handy und Rechner verbinden](docs/handy.md).
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 

@@ -255,6 +255,7 @@ def helfer_klasse():
         farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
         w = pyqtProperty("QVariant", lambda s: s.werte_, notify=geaendert)
         erweitert = pyqtProperty(bool, lambda s: s.bastler, constant=True)
+        ports = pyqtProperty(str, lambda s: f"{handyweb.PORTS[0]} bis {handyweb.PORTS[-1]}", constant=True)
         geraete = pyqtProperty(str, lambda s: json.dumps(s.geraete_), notify=geraeteGeaendert)
         laeden = pyqtProperty("QVariant", lambda s: {k: {"adresse": a, "bild": bilddaten(a)} for k, a in LAEDEN.items()}, constant=True)
 
@@ -317,6 +318,7 @@ def helfer_klasse():
             if seite == "teilen":
                 self.teile()
             elif seite == "kde":
+                self.setze(ip=next((a for _, a in handyweb.adressen()), ""))
                 self.hinten(firewall, lambda f: self.setze(firewall=f or ""))
                 self.lies()
 
