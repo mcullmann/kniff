@@ -60,7 +60,7 @@ KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "
 WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
             "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
-TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm")
+TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm", "Guake")
 
 
 def eigenschaft(typ, name, melder):
@@ -1272,11 +1272,15 @@ class Kern(QObject):
         self.ablage_blaettert = False
         self.ablage_gehalten = modus == "ablage" and self.win_unten       # seit dem Öffnen nicht losgelassen: Dann blättert V
         self.ablageort_ = self.finde_ablageort() if modus == "ablage" else None
+        if not self._w["modus"]:
+            self.schreibort = self.x.schreibziel()
         self._w["modus"] = modus
         self.offenGeaendert.emit()
         w = self.fensterobjekte.get("start" if modus == "start" else "klappe")
         if w:
             QTimer.singleShot(0, lambda: self.hole_vor(w))
+
+    schreibort = 0          # worin man schrieb, bevor die Klappe aufging
 
     @pyqtSlot(str)
     def zeigeAnpassen(self, gruppe):
@@ -1482,10 +1486,11 @@ class Kern(QObject):
     @pyqtSlot(str)
     def schreibe(self, text):
         """Fügt ein Zeichen dort ein, wo man gerade schreibt. Danach liegt wieder das zuletzt Kopierte bereit."""
+        ort = self.schreibort if self._w["modus"] else 0
         self.klappe_zu()
         vorher = self.zuletzt
         self.lege_ab({"bild": "", "text": text})
-        QTimer.singleShot(180, self.druecke_einfuegen)
+        QTimer.singleShot(180, lambda: self.druecke_einfuegen(ort))
         if vorher:
             QTimer.singleShot(1200, lambda: self.zwischenablage.ownsClipboard() and self.zwischenablage.text() == text and self.lege_ab(vorher))
 
@@ -1740,32 +1745,37 @@ class Kern(QObject):
         z = self.ablagezeile(k)
         if not z:
             return False
+        ort = self.schreibort if self._w["modus"] else 0
         self.klappe_zu()
         self.lege_ab(z)
         self.zuletzt = z
         if not z["fest"] and self.regelung("ablage.reihenfolge") == "vorn":
             self.nach_oben(z)
         if self.regelung("ablage.einfuegen"):
-            self.fuege_bald_ein()
+            self.fuege_bald_ein(ort)
         else:
             self.einblendung.emit("ablage", -1, "Einfügen mit Strg + V")
         return True
 
-    def fuege_bald_ein(self):
+    def fuege_bald_ein(self, ort=0):
         """Drückt Einfügen, sobald das Fenster darunter wieder an der Reihe ist, statt eine feste Zeit zu warten."""
         ende = time.monotonic() + .18
 
         def sieh_nach():
             self.x.lies()
-            f = self.x.liste.get(self.x.aktiv)
-            if f and self.x.normal(f) and not f["minimiert"] or time.monotonic() > ende:
-                self.druecke_einfuegen()
+            jetzt = self.x.schreibziel()
+            if jetzt and jetzt == (ort or jetzt) or time.monotonic() > ende:
+                self.druecke_einfuegen(ort)
             else:
                 QTimer.singleShot(15, sieh_nach)
         QTimer.singleShot(15, sieh_nach)
 
-    def druecke_einfuegen(self):
-        n = self.x.ziel()
+    def druecke_einfuegen(self, ort=0):
+        """ort: Fenster, in dem man vor dem Öffnen der Klappe schrieb; 0 steht für das, was jetzt vorn ist."""
+        if ort and ort not in self.x.liste:     # Guake klappt auf Wunsch weg, sobald etwas anderes vorn ist
+            self.einblendung.emit("ablage", -1, "Bereit zum Einfügen")        # nicht ins falsche Fenster tippen
+            return
+        n = ort or self.x.schreibziel() or self.x.ziel()
         f = self.x.liste.get(n)
         if not f:
             return

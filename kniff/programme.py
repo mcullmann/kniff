@@ -93,8 +93,9 @@ class Programme:
             if not all(w in name or w in mehr for w in worte):
                 continue
             rang = 0 if name.startswith(worte[0]) else 1 if re.search(r"\b" + re.escape(worte[0]), name) else 2 if worte[0] in name else 3
-            treffer.append((rang, name, z))
-        return [z for _, _, z in sorted(treffer, key=lambda t: t[:2])]
+            nur_einstellung = "Settings" in (i.get_categories() or "").split(";")       # sonst stünde „Guake Preferences“ vor „Guake Terminal“
+            treffer.append((rang, nur_einstellung, name, z))
+        return [z for *_, z in sorted(treffer, key=lambda t: t[:3])]
 
     def vorschlag(self):
         aus = []
@@ -114,6 +115,9 @@ class Programme:
             return False
         os.chdir(Path.home())
         try:
+            if self.alle[k].get_commandline() == "guake":       # startet sonst unsichtbar und wartet auf F12
+                Gio.AppInfo.create_from_commandline("guake --show", None, Gio.AppInfoCreateFlags.NONE).launch([], None)
+                return True
             self.alle[k].launch([Gio.File.new_for_path(d) for d in dateien], None)
             return True
         except GLib.Error as e:

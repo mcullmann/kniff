@@ -163,6 +163,39 @@ def ablage_fuegt_ein():
     assert text == "erster\n", repr(text)
 
 
+@probe
+def ablage_trifft_ausklappterminal():
+    """Guake steht nicht in der Leiste. Trotzdem kommt Kopiertes dort an und nicht im Fenster dahinter."""
+    if not shutil.which("guake"):
+        print("ausgelassen: Guake fehlt")
+        return
+    vorn = Path(tempfile.mkstemp(prefix="kniff-guake-")[1])
+
+    def guake():
+        return next((n for n, f in x.liste.items() if f["klasse"] == "Guake" and f["ohne_leiste"]), 0)
+    subprocess.run(["pkill", "-f", "/usr/bin/guake"], check=False)
+    try:
+        with Schreibfeld() as hinten:
+            warte(lambda: not guake())
+            subprocess.Popen(["guake", "--show"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            assert warte(lambda: guake() and x.aktiv == guake(), 10), "Guake klappt nicht auf"
+            time.sleep(1)
+            subprocess.run(["xdotool", "type", f"cat > {vorn}"], check=True)
+            taste("Return")
+            kopiere("für vorn")
+            taste("super+v")
+            assert warte(klappe_offen), "die Liste geht nicht auf"
+            taste("1")
+            time.sleep(1)
+            assert x.liste and warte(lambda: x.aktiv == guake()), "Guake ist nicht mehr vorn"
+            taste("Return")
+            assert warte(lambda: vorn.read_text() == "für vorn\n"), f"in Guake steht {vorn.read_text()!r}"
+            assert not hinten.ziel.read_text(), "der Text landete im Fenster dahinter"
+    finally:
+        subprocess.run(["pkill", "-f", "/usr/bin/guake"], check=False)
+        vorn.unlink(missing_ok=True)
+
+
 class Schreibfeld:
     """Ein Terminal, in das Kniff einfügt. gelesen() liefert, was bis dahin ankam."""
     def __enter__(self):

@@ -37,6 +37,7 @@ PLAETZE = {
 }
 MASSE = {"teilung": 50}        # aus den Einstellungen: Breite der linken Hälfte in %
 REITER = 34     # Höhe der Reiter über einem Fensterstapel
+SCHREIBBAR = ("_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG", "_NET_WM_WINDOW_TYPE_UTILITY")     # keine Leisten, Menüs, Schreibtische
 VIERTEL = ("obenlinks", "obenrechts", "untenlinks", "untenrechts")
 # Win+Pfeil: von welchem Platz wohin
 WEITER = {
@@ -293,8 +294,7 @@ class Fenster(QObject):
             ohne_leiste="_NET_WM_STATE_SKIP_TASKBAR" in zustand)
 
     def normal(self, e):
-        return (not e["ohne_leiste"] and e["klasse"] != "kniff" and e["art"] in
-                ("_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG", "_NET_WM_WINDOW_TYPE_UTILITY"))
+        return not e["ohne_leiste"] and e["klasse"] != "kniff" and e["art"] in SCHREIBBAR
 
     def hier(self, e):
         return e["flaeche"] in (self.flaeche, 0xFFFFFFFF)
@@ -624,6 +624,12 @@ class Fenster(QObject):
             return self.aktiv
         s = self.sichtbare()
         return s[0] if s else 0
+
+    def schreibziel(self):
+        """Das Fenster, in dem man gerade schreibt. Anders als bei ziel() zählen auch Fenster, die nicht in der Leiste stehen, etwa
+        das ausklappbare Terminal Guake. 0: Es steht keins vorn."""
+        e = self.liste.get(self.aktiv)
+        return self.aktiv if e and e["klasse"] != "kniff" and not e["minimiert"] and e["art"] in SCHREIBBAR else 0
 
     def pfeil(self, richtung):
         n = self.ziel()
