@@ -7,7 +7,8 @@ ColumnLayout {
     required property var karte
     readonly property var liste: karte.o.liste
     readonly property int aus: liste.filter(z => Widgets.server[z.ziel] && Widgets.server[z.ziel].gilt === false).length
-    readonly property string titel: karte.einstellen || liste.length === 0 ? "Läuft alles?" : aus ? (aus === 1 ? "Eins antwortet nicht" : aus + " antworten nicht") : "Alles läuft"
+    readonly property bool alleDa: liste.every(z => Widgets.server[z.ziel] && Widgets.server[z.ziel].gilt === true)
+    readonly property string titel: karte.einstellen || liste.length === 0 ? "Läuft alles?" : aus ? (aus === 1 ? "Eins antwortet nicht" : aus + " antworten nicht") : alleDa ? "Alles läuft" : "Sehe nach …"
     function dazu() {
         const z = ziel.text.trim();
         if (!z || liste.some(a => a.ziel === z)) return;

@@ -2,11 +2,13 @@
 
 Gemessen wird, wie lange der Aufbau einer TCP-Verbindung dauert. Anders als `ping` braucht das weder besondere Rechte noch ein Programm.
 """
+import http.client
 import ipaddress
 import re
 import socket
 import ssl
 import struct
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -55,8 +57,21 @@ class _BleibHier(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def als_ascii(adresse):
+    """Umlaute und Ähnliches so umgeschrieben, wie es Browser tun. Schon Umgeschriebenes bleibt."""
+    t = urllib.parse.urlsplit(adresse)
+    rechner = t.hostname if t.hostname.isascii() else t.hostname.encode("idna").decode()
+    rechner = f"[{rechner}]" if ":" in rechner else rechner
+    sicher = "/%:@!$&'()*+,;=~?"
+    return urllib.parse.urlunsplit((t.scheme, rechner + (f":{t.port}" if t.port else ""), urllib.parse.quote(t.path, sicher), urllib.parse.quote(t.query, sicher), ""))
+
+
 def rufe_seite(adresse, frist=FRIST):
     """Fragt nur nach dem Kopf der Seite. Weiterleitungen und verlangte Anmeldungen gelten als Lebenszeichen."""
+    try:
+        adresse = als_ascii(adresse)
+    except ValueError:      # auch UnicodeError: ein Name, den es so nicht geben kann
+        return {"an": False, "ms": 0, "text": "Diese Adresse stimmt nicht"}
     anfrage = urllib.request.Request(adresse, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
     los = time.monotonic()
     try:
@@ -68,6 +83,8 @@ def rufe_seite(adresse, frist=FRIST):
         if isinstance(f.reason, ssl.SSLCertVerificationError):
             return {"an": True, "ms": round((time.monotonic() - los) * 1000), "text": "Zertifikat ungültig"}
         return {"an": False, "ms": 0, "text": "antwortet nicht"}
+    except http.client.HTTPException:       # Es antwortet etwas, aber keine Webseite.
+        return {"an": False, "ms": 0, "text": "antwortet seltsam"}
     except (OSError, ValueError):
         return {"an": False, "ms": 0, "text": "antwortet nicht"}
     ms = max(1, round((time.monotonic() - los) * 1000))
@@ -89,12 +106,21 @@ def pruefe(ziel, frist=FRIST):
     return {"an": bool(zeiten), "ms": min(zeiten, default=0), "text": "" if zeiten else "antwortet nicht"}
 
 
+def pruefe_sicher(ziel, frist):
+    """Was bei einem Ziel schiefgeht, darf die anderen nicht mitnehmen."""
+    try:
+        return pruefe(ziel, frist)
+    except Exception as f:      # noqa: BLE001
+        print(f"kniff: {type(f).__name__} beim Prüfen eines Ziels", file=sys.stderr)
+        return {"an": False, "ms": 0, "text": "lässt sich nicht prüfen"}
+
+
 def pruefe_alle(ziele, frist=FRIST):
     ziele = list(dict.fromkeys(ziele))
     if not ziele:
         return {}
     with ThreadPoolExecutor(min(8, len(ziele))) as faeden:
-        return dict(zip(ziele, faeden.map(lambda z: pruefe(z, frist), ziele)))
+        return dict(zip(ziele, faeden.map(lambda z: pruefe_sicher(z, frist), ziele)))
 
 
 def router(tabelle="/proc/net/route"):

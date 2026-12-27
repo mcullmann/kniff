@@ -278,6 +278,32 @@ class Holen(unittest.TestCase):
         for unsinn in ("", "a b", "nas:0", "nas:99999", "https://", "-x;y", "file:///etc/passwd"):
             self.assertIsNone(erreichbar.zerlege(unsinn), unsinn)
 
+    def test_seltsame_antwort_stoert_die_anderen_nicht(self):
+        s = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(s.close)
+
+        def antworte():
+            for _ in range(2):
+                v, _a = s.accept()
+                v.sendall(b"SSH-2.0-x\r\n" if _ == 0 else b"HTTP/1.1 200 OK\r\nX: " + b"x" * 70000 + b"\r\n\r\n")
+                v.recv(4096)
+                v.close()
+        threading.Thread(target=antworte, daemon=True).start()
+        seltsam = f"http://127.0.0.1:{s.getsockname()[1]}/"
+        a = erreichbar.pruefe_alle([seltsam, self.a + "/geht"])
+        self.assertEqual([(v["an"], v["text"]) for v in a.values()], [(False, "antwortet seltsam"), (True, "")])
+        self.assertEqual(erreichbar.pruefe(seltsam)["text"], "antwortet seltsam", "Kopfzeile ohne Ende")
+        echt = erreichbar.pruefe
+        with mock.patch.object(erreichbar, "pruefe", lambda z, f: 1 / 0 if z == "boese" else echt(z, f)):
+            self.assertEqual([v["an"] for v in erreichbar.pruefe_alle(["boese", self.a + "/geht"]).values()], [False, True])
+
+    def test_umlaute_in_adressen(self):
+        self.assertEqual(erreichbar.als_ascii("https://de.wikipedia.org/wiki/Käse?q=ö&a=%20#x"), "https://de.wikipedia.org/wiki/K%C3%A4se?q=%C3%B6&a=%20")
+        self.assertEqual(erreichbar.als_ascii("http://müller.example:8080/"), "http://xn--mller-kva.example:8080/")
+        self.assertEqual(erreichbar.als_ascii("http://[::1]:80/"), "http://[::1]:80/")
+        self.assertTrue(erreichbar.pruefe(self.a + "/Käse")["an"])
+        self.assertEqual(erreichbar.pruefe("http://" + "ü" * 80 + ".de/")["text"], "Diese Adresse stimmt nicht")
+
     def test_kein_internet_wird_erklaert(self):
         with tempfile.TemporaryDirectory() as o:
             t = Path(o) / "route"
