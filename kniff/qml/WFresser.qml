@@ -50,7 +50,7 @@ ColumnLayout {
     Item {
         id: flaeche
         Layout.fillWidth: true
-        implicitHeight: feld.o.hoehe
+        implicitHeight: feld.karte.raum ? Math.max(60, feld.karte.raum - 62) : feld.o.hoehe
         Accessible.role: Accessible.Button
         Accessible.name: "Fresser öffnen"
         Accessible.onPressAction: K.starte("tue:fresser-" + feld.was)

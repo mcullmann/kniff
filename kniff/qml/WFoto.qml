@@ -12,7 +12,7 @@ ColumnLayout {
     Rectangle {
         visible: !feld.karte.einstellen && feld.bilder.length > 0
         Layout.fillWidth: true
-        implicitHeight: feld.karte.o.hoehe
+        implicitHeight: feld.karte.raum || feld.karte.o.hoehe
         color: Qt.alpha(Thema.text, .08)
         Image {
             anchors.fill: parent
@@ -23,6 +23,13 @@ ColumnLayout {
             autoTransform: true
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: feld.weiter += 1; onDoubleClicked: Widgets.oeffne(feld.bilder[feld.nr], "") }
+    }
+    WidgetTipp {
+        kennung: "widget-foto"
+        passt: !feld.karte.einstellen && feld.karte.raum === 0 && feld.bilder.length > 0 && feld.karte.o.ordner === ""
+        text: "Das sind Bilder aus deinem Ordner „Bilder“. Du kannst auch einen anderen aussuchen."
+        knopf: "Ordner wählen"
+        onGedrueckt: Widgets.ordnerWaehlen(feld.karte.kennung, "ordner")
     }
     Knopf { visible: feld.karte.einstellen || !!feld.karte.daten.fehler; text: "Ordner mit Bildern wählen"; bild: "ordner"; onClicked: Widgets.ordnerWaehlen(feld.karte.kennung, "ordner") }
     Schrift { visible: feld.karte.einstellen && text !== ""; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pixelSize: 12; color: Thema.neben; text: feld.karte.o.ordner }

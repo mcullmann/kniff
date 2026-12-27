@@ -33,6 +33,7 @@ from kniff.kalender import Kalender  # noqa: E402
 WETTER, ORTE = "https://api.open-meteo.com/v1/forecast", "https://geocoding-api.open-meteo.com/v1/search"
 KDRIVE, KDRIVEWEB = "https://api.infomaniak.com", "https://kdrive.infomaniak.com/app/drive"
 GOOGLE, GRAPH = "https://www.googleapis.com/drive/v3/files", "https://graph.microsoft.com/v1.0/me/drive/root/delta"
+KURSE = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 GRENZE = 25_000_000     # größere Antworten sind weder Kalender noch Wetter
 FRIST = 20
 VIELE = 40              # so viele Dateien je Speicher merkt sich die Liste
@@ -184,6 +185,21 @@ def wetter(a):
                 "auf": t["sunrise"][0][11:16], "unter": t["sunset"][0][11:16]}
     except (KeyError, IndexError, TypeError):
         raise Fehler("Der Wetterdienst antwortet anders als erwartet.") from None
+
+
+def kurse(_a):
+    """Referenzkurse der Europäischen Zentralbank, einmal je Bankarbeitstag: wie viel ein Euro in anderem Geld wert ist."""
+    aus, tag = {"EUR": 1.0}, ""
+    for c in baum(abruf(KURSE)[0]).iter("{http://www.ecb.int/vocabulary/2002-08-01/eurofxref}Cube"):
+        tag = c.get("time") or tag
+        try:
+            if c.get("currency") and float(c.get("rate")) > 0:
+                aus[c.get("currency")] = float(c.get("rate"))
+        except (TypeError, ValueError):
+            pass
+    if len(aus) < 2:
+        raise Fehler("Die Kurse sind gerade nicht zu bekommen.")
+    return {"tag": tag, "kurse": aus}
 
 
 def nachrichten(a):
@@ -724,7 +740,7 @@ def fresser(a):
     return messen.ueberblick(ort)
 
 
-AUFTRAEGE = {f.__name__: f for f in (orte, wetter, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, vergiss, fotos, fresser)}
+AUFTRAEGE = {f.__name__: f for f in (orte, wetter, kurse, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, vergiss, fotos, fresser)}
 
 
 def main():

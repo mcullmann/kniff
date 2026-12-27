@@ -72,6 +72,7 @@ Window {
                     { name: "Einfügen", bild: "ordner", tun: () => Tisch.einfuegen(), aktiv: Tisch.kannEinfuegen() },
                     { trenner: true }] : [];
                 K.menueGezeigt({ zeilen: ordner.concat([
+                    { name: "Widget hinzufügen …", bild: "plus", tun: () => Widgets.waehleFuerTisch() },
                     { name: "Setups …", tun: "setups", bild: "stapel" },
                     { name: "Bildschirme einstellen …", tun: "einstellungen-bildschirm", bild: "monitor" },
                     { name: "Skin wählen …", tun: "skins", bild: "pinsel" },
@@ -150,10 +151,5 @@ Window {
             }
         }
     }
-    SchreibtischWidgets {
-        x: K.lage.tischx + 14
-        y: K.lage.tischy + 14
-        width: K.lage.frei.width - 28
-        height: K.lage.frei.height - 28
-    }
+    SchreibtischWidgets { anchors.fill: parent }
 }

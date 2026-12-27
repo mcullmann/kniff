@@ -411,6 +411,37 @@ def widgets_hinter_der_uhr():
     assert warte(lambda: x.aktiv == a), "Escape schließt die Widgets nicht"
 
 
+@probe
+def widget_am_rand():
+    """Ein angedocktes Widget nimmt Fenstern seinen Streifen weg, und wer es wegnimmt, gibt ihn zurück."""
+    datei = ordner() / "widgets.json"
+    alt = datei.read_bytes() if datei.is_file() else None
+
+    def neu(inhalt):
+        warte(lambda: False, .8)        # Was die Oberfläche noch zu speichern hat, käme sonst danach
+        if inhalt is None:
+            datei.unlink(missing_ok=True)
+        else:
+            datei.write_bytes(inhalt)
+        vorher = subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split()
+        subprocess.run(["kniff", "neustart"], check=True)
+        assert warte(lambda: subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split() not in (vorher, []), 6)
+
+    a, = fenster(1)
+    breit = x.frei(0)[2]
+    o = {"immer": True, "ebene": "platz", "ecke": "ro", "dx": 8, "dy": 8, "kbreite": 300, "text": "Hallo"}
+    try:
+        neu(json.dumps({"spalten": [[{"id": "rand", "art": "notiz", "o": o}, {"id": "vorn", "art": "ablage", "o": {**o, "ebene": "vorn", "ecke": "lu"}}], [], []]}).encode())
+        assert warte(lambda: x.frei(0)[2] == breit - 308, 8), ("Kein Platz gelassen", x.frei(0), breit)
+        x.aktiviere(a)
+        assert warte(lambda: x.aktiv == a)
+        taste("super+Up")
+        assert warte(lambda: x.rahmen(a)[2] <= breit - 308), ("Das große Fenster liegt unter dem Widget", x.rahmen(a))
+    finally:
+        neu(alt)
+    assert warte(lambda: x.frei(0)[2] == breit, 8), ("Der Rand bleibt belegt", x.frei(0))
+
+
 def titel(n):
     return x.liste[n]["titel"]
 

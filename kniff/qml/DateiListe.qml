@@ -33,7 +33,7 @@ ColumnLayout {
     }
     Knopf { visible: feld.fremd || feld.liste.length === 0 && (feld.kennung === "" || !!feld.daten.stand && !feld.daten.laedt && !feld.teil && (feld.kennung === "alle" || feld.kennung === "hier")); text: feld.fremd || feld.kennung === "" ? "Speicher aussuchen" : "Speicher verbinden"; padding: 5; onClicked: feld.karte.einstellen = true }
     Repeater {
-        model: feld.fremd ? [] : feld.liste.slice(0, feld.karte.o.anzahl + feld.mehr)
+        model: feld.fremd ? [] : feld.liste.slice(0, (feld.karte.viel ? 40 : feld.karte.o.anzahl) + feld.mehr)
         Zeile {
             id: datei
             required property var modelData
@@ -66,6 +66,6 @@ ColumnLayout {
             }
         }
     }
-    Knopf { visible: !feld.fremd && feld.liste.length > feld.karte.o.anzahl + feld.mehr; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
+    Knopf { visible: !feld.fremd && !feld.karte.viel && feld.liste.length > feld.karte.o.anzahl + feld.mehr; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
     Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: feld.daten.fehler || feld.daten.warnung || "" }
 }

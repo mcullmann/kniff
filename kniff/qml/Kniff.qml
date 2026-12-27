@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQml
+import "Lage.js" as Lage
 
 // Alle Fenster der Oberfläche. Python richtet sie anhand ihres objectName ein (shell.py).
 QtObject {
@@ -73,6 +74,21 @@ QtObject {
         }
     }
     readonly property Window platzwahl: Platzwahl { objectName: "platzwahl" }
+    readonly property Instantiator widgets: Instantiator {
+        model: Widgets.davor
+        onObjectAdded: (nr, fenster) => Widgets.fensterDa(fenster.kennung, fenster)
+        onObjectRemoved: (nr, fenster) => Widgets.fensterWeg(fenster.kennung)
+        delegate: WidgetFenster { stapel: alles.randstapel[kennung] || null }
+    }
+    // Was am selben Rand angedockt ist, überdeckt sich nicht.
+    readonly property var randstapel: {
+        const alle = [];
+        for (let i = 0; i < widgets.count; i++) {
+            const w = widgets.objectAt(i), p = w ? w.platz : null;
+            if (p && p.o.ebene === "platz" && !p.zug) alle.push({ id: w.kennung, r: p.wunsch, wo: p.o.ecke[1] === "o" ? p.o.dy : 99999 - p.o.dy, f: p.frei });
+        }
+        return Lage.stapel(alle, 8);
+    }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
     readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }

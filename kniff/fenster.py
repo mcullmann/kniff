@@ -1114,6 +1114,18 @@ class Fenster(QObject):
                 self.zustand(nummer, darunter, "BELOW")
         self.d.flush()
 
+    def als_widget(self, nummer, rand, innen=False):
+        """Ein Widget in einem eigenen Fenster: auf allen Arbeitsflächen und vor den Programmen. rand wie bei als_leiste."""
+        w = self.fenster(nummer)
+        (self.leisten.add if any(rand) else self.leisten.discard)(nummer)
+        w.change_property(self.a("_KNIFF_RAND"), Xatom.CARDINAL, 32, rand)
+        if w.get_attributes().map_state == X.IsUnmapped:
+            w.change_property(self.a("_NET_WM_DESKTOP"), Xatom.CARDINAL, 32, [0xFFFFFFFF])
+        strut = [0] * 12 if innen else rand
+        w.change_property(self.a("_NET_WM_STRUT_PARTIAL"), Xatom.CARDINAL, 32, strut)
+        w.change_property(self.a("_NET_WM_STRUT"), Xatom.CARDINAL, 32, strut[:4])
+        self.d.flush()
+
     def ohne_rand(self, nummer):
         w = self.fenster(nummer)
         for name in ("_KNIFF_RAND", "_NET_WM_STRUT_PARTIAL", "_NET_WM_STRUT"):

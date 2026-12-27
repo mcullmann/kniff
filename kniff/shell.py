@@ -682,8 +682,9 @@ class Kern(QObject):
         links, oben = min(o.x() for o in orte), min(o.y() for o in orte)
         plan, frei = leisten.plane([{"x": o.x(), "y": o.y(), "width": o.width(), "height": o.height()} for o in orte], nr,
                                    self.skin_["leiste"], self.skin_["werte"], self.leistenlaengen, self.leistenluft())
-        tisch = [{"x": (o.x() - links) / n, "y": (o.y() - oben) / n, "width": o.width(), "height": o.height(), "echtx": o.x(), "echty": o.y(), "frei": f}
-                 for o, f in zip(orte, frei)]
+        namen = [s.name() for s in self.app.screens()]
+        tisch = [{"name": name, "x": (o.x() - links) / n, "y": (o.y() - oben) / n, "width": o.width(), "height": o.height(), "echtx": o.x(), "echty": o.y(), "frei": f}
+                 for o, f, name in zip(orte, frei, namen)]
         vorn = tisch[nr]
         dazu = {"tisch": tisch, "tischx": vorn["x"] + frei[nr]["x"] - orte[nr].x(), "tischy": vorn["y"] + frei[nr]["y"] - orte[nr].y(),
                 "stand": self.bilder.stand, "bild": self.leistenstand}
@@ -781,7 +782,33 @@ class Kern(QObject):
                 e = {"unten": [k["x"], f["height"] - 2, k["width"], 2], "oben": [k["x"], 0, k["width"], 2],
                      "links": [0, k["y"], 2, k["height"]], "rechts": [f["width"] - 2, k["y"], 2, k["height"]]}[l["seite"]]
             self.x.als_leiste(int(leiste.winId()), raender[l["nr"]], innen[l["nr"]], [v * n for v in e], w["fensterplatz"] == "darunter")
+        self.stelle_widgets()
         self.nachruecken.start()
+
+    def stelle_widgets(self):
+        """Der Rand, den Fenster für angedockte Widgets frei lassen. Angeordnete Fenster rücken nach wie bei einer Leiste."""
+        if not self.widgets:
+            return
+        schirme = [{"x": s["echtx"], "y": s["echty"], "width": s["width"], "height": s["height"]} for s in self.lage["tisch"]]
+        raender = {}
+        for f in self.widgets.fenster.values():
+            nr = int(f["fenster"].winId())
+            rand = leisten.strut(f, self.faktor, self.x.flaechenmass()) if f["seite"] else [0] * 12
+            raender[nr] = rand, bool(f["seite"]) and leisten.ragt_hinein(rand, self.faktor, f["schirm"], schirme)
+        neu = {n: r for n, (r, _) in raender.items() if any(r)} != self.widgetraender
+        angelegt = self.x.angelegte() if neu and self.bereit else []
+        lose = self.x.lose(angelegt) if neu and self.bereit else []
+        for nr, (rand, innen) in raender.items():
+            self.x.als_widget(nr, rand, innen)
+        self.x.leisten -= set(self.widgetraender) - set(raender)
+        self.widgetraender = {n: r for n, (r, _) in raender.items() if any(r)}
+        self.x.innenraender = self.x.innenraender or any(i for _, i in raender.values())
+        if neu:
+            self.x.ordne_neu(angelegt)
+            self.x.hole_hervor(lose)
+
+    widgets = None
+    widgetraender = {}      # Fenster eines angedockten Widgets -> sein Rand
 
     def ruecke_nach(self):
         """Openbox schiebt eine Leiste, die zugleich Ort und Größe wechselt, unter den Rand der anderen. Ein Verschieben allein lässt es zu."""
@@ -831,6 +858,11 @@ class Kern(QObject):
         d = w["zweithoehe"] if zweit else d
         self.kanteGezeigt.emit({"x": s["x"] + (s["width"] - d if seite == "rechts" else 0), "y": s["y"] + (s["height"] - d if seite == "unten" else 0),
                                 "width": d if seite in leisten.STEHT else s["width"], "height": s["height"] if seite in leisten.STEHT else d})
+
+    @pyqtSlot("QVariant")
+    def zeigeKante(self, r):
+        """Ein Rahmen über allem, der zeigt, wohin etwas käme; null nimmt ihn weg."""
+        self.kanteGezeigt.emit(r)
 
     @pyqtSlot()
     def zeigeKeineKante(self):
@@ -1804,6 +1836,7 @@ class Kern(QObject):
         n = ort or self.x.schreibziel() or self.x.ziel()
         f = self.x.liste.get(n)
         if not f:
+            self.einblendung.emit("ablage", -1, "Bereit zum Einfügen")
             return
         if self.x.aktiv != n:
             self.x.aktiviere(n)

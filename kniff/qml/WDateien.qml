@@ -39,6 +39,14 @@ ColumnLayout {
         Widgets.verbindeSpeicher(neu, adresse.text, nutzer.text, geheim.text, fuer);
     }
 
+    WidgetTipp {
+        kennung: "widget-speicher"
+        // Nicht gleichzeitig mit dem Kalendertipp, und nur, wenn hier noch gar kein Speicher aus dem Netz steht
+        passt: !feld.karte.einstellen && Widgets.quellen.length > 0 && Widgets.quellen.every(q => q.art === "hier") && K.gelernt.includes("widget-kalender")
+        text: "Liegen deine Dateien auch bei kDrive, Dropbox, Google Drive oder OneDrive? Dann siehst du hier, was sich dort ändert."
+        knopf: "Speicher verbinden"
+        onGedrueckt: feld.karte.einstellen = true
+    }
     GridLayout {
         visible: !feld.karte.einstellen
         columns: feld.nebeneinander ? 3 : 1

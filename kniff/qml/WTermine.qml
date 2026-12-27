@@ -8,10 +8,11 @@ ColumnLayout {
     readonly property string titel: "Nächste Termine"
     readonly property string stunde: Qt.formatDateTime(karte.zeit.jetzt, "yyyy-MM-ddTHH:mm")
     property int mehr: 0
-    readonly property int anzahl: karte.o.anzahl + mehr
+    readonly property int anzahl: (karte.viel ? 40 : karte.o.anzahl) + mehr
     readonly property string grenze: { const d = Worte.ausSchluessel(karte.zeit.heute); d.setDate(d.getDate() + karte.o.tage); return Worte.schluessel(d); }
     readonly property var kommend: karte.zeit.termine.filter(t => t.tag <= grenze && (karte.o.ganztag || t.uhr !== "")).filter(t => t.letzter > karte.zeit.heute || t.letzter === karte.zeit.heute && (t.uhr === "" || t.tag < karte.zeit.heute || (t.ende || t.uhr) >= stunde.slice(11)))
     spacing: 8
+    KalenderTipp { karte: feld.karte; passt: !karte.einstellen && Widgets.kalender.length === 0 && Widgets.anzahl.length > 0 && !Widgets.gibtEs("kalender") }   // dort steht er schon
     Schrift { visible: !feld.karte.einstellen && feld.kommend.length === 0; text: "Nichts geplant."; color: Thema.neben }
     Repeater {
         model: feld.karte.einstellen ? [] : feld.kommend.slice(0, feld.anzahl)

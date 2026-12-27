@@ -5,26 +5,34 @@ Button {
     id: knopf
     property string bild: ""
     property bool betont: false
+    property bool mittig: false        // Inhalt in die Mitte, wenn der Knopf breiter ist als er
     readonly property color schrift: betont ? Thema.akzenttext : Thema.text
     Accessible.name: text
     padding: 8
     leftPadding: 13
     rightPadding: 13
     opacity: enabled ? 1 : .45
-    contentItem: Row {
-        spacing: 8
-        Bild {
-            visible: knopf.bild !== ""
+    contentItem: Item {
+        implicitWidth: reihe.implicitWidth
+        implicitHeight: reihe.implicitHeight
+        Row {
+            id: reihe
+            x: knopf.mittig ? Math.max(0, (parent.width - width) / 2) : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: 18; height: 18
-            zeichen: knopf.bild
-            farbe: knopf.schrift
-        }
-        Schrift {
-            visible: text !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            text: knopf.text
-            color: knopf.schrift
+            spacing: 8
+            Bild {
+                visible: knopf.bild !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18; height: 18
+                zeichen: knopf.bild
+                farbe: knopf.schrift
+            }
+            Schrift {
+                visible: text !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: knopf.text
+                color: knopf.schrift
+            }
         }
     }
     background: Rectangle {

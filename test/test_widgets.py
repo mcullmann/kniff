@@ -2,19 +2,20 @@
 import http.server
 import json
 import os
+import socket
 import sys
 import tempfile
 import threading
 import time
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 from zoneinfo import ZoneInfo
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import holen, kalender  # noqa: E402
+from kniff import erreichbar, holen, kalender, widgetwerk  # noqa: E402
 
 try:
     from kniff import widgets
@@ -95,6 +96,11 @@ ANTWORT = "<d:response><d:href>{}</d:href><d:propstat><d:prop>{}</d:prop><d:stat
 RICHTIG = "Basic " + "bWltaTpnZWhlaW0="       # mimi:geheim, nur für diesen Test
 
 
+# So steht es in der Datei der Europäischen Zentralbank, eine Zeile davon absichtlich kaputt
+KURSE = """<?xml version="1.0" encoding="UTF-8"?><gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
+<gesmes:subject>Reference rates</gesmes:subject><Cube><Cube time='2026-12-24'><Cube currency='USD' rate='1.25'/><Cube currency='CHF' rate='0.93'/><Cube currency='XXX' rate='kaputt'/></Cube></Cube></gesmes:Envelope>"""
+
+
 class Server(http.server.BaseHTTPRequestHandler):
     gesehen = []
 
@@ -132,6 +138,12 @@ class Server(http.server.BaseHTTPRequestHandler):
                 return self.antworte(401)
             return self.antworte(200, json.dumps({"result": "success", "data": [
                 {"id": 5, "name": "Plan.odt", "type": "file", "path": "/Common documents/Schule/Plan.odt", "last_modified_at": 1766650000}, {"id": 6, "name": "Schule", "type": "dir"}]}))
+        if p == "/kurse":
+            return self.antworte(200, KURSE)
+        if p == "/geht":
+            return self.antworte(200)
+        if p == "/kaputt":
+            return self.antworte(503)
         if an != RICHTIG:
             return self.antworte(401)
         if self.command == "PROPFIND" and p == "/.well-known/caldav":
@@ -149,7 +161,7 @@ class Server(http.server.BaseHTTPRequestHandler):
         if self.command == "SEARCH" and "/files/mimi%201<" in frage:
             return self.antworte(207, DAV.format(ANTWORT.format("/remote.php/dav/files/mimi%201/Fotos/Zoo%20Tag.jpg", "<oc:fileid>42</oc:fileid><d:getlastmodified>Fri, 25 Dec 2026 09:00:00 GMT</d:getlastmodified>")))
         self.antworte(404)
-    do_GET = do_PROPFIND = do_REPORT = do_SEARCH = alles
+    do_GET = do_HEAD = do_PROPFIND = do_REPORT = do_SEARCH = alles
 
     def log_message(self, *_):
         pass
@@ -247,6 +259,35 @@ class Holen(unittest.TestCase):
             with self.assertRaises(holen.Fehler):
                 holen.nachrichten({"adresse": self.a + p})
 
+    def test_kurse(self):
+        with mock.patch.object(holen, "KURSE", self.a + "/kurse"):
+            self.assertEqual(holen.kurse({}), {"tag": "2026-12-24", "kurse": {"EUR": 1.0, "USD": 1.25, "CHF": .93}})
+        with mock.patch.object(holen, "KURSE", self.a + "/rss"), self.assertRaises(holen.Fehler):
+            holen.kurse({})
+
+    def test_erreichbar(self):
+        nr = self.server.server_port
+        frei = socket.socket()
+        frei.bind(("127.0.0.1", 0))
+        zu = frei.getsockname()[1]
+        frei.close()
+        a = erreichbar.pruefe_alle([f"127.0.0.1:{nr}", f"127.0.0.1:{zu}", self.a + "/geht", self.a + "/kaputt", self.a + "/umweg.ics", "zwei worte", f"http://127.0.0.1:{zu}/"])
+        self.assertEqual([(v["an"], v["text"]) for v in a.values()], [(True, ""), (False, "Anschluss zu"), (True, ""), (False, "Fehler 503"), (True, ""), (False, "Diese Adresse stimmt nicht"), (False, "antwortet nicht")])
+        self.assertEqual(erreichbar.zerlege("[::1]:80"), ("::1", 80, ""))
+        self.assertEqual(erreichbar.zerlege("nas:22"), ("nas", 22, ""))
+        for unsinn in ("", "a b", "nas:0", "nas:99999", "https://", "-x;y", "file:///etc/passwd"):
+            self.assertIsNone(erreichbar.zerlege(unsinn), unsinn)
+
+    def test_kein_internet_wird_erklaert(self):
+        with tempfile.TemporaryDirectory() as o:
+            t = Path(o) / "route"
+            t.write_text("Iface\tDestination\tGateway\tFlags\nwlan0\t00000000\t0102A8C0\t0003\n")
+            self.assertEqual(erreichbar.router(t), "192.168.2.1")
+            self.assertEqual(erreichbar.router(Path(o) / "fehlt"), "")
+        weg = {"an": False, "ms": 0, "text": "antwortet nicht"}
+        with mock.patch.object(erreichbar, "router", lambda: "192.168.2.1"), mock.patch.object(erreichbar, "pruefe", lambda z, f: {**weg, "an": z == "192.168.2.1"}):
+            self.assertEqual({k: v for k, v in erreichbar.lage("x:443").items() if k != "text"}, {"da": False, "ms": 0, "router": True})
+
     def test_onedrive_merkt_sich_den_stand(self):
         seiten = [{"value": [{"id": "1", "name": "a.txt", "file": {}, "lastModifiedDateTime": "2026-12-01T10:00:00Z"}, {"id": "2", "name": "b", "folder": {}}], "@odata.nextLink": "https://g.example/2"},
                   {"value": [{"id": "3", "name": "c.txt", "file": {}, "lastModifiedDateTime": "2026-12-02T10:00:00Z"}], "@odata.deltaLink": "https://g.example/neu"},
@@ -325,6 +366,8 @@ class Aufbau(unittest.TestCase):
         from kniff.bilder import ZEICHEN
         for a in widgets.ARTEN:
             self.assertIn(a["bild"], ZEICHEN)
+            self.assertTrue(a["fuer"], a["art"])
+            self.assertIn(a["waechst"], ("bild", "liste", "raum", ""))
             self.assertTrue((WURZEL / f"kniff/qml/W{a['art'].capitalize()}.qml").is_file(), a["art"])
 
     def test_optionen_passen_zur_vorgabe(self):
@@ -421,6 +464,24 @@ class Aufbau(unittest.TestCase):
             self.assertNotIn("speicher", json.loads(dateien[0].read_text()))
             self.assertIn("nicht geklappt", widgets.Widgets.lege_ab(w, dateien[0] / "x"))
 
+    def test_andocken(self):
+        w = mock.MagicMock(masse={"a": (344, 300)})
+        d = widgets.gueltig({"spalten": [[{"id": "a", "art": "kalender"}, {"id": "b", "art": "notiz"}]]})["spalten"][0]
+        w.alle.return_value = d
+        w.finde.side_effect = lambda k: (0, 0, next((x for x in d if x["id"] == k), None))
+        docke = lambda *a: widgets.Widgets.docke(w, *a)     # noqa: E731
+        docke("a", "rechts"), docke("b", "rechts")
+        self.assertEqual([(x["o"]["ebene"], x["o"]["ecke"], x["o"]["dy"]) for x in d], [("platz", "ro", 8), ("platz", "ro", 316)], "untereinander")
+        docke("b", "tisch")
+        self.assertEqual((d[1]["o"]["ebene"], d[1]["o"]["ecke"]), ("tisch", ""), "sucht sich vom Rand weg einen eigenen Platz")
+        docke("a", "")
+        self.assertFalse(d[0]["o"]["immer"])
+        docke("fehlt", "links")
+        widgets.Widgets.lege(w, "b", {"ecke": "lu", "dx": 40.0, "dy": 10 ** 9, "ebene": "quatsch", "text": "fremd"})
+        o = d[1]["o"]
+        self.assertEqual((o["immer"], o["ecke"], o["dx"], o["ebene"], o["text"]), (True, "lu", 40, "tisch", ""))
+        self.assertLess(o["dy"], 10 ** 6)
+
     def test_eigene_termine(self):
         t = widgets.eigene_termine([{"id": "1", "tag": "2016-02-29", "titel": "Geburtstag", "jedesjahr": True}, {"id": "2", "tag": "2026-05-01", "uhr": "10:00", "titel": "Los"}, {"id": "3", "tag": "??"}],
                                    date(2026, 1, 1), date(2028, 12, 31))
@@ -429,6 +490,145 @@ class Aufbau(unittest.TestCase):
     def test_staedte_gibt_es(self):
         for _, z in widgets.STAEDTE:
             ZoneInfo(z)
+
+
+class Werk(unittest.TestCase):
+    """Was einzelne Widgets rechnen, auch wenn sie niemand sieht."""
+    def o(self, art, **werte):
+        return {**widgets.widget(art)["o"], **werte}
+
+    def test_reine_liste(self):
+        f = {"text": "", "zahl": 1, "an": False, "tage": []}
+        self.assertEqual(widgetwerk.reine_liste([{"text": "a", "zahl": 3.0, "an": 1, "tage": ["x", 5]}, {"text": ""}, 7, {"zahl": 2}, {"text": "b", "zahl": 2 ** 99}], f),
+                         [{"text": "a", "zahl": 3, "an": False, "tage": ["x"]}, {"text": "b", "zahl": widgetwerk.GROSS, "an": False, "tage": []}])
+        self.assertEqual(widgetwerk.reine_liste("x", f), [])
+        self.assertEqual(len(widgetwerk.reine_liste([{"text": "a"}] * 9999, f)), widgetwerk.VIELE)
+
+    def test_muellabfuhr(self):
+        w = {"art": "muell", "o": self.o("muell", liste=[{"text": "Papier", "tag": "2026-01-07", "wochen": 2, "farbe": ""}, {"text": "Bio", "tag": "2026-01-14", "wochen": 1, "farbe": ""}])}
+        self.assertEqual(widgetwerk.tonnen_am(w["o"]["liste"], date(2026, 1, 21)), ["Papier", "Bio"])
+        self.assertEqual(widgetwerk.tonnen_am(w["o"]["liste"], date(2026, 1, 1)), [])
+        self.assertEqual(widgetwerk.erinnerungen(w, datetime(2026, 1, 20, 12)), [], "erst am Abend")
+        self.assertIn("Papier und Bio", widgetwerk.erinnerungen(w, datetime(2026, 1, 20, 18))[0][1])
+        self.assertEqual(widgetwerk.erinnerungen(w, datetime(2026, 1, 20, 19)), [], "nur einmal")
+
+    def test_geburtstage(self):
+        liste = [{"text": "Mia", "tag": "02-29", "jahr": 2016}, {"text": "Opa", "tag": "03-04", "jahr": 0}, {"text": "?", "tag": "99-99", "jahr": 1}]
+        self.assertEqual(widgetwerk.geburtstage_am(liste, date(2026, 3, 1)), [("Mia", 10)])
+        self.assertEqual(widgetwerk.geburtstage_am(liste, date(2028, 2, 29)), [("Mia", 12)])
+        a = widgetwerk.erinnerungen({"art": "geburtstage", "o": self.o("geburtstage", liste=liste)}, datetime(2026, 3, 1, 9))
+        self.assertEqual([t for t, _ in a], ["Mia hat heute Geburtstag", "Bald hat Opa Geburtstag"])
+
+    def test_lernzeit(self):
+        o, t = self.o("konzentration", arbeit=25, pause=5, lang=15, runden=2), 1_800_000_000
+        widgetwerk.lernzeit(o, "los", t)
+        self.assertEqual(o["ende"], t + 1500)
+        widgetwerk.lernzeit(o, "pause", t + 100)
+        self.assertEqual((o["rest"], o["ende"]), (1400, 0))
+        widgetwerk.lernzeit(o, "los", t + 500)
+        self.assertEqual(o["ende"], t + 1900)
+        widgetwerk.lernzeit(o, "um", t + 1900)
+        self.assertEqual((o["phase"], o["geschafft"], o["ende"]), ("pause", 1, t + 2200))
+        widgetwerk.lernzeit(o, "weiter", t + 1950)
+        widgetwerk.lernzeit(o, "um", t + 3450)
+        self.assertEqual((o["phase"], o["geschafft"]), ("lang", 2), "nach der letzten Runde eine lange Pause")
+        widgetwerk.lernzeit(o, "stopp", t + 3500)
+        self.assertEqual((o["phase"], o["ende"], o["geschafft"]), ("arbeit", 0, 2))
+
+    def test_stempeluhr(self):
+        abend = datetime(2026, 5, 4, 23, 0)
+        o = self.o("arbeitszeit", projekte=True, was="=1+1", seit=int(abend.timestamp()))
+        widgetwerk.verbuche(o, int((abend + timedelta(hours=2, minutes=30)).timestamp()))
+        self.assertEqual([(t["tag"], t["sekunden"]) for t in o["tage"]], [("2026-05-04", 3600), ("2026-05-05", 5400)])
+        self.assertIn("2026-05-05;1,50;'=1+1", widgetwerk.zeiten_tabelle(o))
+        widgetwerk.buche(o, "2026-05-04", -9000)
+        self.assertEqual(len(o["tage"]), 1, "weniger als nichts gibt es nicht")
+
+
+def js(datei):
+    """Eine der Rechenvorschriften aus qml/ ohne Oberfläche"""
+    from PyQt6.QtCore import QCoreApplication
+    from PyQt6.QtQml import QJSEngine
+    app = QCoreApplication.instance() or QCoreApplication([])
+    e = QJSEngine()
+    e.app = app
+    e.evaluate("var Qt = { rect: (x, y, width, height) => ({ x: x, y: y, width: width, height: height }) };")
+
+    def rufe(ausdruck):
+        w = e.evaluate(f"JSON.stringify({ausdruck})")
+        if w.isError():
+            raise AssertionError(w.toString())
+        return json.loads(w.toString()) if not w.isUndefined() else None
+    a = e.evaluate((WURZEL / "kniff/qml" / datei).read_text("utf-8").replace(".pragma library", ""))
+    assert not a.isError(), a.toString()
+    return rufe
+
+
+@unittest.skipUnless(widgets, "PyQt6 fehlt")
+class Vorschriften(unittest.TestCase):
+    def test_umrechnen(self):
+        r = js("Masse.js")
+        k = '{"EUR": 1, "USD": 1.25, "CHF": 0.5}'
+        for ausdruck, soll in (('rechne("laenge", 1, "km", "mi")', "0,62"), ('rechne("grad", 100, "c", "f")', "212"), ('rechne("grad", 0, "k", "c")', "−273,15"), ('rechne("tempo", 100, "kmh", "ms")', "27,78"),
+                               (f'rechne("geld", 10, "USD", "CHF", {k})', "4"), ("1234567.5", "1.234.567,5"), ("0.0000123", "0,0000123"), ("NaN", ""), ("-0.001", "−0,001")):
+            self.assertEqual(r(f"schreibe({ausdruck}, 2)"), soll, ausdruck)
+        for text, soll in (("1.234,5", 1234.5), ("1234.5", 1234.5), ("1.234", 1234), ("2,5", 2.5), ("-3", -3), (".5", .5), ("a", None), ("", None), ("1,2,3", None)):
+            self.assertEqual(r(f"lies({json.dumps(text)})"), soll, text)
+        for art in ("laenge", "gewicht", "kochen", "grad", "tempo", "flaeche", "zeit", "daten", "druck"):
+            e = [x["kennung"] for x in r(f'einheiten("{art}")')]
+            self.assertEqual(len(set(e)), len(e), art)
+            for x in e:
+                self.assertEqual(r(f'schreibe(rechne("{art}", rechne("{art}", 5, "{x}", "{e[0]}"), "{e[0]}", "{x}"), 4)'), "5", (art, x))
+        self.assertEqual([x["kennung"] for x in r(f'einheiten("geld", {k})')], ["EUR", "USD", "CHF"])
+
+    def test_regale(self):
+        r = js("Laden.js")
+        for text, soll in (("Äpfel", "Obst und Gemüse"), ("2 Liter Milch", "Kühlregal"), ("Vollmilchschokolade", "Süßes und Knabbern"), ("Klopapier", "Drogerie und Haushalt"), ("Luftballons", "Sonst noch"), ("Eis", "Tiefkühl"),
+                           ("Reis", "Vorräte"), ("Tomatensauce", "Obst und Gemüse"), ("Vollkornbrot", "Brot und Gebäck")):
+            self.assertEqual(r(f"regal({json.dumps(text)})"), soll, text)
+
+    S = """[{name:"A",echtx:0,echty:0,width:1920,height:1080,frei:{x:0,y:0,width:1920,height:1030}},{name:"B",echtx:1920,echty:0,width:1280,height:1024,frei:{x:1920,y:0,width:1280,height:1024}}]"""
+
+    def test_platz_und_ecke(self):
+        r = js("Lage.js")
+        ort = r(f'platz({{schirm:"B",ecke:"ru",dx:20,dy:30}}, 300, 200, {self.S}, 0)')
+        self.assertEqual(ort, {"x": 2880, "y": 794, "width": 300, "height": 200})
+        self.assertEqual(r(f"ecke({json.dumps(ort)}, {self.S}, 0)"), {"schirm": "B", "ecke": "ru", "dx": 20, "dy": 30}, "hin und zurück")
+        weg = r(f'platz({{schirm:"C",ecke:"lo",dx:9000,dy:9000}}, 300, 200, {self.S}, 0)')
+        self.assertEqual((weg["x"], weg["y"]), (1620, 830), "Ein abgezogener Bildschirm nimmt kein Widget mit")
+
+    def test_einrasten(self):
+        r = js("Lage.js")
+        l = 'linien([{x:500,y:100,width:200,height:100}], {x:0,y:0,width:1920,height:1030}, 12)'
+        self.assertEqual(r(f'raste({{x:8,y:300,width:100,height:50}}, "lrou", {l})')["x"], 14)
+        self.assertEqual(r(f'raste({{x:705,y:95,width:100,height:50}}, "lrou", {l})'), {"x": 712, "y": 100, "width": 100, "height": 50}, "neben das andere, oben bündig")
+        self.assertEqual(r(f'raste({{x:300,y:300,width:395,height:50}}, "r", {l})'), {"x": 300, "y": 300, "width": 400, "height": 50}, "beim Ziehen an der Kante bleibt die andere stehen")
+        self.assertEqual(r('zieh({x:0,y:0,width:300,height:200}, "l", 1000, 0, 140, 60)'), {"x": 160, "y": 0, "width": 140, "height": 200})
+
+    def test_von_allein_ohne_ueberdecken(self):
+        r = js("Lage.js")
+        aus = list(r('vonAllein([["a",300,400],["b",420,400],["c",300,400],["d",300,900]], [{x:1600,y:0,width:300,height:300}], {x:0,y:0,width:1920,height:1030}, 12)').values())
+        alle = [*aus, {"x": 1600, "y": 0, "width": 300, "height": 300}]
+        for i, a in enumerate(alle):
+            for b in alle[:i]:
+                self.assertFalse(a["x"] < b["x"] + b["width"] and b["x"] < a["x"] + a["width"] and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"], (a, b))
+
+    def test_stapel_am_rand(self):
+        r = js("Lage.js")
+        f = "f:{x:0,y:0,width:1366,height:696}"
+        a = r(f'stapel([{{id:"kal",wo:8,r:{{x:1014,y:8,width:344,height:460}},{f}}},{{id:"ter",wo:600,r:{{x:1014,y:0,width:344,height:482}},{f}}},{{id:"klein",wo:700,r:{{x:1014,y:600,width:300,height:90}},{f}}},{{id:"links",wo:50,r:{{x:8,y:50,width:344,height:100}},{f}}}], 8)')
+        self.assertEqual(a["links"], {"y": 50, "h": 100})
+        self.assertEqual(a["klein"]["h"], 90, "Wer wenig braucht, gibt nichts ab")
+        reihe = [a["kal"], a["ter"], a["klein"]]
+        self.assertEqual(reihe[0]["y"], 8)
+        for o, u in zip(reihe, reihe[1:]):
+            self.assertGreaterEqual(u["y"], o["y"] + o["h"] + 8)
+        self.assertLessEqual(reihe[2]["y"] + reihe[2]["h"], 696)
+        self.assertEqual(r(f'stapel([{{id:"a",wo:300,r:{{x:0,y:300,width:344,height:200}},{f}}}], 8)'), {"a": {"y": 300, "h": 200}})
+
+    def test_neben_angedockten(self):
+        f = js("Lage.js")(f'neben({self.S}, [{{x:0,y:0,seite:"rechts",dicke:352}},{{x:0,y:0,seite:"rechts",dicke:300}},{{x:1920,y:0,seite:"links",dicke:200}}]).map(s => s.frei)')
+        self.assertEqual([(x["x"], x["width"]) for x in f], [(0, 1568), (2120, 1080)])
 
 
 if __name__ == "__main__":

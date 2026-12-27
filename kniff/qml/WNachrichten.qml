@@ -7,13 +7,20 @@ ColumnLayout {
     required property var karte
     readonly property string titel: karte.daten.name || "Schlagzeilen"
     property int mehr: 0
-    readonly property int anzahl: karte.o.anzahl + mehr
+    readonly property int anzahl: (karte.viel ? 40 : karte.o.anzahl) + mehr
     function worte(s) { return s.toLowerCase().split(",").map(w => w.trim()).filter(w => w); }
     readonly property var liste: {
         const nur = worte(karte.o.nur), ohne = worte(karte.o.ohne);
         return (karte.daten.liste || []).filter(x => { const t = x.titel.toLowerCase(); return (!nur.length || nur.some(w => t.includes(w))) && !ohne.some(w => t.includes(w)); });
     }
     spacing: 2
+    WidgetTipp {
+        kennung: "widget-schlagzeilen"
+        passt: !feld.karte.einstellen && feld.karte.o.adresse.includes("tagesschau.de") && feld.karte.o.weitere === ""
+        text: "Hier passen auch Sport, dein Hobby oder die Zeitung aus deiner Stadt."
+        knopf: "Andere Seite wählen"
+        onGedrueckt: feld.karte.einstellen = true
+    }
     Schrift { visible: !feld.karte.einstellen && !feld.liste.length && !feld.karte.daten.fehler; text: feld.karte.daten.stand && !feld.karte.daten.laedt ? "Nichts Passendes dabei." : "Schaue nach …"; color: Thema.neben }
     Repeater {
         model: feld.karte.einstellen ? [] : feld.liste.slice(0, feld.anzahl)

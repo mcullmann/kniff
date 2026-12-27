@@ -224,9 +224,35 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 
-**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser und Taschenrechner; jede Art ist mehrfach möglich. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser, Taschenrechner und Zwischenablage sowie die vierzehn Arten der folgenden Tabelle; jede Art ist mehrfach möglich. Die Auswahl lässt sich nach Zuhause, Schule, Arbeit, Spielen und Technik eingrenzen und durchsuchen. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
+
+| Widget | Funktion |
+|---|---|
+| Zwischenablage | zuletzt Kopiertes und feste Texte; ein Klick fügt in das zuletzt benutzte Fenster ein |
+| Schnellstart | Programme, Webseiten, Ordner und Dateien als Schaltflächen |
+| Einkaufszettel | Eingabe mehrerer Dinge mit Komma, Sortierung nach Regalen, Vorschläge aus früheren Einkäufen, Übergabe an das Handy als QR-Code |
+| Essensplan | Gerichte je Tag, Vorschläge aus bereits eingetragenen |
+| Müllabfuhr | nächste Leerung je Tonne, Meldung am Vorabend, Hinweis bei Feiertagen in derselben Woche |
+| Geburtstage | nächste Geburtstage mit Alter, Meldung am Tag und auf Wunsch vorher |
+| Gewohnheiten | tägliches Abhaken mit Zahl der Tage in Folge |
+| Stundenplan | laufende und folgende Stunde; nach Schulschluss der nächste Schultag |
+| Karteikarten | Lernkartei nach Leitner mit einstellbaren Abständen, Übernahme kopierter Listen |
+| Lernzeit | Wechsel aus Arbeits- und Pausenabschnitten |
+| Stempeluhr | Arbeitszeit je Tag und Woche, auf Wunsch je Aufgabe und mit Sollzeit, Ausgabe als CSV-Datei |
+| Umrechnen | Länge, Gewicht, Küchenmaße, Temperatur, Tempo, Fläche, Zeit, Datenmengen, Druck und Währungen |
+| Würfel und Zufall | Würfel, Münze, Ziehen von Namen mit oder ohne Zurücklegen |
+| Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
+| Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
+
+![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
+
+**Widgets auf dem Schreibtisch.** Jedes Widget lässt sich über die Nadel, durch Ziehen aus der Fläche oder über „Widget hinzufügen“ im Menü des Schreibtischs dauerhaft ablegen. Dort wird es an jeder freien Stelle angefasst und verschoben, an Kanten und Ecken in der Größe verändert; Kanten rasten am Bildschirmrand und aneinander ein, mit gedrückter Alt-Taste nicht. Je nach Inhalt vergrößert sich die Darstellung oder die Zahl der Einträge. Ein Rechtsklick bietet vier Lagen an: hinter den Fenstern, immer vor den Fenstern sowie angedockt am linken oder rechten Rand. Angedockte Widgets belegen einen Streifen, den große und angeordnete Fenster frei lassen; dieselbe Wirkung hat das Ziehen bis an den Rand. „Alle Widgets festhalten“ sperrt Lage und Größe. Gespeichert werden Bildschirm, nächstgelegene Ecke und Abstand, sodass ein Widget nach einem Wechsel der Auflösung erreichbar bleibt.
+
+![Widgets auf dem Schreibtisch, rechts angedockt](docs/bilder/widgets-schreibtisch.png)
+
+**Hinweise in Widgets.** Fehlt eine Einrichtung, etwa ein verbundener Kalender, nennt das Widget den nächsten Schritt mit einer Schaltfläche dorthin. Das Kreuz blendet den Hinweis dauerhaft aus. Die Hinweise zählen zu den Lerntipps: Sie entfallen, wenn diese abgeschaltet sind, und kehren mit „Alle Lerntipps noch einmal“ zurück.
 
 **Aufteilung mit der Maus.** Wird ein Fenster an den oberen Bildschirmrand gezogen, erscheinen dort bis zu sechs verkleinerte Aufteilungen (Hälften, Drittel, zwei Drittel, Viertel und Mischformen; auf hochkant stehenden Bildschirmen drei). Wird das Fenster auf einem Feld losgelassen, nimmt es diesen Platz ein; eine Vorschau zeigt ihn vorher in voller Größe. Am äußersten Rand losgelassen, wird es wie bisher ganz groß. Der Schalter dafür steht unter Einstellungen → Fenster → Andocken. Solange sich Fenster selbst ordnen, entfällt die Auswahl für sie.
 
@@ -611,6 +637,9 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Google Drive, OneDrive | Anmeldung in den Online-Konten | Schnittstellen von Google und Microsoft |
 | Dropbox und weitere Speicher | Anmeldung im Browser über `rclone` | `rclone lsjson` |
 | Wetter | keiner | [Open-Meteo](https://open-meteo.com/) (Daten unter CC BY 4.0, nichtkommerzielle Nutzung); übertragen wird der auf zwei Nachkommastellen gerundete Ort |
+| Währungen (Umrechnen) | keiner | Referenzkurse der [Europäischen Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), Abruf nur bei der Wahl „Geld“ |
+| Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
+| Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Kniff. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
@@ -622,13 +651,15 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 
 | Gegenstand | Optionen |
 |---|---|
-| Jedes Widget | eigener Name, Farbe, dauerhafte Anzeige auf dem Schreibtisch, Verdoppeln, Zurücksetzen |
+| Jedes Widget | eigener Name, Farbe, Lage auf dem Schreibtisch, Vergrößerung, Deckkraft, Verdoppeln, Zurücksetzen |
 | Fläche (Stift, dann Zahnrad) | Zahl (1 bis 5), Breite und Abstand der Spalten, Vorlauf der Erinnerungen, Erinnerung an fremde Termine, Aufbau speichern und laden |
 | Letzte Änderungen | Hälften untereinander, Zahl der Einträge, Endungen, Ausschlussmuster, ganzer Pfad, Abrufabstand |
 | Wetter | Einheiten, Zahl der Tage, Schrittweite, Messwerte, Wettermodell, Abrufabstand |
 | Uhr | Sekunden, 12-Stunden-Zählung, freies Format, beliebige Zeitzonen |
 | Schlagzeilen | mehrere Adressen, Wortfilter, Zahl der Einträge, Abrufabstand |
 | Mein Rechner | Verlauf, einzelne Kerne, Temperatur, Netz, Laufzeit und Last, Prozesse, weitere Laufwerke, Messabstand |
+| Einkaufszettel, Lernzeit, Karteikarten, Stempeluhr | Sortierung und Vorschläge; Dauer der Abschnitte; Abstände der Wiederholung und Abfragerichtung; Sollzeit und Aufgaben |
+| Internet, Läuft alles? | Gegenstelle, Messabstand, Datenverkehr, Meldungen |
 | Eigener Befehl | beliebiger Shell-Befehl, Abstand, Zeilenzahl |
 
 ![Widgets mit Optionen für Experten](docs/bilder/widgets-bastler.png)
@@ -668,7 +699,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
 | `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
-| `kniff/widgets.py`, `kniff/holen.py`, `kniff/rechnen.py` | Widgets hinter der Uhr; Datenabruf in einem eigenen Vorgang; Taschenrechner |
+| `kniff/widgets.py`, `kniff/widgetwerk.py`, `kniff/holen.py`, `kniff/erreichbar.py`, `kniff/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `kniff/kinderzeit.py`, `kniff/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Kniff); Anzeige und Aufträge |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |

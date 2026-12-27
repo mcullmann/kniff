@@ -8,7 +8,7 @@ ColumnLayout {
     readonly property string titel: "Notiz"
     TextArea {
         Layout.fillWidth: true
-        Layout.minimumHeight: 84
+        Layout.minimumHeight: Math.max(84, feld.karte.raum)
         padding: 0
         background: null
         wrapMode: TextEdit.Wrap

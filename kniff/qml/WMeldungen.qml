@@ -6,7 +6,7 @@ ColumnLayout {
     required property var karte
     readonly property string titel: ""
     property int mehr: 0
-    readonly property int anzahl: karte.o.anzahl + mehr
+    readonly property int anzahl: (karte.viel ? 40 : karte.o.anzahl) + mehr
     spacing: 10
     RowLayout {
         Schrift { Layout.fillWidth: true; text: feld.karte.o.name ? "" : "Meldungen"; font.weight: Font.DemiBold }

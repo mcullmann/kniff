@@ -150,6 +150,7 @@ ColumnLayout {
             Knopf { text: feld.alt ? "Ändern" : "Eintragen"; betont: true; enabled: was.text.trim() !== "" && Worte.uhrzeit(uhr.text) !== null; onClicked: feld.eintragen() }
         }
     }
+    KalenderTipp { karte: feld.karte }
     Schrift { visible: !feld.karte.einstellen && !feld.neu && tagesliste.count === 0; text: "Nichts eingetragen."; color: Thema.neben }
     Repeater {
         id: tagesliste

@@ -6,7 +6,18 @@ ColumnLayout {
     id: feld
     required property var karte
     readonly property bool offen: Widgets.allgemein.bastler
+    readonly property string ort: !karte.o.immer ? "" : karte.o.ebene !== "platz" ? karte.o.ebene : karte.o.ecke[0] === "l" ? "links" : "rechts"
     spacing: 8
+    Umschalter { text: "Auf dem Schreibtisch zeigen"; checked: feld.karte.o.immer; onToggled: Widgets.docke(feld.karte.kennung, checked ? "tisch" : "") }
+    Auswahl {
+        visible: feld.karte.o.immer
+        Layout.fillWidth: true
+        readonly property var orte: [["tisch", "Hinter den Fenstern"], ["vorn", "Immer vor den Fenstern"], ["links", "Am linken Rand, Fenster rücken"], ["rechts", "Am rechten Rand, Fenster rücken"]]
+        Accessible.name: "Wo es liegt"
+        model: orte.map(o => o[1])
+        currentIndex: orte.findIndex(o => o[0] === feld.ort)
+        onActivated: i => Widgets.docke(feld.karte.kennung, orte[i][0])
+    }
     Knopf { text: "Für Experten"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
     Loader {
         Layout.fillWidth: true
@@ -36,7 +47,8 @@ ColumnLayout {
                     }
                 }
             }
-            Feld { m: ({ id: "immer", name: "Immer auf dem Schreibtisch zeigen", art: "schalter" }) }
+            Feld { visible: feld.karte.o.immer; m: ({ id: "zoom", name: "Vergrößern", art: "regler", von: 50, bis: 300, schritt: 5, einheit: "%", hilfe: "Gilt auf dem Schreibtisch." }) }
+            Feld { visible: feld.karte.o.immer; m: ({ id: "deckkraft", name: "Deckkraft", art: "regler", von: 0, bis: 100, schritt: 1, einheit: "%" }) }
             Repeater {
                 model: feld.karte.info.mehr
                 Feld { required property var modelData; m: modelData }
