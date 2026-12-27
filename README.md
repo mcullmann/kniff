@@ -9,6 +9,8 @@ Statische Seite für die Linux-Oberfläche [Kniff](https://github.com/mcullmann/
 
 Neun Profile stehen in `PROFILE` (`desk.js`) und `P`/`E` (`index.html`). Der Wechsel zwischen „Arbeit“ und „Freizeit“ bei den Bürohelden ist eine Vorschau auf eine geplante Funktion und so gekennzeichnet.
 
+`desk-optionen.js` enthält die Seiten und Namen der Einstellungen, erzeugt aus `kniff/daten/system.json` und `optionen.json`; sie wird erst beim Öffnen der Einstellungen geladen. Die Antworten des KI-Helfers in der Vorführung stehen fest, es ist kein KI-Dienst angebunden.
+
 Testphase: Suchmaschinen sind über die Angabe `noindex` in `index.html` ausgeschlossen. Vor der offiziellen Veröffentlichung diese Zeile entfernen und die Anschrift im Impressum ergänzen.
 
 Lizenz: GPL-3.0-or-later, soweit oben nichts anderes steht.
