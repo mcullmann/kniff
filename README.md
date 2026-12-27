@@ -390,10 +390,10 @@ Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude
 | Nach dem Anmelden aus | jede Sitzung beginnt mit ausgeschalteter KI |
 | Sehen, Bedienen (Experten) | untersagt in der Stufe „Bestimmte Programme“ Bildschirmfotos oder Maus und Tastatur |
 | Verwaltungsrechte (Experten) | lehnt entsprechende Bitten in der Stufe „Alles“ ohne Rückfrage ab |
-| Zugangsschlüssel (Experten) | gibt keine Schlüssel aus der Umgebung weiter |
-| Höchste Stufe | von der Verwaltung des Rechners für alle oder einzelne Konten festgelegt (`sudo kniff ki grenze`, `/etc/kniff/ki.json`); darüber bleibt die KI aus |
+| Zugangsschlüssel (Experten) | gibt keine Umgebungsvariablen weiter, die einem der Helfer als Schlüssel dienen oder deren Name auf Zugangsdaten hinweist (etwa `…_TOKEN`, `…_KEY`); in der Stufe „Alles“ bleiben Schlüssel in Dateien dennoch lesbar |
+| Höchste Stufe | von der Verwaltung des Rechners für alle oder einzelne Konten festgelegt (`sudo kniff ki grenze`, `/etc/kniff/ki.json`); darüber bleibt die KI aus. Eine beschädigte Datei schaltet die KI für alle aus und wird nicht überschrieben |
 
-Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim Verbindungsaufbau nennt, und wird vor der Namensauflösung geprüft. Der verschlüsselte Inhalt bleibt Kniff verborgen; Dienste, die der Anbieter selbst im Auftrag des Helfers abruft, etwa eine Websuche, erfasst sie nicht. Eine allein durch Namen gesperrte Adresse bleibt bei freigegebenem Internet über ihre IP-Adresse erreichbar. In der Stufe „Alles“ sind Grenzen für Ordner, Internet, Sehen und Bedienen nicht durchsetzbar. Die Höchststufe betrifft ausschließlich über Kniff gestartete Helfer, nicht anderweitig installierte Programme. Geladene Sicherungen und Profile ändern keine dieser Grenzen; Ordner- und Programmfreigaben sind daher auf einem neuen Rechner erneut zu wählen.
+Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim Verbindungsaufbau nennt, und wird vor der Namensauflösung in vereinheitlichter Schreibweise geprüft. Bestehen Regeln für Adressen, muss eine verschlüsselte Verbindung zusätzlich in ihrer Eröffnungsnachricht (TLS, Server Name Indication) denselben Namen nennen; bei unverschlüsselten Anfragen setzt Kniff die Zielangabe (`Host`) selbst. Der verschlüsselte Inhalt bleibt Kniff verborgen. Ein Umweg innerhalb der Verschlüsselung über Server, die mehrere Webseiten gemeinsam ausliefern, ist deshalb nicht vollständig auszuschließen; Dienste, die der Anbieter selbst im Auftrag des Helfers abruft, etwa eine Websuche, erfasst sie nicht. Eine allein durch Namen gesperrte Adresse bleibt bei freigegebenem Internet über ihre IP-Adresse erreichbar. In der Stufe „Alles“ sind Grenzen für Ordner, Internet, Sehen und Bedienen nicht durchsetzbar. Die Höchststufe betrifft ausschließlich über Kniff gestartete Helfer, nicht anderweitig installierte Programme. Geladene Sicherungen und Profile ändern keine dieser Grenzen; Ordner- und Programmfreigaben sind daher auf einem neuen Rechner erneut zu wählen.
 
 **Protokoll.** Kniff führt ein Protokoll auf dem eigenen Rechner (`~/.local/state/kniff/ki-protokoll.txt`), dessen Genauigkeit einstellbar ist. Jede Stufe schließt die vorhergehende ein:
 
@@ -402,9 +402,9 @@ Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim
 | Nur das Wichtigste | Beginn und Ende, Not-Aus, geänderte Freigaben, alles Abgelehnte, Verwaltungsrechte samt Befehl |
 | Normal (Vorgabe) | geöffnete Programme, Bildschirmfotos, kontaktierte Internetadressen |
 | Genau | jeder Klick und jede Taste, jede Verbindung mit Datenmenge, neue, geänderte und gelöschte Dateien in freigegebenen Ordnern |
-| Alles | Mitschnitt des Gesprächs im Terminal (Format asciicast 2, `kniff ki mitschnitt`), nicht jedoch der Anmeldung über „Einrichten“ |
+| Alles | Mitschnitt des Gesprächs im Terminal (Format asciicast 2, `kniff ki mitschnitt`), nicht jedoch der Anmeldung über „Einrichten“ und des ersten Starts unmittelbar danach |
 
-Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein Mitschnitt enthält dagegen alles, was im Terminal erscheint, gegebenenfalls auch Zugangsdaten. Aufbewahrt werden höchstens 20 Mitschnitte zu je etwa 20 MB sowie zwei Protokolldateien zu je etwa 5 MB. Dateiänderungen ermittelt Kniff durch Vergleich in Abständen von mindestens zehn Sekunden; eigene Änderungen im selben Zeitraum sind davon nicht unterscheidbar, und bei sehr großen Ordnern entfällt der Vergleich mit einem entsprechenden Vermerk. In der Stufe „Alles“ kann ein Helfer das Protokoll verändern, da er dieselben Rechte wie die angemeldete Person besitzt; Internetverbindungen und Dateiänderungen werden dort nicht erfasst.
+Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein Mitschnitt enthält dagegen alles, was im Terminal erscheint, gegebenenfalls auch Zugangsdaten. Aufbewahrt werden höchstens 20 Mitschnitte zu je etwa 20 MB sowie zwei Protokolldateien zu je etwa 5 MB. Das Wichtigste steht zusätzlich in einer eigenen Datei (`ki-wichtig.txt`, Schalter „Nur das Wichtigste“), sodass zahlreiche Einzelheiten es nicht verdrängen; je Sitzung werden dort höchstens 200 Ablehnungen einzeln und danach nur ihre Gesamtzahl vermerkt. Dateiänderungen ermittelt Kniff durch Vergleich in Abständen von mindestens zehn Sekunden; eigene Änderungen im selben Zeitraum sind davon nicht unterscheidbar, und bei sehr großen Ordnern entfällt der Vergleich mit einem entsprechenden Vermerk. In der Stufe „Alles“ kann ein Helfer das Protokoll verändern, da er dieselben Rechte wie die angemeldete Person besitzt; Internetverbindungen und Dateiänderungen werden dort nicht erfasst.
 
 ![Zusätzliche Grenzen und Protokoll](docs/bilder/ki-protokoll.png)
 
@@ -421,7 +421,7 @@ kniff ki helfer                        # Helfer und ihr Stand
 kniff ki einrichten vibe               # installieren und anmelden
 kniff ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
 kniff ki ordner nurlesen ~/Dokumente   # nur ansehen; schreiben PFAD hebt es auf
-kniff ki protokoll                     # was die KI getan hat
+kniff ki protokoll                     # was die KI getan hat; mit „wichtig“ nur das Wichtigste
 kniff ki mitschnitt 1                  # letztes aufgenommenes Gespräch abspielen
 sudo kniff ki grenze reden kind        # höchste Stufe für ein Konto; ohne Konto für alle
 kniff ki aus                           # Not-Aus

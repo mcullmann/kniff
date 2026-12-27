@@ -7,7 +7,7 @@
   kniff ki einrichten NAME installiert einen Helfer und meldet ihn an, Schritt für Schritt
   kniff ki ordner          zeigt die freigegebenen Ordner; mit dazu PFAD oder weg PFAD ändert es sie
   kniff ki ordner nurlesen PFAD   den Ordner nur ansehen lassen; schreiben PFAD erlaubt Änderungen wieder
-  kniff ki protokoll       zeigt das Protokoll
+  kniff ki protokoll       zeigt das Protokoll; mit wichtig nur das Wichtigste
   kniff ki mitschnitt      zeigt die Mitschnitte; mit NUMMER spielt es einen ab, mit NUMMER schnell ohne Pausen
   kniff ki grenze          zeigt die höchste Stufe auf diesem Rechner; mit STUFE [KONTO] legt sie die Verwaltung fest (sudo)
   kniff ki aus             Not-Aus: beendet alle Helfer und schaltet die KI ab
@@ -152,11 +152,12 @@ def gilt(stufe):
 
 def adressen(text):
     """Aus „https://Beispiel.de/seite, *.example.org“ wird ["beispiel.de", "example.org"]."""
+    from .kinetz import reiner_name
     aus = []
     for t in re.split(r"[\s,;]+", text.lower()):
         t = re.sub(r"^[a-z]+://", "", t).split("/")[0].split(":")[0].removeprefix("*").strip(".")
-        with contextlib.suppress(UnicodeError):
-            t = t.encode("idna").decode()
+        with contextlib.suppress(ValueError):
+            t = reiner_name(t)
         if t:
             aus.append(t)
     return list(dict.fromkeys(aus))
@@ -197,6 +198,11 @@ def heim(was):
     return o
 
 
+def wichtigdatei():
+    """Nur das Wichtigste, für sich: Viele Einzelheiten können es dort nicht verdrängen."""
+    return protokolldatei().with_name("ki-wichtig.txt")
+
+
 def protokolldatei():
     return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "kniff/ki-protokoll.txt"
 
@@ -205,23 +211,45 @@ def schreibe_protokoll(text, ab="grob"):
     """Ergänzt eine Zeile. ab: Genauigkeit, von der an sie dazugehört; „grob“ steht immer im Protokoll."""
     if ab != "grob" and PROTOKOLL.index(ab) > PROTOKOLL.index(einstellung()["protokoll"]):
         return
-    d = protokolldatei()
+    zeile = time.strftime("%Y-%m-%d %H:%M:%S  ") + "".join(z if z.isprintable() else " " for z in text) + "\n"
     try:
-        d.parent.mkdir(parents=True, exist_ok=True)
-        if d.exists() and d.stat().st_size > 5_000_000:
-            os.replace(d, d.with_suffix(".alt.txt"))
-        with open(d, "a", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600)) as f:
-            f.write(time.strftime("%Y-%m-%d %H:%M:%S  ") + "".join(z if z.isprintable() else " " for z in text) + "\n")
+        voll = haenge_an(protokolldatei(), zeile)
+        if ab == "grob":
+            haenge_an(wichtigdatei(), zeile)
+        if voll:
+            haenge_an(wichtigdatei(), time.strftime("%Y-%m-%d %H:%M:%S  ") + "Protokoll voll: Die ältesten Einzelheiten sind überschrieben, das Wichtigste bleibt\n")
     except OSError as f:
         print("kniff: Protokoll:", f, file=sys.stderr)
 
 
-def protokollzeilen(anzahl=0):
+def haenge_an(d, zeile):
+    """Schreibt eine Zeile ans Ende. Ist die Datei voll, rückt sie an die Stelle der alten; Ja, wenn dabei Älteres verloren ging."""
+    d.parent.mkdir(parents=True, exist_ok=True)
+    alt, weg = d.with_suffix(".alt.txt"), False
+    if d.exists() and d.stat().st_size > 5_000_000:
+        weg = alt.exists()
+        os.replace(d, alt)
+    with open(d, "a", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600)) as f:
+        f.write(zeile)
+    return weg
+
+
+def ende_der_datei(d, menge):
+    """Der Text am Ende einer Datei, ab einem Zeilenanfang; menge 0: alles"""
+    with open(d, "rb") as f:
+        gross = f.seek(0, 2)
+        ab = max(0, gross - menge) if menge else 0
+        f.seek(ab)
+        da = f.read()
+    return (da.partition(b"\n")[2] if ab else da).decode("utf-8", "replace")
+
+
+def protokollzeilen(anzahl=0, wichtig=False):
     """[{zeit, text, art}], neueste zuerst; art: „warnung“ für alles, was abgelehnt oder von außen beendet wurde."""
-    zeilen = []
-    for d in (protokolldatei(), protokolldatei().with_suffix(".alt.txt")):
+    zeilen, d = [], wichtigdatei() if wichtig else protokolldatei()
+    for d in (d, d.with_suffix(".alt.txt")):
         with contextlib.suppress(OSError):
-            zeilen += reversed(d.read_text("utf-8", "replace").splitlines())
+            zeilen += reversed(ende_der_datei(d, anzahl * 2000).splitlines())
         if anzahl and len(zeilen) >= anzahl:
             break
     aus = []
@@ -233,7 +261,7 @@ def protokollzeilen(anzahl=0):
 
 def leere_protokoll():
     """Entfernt Protokoll und Mitschnitte. Dass es geleert wurde, steht danach darin."""
-    for d in (protokolldatei(), protokolldatei().with_suffix(".alt.txt"), *(m["datei"] for m in mitschnitte())):
+    for d in (*(x for d in (protokolldatei(), wichtigdatei()) for x in (d, d.with_suffix(".alt.txt"))), *(m["datei"] for m in mitschnitte())):
         Path(d).unlink(missing_ok=True)
     schreibe_protokoll("Protokoll geleert")
 
@@ -809,6 +837,11 @@ def richte_heim(z, name):
     return h
 
 
+def ist_schluessel(name):
+    """Eine Umgebungsvariable, in der ein Zugangsschlüssel steht: von einem der Helfer oder dem Namen nach."""
+    return any(name in z["schluessel"] for z in HELFER.values()) or re.search(r"(^|_)(API_?KEY|KEY|TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PAT|CREDENTIALS?)(_|$)|APIKEY|ACCESS_?KEY", name.upper()) is not None
+
+
 class Lauf:
     """Ein gestarteter Helfer mit allem, was zu ihm gehört."""
 
@@ -833,8 +866,19 @@ class Lauf:
         self.schirm = self.vermittler = self.mitschnitt = self.aenderungen = None
         self.beginn, self.ziele = time.monotonic(), set()
 
+    ABGELEHNT = 200     # so viele Ablehnungen je Lauf stehen im Wichtigsten, weitere nur noch bei den Einzelheiten
+    abgelehnt = 0
+
     def melde(self, text, ab="normal"):
-        schreibe_protokoll(f"{self.name}: {text}", "grob" if text.startswith("abgelehnt") else ab)
+        if text.startswith("abgelehnt"):
+            self.abgelehnt += 1
+            ab = "grob" if self.abgelehnt <= self.ABGELEHNT else "normal"
+            if self.abgelehnt == self.ABGELEHNT + 1:
+                schreibe_protokoll(f"{self.name}: abgelehnt: schon {self.ABGELEHNT} Mal. Weitere stehen nur noch im ausführlichen Protokoll, am Ende hier ihre Zahl")
+        schreibe_protokoll(f"{self.name}: {text}", ab)
+
+    def melde_ende(self):
+        self.melde("beendet" + (f", insgesamt {self.abgelehnt} Mal etwas abgelehnt" if self.abgelehnt > self.ABGELEHNT else ""), "grob")
 
     def genau(self, text):
         self.melde(text, "genau")
@@ -843,7 +887,7 @@ class Lauf:
         """Eine Verbindung beginnt (jedes Ziel einmal je Lauf) oder endet (nur im genauen Protokoll)."""
         if hin is not None:
             self.genau(f"Verbindung zu {ziel} beendet, {menge(hin)} gesendet, {menge(her)} empfangen")
-        elif ziel not in self.ziele and len(self.ziele) < 500:
+        elif ziel not in self.ziele and len(self.ziele) < 100_000:
             self.ziele.add(ziel)
             self.melde(f"spricht mit {ziel}")
         else:
@@ -859,7 +903,7 @@ class Lauf:
         from . import kihand, kinetz
         if self.stufe != "alles":
             v = self.vermittler = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"), darf=lambda r: netz_erlaubt(einstellung(), r),
-                                                    verbunden=self.verbunden)
+                                                    verbunden=self.verbunden, begrenzt=lambda: (e := einstellung())["netz"] != "frei" or bool(e["gesperrt"]))
             threading.Thread(target=v.laufe, daemon=True).start()
         if self.stufe == "programme":
             self.schirm = Schirm(self.dienst, self.privat, self.frei, self.nurlesen)
@@ -900,7 +944,7 @@ class Lauf:
         if self.stufe == "alles":
             skript(self.dienst / "bin/kniff-ki", ruf.format(shlex.quote(str(DATEN))))
             self.verwaltung()
-            umgebung = {**{k: w for k, w in os.environ.items() if self.e["schluessel"] or k not in self.z["schluessel"]}, **self.umgebung(), "PATH": f"{self.dienst}/bin:{suchpfad()}", "KNIFF_KI_HAND": str(self.dienst / "hand"),
+            umgebung = {**{k: w for k, w in os.environ.items() if self.e["schluessel"] or not ist_schluessel(k)}, **self.umgebung(), "PATH": f"{self.dienst}/bin:{suchpfad()}", "KNIFF_KI_HAND": str(self.dienst / "hand"),
                         "KNIFF_KI_ANLEITUNG": str(DATEN / "anleitung.md")}
             a = ["--append-system-prompt", (DATEN / "anleitung.md").read_text("utf-8")] if self.z is HELFER["claude"] and not mehr else []
             return [*self.befehl, *a, *mehr], umgebung, str(Path.home())
@@ -973,9 +1017,12 @@ def uebernimm_waisen():
     ctypes.CDLL(None).prctl(36, 1)
 
 
-def starte(mehr=()):
-    """Der Helfer in diesem Terminal, mehr: Argumente statt der üblichen. Er bekommt ein eigenes Pseudoterminal, damit er keine Eingaben in das äußere schieben kann."""
+def starte(mehr=(), anmeldung=False):
+    """Der Helfer in diesem Terminal, mehr: Argumente statt der üblichen; anmeldung: Die Person meldet sich dabei an, also nie mitschneiden. Er bekommt ein eigenes Pseudoterminal, damit er keine Eingaben in das äußere schieben kann."""
+    from . import kiholen
+    anmeldung = os.environ.pop("KNIFF_KI_ANMELDUNG", "") != "" or anmeldung
     lauf = Lauf(einstellung())
+    anmeldung = anmeldung or lauf.e["helfer"] in HELFER and kiholen.stand(lauf.e["helfer"], lauf.stufe)["angemeldet"] == "nein"      # dann fragt er gleich danach
     uebernimm_waisen()
     alt = termios.tcgetattr(0) if os.isatty(0) else None
     p = None
@@ -996,7 +1043,7 @@ def starte(mehr=()):
             with contextlib.suppress(OSError):
                 fcntl.ioctl(neben, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8))
         groesse()
-        if lauf.e["protokoll"] == "alles" and not mehr:     # nie bei der Anmeldung: Dort erscheinen Codes und Schlüssel
+        if lauf.e["protokoll"] == "alles" and not anmeldung:       # Dort erscheinen Codes und Schlüssel
             try:
                 lauf.mitschnitt = Mitschnitt(lauf.name, struct.unpack("HHHH", fcntl.ioctl(neben, termios.TIOCGWINSZ, b"\0" * 8)))
                 print("Dieses Gespräch wird mitgeschnitten.\n", flush=True)
@@ -1037,7 +1084,7 @@ def starte(mehr=()):
                 termios.tcsetattr(0, termios.TCSAFLUSH, alt)
         lauf.raeume()
         if p:       # auch wenn jemand nur das Fenster geschlossen hat
-            lauf.melde("beendet", "grob")
+            lauf.melde_ende()
     if lauf.vorbei:
         print("\033[?1049l\033[0m\n" + lauf.vorbei)
     return code if code >= 0 else 1
@@ -1183,11 +1230,14 @@ def setze_grenze(a):
         raise Nein("Das darf nur die Verwaltung des Rechners: sudo kniff ki grenze " + shlex.join(a))
     try:
         d = json.loads(GRENZE.read_text("utf-8"))
-    except (OSError, ValueError, RecursionError):
+    except FileNotFoundError:
         d = {}
-    d = d if isinstance(d, dict) else {}
+    except (OSError, ValueError, RecursionError):
+        d = None
+    if not isinstance(d, dict) or not isinstance(d.get("konten", {}), dict):    # neu geschrieben gälte für die anderen Konten plötzlich keine Grenze mehr
+        raise Nein(f"Die Datei {GRENZE} ist beschädigt. Solange bleibt die KI für alle aus. Sieh sie an und verbessere sie, oder entferne sie und leg die Grenzen neu fest.")
     if len(a) == 2:
-        d["konten"] = {**(d["konten"] if isinstance(d.get("konten"), dict) else {}), a[1]: a[0]}
+        d["konten"] = {**d.get("konten", {}), a[1]: a[0]}
     else:
         d["alle"] = a[0]
     GRENZE.parent.mkdir(mode=0o755, exist_ok=True)
@@ -1250,8 +1300,8 @@ def main(a):
             return setze_grenze(a[1:])
         if a[0] == "mitschnitt":
             return mitschnitt(a[1:])
-        if a == ["protokoll"]:
-            print("\n".join(f"{z['zeit']}  {z['text']}" for z in reversed(protokollzeilen())) or "Im Protokoll steht noch nichts.")
+        if a in (["protokoll"], ["protokoll", "wichtig"]):
+            print("\n".join(f"{z['zeit']}  {z['text']}" for z in reversed(protokollzeilen(wichtig=len(a) > 1))) or "Im Protokoll steht noch nichts.")
             return 0
         if a[0] in ("helfer", "einrichten", "anmelden"):
             from . import kiholen

@@ -3,6 +3,7 @@ import os
 import pty
 import select
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -111,6 +112,44 @@ class Grenzen(Heim):
                 s.assert_not_called()
                 self.assertEqual(ki.main(["stufe", "reden"]), 0)
 
+    def test_beschaedigte_grenze_wird_nicht_ueberschrieben(self):
+        d = self.heim / "grenze.json"
+        with mock.patch.object(ki, "GRENZE", d), mock.patch("os.geteuid", return_value=0), mock.patch("sys.stderr"), mock.patch("sys.stdout"):
+            for kaputt in ("[", "[]", '{"konten": 3}'):
+                d.write_text(kaputt)
+                self.assertEqual(ki.main(["grenze", "reden", "root"]), 1)
+                self.assertEqual(d.read_text(), kaputt)
+            d.unlink()
+            self.assertEqual(ki.main(["grenze", "reden", "root"]), 0)
+            self.assertEqual(json.loads(d.read_text())["konten"], {"root": "reden"})
+
+    def test_wichtiges_geht_nicht_unter(self):
+        self.stelle(protokoll="genau")
+        lauf = ki.Lauf.__new__(ki.Lauf)
+        lauf.name, lauf.ziele = "Probe", set()
+        lauf.melde("startet", "grob")
+        for d in (ki.protokolldatei(), ki.protokolldatei().with_suffix(".alt.txt")):
+            d.write_text("x" * 5_000_001)
+        lauf.genau("viel")
+        for i in range(ki.Lauf.ABGELEHNT + 5):
+            lauf.melde(f"abgelehnt: Verbindung zu a{i}.de:443")
+        lauf.melde_ende()
+        w = [z["text"] for z in ki.protokollzeilen(wichtig=True)]
+        self.assertIn("Probe: startet", w)
+        self.assertTrue(any(z.startswith("Protokoll voll") for z in w))
+        self.assertIn("insgesamt 205 Mal", w[0])
+        self.assertEqual(sum("Verbindung zu a" in z for z in w), 200)
+        self.assertIn("a204.de", ki.protokolldatei().read_text())
+        self.assertEqual(len(ki.protokollzeilen(3)), 3)
+        ki.leere_protokoll()
+        self.assertEqual(len(ki.protokollzeilen(wichtig=True)), 1)
+
+    def test_schluessel_erkennen(self):
+        for n in ("ANTHROPIC_API_KEY", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "MEIN_PASSWORD", "OPENAI_APIKEY", "GH_PAT", "PASSWORD"):
+            self.assertTrue(ki.ist_schluessel(n), n)
+        for n in ("PATH", "XDG_SESSION_ID", "KEYBOARD", "MONKEY", "DBUS_SESSION_BUS_ADDRESS", "SSH_AUTH_SOCK", "XAUTHORITY"):
+            self.assertFalse(ki.ist_schluessel(n), n)
+
     def test_adressen(self):
         self.assertEqual(ki.adressen("https://Beispiel.de/seite, *.example.org;.foo.net:443  münchen.de"), ["beispiel.de", "example.org", "foo.net", "xn--mnchen-3ya.de"])
         e = {"helfer": "claude", "netz": "anbieter", "adressen": ["example.org"], "gesperrt": ["statsig.example.org"]}
@@ -146,6 +185,18 @@ class Grenzen(Heim):
         self.assertEqual(ki.protokollzeilen(1)[0]["text"], "wichtig")
         ki.leere_protokoll()
         self.assertEqual((ki.mitschnitte(), len(ki.protokollzeilen())), ([], 1))
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_anmeldung_wird_nicht_mitgeschnitten(self):
+        (self.heim / ".local/bin/qwen").write_text("#!/bin/sh\necho hallo\n")
+        (self.heim / ".local/bin/qwen").chmod(0o755)
+        self.stelle(stufe="reden", helfer="qwen", protokoll="alles")
+        self.assertIn("hallo", self.kniff("anmelden").stdout)
+        with mock.patch.dict(os.environ, {"KNIFF_KI_ANMELDUNG": "1"}):
+            self.assertIn("hallo", self.kniff().stdout)
+        self.assertEqual(ki.mitschnitte(), [])
+        self.assertIn("mitgeschnitten", self.kniff().stdout)
+        self.assertEqual(len(ki.mitschnitte()), 1)
 
     def test_mitschnitt_hoert_auf_statt_zu_stoeren(self):
         with mock.patch.object(ki.Mitschnitt, "GRENZE", 100):
@@ -502,6 +553,74 @@ class Netz(unittest.TestCase):
                 break
             time.sleep(.05)
         self.assertEqual(verbunden, [("gut.de:443",), ("gut.de:443", 6, 3)])
+
+
+    def hallo(self, name):
+        rein, raus = ssl.MemoryBIO(), ssl.MemoryBIO()
+        with self.assertRaises(ssl.SSLWantReadError):
+            ssl.create_default_context().wrap_bio(rein, raus, server_hostname=name).do_handshake()
+        return raus.read()
+
+    def test_name_in_der_verschluesselten_verbindung(self):
+        h = self.hallo("gut.de")
+        self.assertEqual(kinetz.tls_namen(h), ["gut.de"])
+        geteilt = h[:3] + (100).to_bytes(2, "big") + h[5:105] + h[:3] + (len(h) - 105).to_bytes(2, "big") + h[105:]
+        self.assertEqual(kinetz.tls_namen(geteilt), ["gut.de"])
+        for n in range(len(h)):
+            self.assertIsNone(kinetz.tls_namen(h[:n]))
+        self.assertEqual(kinetz.tls_namen(self.hallo("1.2.3.4")), [])
+        for falsch in (b"SSH-2.0-x\r\n", b"GET / HTTP/1.1\r\n\r\n", b"\x16\x03\x01\0\0", b"\x16\x03\x01\0\5\2\0\0\1\0", b"\x16\x03\x01\0\5\1\0\0\1\0"):
+            with self.assertRaises(ValueError):
+                kinetz.tls_namen(falsch)
+
+    def ausflucht(self, kopf, dann=b"", begrenzt=True, darf=lambda r: r in ("gut.de", "93.184.215.14")):
+        """Was das Ziel zu sehen bekommt, was gemeldet und womit verbunden wurde"""
+        gemeldet, verbunden = [], []
+        v = kinetz.Vermittler(None, gemeldet.append, oben="", darf=darf, verbunden=lambda *a: verbunden.append(a[0]), begrenzt=lambda: begrenzt)
+        hier, dort = socket.socketpair()
+        a, b = socket.socketpair()
+        with mock.patch.object(socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.215.14", 443))]), mock.patch.object(socket, "create_connection", return_value=dort), a, hier, dort:
+            t = threading.Thread(target=v.bediene, args=(b,))
+            t.start()
+            a.settimeout(5)
+            hier.settimeout(5)
+            a.sendall(kopf)
+            if dann and b" 200" in a.recv(999):
+                a.sendall(dann)
+            a.shutdown(socket.SHUT_WR)
+            hier.shutdown(socket.SHUT_WR)
+            t.join(5)
+            self.assertFalse(t.is_alive())
+            dort.close()
+            da = b""
+            while neu := hier.recv(9999):
+                da += neu
+        return da, gemeldet, verbunden[:1]
+
+    def test_kein_umweg_ueber_erlaubte_namen(self):
+        gut, boese = self.hallo("gut.de"), self.hallo("boese.de")
+        tunnel = b"CONNECT gut.de:443 HTTP/1.1\r\n\r\n"
+        self.assertEqual(self.ausflucht(tunnel, gut), (gut, [], ["gut.de:443"]))
+        self.assertEqual(self.ausflucht(tunnel, boese), (b"", ["gut.de:443 (in Wahrheit an boese.de)"], []))
+        self.assertEqual(self.ausflucht(tunnel, b"GET / HTTP/1.1\r\nHost: boese.de\r\n\r\n"), (b"", ["gut.de:443 (nicht erkennbar, an wen)"], []))
+        self.assertEqual(self.ausflucht(tunnel), (b"", [], ["gut.de:443"]), "auf Vorrat verbunden")
+        self.assertEqual(self.ausflucht(tunnel, self.hallo("1.2.3.4"))[0], b"")
+        self.assertEqual(self.ausflucht(b"CONNECT 93.184.215.14:443 HTTP/1.1\r\n\r\n", boese)[0], b"")
+        self.assertEqual(self.ausflucht(tunnel, boese, False), (boese, [], ["gut.de:443 (in Wahrheit an boese.de)"]), "ohne Regeln erlaubt, aber ehrlich im Protokoll")
+        self.assertEqual(self.ausflucht(b"CONNECT gut.de:80 HTTP/1.1\r\n\r\n"), (b"", ["gut.de:80"], []))
+        da = self.ausflucht(b"GET http://gut.de/a?b HTTP/1.1\r\nHost: boese.de\r\nhost : boese.de\r\nX-Da: ja\r\n\r\n")[0]
+        self.assertEqual(da, b"GET /a?b HTTP/1.1\r\nHost: gut.de\r\nX-Da: ja\r\nConnection: close\r\n\r\n")
+        for schmuggel in (b"X: y\nHost: boese.de", b"X: y\r\n Host: boese.de", b"X: y\rHost: boese.de"):
+            self.assertEqual(self.ausflucht(b"GET http://gut.de/ HTTP/1.1\r\n" + schmuggel + b"\r\n\r\n")[0], b"")
+
+    def test_verkleidete_namen(self):
+        for n in ("BEISPIEL.com.", "bei\xadspiel.com", "beispiel\u3002com", "be\u2170spiel.com"):
+            self.assertEqual(kinetz.reiner_name(n), "beispiel.com", n)
+        for n in ("", ".", "a..b", "x" * 70 + ".de"):
+            with self.assertRaises(ValueError):
+                kinetz.reiner_name(n)
+        gemeldet = self.ausflucht("CONNECT bei\xadspiel.com:443 HTTP/1.1\r\n\r\n".encode("latin-1"), darf=lambda r: r != "beispiel.com")[1]
+        self.assertEqual(gemeldet, ["beispiel.com:443"])
 
 
 class Bedienung(unittest.TestCase):

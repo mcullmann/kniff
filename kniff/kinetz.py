@@ -15,6 +15,72 @@ HAEFEN = (80, 443)
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
+def reiner_name(rechner):
+    """Der Rechnername so, wie ihn die Namensauflösung sieht: klein, ohne unsichtbare Zeichen, Umlaute als „xn--“. ValueError, wenn es keiner ist."""
+    n = rechner.encode("idna").decode("ascii").lower().rstrip(".")
+    if not n:
+        raise ValueError("kein Name")
+    return n
+
+
+def ist_adresse(rechner):
+    try:
+        ipaddress.ip_address(rechner)
+    except ValueError:
+        return False
+    return True
+
+
+def tls_namen(da):
+    """Welche Rechnernamen nennt diese erste Nachricht einer verschlüsselten Verbindung (TLS ClientHello, SNI)?
+
+    None: Sie ist noch nicht vollständig. ValueError: Das ist keine."""
+    hallo, i = b"", 0
+    while True:         # die Nachricht darf auf mehrere Blöcke verteilt sein
+        if da[i:i + 1] not in (b"", b"\x16") or da[i + 1:i + 2] not in (b"", b"\x03"):
+            raise ValueError("kein TLS")
+        if len(da) < i + 5:
+            return None
+        n = int.from_bytes(da[i + 3:i + 5], "big")
+        if not n:
+            raise ValueError("leerer Block")
+        hallo += da[i + 5:i + 5 + n]
+        if hallo[0:1] not in (b"", b"\x01"):
+            raise ValueError("kein ClientHello")
+        if len(hallo) >= 4 and len(hallo) >= 4 + int.from_bytes(hallo[1:4], "big"):
+            break
+        if len(da) < i + 5 + n:
+            return None
+        i += 5 + n
+    rest = memoryview(hallo)[4:4 + int.from_bytes(hallo[1:4], "big")]
+
+    def nimm(anzahl):
+        nonlocal rest
+        if len(rest) < anzahl:
+            raise ValueError("abgeschnitten")
+        teil, rest = rest[:anzahl], rest[anzahl:]
+        return teil
+
+    def zahl(breite):
+        return int.from_bytes(nimm(breite), "big")
+    nimm(34)
+    for breite in (1, 2, 1):        # Sitzung, Verfahren, Kompression
+        nimm(zahl(breite))
+    namen = []
+    if rest:
+        rest = nimm(zahl(2))
+    while rest:
+        art, inhalt = zahl(2), nimm(zahl(2))
+        if art == 0:
+            danach, rest = rest, inhalt
+            rest = nimm(zahl(2))
+            while rest:
+                nimm(1)
+                namen.append(bytes(nimm(zahl(2))).decode("ascii"))
+            rest = danach
+    return namen
+
+
 def eigene_netze(datei="/proc/net/if_inet6"):
     """Im Heimnetz haben Geräte oft auch öffentliche IPv6-Adressen. Das eigene Netz gehört deshalb mit gesperrt."""
     aus = []
@@ -47,11 +113,13 @@ def erlaubt(adresse, eigene=()):
 class Vermittler:
     """bedient einen lauschenden Socket; melde(text) erfährt, was abgelehnt wurde.
 
-    darf(rechner) entscheidet zusätzlich nach dem Namen. verbunden(ziel) meldet den Beginn einer Verbindung, verbunden(ziel, hin, her) ihr Ende mit den
+    darf(rechner) entscheidet zusätzlich nach dem Namen; begrenzt() sagt, ob es
+    dafür überhaupt Regeln gibt. Dann muss eine verschlüsselte Verbindung auch innen denselben Namen nennen: Viele Webseiten teilen sich Server, und erst dieser
+    Name entscheidet, bei welcher man landet. verbunden(ziel) meldet den Beginn einer Verbindung, verbunden(ziel, hin, her) ihr Ende mit den
     Datenmengen in Byte. Was darin steht, bleibt verborgen, weil es verschlüsselt ist."""
 
-    def __init__(self, horcher, melde=lambda t: None, oben=None, darf=lambda r: True, verbunden=lambda *a: None):
-        self.horcher, self.melde, self.darf, self.verbunden = horcher, melde, darf, verbunden
+    def __init__(self, horcher, melde=lambda t: None, oben=None, darf=lambda r: True, verbunden=lambda *a: None, begrenzt=lambda: False):
+        self.horcher, self.melde, self.darf, self.verbunden, self.begrenzt = horcher, melde, darf, verbunden, begrenzt
         self.offen = {}         # Socket des Helfers -> (Rechner, Socket des Ziels)
         oben = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY") or "" if oben is None else oben
         self.oben = urllib.parse.urlsplit(oben) if oben.startswith("http://") else None
@@ -107,6 +175,37 @@ class Vermittler:
                     except OSError:
                         pass
 
+    def lehne_ab(self, was):
+        if was not in self.gemeldet and len(self.gemeldet) < 100_000:
+            self.gemeldet.add(was)
+            self.melde(was)
+
+    def begruessung(self, s, da, rechner):
+        """Liest den Anfang einer verschlüsselten Verbindung und prüft den Namen darin.
+
+        Gibt zurück, was schon gelesen ist, und den Namen, falls er ein anderer ist. PermissionError, wenn Regeln gelten und er ihnen widerspricht."""
+        streng = self.begrenzt()
+        s.settimeout(30 if streng else 2)
+        try:
+            while (namen := tls_namen(da)) is None:
+                neu = s.recv(16384) if len(da) < 100_000 else b""
+                if not neu and not da:
+                    return b"", ""      # wieder aufgelegt, ohne etwas zu senden; manche Helfer verbinden sich auf Vorrat
+                if not neu:
+                    raise ValueError("unvollständig")
+                da += neu
+            namen = [reiner_name(n) for n in namen]
+        except (ValueError, TimeoutError):
+            if streng:
+                raise PermissionError("nicht erkennbar, an wen") from None
+            return da, ""       # etwas anderes als TLS; ohne Regeln für Namen ist das erlaubt
+        if not namen and streng:
+            raise PermissionError("nicht erkennbar, an wen")
+        andere = [n[:200] for n in namen if n != rechner]
+        if streng and (any(not self.darf(n) for n in andere) if ist_adresse(rechner) else andere):
+            raise PermissionError(f"in Wahrheit an {andere[0]}")
+        return da, andere[0] if andere else ""
+
     def bediene(self, s):
         ziel = name = None
         zahl = [0, 0]
@@ -115,26 +214,40 @@ class Vermittler:
             k, rest = kopf(s)
             art, wohin, *_ = k.split(b"\r\n")[0].decode("latin-1").split(" ") + ["", ""]
             u = urllib.parse.urlsplit("//" + wohin if art == "CONNECT" else wohin)
-            rechner, hafen = u.hostname, u.port or (443 if art == "CONNECT" else 80)
-            if not rechner or art != "CONNECT" and u.scheme != "http":
+            rechner, hafen = reiner_name(u.hostname or ""), u.port or (443 if art == "CONNECT" else 80)
+            if art != "CONNECT" and u.scheme != "http":
+                raise ValueError
+            zeilen = k.split(b"\r\n")[1:]
+            if any(b"\r" in z or b"\n" in z or z[:1] in (b" ", b"\t") for z in k.split(b"\r\n")):       # damit ließe sich ein zweiter Host einschmuggeln
                 raise ValueError
             try:
+                if art == "CONNECT" and hafen == 80:        # dort ginge jede Anfrage ungeprüft durch
+                    raise PermissionError
                 ziel = self.verbinde(rechner, hafen)
             except PermissionError:
-                if (rechner, hafen) not in self.gemeldet and len(self.gemeldet) < 200:
-                    self.gemeldet.add((rechner, hafen))
-                    self.melde(f"{rechner[:200]}:{hafen}")
+                self.lehne_ab(f"{rechner[:200]}:{hafen}")
                 antworte(s, "403 Forbidden", "Kniff erlaubt dem KI-Helfer diese Adresse nicht. Ändern kann das nur die Person in den Einstellungen unter „KI-Helfer“.")
                 return
             name = f"{rechner[:200]}:{hafen}"
             self.offen[s] = (rechner, ziel)
             if not self.darf(rechner):      # gerade eben entzogen
                 return
-            self.verbunden(name)
             if art == "CONNECT":
                 s.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                try:
+                    rest, wirklich = self.begruessung(s, rest, rechner)
+                except PermissionError as f:
+                    self.lehne_ab(f"{name} ({f})")
+                    name = None
+                    return
+                if wirklich:
+                    name += f" (in Wahrheit an {wirklich})"
+                self.verbunden(name)
             else:       # unverschlüsselt: eine Anfrage, danach ist Schluss
-                zeilen = [z for z in k.split(b"\r\n")[1:] if z and not z.lower().startswith((b"proxy-", b"connection:"))]
+                self.verbunden(name)
+                zeilen = [z for z in zeilen if z and not z.partition(b":")[0].strip().lower().startswith((b"proxy-", b"connection", b"host"))]
+                an = f"[{rechner}]" if ":" in rechner else rechner
+                zeilen.insert(0, f"Host: {an}{'' if hafen == 80 else f':{hafen}'}".encode())
                 pfad = urllib.parse.urlunsplit(("", "", u.path or "/", u.query, ""))
                 ziel.sendall(b"\r\n".join([f"{art} {pfad} HTTP/1.1".encode("latin-1"), *zeilen, b"Connection: close", b"", b""]))
             if rest:
@@ -147,7 +260,7 @@ class Vermittler:
             except OSError:
                 pass
         finally:
-            self.offen.pop(s, None)
+            self.offen.pop(s, None)         # vor dem Schließen, sonst träfe trenne() eine neue Verbindung mit derselben Nummer
             for x in (s, ziel):
                 if x:
                     x.close()
