@@ -1,9 +1,11 @@
 """Prüft die Regeln der Fehlersuche ohne Bildschirm, Handy und besondere Rechte. Adressen stammen aus Bereichen für Beispiele."""
+import http.server
 import io
 import os
 import re
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -167,7 +169,7 @@ class Handy(unittest.TestCase):
 
 class Themen(unittest.TestCase):
     def test_internet(self):
-        gut = {"name": True, "fest": True, "code": 200, "wohin": "", "uhr": 0}
+        gut = {"name": True, "fest": True, "code": 200, "wohin": "", "uhr": 0, "proxy": "", "tor": False}
 
         def e(probe=gut, netze=None, weg="eth0", router=True, vpn="", aus=False):
             return erstes(f.regeln_internet([netz()] if netze is None else netze, weg, router, vpn, aus, probe))
@@ -184,6 +186,57 @@ class Themen(unittest.TestCase):
         self.assertEqual(e(gut | {"code": 302, "wohin": "http://portal.hotel/login"}), "Dieses WLAN will zuerst eine Anmeldung")
         self.assertEqual(e(gut | {"code": 301, "wohin": "https://example.org/"}), "")
         self.assertEqual(e(gut | {"uhr": -90000}), "Die Uhr am Rechner geht falsch")
+
+    def test_proxy(self):
+        def e(**probe):
+            return erstes(f.regeln_internet([netz()], "eth0", False, "", False, {"name": False, "fest": False, "code": 0, "wohin": "", "uhr": 0, "proxy": "proxy.schule:3128", "tor": True} | probe))
+        self.assertEqual(e(code=200), "")           # Namen und feste Adressen gehen hinter einem Proxy oft nicht; das ist kein Fehler
+        self.assertEqual(e(code=301, wohin="https://example.org/"), "")
+        self.assertEqual(e(tor=False), "Der eingetragene Proxy antwortet nicht")
+        self.assertEqual(e(code=407), "Der Proxy verlangt eine Anmeldung")
+        self.assertEqual(e(code=403), "Der Proxy ist da, sperrt aber die Probeseite")
+        self.assertEqual(e(code=302, wohin="http://anmeldung.schule/"), "Dieses Netz will zuerst eine Anmeldung")
+        self.assertEqual(e(code=502), "Der Proxy ist da, kommt aber selbst nicht ins Internet")
+        self.assertEqual(e(proxy="?", tor=False), "Das Internet läuft über einen Proxy, den Kniff nicht prüfen kann")
+        self.assertEqual(e(proxy="?", tor=False, name=True, fest=True, code=200), "")
+
+    def test_probe_geht_ueber_den_proxy(self):
+        gefragt = []
+
+        class Vermittler(http.server.BaseHTTPRequestHandler):
+            def do_HEAD(self):
+                gefragt.append((self.path, self.headers["Proxy-Authorization"]))
+                self.send_response(200)
+                self.end_headers()
+
+            def do_CONNECT(self):
+                gefragt.append((self.path, self.headers["Proxy-Authorization"]))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_):
+                pass
+        d = http.server.HTTPServer(("127.0.0.1", 0), Vermittler)
+        threading.Thread(target=d.serve_forever, daemon=True).start()
+        self.addCleanup(d.server_close)
+        self.addCleanup(d.shutdown)
+        with mock.patch.dict(f.os.environ, {"https_proxy": f"http://anna:wort@127.0.0.1:{d.server_port}"}):
+            probe = f.probe_internet()
+            _, rechner, port, ausweis = f.netzlage.proxy()
+        self.assertEqual((probe["code"], probe["proxy"], probe["tor"]), (200, f"127.0.0.1:{d.server_port}", True))      # ohne Kennwort
+        self.assertTrue(f.tunnel(rechner, port, ausweis))
+        self.assertEqual(gefragt, [("http://example.org/", "Basic YW5uYTp3b3J0"), ("example.org:443", "Basic YW5uYTp3b3J0")])
+        self.assertEqual(f.netzlage.zerlege_proxy("socks5://127.0.0.1:1080"), ("", 0, ""))
+        self.assertEqual(f.netzlage.zerlege_proxy("direct://"), ("", 0, ""))
+        self.assertEqual(f.netzlage.zerlege_proxy("http://a:falsch"), ("", 0, ""))
+
+    def test_genannte_felder_gibt_es(self):
+        """Wohin ein Rat schickt, das muss in den Einstellungen so heißen."""
+        seiten = Path(f.__file__).with_name("daten").joinpath("system.json").read_text("utf-8")
+        for name in ("WLAN und Internet", "Für Experten: alles zeigen", "Proxy"):
+            self.assertIn(f'"{name}"', seiten)
+            self.assertIn(f"„{name}“", Path(f.__file__).read_text("utf-8"))
+        self.assertEqual(f.auskunft.Auskunft.FEIN["dns"][1], "Namen auflösen mit")
 
     def test_ton(self):
         t = {"da": True, "dienst": True, "aus": ("alsa_output.pci", False, 60), "ein": ("alsa_input.pci", False, 80), "ausgaben": 1}
@@ -254,6 +307,8 @@ class Themen(unittest.TestCase):
         self.assertEqual(e(kasten="AppArmor"), "Die Absperrung für den Helfer geht nicht")
         self.assertEqual(e("alles", kasten="AppArmor"), "")       # dort gibt es keine Absperrung
         self.assertEqual(e(netz=False), "Der Rechner ist nicht im Internet")
+        self.assertEqual(e(netz=False, proxy="proxy.schule:3128"), "Der KI-Helfer kennt den Proxy nicht")
+        self.assertEqual(e(netz=True, proxy="proxy.schule:3128"), "")
         self.assertEqual(e("aus", hoechstens="aus"), "Die KI ist auf diesem Rechner nicht erlaubt")
         self.assertIn("Nur reden", e("aus", hoechstens="reden"))
         self.assertEqual(e(gesperrt=["example.com:443"]), "Kniff hat Internetadressen abgelehnt")
