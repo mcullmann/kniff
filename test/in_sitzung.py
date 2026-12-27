@@ -2893,6 +2893,49 @@ def ki_starten_und_not_aus():
 
 
 @probe
+def ki_dazu_fragen():
+    """Rechtsklick auf markierten Text im Terminal, „KI dazu fragen“: Erst die Frage verschickt ihn. Bei ausgeschalteter KI fehlt der Eintrag."""
+    from kniff import ki
+    if ki.kasten_geht():
+        print("        ausgelassen: " + ki.kasten_geht())
+        return
+    steht = lambda s: any(s in z["text"] for z in ki.protokollzeilen(20))  # noqa: E731
+    try:
+        with Tippe() as t:
+            taste("super+t")
+            assert warte(lambda: len(terminals()) == 1, 8), "Win+T öffnet kein Terminal"
+            subprocess.run(["kniff", "einstellen", "ki.helfer=claude", "ki.protokoll=normal"], check=True)
+            subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+            ki.leere_protokoll()
+            t.frage("echo Kuchen")
+            g = x.rahmen(x.aktiv)
+            wo = (g[0] + 60, g[1] + 82)
+            klick(wo, "1", "--repeat", "3", "--delay", "60")
+            klick(wo, "3")
+            time.sleep(.6)
+            taste("Down", "Return")
+            assert warte(lambda: offen("Kniff"), 8), "die Klappe geht nicht auf"
+            time.sleep(1)
+            assert not steht("eine Frage"), "schon verschickt, ohne zu fragen"
+            if shutil.which("claude", path=ki.suchpfad()):
+                subprocess.run(["xdotool", "type", "Wann?"], check=True)
+                taste("Return")
+                assert warte(lambda: steht("eine Frage zu markiertem Text"), 10), "die Frage geht nicht hinaus"
+            taste("Escape")
+            assert warte(lambda: not offen("Kniff")), "Esc schließt nicht"
+            subprocess.run(["kniff", "ki", "stufe", "aus"], check=True)
+            klick(wo, "3")
+            time.sleep(.6)
+            taste("Down", "Return")     # jetzt steht hier „Einfügen“
+            time.sleep(1.5)
+            assert not offen("Kniff"), "der Eintrag ist trotz ausgeschalteter KI da"
+    finally:
+        taste("Escape")
+        subprocess.run(["kniff", "ki", "aus"], check=False)
+        subprocess.run(["kniff", "einstellen", "ki.helfer="], check=False)
+
+
+@probe
 def spielmodus_und_zurueck():
     """Win+F schaltet Effekte und Bildschirmschoner ab und leiht die Leistungsstufe; danach steht alles wieder wie vorher."""
     from Xlib import X, display

@@ -19,7 +19,7 @@ VORGABE = {
     "Win+o": "ordnen", "Win+Umschalt+o": "fenster-lose",
     "Win+Alt+Left": "zu-links", "Win+Alt+Right": "zu-rechts", "Win+Alt+Up": "zu-oben", "Win+Alt+Down": "zu-unten",
     "Win+Umschalt+s": "ausschnitt", "Win+Umschalt+m": "bemalen", "Win+Umschalt+p": "schirmmalen", "Print": "foto", "Strg+Alt+Delete": "ausschalten", "Strg+Alt+t": "terminal", "Win+t": "terminal",
-    "Win+j": "ki-start", "Win+Umschalt+j": "ki", "Win+Escape": "ki-aus",
+    "Win+j": "ki-start", "Win+Umschalt+f": "ki-frage", "Win+Umschalt+j": "ki", "Win+Escape": "ki-aus",
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
     "XF86PowerOff": "netztaste",
@@ -55,7 +55,7 @@ AKTIONEN = [
         ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("setups", "Setups: alles auf einmal öffnen"), ("setup-zurueck", "Setup: zurück zum Stand davor"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("rundgang", "Rundgang"), ("zeichen", "Smileys und Zeichen"),
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("fehlersuche", "Fehlersuche: Was klappt nicht?"), ("backup", "Backup: sichern und zurückholen"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
-        ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
+        ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki-frage", "KI zu markiertem Text fragen"), ("ki", "Was darf die KI?")]
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)] + [(f"einfuegen-{i}", f"Platz {i} der Zwischenablage einfügen") for i in range(1, 10)]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("bemalen", "Bildschirmfoto machen und bemalen"), ("schirmmalen", "Auf dem Bildschirm malen"), ("fensterfoto", "Bildschirmfoto vom Fenster"),

@@ -114,7 +114,7 @@ class Werkstatt(QObject):
 
     def wirksam(self):
         """Die Belegung ohne die Tasten der KI, wenn sie ganz ausgeblendet ist."""
-        return {k: a for k, a in self.plan.items() if a not in ("ki", "ki-start", "ki-aus")} if self.k.ki.weg() else self.plan
+        return {k: a for k, a in self.plan.items() if a not in ("ki", "ki-start", "ki-frage", "ki-aus")} if self.k.ki.weg() else self.plan
 
     def neu_lesen(self):
         self.lies()

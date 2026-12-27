@@ -147,6 +147,7 @@ Item {
             eins && !ordner ? { name: "Öffnen mit", zeichen: "kacheln", unter: progs.map(p => ({ name: p.name, bild: D.symbol(p.bild), tu: () => D.oeffneMit(uris, p.id, z.mime, false) }))
                                 .concat([{ trenner: true }, { name: "Anderes Programm …", zeichen: "lupe", tu: () => oeffnenMit(z) }]) } : null,
             z.gruppe === "bild" && eins && z.uri.startsWith("file:") ? { name: "Bemalen", zeichen: "stift", tu: () => D.bemale(z.uri) } : null,
+            D.kiDa && !gewaehlt.some(e => e.ordner) && uris.every(u => u.startsWith("file:")) ? { name: "KI dazu fragen …", zeichen: "ki", tu: () => D.frageKi(uris) } : null,
             b.suche || b.etikett ? { name: "Ordner dazu zeigen", zeichen: "ordner", tu: () => b.zeigeImOrdner(z.uri) } : null,
             z.gruppe === "archiv" && eins && D.packen ? { name: "Hier auspacken", zeichen: "archiv", aus: !darf, tu: () => D.archiv(uris, true) } : null,
             { trenner: true },

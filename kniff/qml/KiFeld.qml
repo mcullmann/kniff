@@ -5,7 +5,10 @@ import QtQuick.Layouts
 FocusScope {
     id: feld
     readonly property var s: Ki.stand
-    readonly property int breite: 480
+    readonly property var f: JSON.parse(Ki.frageStand)
+    readonly property bool fragt: s.an && f.an          // „KI dazu fragen“: Dann ist hier nur die Frage zu sehen
+    readonly property bool uebrig: s.an && !fragt
+    readonly property int breite: fragt ? 560 : 480
     readonly property int hoehe: Math.min(spalte.implicitHeight + 36, K.lage.frei.height - 16)
     property bool sicher: false         // fragt vor „Alles“ nach
     readonly property var stufen: [
@@ -27,7 +30,7 @@ FocusScope {
                 Ueberschrift { Layout.fillWidth: true; text: "KI-Helfer" }
                 Schrift { text: feld.s.an ? "An" : "Aus"; color: Thema.neben }
                 Umschalter {
-                    focus: true
+                    focus: !feld.fragt
                     checked: feld.s.an
                     enabled: feld.s.erlaubt.length > 1
                     Accessible.name: "KI ein und aus"
@@ -41,9 +44,110 @@ FocusScope {
                 text: feld.s.erlaubt.length < 2 ? "Auf diesem Rechner ist die KI nicht erlaubt. Ändern kann das nur, wer ihn verwaltet." : "Die KI ist aus. Schaltest du sie ein, darf sie zuerst nur reden. Mehr erlaubst du ihr selbst."
             }
 
+            // ---- Eine Frage zu Dateien oder markiertem Text
+            ColumnLayout {
+                id: fragen
+                visible: feld.fragt
+                Layout.fillWidth: true
+                spacing: 10
+                property bool ganz: false
+                Timer { id: nachUnten; interval: 60; onTriggered: { const r = runden.itemAt(runden.count - 1), c = rolle.contentItem; if (r) c.contentY = Math.max(0, Math.min(fragen.y + r.y, c.contentHeight - c.height)); } }
+                readonly property bool geht: feld.s.kann_fragen && !feld.s.fehlt
+                readonly property bool denkt: feld.s.arbeit === "frage"
+                function stelle(t) { if (t.trim() !== "" && geht && feld.s.arbeit === "") { Ki.stelleFrage(t); eigene.text = ""; } }
+                Schrift {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold
+                    maximumLineCount: 3; elide: Text.ElideRight
+                    text: feld.f.art === "auswahl" ? "Das hast du markiert:" : feld.f.namen.length ? feld.f.namen.join(", ") : feld.f.fehler ? "Das geht leider nicht" : "Was möchtest du wissen?"
+                }
+                Schrift { visible: feld.f.fehler !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: feld.f.fehler }
+                Rectangle {
+                    visible: feld.f.text !== ""
+                    Layout.fillWidth: true
+                    implicitHeight: Math.min(vorschau.implicitHeight, fragen.ganz ? 320 : 92) + 16
+                    radius: Thema.ecke
+                    color: Thema.feld
+                    Rollfeld {
+                        id: vorschaurolle
+                        anchors { fill: parent; margins: 8 }
+                        Schrift { id: vorschau; width: vorschaurolle.availableWidth; wrapMode: Text.Wrap; font.pixelSize: 12; textFormat: Text.PlainText; text: fragen.ganz ? feld.f.text : feld.f.text.slice(0, 600) + (feld.f.text.length > 600 ? " …" : "") }
+                    }
+                }
+                Schrift {
+                    visible: feld.f.text !== ""
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Thema.neben
+                    text: (fragen.denkt || feld.f.verlauf.length ? "Dieser Text ging" : "Wenn du fragst, geht dieser Text") + " an den Anbieter von " + feld.s.helfer + "." + (feld.f.gekuerzt ? " Er ist gekürzt: Nur der Anfang geht mit." : "")
+                }
+                Flow {
+                    visible: feld.f.text !== "" && !feld.f.verlauf.length && !fragen.denkt
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Knopf { visible: feld.f.text.length > 600 || vorschau.implicitHeight > 92; text: fragen.ganz ? "Weniger zeigen" : "Ganz zeigen"; onClicked: fragen.ganz = !fragen.ganz }
+                    Knopf { text: "Text weglassen"; onClicked: Ki.ohneText() }
+                }
+                Repeater {
+                    id: runden
+                    model: feld.f.verlauf
+                    // Bei langen Antworten rollt die Klappe zur neuesten Frage
+                    onItemAdded: (i, runde) => { if (i === feld.f.verlauf.length - 1) nachUnten.restart(); }
+                    ColumnLayout {
+                        id: runde
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Thema.text, .18) }
+                        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold; text: runde.modelData.frage }
+                        TextEdit {
+                            Layout.fillWidth: true
+                            readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
+                            color: Thema.text; selectionColor: Thema.akzent; selectedTextColor: Thema.akzenttext
+                            font.family: Thema.schriftart; font.pixelSize: 15
+                            text: runde.modelData.antwort
+                        }
+                        Knopf { text: kopiert.running ? "Kopiert" : "Antwort kopieren"; bild: "ablage"; onClicked: { Ki.kopiereAntwort(runde.index); kopiert.restart(); } Timer { id: kopiert; interval: 2000 } }
+                    }
+                }
+                Schrift { visible: feld.f.verlauf.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Thema.neben; text: "Die KI kann sich irren. Prüfe Wichtiges nach." }
+                Schrift { visible: !feld.s.kann_fragen; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Dein eigener Helfer kann hier keine Fragen beantworten. Wähl unter „Mehr einstellen“ einen anderen." }
+                Flow {
+                    visible: feld.f.text !== "" && !feld.f.verlauf.length && fragen.geht && !fragen.denkt
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [["Erklär es mir", "Erkläre mir den Text einfach."], ["Kurz zusammenfassen", "Fasse den Text in wenigen Sätzen zusammen."], ["Auf Deutsch übersetzen", "Übersetze den Text ins Deutsche."],
+                                ["Fehler suchen", "Suche Fehler im Text und nenne sie mit einer Verbesserung."]]
+                        Knopf { required property var modelData; text: modelData[0]; enabled: feld.s.arbeit === ""; onClicked: fragen.stelle(modelData[1]) }
+                    }
+                }
+                RowLayout {
+                    visible: fragen.geht && !fragen.denkt
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Eingabe {
+                        id: eigene
+                        focus: feld.fragt
+                        Layout.fillWidth: true
+                        maximumLength: 2000
+                        placeholderText: feld.f.verlauf.length ? "Frag weiter" : "Oder frag etwas Eigenes"
+                        Accessible.name: "Deine Frage"
+                        onVisibleChanged: if (visible) forceActiveFocus()
+                        Component.onCompleted: if (feld.fragt) forceActiveFocus()
+                        onAccepted: fragen.stelle(text)
+                    }
+                    Knopf { text: "Fragen"; betont: true; enabled: eigene.text.trim() !== "" && feld.s.arbeit === ""; onClicked: fragen.stelle(eigene.text) }
+                }
+                RowLayout {
+                    visible: fragen.denkt
+                    spacing: 8
+                    Schrift { Layout.fillWidth: true; text: feld.s.helfer + " denkt nach …" }
+                    Knopf { text: "Abbrechen"; onClicked: Ki.brich_ab() }
+                }
+            }
+
             // ---- Absturz
             ColumnLayout {
-                visible: feld.s.an && feld.s.absturz.text !== undefined
+                visible: feld.uebrig && feld.s.absturz.text !== undefined
                 Layout.fillWidth: true
                 spacing: 8
                 Schrift { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold; text: feld.s.absturz.kurz || "" }
@@ -67,7 +171,7 @@ FocusScope {
 
             // ---- Stufen
             Repeater {
-                model: feld.s.an ? feld.stufen : []
+                model: feld.uebrig ? feld.stufen : []
                 ColumnLayout {
                     id: stufe
                     required property var modelData
@@ -131,7 +235,7 @@ FocusScope {
                 }
             }
             Schrift {
-                visible: feld.s.an
+                visible: feld.uebrig
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 font.pixelSize: 13
@@ -143,16 +247,18 @@ FocusScope {
                 visible: feld.s.an
                 Layout.fillWidth: true
                 spacing: 8
-                Knopf { visible: !feld.s.fehlt; betont: true; text: feld.s.helfer + " starten"; bild: "ki"; onClicked: Ki.starte() }
+                Knopf { visible: feld.fragt; text: "Fertig"; onClicked: { Ki.frageFertig(); K.klappe_zu(); } }
+                Knopf { visible: feld.uebrig && !feld.s.fehlt; betont: true; text: feld.s.helfer + " starten"; bild: "ki"; onClicked: Ki.starte() }
                 Knopf { visible: feld.s.fehlt !== "" && feld.s.seite !== ""; betont: true; text: feld.s.helfer + " einrichten"; bild: "runterladen"; onClicked: Ki.richteEin(feld.s.kennung) }
                 Knopf { visible: feld.s.laeuft.length > 0; text: "Not-Aus"; bild: "aus"; onClicked: Ki.notaus() }
-                Knopf { text: "Protokoll"; onClicked: Ki.protokoll() }
+                Knopf { visible: feld.uebrig && !feld.s.fehlt && feld.s.kann_fragen; text: "Etwas fragen"; onClicked: Ki.frageAuswahl() }
+                Knopf { visible: feld.uebrig; text: "Protokoll"; onClicked: Ki.protokoll() }
                 Knopf { text: "Mehr einstellen"; onClicked: K.tue("einstellungen-ki") }
             }
 
             // ---- In Worten
             ColumnLayout {
-                visible: feld.s.an && !feld.s.fehlt && feld.s.kann_fragen
+                visible: feld.uebrig && !feld.s.fehlt && feld.s.kann_fragen
                 Layout.fillWidth: true
                 spacing: 8
                 Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Thema.text, .18) }

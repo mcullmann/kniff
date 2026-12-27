@@ -6,6 +6,7 @@ und nie ausgeführt.
 import json
 import os
 import re
+import secrets
 import shutil
 import sys
 import time
@@ -13,8 +14,9 @@ from pathlib import Path
 
 from gi.repository import GLib
 from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QProcessEnvironment, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QClipboard, QGuiApplication
 
-from . import einstellungen, ki, kiholen, programme, regeln, skins
+from . import einstellungen, ki, kifrage, kiholen, programme, regeln, skins
 from .regelung import OPTIONEN
 
 ABSTURZ = "fc2e22bc6ee647b6b90729ab34a250b1"      # Kennung, unter der systemd-coredump einen Absturz ins Journal schreibt
@@ -278,6 +280,8 @@ class KI(QObject):
         if stufe not in ki.STUFEN or ki.gilt(stufe) != stufe:
             return
         self.meldung = ""
+        if stufe == "aus":
+            self.thema, self.verlauf = None, ()
         self.r.setze("ki.stufe", stufe)
         # Sofort auf die Platte: Laufende Helfer lesen die Stufe dort und enden, wenn sie nicht mehr stimmt.
         self.k.speichern.stop()
@@ -311,6 +315,8 @@ class KI(QObject):
             self.notaus()
         elif aktion == "ki-start":
             self.starte()
+        elif aktion == "ki-frage":
+            self.frageAuswahl()
         else:
             return False
         return True
@@ -403,7 +409,7 @@ class KI(QObject):
             self.k.befehle.los(["xdg-open", adresse])
 
     # ------------------------------------------------------------ Eine Frage an den Helfer
-    def frage_helfer(self, was, text, fertig):
+    def frage_helfer(self, was, text, fertig, zu=""):
         """Stellt eine einzelne Frage. Der Helfer läuft dafür ohne Dateien und Werkzeuge; zurück kommt nur Text."""
         if self.frage or self.stufe() == "aus":
             return
@@ -415,6 +421,7 @@ class KI(QObject):
         u = QProcessEnvironment.systemEnvironment()
         u.insert("PYTHONPATH", str(Path(__file__).resolve().parent.parent))
         u.insert("PYTHONDONTWRITEBYTECODE", "1")
+        u.insert("KNIFF_KI_ZU", zu)
         p.setProcessEnvironment(u)
         self.frage = p
 
@@ -442,6 +449,68 @@ class KI(QObject):
             p.terminate()
             QTimer.singleShot(1500, p.kill)
             self.geaendert.emit()
+
+    # ------------------------------------------------------------ „KI dazu fragen“
+    thema = None        # {art, namen, text, gekuerzt, fehler}, siehe kifrage.py
+    verlauf = ()
+
+    @pyqtProperty(str, notify=geaendert)
+    def frageStand(self):
+        t = self.thema if self.stufe() != "aus" else None
+        return json.dumps({"an": t is not None, "verlauf": list(self.verlauf), **{k: (t or {}).get(k, "") for k in ("art", "namen", "text", "gekuerzt", "fehler")}})
+
+    def zeige_frage(self, thema):
+        """Zeigt, was die KI bekäme. Verschickt wird erst mit stelleFrage()."""
+        if self.stufe() != "aus":
+            if self.arbeit == "frage":
+                self.brich_ab()
+            self.thema, self.verlauf, self.meldung = thema, (), ""
+        self.geaendert.emit()
+        if self.k._w["modus"] != "ki":
+            self.k.zeige("ki")
+
+    def frage_von_aussen(self, text):
+        try:
+            d = json.loads(text)
+            self.zeige_frage({"art": str(d["art"]), "namen": [str(n) for n in d["namen"]], "text": kifrage.kuerze(str(d["text"]))[0], "gekuerzt": bool(d["gekuerzt"]), "fehler": str(d["fehler"])})
+        except (ValueError, KeyError, TypeError, RecursionError) as f:
+            print("kniff: Frage an die KI:", f)
+
+    @pyqtSlot()
+    def frageAuswahl(self):
+        """Der Text, der gerade irgendwo markiert ist. Das geht in jedem Programm, auch ohne eigenen Eintrag im Rechtsklickmenü."""
+        self.zeige_frage(kifrage.auswahl(QGuiApplication.clipboard().text(QClipboard.Mode.Selection) if self.stufe() != "aus" else ""))
+
+    @pyqtSlot(str)
+    def stelleFrage(self, frage):
+        t, frage = self.thema, frage.strip()[:2000]
+        if t is None or not frage or self.frage:
+            return
+
+        def fertig(aus):
+            if self.thema is t:
+                self.verlauf = (*self.verlauf, {"frage": frage, "antwort": aus[:20000]})[-5:]
+        self.frage_helfer("frage", kifrage.bitte(frage, t, self.verlauf, "=" * 8 + secrets.token_hex(8)), fertig,
+                          ", ".join(t["namen"]) or ("markiertem Text" if t["text"] else ""))
+
+    @pyqtSlot()
+    def ohneText(self):
+        """Doch ohne den Text fragen"""
+        if not self.frage:
+            self.thema, self.verlauf = kifrage.auswahl(""), ()
+            self.geaendert.emit()
+
+    @pyqtSlot(int)
+    def kopiereAntwort(self, i):
+        if 0 <= i < len(self.verlauf):
+            QGuiApplication.clipboard().setText(self.verlauf[i]["antwort"])
+
+    @pyqtSlot()
+    def frageFertig(self):
+        if self.arbeit == "frage":
+            self.brich_ab()
+        self.thema, self.verlauf, self.meldung = None, (), ""
+        self.geaendert.emit()
 
     @pyqtSlot(str)
     def skin(self, wunsch):

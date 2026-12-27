@@ -7,6 +7,7 @@
   kniff ki einrichten NAME installiert einen Helfer und meldet ihn an, Schritt für Schritt
   kniff ki ordner          zeigt die freigegebenen Ordner; mit dazu PFAD oder weg PFAD ändert es sie
   kniff ki ordner nurlesen PFAD   den Ordner nur ansehen lassen; schreiben PFAD erlaubt Änderungen wieder
+  kniff ki frage DATEI …   zeigt in einer Klappe, was in den Dateien steht, und lässt dich die KI dazu fragen; - nimmt Text von der Eingabe
   kniff ki protokoll       zeigt das Protokoll; mit wichtig nur das Wichtigste
   kniff ki mitschnitt      zeigt die Mitschnitte; mit NUMMER spielt es einen ab, mit NUMMER schnell ohne Pausen
   kniff ki grenze          zeigt die höchste Stufe auf diesem Rechner; mit STUFE [KONTO] legt sie die Verwaltung fest (sudo)
@@ -48,6 +49,7 @@ PROTOKOLL = ("grob", "normal", "genau", "alles")
 STUFEN = {"aus": "Aus", "reden": "Nur reden", "ordner": "Bestimmte Ordner", "programme": "Bestimmte Programme", "alles": "Alles"}
 # befehl: Programm; still: Argumente für eine einzelne Frage, die Frage selbst folgt; kasten: Argumente, wenn schon Kniff abschottet;
 # anleitung: wo der Helfer im Heimordner nachliest; schluessel: Umgebungsvariablen, die er braucht; seite: wo es ihn gibt.
+# still: Argumente für eine einzelne Frage. Sie kommt über die Standardeingabe; steht {datei} darin, liest er sie dort, bei {text} geht es nur auf der Befehlszeile.
 # Für die Einrichtung (kiholen.py): von: Anbieter; text, konto: Erklärungen; skript: Installationsprogramm des Herstellers; anmelden: Argumente
 # für die Anmeldung ohne Browser im Kasten (leer: Er fragt beim ersten Start selbst); ausweis: Datei, die nach der Anmeldung da ist, soweit
 # bekannt; netz: Rechnernamen des Anbieters samt allem darunter, für „Nur der Anbieter der KI“; tipp: was beim ersten Start zu tun ist, wenn anmelden leer ist; orte: Programmdateien neben dem Befehl; fein: nur für Experten.
@@ -57,17 +59,17 @@ HELFER = {
                "von": "Anthropic", "text": "Gut im Erklären, Schreiben und Programmieren.", "konto": "Braucht ein Claude-Konto, das Geld kostet. Das kostenlose reicht nicht.",
                "skript": "https://claude.ai/install.sh", "anmelden": ["auth", "login"], "ausweis": ".claude/.credentials.json",
                "netz": ["api.anthropic.com", "platform.claude.com", "claude.ai", "claude.com"]},
-    "codex": {"name": "Codex", "befehl": "codex", "still": ["exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox"], "kasten": ["--sandbox", "danger-full-access"],
+    "codex": {"name": "Codex", "befehl": "codex", "still": ["exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox", "-"], "kasten": ["--sandbox", "danger-full-access"],
               "anleitung": ".codex/AGENTS.md", "schluessel": ["OPENAI_API_KEY", "CODEX_API_KEY"], "seite": "https://learn.chatgpt.com/docs/codex/cli",
               "von": "OpenAI", "text": "Der Helfer von ChatGPT.", "konto": "Braucht ein ChatGPT-Konto. Mit dem kostenlosen ist früher Schluss.",
               "skript": "https://chatgpt.com/codex/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ".codex/auth.json",
               "netz": ["chatgpt.com", "openai.com"]},
-    "copilot": {"name": "GitHub Copilot", "befehl": "copilot", "still": ["-s", "--no-auto-update", "-p"], "kasten": ["--no-auto-update"],
+    "copilot": {"name": "GitHub Copilot", "befehl": "copilot", "still": ["-s", "--no-auto-update"], "kasten": ["--no-auto-update"],
                 "anleitung": ".copilot/copilot-instructions.md", "schluessel": ["COPILOT_GITHUB_TOKEN"], "seite": "https://docs.github.com/en/copilot/how-tos/copilot-cli",
                 "von": "GitHub", "text": "Lässt dich zwischen Modellen mehrerer Anbieter wählen.", "konto": "Braucht ein GitHub-Konto. Das kostenlose reicht für den Anfang.",
                 "skript": "https://gh.io/copilot-install", "anmelden": ["login", "--device-code"], "ausweis": "",
                 "netz": ["githubcopilot.com", "github.com", "copilot-proxy.githubusercontent.com"]},
-    "agy": {"name": "Antigravity", "befehl": "agy", "still": ["-p"], "kasten": [],
+    "agy": {"name": "Antigravity", "befehl": "agy", "still": ["-p", "{text}"], "kasten": [],
             "anleitung": ".gemini/GEMINI.md", "schluessel": ["GEMINI_API_KEY"], "seite": "https://antigravity.google/",
             "von": "Google", "text": "Arbeitet mit Gemini.", "konto": "Braucht ein Google-Konto.",
             "tipp": "Öffne die Adresse, melde dich bei Google an und füge den Code von dort hier ein.",
@@ -78,14 +80,14 @@ HELFER = {
              "von": "Mistral", "text": "Kommt aus Frankreich.", "konto": "Braucht ein Mistral-Konto.",
              "tipp": "Drück Enter und wähle „Sign in with a device code“.",
              "skript": "https://mistral.ai/vibe/install.sh", "anmelden": [], "ausweis": "", "netz": ["mistral.ai"]},
-    "opencode": {"name": "OpenCode", "befehl": "opencode", "still": ["run"], "kasten": [],
+    "opencode": {"name": "OpenCode", "befehl": "opencode", "still": ["run", "--file", "{datei}", "Beantworte, was in der angehängten Datei steht."], "kasten": [],
                  "anleitung": ".config/opencode/AGENTS.md", "schluessel": ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"], "seite": "https://opencode.ai/docs/",
                  "von": "OpenCode", "text": "Freie Software, die mit vielen Anbietern spricht. Einige Modelle sind kostenlos.",
                  "konto": "Braucht ein OpenCode-Konto oder einen Schlüssel von einem Anbieter. Manche kostenlosen Modelle lernen aus dem, was du schreibst.",
                  "tipp": "Tippe /connect und drück Enter. Dann wählst du „OpenCode“ oder deinen Anbieter.",
                  "skript": "https://opencode.ai/v2/install", "anmelden": [], "ausweis": "",
                  "netz": ["opencode.ai", "models.dev", "openrouter.ai", "api.anthropic.com", "api.openai.com"]},
-    "grok": {"name": "Grok Build", "befehl": "grok", "still": ["--output-format", "plain", "-p"], "kasten": [], "fein": True,
+    "grok": {"name": "Grok Build", "befehl": "grok", "still": ["--output-format", "plain", "--prompt-file", "{datei}"], "kasten": [], "fein": True,
              "anleitung": ".grok/AGENTS.md", "schluessel": ["XAI_API_KEY"], "seite": "https://x.ai/cli",
              "von": "xAI", "text": "Vor allem zum Programmieren.", "konto": "Braucht ein Konto bei xAI.",
              "skript": "https://x.ai/cli/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": "", "netz": ["x.ai", "grok.com"]},
@@ -127,7 +129,7 @@ def einstellung():
             "ordner": liste("ki.ordner"), "programme": liste("ki.programme"), "nurlesen": liste("ki.nurlesen"),
             "netz": "anbieter" if text("ki.netz", "frei") != "frei" else "frei", "adressen": adressen(text("ki.adressen")), "gesperrt": adressen(text("ki.gesperrt")),
             "zeit": zeit if isinstance(zeit, (int, float)) and not isinstance(zeit, bool) and zeit > 0 else 0,
-            "sehen": an("ki.sehen", True), "handeln": an("ki.handeln", True), "verwaltung": an("ki.verwaltung", True), "schluessel": an("ki.schluessel", True),
+            "sehen": an("ki.sehen", True), "handeln": an("ki.handeln", True), "verwaltung": an("ki.verwaltung", True), "schluessel": an("ki.schluessel", True), "rechtsklick": an("ki.rechtsklick", True),
             "protokoll": text("ki.protokoll", "normal") if text("ki.protokoll", "normal") in PROTOKOLL else "normal"}
 
 
@@ -868,6 +870,7 @@ class Lauf:
 
     ABGELEHNT = 200     # so viele Ablehnungen je Lauf stehen im Wichtigsten, weitere nur noch bei den Einzelheiten
     abgelehnt = 0
+    nur_anbieter = False
 
     def melde(self, text, ab="normal"):
         if text.startswith("abgelehnt"):
@@ -902,8 +905,8 @@ class Lauf:
         """Startet Vermittler und Steuerung, soweit die Stufe sie vorsieht."""
         from . import kihand, kinetz
         if self.stufe != "alles":
-            v = self.vermittler = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"), darf=lambda r: netz_erlaubt(einstellung(), r),
-                                                    verbunden=self.verbunden, begrenzt=lambda: (e := einstellung())["netz"] != "frei" or bool(e["gesperrt"]))
+            v = self.vermittler = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"), darf=lambda r: netz_erlaubt(einstellung() | ({"netz": "anbieter"} if self.nur_anbieter else {}), r),
+                                                    verbunden=self.verbunden, begrenzt=lambda: self.nur_anbieter or (e := einstellung())["netz"] != "frei" or bool(e["gesperrt"]))
             threading.Thread(target=v.laufe, daemon=True).start()
         if self.stufe == "programme":
             self.schirm = Schirm(self.dienst, self.privat, self.frei, self.nurlesen)
@@ -1090,16 +1093,25 @@ def starte(mehr=(), anmeldung=False):
     return code if code >= 0 else 1
 
 
-def frage_still(text, frist=240):
-    """Eine einzelne Frage in der strengsten Abschottung („Nur reden“), egal welche Stufe gewählt ist. Gibt die Antwort zurück."""
+def frage_still(text, frist=240, zu=""):
+    """Eine einzelne Frage in der strengsten Abschottung („Nur reden“), egal welche Stufe gewählt ist. Gibt die Antwort zurück.
+
+    zu: Name der Dateien, um die es geht. Fremder Inhalt kann Anweisungen enthalten; damit er nichts ausleitet, ist dann nur der Anbieter erreichbar."""
     lauf = Lauf(einstellung(), "reden")
+    lauf.nur_anbieter = bool(zu)
     uebernimm_waisen()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
-        befehl, umgebung, _ = lauf.aufruf([*lauf.z["still"], text])
+        datei = lauf.dienst / "frage.txt"       # nicht auf die Befehlszeile, die können alle Personen am Rechner sehen
+        datei.touch(0o600)
+        datei.write_text(text, "utf-8")
+        befehl, umgebung, _ = lauf.aufruf([t.replace("{datei}", "/run/kniff/frage.txt") if t != "{text}" else text for t in lauf.z["still"]])
+        eingabe = subprocess.DEVNULL if any("{" in t for t in lauf.z["still"]) else open(datei, "rb")
         lauf.trage_ein(still=True)
-        lauf.melde("beantwortet eine Frage von Kniff", "grob")
-        p = subprocess.Popen(befehl, env=umgebung, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=allein)
+        lauf.melde(f"beantwortet eine Frage zu {zu}" if zu else "beantwortet eine Frage von Kniff", "grob")
+        p = subprocess.Popen(befehl, env=umgebung, stdin=eingabe, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=allein)
+        if eingabe != subprocess.DEVNULL:
+            eingabe.close()
         lauf.dienste()
         threading.Thread(target=lauf.wache, daemon=True).start()
         try:
@@ -1270,7 +1282,7 @@ def main(a):
         if not a:
             return starte()
         if a == ["still"]:
-            print(frage_still(sys.stdin.read()))
+            print(frage_still(sys.stdin.read(), zu=os.environ.pop("KNIFF_KI_ZU", "")[:300]))
             return 0
         if a == ["verwaltung"]:
             return verwaltungsfrage()
@@ -1294,6 +1306,9 @@ def main(a):
                 if a[-1] == "aus":
                     notaus()        # was dazwischen noch gestartet ist
             return 0
+        if a[0] == "frage":
+            from . import kifrage
+            return kifrage.main(a[1:])
         if a[0] == "ordner":
             return ordner(a[1:])
         if a[0] == "grenze":

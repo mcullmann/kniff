@@ -53,6 +53,7 @@ BUSNAME, BUSPFAD = "io.github.mcullmann.Kniff", "/io/github/mcullmann/Kniff"
 BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 <method name="Tue"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
 <method name="NeuLesen"/>
+<method name="Frage"><arg type="s" direction="in"/></method>
 </interface></node>"""
 
 KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups")
@@ -1539,6 +1540,10 @@ class Kern(QObject):
             if self.kennt(a):
                 QTimer.singleShot(0, lambda: self.tue(a))
             antwort.return_value(GLib.Variant("(b)", (self.kennt(a),)))
+        elif was == "Frage":
+            a = werte.unpack()[0]
+            QTimer.singleShot(0, lambda: self.ki.frage_von_aussen(a))
+            antwort.return_value(None)
         else:
             QTimer.singleShot(0, self.neu_lesen)
             antwort.return_value(None)

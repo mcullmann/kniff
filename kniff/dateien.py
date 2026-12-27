@@ -29,7 +29,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, programme, setups, skins, zuruf  # noqa: E402
+from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, kifrage, programme, setups, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}{zuruf.STANDXML}</interface></node>"""
@@ -843,6 +843,7 @@ def merke_bastler(an):
 class Dateien(QObject):
     skinGeaendert = pyqtSignal()
     werteGeaendert = pyqtSignal()
+    ki_an = False
     orteGeaendert = pyqtSignal()
     ablageGeaendert = pyqtSignal()
     auftraegeGeaendert = pyqtSignal()
@@ -947,6 +948,9 @@ class Dateien(QObject):
             self.e["bastler"] = an
             self.werteGeaendert.emit()
             self.orteGeaendert.emit()
+        if self.ki_an != (an := kifrage.moeglich()):
+            self.ki_an = an
+            self.werteGeaendert.emit()
         self.farben_["grund"] = self.grundstand if not self.bildquelle.grund.isNull() else 0
         self.skinGeaendert.emit()
         for b in getattr(self, "blicke", []):
@@ -960,6 +964,7 @@ class Dateien(QObject):
         return QColor.fromHsvF(h, min(s, .82) if s > .1 else s, min(max(v, .78), .93)).name()
 
     farben = pyqtProperty("QVariant", lambda s: s.farben_, notify=skinGeaendert)
+    kiDa = pyqtProperty(bool, lambda s: s.ki_an, notify=werteGeaendert)
     werte = pyqtProperty("QVariant", lambda s: {k: v for k, v in s.e.items() if k not in ("ansichten", "etiketten", "reiter")}, notify=werteGeaendert)
     ordnerfarben = pyqtProperty("QVariant", lambda s: ORDNERFARBEN, constant=True)
 
@@ -1343,6 +1348,12 @@ class Dateien(QObject):
         pfade = [p for p in (Gio.File.new_for_uri(u).get_path() for u in uris) if p and os.path.isfile(p)]
         if pfade:
             subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", "handy", *pfade], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+
+    @pyqtSlot("QVariantList")
+    def frageKi(self, uris):
+        """Zeigt den Text der Dateien in der Klappe der KI. Dort steht, was sie bekäme, und dort fragt man sie."""
+        if pfade := [p for p in map(lokal, uris) if p]:
+            subprocess.Popen([*zuruf.kniff(), "ki", "frage", *pfade], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
     @pyqtSlot(str)
     def fruehere(self, uri):

@@ -20,6 +20,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -33,7 +34,7 @@ from gi.repository import Gdk, GdkX11, Gio, GLib, GObject, Gtk, Pango, Vte  # no
 from Xlib import X, display  # noqa: E402
 from Xlib.protocol import event as xevent  # noqa: E402
 
-from . import arbeitsplatz, dateiverwalter, design, einstellungen, regelung, server, setups, skins  # noqa: E402
+from . import arbeitsplatz, dateiverwalter, design, einstellungen, kifrage, regelung, server, setups, skins  # noqa: E402
 from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, STANDXML, TERMINAL, TUEXML, kniff, rufe  # noqa: E402
 
 KENNUNG, KLASSE = TERMINAL, "kniff-terminal"
@@ -455,6 +456,15 @@ class Feld(Gtk.Box):
     def link(self, e):
         return self.vte.hyperlink_check_event(e) or self.vte.match_check_event(e)[0]
 
+    def frage_ki(self):
+        """Der markierte Text geht über die Eingabe an Kniff, nicht über die Befehlszeile; die können alle Personen am Rechner sehen."""
+        def da(_c, text):
+            if text:
+                p = subprocess.Popen([*kniff(), "ki", "frage", "-"], cwd=Path.home(), stdin=subprocess.PIPE, start_new_session=True)
+                threading.Thread(target=p.communicate, args=(text.encode("utf-8", "replace")[-kifrage.BYTES * 2:],), daemon=True).start()
+        self.vte.copy_primary()
+        Gtk.Clipboard.get(Gdk.SELECTION_PRIMARY).request_text(da)
+
     def maus(self, _w, e):
         if e.type != Gdk.EventType.BUTTON_PRESS:
             return False
@@ -465,7 +475,7 @@ class Feld(Gtk.Box):
             self.vte.grab_focus()
             l, f = self.link(e), self.blatt.fenster
             self.app.menue([("Link öffnen", lambda: self.oeffne(l)) if l else None, ("Link kopieren", lambda: self.app.kopiere(l)) if l else None, "-" if l else None,
-                            ("Kopieren", self.kopiere) if self.vte.get_has_selection() else None, ("Einfügen", self.vte.paste_clipboard), ("Suchen …", self.blatt.suche), "-",
+                            ("Kopieren", self.kopiere) if self.vte.get_has_selection() else None, ("KI dazu fragen …", self.frage_ki) if self.vte.get_has_selection() and kifrage.moeglich() else None, ("Einfügen", self.vte.paste_clipboard), ("Suchen …", self.blatt.suche), "-",
                             ("Daneben noch eins", lambda: self.blatt.teile(self, "rechts")), ("Darunter noch eins", lambda: self.blatt.teile(self, "unten")), "-",
                             ("Als eigener Reiter", lambda: f.als_reiter(self)) if len(self.blatt.felder()) > 1 or f.klein else None,
                             ("Als eigenes Fenster", lambda: f.als_fenster(self)) if f.mehrere() else None,

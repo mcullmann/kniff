@@ -61,6 +61,27 @@ class Grenzen(Heim):
         return d.read_text() if d.exists() else ""
 
     @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_einzelne_frage(self):
+        """Die Frage kommt an, steht aber auf keiner Befehlszeile; geht es um eine Datei, ist nur der Anbieter erreichbar."""
+        netz = f"import socket\ns = socket.create_connection(('127.0.0.1', {ki.HAFEN}))\ns.sendall(b'CONNECT example.org:443 HTTP/1.1' + bytes([13, 10, 13, 10]))\ns.recv(99)\n"
+        for name, wie in (("claude", "cat"), ("grok", 'for a; do case "$a" in /run/*) cat "$a";; esac; done')):
+            d = self.heim / ".local/bin" / name
+            d.write_text(f"#!/bin/sh\n{wie}\necho; echo \"[$@]\"; cat /proc/[0-9]*/cmdline | tr '\\0' ' '; ls {self.heim}/geheim.txt\npython3 - <<'E'\n{netz}E\n")
+            d.chmod(0o755)
+            self.stelle(stufe="alles", helfer=name)
+            with mock.patch.dict(os.environ, {"KNIFF_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"}):
+                r = subprocess.run([sys.executable, "-m", "kniff", "ki", "still"], capture_output=True, text=True, timeout=40, input="Was heißt „Brumsel“?\n" * 9000)
+            self.assertEqual(r.stdout.count("Brumsel"), 9000, name + r.stderr)
+            self.assertNotIn("geheim.txt", r.stdout)
+            self.assertIn("abgelehnt: Verbindung zu example.org:443", self.protokoll())
+            ki.leere_protokoll()
+            self.assertEqual(r.returncode, 0)
+        self.stelle(stufe="alles", helfer="claude")
+        self.kniff("still", env={**os.environ, "KNIFF_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"})
+        self.assertIn("beantwortet eine Frage zu Brief.odt", self.protokoll())
+        self.assertNotIn("Brumsel", self.protokoll())
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
     def test_ordner_nur_ansehen(self):
         o = self.heim / "Bilder/Urlaub"
         (o / "da.txt").write_text("inhalt")

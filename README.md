@@ -79,6 +79,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + Strg + 1 … 9 | Server mit dieser Nummer öffnen oder nach vorn holen |
 | Win + F | Spielmodus an und aus |
 | Win + J, Win + Umschalt + J | KI-Helfer starten, Freigabe der KI wählen (ab Werk aus) |
+| Win + Umschalt + F | die KI zu markiertem Text fragen (nur bei eingeschalteter KI) |
 | Win + Esc | Not-Aus: alle KI-Helfer beenden und die KI abschalten |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
@@ -412,6 +413,20 @@ Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein M
 
 **Ausblenden.** Der Knopf in der Leiste erscheint wahlweise immer, nur bei eingeschalteter KI (Vorgabe) oder nie. Ist er auf „Nie“ gestellt und die KI ausgeschaltet, entfallen auch ihre Tastenkombinationen, Lernhinweise und Einträge im Befehlsfeld; erreichbar bleibt allein die Einstellungsseite.
 
+**KI dazu fragen.** Bei eingeschalteter KI enthält das Rechtsklickmenü von Dateien in „Dateien“ und von markiertem Text in „Terminal“ den Eintrag „KI dazu fragen …“. In allen anderen Programmen leistet Win + Umschalt + F (oder ein Rechtsklick auf den KI-Knopf der Leiste) dasselbe für den zuletzt markierten Text, da Menüs fremder Programme nicht erweiterbar sind. Eine Klappe zeigt den ermittelten Text; übermittelt wird er erst mit einer Frage.
+
+| Aspekt | Verhalten |
+|---|---|
+| Unterstützte Dateien | Textdateien, PDF, Word, Excel, PowerPoint, OpenDocument, EPUB; bei Bildern und Scans der per Texterkennung (`tesseract`) gelesene Text, nicht das Bild |
+| Umfang | höchstens zehn Dateien und zusammen 60 kB Text; Kürzungen werden angezeigt |
+| Ausgeschlossen | versteckte Dateien und Ordner, Schlüssel- und Passwortdateien, Dateien mit privaten Schlüsseln |
+| Abschottung | wie „Nur reden“, unabhängig von der gewählten Stufe; der Helfer erhält den Text, keinen Zugriff auf die Datei, und erreicht ausschließlich seinen Anbieter |
+| Protokoll | Dateinamen, nicht jedoch Text, Frage oder Antwort |
+
+![KI zu einer Datei fragen](docs/bilder/ki-frage.png)
+
+Der Eintrag lässt sich in den Einstellungen abschalten. Die Frage wird dem Helfer über die Standardeingabe oder eine Datei übergeben und ist damit für andere Konten des Rechners nicht sichtbar; allein Antigravity nimmt sie nur auf der Befehlszeile entgegen, wo andere Konten sie während der Bearbeitung lesen können. Ein eigener Befehl als Helfer beantwortet keine einzelnen Fragen.
+
 **Aussehen und Regeln in Worten.** Aus einer Beschreibung wie „Sonnenuntergang am Meer“ entsteht ein Skin oder eine Fensterregel. Kniff übernimmt nur geprüfte Werte, zeigt das Ergebnis sofort und nimmt es auf Wunsch zurück.
 
 **Absturzhilfe.** Stürzt ein Programm ab, bietet Kniff eine Erklärung an. Übermittelt werden nach Bestätigung ausschließlich Programmname, Signal und Funktionsnamen, nie das Speicherabbild. Vorausgesetzt wird `systemd-coredump`.
@@ -423,6 +438,7 @@ kniff ki helfer                        # Helfer und ihr Stand
 kniff ki einrichten vibe               # installieren und anmelden
 kniff ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
 kniff ki ordner nurlesen ~/Dokumente   # nur ansehen; schreiben PFAD hebt es auf
+kniff ki frage Brief.odt               # Text zeigen und die KI dazu fragen; - liest von der Eingabe
 kniff ki protokoll                     # was die KI getan hat; mit „wichtig“ nur das Wichtigste
 kniff ki mitschnitt 1                  # letztes aufgenommenes Gespräch abspielen
 sudo kniff ki grenze reden kind        # höchste Stufe für ein Konto; ohne Konto für alle
@@ -515,7 +531,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Experten mit zusammen 225 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 162 der 239 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 164 der 246 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|

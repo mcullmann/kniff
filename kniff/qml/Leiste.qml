@@ -758,7 +758,21 @@ Item {
                     farbe: Qt.alpha(leiste.l.text, kimaus.containsMouse || K.modus === "ki" ? .13 : 0)
                 }
                 Bild { anchors.centerIn: parent; width: 20; height: 20; zeichen: "ki"; farbe: kiknopf.s.laeuft.length ? leiste.l.akzent : leiste.l.text; opacity: kiknopf.s.an ? 1 : .45 }
-                MouseArea { id: kimaus; anchors.fill: parent; hoverEnabled: true; onClicked: K.zeige("ki") }
+                MouseArea {
+                    id: kimaus
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: e => {
+                        if (e.button === Qt.LeftButton) { K.zeige("ki"); return; }
+                        const p = mapToGlobal(e.x, e.y);
+                        K.menueGezeigt({ zeilen: (kiknopf.s.an ? [
+                            { name: "Zu markiertem Text fragen …", bild: "ki", tun: "ki-frage" },
+                            { name: kiknopf.s.helfer + " starten", bild: "terminal", tun: "ki-start" },
+                            { name: "KI ausschalten", bild: "aus", tun: "ki-aus" },
+                            { trenner: true }] : []).concat([{ name: "Was darf die KI?", bild: "regler", tun: "ki" }]) }, p.x, p.y);
+                    }
+                }
                 Hinweis { wo: kiknopf; zeigen: kimaus.containsMouse; text: "KI: " + kiknopf.s.stufenname + (kiknopf.s.laeuft.length ? ", läuft gerade" : "") }
             }
 
