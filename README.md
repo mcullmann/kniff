@@ -58,7 +58,10 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/ei
 | Win + Umschalt + T | Text aus einem Bildschirmbereich kopieren |
 | Win + H halten | diktieren |
 | Win + D, Win + M | Schreibtisch zeigen |
-| Win + V, dann 1 … 9 | kopierten Inhalt auswählen und einfügen |
+| Win + V, dann 1 … 9 | kopierten Inhalt oder festen Text auswählen und einfügen |
+| Win halten, V mehrmals | durch die Zwischenablage blättern; Loslassen von Win fügt ein |
+| Win + Alt + 1 … 9 | diesen Platz der Zwischenablage ohne Liste einfügen |
+| Win + V, dann F | den markierten Text dauerhaft auf seiner Ziffer festhalten oder wieder lösen |
 | Win + V, dann Q | kopierten Text oder Link als QR-Code für das Handy zeigen |
 | Win + Leertaste | Befehlsfeld: Befehle, Skins und Programme durch Eintippen ausführen |
 | Win + K | Tastaturkarte mit allen belegten Tasten |
@@ -146,7 +149,13 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Lernhinweise.** Die Leiste zeigt jeweils einen Hinweis, der zur Zahl der offenen Fenster passt. „Kann ich“ blendet ihn dauerhaft aus. Die Trick-Sammlung (Rechtsklick auf die Leiste) zeigt den Lernstand; ein erneuter Klick auf einen Trick holt den Hinweis zurück.
 
-**Zwischenablage.** Nummerierte Felder in der Leiste zeigen die letzten kopierten Inhalte. Inhalte, die ein Passwortverwalter als geheim kennzeichnet, werden nicht aufgenommen. Der Verlauf liegt nur im Arbeitsspeicher.
+**Zwischenablage.** Nummerierte Felder in der Leiste und die Liste unter Win + V zeigen die letzten kopierten Inhalte. Inhalte, die ein Passwortverwalter als geheim kennzeichnet, werden nicht aufgenommen. Der Verlauf liegt nur im Arbeitsspeicher.
+
+- **Feste Texte.** Bis zu neun Texte lassen sich dauerhaft auf eine Ziffer legen, wahlweise mit Namen; Kopiertes belegt der Reihe nach die übrigen Ziffern. Angelegt werden sie mit der Taste F in der Liste oder unter Einstellungen → Zwischenablage. Sie stehen unverschlüsselt in `~/.config/kniff/ablage.json`, lesbar nur für die eigene Person, und eignen sich deshalb nicht für Passwörter. Bilder lassen sich nicht festhalten.
+- **Auswahl.** Neben Ziffern, Pfeiltasten und Maus steht das Blättern bei gehaltener Win-Taste zur Verfügung. Die Suche (Tabulatortaste) berücksichtigt den vollständigen Text und erreicht auch Einträge jenseits der neunten Ziffer. Entf entfernt einen einzelnen kopierten Eintrag.
+- **Anzeige.** Zur Wahl stehen eine Liste mit Vorschau, große Zeilen und Kacheln, jeweils an der Leiste, neben der Maus oder in der Bildschirmmitte. In der erweiterten Ansicht lässt sich festlegen, ob ein eingefügter Eintrag nach vorn rückt oder seine Ziffer behält und ob sofort eingefügt oder nur bereitgelegt wird.
+
+![Liste der Zwischenablage mit festen Texten und Vorschau](docs/bilder/zwischenablage.png)
 
 **Fensterpaare.** Nach dem Andocken an die linke oder rechte Hälfte schlägt Kniff ein zweites Fenster für die andere Hälfte vor. Beide bilden ein Paar: Wird eines nach vorn geholt, folgt das andere. Der Vorschlag lässt sich unter „Fenster ordnen“ abschalten.
 
@@ -506,8 +515,8 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
-| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Grenzen, Protokoll, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
-| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
+| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Grenzen, Protokoll, Absturzhilfe); Zwischenablage (Feste Texte, Kopiertes, Anzeige); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
+| Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Experten | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 

@@ -320,6 +320,20 @@
       {"id": "terminal.server", "name": "Serverleiste", "hilfe": "Zeigt deine Server als Knöpfe unter den Reitern.", "art": "schalter", "vor": true, "worte": "ssh"},
       {"id": "terminal.zeilen", "fein": true, "name": "So viele Zeilen zurück", "hilfe": "Mehr Zeilen brauchen mehr Speicher.", "art": "regler", "von": 1000, "bis": 200000, "schritt": 1000, "vor": 10000, "worte": "scrollback verlauf"},
       {"id": "terminal.ton", "fein": true, "name": "Ton bei Fehlern", "art": "schalter", "vor": false, "worte": "glocke bell piepen"}]}]},
+  {"id": "ablage", "gruppe": "Programme", "name": "Zwischenablage", "bild": "ablage", "text": "Feste Texte, Kopiertes, Anzeige", "worte": "clipboard kopieren einfügen textbaustein vorlage baustein snippet verlauf kopiertes",
+   "teile": [
+    {"block": "Festtexte"},
+    {"titel": "Auswählen und einfügen", "optionen": [
+      {"id": "ablage.wechsel", "name": "Win gedrückt halten und V mehrmals tippen", "hilfe": "Beim Blättern fügt Loslassen von Win den markierten Eintrag ein. Win + V und dann eine Ziffer geht immer.", "art": "wahl", "werte": [["blaettern", "Blättert weiter"], ["liste", "Öffnet und schließt"]], "vor": "blaettern", "worte": "wechseln durchschalten umschalten"},
+      {"id": "ablage.anzeige", "name": "Anzeige", "art": "wahl", "werte": [["liste", "Liste mit Vorschau"], ["gross", "Große Zeilen"], ["kacheln", "Kacheln"]], "vor": "liste", "worte": "ansicht aussehen vorschau kacheln"},
+      {"id": "ablage.ort", "name": "Öffnet sich", "art": "wahl", "werte": [["leiste", "An der Leiste"], ["maus", "Neben der Maus"], ["mitte", "In der Mitte"]], "vor": "leiste", "worte": "platz position mauszeiger"},
+      {"id": "ablage.reihenfolge", "fein": true, "name": "Nach dem Einfügen", "hilfe": "Neu Kopiertes steht immer vorn.", "art": "wahl", "werte": [["vorn", "Eintrag rückt nach vorn"], ["bleibt", "Ziffern bleiben, wie sie sind"]], "vor": "vorn", "worte": "sortieren reihenfolge nummer"},
+      {"id": "ablage.einfuegen", "fein": true, "name": "Gleich einfügen", "hilfe": "Aus: Der Eintrag liegt nur bereit, bis du Strg + V drückst.", "art": "schalter", "vor": true}]},
+    {"titel": "Kopiertes", "optionen": [
+      {"id": "ablage.merken", "name": "Kopiertes merken", "hilfe": "Für Win + V. Nach dem Abmelden ist es weg, feste Texte bleiben.", "art": "schalter", "vor": true, "worte": "verlauf spuren privat datenschutz"},
+      {"id": "ablage.zahl", "fein": true, "name": "So viel merken", "art": "regler", "von": 5, "bis": 100, "schritt": 5, "vor": 20, "wenn": "ablage.merken"},
+      {"id": "ablage.ohne", "fein": true, "name": "Nichts merken aus diesen Programmen", "hilfe": "Mit Komma getrennt, zum Beispiel: KeePassXC, Bitwarden", "art": "text", "vor": "", "wenn": "ablage.merken", "worte": "passwort klasse"},
+      {"id": "ablage.sperre", "fein": true, "name": "Beim Sperren leeren", "hilfe": "Feste Texte bleiben.", "art": "schalter", "vor": false, "wenn": "ablage.merken"}]}]},
   {"id": "autostart", "gruppe": "Programme", "name": "Autostart", "bild": "neustart", "text": "Was beim Anmelden von selbst startet", "worte": "automatisch starten anmelden login",
    "teile": [{"titel": "Startet beim Anmelden", "liste": "autostart", "leer": "Nichts."}, {"titel": "Dazu nehmen", "liste": "autostart.dazu"}]},
   {"id": "updates", "gruppe": "Programme", "name": "Updates und Programme", "bild": "runterladen", "text": "Aktualisieren, installieren, entfernen", "worte": "aktualisierung software installieren deinstallieren treiber paket flatpak flathub appimage snap aur copr ppa deb rpm store funktionen handbuch pakete abwählen assistent laden herunterladen anleitung windows exe msi wine setup",
@@ -343,17 +357,12 @@
   {"id": "kinder", "gruppe": "Person und Zeit", "name": "Kinder", "bild": "uhr", "text": "Bildschirmzeit und Schlafenszeit",
    "worte": "kind kinderkonto kindersicherung jugendschutz eltern bildschirmzeit zeitlimit limit schlafenszeit nachlegen",
    "teile": [{"block": "Bildschirmzeit"}]},
-  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Verschlüsseln, Firewall, Zwischenablage", "worte": "verschlüsselung verschlüsseln geheimfach tresor passwort datenschutz sperre sperrbildschirm firewall verlauf privat",
+  {"id": "sicher", "gruppe": "Person und Zeit", "name": "Sicherheit und Privates", "bild": "schild", "text": "Sperren, Verschlüsseln, Firewall", "worte": "verschlüsselung verschlüsseln geheimfach tresor passwort datenschutz sperre sperrbildschirm firewall verlauf privat",
    "teile": [
     {"titel": "Sperren", "optionen": [
       {"id": "sperre.nach", "name": "Von selbst sperren nach", "hilfe": "Mit Win + L geht es sofort.", "art": "minuten", "vor": 10},
       {"id": "sperre.text", "fein": true, "name": "Text auf dem Sperrbild", "hilfe": "Zum Beispiel, wem der Rechner gehört.", "art": "text", "vor": "", "worte": "finder telefon"},
       {"id": "sperre.farbe", "fein": true, "name": "Sperrbild einfarbig", "hilfe": "Ohne Bild sperrt der Rechner etwas schneller.", "art": "schalter", "vor": false}]},
-    {"titel": "Spuren", "optionen": [
-      {"id": "ablage.merken", "name": "Kopiertes merken", "hilfe": "Für Win + V. Nach dem Abmelden ist alles weg.", "art": "schalter", "vor": true, "worte": "zwischenablage verlauf"},
-      {"id": "ablage.zahl", "fein": true, "name": "So viel merken", "art": "regler", "von": 5, "bis": 100, "schritt": 5, "vor": 20, "wenn": "ablage.merken"},
-      {"id": "ablage.ohne", "fein": true, "name": "Nichts merken aus diesen Programmen", "hilfe": "Mit Komma getrennt, zum Beispiel: KeePassXC, Bitwarden", "art": "text", "vor": "", "wenn": "ablage.merken", "worte": "passwort klasse"},
-      {"id": "ablage.sperre", "fein": true, "name": "Beim Sperren leeren", "art": "schalter", "vor": false, "wenn": "ablage.merken"}]},
     {"titel": "Schutz", "liste": "schutz"}]},
   {"id": "hilfe", "gruppe": "Person und Zeit", "name": "Leichter bedienen", "bild": "auge", "text": "Größer, ruhiger, mit weniger Tasten", "worte": "barrierefreiheit bedienungshilfen vorlesen lupe kontrast sehen hören zugänglich accessibility",
    "teile": [

@@ -9,6 +9,7 @@ Klappfenster {
     breite: item ? item.breite : 400
     hoehe: item ? item.hoehe : 300
     platz: ["schnell", "zeit", "ki"].includes(K.modus) ? "ende" : "mitte"
+    ort: K.modus === "ablage" ? K.ablageort : null
     onWeg: if (gemeint) K.klappe_zu()
 
     Loader {

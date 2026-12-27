@@ -25,7 +25,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio  # noqa: E402
 
 from kniff.dateien import merke_bastler  # noqa: E402
-from kniff.einstellungen import Einstellungen  # noqa: E402
+from kniff.einstellungen import Einstellungen, ordner  # noqa: E402
 from kniff.fenster import Fenster, platz_in, welcher_platz  # noqa: E402
 from kniff.regelung import OPTIONEN  # noqa: E402
 
@@ -161,6 +161,111 @@ def ablage_fuegt_ein():
     time.sleep(.4)
     text = ziel.read_text()
     assert text == "erster\n", repr(text)
+
+
+class Schreibfeld:
+    """Ein Terminal, in das Kniff einfügt. gelesen() liefert, was bis dahin ankam."""
+    def __enter__(self):
+        self.ziel = Path(tempfile.mkstemp(prefix="kniff-ablage-")[1])
+        subprocess.run(["pkill", "-x", "xterm"], check=False)
+        warte(lambda: not x.programme())
+        subprocess.Popen(["xterm", "-T", "ablage", "-xrm", "XTerm*VT100.Translations: #override Shift <Key>Insert: insert-selection(CLIPBOARD)",
+                          "-e", "sh", "-c", f"cat > {self.ziel}"])
+        assert warte(lambda: any(f["titel"] == "ablage" and f["nr"] == x.aktiv for f in x.programme()))
+        return self
+
+    def __exit__(self, *_):
+        subprocess.run(["pkill", "-x", "xterm"], check=False)
+        self.ziel.unlink(missing_ok=True)
+
+    def erwarte(self, soll):
+        time.sleep(.7)
+        taste("Return")
+        assert warte(lambda: self.ziel.read_text().endswith("\n")), f"{soll} kommt nicht an"
+        ist = self.ziel.read_text()
+        assert ist == soll + "\n", f"{ist!r} statt {soll!r}"
+        subprocess.run(["pkill", "-x", "xterm"], check=False)
+        warte(lambda: not x.programme())
+
+
+def kopiere(*texte):
+    for t in texte:
+        subprocess.run(["xclip", "-selection", "clipboard"], input=t, text=True, check=True)
+        time.sleep(.3)
+
+
+def klappe_offen():
+    return x.aktiv in x.liste and x.liste[x.aktiv]["klasse"] == "kniff"
+
+
+def festtexte():
+    try:
+        return {e["platz"]: e["text"] for e in json.loads((ordner() / "ablage.json").read_text("utf-8"))["fest"]}
+    except FileNotFoundError:
+        return {}
+
+
+@probe
+def ablage_haelt_fest():
+    """F legt den gewählten Eintrag dauerhaft auf seine Ziffer; Win+Alt+Ziffer fügt ihn ohne Liste ein. Noch einmal F löst ihn wieder."""
+    assert not festtexte(), "Hier liegen schon feste Texte"
+
+    def druecke_f():
+        taste("super+v")
+        assert warte(klappe_offen)
+        taste("Down", "f")
+        time.sleep(.3)
+        taste("Escape")
+        assert warte(lambda: not klappe_offen())
+    try:
+        with Schreibfeld() as s:
+            kopiere("bleibt hier", "anderes")
+            druecke_f()
+            assert festtexte() == {2: "bleibt hier"}, festtexte()
+            kopiere("neu eins", "neu zwei", "neu drei")
+            taste("super+alt+2")
+            s.erwarte("bleibt hier")
+        with Schreibfeld():
+            druecke_f()
+            assert not festtexte(), festtexte()
+    finally:
+        if festtexte():     # sonst lägen sie den übrigen Proben im Weg
+            (ordner() / "ablage.json").unlink()
+            subprocess.run(["kniff", "tue", "neustart"], check=False)
+            time.sleep(6)
+
+
+@probe
+def ablage_blaettert():
+    """Win halten, V dreimal: Loslassen fügt den dritten Eintrag ein. Einmal V und loslassen lässt die Liste offen."""
+    with Schreibfeld() as s:
+        kopiere("dritter", "zweiter", "erster")
+        subprocess.run(["xdotool", "keydown", "super", "key", "v", "sleep", ".4", "key", "v", "sleep", ".2", "key", "v", "sleep", ".2", "keyup", "super"], check=True)
+        s.erwarte("dritter")
+    with Schreibfeld(), Eingestellt(ablage_wechsel="liste"):
+        subprocess.run(["xdotool", "keydown", "super", "key", "v", "sleep", ".5", "key", "v", "sleep", ".3", "keyup", "super"], check=True)
+        assert warte(lambda: not klappe_offen()), "die Liste geht nicht zu"
+    with Schreibfeld() as s:
+        taste("super+v")
+        assert warte(klappe_offen)
+        time.sleep(.5)
+        lies()
+        assert klappe_offen(), "die Liste bleibt nicht offen"
+        taste("super+v")
+        assert warte(lambda: not klappe_offen()), "Win+V schließt die Liste nicht"
+        s.erwarte("")       # schließen fügt nichts ein
+
+
+@probe
+def ablage_sucht():
+    with Schreibfeld() as s:
+        kopiere("birne 7", "apfel", "kirsche")
+        taste("super+v")
+        assert warte(klappe_offen)
+        taste("Tab", "b", "i", "r", "7")
+        time.sleep(.2)
+        taste("BackSpace", "Delete", "Return")
+        s.erwarte("birne 7")
 
 
 @probe

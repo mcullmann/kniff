@@ -700,7 +700,7 @@ Item {
                     visible: index < leiste.a.anzahl && leiste.hat("ablage")
                     Layout.column: leiste.spalte(leiste.platz("ablage") + index)
                     Layout.row: leiste.zeile(leiste.platz("ablage") + index)
-                    onEinsetzen: K.fuegeEin(index)
+                    onEinsetzen: K.fuegeEin(model.id)
                 }
             }
 

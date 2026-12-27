@@ -16,6 +16,7 @@ Item {
 
     readonly property var a: skin ? skin.ablage : null
     readonly property bool bild: model.bild !== ""
+    readonly property string ziffer: model.platz || "·"
     readonly property bool breit: a !== null && (a.form === "karte" || a.form === "chip" || a.form === "tasche") && !hochkant
     readonly property int textbreite: a === null || !breit ? 0 : a.form === "karte" && !eng ? 130 : 56
 
@@ -24,7 +25,7 @@ Item {
     Layout.alignment: Qt.AlignCenter
 
     Accessible.role: Accessible.Button
-    Accessible.name: "Zwischenablage " + (index + 1)
+    Accessible.name: "Zwischenablage " + ziffer + (model.name ? ": " + model.name : "")
     Accessible.onPressAction: feld.einsetzen()
 
     Lasche {
@@ -45,7 +46,7 @@ Item {
             spacing: 7
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: feld.index + 1
+                text: feld.ziffer
                 color: feld.a ? feld.a.text : "black"
                 font.family: Thema.schriftart
                 font.pixelSize: feld.a && feld.a.form === "tasche" ? 18 : 14
@@ -55,7 +56,7 @@ Item {
                 visible: feld.breit && !feld.bild
                 anchors.verticalCenter: parent.verticalCenter
                 width: feld.textbreite
-                text: visible ? feld.model.text.slice(0, 80).trim().replace(/\s+/g, " ") : ""
+                text: visible ? (feld.model.name || feld.model.text).slice(0, 80).trim().replace(/\s+/g, " ") : ""
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 maximumLineCount: 1
@@ -74,6 +75,7 @@ Item {
             }
         }
     }
+    Rectangle { visible: feld.model.fest; anchors { right: kasten.right; top: kasten.top; margins: 4 } width: 5; height: 5; radius: 3; color: feld.a ? feld.a.text : "black" }     // festgesteckt
     Fuge { visible: feld.guss; liegend: feld.hochkant; farbe: feld.a ? feld.a.text : "white"; staerke: .3 }
     Rectangle { visible: feld.guss && feld.index === 0; width: parent.width; height: 3; y: parent.height - 3; color: feld.skin ? feld.skin.leiste.akzent : "white" }
     Rectangle { visible: feld.guss; anchors.fill: parent; color: Qt.alpha(feld.a ? feld.a.text : "white", zeiger.containsMouse ? .12 : 0) }
@@ -86,6 +88,6 @@ Item {
     Hinweis {
         wo: feld
         zeigen: zeiger.containsMouse
-        text: "Zwischenablage " + (feld.index + 1) + "\n" + (feld.bild ? "Bild" : feld.model.text.trim().slice(0, 200))
+        text: (feld.model.name || (feld.model.fest ? "Fester Text " : "Zwischenablage ") + feld.ziffer) + "\n" + (feld.bild ? "Bild" : feld.model.text.trim().slice(0, 200))
     }
 }
