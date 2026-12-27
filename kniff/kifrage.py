@@ -164,24 +164,40 @@ def lies(pfad):
     return text
 
 
-def sammle(pfade):
-    """{art, namen, text, gekuerzt, fehler} für die Oberfläche. Lässt sich nur ein Teil lesen, steht in fehler, was fehlt."""
+class ZuLange(BaseException):
+    """Die Frist für alle Dateien ist um. Kein Exception: Sonst hielte lies() es für einen Fehler der einen Datei und läse ohne Frist weiter."""
+
+
+def zu_lange(*_):
+    raise ZuLange
+
+
+def sammle(pfade, frist=0):
+    """{art, namen, text, gekuerzt, fehler} für die Oberfläche. Lässt sich nur ein Teil lesen, steht in fehler, was fehlt.
+    frist: Sekunden für alle Dateien zusammen, danach gilt, was bis dahin gelesen ist. Nur im Hauptfaden möglich."""
     from . import geheim
     namen, teile, fehler, im_fach = [], [], [], False
     offen = geheim.mounts()
     if len(pfade) > DATEIEN:
         fehler.append(f"Es gehen höchstens {DATEIEN} Dateien auf einmal.")
     einzeln = len(pfade) == 1
-    for pfad in pfade[:DATEIEN]:
-        name = sauber(os.path.basename(pfad.rstrip("/"))).replace("\n", " ")
-        try:
-            text = lies(pfad)
-        except ki.Nein as f:
-            fehler.append(str(f) if einzeln else f"{name}: {f}")
-            continue
-        namen.append(name)
-        im_fach = im_fach or bool(geheim.im_fach(os.path.realpath(pfad), offen))
-        teile.append(text if einzeln else f"Datei „{name}“:\n{text}")
+    if frist:
+        signal.signal(signal.SIGALRM, zu_lange)
+        signal.alarm(frist)
+    try:
+        for pfad in pfade[:DATEIEN]:
+            name = sauber(os.path.basename(pfad.rstrip("/"))).replace("\n", " ")
+            try:
+                text = lies(pfad)
+            except ki.Nein as f:
+                fehler.append(str(f) if einzeln else f"{name}: {f}")
+                continue
+            im_fach = im_fach or bool(geheim.im_fach(os.path.realpath(pfad), offen))       # zuerst: Die Frist kann überall dazwischenkommen
+            namen.append(name)
+            teile.append(text if einzeln else f"Datei „{name}“:\n{text}")
+        signal.alarm(0)
+    except ZuLange:
+        fehler.append("Das Lesen dauert zu lange. " + ("Es fehlen Dateien, versuche es mit weniger auf einmal." if teile else "Versuche es mit weniger oder kleineren Dateien."))
     text, gekuerzt = kuerze("\n\n".join(teile))
     return {"art": "datei", "namen": namen, "text": text, "gekuerzt": gekuerzt, "fehler": "\n".join(fehler), "geheim": im_fach}
 
@@ -230,17 +246,11 @@ def main(a):
         nr = secrets.token_hex(8)
         if rufe("Frage", json.dumps({**auswahl(""), "art": "liest", "nr": nr})) is None:
             raise ki.Nein("Kniff läuft gerade nicht.")
-
-        def genug(*_):
-            raise ki.Nein("Das Lesen dauert zu lange. Versuche es mit weniger oder kleineren Dateien.")
-        signal.signal(signal.SIGALRM, genug)
-        signal.alarm(FRIST)
         try:
-            d = sammle([os.path.abspath(p) for p in a])
+            d = sammle([os.path.abspath(p) for p in a], FRIST)
         except Exception as f:      # die Klappe wartet auf eine Antwort
             print("kniff:", type(f).__name__, f, file=sys.stderr)
             d = {**auswahl(""), "art": "datei", "fehler": str(f) if isinstance(f, ki.Nein) else "Das ließ sich nicht lesen."}
-        signal.alarm(0)
         d["nr"] = nr
     else:
         d = auswahl("")

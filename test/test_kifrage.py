@@ -68,6 +68,22 @@ class Text(unittest.TestCase):
         self.assertEqual(d["text"], "")
         self.assertIn("Schlüssel", d["fehler"])
 
+    def test_frist_gilt_fuer_alle_dateien_zusammen(self):
+        pfade = [str(self.datei(f"{i}.txt", f"Text {i}")) for i in range(5)]
+        echt = kifrage.sauber
+
+        def langsam(text):
+            if text.startswith("Text") and text != "Text 0":
+                time.sleep(3)
+            return echt(text)
+        beginn = time.monotonic()
+        with mock.patch.object(kifrage, "sauber", langsam):
+            d = kifrage.sammle(pfade, 1)
+        self.assertLess(time.monotonic() - beginn, 2)
+        self.assertEqual(d["namen"], ["0.txt"])
+        self.assertIn("Text 0", d["text"])
+        self.assertIn("zu lange", d["fehler"])
+
     def test_verstecktes_auf_einem_stick(self):
         p = self.datei("stick/.ssh/config", "Host geheim")
         with mock.patch.dict(os.environ, {"HOME": str(self.o / "anderswo")}), self.assertRaises(ki.Nein):
