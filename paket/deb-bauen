@@ -77,6 +77,7 @@ if [ "$1" = configure ] && [ -d /var/lib/kniff ]; then
 fi
 if [ "$1" = configure ]; then
     sh /usr/share/kniff/auswahl-merken || true
+    sh /usr/share/kniff/paketquelle schluessel || true
     # Beim ersten Mal trägt sich die Paketquelle ein. Wer sie später herausnimmt, behält seine Entscheidung.
     if [ -n "$neu" ] && [ -e /usr/share/kniff/paketquelle.asc ] && ! grep -qsx updates /etc/kniff/abgewaehlt; then sh /usr/share/kniff/paketquelle an || true; fi
 fi

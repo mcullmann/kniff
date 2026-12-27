@@ -25,7 +25,11 @@ Fertig. Jetzt noch auf GitHub eintragen:
   2. In der Datei alles markieren und kopieren (Strg + A, Strg + C).
   3. Auf GitHub bei „Name“ eintragen:   KNIFF_SCHLUESSEL
      Bei „Secret“ einfügen (Strg + V), dann „Add secret“.
-  4. Die Datei in KeePass oder an einem anderen sicheren Ort aufheben und hier löschen.
+  4. Den Text in KeePass oder an einem anderen sicheren Ort aufheben.
+  5. Die Zwischenablage leeren, denn dort steht der Text noch. In Kniff: Win + V, den Eintrag löschen.
+     In anderen Oberflächen auch in deren Verlauf der Zwischenablage nachsehen.
+  6. Die Datei endgültig löschen, nicht nur in den Papierkorb legen. Hier im Terminal:
+     rm "$datei"
 
 Der Inhalt der Datei gehört nur dorthin, nie in einen Chat oder ein Dokument.
 ENDE

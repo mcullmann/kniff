@@ -130,6 +130,9 @@ class Bausteine(unittest.TestCase):
                 for b in (verwaltung, "rpm", "pacman-key"):
                     (befehle / b).write_text("#!/bin/sh\n")
                     (befehle / b).chmod(0o755)
+                (befehle / "gpg").write_text("#!/bin/sh\nprintf 'pub:x\\nfpr:::::::::AB12:\\npub:x\\nfpr:::::::::CD34:\\n'\n")
+                (befehle / "gpg").chmod(0o755)
+                (befehle / "pacman-key").write_text(f'#!/bin/sh\necho "$@" >> {o}/schluesselbund\n')
                 q = self.umgelenkt("paketquelle", o, **{"PATH=/usr/sbin": f"PATH={befehle}:/usr/sbin"})
                 self.umgelenkt("auswahl-merken", o)
                 (q.parent / "kniff").mkdir()
@@ -146,7 +149,16 @@ class Bausteine(unittest.TestCase):
                 self.assertEqual([tue("an"), tue("an"), tue("stand")], [0, 0, 0])
                 self.assertIn("/pakete/", (Path(o) / ort).read_text())
                 self.assertEqual((Path(o) / "etc/pacman.conf").read_text().count("Include = "), 2 if art == "arch" else 1)
+                orte = {"debian": "etc/apt/keyrings/kniff.asc", "fedora": "etc/pki/rpm-gpg/RPM-GPG-KEY-kniff", "suse": "etc/pki/rpm-gpg/RPM-GPG-KEY-kniff"}
+                (q.parent / "paketquelle.asc").write_text("Neuer Schlüssel")
+                self.assertEqual(tue("schluessel"), 0)
+                if art == "arch":
+                    self.assertEqual((Path(o) / "schluesselbund").read_text().splitlines()[-2:], ["--lsign-key AB12", "--lsign-key CD34"], "beim Wechsel zählen beide")
+                else:
+                    self.assertEqual((Path(o) / orte[art]).read_text(), "Neuer Schlüssel")
                 self.assertEqual([tue("aus"), tue("stand")], [0, 1])
+                self.assertEqual(tue("schluessel"), 0)
+                self.assertEqual(tue("stand"), 1, "ein Update schaltet nichts wieder ein")
                 self.assertEqual(merk.read_text().split(), ["updates"])
                 self.assertEqual((Path(o) / "etc/pacman.conf").read_text(), conf)
                 self.assertEqual(tue("an"), 0)

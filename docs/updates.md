@@ -58,7 +58,19 @@ Jede Änderung von `paket/fassung` auf dem Zweig `main` startet den Ablauf [`.gi
 
 **Geheimer Schlüssel.** Er entsteht mit [`paket/schluessel-anlegen`](../paket/schluessel-anlegen) auf dem Rechner des Eigentümers und liegt als `KNIFF_SCHLUESSEL` in den Geheimnissen des Repositorys. Er steht weder im Repository noch in Protokollen und wird nur dem Schritt übergeben, der unterschreibt.
 
-**Verbleibende Risiken.** Wer in das Repository schreiben darf, kann eine Fassung veröffentlichen, die auf allen Rechnern mit dieser Quelle mit Verwaltungsrechten eingerichtet wird. Der Schutz des GitHub-Kontos (Zwei-Faktor-Anmeldung) ist daher wesentlich. Auf Fedora, openSUSE und Arch sind die Pakete unterschrieben, die Verzeichnisse aber nicht geprüft; ein Angreifer mit Kontrolle über die Auslieferung könnte Updates zurückhalten, jedoch kein fremdes Paket unterschieben.
+**Verbleibende Risiken.** Wer in das Repository schreiben darf, kann eine Fassung veröffentlichen, die auf allen Rechnern mit dieser Quelle mit Verwaltungsrechten eingerichtet wird. Der Schutz des GitHub-Kontos (Zwei-Faktor-Anmeldung) ist daher wesentlich. Auf Fedora, openSUSE und Arch sind die Pakete unterschrieben, die Verzeichnisse aber nicht geprüft; ein fremdes Paket lässt sich dennoch nicht unterschieben. Auf allen Systemen könnte ein Angreifer mit Kontrolle über die Auslieferung Updates zurückhalten, indem er einen alten, gültig unterschriebenen Stand ausliefert; auch das Verzeichnis für `apt` trägt kein Ablaufdatum. Eine ältere Fassung wird dadurch nicht eingerichtet.
+
+**Wechsel des Schlüssels.** Der öffentliche Schlüssel wird bei jedem Update von Kniff erneuert, sofern die Quelle eingetragen ist. Ein geplanter Wechsel verläuft in drei Schritten:
+
+1. Neuen Schlüssel erzeugen. `paket/paketquelle.asc` enthält danach den alten und den neuen öffentlichen Schlüssel.
+2. Eine Übergangsfassung veröffentlichen, die noch mit dem alten Schlüssel unterschrieben ist. Rechner, die sie einspielen, kennen beide.
+3. Nach angemessener Frist `KNIFF_SCHLUESSEL` durch den neuen geheimen Schlüssel ersetzen. Eine spätere Fassung entfernt den alten öffentlichen Schlüssel aus der Datei.
+
+Rechner, die die Übergangsfassung ausgelassen haben, lehnen spätere Updates ab. Dort genügt es, `installieren` erneut auszuführen.
+
+**Verlust.** Ist der geheime Schlüssel verloren, sein Eintrag bei GitHub aber noch vorhanden, ist der geplante Wechsel möglich, da GitHub weiterhin unterschreibt. Sind beide verloren, bleibt nur der zuletzt genannte Weg auf jedem Rechner.
+
+**Diebstahl.** Der Eintrag bei GitHub ist sofort zu löschen, damit nichts mehr mit dem alten Schlüssel erscheint. Ein gestohlener Schlüssel nützt nur zusammen mit Zugriff auf die Auslieferung. Da ihm nicht mehr zu trauen ist, entfällt die Übergangsfrist: Übergangsfassung, Wechsel und Entfernen des alten Schlüssels folgen unmittelbar aufeinander, und die Nutzer sind zu benachrichtigen. Auf Fedora und openSUSE bleibt der alte Schlüssel im Schlüsselbund von `rpm`, bis ihn jemand mit `rpmkeys --delete` entfernt.
 
 **Datenschutz.** Jede Suche nach Updates fragt bei GitHub an; dabei wird wie bei jedem Abruf die Netzadresse übertragen. Kennungen oder Nutzungsdaten sendet Kniff nicht. Ohne Paketquelle entfallen diese Anfragen.
 
@@ -69,6 +81,7 @@ Geprüft am 27. Dezember 2026 in Containern mit Ubuntu 24.04, Debian 13, Fedora 
 - Umstieg von 0.47.3 mit abgewählten Funktionen, anschließend Aktualisierung aus der Quelle über `apt`, `dnf` und `pacman`; Abgewähltes blieb jeweils abwesend
 - Ausschalten, erneutes Einrichten ohne Wiedereinschalten, Einschalten, Entfernen
 - Ablehnung veränderter Pakete auf Debian 13, Fedora (Paket ohne Unterschrift) und Arch (Paket mit angepasster Prüfsumme im Verzeichnis)
+- Wechsel des Schlüssels über eine Übergangsfassung mit `apt` (Ubuntu 24.04), `dnf` und `pacman`
 - Meldung „Kniff ist neu“ und Neustart der Oberfläche mit offenem Fenster auf virtuellem Bildschirm
 
 Ungeprüft sind openSUSE, die Aktualisierungsverwaltung von Linux Mint, die Passwortabfrage beim Umschalten in den Einstellungen und echte Hardware.

@@ -1,6 +1,6 @@
 #!/bin/sh
-# paketquelle an|aus|weg|stand   Trägt die Paketquelle von Kniff in die Paketverwaltung ein oder nimmt sie wieder heraus.
-# Danach kommt Kniff mit den gewöhnlichen Linux-Updates. aus merkt sich das als Wunsch, weg nicht. Alles außer stand braucht Verwaltungsrechte. Beschreibung: docs/updates.md
+# paketquelle an|aus|weg|stand|schluessel   Trägt die Paketquelle von Kniff in die Paketverwaltung ein oder nimmt sie wieder heraus.
+# Danach kommt Kniff mit den gewöhnlichen Linux-Updates. aus merkt sich das als Wunsch, weg nicht. schluessel erneuert nach einem Update nur den Schlüssel. Alles außer stand braucht Verwaltungsrechte. Beschreibung: docs/updates.md
 # Rückgabe von stand: 0 = eingetragen, 1 = nicht eingetragen, 3 = gibt es für dieses System nicht
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -37,10 +37,16 @@ merke() {       # Der Wunsch gilt auch, wenn Kniff noch einmal eingerichtet wird
 }
 schreibe() { mkdir -p "$(dirname "$1")"; cat > "$1.neu"; chmod 644 "$1.neu"; mv "$1.neu" "$1"; }
 
-abdruck() {
+abdruck() {      # je Schlüssel eine Zeile; während eines Wechsels liegen zwei in der Datei
     leer=$(mktemp -d)
-    gpg --homedir "$leer" --batch --with-colons --show-keys "$schluessel" 2>/dev/null | sed -n 's/^fpr:*\([0-9A-F]*\):.*/\1/p' | head -1
+    gpg --homedir "$leer" --batch --with-colons --show-keys "$schluessel" 2>/dev/null | awk -F: '$1 == "pub" { p = 1 } $1 == "fpr" && p { print $10; p = 0 }'
     rm -rf "$leer"
+}
+pacman_schluessel() {
+    pacman-key --add "$schluessel" >/dev/null 2>&1 || return 1
+    alle=$(abdruck)
+    [ -n "$alle" ] || return 1
+    for f in $alle; do pacman-key --lsign-key "$f" >/dev/null 2>&1 || return 1; done
 }
 
 case $1 in
@@ -70,9 +76,8 @@ gpgkey=file://$rpm_schluessel
 skip_if_unavailable=1" | schreibe $ort ;;
     arch)
         [ -d /etc/pacman.d/gnupg ] || pacman-key --init
-        pacman-key --add "$schluessel" >/dev/null 2>&1
         # Ohne eigenen Hauptschlüssel des Rechners kann pacman nichts bestätigen; --init legt ihn an und lässt Vorhandenes in Ruhe.
-        pacman-key --lsign-key "$(abdruck)" >/dev/null 2>&1 || { pacman-key --init >/dev/null 2>&1; pacman-key --lsign-key "$(abdruck)" >/dev/null 2>&1; } ||
+        pacman_schluessel || { pacman-key --init >/dev/null 2>&1; pacman_schluessel; } ||
             { echo "pacman hat den Schlüssel von Kniff nicht angenommen." >&2; exit 1; }
         echo "# Kniff kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/kniff/paketquelle aus
 [kniff]
@@ -81,6 +86,15 @@ Server = $netz/arch" | schreibe $ort
         grep -qxF "Include = $ort" /etc/pacman.conf || printf '\nInclude = %s\n' $ort >> /etc/pacman.conf ;;
     esac
     merke an
+    ;;
+schluessel)     # nach jedem Update von Kniff; sonst kämen nach einem Wechsel des Schlüssels nie wieder Updates an
+    if ! [ -e "$ort" ] || ! [ -r "$schluessel" ]; then exit 0; fi
+    case $system in
+        debian) schreibe $apt_schluessel < "$schluessel" ;;
+        # Während des Updates ist die Datenbank von rpm gesperrt; dnf und zypper holen den Schlüssel später selbst aus dieser Datei.
+        fedora|suse) schreibe $rpm_schluessel < "$schluessel" ;;
+        arch) pacman_schluessel ;;
+    esac
     ;;
 aus|weg)
     if [ $system = arch ] && grep -qxF "Include = $ort" /etc/pacman.conf; then
@@ -93,7 +107,7 @@ aus|weg)
     case $system in
         debian) rm -f /var/lib/apt/lists/*_mcullmann_kniff_pakete_apt_* ;;
         arch) rm -f /var/lib/pacman/sync/kniff.db
-            if [ -r "$schluessel" ]; then pacman-key --delete "$(abdruck)" >/dev/null 2>&1 || true; fi ;;
+            if [ -r "$schluessel" ]; then pacman-key --delete $(abdruck) >/dev/null 2>&1 || true; fi ;;
         # Während die Paketverwaltung Kniff entfernt, ist ihre Datenbank gesperrt; dann erledigt das „installieren --zurueck“.
         *) if [ "$1" = aus ]; then rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*Kniff Paketquelle.*//p' | xargs -r rpm -e 2>/dev/null || true; fi ;;
     esac

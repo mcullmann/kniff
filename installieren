@@ -230,7 +230,7 @@ sh /usr/share/kniff/paketquelle stand || stand=$?
 if [ $stand != 3 ]; then
     case " $KNIFF_OHNE " in
         *" updates "*) if [ $stand = 0 ]; then mit_rechten sh /usr/share/kniff/paketquelle aus; fi ;;
-        *) if [ $stand = 0 ] || mit_rechten sh /usr/share/kniff/paketquelle an; then aktuell=1; fi ;;
+        *) if mit_rechten sh /usr/share/kniff/paketquelle an; then aktuell=1; fi ;;     # auch wenn sie da ist: erneuert den Schlüssel
     esac
 fi
 echo

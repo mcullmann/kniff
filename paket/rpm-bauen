@@ -39,6 +39,7 @@ sh /usr/share/kniff/picom-nur-hier wieder || :
 
 %post
 sh /usr/share/kniff/auswahl-merken || :
+sh /usr/share/kniff/paketquelle schluessel || :
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; systemctl try-restart kniff-kinderzeit.service || :; fi
 
 %preun
