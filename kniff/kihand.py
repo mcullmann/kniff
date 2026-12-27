@@ -175,11 +175,12 @@ class Stelle:
     """Nimmt die Wünsche des Helfers an, prüft sie und führt sie aus.
 
     programme(): {Kennung: Name}, jetzt erlaubt. oeffne(kennung, datei) startet eines davon.
-    hand(): die Hand auf dem Bildschirm, der dem Helfer gehört. melde(text) schreibt ins Protokoll.
+    hand(): die Hand auf dem Bildschirm, der dem Helfer gehört. melde(text) schreibt ins Protokoll, genau(text) nur ins genaue.
+    darf(was): „sehen“ (Bildschirmfotos, Fenstertitel) und „handeln“ (Maus und Tastatur) lassen sich einzeln verbieten.
     """
 
-    def __init__(self, horcher, programme, oeffne, hand, melde):
-        self.horcher, self.programme, self.oeffne, self.hand, self.melde = horcher, programme, oeffne, hand, melde
+    def __init__(self, horcher, programme, oeffne, hand, melde, genau=None, darf=lambda was: True):
+        self.horcher, self.programme, self.oeffne, self.hand, self.melde, self.genau, self.darf = horcher, programme, oeffne, hand, melde, genau or melde, darf
         self.schloss = threading.Lock()
 
     def laufe(self):
@@ -217,6 +218,10 @@ class Stelle:
             s.close()
 
     def tue(self, was, *a):
+        braucht = "sehen" if was in ("bild", "fenster") else "handeln" if was in ("klick", "ziehe", "rolle", "tippe", "taste") else ""
+        if braucht and not self.darf(braucht):
+            self.melde("abgelehnt: " + ("auf den Bildschirm sehen" if braucht == "sehen" else "Maus und Tastatur"))
+            raise ValueError("Das hat die Person in Kniff verboten.")
         if was == "liste":
             return {"text": "\n".join(f"{k}  {n}" for k, n in self.programme().items()) or "Es ist kein Programm freigegeben."}
         if was == "oeffne" and 1 <= len(a) <= 2:
@@ -242,11 +247,11 @@ class Stelle:
             self.hand().rolle(*zahlen)
         elif was == "tippe" and len(a) == 1:
             self.hand().tippe(a[0])
-            self.melde(f"tippt {len(a[0])} Zeichen")        # der Text selbst könnte geheim sein
+            self.genau(f"tippt {len(a[0])} Zeichen")        # der Text selbst könnte geheim sein
             return {"text": ""}
         elif was == "taste" and len(a) == 1:
             self.hand().taste(a[0])
         else:
             raise ValueError("Diesen Befehl gibt es nicht. „kniff-ki hilfe“ zeigt, was geht.")
-        self.melde(f"{was} {' '.join(a)}")
+        self.genau(f"{was} {' '.join(a)}")
         return {"text": ""}

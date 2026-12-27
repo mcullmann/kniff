@@ -76,6 +76,11 @@ class Diktat(unittest.TestCase):
         diktat.loesche("parakeet")
         self.assertEqual([diktat.bereit(m) for m in ("parakeet", "whisper")], [False, True])
         diktat.loesche("whisper")
+        for m in ("parakeet", "whisper"):       # auch von abgebrochenen Downloads bleibt nichts
+            for rest in (f"{m}.whl", f"{m}.teil", "modell.teil"):
+                (diktat.ordner() / rest).write_text("halb")
+            (Path(f"{diktat.orte(m)[0]}.neu")).mkdir()
+            diktat.loesche(m)
         self.assertEqual(list(diktat.ordner().iterdir()), [])
 
     @unittest.skipUnless(np, "numpy fehlt")

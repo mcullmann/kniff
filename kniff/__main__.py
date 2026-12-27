@@ -26,6 +26,8 @@
   kniff webseite [ADRESSE]         macht aus einer Webseite ein eigenes Programm
   kniff handy [DATEI ...]          verbindet Handy und Rechner; mit Dateien: legt sie fürs Handy bereit
   kniff handy --code               zeigt den kopierten Text als QR-Code (mit „-“ dahinter: den Text aus der Eingabe)
+  kniff fehlersuche [THEMA]        findet heraus, warum etwas nicht klappt; alle Themen zeigt: kniff fehlersuche hilfe
+  kniff fehlersuche ports          welche Anschlüsse im Netz Kniff braucht
   kniff ki                         startet den KI-Helfer mit der gewählten Freigabestufe
   kniff ki stufe [NAME]            zeigt oder ändert sie: aus, reden, ordner, programme, alles
   kniff ki helfer                  zeigt alle KI-Helfer und welche schon installiert sind
@@ -120,6 +122,9 @@ def main(a):
     if a[0] == "handy":
         from kniff import handy
         return handy.main(a[1:]) or 0
+    if a[0] == "fehlersuche":
+        from kniff import fehlersuche
+        return fehlersuche.main(a[1:]) or 0
     if a[0] == "ki":
         from kniff import ki
         return ki.main(a[1:]) or 0

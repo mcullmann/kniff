@@ -12,7 +12,6 @@ from PyQt6.QtGui import QImage
 
 from . import design, einstellungen, programme, regeln, schirme, skins, tasten
 from .fenster import platz_in
-from .regelung import KATALOG
 
 UMGEBUNG = """# Umgebungsvariablen für Programme, die in Kniff starten. Eine je Zeile: NAME=Wert
 # Gilt nach der nächsten Anmeldung. Zeilen mit # zählen nicht.
@@ -95,13 +94,27 @@ class Werkstatt(QObject):
         self.wachgehalten = False
         self.fremd_ = None          # geladene Datei, die noch auf eine Antwort wartet
         self.r.werteGeaendert.connect(self.geaendertGeaendert)
+        self.r.werteGeaendert.connect(self.funktion_geaendert)
         self.lies()
 
     def lies(self):
-        self.plan = tasten.plan(self.k.e["tasten"])
+        self.fehlt = {"diktieren", "diktat"} if self.r.ohne_diktat else set()     # Aktionen, deren Funktion aus ist
+        self.ganzer_plan = tasten.plan(self.k.e["tasten"])        # auch ihre Tasten bleiben gemerkt
+        self.plan = {k: a for k, a in self.ganzer_plan.items() if a not in self.fehlt}
         self.regeln_ = regeln.gueltige(self.k.e["regeln"], regeln.regel)
         self.automatik_ = regeln.gueltige(self.k.e["automatik"], regeln.automatik)
         (self.zeituhr.start if any(a["wann"] in ("uhrzeit", "sonnenaufgang", "sonnenuntergang") for a in self.automatik_) else self.zeituhr.stop)()
+
+    def funktion_geaendert(self):
+        """Wurde eine Funktion ein- oder ausgeschaltet, kommen oder gehen auch ihre Tasten."""
+        if self.r.ohne_diktat != bool(self.fehlt):
+            self.lies()
+            self.melde_tasten()
+            self.tastenGeaendert.emit()
+
+    def wirksam(self):
+        """Die Belegung ohne die Tasten der KI, wenn sie ganz ausgeblendet ist."""
+        return {k: a for k, a in self.plan.items() if a not in ("ki", "ki-start", "ki-aus")} if self.k.ki.weg() else self.plan
 
     def neu_lesen(self):
         self.lies()
@@ -114,7 +127,7 @@ class Werkstatt(QObject):
         """Belegt die Tasten. Hat sie schon ein anderes Programm, versucht Kniff es noch einige Male und sagt es dann."""
         if versuch:
             self.x.angemeldet = None
-        vergeben = self.x.anmelden(self.plan)
+        vergeben = self.x.anmelden(self.wirksam())
         eigene = [k for k in vergeben if k in self.k.e["tasten"]]
         if not vergeben:
             return
@@ -233,10 +246,10 @@ class Werkstatt(QObject):
         except OSError as e:
             self.k.selbstmeldung("Befehl startet nicht", str(e))
 
-    @pyqtProperty("QVariant", constant=True)
+    @pyqtProperty("QVariant", notify=tastenGeaendert)
     def aktionen(self):
         """Zur Auswahl: [[Aktion, Text], …]"""
-        return [["", "Nichts"]] + [[k, f"{g}: {n}" if g != n else n] for g, l in tasten.AKTIONEN for k, n in l]
+        return [["", "Nichts"]] + [[k, f"{g}: {n}" if g != n else n] for g, l in tasten.AKTIONEN for k, n in l if k not in self.fehlt]
 
     @pyqtProperty("QVariant", constant=True)
     def programmwahl(self):
@@ -254,7 +267,7 @@ class Werkstatt(QObject):
     @pyqtProperty("QVariant", notify=tastenGeaendert)
     def tasten(self):
         """Aktion -> Tasten, wie sie in Tipps und Hilfen stehen."""
-        return tasten.tipptasten(self.plan) | self.k.gesten.tipps()
+        return tasten.tipptasten(self.wirksam()) | self.k.gesten.tipps()
 
     @pyqtProperty(int, notify=tastenGeaendert)
     def eigeneTasten(self):
@@ -267,7 +280,7 @@ class Werkstatt(QObject):
         for p, d in ((self.plan, je), (tasten.VORGABE, je_vor)):
             for k, a in p.items():
                 d.setdefault(a, []).append(k)
-        gruppen = list(tasten.AKTIONEN)
+        gruppen = [(g, [z for z in l if z[0] not in self.fehlt]) for g, l in tasten.AKTIONEN]
         eigene = [(a, self.aktionsname(a)) for a in je if a not in tasten.NAMEN]
         if eigene:
             gruppen.insert(0, ("Deine eigenen", eigene))
@@ -319,21 +332,21 @@ class Werkstatt(QObject):
         """Übernimmt die gefangene Kombination."""
         f, self.fang_ = self.fang_, {}
         if f.get("kombi"):
-            neu = {k: a for k, a in self.plan.items() if k != f["alt"]}
+            neu = {k: a for k, a in self.ganzer_plan.items() if k != f["alt"]}
             neu[f["kombi"]] = f["aktion"]
             self.setze_plan(neu)
         self.fangGeaendert.emit()
 
     @pyqtSlot(str)
     def loese(self, kombi):
-        self.setze_plan({k: a for k, a in self.plan.items() if k != kombi})
+        self.setze_plan({k: a for k, a in self.ganzer_plan.items() if k != kombi})
 
     @pyqtSlot(str)
     def tastenZurueck(self, aktion):
         """Stellt die Vorgabe für eine Aktion wieder her, ohne Aktion für alle."""
         if aktion:
             vor = {k: a for k, a in tasten.VORGABE.items() if a == aktion}
-            self.setze_plan({**{k: a for k, a in self.plan.items() if a != aktion}, **vor})
+            self.setze_plan({**{k: a for k, a in self.ganzer_plan.items() if a != aktion}, **vor})
         else:
             self.setze_plan(dict(tasten.VORGABE))
 
@@ -517,7 +530,7 @@ class Werkstatt(QObject):
     def geaendert(self):
         """Alle Systemeinstellungen, die von der Vorgabe abweichen: [{id, name, seite, wert}]"""
         aus = []
-        for s in KATALOG:
+        for s in self.r.katalog():
             for t in s["teile"]:
                 for o in t.get("optionen", []):
                     k = o.get("id")
@@ -619,15 +632,15 @@ class Werkstatt(QObject):
         if f and was in ("mit", "ohne"):
             self.uebernimm(f["daten"] if was == "mit" else einstellungen.ohne_befehle(f["daten"]))
 
-    def uebernimm(self, neu):
-        """Übernimmt einen Stand oder eine eigene Datei von Kniff."""
+    def uebernimm(self, neu, grenzen=False):
+        """Übernimmt einen Stand oder eine eigene Datei von Kniff. Die Grenzen für die KI ändert nur der eigene letzte Stand oder „Alles auf Anfang“."""
         if not isinstance(neu, dict):
             neu = self.lies_datei(neu)
         if neu is None:
             return
         self.k.speichern.stop()
         try:
-            self.k.e.uebernimm(neu)
+            self.k.e.uebernimm(neu, grenzen)
         except OSError as e:
             self.k.selbstmeldung("Laden klappt nicht", e.strerror or str(e))
             return
@@ -640,7 +653,7 @@ class Werkstatt(QObject):
 
     @pyqtSlot()
     def ladeVorher(self):
-        self.uebernimm(self.k.e.datei.with_name("einstellungen.vorher.json"))
+        self.uebernimm(self.k.e.datei.with_name("einstellungen.vorher.json"), True)
         self.automatikGeaendert.emit()
 
     @pyqtSlot()
@@ -648,7 +661,7 @@ class Werkstatt(QObject):
         """Wie am ersten Tag; Gelerntes und die Programme in der Leiste bleiben."""
         leer = json.loads(json.dumps(einstellungen.VORGABEN)) | {k: self.k.e[k] for k in ("leiste", "kacheln", "gelernt", "rundgang", "dateien", "bildschirme")}
         einstellungen.sichere(design.ordner() / "leer.json", leer)
-        self.uebernimm(design.ordner() / "leer.json")
+        self.uebernimm(design.ordner() / "leer.json", True)
         self.automatikGeaendert.emit()
 
     # ------------------------------------------------------------ Unter der Haube (Listen in auskunft.py)

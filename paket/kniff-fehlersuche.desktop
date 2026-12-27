@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fehlersuche
+GenericName=Findet heraus, warum etwas nicht klappt
+Comment=Handy, Internet, Ton, Drucker und mehr prüfen
+Exec=/usr/bin/kniff fehlersuche
+Icon=kniff-fehlersuche
+Categories=System;Utility;
+Keywords=Fehler;Problem;Hilfe;Problembehandlung;Troubleshooter;kaputt;geht nicht;Internet;WLAN;Ton;Drucker;Handy;Ports;Firewall;
+OnlyShowIn=Kniff;
+StartupWMClass=kniff-fehlersuche

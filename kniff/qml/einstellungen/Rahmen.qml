@@ -13,7 +13,7 @@ FocusScope {
     readonly property var katalog: JSON.parse(R.seiten)
     readonly property var skinoptionen: [].concat(...JSON.parse(K.optionen).map(g => g.optionen))
     readonly property var seiten: bastler ? katalog : katalog.filter(s => !s.fein || s.id === seite)
-    readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => !!t.mehr || teilFein(t) || (t.optionen || []).some(tief))
+    readonly property bool hatMehr: !jetzt.fein && jetzt.teile.some(t => !!t.mehr || teilFein(t) || (t.optionen || []).some(o => tief(o) && gilt(o.wenn)))
     // Erweitert ist auch, was dieser Rechner nicht hat: Ohne Akku braucht niemand die Einstellungen für den Akkubetrieb.
     function tief(o) { return !!o.fein || !!o.nur && !R.geraete[o.nur]; }
     function teilFein(t) { return !!t.fein || !!t.optionen && t.optionen.every(tief); }

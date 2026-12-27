@@ -206,8 +206,9 @@ def loesche(modell):
     shutil.rmtree(motor, ignore_errors=True)
     if m.is_dir():
         shutil.rmtree(m)
-    else:
-        m.unlink(missing_ok=True)
+    for rest in (m, m.with_suffix(".teil"), ordner() / f"{modell}.whl", ordner() / f"{modell}.teil"):       # auch halb Geladenes
+        rest.unlink(missing_ok=True)
+    shutil.rmtree(motor.with_name(motor.name + ".neu"), ignore_errors=True)
 
 
 def stuecke(ton):

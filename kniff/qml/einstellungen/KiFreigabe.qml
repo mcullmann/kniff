@@ -5,9 +5,17 @@ import ".."
 Column {
     id: seite
     readonly property var s: Ki.stand
-    readonly property bool zeigen: s.stufe === "ordner" || s.stufe === "programme"
+    readonly property bool zeigen: mitOrdnern || s.erlaubt.length < 5 || s.meldung !== ""
+    readonly property bool mitOrdnern: s.stufe === "ordner" || s.stufe === "programme"
     spacing: 20
+    Schrift {
+        visible: seite.s.erlaubt.length < 5
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: seite.s.erlaubt.length < 2 ? "Auf diesem Rechner ist die KI nicht erlaubt. Ändern kann das nur, wer ihn verwaltet." : "Auf diesem Rechner ist höchstens „" + seite.s.hoechstens + "“ erlaubt. Wählst du mehr, bleibt die KI aus."
+    }
     Karte {
+        visible: seite.mitOrdnern
         width: parent.width
         titel: "Diese Ordner darf sie benutzen"
         rand: 16

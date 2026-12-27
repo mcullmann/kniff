@@ -39,7 +39,8 @@ class Ideen(QObject):
         self.gleiter = QTimer(self, interval=15)
         self.gleiter.timeout.connect(self.gleite)
         self.weg, self.herein = [], False
-        self.d = {"lage": "fehlt", "prozent": 0, "fehler": "", "modell": ""}
+        self.d = {"lage": "fehlt", "prozent": 0, "fehler": "", "modell": "", "aus": False}
+        self.lader = None           # lädt gerade eine Spracherkennung herunter
         self.helfer = None          # Spracherkennung, die schon geladen ist oder gerade lädt: (Prozess, Modell, Sprache)
         self.feierabend = QTimer(self, singleShot=True)
         self.feierabend.timeout.connect(self.helfer_weg)
@@ -448,19 +449,40 @@ class Ideen(QObject):
 
     def diktat_neu(self):
         """Die Wahl hat sich geändert oder es wurde etwas geladen oder gelöscht."""
+        if self.k.regelung.ohne_diktat:
+            self.diktat_aus()
         if self.d["lage"] in ("laedt", "hoert", "schreibt"):
             return
         m = diktat.wahl(self.k.regelung("diktat.modell"))
-        neu = {"modell": m, "lage": "bereit" if diktat.bereit(m) else "fehlt"}
+        neu = {"modell": m, "lage": "bereit" if diktat.bereit(m) else "fehlt", "aus": self.k.regelung.ohne_diktat}
         if self.helfer and self.helfer[1] != m:
             self.helfer_weg()
         if {**self.d, **neu} != self.d:
             self.merke_diktat(**neu, fehler="")
 
+    def diktat_aus(self):
+        """Ausgeschaltet: nichts läuft weiter und nichts fragt mehr. Geladenes bleibt liegen, bis es jemand löscht."""
+        if self.k.modus == "diktat":
+            self.k.klappe_zu()
+        if self.lader:
+            self.lader.kill()
+        elif self.d["lage"] in ("hoert", "schreibt"):
+            if self.aufnahme:
+                self.aufnahme.kill()
+            self.ton, self.aufnahme = b"", None
+            self.merke_diktat(lage="bereit")
+        self.helfer_weg()
+
     @pyqtSlot(str)
     def diktatNimm(self, modell):
         self.k.regelung.setze("diktat.modell", modell)
         self.diktat_neu()
+
+    @pyqtSlot()
+    def diktatAus(self):
+        """„Brauche ich nicht“ bei der ersten Nachfrage."""
+        self.k.regelung.setze("diktat.an", False)
+        self.k.selbstmeldung("Diktieren ist aus", "Willst du es doch einmal, schalte es in den Einstellungen unter „Diktieren“ wieder ein.")
 
     def diktat_loesche(self, modell):
         if self.d["lage"] in ("laedt", "hoert", "schreibt"):
@@ -568,6 +590,9 @@ class Ideen(QObject):
             self.aufnahme.terminate()
 
     def schreibe(self, p):
+        if self.aufnahme is not p:      # inzwischen ausgeschaltet
+            p.deleteLater()
+            return
         self.sammle(p)
         self.aufnahme = None
         self.hoechstens.stop()
@@ -585,7 +610,8 @@ class Ideen(QObject):
     def diktatLaden(self):
         if self.d["lage"] != "fehlt":
             return
-        p, modell = QProcess(self), self.d["modell"]
+        self.lader = p = QProcess(self)
+        modell = self.d["modell"]
         rest = [""]
 
         def lies():
@@ -597,7 +623,12 @@ class Ideen(QObject):
         def fertig(code, _art=None):
             fehl = bytes(p.readAllStandardError()).decode("utf-8", "replace").strip()
             p.deleteLater()
-            if code or not diktat.bereit(modell):
+            self.lader = None
+            if self.k.regelung.ohne_diktat:
+                if not diktat.bereit(modell):
+                    diktat.loesche(modell)      # ein halber Download nützt niemandem
+                self.merke_diktat(lage="fehlt", prozent=0)
+            elif code or not diktat.bereit(modell):
                 self.merke_diktat(lage="fehlt", fehler=fehl.splitlines()[-1] if fehl else "Das Laden hat nicht geklappt.")
             else:
                 self.merke_diktat(lage="bereit")

@@ -19,7 +19,7 @@ from Xlib.ext import screensaver, xinput
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import arbeitsplatz, design, fenster, hausmeister, schirme, setups, skins, suchen, tasten  # noqa: E402
+from . import arbeitsplatz, design, diktat, fenster, hausmeister, schirme, setups, skins, suchen, system, tasten  # noqa: E402
 from .programme import einfach  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
@@ -248,6 +248,7 @@ class Regelung(QObject):
     def __init__(self, kern):
         super().__init__(kern)
         self.kern = kern
+        self.abgewaehlt = system.abgewaehlt()
         self.gemerkt = kern.e["system"]
         self.lies()
         self.offen, self.angefasst = set(), set()
@@ -321,6 +322,18 @@ class Regelung(QObject):
     def vorgaben(self):
         return self.vorgaben_
 
+    @property
+    def ohne_diktat(self):
+        """Beim Einrichten abgewählt oder in diesem Konto ausgeschaltet: Dann fehlt es überall, als gäbe es das Diktieren nicht."""
+        return "diktat" in self.abgewaehlt or not self.alle["diktat.an"]
+
+    def katalog(self):
+        """Der Katalog ohne die Seiten, deren Funktion beim Einrichten abgewählt wurde."""
+        if "diktat" not in self.abgewaehlt:
+            return KATALOG
+        geladen = any(diktat.bereit(m["id"]) for m in diktat.modelle())      # dann bleibt die Liste, damit sich der Platz zurückholen lässt
+        return [{**s, "teile": [t for t in s["teile"] if "liste" in t]} if s["id"] == "diktat" else s for s in KATALOG if s["id"] != "diktat" or geladen]
+
     @pyqtProperty("QVariant", constant=True)
     def geraete(self):
         """Was dieser Rechner hat: Akku, Deckel, Touchpad (Merkmal „nur“ in system.json)."""
@@ -333,7 +346,7 @@ class Regelung(QObject):
         Qt 6.12 (anders als 6.9) fragt bei Listen aus Python für jeden gelesenen Eintrag wieder nach dem Ganzen;
         damit stand die Oberfläche beim Öffnen der Einstellungen über zehn Sekunden still.
         """
-        aus = json.loads(json.dumps(KATALOG))
+        aus = json.loads(json.dumps(self.katalog()))
         for s in aus:
             for t in s["teile"]:
                 for i, o in enumerate(t.get("optionen", [])):
@@ -373,7 +386,7 @@ class Regelung(QObject):
 
     def worte(self):
         """Alle Texte, in denen die Suche nachsieht; daraus lernt sie, Tippfehler zu erkennen."""
-        for s in KATALOG:
+        for s in self.katalog():
             yield f"{s['name']} {s['text']} {s['worte']}"
             for t in s["teile"]:
                 yield t.get("titel") or ""
@@ -396,7 +409,7 @@ class Regelung(QObject):
 
     def finde(self, worte):
         treffer = []
-        for s in KATALOG:
+        for s in self.katalog():
             eintraege = [(s["name"], s["text"], s["worte"], "", "", 0)]
             for t in s["teile"]:
                 if t.get("titel") and t["titel"] != s["name"]:

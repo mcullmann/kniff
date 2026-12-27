@@ -332,7 +332,7 @@ class Tasten(unittest.TestCase):
         zeichen = set(re.findall(r'^    "(\w+)": \'|, "(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8"), re.M))
         zeichen = {a or b for a, b in zeichen}
         for datei in QML.rglob("*.qml"):
-            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name in ("dateien", "fresser", "bemalen", "umzug", "verschluesseln", "backup") else zeichen
+            alle = set(dateibilder.ZEICHEN) | {"white"} if datei.parent.name in ("dateien", "fresser", "bemalen", "umzug", "verschluesseln", "backup", "handy", "fehlersuche") else zeichen
             for n in re.findall(r'(?:zeichen|bild): (?:[^;,{}\n]*\? )?"(\w+)"', datei.read_text("utf-8")):
                 self.assertIn(n, alle, datei.name)
 

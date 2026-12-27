@@ -1,6 +1,7 @@
 """Prüft QR-Code, Seite für das Handy und die Sprache des iPhones ohne Bildschirm, Handy und Bluetooth."""
 import hashlib
 import http.client
+import io
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -20,9 +22,9 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
 sys.path.insert(0, str(WURZEL / "test"))
 import iphone_nachgebaut  # noqa: E402
-from gi.repository import GLib  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
 
-from kniff import handy, handyweb, iphone, qr  # noqa: E402
+from kniff import handy, handyweb, iphone, iphonemusik, qr  # noqa: E402
 
 
 class QR(unittest.TestCase):
@@ -171,6 +173,39 @@ class Web(unittest.TestCase):
         self.k.nimm_weg(0)
         self.assertEqual(self.frage("GET", self.vor + "datei/0")[0], 404)
 
+    def test_alles_auf_einmal(self):
+        (self.o / "b").mkdir()
+        inhalt = {self.o / "a ü.txt": b"eins", self.o / "b/a ü.txt": b"zwei", self.o / "gross.bin": os.urandom(700_000), self.o / "leer": b""}
+        self.assertEqual(self.frage("GET", self.vor + "alles.zip")[0], 404)     # noch liegt nichts bereit
+        for p, b in inhalt.items():
+            p.write_bytes(b)
+        self.k.biete([*inhalt])
+        (self.o / "leer").unlink()          # inzwischen weg: Der Rest kommt trotzdem an
+        code, daten, kopf = self.frage("GET", self.vor + "alles.zip")
+        self.assertEqual((code, kopf["Transfer-Encoding"]), (200, "chunked"))
+        self.assertTrue(kopf["Content-Disposition"].startswith("attachment;"))
+        with zipfile.ZipFile(io.BytesIO(daten)) as z:
+            self.assertIsNone(z.testzip())
+            self.assertEqual({n: z.read(n) for n in z.namelist()}, {"a ü.txt": b"eins", "a ü (2).txt": b"zwei", "gross.bin": inhalt[self.o / "gross.bin"]})
+        self.assertEqual(self.frage("GET", "/falsch/alles.zip")[0], 404)
+
+    def test_was_die_fehlersuche_erfaehrt(self):
+        gehoert = []
+        k = handyweb.Briefkasten(self.o, klopft=gehoert.append)
+        k.starte("127.0.0.1", range(self.k.dienst.server_port + 1, self.k.dienst.server_port + 20))
+        try:
+            with socket.create_connection(("127.0.0.1", k.dienst.server_port), timeout=5) as s:
+                s.sendall(b"\x16\x03\x01\x02\x00\x01")      # Anfang einer verschlüsselten Verbindung, ohne Zeilenende
+                self.warte(lambda: gehoert == ["klopf", "tls"])
+                self.assertEqual(s.recv(10), b"")
+            c = http.client.HTTPConnection("127.0.0.1", k.dienst.server_port, timeout=5)
+            c.request("GET", "/alt/")
+            self.assertEqual(c.getresponse().status, 404)
+            self.assertEqual(gehoert[2:], ["klopf", "falsch"])
+            c.close()
+        finally:
+            k.halte()
+
     def test_text(self):
         self.assertEqual(self.frage("POST", self.vor + "text", "Grüße\x1b[31m\nzwei".encode())[0], 200)
         self.assertIn(("text", "Grüße[31m\nzwei"), self.post)
@@ -248,11 +283,57 @@ class Apfel(unittest.TestCase):
 
     def test_lage(self):
         g, m = "/org/bluez/hci0/dev_1", iphone.MERKMAL
-        o = {"/org/bluez/hci0": {iphone.ADAPTER: {"Powered": True, "Alias": "Laptop"}}, g: {iphone.GERAET: {"Paired": True, "Connected": True, "Alias": "Michaels iPhone", "UUIDs": [iphone.DIENST.upper()]}},
+        o = {"/org/bluez/hci0": {iphone.ADAPTER: {"Powered": True, "Alias": "Laptop"}}, g: {iphone.GERAET: {"Paired": True, "Connected": True, "Alias": "Omas iPhone", "UUIDs": [iphone.DIENST.upper()]}},
              g + "/service1/char1": {m: {"UUID": iphone.ANKUENDIGUNG, "Notifying": True}}}
-        self.assertEqual(iphone.lage(o), {"bluetooth": "an", "rechner": "Laptop", "name": "Michaels iPhone", "verbunden": True, "meldet": True})
+        self.assertEqual(iphone.lage(o), {"bluetooth": "an", "rechner": "Laptop", "name": "Omas iPhone", "verbunden": True, "meldet": True, "akku": -1, "musik": False})
         self.assertEqual(iphone.lage({})["bluetooth"], "fehlt")
         self.assertFalse(iphone.ist_iphone({"Paired": True, "Icon": "phone", "Modalias": "bluetooth:v0075p0100d0201"}))
+
+
+@unittest.skipUnless(shutil.which("dbus-daemon"), "braucht dbus-daemon")
+class FotoMitDemHandy(unittest.TestCase):
+    """Ein nachgebauter Dienst von KDE Connect, der das Foto wie der echte erst nach einer Weile ablegt und meldet."""
+    XML = """<node><interface name="org.kde.kdeconnect.device.photo"><method name="requestPhoto"><arg type="s" direction="in"/></method><signal name="photoReceived"><arg type="s"/></signal></interface></node>"""
+
+    def test_foto(self):
+        with tempfile.TemporaryDirectory() as t:
+            adresse = f"unix:path={t}/bus"
+            dienst = subprocess.Popen(["dbus-daemon", "--session", "--nofork", "--nopidfile", f"--address={adresse}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                while not Path(t, "bus").exists():
+                    time.sleep(.01)
+                er, ort, ziel = iphone_nachgebaut.verbindung(adresse), "/modules/kdeconnect/devices/abc/photo", Path(t, "Foto.jpg")
+
+                def ruf(_b, _w, _p, schnitt, _was, werte, antwort):
+                    def fertig():
+                        Path(werte.unpack()[0]).write_bytes(b"bild")
+                        er.emit_signal(None, ort, schnitt, "photoReceived", GLib.Variant("(s)", (str(ziel),)))
+                    antwort.return_value(None)
+                    GLib.timeout_add(200, fertig)
+                er.register_object(ort, Gio.DBusNodeInfo.new_for_xml(self.XML).interfaces[0], ruf, None, None)
+                er.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName", GLib.Variant("(su)", (handy.DIENST, 0)), None, 0, 2000)
+                ergebnis = []
+                f = threading.Thread(target=lambda: ergebnis.append(handy.fotografiere(iphone_nachgebaut.verbindung(adresse), "abc", ziel, 5)), daemon=True)
+                f.start()
+                ende = time.monotonic() + 8
+                while f.is_alive() and time.monotonic() < ende:
+                    GLib.MainContext.default().iteration(False)
+                    time.sleep(.005)
+                self.assertEqual((ergebnis, ziel.read_bytes()), ([True], b"bild"))
+            finally:
+                dienst.terminate()
+                dienst.wait()
+
+
+class Einmalcode(unittest.TestCase):
+    def test_erkennt(self):
+        for text, code in (("Dein Code lautet 123 456.", "123456"), ("G-482913 ist dein Google-Bestätigungscode.", "482913"), ("WhatsApp-Code: 123-456. Teile ihn nicht.", "123456"),
+                           ("Ihre TAN für 250,00 EUR an DE1234 lautet 98765432", "98765432"), ("Sicherheitscode 5521. Gültig 10 Minuten bis 14:30", "5521"), ("123456 is your verification code", "123456"), ("Code: 2024", "2024")):
+            self.assertEqual(iphone.einmalcode(text), code, text)
+
+    def test_laesst_anderes_in_ruhe(self):
+        for text in ("Treffen um 1830 Uhr", "Code gültig bis 24. Dezember 2026", "Der Code kostet 2026 Euro", "Ruf an: 030 1234567", "Rabattcode SOMMER2026", "Dein Paket 12345678 kommt", "+491234567 Login", ""):
+            self.assertEqual(iphone.einmalcode(text), "", text)
 
 
 @unittest.skipUnless(shutil.which("dbus-daemon"), "braucht dbus-daemon")
@@ -268,6 +349,12 @@ class Funkstrecke(unittest.TestCase):
         self.an, self.gezeigt, self.zu, self.ohne = True, [], [], []
         k = self.k = mock.Mock()
         k.regelung = mock.Mock(side_effect=lambda name: self.an)
+        k.regelung.gemerkt = {}
+        k.bus = iphone_nachgebaut.verbindung(adresse)       # der Bus der Sitzung
+        self.adresse = adresse
+        merk = mock.patch.dict("os.environ", XDG_CACHE_HOME=self.t.name)
+        merk.start()
+        self.addCleanup(merk.stop)
         k.handymeldung = lambda alt, *a: self.gezeigt.append((alt, *a)) or (alt or 100 + len(self.gezeigt))
         k.meldung_ohne_knoepfe = self.ohne.append
         k.meldungen_.schliesse = lambda n, _g: self.zu.append(n)
@@ -320,6 +407,74 @@ class Funkstrecke(unittest.TestCase):
         self.handy.melde(1, "net.whatsapp.WhatsApp", "Oma", "von gestern", merkmale=iphone.SCHON_DA)
         self.warte(lambda: self.gezeigt)
         self.assertTrue(self.gezeigt[0][-2])
+
+    def test_code_kopieren_und_stumme_apps(self):
+        h = self.handy
+        h.verbinde()
+        self.warte(lambda: len(h.hoert) == 2)
+        h.melde(1, "net.whatsapp.WhatsApp", "Bank", "Dein Code lautet 482 913.")
+        self.warte(lambda: self.gezeigt)
+        wort, tun = self.gezeigt[0][4][0]
+        self.assertEqual(wort, "Code 482913 kopieren")
+        tun()
+        self.k.kopiere_geheim.assert_called_once_with("482913")
+        self.assertEqual(iphone.bekannte_apps(), {"net.whatsapp.WhatsApp": "WhatsApp"})
+        self.k.regelung.gemerkt = {"handy.stumm": ["net.whatsapp.WhatsApp"]}
+        h.melde(2, "net.whatsapp.WhatsApp", "Oma", "Hallo")
+        h.melde(3, "com.apple.mobilephone", "Papa", "", art=1)
+        self.warte(lambda: len(self.gezeigt) == 2)
+        self.assertEqual(self.gezeigt[1][1], "Telefon")
+
+    def test_akku(self):
+        h = self.handy
+        h.akku = 40
+        h.verbinde()
+        self.warte(lambda: len(h.hoert) == 2)
+        self.assertFalse(self.k.selbstmeldung.called)
+        for p in (14, 13, 12):
+            h.lade(p)
+            self.warte(lambda: self.k.selbstmeldung.called)
+        self.assertEqual(self.k.selbstmeldung.call_count, 1)        # einmal genügt
+        self.assertEqual(iphone.lage({p: {s: {k: v.unpack() for k, v in w.items()} for s, w in o.items()} for p, o in h.objekte().items()})["akku"], 12)
+
+    def test_musik(self):
+        h, m = self.handy, iphonemusik
+        h.musik = True
+        titel = "Ein sehr langer Titel mit Umlauten: äöü und noch etwas mehr"
+        h.lied = {(m.TITEL, m.NAME): titel, (m.TITEL, m.WER): "Die Band", (m.TITEL, m.DAUER): "200.5", (m.SPIELER, m.WIEDERGABE): "1,1.0,30.0", (m.SPIELER, 0): "Musik"}
+        h.verbinde()
+        andere = iphone_nachgebaut.verbindung(self.adresse)
+        ergebnis = {}
+
+        def frage(schnitt, was, werte):
+            ergebnis.clear()
+
+            def da(b, r):
+                try:
+                    ergebnis["v"] = b.call_finish(r).unpack()
+                except GLib.Error as f:
+                    ergebnis["v"] = f.message
+            andere.call(m.RUFNAME, m.ORT, schnitt, was, werte, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None, da)
+            self.warte(lambda: ergebnis)
+            return ergebnis["v"]
+
+        def alles():
+            v = frage("org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (m.MPRIS + ".Player",)))
+            return v[0] if isinstance(v, tuple) else {}
+        self.warte(lambda: alles().get("Metadata", {}).get("xesam:title") == titel)     # der abgeschnittene Titel wurde nachgeholt
+        a = alles()
+        self.assertEqual((a["PlaybackStatus"], a["Metadata"]["xesam:artist"], a["Metadata"]["mpris:length"]), ("Playing", ["Die Band"], 200_500_000))
+        self.assertTrue(30e6 <= a["Position"] < 40e6)
+        for was in ("PlayPause", "Next", "Previous"):
+            frage(m.MPRIS + ".Player", was, None)
+        self.warte(lambda: h.befehle == [2, 3, 4])
+        h.spiele(m.SPIELER, m.WIEDERGABE, "0,0.0,31.0")
+        self.warte(lambda: alles()["PlaybackStatus"] == "Paused")
+        self.assertEqual(alles()["Position"], 31_000_000)
+        h.sende(iphone_nachgebaut.MUSIK[m.BEFEHLE], bytes([0, 1, 2, 4]))
+        self.warte(lambda: alles()["CanGoNext"] is False)
+        h.verbinde(False)
+        self.warte(lambda: not alles())     # mit dem iPhone verschwindet auch der Spieler
 
     def test_noch_nicht_erlaubt(self):
         self.handy.erlaubt = False

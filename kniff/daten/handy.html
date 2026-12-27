@@ -35,7 +35,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; 
   <progress id="balken" max="1" value="0" hidden></progress>
   <p id="lage" role="status"></p>
 </section>
-<section id="fuerdich" hidden><h2>Für dein Handy</h2><div id="liste"></div><pre id="text" hidden></pre></section>
+<section id="fuerdich" hidden><h2>Für dein Handy</h2><div id="liste"></div><a id="alles" href="alles.zip" download hidden><b>Alles auf einmal laden</b><span>ZIP ↓</span></a><pre id="text" hidden></pre></section>
 <section>
   <h2>Text oder Link schicken</h2>
   <textarea id="eingabe" aria-label="Text oder Link" maxlength="20000"></textarea>
@@ -108,6 +108,7 @@ async function sieh() {
         a.append(b, g);
         return a;
       }));
+      $("alles").hidden = s.dateien.length < 2;
       $("text").hidden = !s.text;
       $("text").textContent = s.text;
     }

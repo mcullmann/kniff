@@ -136,7 +136,11 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
-**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher nur die Meldungen vom iPhone erprobt): [Handy und Rechner verbinden](docs/handy.md).
+**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Am iPhone laufende Musik lässt sich vom Rechner aus steuern, Einmalcodes aus Nachrichten sind mit einem Klick kopiert. Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher Übertragung und Meldungen des iPhones erprobt): [Handy und Rechner verbinden](docs/handy.md).
+
+**Fehlersuche.** Arbeitet eine Funktion nicht, ermittelt „Fehlersuche“ die Ursache und nennt die nächsten Schritte. Abgedeckt sind Handy, Internet, Ton, Bluetooth, Drucker, Netzlaufwerke, Diktieren, Aufnahme, Windows-Programme, Server, Backup, KI-Helfer und Kniff selbst; für das Handy gibt es einen Test, der erkennt, wie weit es im Netz gelangt. Für Fachleute führt sie sämtliche Netzwerkanschlüsse auf (`kniff fehlersuche ports`). Verfahren und Grenzen: [Fehlersuche](docs/fehlersuche.md).
+
+![Fehlersuche: Übersicht, Test mit dem Handy, Ergebnis](docs/bilder/fehlersuche.png)
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
@@ -204,7 +208,7 @@ Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm f
 
 Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-daemon` 0.21 und dessen Prüftreiber. Nicht untersucht sind der Gewinn an Bildrate, echte Spiele und echte Hardware.
 
-**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Kniff empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
+**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Kniff empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Wer nicht diktiert, wählt es beim Einrichten ab oder schaltet es in den Einstellungen aus; Taste und Nachfrage entfallen dann. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 
@@ -352,19 +356,48 @@ Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude
 
 ![Auswahl der KI-Helfer](docs/bilder/ki-helfer.png)
 
-**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start. Unterordner eines freigegebenen Ordners werden nicht gesondert geführt; führt ein gespeicherter Pfad inzwischen an einen anderen Ort, etwa durch einen symbolischen Verweis, wird er nicht freigegeben.
+**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start. Der Schalter „darf ändern“ beschränkt einen Ordner auf lesenden Zugriff; der Schreibschutz wird durch die Einbindung im Namensraum durchgesetzt. Unterordner eines freigegebenen Ordners werden nicht gesondert geführt; führt ein gespeicherter Pfad inzwischen an einen anderen Ort, etwa durch einen symbolischen Verweis, wird er nicht freigegeben.
 
 | Stufe | Umfang | Durchsetzung |
 |---|---|---|
 | Aus | kein Start; laufende Helfer werden beendet | Kniff |
 | Nur reden | Antworten; kein Zugriff auf persönliche Dateien und laufende Programme | Abschottung durch Kniff |
-| Bestimmte Ordner | zusätzlich Lesen und Schreiben in den gewählten Ordnern | Abschottung durch Kniff |
+| Bestimmte Ordner | zusätzlich Lesen und, sofern je Ordner erlaubt, Schreiben in den gewählten Ordnern | Abschottung durch Kniff |
 | Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen Bildschirm; freigegebene Ordner gelten auch hier | Abschottung durch Kniff |
 | Alles | sämtliche Rechte der angemeldeten Person | keine; es gelten nur die Rückfragen des Helfers selbst |
 
 **Abschottung.** Der Helfer läuft mit [bubblewrap](https://github.com/containers/bubblewrap) in eigenen Namensräumen mit eigenem persönlichen Ordner (`~/.local/share/kniff/ki`). Verbindungen führen ausschließlich über einen Vermittler von Kniff, der öffentliche Adressen an den Ports 80 und 443 zulässt und das Heimnetz sperrt. Verweigert das System die Abschottung, startet der Helfer nicht; `kniff ki pruefen` nennt den Grund. Freigegebene Programme starten ohne die Anmeldungen, Lesezeichen und Dateien der angemeldeten Person. Umgebungsvariablen und Kernel-Schlüsselbund der Sitzung bleiben dem Helfer verborgen, ausgenommen die Zugangsschlüssel, die er selbst benötigt (etwa `ANTHROPIC_API_KEY`).
 
-**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Kniff gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Das Protokoll (`~/.local/state/kniff/ki-protokoll.txt`) verzeichnet Starts und die über Kniff bedienten Programme. Verlangt ein Helfer in der Stufe „Alles“ über Kniff Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
+**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Kniff gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Verlangt ein Helfer in der Stufe „Alles“ über Kniff Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
+
+**Zusätzliche Grenzen.** Folgende Einschränkungen lassen sich unabhängig von der Stufe wählen; Verschärfungen wirken auch auf laufende Helfer:
+
+| Grenze | Wirkung |
+|---|---|
+| Internet | gesamtes öffentliches Internet oder ausschließlich der Anbieter des Helfers; Experten ergänzen erlaubte und stets gesperrte Adressen |
+| Dauer | beendet einen Helfer nach einer Minute bis zwei Stunden |
+| Nach dem Anmelden aus | jede Sitzung beginnt mit ausgeschalteter KI |
+| Sehen, Bedienen (Experten) | untersagt in der Stufe „Bestimmte Programme“ Bildschirmfotos oder Maus und Tastatur |
+| Verwaltungsrechte (Experten) | lehnt entsprechende Bitten in der Stufe „Alles“ ohne Rückfrage ab |
+| Zugangsschlüssel (Experten) | gibt keine Schlüssel aus der Umgebung weiter |
+| Höchste Stufe | von der Verwaltung des Rechners für alle oder einzelne Konten festgelegt (`sudo kniff ki grenze`, `/etc/kniff/ki.json`); darüber bleibt die KI aus |
+
+Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim Verbindungsaufbau nennt, und wird vor der Namensauflösung geprüft. Der verschlüsselte Inhalt bleibt Kniff verborgen; Dienste, die der Anbieter selbst im Auftrag des Helfers abruft, etwa eine Websuche, erfasst sie nicht. Eine allein durch Namen gesperrte Adresse bleibt bei freigegebenem Internet über ihre IP-Adresse erreichbar. In der Stufe „Alles“ sind Grenzen für Ordner, Internet, Sehen und Bedienen nicht durchsetzbar. Die Höchststufe betrifft ausschließlich über Kniff gestartete Helfer, nicht anderweitig installierte Programme. Geladene Sicherungen und Profile ändern keine dieser Grenzen; Ordner- und Programmfreigaben sind daher auf einem neuen Rechner erneut zu wählen.
+
+**Protokoll.** Kniff führt ein Protokoll auf dem eigenen Rechner (`~/.local/state/kniff/ki-protokoll.txt`), dessen Genauigkeit einstellbar ist. Jede Stufe schließt die vorhergehende ein:
+
+| Genauigkeit | Inhalt |
+|---|---|
+| Nur das Wichtigste | Beginn und Ende, Not-Aus, geänderte Freigaben, alles Abgelehnte, Verwaltungsrechte samt Befehl |
+| Normal (Vorgabe) | geöffnete Programme, Bildschirmfotos, kontaktierte Internetadressen |
+| Genau | jeder Klick und jede Taste, jede Verbindung mit Datenmenge, neue, geänderte und gelöschte Dateien in freigegebenen Ordnern |
+| Alles | Mitschnitt des Gesprächs im Terminal (Format asciicast 2, `kniff ki mitschnitt`), nicht jedoch der Anmeldung über „Einrichten“ |
+
+Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein Mitschnitt enthält dagegen alles, was im Terminal erscheint, gegebenenfalls auch Zugangsdaten. Aufbewahrt werden höchstens 20 Mitschnitte zu je etwa 20 MB sowie zwei Protokolldateien zu je etwa 5 MB. Dateiänderungen ermittelt Kniff durch Vergleich in Abständen von mindestens zehn Sekunden; eigene Änderungen im selben Zeitraum sind davon nicht unterscheidbar, und bei sehr großen Ordnern entfällt der Vergleich mit einem entsprechenden Vermerk. In der Stufe „Alles“ kann ein Helfer das Protokoll verändern, da er dieselben Rechte wie die angemeldete Person besitzt; Internetverbindungen und Dateiänderungen werden dort nicht erfasst.
+
+![Zusätzliche Grenzen und Protokoll](docs/bilder/ki-protokoll.png)
+
+**Ausblenden.** Der Knopf in der Leiste erscheint wahlweise immer, nur bei eingeschalteter KI (Vorgabe) oder nie. Ist er auf „Nie“ gestellt und die KI ausgeschaltet, entfallen auch ihre Tastenkombinationen, Lernhinweise und Einträge im Befehlsfeld; erreichbar bleibt allein die Einstellungsseite.
 
 **Aussehen und Regeln in Worten.** Aus einer Beschreibung wie „Sonnenuntergang am Meer“ entsteht ein Skin oder eine Fensterregel. Kniff übernimmt nur geprüfte Werte, zeigt das Ergebnis sofort und nimmt es auf Wunsch zurück.
 
@@ -376,6 +409,10 @@ kniff ki                               # Helfer starten
 kniff ki helfer                        # Helfer und ihr Stand
 kniff ki einrichten vibe               # installieren und anmelden
 kniff ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
+kniff ki ordner nurlesen ~/Dokumente   # nur ansehen; schreiben PFAD hebt es auf
+kniff ki protokoll                     # was die KI getan hat
+kniff ki mitschnitt 1                  # letztes aufgenommenes Gespräch abspielen
+sudo kniff ki grenze reden kind        # höchste Stufe für ein Konto; ohne Konto für alle
 kniff ki aus                           # Not-Aus
 kniff ki pruefen                       # prüft, ob die Abschottung möglich ist
 ```
@@ -465,7 +502,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Experten mit zusammen 225 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 154 der 224 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 162 der 239 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -473,7 +510,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
-| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
+| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Grenzen, Protokoll, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Experten | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
@@ -484,7 +521,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
 
-**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 147 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 148 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
@@ -609,7 +646,9 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/handy.py`, `kniff/handyweb.py`, `kniff/qr.py`, `kniff/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
-| `kniff/iphone.py` | Meldungen vom iPhone über Bluetooth (ANCS), läuft in der Oberfläche |
+| `kniff/iphone.py`, `kniff/iphonemusik.py` | Meldungen (ANCS) und Musik (AMS) vom iPhone über Bluetooth, läuft in der Oberfläche |
+| `kniff/fehlersuche.py`, `kniff/handyhilfe.py`, `kniff/netzlage.py`, `kniff/fehlerfenster.py`, `kniff/qml/fehlersuche/` | Fehlersuche (eigener Vorgang): Regeln je Funktion, Handy, Lage im Netz, Fenster |
+| `kniff/eigenfenster.py` | gemeinsamer Unterbau für Fenster in eigenen Vorgängen (Handy, Fehlersuche) |
 | `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
 | `kniff/verschluesseln.py`, `kniff/geheim.py`, `kniff/laufwerke.py`, `kniff/rettung.py`, `kniff/qml/verschluesseln/`, `paket/laufwerk-schloss` | „Verschlüsseln“ (eigener Vorgang); Geheimfächer mit gocryptfs; Laufwerke lesen und öffnen; Rettungsschlüssel und Zettel; Helfer mit Verwaltungsrechten für LUKS |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |

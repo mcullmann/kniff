@@ -933,6 +933,36 @@ def diktieren():
         ziel.unlink(missing_ok=True)
 
 
+@probe
+def diktieren_aus():
+    """Ausgeschaltet fragt Win+H nicht mehr, die Taste ist frei, und nach dem Einschalten geht alles wieder."""
+    from kniff import diktat
+    if any(diktat.bereit(m["id"]) for m in diktat.modelle()):
+        print("        ausgelassen: Mit geladener Spracherkennung öffnet sich keine Nachfrage")
+        return
+    fenster(1)
+    auf = lambda: offen("Kniff")       # noqa: E731
+    try:
+        taste("super+h")
+        assert warte(auf), "Keine Nachfrage beim ersten Win+H"
+        subprocess.run(["kniff", "einstellen", "diktat.an=aus"], check=True)
+        assert warte(lambda: not auf()), "Die Nachfrage bleibt offen"
+        time.sleep(.5)
+        taste("super+h")
+        subprocess.run(["kniff", "tue", "diktieren"], check=False)
+        assert not warte(auf, 1.5), "Win+H fragt noch"
+        vergeben = x.anmelden({"Win+h": "probe"})
+        x.anmelden({})
+        assert not vergeben, "Win+H ist nicht frei"
+        subprocess.run(["kniff", "einstellen", "diktat.an="], check=True)
+        time.sleep(.8)
+        taste("super+h")
+        assert warte(auf), "Nach dem Einschalten keine Nachfrage"
+        taste("Escape")
+    finally:
+        subprocess.run(["kniff", "einstellen", "diktat.an="], check=False)
+
+
 def maus(px, py, *mehr):
     subprocess.run(["xdotool", "mousemove", str(round(px)), str(round(py)), *mehr], check=True)
 
@@ -2607,6 +2637,33 @@ def handy_und_code():
         assert warte(offen_, 8), "Q zeigt keinen Code"
     finally:
         subprocess.run(["pkill", "-f", "kniff handy"], check=False)
+
+
+@probe
+def fehlersuche_fenster():
+    """Die Fehlersuche öffnet sich auf Zuruf und beim gewünschten Thema; Esc führt erst zur Übersicht und schließt dann."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-fehlersuche"]
+    try:
+        subprocess.run(["kniff", "tue", "fehlersuche"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(.5)
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+        subprocess.Popen(["kniff", "fehlersuche", "handy", "teilen"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert warte(offen_, 8), "das Thema öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(1)
+        taste("Escape")
+        time.sleep(.7)
+        assert offen_(), "Esc überspringt die Übersicht"
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff fehlersuche"], check=False)
 
 
 @probe

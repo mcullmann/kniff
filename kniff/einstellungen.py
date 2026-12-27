@@ -31,7 +31,9 @@ VORGABEN = {
     "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile, namen
 }
 # Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
-SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner")
+SYSTEMLISTEN = ("meldung.stumm", "handy.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner", "ki.nurlesen")
+# Grenzen für die KI: Eine geladene Datei oder ein Profil ändert sie nie, sonst ließe sich damit unbemerkt etwas lockern.
+KIGRENZEN = ("ki.ordner", "ki.programme", "ki.nurlesen", "ki.netz", "ki.adressen", "ki.gesperrt", "ki.zeit", "ki.abmelden", "ki.sehen", "ki.handeln", "ki.verwaltung", "ki.schluessel", "ki.protokoll")
 SYSTEMTEXTE = ("terminal", "sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
@@ -107,6 +109,8 @@ def gueltig(gelesen):
     for k, v in system.items():     # die Einstellungen aus system.json prüft regelung.gueltige() noch genauer
         if k == "ki.ordner" and isinstance(v, str):     # bis 0.37 nur einer, als Text
             v = [v] if v else []
+        if k == "ki.knopf" and isinstance(v, bool):     # bis 0.47 nur ein Schalter
+            v = "immer" if v else "an"
         if k in SYSTEMLISTEN:
             if isinstance(v, list):
                 aus["system"][k] = texte(v)
@@ -222,8 +226,11 @@ class Einstellungen(dict):
             sichere(self.datei, self)
         self.basis = kopie(self)
 
-    def uebernimm(self, neu):
-        """Ersetzt alles durch einen geprüften Stand. Der bisherige liegt danach daneben."""
+    def uebernimm(self, neu, grenzen=False):
+        """Ersetzt alles durch einen geprüften Stand. Der bisherige liegt danach daneben. grenzen: auch die Grenzen für die KI übernehmen."""
+        if not grenzen:
+            neu = kopie(neu)
+            neu["system"] = {k: w for k, w in neu["system"].items() if k not in KIGRENZEN} | {k: w for k, w in self["system"].items() if k in KIGRENZEN}
         sichere(self.datei.with_name("einstellungen.vorher.json"), self)
         self.clear()
         self.update(kopie(neu))

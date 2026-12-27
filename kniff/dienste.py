@@ -510,13 +510,21 @@ class System(QObject):
                  {"aus": "PowerOff", "neustart": "Reboot", "schlaf": "Suspend"}[was], GLib.Variant("(b)", (True,)), None, 60000)
 
     def medien(self, was):
-        """Wiedergabe steuern: an das erste Programm, das sich als Spieler meldet."""
+        """Wiedergabe steuern: an den Spieler, der gerade läuft, sonst an den ersten; Handys kommen zuletzt."""
         bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
         def namen(v):
-            spieler = [n for n in (v[0] if v else []) if n.startswith("org.mpris.MediaPlayer2.")]
-            if spieler:
-                rufe(bus, spieler[0], "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", was)
+            spieler = sorted((n for n in (v[0] if v else []) if n.startswith("org.mpris.MediaPlayer2.")), key=lambda n: "kniff_iphone" in n or "kdeconnect" in n)
+            offen, laufend = set(spieler), []
+
+            def antwort(v, n):
+                offen.discard(n)
+                if v and v[0] == "Playing":
+                    laufend.append(n)
+                if not offen:
+                    rufe(bus, min(laufend or spieler, key=spieler.index), "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", was)
+            for n in spieler:
+                rufe(bus, n, "/org/mpris/MediaPlayer2", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.mpris.MediaPlayer2.Player", "PlaybackStatus")), lambda v, n=n: antwort(v, n), 700)
         rufe(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames", None, namen)
 
 

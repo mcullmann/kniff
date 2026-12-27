@@ -10,10 +10,10 @@ FocusScope {
     property bool sicher: false         // fragt vor „Alles“ nach
     readonly property var stufen: [
         { id: "reden", name: "Nur reden", text: "Antwortet dir. Sieht keine Dateien." },
-        { id: "ordner", name: "Bestimmte Ordner", text: "Liest und ändert nur, was in deinen gewählten Ordnern liegt." },
+        { id: "ordner", name: "Bestimmte Ordner", text: "Benutzt nur, was in deinen gewählten Ordnern liegt." },
         { id: "programme", name: "Bestimmte Programme", text: "Bedient nur Programme von deiner Liste, auf einem eigenen Bildschirm." },
         { id: "alles", name: "Alles", text: "Darf alles, was du auch darfst. Hier sperrt Kniff nichts ab." }
-    ]
+    ].filter(t => s.erlaubt.includes(t.id))
 
     Rollfeld {
         id: rolle
@@ -29,6 +29,7 @@ FocusScope {
                 Umschalter {
                     focus: true
                     checked: feld.s.an
+                    enabled: feld.s.erlaubt.length > 1
                     Accessible.name: "KI ein und aus"
                     onToggled: checked ? Ki.setzeStufe("reden") : Ki.notaus()
                 }
@@ -37,7 +38,7 @@ FocusScope {
                 visible: !feld.s.an
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: "Die KI ist aus. Schaltest du sie ein, darf sie zuerst nur reden. Mehr erlaubst du ihr selbst."
+                text: feld.s.erlaubt.length < 2 ? "Auf diesem Rechner ist die KI nicht erlaubt. Ändern kann das nur, wer ihn verwaltet." : "Die KI ist aus. Schaltest du sie ein, darf sie zuerst nur reden. Mehr erlaubst du ihr selbst."
             }
 
             // ---- Absturz
@@ -135,7 +136,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
                 font.pixelSize: 13
                 color: Thema.neben
-                text: "Was die KI lesen darf, geht an ihren Anbieter."
+                text: "Was die KI lesen darf, geht an ihren Anbieter." + (feld.s.grenzen ? " " + feld.s.grenzen : "")
             }
             Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: feld.s.meldung || (feld.s.an ? feld.s.fehlt : "") }
             Flow {
@@ -146,7 +147,7 @@ FocusScope {
                 Knopf { visible: feld.s.fehlt !== "" && feld.s.seite !== ""; betont: true; text: feld.s.helfer + " einrichten"; bild: "runterladen"; onClicked: Ki.richteEin(feld.s.kennung) }
                 Knopf { visible: feld.s.laeuft.length > 0; text: "Not-Aus"; bild: "aus"; onClicked: Ki.notaus() }
                 Knopf { text: "Protokoll"; onClicked: Ki.protokoll() }
-                Knopf { text: "Anderer Helfer"; onClicked: K.tue("einstellungen-ki") }
+                Knopf { text: "Mehr einstellen"; onClicked: K.tue("einstellungen-ki") }
             }
 
             // ---- In Worten

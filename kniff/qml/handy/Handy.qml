@@ -13,7 +13,6 @@ Window {
     readonly property var geraet: geraete.find(g => g.id === w.ziel) || null
     readonly property bool apfel: w.welches === "iphone"
     property bool trennen: false
-    property bool mehr: false
     title: "Handy"
     width: 660
     minimumWidth: 560
@@ -22,7 +21,7 @@ Window {
     color: F.rahmen
     visible: true
     onClosing: Qt.quit()
-    onSeiteChanged: { roller.contentY = 0; trennen = false; mehr = false; }
+    onSeiteChanged: { roller.contentY = 0; trennen = false; }
 
     Shortcut { sequence: "Esc"; onActivated: fenster.seite === "start" ? fenster.close() : D.oeffne("start") }
     Shortcut { sequence: "Alt+Left"; enabled: fenster.seite !== "start"; onActivated: D.oeffne("start") }
@@ -107,18 +106,32 @@ Window {
         Row { spacing: 10; Knopf { text: "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
     }
 
+    component Hilfekarte: Karte {
+        id: hilfe
+        property string variante
+        RowLayout {
+            spacing: 12
+            ColumnLayout {
+                spacing: 1
+                Fett { text: "Es klappt nicht?" }
+                Neben { text: "Kniff sieht nach, woran es liegt, und sagt dir, was hilft." }
+            }
+            Knopf { text: "Fehler suchen"; onClicked: D.suche(hilfe.variante) }
+        }
+    }
+
     component Freigabekarte: Karte {
         id: freigabe
         property bool offen: false
         property string wohin
-        property string dazu: ""
         T { text: "Muss ich am Router etwas freigeben?"; font.pixelSize: 14; color: F.akzentwort
             Accessible.role: Accessible.Button; Accessible.name: text; Accessible.onPressAction: freigabe.offen = !freigabe.offen
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: freigabe.offen = !freigabe.offen } }
         Absatz { visible: freigabe.offen; text: "Zu Hause meistens nicht. Und zum Internet hin nie: Handy und Rechner reden nur in eurem eigenen Netz miteinander." }
         Absatz { visible: freigabe.offen; text: "Nur wenn sie in getrennten Netzen sind, muss der Router sie zueinander lassen. Das ist oft so, wenn das Handy im Gäste-WLAN ist. Am einfachsten: Nimm für beide dasselbe WLAN." }
+        Absatz { visible: freigabe.offen; text: "Manche WLANs trennen alle Geräte voneinander, auch im selben Netz. Das heißt „Geräteisolation“. Dann muss der Router genau diese beiden Geräte zueinander lassen." }
         Absatz { visible: freigabe.offen && !D.erweitert; text: "Die genauen Angaben für den Router stehen hier, wenn in den Einstellungen „Für Experten“ an ist." }
-        Neben { visible: freigabe.offen && D.erweitert; text: freigabe.wohin + freigabe.dazu }
+        Neben { visible: freigabe.offen && D.erweitert; text: freigabe.wohin }
         Row { visible: freigabe.offen && D.erweitert; Knopf { text: "Angaben kopieren"; onClicked: D.kopiere(freigabe.wohin) } }
     }
 
@@ -200,6 +213,8 @@ Window {
                 knoepfe: [Knopf { text: "Handy öffnen"; betont: true; onClicked: D.oeffneKabel(0) }]
             }
 
+            Hilfekarte { visible: fenster.seite === "start"; variante: "" }
+
             // ==================================================== Ohne App
             Titel { visible: fenster.seite === "teilen"; text: w.da ? "Dein Handy ist da" : "Lies den Code mit der Kamera deines Handys" }
             Karte {
@@ -239,7 +254,11 @@ Window {
                 visible: fenster.seite === "teilen" && w.text !== ""
                 Fett { text: "Text vom Handy" }
                 Absatz { text: w.text; maximumLineCount: 8; elide: Text.ElideRight }
-                Row { Knopf { text: "Kopieren"; betont: true; onClicked: D.kopiere(w.text) } }
+                Row {
+                    spacing: 10
+                    Knopf { visible: w.link; text: "Link öffnen"; betont: true; onClicked: D.oeffneLink() }
+                    Knopf { text: "Kopieren"; betont: !w.link; onClicked: D.kopiere(w.text) }
+                }
             }
             Karte {
                 visible: fenster.seite === "teilen" && w.netz
@@ -260,15 +279,10 @@ Window {
                     Knopf { text: w.gabetext ? "Text wegnehmen" : "Kopierten Text dazulegen"; onClicked: D.gibText() }
                 }
             }
-            Karte {
-                visible: fenster.seite === "teilen" && w.netz && !w.da
-                T { text: fenster.mehr ? "Es klappt nicht" : "Es klappt nicht?"; font.pixelSize: 14; color: F.akzentwort
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: fenster.mehr = !fenster.mehr } }
-                Absatz { visible: fenster.mehr; text: "Ist das Handy wirklich im WLAN und nicht nur im Mobilfunk? Im Gäste-WLAN dürfen Geräte meist nicht miteinander reden. Ein VPN auf dem Handy stört ebenfalls, schalte es kurz aus." }
-            }
+            Hilfekarte { visible: fenster.seite === "teilen" && w.netz && !w.da; variante: "teilen" }
             Freigabekarte {
                 visible: fenster.seite === "teilen" && w.netz && !w.da
-                wohin: "Vom Handy zum Rechner (" + w.ip + "): TCP " + D.ports + "."
+                wohin: D.freigabe("teilen")
             }
             Karte {
                 visible: fenster.seite === "teilen" && D.erweitert
@@ -360,9 +374,10 @@ Window {
 
             Freigabekarte {
                 visible: fenster.seite === "kde" && w.dienst && !fenster.gekoppelt.some(g => g.nah)
-                wohin: "Zwischen Handy und Rechner" + (w.ip ? " (" + w.ip + ")" : "") + ", in beide Richtungen: TCP und UDP 1714 bis 1764."
-                dazu: " In einem anderen Netz findet das Handy den Rechner nicht von selbst. Trage dann seine Adresse in der App von Hand ein."
+                wohin: D.freigabe("android")
             }
+
+            Hilfekarte { visible: fenster.seite === "kde" && w.dienst && !fenster.gekoppelt.some(g => g.nah); variante: "android" }
 
             // ==================================================== iPhone
             Titel { visible: fenster.seite === "iphone"; text: "Meldungen vom iPhone" }
@@ -390,13 +405,38 @@ Window {
                     Absatz { text: "Meldungen vom iPhone zeigen" }
                     Schalter { an: w.iphonean; Accessible.name: "Meldungen vom iPhone zeigen"; onGeklickt: D.iphoneAn(!an) }
                 }
+                RowLayout {
+                    visible: w.iphonean
+                    ColumnLayout {
+                        spacing: 1
+                        Absatz { text: "Musik auf dem iPhone steuern" }
+                        Neben { text: "Mit den Medientasten und dem Musik-Widget. Der Ton bleibt am iPhone." }
+                    }
+                    Schalter { an: w.musikan; Accessible.name: "Musik auf dem iPhone steuern"; onGeklickt: D.musikAn(!an) }
+                }
                 Lampe { visible: w.iphonean; an: w.bluetooth.meldet; text: w.bluetooth.meldet ? "Läuft. Neue Meldungen erscheinen hier am Rechner." : w.bluetooth.verbunden ? "Verbunden, aber das iPhone teilt noch keine Mitteilungen." : "Wartet, bis das iPhone in der Nähe ist." }
+                Neben { visible: w.bluetooth.akku >= 0; text: "Akku vom iPhone: " + w.bluetooth.akku + " %" }
             }
+            Karte {
+                visible: fenster.seite === "iphone" && w.iphonean && w.apps.length > 0
+                Fett { text: "Welche Apps dürfen sich hier melden?" }
+                Neben { text: "In der Liste steht jede App, die sich schon einmal gemeldet hat." }
+                Repeater {
+                    model: w.apps
+                    RowLayout {
+                        id: app
+                        required property var modelData
+                        Absatz { text: app.modelData.name }
+                        Schalter { an: app.modelData.an; Accessible.name: app.modelData.name; onGeklickt: D.appAn(app.modelData.id, !an) }
+                    }
+                }
+            }
+            Hilfekarte { visible: fenster.seite === "iphone" && (w.iphonean || w.bluetooth.bluetooth !== "an") && !w.bluetooth.meldet && !w.koppelt; variante: "iphone" }
             Karte {
                 visible: fenster.seite === "iphone"
                 Fett { text: "Was mit dem iPhone geht" }
                 Repeater {
-                    model: [[true, "Fotos, Videos und Dateien schicken, in beide Richtungen, ohne App"], [true, "Meldungen am Rechner lesen, über Bluetooth"],
+                    model: [[true, "Fotos, Videos und Dateien schicken, in beide Richtungen, ohne App"], [true, "Meldungen am Rechner lesen, über Bluetooth"], [true, "Musik steuern und Codes aus Nachrichten kopieren"],
                             [true, "Fotos mit dem Kabel holen"], [false, "Auf Nachrichten am Rechner antworten"], [false, "AirDrop"]]
                     RowLayout {
                         required property var modelData
@@ -420,6 +460,9 @@ Window {
                 spacing: 10
                 Knopf { text: "Datei schicken"; betont: true; onClicked: D.schicke(w.ziel) }
                 Knopf { text: "Dateien auf dem Handy ansehen"; onClicked: D.durchsuche(w.ziel) }
+                Knopf { text: "Kopiertes schicken"; onClicked: D.gibKopiertes(w.ziel) }
+                Knopf { visible: fenster.geraet?.foto ?? false; text: w.fotografiert ? "Wartet auf das Foto …" : "Foto mit dem Handy machen"; enabled: !w.fotografiert; onClicked: D.macheFoto(w.ziel) }
+                Knopf { visible: w.smsda && (fenster.geraet?.sms ?? false); text: "SMS lesen und schreiben"; onClicked: D.leseSms(w.ziel) }
                 Knopf { text: "Handy klingeln lassen"; onClicked: D.klingle(w.ziel) }
             }
             Neben { visible: fenster.seite === "geraet" && fenster.geraet !== null && !fenster.geraet.nah; text: "Gerade nicht erreichbar. Ist das Handy im selben WLAN?" }

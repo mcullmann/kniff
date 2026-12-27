@@ -1231,7 +1231,7 @@ class Kern(QObject):
 
     def wache(self, was):
         if was == "immer:ki-aus":
-            QTimer.singleShot(150, self.ki.mitgehoert)
+            QTimer.singleShot(150, lambda t=time.monotonic(): self.ki.mitgehoert(t))
         elif was == "immer:spielmodus":
             self.spiel.taste(True)
         elif was == "win-unten":
@@ -1291,6 +1291,8 @@ class Kern(QObject):
         if aktion == "stumm-still":     # vom Schieberegler aus: Klappe offen lassen
             self.system_.stumm(False)
             return
+        if aktion in self.werk.fehlt:
+            return True
         if aktion.partition("-")[0] == "film":
             self.ideen.wahl_zu()
             self.film.tue(aktion)
@@ -1385,6 +1387,8 @@ class Kern(QObject):
             self.starte_kniff("backup", *([rest] if rest == "rueckweg" else []))
         elif aktion == "handy":
             self.starte_kniff("handy")
+        elif aktion == "fehlersuche":
+            self.starte_kniff("fehlersuche")
         elif aktion == "qr":
             self.zeigeCode(0)
         elif aktion == "iphone-koppeln":
@@ -1676,6 +1680,13 @@ class Kern(QObject):
             b.neu.emit(m)
         b.geaendert.emit()
         return alt
+
+    def kopiere_geheim(self, text):
+        """Für Einmalcodes: lässt sich einfügen, bleibt aber wie ein Passwort aus dem Verlauf der Zwischenablage."""
+        d = QMimeData()
+        d.setText(text)
+        d.setData("x-kde-passwordManagerHint", b"secret")
+        QGuiApplication.clipboard().setMimeData(d)
 
     def meldung_ohne_knoepfe(self, n):
         if self.eigene_knoepfe.pop(n, None) is not None:

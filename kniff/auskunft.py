@@ -682,10 +682,20 @@ class Auskunft(QObject):
     # ------------------------------------------------------------ Handy
     def l_handy(self, gib):
         gib([{"id": "start", "name": "Handy verbinden", "hilfe": "Fotos und Dateien schicken, Meldungen am Rechner lesen. Für iPhone und Android.", "art": "knopf", "wert": "Öffnen", "bild": "handy"},
-             {"id": "teilen", "name": "Fotos und Dateien schicken", "hilfe": "Ohne App: QR-Code mit der Kamera lesen, fertig.", "art": "knopf", "wert": "QR-Code zeigen", "bild": "bild"}])
+             {"id": "teilen", "name": "Fotos und Dateien schicken", "hilfe": "Ohne App: QR-Code mit der Kamera lesen, fertig.", "art": "knopf", "wert": "QR-Code zeigen", "bild": "bild"},
+             {"id": "suche", "name": "Etwas klappt nicht", "hilfe": "Kniff sieht nach, woran es liegt.", "art": "knopf", "wert": "Fehler suchen", "bild": "lupe"}])
 
     def t_handy(self, k, _v):
-        self.kern.starte_kniff("handy", *(["--teilen"] if k == "teilen" else []))
+        if k == "suche":
+            self.kern.starte_kniff("fehlersuche", "handy")
+        else:
+            self.kern.starte_kniff("handy", *(["--teilen"] if k == "teilen" else []))
+
+    def l_fehlersuche(self, gib):
+        gib([{"id": "start", "name": "Etwas klappt nicht", "hilfe": "Handy, Internet, Ton, Drucker und mehr: Kniff sieht nach, woran es liegt.", "art": "knopf", "wert": "Fehler suchen", "bild": "lupe"}])
+
+    def t_fehlersuche(self, _k, _v):
+        self.kern.starte_kniff("fehlersuche")
 
     # ------------------------------------------------------------ Netz
     def l_netz_jetzt(self, gib):
@@ -1180,15 +1190,18 @@ class Auskunft(QObject):
     def l_diktat(self, gib):
         i = self.kern.ideen
         laedt = i.d["lage"] == "laedt"
+        aus = self.kern.regelung.ohne_diktat        # dann steht hier nur noch, was sich löschen lässt
+        modelle = [m for m in json.loads(i.diktatModelle) if m["da"] or not aus]
 
         def zeile(m):
             jetzt = m["id"] == i.d["modell"]
-            stand = f"{i.d['prozent']} %" if laedt and jetzt else "Wird benutzt" if m["da"] and jetzt else "Geladen" if m["da"] else ""
+            stand = f"{i.d['prozent']} %" if laedt and jetzt else "Wird benutzt" if m["da"] and jetzt and not aus else "Geladen" if m["da"] else ""
             knopf = [] if laedt else [{"id": "weg", "name": "Löschen", "bild": "muell", "frage": f"{m['name']} löschen? Du kannst es jederzeit neu laden."}] if m["da"] \
                 else [{"id": "laden", "name": f"{m['name']} laden ({m['mb']} MB)", "bild": "runterladen"}]
             return {"id": m["id"], "name": m["name"] + (" (empfohlen)" if m["empfohlen"] else ""), "hilfe": f"{m['text']} Beim Diktieren braucht es etwa {f"{m['ram'] / 1000:.1f}".replace('.', ',')} GB Arbeitsspeicher.",
                     "bild": "mikrofon", "art": "info", "wert": stand, "knoepfe": knopf}
-        gib([zeile(m) for m in json.loads(i.diktatModelle)])
+        gib([zeile(m) for m in modelle] if modelle or aus else
+            [{"id": "keine", "name": "Für diesen Rechner gibt es noch keine Spracherkennung.", "bild": "mikrofon", "art": "info", "wert": ""}])
 
     def t_diktat(self, k, _v):
         m, _, was = k.partition("/")

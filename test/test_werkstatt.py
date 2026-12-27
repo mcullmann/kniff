@@ -250,6 +250,38 @@ class Einfach(unittest.TestCase):
 
 @unittest.skipUnless(werkstatt, "PyQt6 oder python-xlib fehlt")
 class Werkstatt(unittest.TestCase):
+    @staticmethod
+    def halbe(eigene, aus):
+        """Eine Werkstatt nur mit dem, was die Tasten brauchen."""
+        w = unittest.mock.Mock(k=unittest.mock.Mock(e={"tasten": eigene, "regeln": [], "automatik": []}), r=unittest.mock.Mock(ohne_diktat=aus))
+        w.lies = lambda: werkstatt.Werkstatt.lies(w)
+        w.setze_plan = lambda neu: werkstatt.Werkstatt.setze_plan(w, neu)
+        w.lies()
+        return w
+
+    def test_ohne_diktieren_sind_die_tasten_frei_und_bleiben_gemerkt(self):
+        w = self.halbe({"Win+b": "diktieren"}, True)
+        self.assertNotIn("diktieren", w.plan.values())
+        werkstatt.Werkstatt.loese(w, "Win+k")
+        self.assertEqual(w.k.e["tasten"], {"Win+b": "diktieren", "Win+k": ""})
+        werkstatt.Werkstatt.tastenZurueck(w, "karte")
+        self.assertEqual(w.k.e["tasten"], {"Win+b": "diktieren"})
+        werkstatt.Werkstatt.tastenZurueck(w, "")
+        self.assertEqual(w.k.e["tasten"], {})
+        w.fang_ = {"kombi": "Win+h", "alt": "", "aktion": "karte"}     # die freie Taste lässt sich neu vergeben
+        werkstatt.Werkstatt.belege(w)
+        self.assertEqual((w.plan["Win+h"], w.k.e["tasten"]), ("karte", {"Win+h": "karte"}))
+        self.assertEqual(self.halbe({}, False).plan["Win+h"], "diktieren")
+
+    def test_abgewaehltes_diktieren_fehlt_in_den_einstellungen(self):
+        def seite(abgewaehlt, geladen):
+            r = unittest.mock.Mock(abgewaehlt=abgewaehlt)
+            with unittest.mock.patch.object(regelung.diktat, "bereit", return_value=geladen):
+                return next((s for s in regelung.Regelung.katalog(r) if s["id"] == "diktat"), None)
+        self.assertIsNone(seite({"diktat"}, False))
+        self.assertEqual([t["liste"] for t in seite({"diktat"}, True)["teile"]], ["diktat"])       # nur noch löschen
+        self.assertEqual(len(seite({"ki"}, False)["teile"]), 2)
+
     def test_uhrzeit_auch_ueber_mitternacht(self):
         self.assertTrue(werkstatt.dazwischen(1439, 1, 0))
         self.assertTrue(werkstatt.dazwischen(479, 480, 480))
