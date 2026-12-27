@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, skins, suchen, tasten, webseiten  # noqa: E402
+from . import bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -55,7 +55,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Kniff">
 <method name="NeuLesen"/>
 </interface></node>"""
 
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups")
 # Was „kniff tue“ außer Tasten und Klappen noch annimmt
 WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
@@ -216,6 +216,7 @@ class Kern(QObject):
         self.iphone = IPhone(self, self.system_.dbus)
         self.rundgang = Rundgang(self)
         self.kinder = Kinder(self)
+        self.setups = setupwerk.Setups(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -482,6 +483,7 @@ class Kern(QObject):
             server.schreibe_starter()
         except OSError as f:
             print("kniff: Server:", f)
+        setupwerk.schreibe_starter()
         o = server.ordner()
         soll = {str(p) for p in (einstellungen.ordner(), server.ssh_ordner(), o and (o if o.is_dir() else o.parent)) if p and p.is_dir()}      # der Ordner darüber: falls dieser erst entsteht
         ist = set(self.serverwache.directories())
@@ -1016,6 +1018,9 @@ class Kern(QObject):
         if k.startswith("tue:"):
             self.tue(k[4:])
             return
+        if k.startswith(setups.VORNE):
+            self.setups.stelleHer(k)
+            return
         if k.startswith("webseite:"):
             self.starte_kniff("webseite", k[9:])
             return
@@ -1318,7 +1323,7 @@ class Kern(QObject):
             self.zeige("schublade")
             return True
         self.klappe_zu()
-        if self.spiel.tue(aktion) or self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
+        if self.setups.tue(aktion) or self.spiel.tue(aktion) or self.ki.tue(aktion) or self.ideen.tue(aktion) or self.werk.tue(aktion):
             return True
         art, _, rest = aktion.partition("-")
         if aktion in ("links", "rechts", "oben", "unten"):
@@ -1454,7 +1459,7 @@ class Kern(QObject):
     @staticmethod
     def kennt(aktion):
         art, _, rest = aktion.partition("-")
-        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or aktion.startswith("anordnung:") and len(aktion) > 10 or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu")
+        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or aktion.startswith("anordnung:") and len(aktion) > 10 or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu") or setupwerk.Setups.kennt(aktion)
 
     def terminals(self):
         """Alle Terminals; Bekanntes steht vorn."""
@@ -1729,6 +1734,8 @@ class Kern(QObject):
     @pyqtSlot(str)
     def strom(self, was):
         self.klappe_zu()
+        if was in ("abmelden", "neustart", "aus"):
+            self.setups.vor_dem_ende()
         if was == "abmelden":
             self.e.speichern()
             self.app.exit(0)
@@ -1932,7 +1939,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Grund", k.grund), ("Kinder", k.kinder)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Kniff.qml")))
@@ -1975,6 +1982,9 @@ def main():
     if os.environ.pop("KNIFF_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))
+        QTimer.singleShot(2800, k.setups.angemeldet)
+    else:
+        k.setups.angefangen = True      # nur neu geladen: Die Fenster sind alle noch da
     code = app.exec()
     k.film.schluss()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind

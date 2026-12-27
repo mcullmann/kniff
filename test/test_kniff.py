@@ -312,7 +312,7 @@ class Tasten(unittest.TestCase):
     def test_jede_aktion_der_tipps_gibt_es(self):
         tue = self.shell[self.shell.index("    def tue("):self.shell.index("    def busruf(")]
         klappen = re.search(r"KLAPPEN = \(([^)]*)\)", self.shell)[1]
-        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8") + (WURZEL / "kniff/werkstatt.py").read_text("utf-8") + (WURZEL / "kniff/kistelle.py").read_text("utf-8") + (WURZEL / "kniff/spielmodus.py").read_text("utf-8")
+        tue += (WURZEL / "kniff/ideen.py").read_text("utf-8") + (WURZEL / "kniff/setupwerk.py").read_text("utf-8") + (WURZEL / "kniff/werkstatt.py").read_text("utf-8") + (WURZEL / "kniff/kistelle.py").read_text("utf-8") + (WURZEL / "kniff/spielmodus.py").read_text("utf-8")
         plaetze = (WURZEL / "kniff/fenster.py").read_text("utf-8")
         # auch die Klassenaktionen „fenster-…“ sind einzeln ausgeschrieben
         for a in {*re.findall(r'aktion: "([a-z-]+)"', self.tipps), *tasten.VORGABE.values(), *tasten.NAMEN}:

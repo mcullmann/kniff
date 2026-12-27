@@ -29,10 +29,10 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, programme, skins, zuruf  # noqa: E402
+from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, programme, setups, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
-BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}</interface></node>"""
+BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}{zuruf.STANDXML}</interface></node>"""
 START = "kniff:start"
 FELDER = ("standard::name,standard::display-name,standard::type,standard::size,standard::fast-content-type,standard::content-type,standard::is-hidden,"
           "standard::is-symlink,standard::target-uri,time::modified,time::created,unix::mode,owner::user,access::can-write,trash::orig-path,trash::deletion-date")
@@ -850,6 +850,8 @@ class Dateien(QObject):
     meldung = pyqtSignal(str, bool)         # Text; lässt es sich rückgängig machen?
     anmeldung = pyqtSignal("QVariant")
     neuesFenster = pyqtSignal(str, "QVariant")
+    fensterAusSetup = pyqtSignal(str)           # ein gemerktes Fenster als JSON, siehe setups.py
+    standGefragt = pyqtSignal()                 # QML antwortet sofort mit merkeStand()
     neuesFensterMit = pyqtSignal(QObject, "QVariantList", str)     # ein Reiter, der umzieht, sein Platz [x, y, Breite, Höhe] und ein Terminalfenster, das darin aufgeht
     _ruf = pyqtSignal(object)
 
@@ -2108,6 +2110,36 @@ class Dateien(QObject):
         o = self.e["startort"]
         return o if o == START or not lokal(o) or os.path.isdir(lokal(o)) else START
 
+    @pyqtSlot(str)
+    def merkeStand(self, text):
+        self.stand_ = text
+
+    def stand(self):
+        """Welche Reiter und Felder jedes Fenster zeigt, als JSON."""
+        self.stand_ = "{}"
+        self.standGefragt.emit()
+        return self.stand_
+
+    def aus_setup(self, id, marke):
+        """Öffnet ein Fenster so, wie ein Setup es sich gemerkt hat. Fehlt ein Ordner inzwischen, steht dort die Startseite."""
+        f = setups.eintrag(id, marke)
+        if not f or f["art"] != "dateien":
+            return
+        nr = 0
+
+        def lauf(b):
+            nonlocal nr
+            if "teil" in b:
+                return {**b, "a": lauf(b["a"]), "b": lauf(b["b"])}
+            if b["art"] == "konsole":
+                nr += 1
+                return {"art": "konsole", "nr": nr - 1}
+            if b["art"] == "ordner":
+                weg = b["uri"].startswith("file:") and not os.path.isdir(lokal(b["uri"])) or b["uri"].startswith("admin:")
+                return {"art": "ordner", "uri": START if weg else b["uri"]}
+            return b
+        self.fensterAusSetup.emit(json.dumps({"id": id, "marke": marke, "reiter": [lauf(b) for b in f["reiter"]], "aktuell": f["aktuell"]}))
+
     def oeffne_orte(self, uris, waehle=()):
         if not uris and waehle:
             uris = [Gio.File.new_for_uri(waehle[0]).get_parent().get_uri()]
@@ -2135,9 +2167,10 @@ def adressen(a):
 
 def main(a):
     mische = a[1:] if a[:1] == ["--mische"] else None        # Auftrag vom Terminal, siehe gaeste.py
-    orte, waehle = adressen(a) if mische is None else ([], [])
+    setup = a[1:] if a[:1] == ["--setup"] and len(a) == 3 else None
+    orte, waehle = adressen(a) if mische is None and setup is None else ([], [])
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-    auftrag = ("Oeffne", GLib.Variant("(asas)", (orte, waehle))) if mische is None else ("Tue", GLib.Variant("(sas)", ("mische", mische)))
+    auftrag = ("Oeffne", GLib.Variant("(asas)", (orte, waehle))) if mische is None and setup is None else ("Tue", GLib.Variant("(sas)", ("setup", setup) if setup else ("mische", mische)))
     try:
         bus.call_sync(BUSNAME, BUSPFAD, BUSNAME, *auftrag, None, Gio.DBusCallFlags.NO_AUTO_START, 5000)
         return 0            # läuft schon und macht dort ein Fenster auf
@@ -2181,11 +2214,19 @@ def main(a):
         return 3
 
     def ruf(_b, _s, _o, _i, name, werte, antwort):
+        if name == "Stand":
+            antwort.return_value(GLib.Variant("(s)", (d.stand(),)))
+            return
         antwort.return_value(None)
-        QTimer.singleShot(0, lambda w=werte.unpack(): (g.ruf if name == "Tue" else d.oeffne_orte)(*w))
+        w = werte.unpack()
+        QTimer.singleShot(0, lambda: d.aus_setup(*w[1]) if name == "Tue" and w[0] == "setup" and len(w[1]) == 2 else (g.ruf if name == "Tue" else d.oeffne_orte)(*w))
     bus.register_object(BUSPFAD, Gio.DBusNodeInfo.new_for_xml(BUSXML).interfaces[0], ruf, None, None)
     Gio.bus_own_name_on_connection(bus, BUSNAME, Gio.BusNameOwnerFlags.NONE, None, None)
-    if mische is None:
+    if setup:
+        d.aus_setup(*setup)
+        if not d.fenster:
+            d.oeffne_orte([])
+    elif mische is None:
         d.oeffne_orte(orte, waehle)
     else:
         g.ruf("mische", mische)

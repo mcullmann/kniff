@@ -258,6 +258,7 @@ Item {
                             { name: name, haken: leiste.lage.seite === k, tun: () => K.anpassen(leiste.zweit ? "zweitleiste" : "seite", k) })).concat([
                             { trenner: true },
                             { name: "Mit der Maus verschieben", haken: leiste.w.leisteziehen, tun: () => K.anpassen("leisteziehen", !leiste.w.leisteziehen) }]) },
+                        { name: "Setups …", bild: "stapel", tun: "setups" },
                         { name: "Tastaturkarte", bild: "tastatur", tun: "karte" },
                         { name: "Trick-Sammlung", bild: "stern", tun: "tricks" },
                         { trenner: true },

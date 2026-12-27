@@ -7,6 +7,7 @@ Window {
     property var ersteOrte: []
     property int versatz: 0
     property var mitgebracht: null          // Platz und Reiter, wenn das Fenster aus einem herausgezogenen Reiter entsteht
+    property var setup: null                // Reiter und Felder, wie ein Setup sie sich gemerkt hat: {id, marke, reiter, aktuell}
     property int nr: 0                      // Nummer des Fensters auf dem Bildschirm
     property var amt: null                  // Dateien.qml; dort entstehen die Reiter
     property var reiter: []                 // jeder ein Blatt mit einem oder mehreren Feldern: Ordner (Blick) und Gäste (Terminal, Browser), bunt gemischt
@@ -63,6 +64,12 @@ Window {
         setzeReiter(l, zeigen ? l.indexOf(zeigen) : vorn ? l.indexOf(vorn) : 0);
     }
     function hoere(b) { if (b.gast) b.weg.connect(() => gastWeg(b)); }
+    function ausSetup(n) {
+        const quer = k => k.teil === "rechts";
+        if (n.teil) return { teil: n.teil, bei: n.bei, bund: n.teil === "unten" && quer(n.a) && quer(n.b) && Math.abs(n.a.bei - n.b.bei) < .02, a: ausSetup(n.a), b: ausSetup(n.b) };
+        const g = n.art === "konsole" ? G.ausSetup(setup.id, setup.marke, n.nr) : n.art === "browser" ? G.mitSeiten(n.adressen) : null;
+        return g || D.blick(n.art === "ordner" ? n.uri : "kniff:start");
+    }
     function neuerReiter(uri, hinten) {
         geht = null;
         const r = amt.neuesBlatt(D.blick(uri));
@@ -390,6 +397,13 @@ Window {
         x = p.length ? p[0] : Screen.virtualX + Math.max(0, (Screen.width - width) / 2) + versatz * 28;
         y = p.length ? Math.max(Screen.virtualY, p[1]) : Screen.virtualY + Math.max(0, (Screen.height - height) / 2 - 20) + versatz * 28;
         nr = G.melde_an(w);
+        if (setup) {
+            G.kennzeichne(nr, setup.marke);
+            const neue = setup.reiter.map(b => amt.blattplan.createObject(amt, { baum: ausSetup(b) }));
+            for (const r of neue) r.aktiv = r.felder[0];
+            fuegeEin(neue, 0, neue[setup.aktuell] || neue[0]);
+            zeigeStand();
+        }
         for (const o of ersteOrte)
             neuerReiter(o, reiter.length > 0);
         if (mitgebracht && mitgebracht.reiter.length) {

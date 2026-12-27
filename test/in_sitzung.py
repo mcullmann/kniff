@@ -2049,6 +2049,183 @@ def gaeste_ueberleben_absturz():
             assert t.frage("echo $$") == wer
 
 
+def stand_von(wer):
+    """Was „Terminal“ oder „Dateien“ über ihre Fenster sagen."""
+    from gi.repository import GLib
+    from kniff.zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL
+    name, pfad = {"terminal": (TERMINAL, GASTPFAD), "dateien": (DATEIEN, DATEIENPFAD)}[wer]
+    try:
+        return json.loads(Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(name, pfad, name, "Stand", None, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None).unpack()[0])
+    except GLib.Error:
+        return {}
+
+
+class Setupprobe(Gemischt):
+    """Räumt gemerkte Setups vorher und nachher weg."""
+    def __enter__(self):
+        from kniff import setups
+        self.setups = setups
+        self.alt = setups.datei().read_bytes() if setups.datei().exists() else None
+        setups.schreibe([])
+        return super().__enter__()
+
+    def __exit__(self, *a):
+        super().__exit__(*a)
+        subprocess.run(["pkill", "-x", "xterm"], check=False)
+        self.setups.schreibe([])
+        if self.alt:
+            self.setups.datei().write_bytes(self.alt)
+        x.gehe(0)
+
+    def merke(self, name):
+        subprocess.run(["kniff", "setup", "--merke", name], check=True)
+        assert warte(lambda: self.setups.finde(name), 5), f"„{name}“ ist nicht gemerkt"
+        return self.setups.finde(name)
+
+    def stelle_her(self, name, frist=30):
+        """Öffnet ein Setup und wartet, bis die Oberfläche fertig ist: Dann ist das letzte Fenster aktiv und nichts rückt mehr."""
+        subprocess.run(["kniff", "setup", name], check=True)
+        soll = self.setups.finde(name)["fenster"]
+        assert warte(lambda: all(self.wo(f["marke"]) for f in soll), frist), f"Es fehlt: {[f['name'] for f in soll if not self.wo(f['marke'])]}"
+        time.sleep(3)
+        lies()
+        return {f["marke"]: self.wo(f["marke"]) for f in soll}
+
+    @staticmethod
+    def wo(marke):
+        """Das Fenster, das diese Marke trägt; zwei wären ein Fehler."""
+        da = [n for n in x.liste if marke in x.text(x.fenster(n), "_KNIFF_SETUP").split()]
+        assert len(da) < 2, f"zwei Fenster für einen Eintrag: {[x.liste[n]['titel'] for n in da]}"
+        return da[0] if da else 0
+
+
+@probe
+def setup_stellt_alles_wieder_her():
+    """Merken, alles durcheinanderbringen und schließen, mit einem Aufruf wieder herstellen: Plätze, Arbeitsflächen, Ordner und geteiltes Terminal."""
+    with Setupprobe() as t:
+        wo = Path(t.ort.name)
+        for o in ("eins", "zwei"):
+            (wo / o).mkdir()
+        eins, zwei = fenster(2)
+        x.lege(eins, "obenlinks")
+        x.lege(zwei, "untenlinks")
+        subprocess.Popen(["kniff", "dateien", str(wo / "eins")])
+        assert warte(lambda: len(dateifenster()) == 1, 10)
+        ordner = dateifenster()[0]["nr"]
+        x.lege(ordner, "rechts")
+        subprocess.Popen(["kniff", "terminal"], cwd=wo / "zwei")
+        assert warte(lambda: len(terminals()) == 1, 10)
+        konsole = terminals()[0]["nr"]
+        time.sleep(1)
+        taste("ctrl+shift+2")
+        time.sleep(1)
+        x.bringe(konsole, 1)
+        x.gehe(0)
+        assert warte(lambda: x.liste[konsole]["flaeche"] == 1 and x.flaeche == 0)
+        for n, p in ((eins, "obenlinks"), (zwei, "untenlinks"), (ordner, "rechts")):
+            erwarte(n, p)
+        s = t.merke("Arbeit")
+        nach = {f["art"]: f for f in s["fenster"]}
+        assert len(s["fenster"]) == 4, [f["name"] for f in s["fenster"]]
+        assert nach["dateien"]["reiter"] == [{"art": "ordner", "uri": (wo / "eins").as_uri()}], nach["dateien"]["reiter"]
+        assert len(t.setups.blaetter(nach["terminal"]["reiter"][0])) == 2, nach["terminal"]["reiter"]
+
+        # Erst nur verschoben: Dieselben Fenster rücken zurück, nichts geht doppelt auf.
+        x.lege(eins, "rechts")
+        x.minimiere(zwei)
+        x.bringe(ordner, 2)
+        x.gehe(2)
+        warte(lambda: x.flaeche == 2)
+        da = t.stelle_her("Arbeit")
+        assert set(da.values()) == {eins, zwei, ordner, konsole}, "andere Fenster als vorher"
+        assert x.flaeche == 0 and x.liste[ordner]["flaeche"] == 0 and x.liste[konsole]["flaeche"] == 1
+        for n, p in ((eins, "obenlinks"), (zwei, "untenlinks"), (ordner, "rechts")):
+            erwarte(n, p)
+        assert not x.liste[zwei]["minimiert"], "das weggelegte Fenster bleibt weg"
+
+        # Jetzt alles geschlossen und etwas anderes offen.
+        for n in (ordner, zwei):
+            x.schliesse(n)
+        subprocess.run(["pkill", "-f", "m kniff terminal"], check=False)     # vor dem Schließen zweier Felder fragt es
+        assert warte(lambda: not terminals() and not dateifenster() and zwei not in x.liste, 8), f"schließt nicht: {[f['titel'] for f in x.programme()]}"
+        subprocess.Popen(["xterm", "-name", "fremd", "-class", "Fremd", "-T", "fremd", "-e", "cat"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: any(f["titel"] == "fremd" for f in x.programme()))
+        fremd = next(f["nr"] for f in x.programme() if f["titel"] == "fremd")
+        x.lege(eins, "rechts")
+        da = t.stelle_her("Arbeit")
+        nach = {f["art"]: da[f["marke"]] for f in s["fenster"]}
+        assert eins in da.values() and fremd not in da.values()
+        assert x.liste[fremd]["minimiert"], "das fremde Fenster liegt noch im Weg"
+        erwarte(eins, "obenlinks")
+        erwarte(nach["dateien"], "rechts")
+        erwarte(next(n for n in da.values() if n not in (eins, nach["dateien"], nach["terminal"])), "untenlinks")
+        assert x.liste[nach["terminal"]]["flaeche"] == 1, "das Terminal liegt auf der falschen Arbeitsfläche"
+        baum = stand_von("terminal")[str(nach["terminal"])]["reiter"][0]
+        assert [Path(b["ordner"]).name for b in t.setups.blaetter(baum)] == ["zwei", "zwei"], baum
+        assert stand_von("dateien")[str(nach["dateien"])]["reiter"] == [{"art": "ordner", "uri": (wo / "eins").as_uri()}]
+
+        subprocess.run(["kniff", "setup", "--zurueck"], check=True)
+        assert warte(lambda: not x.liste[fremd]["minimiert"] and platz(eins) == "rechts"), "„Zurück“ stellt den Stand davor nicht her"
+
+
+@probe
+def setups_wechseln():
+    """Zwei Setups mit eigenem Skin und einem Fensterstapel: hin und her, ohne dass etwas doppelt aufgeht; Tasten und Karte in der Oberfläche."""
+    with Setupprobe() as t:
+        skin = Einstellungen()["skin"]
+        eins, zwei, drei = fenster(3)
+        x.lege(eins, "links")
+        x.lege(zwei, "rechts")
+        warte(lambda: platz(zwei) == "rechts")
+        x.schliesse(drei)
+        warte(lambda: drei not in x.liste)
+        a = t.merke("Arbeit")
+        x.minimiere(eins)
+        x.lege(zwei, "links")
+        warte(lambda: platz(zwei) == "links" and x.liste[eins]["minimiert"])
+        subprocess.Popen(["kniff", "dateien", t.ort.name])
+        assert warte(lambda: len(dateifenster()) == 1, 10)
+        ordner = dateifenster()[0]["nr"]
+        x.lege(ordner, "rechts")
+        erwarte(ordner, "rechts")
+        b = t.merke("Privat")
+        t.setups.aendere(b["id"], dazu={"skin": "papier"})
+        t.setups.aendere(a["id"], dazu={"skin": skin})
+        try:
+            for name, anders in (("Arbeit", skin), ("Privat", "papier"), ("Arbeit", skin)):
+                t.stelle_her(name)
+                assert len(x.programme()) == 3, [f["titel"] for f in x.programme()]
+                erwarte(zwei, "rechts" if name == "Arbeit" else "links")
+                assert x.liste[eins]["minimiert"] == (name == "Privat") and x.liste[ordner]["minimiert"] == (name == "Arbeit"), name
+                assert warte(lambda: Einstellungen()["skin"] == anders), f"{name}: falscher Skin"
+            # Win+U und die Ziffer
+            taste("super+u")
+            assert warte(lambda: offen("Kniff")), "Win+U zeigt nichts"
+            time.sleep(.5)
+            taste("2")
+            assert warte(lambda: not x.liste[ordner]["minimiert"] and x.liste[eins]["minimiert"], 8), "die Ziffer öffnet das zweite Setup nicht"
+        finally:
+            time.sleep(2)
+            subprocess.run(["kniff", "setze", skin], check=True)
+
+
+@probe
+def sitzung_geht_weiter():
+    """„Mit allem, was zuletzt offen war“: Kniff merkt sich den Stand von selbst und überschreibt ihn nicht, wenn alles zu ist."""
+    with Setupprobe() as t, Eingestellt(setup_anmelden="weiter"):
+        t.setups.sitzungsdatei().unlink(missing_ok=True)
+        eins, zwei = fenster(2)
+        x.lege(eins, "links")
+        x.lege(zwei, "rechts")
+        assert warte(lambda: (s := t.setups.letzte()) and {f["lage"] for f in s["fenster"] if isinstance(f["lage"], str)} == {"links", "rechts"}, 20), "die Sitzung ist nicht gemerkt"
+        fenster(0)
+        time.sleep(8)
+        assert len(t.setups.letzte()["fenster"]) >= 1, "der leere Schreibtisch überschreibt die Sitzung"
+        subprocess.run(["kniff", "tue", "setup:setup--"], check=True)
+        assert warte(lambda: len(x.programme()) >= 1, 15), "die Sitzung kommt nicht wieder"
+        t.setups.sitzungsdatei().unlink(missing_ok=True)
+
+
 @probe
 def foto_bemalen():
     """Win+Umschalt+M: Bereich markieren, Pfeil malen, zuschneiden, speichern; danach „Gleich bemalen“ für jedes Foto."""

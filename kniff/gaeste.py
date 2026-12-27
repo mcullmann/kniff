@@ -30,6 +30,7 @@ from Xlib.protocol import event as xevent
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+from . import setups, webseiten  # noqa: E402
 from .programme import Programme  # noqa: E402
 from .zuruf import GASTPFAD, TERMINAL, kniff, rufe  # noqa: E402
 
@@ -257,8 +258,26 @@ class Gaeste(QObject):
     def fenster(self, nr):
         return self.wirte[nr].w if nr in self.wirte else None
 
+    @pyqtSlot(int, str)
+    def kennzeichne(self, nr, marke):
+        """An der Marke erkennt die Oberfläche ein Fenster wieder, das für ein Setup aufgeht."""
+        self.x(nr).change_property(self.a("WM_WINDOW_ROLE"), Xatom.STRING, 8, (setups.ROLLE + marke).encode())
+        self.d.flush()
+
+    @pyqtSlot(str, str, int, result=QObject)
+    def ausSetup(self, id, marke, nummer):
+        """Das Terminal an dieser Stelle eines gemerkten Fensters. Das Terminal liest selbst nach, was darin war."""
+        self.marke += 1
+        g = self.marken[str(self.marke)] = Gast(self, "terminal")
+        self.ruf_terminal("setup", self.marke, id, marke, nummer)
+        return g
+
+    @pyqtSlot("QVariantList", result=QObject)
+    def mitSeiten(self, seiten):
+        return self.neu("browser", "", [str(s) for s in seiten])
+
     @pyqtSlot(str, str, result=QObject)
-    def neu(self, art, ort):
+    def neu(self, art, ort, seiten=()):
         """Ein neuer Reiter. Er ist sofort da, sein Fenster kommt nach."""
         if art == "terminal":
             self.marke += 1
@@ -276,14 +295,17 @@ class Gaeste(QObject):
         self.warteuhr.start()
         aktion = neues_fenster_aktion(i.list_actions())
         os.chdir(Path.home())
+        wie = next((b for b in webseiten.browser() if b["id"] == k), None) if seiten else None
         try:
-            if aktion:
+            if wie:
+                subprocess.Popen(setups.browseraufruf(wie["befehl"], wie["art"], seiten), stdin=subprocess.DEVNULL, start_new_session=True)
+            elif aktion:
                 i.launch_action(aktion, None)
             else:
                 i.launch([], None)
-        except GLib.Error as f:
+        except (GLib.Error, OSError) as f:
             self.wartende.pop()
-            self.meldung.emit(f"{i.get_display_name()} startet nicht: {f.message}", False)
+            self.meldung.emit(f"{i.get_display_name()} startet nicht: {getattr(f, 'message', '') or f}", False)
             return None
         return g
 

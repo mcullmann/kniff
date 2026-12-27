@@ -72,6 +72,7 @@ Window {
                     { name: "Einfügen", bild: "ordner", tun: () => Tisch.einfuegen(), aktiv: Tisch.kannEinfuegen() },
                     { trenner: true }] : [];
                 K.menueGezeigt({ zeilen: ordner.concat([
+                    { name: "Setups …", tun: "setups", bild: "stapel" },
                     { name: "Bildschirme einstellen …", tun: "einstellungen-bildschirm", bild: "monitor" },
                     { name: "Skin wählen …", tun: "skins", bild: "pinsel" },
                     { name: "Hintergrundbild …", tun: "einstellungen-hintergrund", bild: "bild" },

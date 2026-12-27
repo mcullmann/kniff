@@ -562,6 +562,11 @@ class Fenster(QObject):
     def gehe(self, flaeche):
         self.melde(self.wurzel, "_NET_CURRENT_DESKTOP", [flaeche % self.flaechen, self.zeit])
 
+    def hole(self, nummer):
+        """Holt ein Fenster aus der Leiste zurück."""
+        self.fenster(nummer).map()
+        self.d.flush()
+
     def bringe(self, nummer, flaeche):
         self.melde(self.fenster(nummer), "_NET_WM_DESKTOP", [flaeche % self.flaechen, 2])
 

@@ -44,13 +44,13 @@ def pruefe_feld(f):
     return None
 
 
-def pruefe_baum(b, tiefe=0):
-    """Der Baum ohne alles, was nicht passt; der Nachbar bekommt den Platz."""
+def pruefe_baum(b, tiefe=0, feld=pruefe_feld):
+    """Der Baum ohne alles, was nicht passt; der Nachbar bekommt den Platz. „feld“ prüft ein Blatt."""
     if not isinstance(b, dict) or tiefe > TIEFE:
         return None
     if "teil" not in b:
-        return pruefe_feld(b)
-    a, c = pruefe_baum(b.get("a"), tiefe + 1), pruefe_baum(b.get("b"), tiefe + 1)
+        return feld(b)
+    a, c = pruefe_baum(b.get("a"), tiefe + 1, feld), pruefe_baum(b.get("b"), tiefe + 1, feld)
     if not a or not c or b["teil"] not in ("rechts", "unten"):
         return a or c
     bei = b.get("bei")

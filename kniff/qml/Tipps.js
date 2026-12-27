@@ -38,6 +38,7 @@ var alle = [
     { id: "tauschen", tasten: ["Win", "Umschalt", "→"], name: "Zwei Fenster tauschen", text: "tauscht zwei Fenster", ab: 2, aktion: "tausche-rechts" },
     { id: "ordnen", tasten: ["Win", "O"], name: "Fenster ordnen sich selbst", text: "lässt die Fenster sich selbst ordnen, noch einmal: aus", ab: 3, aktion: "ordnen" },
     { id: "nachbar", tasten: ["Win", "Alt", "→"], name: "Zum rechten Fenster", text: "wechselt zum Fenster rechts daneben", ab: 2, aktion: "zu-rechts" },
+    { id: "setups", tasten: ["Win", "U"], name: "Setups: alles auf einmal öffnen", text: "merkt sich deine Fenster und öffnet sie später alle auf einmal", ab: 3, aktion: "setups" },
     { id: "schnell", tasten: ["Win", "N"], name: "WLAN, Ton und Helligkeit", text: "zeigt WLAN, Ton und Helligkeit", ab: 0, aktion: "schnell" },
     { id: "zeit", tasten: ["Win", "C"], name: "Kalender, Wetter und Widgets", text: "zeigt Kalender, Wetter und deine Widgets", ab: 0, aktion: "zeit" },
     { id: "einstellungen", tasten: ["Win", "I"], name: "Einstellungen öffnen", text: "öffnet alle Einstellungen", ab: 0, aktion: "einstellungen" },

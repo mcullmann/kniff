@@ -19,6 +19,7 @@ AKTIONEN = (
     ("spielmodus", "Spielmodus an und aus", "applications-games", "spiele spielen gaming game mode zocken fps leistung schnell ruckelt"),
     ("karte", "Tastaturkarte", "input-keyboard", "tasten shortcuts tastenkürzel hilfe"),
     ("faecher-zu", "Alle Geheimfächer schließen", "system-lock-screen", "verschlüsselt abschließen"),
+    ("setups", "Setups: alles auf einmal öffnen", "view-grid", "sitzung speichern wiederherstellen profil arbeitsplatz arbeitsfläche fenster merken layout"),
     ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
 )
 

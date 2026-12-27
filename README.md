@@ -130,6 +130,10 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 ![Verschlüsseln: Überblick, Rettungszettel, Geheimfach in „Dateien“](docs/bilder/verschluesselung.png)
 
+**Setups.** Win + U merkt sich unter einem Namen, welche Programme geöffnet sind, was sie zeigen und wo ihre Fenster liegen, auch über mehrere Arbeitsflächen hinweg. Ein Klick stellt alles wieder her: Offene Fenster rücken an ihren Platz, fehlende Programme starten, übrige Fenster wandern in die Leiste, und „Zurück“ macht den Wechsel rückgängig. Skin, Hintergrundbild, Leiste, Lautstärke und weitere Einstellungen können je Setup dazugehören. Auf Wunsch setzt Kniff nach dem Anmelden die letzte Sitzung fort. Verfahren, Datenschutz, Grenzen und Prüfstand: [Setups](docs/setups.md).
+
+![Setups: Übersicht mit zwei Karten und Einstellungen](docs/bilder/setups.png)
+
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
 **Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher nur die Meldungen vom iPhone erprobt): [Handy und Rechner verbinden](docs/handy.md).
@@ -480,7 +484,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
 
-**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 126 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 147 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
@@ -581,6 +585,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
 | `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
 | `kniff/werkstatt.py` | eigene Tasten, Regeln, Ecken, Automatik, Profile und Sicherung in der laufenden Sitzung |
+| `kniff/setups.py`, `kniff/setupwerk.py`, `kniff/qml/Setupwahl.qml` | Setups: Speicherformat und Lesen der Inhalte ohne Bildschirm; Aufnehmen und Herstellen in der laufenden Oberfläche; Übersicht |
 | `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
 | `kniff/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
 | `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |

@@ -307,6 +307,9 @@
       {"id": "terminal.ton", "fein": true, "name": "Ton bei Fehlern", "art": "schalter", "vor": false, "worte": "glocke bell piepen"}]}]},
   {"id": "autostart", "gruppe": "Programme", "name": "Autostart", "bild": "neustart", "text": "Was beim Anmelden von selbst startet", "worte": "automatisch starten anmelden login",
    "teile": [{"titel": "Startet beim Anmelden", "liste": "autostart", "leer": "Nichts."}, {"titel": "Dazu nehmen", "liste": "autostart.dazu"}]},
+  {"id": "setups", "gruppe": "Programme", "name": "Setups", "bild": "stapel", "text": "Alles, was du zusammen brauchst, mit einem Klick öffnen", "worte": "sitzung session wiederherstellen speichern profil profile arbeitsfläche arbeitsplatz layout fenster merken szene arbeit privat",
+   "teile": [{"block": "Setupliste", "mehr": true}, {"titel": "Beim Anmelden", "optionen": [
+      {"id": "setup.anmelden", "name": "Nach dem Anmelden beginnt Kniff", "hilfe": "„Mit allem, was zuletzt offen war“ macht dort weiter, wo du aufgehört hast.", "art": "wahl", "werte": "setups", "vor": "", "worte": "autostart sitzung weitermachen anmelden login starten"}]}]},
   {"id": "updates", "gruppe": "Programme", "name": "Updates und Programme", "bild": "runterladen", "text": "Aktualisieren, installieren, entfernen", "worte": "aktualisierung software installieren deinstallieren treiber paket flatpak flathub appimage snap aur copr ppa deb rpm store funktionen handbuch pakete abwählen assistent laden herunterladen anleitung windows exe msi wine setup",
    "teile": [{"titel": "Aktualisieren", "liste": "updates"}, {"titel": "Installieren und entfernen", "liste": "software"},
     {"titel": "Windows-Programme", "liste": "windows"},

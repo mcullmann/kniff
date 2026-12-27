@@ -14,6 +14,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 DATEIEN, DATEIENPFAD = "io.github.mcullmann.Kniff.Dateien", "/io/github/mcullmann/Kniff/Dateien"
 TERMINAL, GASTPFAD = "io.github.mcullmann.Kniff.Terminal", "/io/github/mcullmann/Kniff/Terminal/Gaeste"
 TUEXML = '<method name="Tue"><arg type="s" direction="in"/><arg type="as" direction="in"/></method>'
+STANDXML = '<method name="Stand"><arg type="s" direction="out"/></method>'       # was jedes Fenster zeigt, als JSON; siehe setups.py
 
 
 def kniff():

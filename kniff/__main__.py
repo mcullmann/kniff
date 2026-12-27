@@ -10,6 +10,8 @@
   kniff einstellen NAME=WERT ...   Systemeinstellungen ändern, zum Beispiel: kniff einstellen nacht.an=an
   kniff einstellen NAME=           Vorgabe wiederherstellen
   kniff tue AKTION                 wie ein Tastendruck, zum Beispiel: start, links, ablage, sperren
+  kniff setup NAME                 stellt ein Setup her: alle seine Programme, jedes an seinem Platz
+  kniff setup                      zeigt alle Setups; --merke NAME speichert den jetzigen Stand, --zurueck nimmt den Wechsel zurück
   kniff neustart                   lädt die Oberfläche neu, offene Programme bleiben offen
   kniff sichern DATEI              alle Einstellungen in eine Datei schreiben
   kniff laden DATEI                gesicherte Einstellungen übernehmen; bringt die Datei Befehle mit, fragt Kniff vorher
@@ -100,6 +102,9 @@ def main(a):
             return system.melde_ersatz("gir:Vte-2.91")
         from kniff import terminal
         return terminal.main(a[1:])
+    if a[0] == "setup":
+        from kniff import setups
+        return setups.main(a[1:])
     if a[0] == "schriften":
         from kniff import schriften
         return schriften.main(a[1:])

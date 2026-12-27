@@ -33,8 +33,8 @@ from gi.repository import Gdk, GdkX11, Gio, GLib, GObject, Gtk, Pango, Vte  # no
 from Xlib import X, display  # noqa: E402
 from Xlib.protocol import event as xevent  # noqa: E402
 
-from . import arbeitsplatz, dateiverwalter, design, einstellungen, regelung, server, skins  # noqa: E402
-from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL, TUEXML, kniff, rufe  # noqa: E402
+from . import arbeitsplatz, dateiverwalter, design, einstellungen, regelung, server, setups, skins  # noqa: E402
+from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, STANDXML, TERMINAL, TUEXML, kniff, rufe  # noqa: E402
 
 KENNUNG, KLASSE = TERMINAL, "kniff-terminal"
 REITERZIEL = "GTK_NOTEBOOK_TAB"       # so nennt GTK einen gezogenen Reiter
@@ -381,6 +381,17 @@ class Feld(Gtk.Box):
             return {"art": "server", "server": self.server["id"], "adresse": server.adresse(self.server), "name": self.server["name"], **aus}
         return {"art": "terminal", "ordner": self.wo() or "", **aus}
 
+    def stand(self):
+        """Wie merkmal(), dazu die Anmeldung auf einem Server oder die Anzeige, die jemand hier selbst gestartet hat (für Setups)."""
+        aus = self.merkmal()
+        pty = self.vte.get_pty()
+        if self.laeuft and pty and not self.server and not aus["weiter"]:
+            try:
+                aus["befehl"] = setups.wiederholbar(setups.lies_aufruf(os.tcgetpgrp(pty.get_fd()))) or aus["befehl"]
+            except OSError:
+                pass
+        return aus
+
     def nachbar(self):
         """Womit ein neues Feld daneben beginnt: neben einem Server mit der Auswahl, sonst mit einem Terminal im selben Ordner."""
         return Feld(self.app, frei=True) if self.server or self.frei else self.zwilling()
@@ -586,11 +597,11 @@ class Blatt(Gtk.Box):
         self.grund.pack_start(lauf(baum), True, True, 0)
         self.nach_umbau(felder[0])
 
-    def baum(self):
-        """Die Aufteilung, wie ein Arbeitsplatz sie sich merkt."""
+    def baum(self, was=Feld.merkmal):
+        """Die Aufteilung, wie ein Arbeitsplatz oder mit Feld.stand ein Setup sie sich merkt."""
         def lauf(w):
             if isinstance(w, Feld):
-                return w.merkmal()
+                return was(w)
             waagrecht = w.get_orientation() == Gtk.Orientation.HORIZONTAL
             ganz = w.get_allocated_width() if waagrecht else w.get_allocated_height()
             return {"teil": "rechts" if waagrecht else "unten", "bei": round((w.get_position() + 3) / ganz, 3) if ganz > 20 else .5, "a": lauf(w.get_child1()), "b": lauf(w.get_child2())}
@@ -1453,6 +1464,13 @@ class Terminal(Gtk.Application):
             f = self.mach_gast(Blatt(self, Feld(self, ordner=w[1] or None)), 0)
             self.ruf_dateien("da", w[0], nummer(f))
             return
+        if was == "setup" and len(w) == 4:        # ein Terminal in einem Fenster von „Dateien“, siehe setups.konsolen()
+            f = setups.eintrag(w[1], w[2])
+            baeume = setups.konsolen(f) if f and f["art"] == "dateien" else []
+            i = int(w[3]) if w[3].isdigit() else 0
+            f = self.mach_gast(self.blatt_aus(baeume[i]) if i < len(baeume) else Blatt(self, Feld(self)), 0)
+            self.ruf_dateien("da", w[0], nummer(f))
+            return
         if was == "zwilling" and len(w) == 2:
             von = self.finde(w[1])
             f = self.mach_gast(Blatt(self, von.blatt.aktiv.nachbar() if von else Feld(self)), 0)
@@ -1519,12 +1537,40 @@ class Terminal(Gtk.Application):
                 w.connect("changed", lambda _m, a, b, _e, name=name, tun=tun: any(x and x.get_basename() == name for x in (a, b)) and self.bald(tun))
                 self.wachen.append(w)
 
-        def ruf(_b, _s, _o, _i, _m, werte, antwort):
+        def ruf(_b, _s, _o, _i, was, werte, antwort):
+            if was == "Stand":
+                antwort.return_value(GLib.Variant("(s)", (json.dumps(self.stand_aller()),)))
+                return
             antwort.return_value(None)
             self.nach(lambda w=werte.unpack(): self.tue(*w))
-        self.get_dbus_connection().register_object(GASTPFAD, Gio.DBusNodeInfo.new_for_xml(f'<node><interface name="{KENNUNG}">{TUEXML}</interface></node>').interfaces[0], ruf, None, None)
+        self.get_dbus_connection().register_object(GASTPFAD, Gio.DBusNodeInfo.new_for_xml(f'<node><interface name="{KENNUNG}">{TUEXML}{STANDXML}</interface></node>').interfaces[0], ruf, None, None)
         Gio.bus_watch_name_on_connection(self.get_dbus_connection(), DATEIEN, Gio.BusNameWatcherFlags.NONE, None, self.ohne_wirt)
         GLib.timeout_add(700, self.puls)
+
+    def stand_aller(self):
+        """Für Setups: Fensternummer -> Reiter. Auch Gäste stehen darin; wo sie stecken, weiß „Dateien“."""
+        for f in self.reihenfolge:
+            for b in f.blaetter():
+                for x in b.felder():
+                    x.pruefe_programm()
+        return {str(nummer(f)): {"reiter": [b.baum(Feld.stand) for b in f.blaetter()], "aktuell": f.buch.get_current_page()} for f in self.reihenfolge if f.blatt and f.get_window()}
+
+    def aus_setup(self, id, marke):
+        """Öffnet ein Fenster so, wie ein Setup es sich gemerkt hat. An der Marke erkennt die Oberfläche es wieder und legt es an seinen Platz."""
+        s = setups.eintrag(id, marke)
+        if not s or s["art"] != "terminal":
+            return False
+        platz = s["klasse"].removeprefix(server.VORNE)
+        platz = platz if arbeitsplatz.KENNUNG.fullmatch(platz) else ""
+        erstes, *rest = [self.blatt_aus(b, platz) for b in s["reiter"]]
+        f = Fenster(self, server.VORNE + platz if platz else self.klasse_fuer(erstes.aktiv))
+        f.set_role(setups.ROLLE + marke)
+        self.melde_an(f)
+        f.dazu(erstes)
+        alle = [erstes, *(f.dazu(b, zeigen=False) for b in rest)]
+        f.zeige(alle[s["aktuell"]])
+        self.zeige_vorn(f)
+        return True
 
     def puls(self):
         """Der Reiter heißt nach dem Programm, das darin läuft. VTE meldet das nicht, also sieht Kniff nach."""
@@ -1564,6 +1610,10 @@ class Terminal(Gtk.Application):
             f = self.reihenfolge[0] if self.reihenfolge else self.neues_fenster()
             f.present()
             self.server_dialog(f)
+            return 0
+        if a[:1] == ["--setup"] and len(a) == 3:
+            if not self.aus_setup(a[1], a[2]) and not self.reihenfolge:
+                self.neues_fenster()
             return 0
         if a[:1] == ["--arbeitsplatz"] and len(a) == 2:
             p = arbeitsplatz.finde(a[1])
