@@ -189,6 +189,19 @@ class Web(unittest.TestCase):
             self.assertEqual({n: z.read(n) for n in z.namelist()}, {"a ü.txt": b"eins", "a ü (2).txt": b"zwei", "gross.bin": inhalt[self.o / "gross.bin"]})
         self.assertEqual(self.frage("GET", "/falsch/alles.zip")[0], 404)
 
+    def test_schwieriges_bricht_die_zip_nicht_ab(self):
+        jahre = {"neu": 4.42e9, "alt": -5e9, "fern": 2.5e11}
+        for n, zeit in jahre.items():
+            (self.o / n).write_text(n)
+            os.utime(self.o / n, (zeit, zeit))
+        (self.o / "rohr").write_text("x")
+        self.k.biete([self.o / "rohr", *(self.o / n for n in jahre)])
+        (self.o / "rohr").unlink()
+        os.mkfifo(self.o / "rohr")          # hielte beim Öffnen an, bis jemand hineinschreibt
+        self.assertEqual(self.frage("GET", self.vor + "datei/0")[0], 404)
+        with zipfile.ZipFile(io.BytesIO(self.frage("GET", self.vor + "alles.zip")[1])) as z:
+            self.assertEqual({n: z.read(n).decode() for n in z.namelist()}, {n: n for n in jahre})
+
     def test_was_die_fehlersuche_erfaehrt(self):
         gehoert = []
         k = handyweb.Briefkasten(self.o, klopft=gehoert.append)
@@ -328,11 +341,12 @@ class FotoMitDemHandy(unittest.TestCase):
 class Einmalcode(unittest.TestCase):
     def test_erkennt(self):
         for text, code in (("Dein Code lautet 123 456.", "123456"), ("G-482913 ist dein Google-Bestätigungscode.", "482913"), ("WhatsApp-Code: 123-456. Teile ihn nicht.", "123456"),
-                           ("Ihre TAN für 250,00 EUR an DE1234 lautet 98765432", "98765432"), ("Sicherheitscode 5521. Gültig 10 Minuten bis 14:30", "5521"), ("123456 is your verification code", "123456"), ("Code: 2024", "2024")):
+                           ("Ihre TAN für 250,00 EUR an DE1234 lautet 98765432", "98765432"), ("Sicherheitscode 5521. Gültig 10 Minuten bis 14:30", "5521"), ("123456 is your verification code", "123456"), ("Code: 2024", "2024"), ("Code:482913", "482913"), ("Neuer Login. Dein Code ist 2026", "2026"), ("PIN:5521 gilt 5 Minuten", "5521")):
             self.assertEqual(iphone.einmalcode(text), code, text)
 
     def test_laesst_anderes_in_ruhe(self):
-        for text in ("Treffen um 1830 Uhr", "Code gültig bis 24. Dezember 2026", "Der Code kostet 2026 Euro", "Ruf an: 030 1234567", "Rabattcode SOMMER2026", "Dein Paket 12345678 kommt", "+491234567 Login", ""):
+        for text in ("Treffen um 1830 Uhr", "Code gültig bis 24. Dezember 2026", "Der Code kostet 2026 Euro", "Ruf an: 030 1234567", "Rabattcode SOMMER2026", "Dein Paket 12345678 kommt", "+491234567 Login", "Rufe 0800 1234567 an, um den Code zu erhalten", "Rufe 08001234 an, um den Code zu erhalten", "Tel.: 0800-1234567 Code", "Barcode 40071234",
+                     "Neuer Login von 2026", "QR-Code 482913", "Login auf rechner:8080", ""):
             self.assertEqual(iphone.einmalcode(text), "", text)
 
 

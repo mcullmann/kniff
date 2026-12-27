@@ -86,14 +86,25 @@ def app_name(kennung):
 
 CODEWORT = re.compile(r"\b(code|codes|pin|m?tan|otp|passcode|einmal\w*|bestätigungs\w*|sicherheits(code|zahl|nummer)|verifi\w+|freigabecode|anmeldecode|login)\b|\w+code\b", re.I)
 
+KEINCODE = re.compile(r"\b(bar|strich|qr|rabatt|gutschein|aktions|promo|post|zip|farb|quell|source|länder)[ -]?codes?\b", re.I)
+RUFNUMMER = re.compile(r"\b(ruf\w*|tel\.?|telefon\w*|hotline|call|phone)( an| uns| us| unter| bitte)*:?\s*$", re.I)
+JAHR = re.compile(r"\b(von|vom|in|im|seit|ab|bis|jahr|from|since|of|until)\s$", re.I)
+
 
 def einmalcode(text):
     """Der Einmalcode aus einer Nachricht wie „Dein Code lautet 123 456“, sonst "". Lieber keiner als ein falscher: Preise, Uhrzeiten, Daten und Telefonnummern zählen nicht."""
+    text = KEINCODE.sub(lambda m: "_" * len(m[0]), text)
     if not (wort := CODEWORT.search(text)):
         return ""
     funde = []
-    for m in re.finditer(r"(?<![\w+.,:/€$-])(?:[A-Z]{1,3}-)?(\d{3}[ -]\d{3}|\d{4,8})(?![\w:/€$%]|[.,-]\d|\s?(?:€|EUR|Euro|Uhr|Minuten|Stunden|Prozent|%))", text):
-        z = re.sub(r"\D", "", m[1])
+    for m in re.finditer(r"(?:(?<![\w+.,:/€$-])|(?<=[A-Za-z]:))(?:[A-Z]{1,3}-)?(\d{3}[ -]\d{3}|\d{4,8})(?![\w:/€$%]|[.,-]\d|\s?(?:€|EUR|Euro|Uhr|Minuten|Stunden|Prozent|%))", text):
+        z, davor = re.sub(r"\D", "", m[1]), text[:m.start()]
+        if davor.endswith(":") and not any(w.end() == m.start() - 1 for w in CODEWORT.finditer(text)):      # „Code:4829“ ja, „rechner:8080“ nein
+            continue
+        if re.search(r"\d[ /-]$", davor) or re.match(r" \d", text[m.end():]) or RUFNUMMER.search(davor):       # Teil einer Telefonnummer
+            continue
+        if re.match(r"(19|20)\d\d$", z) and JAHR.search(davor):
+            continue
         if not (len(z) == 4 and re.match(r"(19|20)\d\d$", z) and re.search(r"[.\s](19|20)\d\d$", text[:m.end()][-6:]) and re.search(r"\d\.\s?\w*\s?$", text[:m.start()])):     # 24. Dezember 2026
             funde.append((min(abs(m.start() - wort.end()), abs(wort.start() - m.end())), z))
     return min(funde)[1] if funde else ""

@@ -15,6 +15,7 @@ import re
 import secrets
 import shutil
 import socket
+import stat
 import struct
 import threading
 import time
@@ -25,6 +26,7 @@ from pathlib import Path
 
 DATEN = Path(__file__).resolve().parent / "daten"
 # Liegt im Bereich von KDE Connect (1714 bis 1764). So genügt in der Firewall eine einzige Freigabe.
+ZIPZEIT = 315619200, 4354646400        # ZIP kennt nur die Jahre 1980 bis 2107; an beiden Enden ein bis zwei Tage Abstand wegen der Zeitzonen
 PORTS = range(1717, 1739)
 RESERVE = 200 * 1024 * 1024     # so viel bleibt auf der Platte immer frei
 TEXTGRENZE = 100_000
@@ -83,6 +85,15 @@ def belege(ordner, name):
 
 
 # ------------------------------------------------------------ Die Seite
+def oeffne(p):
+    """Eine Datei zum Verschicken öffnen, sonst OSError. An ihrer Stelle kann inzwischen etwas anderes liegen: Eine benannte Pipe hielte den Abruf sonst für immer an."""
+    d = open(os.open(p, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC), "rb")
+    if not stat.S_ISREG(os.fstat(d.fileno()).st_mode):
+        d.close()
+        raise OSError(f"keine Datei: {p}")
+    return d
+
+
 def trenne(verbindung):
     """Weckt den Faden, der sie bedient; schließen muss er sie selbst."""
     try:
@@ -302,7 +313,7 @@ class Seite(BaseHTTPRequestHandler):
     def gib(self, nr):
         p = self.kasten.gaben[nr] if nr < len(self.kasten.gaben) else None
         try:
-            d = open(p, "rb") if p else None
+            d = oeffne(p) if p else None
         except OSError:
             d = None
         if not d:
@@ -342,7 +353,7 @@ class Seite(BaseHTTPRequestHandler):
         with zipfile.ZipFile(Stuecke(self.wfile), "w", zipfile.ZIP_DEFLATED) as z:
             for p in [p for p in self.kasten.gaben if p]:
                 try:
-                    d = open(p, "rb")
+                    d = oeffne(p)
                 except OSError:         # inzwischen verschoben oder gelöscht
                     continue
                 with d:
@@ -352,11 +363,15 @@ class Seite(BaseHTTPRequestHandler):
                         name = f"{p.stem} ({i}){p.suffix}".encode("utf-8", "replace").decode()
                     namen.add(name.casefold())
                     s = os.fstat(d.fileno())
-                    info = zipfile.ZipInfo(name, time.localtime(max(s.st_mtime, 315619200))[:6])        # ZIP kennt nichts vor 1980
+                    info = zipfile.ZipInfo(name, time.localtime(min(max(s.st_mtime, ZIPZEIT[0]), ZIPZEIT[1]))[:6])
                     # Stufe 0: Fotos und Filme sind schon gepackt. Ganz ohne Packverfahren könnten manche Programme eine gesendete ZIP-Datei nicht lesen.
                     info.compress_type, info._compresslevel, info.external_attr = zipfile.ZIP_DEFLATED, 0, 0o644 << 16
-                    with z.open(info, "w", force_zip64=s.st_size > 1 << 31) as ziel:
-                        shutil.copyfileobj(d, ziel, 256 * 1024)
+                    # Auch die gepackte Größe zählt, und die ist auf Stufe 0 etwas größer als die Datei: deshalb deutlich vor der Grenze von 2 GiB umschalten.
+                    n = s.st_size
+                    with z.open(info, "w", force_zip64=n > 2_000_000_000) as ziel:
+                        while n > 0 and (stueck := d.read(min(n, 256 * 1024))):       # nicht weiter, falls die Datei gerade wächst
+                            ziel.write(stueck)
+                            n -= len(stueck)
                 geholt.append(p.name)
         self.wfile.write(b"0\r\n\r\n")
         for n in geholt:

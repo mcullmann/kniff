@@ -10,6 +10,7 @@ import http.client
 import os
 import platform
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -65,18 +66,25 @@ def baustein(funktion):
 
 # ------------------------------------------------------------ Internet
 def probe_internet():
-    """{name, fest, code, wohin, uhr}: Klappt der Name, klappt eine feste Adresse, was antwortet die Probeseite, wie falsch geht die Uhr (Sekunden)"""
-    aus = {"name": False, "fest": False, "code": 0, "wohin": "", "uhr": 0}
+    """{name, fest, code, wohin, uhr, proxy, tor}: Klappt der Name, klappt eine feste Adresse, was antwortet die Probeseite, wie falsch geht die Uhr (Sekunden).
+
+    proxy: "" ohne Vermittler, sonst „Rechner:Anschluss“ oder „?“ (eingetragen, aber nicht auswertbar); tor: Nimmt er Verbindungen an? Mit Proxy geht die
+    Probeseite über ihn, denn der direkte Weg ist dort meist gesperrt."""
+    aus = {"name": False, "fest": False, "code": 0, "wohin": "", "uhr": 0, "proxy": "", "tor": False}
+    woher, rechner, port, ausweis = netzlage.proxy()
+    if woher:
+        aus["proxy"] = f"{rechner}:{port}" if rechner else "?"
+        aus["tor"] = bool(rechner) and not erreicht(rechner, port)
     try:
         socket.getaddrinfo(PROBE, 80, socket.AF_UNSPEC, socket.SOCK_STREAM)
         aus["name"] = True
     except (OSError, UnicodeError):
         pass
     aus["fest"] = not erreicht(*FESTE)
-    if aus["name"]:
+    if aus["tor"] or aus["name"]:
         try:
-            v = http.client.HTTPConnection(PROBE, 80, timeout=5)
-            v.request("HEAD", "/")
+            v = http.client.HTTPConnection(rechner, port, timeout=8) if aus["tor"] else http.client.HTTPConnection(PROBE, 80, timeout=5)
+            v.request("HEAD", f"http://{PROBE}/" if aus["tor"] else "/", headers={"Proxy-Authorization": ausweis} if aus["tor"] and ausweis else {})
             a = v.getresponse()
             aus["code"], aus["wohin"] = a.status, a.headers.get("Location", "")
             if d := a.headers.get("Date"):
@@ -98,13 +106,15 @@ def regeln_internet(netze, weg, router, vpn, funk_aus, probe):
     aus = [p(GUT, "Der Rechner ist mit einem Netz verbunden")]
     gut = probe["code"] == 200
     if not weg:
-        return aus + [p(SCHLECHT, "Das Netz führt nicht ins Internet", "Der Rechner kennt keinen Router.", ["Verbinde dich neu.", "Hast du die Adresse von Hand eingetragen? Dann fehlt dort das „Gateway“."], NETZ)]
-    if not gut and not probe["fest"] and not router:
+        return aus + [p(SCHLECHT, "Das Netz führt nicht ins Internet", "Der Rechner kennt keinen Router.", ["Verbinde dich neu.", "Hast du die Adresse von Hand eingetragen? Dann fehlt dort das Feld „Router“."], NETZ)]
+    if probe["proxy"] and not (probe["proxy"] == "?" and gut):
+        aus.append(regel_proxy(probe, gut))
+    elif not gut and not probe["fest"] and not router:
         aus.append(p(SCHLECHT, "Der Router antwortet nicht", "Vielleicht ist er aus, oder das WLAN ist zu schwach.", ["Gehe näher an den Router.", "Starte ihn neu und warte drei Minuten."], NETZ))
     elif 300 <= probe["code"] < 400 and PROBE not in probe["wohin"] or probe["code"] == 511:
         aus.append(p(SCHLECHT, "Dieses WLAN will zuerst eine Anmeldung", "Das ist in Hotels, Zügen und Cafés üblich.", ["Öffne den Browser und rufe http://example.org auf.", "Dann erscheint die Anmeldeseite des WLANs."]))
     elif not probe["name"] and probe["fest"]:
-        aus.append(p(SCHLECHT, "Das Internet geht, aber Namen von Webseiten werden nicht gefunden", "Der Namensdienst (DNS) antwortet nicht.", ["Starte den Router neu.", "Stelle in den Einstellungen unter „WLAN und Netz“ einen anderen Namensdienst ein, zum Beispiel 9.9.9.9."], NETZ))
+        aus.append(p(SCHLECHT, "Das Internet geht, aber Namen von Webseiten werden nicht gefunden", "Der Namensdienst (DNS) antwortet nicht.", ["Starte den Router neu.", "Hilft das nicht: Schalte in den Einstellungen „Für Experten: alles zeigen“ ein. Öffne dann „WLAN und Internet“ und trage bei „Namen auflösen mit“ 9.9.9.9 ein."], NETZ))
     elif not gut and not probe["fest"]:
         aus.append(p(SCHLECHT, "Der Router ist da, aber nicht mit dem Internet verbunden", "", ["Leuchtet am Router ein rotes Licht? Starte ihn neu und warte drei Minuten.", "Geht auch auf anderen Geräten kein Internet, frage deinen Anbieter nach einer Störung."]))
     else:
@@ -114,6 +124,24 @@ def regeln_internet(netze, weg, router, vpn, funk_aus, probe):
     if abs(probe["uhr"]) > 300:
         aus.append(p(SCHLECHT, "Die Uhr am Rechner geht falsch", f"Sie liegt etwa {dauer(abs(probe['uhr']))} daneben. Viele Webseiten melden dann, sie seien nicht sicher.", ["Schalte in den Einstellungen ein, dass sich die Uhr von selbst stellt."], ("Zeit öffnen", ["tue", "einstellungen-zeit"])))
     return aus
+
+
+def regel_proxy(probe, gut):
+    """In diesem Netz geht der Weg über einen Vermittler (Proxy). Router und Anbieter sind dann selten schuld."""
+    wo, weg = f"Eingetragen ist: {probe['proxy']}", "Bist du nicht in der Schule oder Firma? Dann schalte ihn aus: in den Einstellungen „Für Experten: alles zeigen“ einschalten, „WLAN und Internet“ öffnen und bei „Proxy“ „Aus“ wählen."
+    if probe["proxy"] == "?":
+        return p(ACHTUNG, "Das Internet läuft über einen Proxy, den Kniff nicht prüfen kann", "Ein Proxy ist ein Vermittler, den manche Schulen und Firmen vorgeben.", ["Öffne eine Webseite im Browser. Geht sie auf, ist alles gut.", weg], NETZ)
+    if not probe["tor"]:
+        return p(SCHLECHT, "Der eingetragene Proxy antwortet nicht", f"Ein Proxy ist ein Vermittler, den manche Schulen und Firmen vorgeben. {wo}.", [weg, "Bist du dort, frage nach, ob die Adresse noch stimmt."], NETZ)
+    if probe["code"] == 407:
+        return p(SCHLECHT, "Der Proxy verlangt eine Anmeldung", wo + ".", ["Öffne eine Webseite im Browser. Er fragt nach Name und Passwort.", "Beides bekommst du von deiner Schule oder Firma."], NETZ)
+    if 300 <= probe["code"] < 400 and PROBE not in probe["wohin"] or probe["code"] == 511:
+        return p(SCHLECHT, "Dieses Netz will zuerst eine Anmeldung", wo + ".", ["Öffne den Browser und rufe http://example.org auf.", "Dann erscheint die Anmeldeseite."])
+    if gut or 300 <= probe["code"] < 400:
+        return p(GUT, "Das Internet ist über den Proxy erreichbar")
+    if 400 <= probe["code"] < 500:
+        return p(ACHTUNG, "Der Proxy ist da, sperrt aber die Probeseite", wo + ".", ["Öffne eine andere Webseite im Browser. Geht auch die nicht, frage deine Schule oder Firma."], NETZ)
+    return p(SCHLECHT, "Der Proxy ist da, kommt aber selbst nicht ins Internet", wo + ".", ["Warte einen Moment und versuche es noch einmal.", "Bleibt es so, frage deine Schule oder Firma."], NETZ)
 
 
 def dauer(s):
@@ -424,8 +452,8 @@ def suche_backup(_v="", _e=""):
 
 
 # ------------------------------------------------------------ KI-Helfer
-def regeln_ki(stufe, helfer, kasten, ordnerfehler, schirm, netz, hoechstens="alles", gesperrt=()):
-    """helfer: (Name, "") oder ("", Grund); hoechstens: was die Verwaltung erlaubt; gesperrt: zuletzt abgelehnte Adressen"""
+def regeln_ki(stufe, helfer, kasten, ordnerfehler, schirm, netz, hoechstens="alles", gesperrt=(), proxy=""):
+    """helfer: (Name, "") oder ("", Grund); netz: Kommt der Helfer hinaus; proxy: Vermittler, den nur die Einstellungen kennen, der Helfer aber nicht; hoechstens: was die Verwaltung erlaubt; gesperrt: zuletzt abgelehnte Adressen"""
     knopf = ("KI-Helfer öffnen", ["tue", "einstellungen-ki"])
     aus = []
     if hoechstens == "aus":
@@ -442,6 +470,11 @@ def regeln_ki(stufe, helfer, kasten, ordnerfehler, schirm, netz, hoechstens="all
         aus.append(p(ACHTUNG, "Kniff hat Internetadressen abgelehnt", ", ".join(gesperrt), ["Braucht der Helfer sie, erlaube sie unter „Zusätzliche Grenzen“."], knopf))
     if stufe == "programme" and schirm:
         aus.append(schirm)
+    if not netz and proxy:
+        aus.append(p(ACHTUNG, "Der KI-Helfer kennt den Proxy nicht", "Das Internet läuft hier über einen Vermittler. Browser finden ihn in den Einstellungen, KI-Helfer nicht." + ("" if proxy == "?" else " Der Befehl trägt ihn für alle Programme ein; danach neu anmelden."),
+                     ["Frage deine Schule oder Firma, welchen Proxy Programme im Terminal brauchen."] if proxy == "?" else (), ("Internet prüfen", ["fehlersuche", "internet"]),
+                     befehl="" if proxy == "?" else "echo " + shlex.quote(f"export HTTPS_PROXY=http://{proxy} https_proxy=http://{proxy}") + " >> ~/.profile"))
+        return aus
     aus.append(p(GUT, "Das Internet ist erreichbar") if netz else p(SCHLECHT, "Der Rechner ist nicht im Internet", "Fast alle KI-Helfer brauchen es.", (), ("Internet prüfen", ["fehlersuche", "internet"])))
     return aus
 
@@ -455,7 +488,24 @@ def suche_ki(_v="", _e=""):
     fehler = ki.pruefe_alle(e["ordner"])[1] if e["stufe"] in ("ordner", "programme") else []
     begrenzt = e["netz"] != "frei" or e["gesperrt"]
     abgelehnt = list(dict.fromkeys(z["text"].rpartition(" zu ")[2] for z in ki.protokollzeilen(200) if "abgelehnt: Verbindung zu " in z["text"]))[:5] if begrenzt else []
-    return regeln_ki(e["stufe"], helfer, ki.kasten_geht(), fehler, baustein("ki"), not erreicht(PROBE, 443), ki.grenze(), abgelehnt)
+    woher, rechner, port, ausweis = netzlage.proxy()
+    ueber = bool(rechner) and tunnel(rechner, port, ausweis)
+    netz = ueber if woher == "umgebung" and rechner else not erreicht(PROBE, 443)
+    nur_browser = (f"{rechner}:{port}" if ueber else "" if rechner else "?") if woher == "einstellung" else ""
+    return regeln_ki(e["stufe"], helfer, ki.kasten_geht(), fehler, baustein("ki"), netz, ki.grenze(), abgelehnt, nur_browser)
+
+
+def tunnel(rechner, port, ausweis=""):
+    """Lässt der Proxy eine verschlüsselte Verbindung nach draußen zu?"""
+    v = http.client.HTTPConnection(rechner, port, timeout=8)
+    v.set_tunnel(PROBE, 443, {"Proxy-Authorization": ausweis} if ausweis else {})
+    try:
+        v.connect()
+        return True
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        v.close()
 
 
 # ------------------------------------------------------------ Bausteine

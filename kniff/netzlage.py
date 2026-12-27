@@ -3,6 +3,7 @@
 Die Nachbartabelle (ARP) ist dabei der wichtigste Zeuge: Bevor ein Gerät im selben Netz auch nur ein Paket schicken kann, fragt es nach der
 Hardware-Adresse des Rechners. Kommt diese Frage an, trägt Linux den Fragenden ein, auch wenn eine Regel im Netz danach alles andere verschluckt.
 """
+import base64
 import fcntl
 import ipaddress
 import os
@@ -11,7 +12,9 @@ import shutil
 import socket
 import struct
 import subprocess
+import threading
 import time
+import urllib.parse
 from pathlib import Path
 
 VPN = re.compile(r"tun|tap|wg|ppp|tailscale|zt|proton|nordlynx|mullvad|ipsec|gpd")
@@ -35,6 +38,53 @@ def netze():
             aus.append({"name": name, "ip": ip, "netz": str(ipaddress.ip_network(f"{ip}/{maske}", strict=False)), "mac": mac if mac != "00:00:00:00:00:00" else "",
                         "funk": Path(f"/sys/class/net/{name}/wireless").is_dir(), "vpn": bool(VPN.match(name))})
     return aus
+
+
+def proxy():
+    """Der Vermittler (Proxy), den Schule oder Firma vorgibt: (Woher, Rechner, Anschluss, Ausweis).
+
+    Woher: "" = keiner; „umgebung“ = https_proxy, gilt für alle Programme; „einstellung“ = eingetragen, daran halten sich Browser und viele Fenster, aber
+    kaum Programme im Terminal. Rechner "" trotz Eintrag: Er lässt sich nicht auswerten (automatische Einrichtung, SOCKS). Ausweis: Kennwort für den Proxy, nie anzeigen.
+    """
+    for k in ("https_proxy", "HTTPS_PROXY", "http_proxy"):
+        if wert := os.environ.get(k):
+            return "umgebung", *zerlege_proxy(wert)
+    from gi.repository import Gio, GLib
+    quelle = Gio.SettingsSchemaSource.get_default()
+    if not quelle or not quelle.lookup("org.gnome.system.proxy", True):
+        return "", "", 0, ""
+    e = Gio.Settings.new("org.gnome.system.proxy")
+    art = e.get_string("mode")
+    if art == "manual":
+        for k in ("https", "http"):
+            u = e.get_child(k)
+            if u.get_string("host") and u.get_int("port"):
+                return "einstellung", *zerlege_proxy(f"http://{u.get_string('host')}:{u.get_int('port')}")
+        return ("einstellung", "", 0, "") if e.get_child("socks").get_string("host") else ("", "", 0, "")
+    if art == "auto":
+        halt = Gio.Cancellable()
+        uhr = threading.Timer(5, halt.cancel)
+        uhr.start()
+        try:
+            wege = Gio.ProxyResolver.get_default().lookup("https://example.org", halt)
+        except GLib.Error:
+            wege = []
+        finally:
+            uhr.cancel()
+        return "einstellung", *(zerlege_proxy(wege[0]) if wege else ("", 0, ""))
+    return "", "", 0, ""
+
+
+def zerlege_proxy(adresse):
+    """„http://name:wort@rechner:3128“ -> (Rechner, Anschluss, Ausweis); anderes als HTTP lässt sich nicht prüfen: ("", 0, "")"""
+    try:
+        u = urllib.parse.urlsplit(adresse if "://" in adresse else "http://" + adresse)
+        if u.scheme != "http" or not u.hostname:
+            return "", 0, ""
+        wer = f"{urllib.parse.unquote(u.username)}:{urllib.parse.unquote(u.password or '')}" if u.username else ""
+        return u.hostname, u.port or 80, "Basic " + base64.b64encode(wer.encode()).decode() if wer else ""
+    except ValueError:
+        return "", 0, ""
 
 
 def standardweg(text=None):

@@ -24,7 +24,7 @@ Oben steht der wahrscheinlichste Grund, darunter folgen Hinweise auf Umstände, 
 | Handy, iPhone | Bluetooth fehlt, gesperrt, aus oder zu alt; Dienst; Kniff nicht aktiv; Funktion aus; nicht gekoppelt, nicht verbunden, keine Erlaubnis für Mitteilungen; „Nicht stören“; stumme Apps |
 | Handy, Android | KDE Connect fehlt oder antwortet nicht, Anschluss von anderem Programm belegt, kein Handy in Sicht, nicht gekoppelt, nicht erreichbar, Meldungen abgeschaltet |
 | Handy, Kabel | kein Gerät am USB, Handy lädt nur, fehlendes Vertrauen, fehlende Bausteine, gesperrtes Handy |
-| Internet | Funk aus, keine Verbindung, keine Adresse, kein Router, Router ohne Internet, Namensauflösung, Anmeldeseite des WLANs, VPN, falsche Uhrzeit |
+| Internet | Funk aus, keine Verbindung, keine Adresse, kein Router, Router ohne Internet, Namensauflösung, Anmeldeseite des WLANs, Proxy (antwortet nicht, verlangt eine Anmeldung, sperrt, ohne Internet), VPN, falsche Uhrzeit |
 | Ton und Mikrofon | Dienst, kein Gerät, stumm, zu leise, Ausgabe über den Bildschirm |
 | Bluetooth | wie iPhone; dazu je Gerät Verbindung, Sperre und Akkustand |
 | Drucker | Drucksystem, keine Drucker, angehalten, wartende Aufträge, kein Standard, Suche im Netz |
@@ -76,7 +76,7 @@ Die vorletzte Stufe beruht darauf, dass Linux jedes Gerät einträgt, das nach d
 ## 5 Umsetzung und Datenschutz
 
 - Jede Prüfung liest nur. Änderungen erfolgen erst durch einen Knopf; Befehle mit Verwaltungsrechten werden angezeigt und nicht ausgeführt.
-- Die Prüfung des Internets ruft `http://example.org` ohne weitere Angaben auf und öffnet eine Verbindung zu 9.9.9.9 (TCP 53). `example.org` ist nach [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606) für Beispiele vorbehalten. Die KI-Prüfung öffnet zusätzlich eine Verbindung zu `example.org` (TCP 443). Übrige Prüfungen verlassen den Rechner nur zu den Servern und Netzlaufwerken, die geprüft werden sollen.
+- Die Prüfung des Internets ruft `http://example.org` ohne weitere Angaben auf und öffnet eine Verbindung zu 9.9.9.9 (TCP 53). `example.org` ist nach [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606) für Beispiele vorbehalten. Die KI-Prüfung öffnet zusätzlich eine Verbindung zu `example.org` (TCP 443). Ist ein Proxy eingetragen (in den Einstellungen oder als `https_proxy`), laufen beide Aufrufe über ihn. Eine automatische Einrichtung (PAC) wird nur ausgewertet, wenn das System das unterstützt; SOCKS wird nicht geprüft. KI-Helfer und Programme im Terminal beachten nur `https_proxy`, nicht die Einstellungen; darauf weist die KI-Prüfung hin. Übrige Prüfungen verlassen den Rechner nur zu den Servern und Netzlaufwerken, die geprüft werden sollen.
 - Regeln (`regeln_…`) sind von der Abfrage des Systems (`suche_…`) getrennt und dadurch ohne Geräte prüfbar.
 
 ## 6 Prüfstand
