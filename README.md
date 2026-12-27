@@ -9,6 +9,8 @@ Statische Seite für die Linux-Oberfläche [Kniff](https://github.com/mcullmann/
 
 Neun Profile stehen in `PROFILE` (`desk.js`) und `P`/`E` (`index.html`). Der Wechsel zwischen „Arbeit“ und „Freizeit“ bei den Bürohelden zeigt die Setups aus Fassung 0.53 (`docs/setups.md`).
 
+Skins (22, Stand Fassung 0.56): `desk-daten.js` entsteht aus `kniff/daten/skins`, dazu je Skin `bg/ID.svg`, `img/ID.webp` und ein Eintrag in der Liste `S` (`index.html`).
+
 `desk-optionen.js` enthält die Seiten und Namen der Einstellungen, erzeugt aus `kniff/daten/system.json` und `optionen.json`; sie wird erst beim Öffnen der Einstellungen geladen. Die Antworten des KI-Helfers in der Vorführung stehen fest, es ist kein KI-Dienst angebunden.
 
 Testphase: Suchmaschinen sind über die Angabe `noindex` in `index.html` ausgeschlossen. Vor der offiziellen Veröffentlichung diese Zeile entfernen und die Anschrift im Impressum ergänzen.
