@@ -1,0 +1,36 @@
+#!/bin/sh
+# Legt einmalig den Schlüssel an, mit dem GitHub neue Fassungen von Kniff unterschreibt. Nur für den Eigentümer des Repositorys.
+# Der geheime Teil entsteht auf diesem Rechner, landet in einer Datei, die nur du lesen kannst, und gehört danach in ein Feld auf GitHub.
+set -e
+datei=$HOME/kniff-schluessel.txt
+seite=https://github.com/mcullmann/kniff/settings/secrets/actions/new
+command -v gpg >/dev/null || { echo "Es fehlt das Programm gpg:  sudo apt install gnupg" >&2; exit 1; }
+if [ -e "$datei" ]; then echo "Es gibt schon einen Schlüssel: $datei" >&2; echo "Er bleibt unverändert." >&2
+else
+    GNUPGHOME=$(mktemp -d)
+    export GNUPGHOME
+    trap 'gpgconf --kill all 2>/dev/null; rm -rf "$GNUPGHOME"' EXIT
+    echo "Der Schlüssel entsteht, das dauert ein paar Sekunden …"
+    gpg --batch --quiet --passphrase '' --quick-generate-key "Kniff Paketquelle" rsa4096 sign never 2>/dev/null
+    (umask 077; gpg --batch --armor --export-secret-keys > "$datei")
+    [ -s "$datei" ] || { rm -f "$datei"; echo "Das hat nicht geklappt." >&2; exit 1; }
+fi
+cat <<ENDE
+
+Fertig. Jetzt noch auf GitHub eintragen:
+
+  1. Gleich öffnen sich die Datei und die Seite von GitHub. Wenn nicht:
+     $datei
+     $seite
+  2. In der Datei alles markieren und kopieren (Strg + A, Strg + C).
+  3. Auf GitHub bei „Name“ eintragen:   KNIFF_SCHLUESSEL
+     Bei „Secret“ einfügen (Strg + V), dann „Add secret“.
+  4. Die Datei in KeePass oder an einem anderen sicheren Ort aufheben und hier löschen.
+
+Der Inhalt der Datei gehört nur dorthin, nie in einen Chat oder ein Dokument.
+ENDE
+if [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && command -v xdg-open >/dev/null; then
+    xdg-open "$datei" >/dev/null 2>&1 &
+    xdg-open "$seite" >/dev/null 2>&1 &
+    sleep 2
+fi

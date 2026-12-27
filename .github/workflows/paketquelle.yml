@@ -1,0 +1,61 @@
+# Legt jede neue Fassung unterschrieben in den Zweig „pakete“. Von dort holen sie die Linux-Updates. Beschreibung: docs/updates.md
+name: Paketquelle
+on:
+  push:
+    branches: [main]
+    paths: [paket/fassung, paket/paketquelle-bauen, .github/workflows/paketquelle.yml]
+  workflow_dispatch:
+concurrency:
+  group: paketquelle
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paket bauen und einrichten
+        run: |
+          sh paket/deb-bauen /tmp
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -qy /tmp/kniff_*_all.deb
+          kniff pruefen
+      - name: Tests
+        run: /usr/bin/python3 -m unittest discover test
+  veroeffentlichen:
+    needs: pruefen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paketquelle füllen
+        env:
+          KNIFF_SCHLUESSEL: ${{ secrets.KNIFF_SCHLUESSEL }}
+        run: |
+          if [ -z "$KNIFF_SCHLUESSEL" ]; then
+              echo "::notice::Der Schlüssel fehlt noch (paket/schluessel-anlegen); es wird nichts veröffentlicht."
+              exit 0
+          fi
+          sudo apt-get update -q
+          sudo apt-get install -qy rpm createrepo-c libarchive-tools gnupg
+          export GNUPGHOME=$(mktemp -d)
+          printf '%s\n' "$KNIFF_SCHLUESSEL" | gpg --batch --quiet --import
+          unset KNIFF_SCHLUESSEL
+          quelle=$(mktemp -d)
+          if git ls-remote --exit-code origin refs/heads/pakete >/dev/null; then
+              git fetch --depth 1 origin pakete
+              git archive FETCH_HEAD | tar x -C "$quelle"
+          fi
+          python3 paket/paketquelle-bauen "$quelle"
+          rm -rf "$GNUPGHOME"
+          # Der Zweig hat immer nur einen Stand, sonst wüchse das Repository mit jeder Fassung.
+          export GIT_DIR=$PWD/.git GIT_WORK_TREE=$quelle GIT_INDEX_FILE=$(mktemp -u)
+          git add --all --force "$quelle"
+          baum=$(git write-tree)
+          export GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+          stand=$(git commit-tree "$baum" -m "Paketquelle: $(git show HEAD:paket/fassung)")
+          git push --force origin "$stand:refs/heads/pakete"
