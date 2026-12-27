@@ -650,8 +650,18 @@ class Blatt(Gtk.Box):
         elif self.fenster:
             self.fenster.buch.remove(self)
 
-    def ordne(self, n):
-        """Halbieren, vierteln und zurück. Es geht nichts verloren: Was keinen Platz hat, wird ein eigener Reiter und kommt beim nächsten Teilen wieder."""
+    def offene(self):
+        """Terminals, die ein neuer Platz aufnehmen könnte: (aus anderen Reitern dieses Fensters, aus anderen Fenstern)."""
+        f, hier, woanders = self.fenster, [], []
+        for g in self.app.fensterliste():
+            eigen = g is f or f.wirt and g.wirt == f.wirt
+            if eigen or not g.gast:
+                (hier if eigen else woanders).extend(x for b in g.blaetter() if b is not self for x in b.felder() if not x.frei)
+        return hier, woanders
+
+    def ordne(self, n, womit=None):
+        """Halbieren, vierteln und zurück. Es geht nichts verloren: Was keinen Platz hat, wird ein eigener Reiter und kommt beim nächsten Teilen wieder.
+        womit: offene Terminals für die neuen Plätze, der Rest beginnt neu. Ohne Angabe kommt das zuletzt Weggelegte zurück; füllt es nicht alles, entscheidet die Einstellung."""
         if self.wirt_teilt("ordne", n):
             return
         f, felder = self.fenster, self.felder()
@@ -672,6 +682,16 @@ class Blatt(Gtk.Box):
             self.nach_umbau(aktiv)
             return
         zurueck = [x for x in self.gefaehrten if x.blatt and x.blatt is not self and (x.blatt.fenster is f or f.wirt and x.blatt.fenster.wirt == f.wirt) and len(x.blatt.felder()) == 1][:n - len(felder)]
+        if womit is None and len(zurueck) < n - len(felder):
+            hier, woanders = self.offene()
+            wunsch = self.app.werte["terminal.teilen"]
+            if wunsch == "fragen" and (hier or woanders):
+                self.app.frage_teilen(self, n, hier, woanders)
+                return
+            if wunsch == "offene":
+                womit = hier
+        if womit is not None:       # in der gewählten Reihenfolge; inzwischen Geschlossenes fällt weg
+            zurueck, self.plaetze = [x for x in womit if x.blatt and x.blatt is not self][:n - len(felder)], []
         for x in zurueck:
             x.blatt.nimm(x)
         neu = [self.aktiv.nachbar() for _ in range(n - len(felder) - len(zurueck))]
@@ -1750,6 +1770,12 @@ dialog{w} > box, {w} .kasten {{ background: {c["rahmen"]}; }}
 {w} .kasten button {{ background: {c["druck"]}; background-image: none; color: {c["text"]}; border: none; box-shadow: none; text-shadow: none; border-radius: {k}px; min-height: 32px; padding: 0 16px; }}
 {w} .kasten button label {{ color: inherit; }}
 {w} .kasten button:focus {{ box-shadow: inset 0 0 0 2px {c["akzentwort"]}; }}
+{w} .kasten button.weg {{ padding: 9px 14px; }}
+{w} .kasten button.weg:hover {{ background: {c["wahl"]}; }}
+{w} .kasten .fett {{ font-weight: bold; }}
+{w} .kasten .ort {{ color: {c["akzentwort"]}; font-weight: bold; }}
+{w} .kasten checkbutton {{ padding: 4px 2px; color: {c["text"]}; }}
+{w} .kasten label.zeichen {{ font-family: monospace; font-size: 8px; font-weight: bold; min-width: 14px; min-height: 11px; padding: 0; border: 1px solid; border-radius: 3px; }}
 {w} .kasten button.haupt {{ background: {c["akzent"]}; color: {c["akzenttext"]}; }}
 menu.kniff-menue {{ background-color: {c["karte"]}; background-image: none; color: {c["text"]}; border: 1px solid {c["linie"]}; border-radius: 0; padding: 6px; }}
 menu.kniff-menue menuitem {{ min-height: 20px; padding: 6px 12px; border-radius: {k}px; color: {c["text"]}; }}
@@ -1863,7 +1889,7 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
         f = self.neues_fenster(Feld(self, ordner=ort))
         n = {"zwei": 2, "vier": 4}.get(wunsch, 1)
         if n > 1:
-            f.blatt.ordne(n)
+            f.blatt.ordne(n, [])
             f.blatt.nach_umbau(f.blatt.felder()[0])
         return f
 
@@ -2101,6 +2127,128 @@ menu.kniff-menue separator {{ background: {c["linie"]}; min-height: 1px; margin:
         antwort = d.run()
         d.destroy()
         return antwort == Gtk.ResponseType.OK
+
+    def frage_teilen(self, blatt, n, hier, woanders):
+        """Was kommt in die neuen Plätze? Offene Terminals, einzeln gewählte oder lauter neue."""
+        fenster = blatt.fenster
+        belegt = len(blatt.felder())
+        orte = (["links", "rechts"] if n == 2 else ["oben links", "oben rechts", "unten links", "unten rechts"])[belegt:]
+        d, k = self.kasten(fenster, "Halbieren" if n == 2 else "Vierteln")
+        k.pack_start(self.schrift("Was soll in den neuen Platz?" if len(orte) == 1 else f"Was soll in die {len(orte)} neuen Plätze?", "gross"), False, False, 0)
+
+        def fertig(womit):
+            d.destroy()
+            if blatt.fenster and len(blatt.felder()) < n:
+                blatt.ordne(n, womit)
+
+        def heisst(x):
+            return "Persönlicher Ordner" if x.titel().rstrip("/") == "~" else x.titel()
+
+        def namen(felder):
+            worte = [heisst(x) for x in felder]
+            if len({*worte}) < len(worte) and all(x.blatt.fenster is fenster for x in felder):      # dreimal derselbe Name hilft nicht
+                worte = [str(i) for i in dict.fromkeys(fenster.buch.page_num(x.blatt) + 1 for x in felder)]
+                worte[0] = "Reiter " + worte[0]
+            t = ", ".join(worte[:-1]) + " und " + worte[-1] if len(worte) > 1 else worte[0]
+            leer, mehr = len(orte) - len(felder), len(hier or woanders) - len(felder)
+            return t + (f". Dazu {'ein neues' if leer == 1 else f'{leer} neue'}." if leer else f". {'Ein weiteres bleibt' if mehr == 1 else f'{mehr} weitere bleiben'}, wo {'es ist' if mehr == 1 else 'sie sind'}." if mehr else "")
+        nimm = (hier or woanders)[:len(orte)]
+        wege = [("Offene Terminals nehmen" if hier else "Offene aus anderen Fenstern nehmen", namen(nimm), lambda: fertig(nimm)),
+                ("Alles neu", "Danach wählst du, wohin es gehen soll." if blatt.aktiv.server or blatt.aktiv.frei else "Die offenen Terminals bleiben, wo sie sind.", lambda: fertig([]))]
+        if len(hier + woanders) > 1:
+            wege.insert(1, ("Einzeln wählen …", "Du hakst an, was hierher soll. Der Rest beginnt neu.", lambda: einzeln()))
+        auswahl = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        knoepfe, haupt = [], []
+        for i, (t, klein, tun) in enumerate(wege):
+            z = Gtk.Box(spacing=14)
+            worte = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            worte.pack_start(self.schrift(t, "fett"), False, False, 0)
+            worte.pack_start(self.schrift(klein, "leise"), False, False, 0)
+            z.pack_start(worte, True, True, 0)
+            z.pack_end(self.schrift(str(i + 1), "leise"), False, False, 0)
+            b = Gtk.Button()
+            b.add(z)
+            b.get_accessible().set_name(t)
+            b.get_style_context().add_class("weg")
+            b.connect("clicked", lambda _b, tun=tun: tun())
+            auswahl.pack_start(b, False, False, 0)
+            knoepfe.append(b)
+        k.pack_start(auswahl, False, False, 0)
+
+        def einzeln():
+            auswahl.destroy()
+            knoepfe.clear()
+            gewaehlt = []
+            liste = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            zeilen = []
+
+            def male():
+                for x, b, ort in zeilen:
+                    da = x in gewaehlt
+                    ort.set_text(orte[gewaehlt.index(x)] if da else "")
+                    b.set_sensitive(da or len(gewaehlt) < len(orte))
+                leer = len(orte) - len(gewaehlt)
+                rest.set_text("Alle Plätze sind vergeben." if not leer else "Ein Platz beginnt neu." if leer == 1 else f"{leer} Plätze beginnen neu.")
+
+            def hake(b, x):
+                if b.get_active():
+                    gewaehlt.append(x)
+                else:
+                    gewaehlt.remove(x)
+                male()
+            for x in hier + woanders:
+                b = Gtk.CheckButton()
+                z = Gtk.Box(spacing=8)
+                z.pack_start(punkt(x.server["farbe"]) if x.server else zeichen(), False, False, 0)
+                name = Gtk.Label(label=heisst(x), xalign=0, ellipsize=Pango.EllipsizeMode.END, width_chars=20, max_width_chars=30)
+                z.pack_start(name, True, True, 0)
+                woher = f"Reiter {fenster.buch.page_num(x.blatt) + 1}" if x.blatt.fenster is fenster else "anderer Reiter" if x in hier else "anderes Fenster"
+                ort = self.schrift("", "ort")
+                ort.set_width_chars(12)
+                daher = self.schrift(woher, "leise")
+                for l in (daher, ort):
+                    l.set_line_wrap(False)
+                z.pack_start(daher, False, False, 0)
+                z.pack_start(ort, False, False, 0)
+                b.add(z)
+                b.get_accessible().set_name(f"{heisst(x)}, {woher}")
+                b.connect("toggled", hake, x)
+                b.show_all()
+                liste.pack_start(b, False, False, 0)
+                zeilen.append((x, b, ort))
+            if len(zeilen) > 10:
+                rolle = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=320)
+                rolle.add(liste)
+                liste = rolle
+            k.pack_start(liste, True, True, 0)
+            rest = self.schrift("", "leise")
+            k.pack_start(rest, False, False, 0)
+            unten = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+            ab, ja = Gtk.Button(label="Abbrechen"), Gtk.Button(label="Halbieren" if n == 2 else "Vierteln", can_default=True)
+            ja.get_style_context().add_class("haupt")
+            ab.connect("clicked", lambda *_: d.destroy())
+            ja.connect("clicked", lambda *_: fertig(gewaehlt))
+            unten.pack_start(ab, False, False, 0)
+            unten.pack_start(ja, False, False, 0)
+            k.pack_start(unten, False, False, 0)
+            male()
+            haupt.append(ja)
+            k.show_all()
+            zeilen[0][1].grab_focus()
+
+        def taste(_w, e):
+            z = Gdk.keyval_name(e.keyval) or ""
+            z = z[3:] if z.startswith("KP_") else z
+            if z.isdigit() and 0 < int(z) <= len(knoepfe):
+                knoepfe[int(z) - 1].clicked()
+                return True
+            if haupt and z in ("Return", "Enter") and isinstance(d.get_focus(), Gtk.CheckButton):       # angehakt wird mit der Leertaste
+                haupt[0].clicked()
+                return True
+            return False
+        d.connect("key-press-event", taste)
+        d.show_all()
+        knoepfe[0 if hier else -1].grab_focus()     # liegt nur in anderen Fenstern etwas, soll die Eingabetaste dort nichts wegnehmen
 
     def zeige_tasten(self, fenster):
         d, k = self.kasten(fenster, "Tasten im Terminal")

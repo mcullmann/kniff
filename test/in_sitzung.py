@@ -1619,6 +1619,60 @@ def terminal_teilen_und_reiter():
 
 
 @probe
+def vierteln_fragt_nach_offenen():
+    """Sind mehrere Reiter offen, fragt das Vierteln: alle nehmen, einzeln wählen oder alles neu. Keine Shell geht dabei verloren."""
+    def frage_da():
+        return any(f["titel"] == "Vierteln" for f in x.programme())
+
+    def viertel(*tasten):
+        taste("ctrl+shift+4")
+        assert warte(frage_da), "Vierteln fragt nicht"
+        time.sleep(.4)
+        for k in tasten:
+            taste(k)
+            time.sleep(.3)
+        assert warte(lambda: not frage_da()), "die Frage bleibt stehen"
+    with Tippe() as t:
+        taste("super+t")
+        assert warte(lambda: len(terminals()) == 1, 8)
+        shells = [t.frage("echo $$")]
+        for _ in range(3):
+            taste("ctrl+shift+t")
+            shells.append(t.frage("echo $$"))
+        taste("alt+1")
+        viertel("Escape")
+        assert t.frage("echo $$") == shells[0]
+        viertel("1")                                    # alle: vier Reiter werden vier Felder
+        assert t.frage("echo $$") == shells[0]
+        for richtung, i in (("Right", 1), ("Down", 3), ("Left", 2)):
+            taste("alt+" + richtung)
+            assert t.frage("echo $$") == shells[i], f"Reiter {i + 1} liegt nicht an seinem Platz"
+        taste("alt+Up")
+        taste("ctrl+shift+1")
+        taste("ctrl+shift+4")                           # eben erst weggelegt: kommt ohne Frage zurück
+        time.sleep(.5)
+        assert not frage_da(), "fragt, obwohl nur die eigenen Felder zurückkommen"
+        assert t.frage("echo $$") == shells[0]
+        taste("ctrl+shift+1")
+        taste("ctrl+shift+t")                           # ein fünfter; von ihm aus einzeln wählen: nur Reiter 2
+        fuenf = t.frage("echo $$")
+        viertel("2", "Tab", "space", "Return")
+        taste("alt+Up")
+        taste("alt+Left")
+        assert t.frage("echo $$") == fuenf
+        taste("alt+Right")
+        assert t.frage("echo $$") == shells[1], "der angehakte Reiter fehlt"
+        taste("alt+Down")
+        assert t.frage("echo $$") not in shells, "ein nicht gewählter Reiter wurde genommen"
+        for i, s in enumerate((0, 2, 3)):               # die übrigen sind weiter Reiter
+            taste(f"alt+{i + 1}")
+            assert t.frage("echo $$") == shells[s], f"Reiter {s + 1} ging verloren"
+        viertel("3")
+        taste("alt+Right")
+        assert t.frage("echo $$") not in shells, "„Alles neu“ nimmt einen offenen Reiter"
+
+
+@probe
 def terminal_mit_der_maus():
     """Ein Reiter lässt sich ins Freie ziehen und wieder in die Reihe des ersten Fensters legen."""
     with Tippe() as t:
@@ -2236,6 +2290,9 @@ def server_teilen_und_ordner():
             n = next(f["nr"] for f in terminals() if f["klasse"] == server.VORNE + k)
             assert warte(lambda: x.aktiv == n)
             taste("ctrl+shift+4")
+            assert warte(lambda: any(f["titel"] == "Vierteln" for f in x.programme())), "fragt nicht nach dem anderen Fenster"
+            time.sleep(.4)
+            taste("Return")             # liegt auf „Alles neu“
             time.sleep(.6)
             taste("Return")
             shell = t.frage("echo $$")
