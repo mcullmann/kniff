@@ -1,0 +1,99 @@
+{
+  "nummer": 20,
+  "id": "pixelwelt",
+  "name": "Pixelwelt",
+  "beschreibung": "Eckig und fröhlich wie ein Klötzchenspiel: Die Leiste ist Erde mit Gras, die Symbole hüpfen.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#fffbea",
+    "flaeche": "#f6ecc9",
+    "text": "#2b2116",
+    "nebentext": "#665640",
+    "linie": "#d9c795",
+    "auswahl": "#cfe8a8",
+    "akzent": "#2f7a1f",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 72,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#ff7fd843",
+      "#ff62b82f",
+      "#ff6b4527",
+      "#ff5f3c21",
+      "#ff64401f",
+      "#ff6b4527",
+      "#ff5f3c21",
+      "#ff64401f",
+      "#ff6b4527",
+      "#ff5f3c21",
+      "#ff64401f",
+      "#ff52331b",
+      "#ff4b2e18"
+    ],
+    "rand": null,
+    "lichtkante": null,
+    "schatten": 0.3,
+    "text": "#fff8e2",
+    "akzent": "#ffd23f",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "kachel",
+    "aktiv": "strich",
+    "groesse": 46,
+    "feld": "#59fff8e2",
+    "radius": 2,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#8a5c36",
+    "text": "#fff8e2",
+    "rand": "#3a2412",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#3a2412",
+    "text": "#fff8e2",
+    "knopf": "#ffd23f",
+    "knopftext": "#2b2116",
+    "rand": "#8a5c36"
+  },
+  "fenster": {
+    "titel": "#d8dfb4",
+    "titelAktiv": "#9bdc5a",
+    "titelText": "#5b6340",
+    "titelTextAktiv": "#1d2a0c",
+    "rand": "#ff33451a",
+    "radius": 0,
+    "schatten": 0.5,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "trennlinien": 0,
+    "mauseffekt": "huepfen",
+    "starthuepfen": true,
+    "ruf": "huepfen",
+    "startzeichen": "haus",
+    "titelhoehe": 9
+  },
+  "klappengrund": "#4b2e18",
+  "startknopf": [
+    "#ffffff",
+    "#ffe27a"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#c8442c",
+      "#a53322"
+    ],
+    "ecke": 0
+  }
+}

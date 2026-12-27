@@ -15,7 +15,7 @@ try:
     from kniff import spielmodus
 except ImportError:
     spielmodus = None
-SKIN = skins.fertig(skins.lade_skins()[-1], {"ruhedeckkraft": 60, "fensterunschaerfe": True, "blende": 200})
+SKIN = skins.fertig(next(s for s in skins.lade_skins() if s["id"] == "lichtkante"), {"ruhedeckkraft": 60, "fensterunschaerfe": True, "blende": 200})
 
 
 class Zeichnen(unittest.TestCase):

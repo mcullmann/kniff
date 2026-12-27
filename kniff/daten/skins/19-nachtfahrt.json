@@ -1,0 +1,90 @@
+{
+  "nummer": 19,
+  "id": "nachtfahrt",
+  "name": "Nachtfahrt",
+  "beschreibung": "Neonfarben wie in alten Spielhallen: pinke Leuchtlinie, türkises Licht und Knöpfe als Laschen.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#1c1030",
+    "flaeche": "#130a22",
+    "text": "#fbeeff",
+    "nebentext": "#c3a9d6",
+    "linie": "#43295f",
+    "auswahl": "#4a1f5e",
+    "akzent": "#ff6fca",
+    "akzenttext": "#2b0420"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 66,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#eb2a1147",
+      "#f7100620"
+    ],
+    "rand": "#ffff3fb4",
+    "lichtkante": null,
+    "schatten": 0,
+    "text": "#fbeeff",
+    "akzent": "#3fe6ff",
+    "suche": "keine",
+    "mausglanz": "#ff5fc4",
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "leuchten",
+    "groesse": 46,
+    "feld": "#2e3fe6ff",
+    "radius": 10,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#cc2f1650",
+    "text": "#fbeeff",
+    "rand": "#80ff5fc4",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#a6220e3c",
+    "text": "#fbeeff",
+    "knopf": "#3fe6ff",
+    "knopftext": "#03262c",
+    "rand": "#66ff5fc4"
+  },
+  "fenster": {
+    "titel": "#1a0e2d",
+    "titelAktiv": "#33145a",
+    "titelText": "#b79bcb",
+    "titelTextAktiv": "#fbeeff",
+    "rand": "#ccff3fb4",
+    "radius": 8,
+    "schatten": 0.6,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "knopfform": "laschen",
+    "trennlinien": 0,
+    "leuchten": 80,
+    "leuchtfarbe": "akzent",
+    "mausglanz": 44,
+    "startzeichen": "rakete",
+    "mauseffekt": "heben",
+    "uhrdatum": "wochentag"
+  },
+  "klappengrund": "#1b0d31",
+  "startknopf": [
+    "#ffffff",
+    "#ffe9a8"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#e0359a",
+      "#6a22d6"
+    ],
+    "ecke": 10
+  }
+}

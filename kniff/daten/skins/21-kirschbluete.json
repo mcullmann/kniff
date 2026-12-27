@@ -1,0 +1,90 @@
+{
+  "nummer": 21,
+  "id": "kirschbluete",
+  "name": "Kirschblüte",
+  "beschreibung": "Zart und ruhig wie ein Frühlingsmorgen: schmale Leiste oben, Programme in der Mitte, Fenster mit etwas Abstand.",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#fffafb",
+    "flaeche": "#fbeff2",
+    "text": "#33212a",
+    "nebentext": "#75596a",
+    "linie": "#ecd5dc",
+    "auswahl": "#f9d3de",
+    "akzent": "#b3264f",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "oben",
+    "hoehe": 48,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#ebfffafb",
+      "#e0fdf0f4"
+    ],
+    "rand": "#33b3264f",
+    "lichtkante": null,
+    "schatten": 0.18,
+    "text": "#33212a",
+    "akzent": "#b3264f",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "ruhig"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "punkt",
+    "groesse": 36,
+    "feld": "#66f7b9ca",
+    "radius": 18,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 3,
+    "flaeche": "#fde3ea",
+    "text": "#33212a",
+    "rand": "#e9b3c3",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#fde3ea",
+    "text": "#33212a",
+    "knopf": "#b3264f",
+    "knopftext": "#ffffff",
+    "rand": "#f0c6d2"
+  },
+  "fenster": {
+    "titel": "#fbeff2",
+    "titelAktiv": "#ffffff",
+    "titelText": "#836a78",
+    "titelTextAktiv": "#33212a",
+    "rand": "#66d9a3b3",
+    "radius": 14,
+    "schatten": 0.3,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "trennlinien": 0,
+    "ausrichtung": "genau",
+    "mauseffekt": "wackeln",
+    "startzeichen": "blatt",
+    "luecke": 8,
+    "titelmitte": true,
+    "uhrdatum": "wochentag",
+    "klappendeckung": 94
+  },
+  "klappengrund": "#fff7f9",
+  "startknopf": [
+    "#ffffff",
+    "#ffd6e2"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#d9587c",
+      "#b3264f"
+    ],
+    "ecke": 0
+  }
+}

@@ -1,8 +1,8 @@
 # Kniff
 
-Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, achtzehn umschaltbaren Skins und dezenten Lernhinweisen.
+Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, zweiundzwanzig umschaltbaren Skins und dezenten Lernhinweisen.
 
-![Alle achtzehn Skins](docs/bilder/alle-skins.png)
+![Alle zweiundzwanzig Skins](docs/bilder/alle-skins.png)
 
 ## Zielsetzung
 
@@ -476,6 +476,15 @@ kniff einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, st
 | 18 „Weitblick“ | schmale, runde Leiste am linken Rand, Farbflächen, große Abstände, Titel in der Mitte | Leuchten, Lichtkante, Spiegelung |
 
 „Weitblick“ ist als heutige, helle Oberfläche ohne gestalterischen Bezug zu Windows entworfen. Sämtliche Werte lassen sich je Skin unter „Anpassen“ verändern.
+
+**Skins mit eigenem Thema.** Die Skins 19 bis 22 richten Farben, Leiste und Bewegung an je einem Motiv aus:
+
+| Skin | Motiv | Besonderheit |
+|---|---|---|
+| 19 „Nachtfahrt“ | Neonstadt im Stil der 1980er Jahre | pinke Randlinie, türkises Leuchten, Knöpfe als Laschen |
+| 20 „Pixelwelt“ | Landschaft aus Klötzchen | Leiste als Erdschicht mit Gras, eckige Kacheln, hüpfende Symbole |
+| 21 „Kirschblüte“ | Berg und Kirschzweig im Frühling | schmale Leiste oben, Programme genau in der Mitte, Abstand zwischen Fenstern |
+| 22 „Bauplan“ | technische Zeichnung | einfarbige Symbole, weiße Umrisse, keine Schatten |
 
 **Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`kniff einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
 

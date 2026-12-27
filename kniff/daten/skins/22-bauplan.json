@@ -1,0 +1,93 @@
+{
+  "nummer": 22,
+  "id": "bauplan",
+  "name": "Bauplan",
+  "beschreibung": "Weiße Linien auf blauem Papier: Symbole in einer Farbe, frei stehende Knöpfe, keine Schatten.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#0f3a78",
+    "flaeche": "#0b2d60",
+    "text": "#f2f8ff",
+    "nebentext": "#b5cdec",
+    "linie": "#3565a6",
+    "auswahl": "#1d57a8",
+    "akzent": "#ffd84a",
+    "akzenttext": "#2a2100"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 62,
+    "schwebend": true,
+    "radius": 8,
+    "fuellung": [
+      "#e00d3a7c",
+      "#e00b3270"
+    ],
+    "rand": "#d9ffffff",
+    "lichtkante": null,
+    "schatten": 0,
+    "text": "#f2f8ff",
+    "akzent": "#ffd84a",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "ruhig"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 42,
+    "feld": "#29ffffff",
+    "radius": 6,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#0b2d60",
+    "text": "#f2f8ff",
+    "rand": "#99ffffff",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#0b2d60",
+    "text": "#f2f8ff",
+    "knopf": "#ffd84a",
+    "knopftext": "#2a2100",
+    "rand": "#80ffffff"
+  },
+  "fenster": {
+    "titel": "#0b2d60",
+    "titelAktiv": "#11478f",
+    "titelText": "#a9c4e8",
+    "titelTextAktiv": "#f2f8ff",
+    "rand": "#d9ffffff",
+    "radius": 3,
+    "schatten": 0,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "knopfform": "inseln",
+    "trennlinien": 0,
+    "symbolfarbe": "einfarbig",
+    "leistenabstand": 12,
+    "luecke": 6,
+    "titelmitte": true,
+    "mauseffekt": "wachsen",
+    "lupenstaerke": 120,
+    "startzeichen": "kreis",
+    "schreibtischstreifen": false,
+    "klappendeckung": 96
+  },
+  "klappengrund": "#0c3068",
+  "startknopf": [
+    "#0b2d60",
+    "#0b2d60"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#ffe27a",
+      "#ffd84a"
+    ],
+    "ecke": 6
+  }
+}

@@ -41,8 +41,8 @@ class Skins(unittest.TestCase):
             for hinten in ("#ffffff", "#000000"):
                 self.assertGreaterEqual(round(skins.kontrast(skins.misch(k["grund"], hinten, .14), k["text"]), 2), 3, f"{wo}: Klappe auf Milchglas")
 
-    def test_achtzehn_skins(self):
-        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 19)))
+    def test_zweiundzwanzig_skins(self):
+        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 23)))
         for s in SKINS:
             self.assertTrue((skins.DATEN / f"skins/hintergrund/{s['id']}.svg").is_file())
 
@@ -124,7 +124,7 @@ class Skins(unittest.TestCase):
                                ("liste", "[1]"), ("fremd", '{"name": "x", "basis": "quatsch", "werte": {}}'), ("falsch", '{"name": "x", "basis": "glas", "werte": {"akzent": "rot"}}')):
                 Path(t, name + ".json").write_text(text)
             neu = skins.eigene_skins(SKINS, t)
-        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 19, {"akzent": "#c0358f"})])
+        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 23, {"akzent": "#c0358f"})])
         self.assertEqual(skins.standard(neu[0])["akzent"], "#c0358f")
         self.lesbar(skins.fertig(neu[0], {}), "eigener Skin")
         self.assertEqual(skins.kennung("Übergroß & schön!"), "uebergross-schoen")
