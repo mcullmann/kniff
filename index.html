@@ -108,7 +108,7 @@ kbd{font:inherit;font-weight:700;font-size:.88em;padding:2px 8px;border-radius:5
 /* Drin */
 .vier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px clamp(28px,4vw,56px);margin-top:48px}
 .vier img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;margin-bottom:22px;box-shadow:0 0 0 1px var(--linie),0 22px 44px -26px #000a}
-.vier h3{font-size:26px}.vier p{margin:8px 0 18px;max-width:54ch}.vier p,.mehr dd{color:var(--nebentext)}.auch{margin-top:60px}
+.vier h3{font-size:26px}.vier p{margin:8px 0 18px;max-width:54ch}.vier p,.mehr dd{color:var(--nebentext)}.auch{margin-top:72px;font-size:clamp(28px,3.4vw,38px)}
 #desk{scroll-margin:12px 0 76px}
 
 /* Versprechen */
@@ -117,8 +117,9 @@ kbd{font:inherit;font-weight:700;font-size:.88em;padding:2px 8px;border-radius:5
 #wort dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(28px,5vw,72px);margin-top:48px}
 #wort dt{font-size:24px;font-weight:750;line-height:1.2;letter-spacing:-.015em}#wort dd{margin-top:8px;color:var(--nebentext)}
 
-.mehr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:24px;padding-top:28px;border-top:1px solid var(--linie);font-size:16px}
-.mehr dt{font-weight:700;margin-bottom:4px}.mehr img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:left top;border-radius:9px;margin-bottom:14px;box-shadow:0 0 0 1px var(--linie)}
+.mehr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px clamp(28px,4vw,56px);margin-top:24px;padding-top:36px;border-top:1px solid var(--linie)}
+.mehr dt{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.01em}.mehr dd{margin-top:8px;max-width:54ch}
+.mehr img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:left top;border-radius:12px;margin-bottom:22px;box-shadow:0 0 0 1px var(--linie),0 22px 44px -26px #000a}
 
 /* Holen */
 .holen{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:40px}
@@ -155,10 +156,10 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 
 @media(max-width:1140px){#tipp{display:none}#uhr{margin-left:auto}}
 @media(max-width:1100px){#leute .k{grid-template-columns:repeat(2,minmax(0,1fr))}#leute .p:last-child{grid-column:1/-1}}
-@media(max-width:1000px){#gal{grid-template-columns:repeat(3,minmax(0,1fr))}.mehr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){#gal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:820px){#handy .buehne,.funk{grid-template-columns:minmax(0,1fr)}.schirm{order:-1;aspect-ratio:4/3}.phon>div{min-height:0}#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}h1{font-size:clamp(84px,25vw,176px)}}
-@media(max-width:620px){#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}.mehr{grid-template-columns:minmax(0,1fr);gap:36px}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
-@media(max-width:760px){.vier,#wort dl{grid-template-columns:minmax(0,1fr)}.vier{gap:48px}}
+@media(max-width:620px){#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
+@media(max-width:760px){.vier,.mehr,#wort dl{grid-template-columns:minmax(0,1fr)}.vier,.mehr{gap:48px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 
@@ -199,14 +200,14 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <p class="hin">Du suchst dir den KI-Helfer selbst aus, zum Beispiel Claude Code, Codex, GitHub Copilot oder Mistral Vibe. Jeder braucht ein eigenes Konto beim Anbieter, manche kosten Geld. Was ein Helfer lesen darf, geht an diesen Anbieter. Die Freigaben gelten für Helfer, die du über OFA startest. In der Demo oben antwortet keine echte KI.</p>
 <h3 class="auch">Und das ist auch drin</h3>
 <dl class="mehr">
-<div><dt><img src="img/k-exe.webp" alt="Assistent erklärt die Installation von Notepad++ in vier Schritten" width="760" height="475" loading="lazy">Windows-Programme</dt><dd>Doppelklick auf die .exe, und ein Assistent führt durch die Installation. Nicht jedes Programm läuft.</dd></div>
-<div><dt><img src="img/k-vier.webp" alt="Vier Fenster teilen sich den Bildschirm" width="760" height="428" loading="lazy">Vier Fenster, vier Tasten</dt><dd><kbd>Win</kbd> + <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>A</kbd> oder <kbd>S</kbd> legt ein Fenster in seine Ecke.</dd></div>
-<div><dt><img src="img/k-umzug.webp" alt="Liste mit Häkchen: Schreibtisch, Dokumente, Bilder und mehr ziehen um" width="600" height="375" loading="lazy">Umzug von Windows</dt><dd>Holt Dateien und Lesezeichen. Die Windows-Platte wird nur gelesen, nie verändert.</dd></div>
-<div><dt><img src="img/k-backup.webp" alt="Meldung: Deine Dateien sind gesichert" width="760" height="475" loading="lazy">Backup und Rückweg</dt><dd>Sichert deine Dateien und merkt sich auf Wunsch vor Updates den alten Stand.</dd></div>
-<div><dt><img src="img/k-geheim.webp" alt="Rettungszettel mit acht Gruppen aus Buchstaben und Ziffern" width="672" height="420" loading="lazy">Verschlüsseln</dt><dd>Geheimfächer und USB-Sticks mit Passwort, dazu ein Rettungszettel zum Ausdrucken.</dd></div>
-<div><dt><img src="img/k-diktat.webp" alt="Auswahl der Spracherkennung mit Empfehlung" width="592" height="333" loading="lazy">Diktieren</dt><dd><kbd>Win</kbd> + <kbd>H</kbd> halten und sprechen. Erkannt wird auf deinem Rechner, nicht im Netz.</dd></div>
-<div><dt><img src="img/k-text.webp" alt="Suche nach „rechnung“ findet zwei gescannte Briefe" width="480" height="300" loading="lazy">Text in Bildern finden</dt><dd>Die Suche liest auch Fotos und gescannte Briefe.</dd></div>
-<div><dt><img src="img/k-malen.webp" alt="Bildschirmfoto mit rotem Pfeil und dem Text „Hier klicken!“" width="760" height="475" loading="lazy">Aufnehmen und bemalen</dt><dd>Bildschirm filmen, Fotos beschriften, Stellen unkenntlich machen.</dd></div>
+<div><dt><img src="img/m-exe.webp" alt="Assistent erklärt die Installation von Notepad++ in vier Schritten" width="896" height="560" loading="lazy">Windows-Programme</dt><dd>Doppelklick auf die .exe, und ein Assistent führt durch die Installation. Nicht jedes Programm läuft.</dd></div>
+<div><dt><img src="img/m-vier.webp" alt="Vier Fenster teilen sich den Bildschirm" width="1260" height="788" loading="lazy">Vier Fenster, vier Tasten</dt><dd><kbd>Win</kbd> + <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>A</kbd> oder <kbd>S</kbd> legt ein Fenster in seine Ecke.</dd></div>
+<div><dt><img src="img/m-umzug.webp" alt="Liste mit Häkchen: Schreibtisch, Dokumente, Bilder und mehr ziehen um" width="600" height="375" loading="lazy">Umzug von Windows</dt><dd>Holt Dateien und Lesezeichen. Die Windows-Platte wird nur gelesen, nie verändert.</dd></div>
+<div><dt><img src="img/m-backup.webp" alt="Meldung: Deine Dateien sind gesichert" width="780" height="487" loading="lazy">Backup und Rückweg</dt><dd>Sichert deine Dateien und merkt sich auf Wunsch vor Updates den alten Stand.</dd></div>
+<div><dt><img src="img/m-geheim.webp" alt="Rettungszettel mit acht Gruppen aus Buchstaben und Ziffern" width="672" height="420" loading="lazy">Verschlüsseln</dt><dd>Geheimfächer und USB-Sticks mit Passwort, dazu ein Rettungszettel zum Ausdrucken.</dd></div>
+<div><dt><img src="img/m-diktat.webp" alt="Auswahl der Spracherkennung mit Empfehlung" width="600" height="375" loading="lazy">Diktieren</dt><dd><kbd>Win</kbd> + <kbd>H</kbd> halten und sprechen. Erkannt wird auf deinem Rechner, nicht im Netz.</dd></div>
+<div><dt><img src="img/m-text.webp" alt="Suche nach „rechnung“ findet zwei gescannte Briefe" width="720" height="450" loading="lazy">Text in Bildern finden</dt><dd>Die Suche liest auch Fotos und gescannte Briefe.</dd></div>
+<div><dt><img src="img/m-malen.webp" alt="Bildschirmfoto mit rotem Pfeil und dem Text „Hier klicken!“" width="1104" height="690" loading="lazy">Aufnehmen und bemalen</dt><dd>Bildschirm filmen, Fotos beschriften, Stellen unkenntlich machen.</dd></div>
 </dl></div></section>
 
 <section id="wort"><div class="in"><div class="fen"><h2>Computer nerven genug. OFA nicht.</h2><p class="vor">Kopiertes ist weg, Fenster liegen übereinander, das Update hat etwas zerschossen. Alles unnötig, alles lösbar. Darum bauen wir OFA, und daran lassen wir uns messen.</p>
