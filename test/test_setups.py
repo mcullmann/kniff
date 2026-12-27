@@ -111,8 +111,40 @@ class Geheimes(unittest.TestCase):
 
     def test_nur_ungefaehrliches_laeuft_noch_einmal(self):
         for a, soll in ((["ssh", "werkstatt"], "ssh werkstatt"), (["ssh", "-p", "2222", "-A", "ada@foto"], "ssh -p 2222 -A ada@foto"), (["ssh", "-p2222", "foto"], "ssh -p2222 foto"),
-                        (["ssh", "foto", "rm", "-r", "x"], ""), (["rm", "-r", "x"], ""), (["bash"], ""), (["sshpass", "-pgeheim", "ssh", "foto"], ""), (["/usr/bin/htop"], "htop"), ([], "")):
+                        (["ssh", "foto", "rm", "-r", "x"], ""), (["rm", "-r", "x"], ""), (["bash"], ""), (["sshpass", "-pgeheim", "ssh", "foto"], ""), (["/usr/bin/htop"], "htop"), ([], ""),
+                        (["ranger", "--cmd=shell rm x"], "ranger"), (["ssh", "-o", "RemoteCommand=rm x", "foto"], ""), (["tmux"], "tmux"), (["tmux", "new", "-s", "x", "rsync -a --delete a b"], "tmux new -A -s x"),
+                        (["tmux", "new-session", "sh", "loesche.sh"], "tmux"), (["tmux", "a", "-t", "x", ";", "run-shell", "rm y"], "tmux new -A -s x"), (["tmux", "new", "-s", "x;rm y"], "tmux")):
             self.assertEqual(setups.wiederholbar(a), soll, a)
+
+
+    def test_programme_mit_angaben_starten_nie_von_selbst(self):
+        for a in (["python3", "werkzeug.py", "--loesche", "alles"], ["/opt/x/app", "--loeschen"]):
+            self.assertEqual(setups.pruefe_fenster(programm(aufruf=a))["aufruf"], [], "auch nicht aus einer Datei von 0.53.0")
+        for a in (["/opt/x/app"], ["virt-viewer", "foto"]):
+            self.assertEqual(setups.pruefe_fenster(programm(aufruf=a))["aufruf"], a)
+
+    def test_titel(self):
+        self.assertEqual(setups.pruefe_fenster(programm(titel="Wetter\u00a0– Mozilla\u00a0Firefox\n"))["titel"], "Wetter – Mozilla Firefox")
+        self.assertEqual(setups.pruefe_fenster({**ordner("file:///x"), "titel": "Geheim"})["titel"], "")
+
+    def test_offenes_geheimfach(self):
+        with tempfile.TemporaryDirectory() as t:
+            fach = os.path.join(t, "Mein Fach")
+            os.mkdir(fach)
+            os.symlink(fach, os.path.join(t, "abkuerzung"))
+            uri = Path(fach).as_uri()
+            konsole = {"art": "terminal", "befehl": "", "weiter": False, "sitzung": "", "ordner": fach + "/Scheidung"}
+            f = {**ordner(uri), "reiter": [{"teil": "rechts", "bei": .5, "a": {"art": "ordner", "uri": uri + "/Scheidung"}, "b": {"art": "konsole", "baum": konsole}}, {"art": "ordner", "uri": uri},
+                                           {"art": "ordner", "uri": Path(t, "abkuerzung/Scheidung").as_uri()}, {"art": "ordner", "uri": "file:///usr"}]}
+            aus = json.dumps(setups.ohne_faecher(setups.pruefe_fenster(f), [fach]))
+            self.assertNotIn("Scheidung", aus)
+            self.assertNotIn("Fach", aus)
+            self.assertIn("file:///usr", aus)
+            p = setups.pruefe_fenster(programm(titel="Kuendigung.txt - Editor", dateien=[fach + "/Kuendigung.txt"], aufruf=["virt-viewer", fach + "/a.vv"]))
+            aus = setups.ohne_faecher(p, [fach])
+            self.assertEqual((aus["titel"], aus["dateien"], aus["aufruf"]), ("", [], []))
+            self.assertEqual(setups.ohne_faecher(p, []), p)
+            self.assertEqual(setups.ohne_faecher(setups.pruefe_fenster(programm(titel="a.txt", dateien=["/usr/a.txt"])), [fach])["titel"], "a.txt")
 
 
 class Zeigen(Eigen):

@@ -87,6 +87,43 @@ def saubere_adresse(u):
     return urlunsplit((t.scheme, netz, t.path, "" if GEHEIME_ANGABE.search(t.query) else t.query, "" if GEHEIME_ANGABE.search(t.fragment) else t.fragment))
 
 
+def klar(titel):
+    """Ein Fenstertitel in einer Zeile. Firefox und Chromium setzen auf Deutsch geschützte Leerzeichen hinein, die sonst als unlesbar gälten."""
+    return " ".join("".join(c if c.isprintable() else " " for c in titel).split())[:380] if isinstance(titel, str) else ""
+
+
+BROWSER = re.compile(r"(?i)firefox|librewolf|waterfox|floorp|navigator|mullvad|tor.browser|^zen|chrom|brave|vivaldi|edge|opera|epiphany|falkon")
+
+
+def im_fach(pfad, faecher):
+    """Liegt dieser Ordner oder diese Datei in einem offenen Geheimfach? Auch über einen Verweis dorthin."""
+    p = unquote(pfad[7:]) if pfad.startswith("file://") else pfad
+    return p.startswith("/") and any(q == f or q.startswith(f + "/") for f in faecher for q in (os.path.normpath(p), os.path.realpath(p)))
+
+
+def ohne_faecher(f, faecher):
+    """Das Fenster ohne alles, was in einem offenen Geheimfach liegt: Auch Namen von dort sollen nirgends sonst stehen."""
+    faecher = {q for o in faecher for q in (os.path.normpath(o), os.path.realpath(o))}
+    if not faecher:
+        return f
+
+    def lauf(b):
+        if "teil" in b:
+            return {**b, "a": lauf(b["a"]), "b": lauf(b["b"])}
+        if b["art"] == "konsole":
+            return {**b, "baum": lauf(b["baum"])}
+        if b["art"] == "ordner" and im_fach(b["uri"], faecher):
+            return {**b, "uri": "kniff:start"}
+        if b["art"] == "terminal" and im_fach(b["ordner"], faecher):
+            return {**b, "ordner": ""}
+        return b
+    if f["art"] != "programm":
+        return {**f, "reiter": [lauf(b) for b in f["reiter"]]}
+    dateien = [d for d in f["dateien"] if not im_fach(d, faecher)]
+    # Ob ein Titel eine Datei aus dem Fach nennt, ist nicht sicher zu erkennen. Er bleibt nur, wenn er eine von woanders zeigt.
+    return {**f, "dateien": dateien, "titel": f["titel"] if dateien else "", "aufruf": [] if any(im_fach(a, faecher) for a in f["aufruf"]) else f["aufruf"]}
+
+
 # ---------------------------------------------------------------- Prüfen
 def pruefe_blatt(f):
     """Ein Feld in „Dateien“: Ordner, Browser oder ein Terminal, das selbst wieder geteilt sein kann."""
@@ -124,7 +161,7 @@ def pruefe_fenster(f):
         return None
     marke = f.get("marke")
     aus = {"marke": marke if isinstance(marke, str) and re.fullmatch(r"[0-9a-f]{8}", marke) else secrets.token_hex(4), "art": f["art"],
-           **{k: _text(f.get(k), 400) for k in ("prog", "name", "klasse", "titel")},
+           **{k: _text(f.get(k), 400) for k in ("prog", "name", "klasse")}, "titel": klar(f.get("titel")) if f["art"] == "programm" else "",
            "flaeche": int(zahl(f.get("flaeche"), UEBERALL, 31, 0)), "schirm": int(zahl(f.get("schirm"), 0, 15, 0)), "lage": pruefe_lage(f.get("lage")),
            "zustand": f["zustand"] if f.get("zustand") in ZUSTAENDE else "", "stapel": int(zahl(f.get("stapel"), 0, 999, 0)), "paar": int(zahl(f.get("paar"), 0, 999, 0))}
     if f["art"] == "programm":
@@ -133,7 +170,7 @@ def pruefe_fenster(f):
         aus["dateien"] = [d for d in f["dateien"][:20] if _text(d, 4096).startswith("/")] if isinstance(f.get("dateien"), list) else []
         aus["adressen"] = adressen(f.get("adressen"))
         aufruf = f.get("aufruf")
-        aus["aufruf"] = aufruf if isinstance(aufruf, list) and 0 < len(aufruf) < 60 and all(isinstance(a, str) and len(a) < 4096 and "\0" not in a for a in aufruf) and harmlos(aufruf[1:]) else []
+        aus["aufruf"] = aufruf if isinstance(aufruf, list) and 0 < len(aufruf) < 60 and all(isinstance(a, str) and len(a) < 4096 and "\0" not in a for a in aufruf) and startbar(aufruf) else []
         return aus
     blatt = arbeitsplatz.pruefe_feld if f["art"] == "terminal" else pruefe_blatt
     aus["reiter"] = [b for b in (arbeitsplatz.pruefe_baum(b, 0, blatt) for b in (f["reiter"][:40] if isinstance(f.get("reiter"), list) else [])) if b]
@@ -296,9 +333,13 @@ def wiederholbar(argumente):
     if not argumente or not harmlos([a for a in argumente[1:] if not re.fullmatch(r"-p\d{0,5}", a)]):
         return ""
     name = os.path.basename(argumente[0])
+    if name == "tmux":
+        # Zurück in dieselbe Sitzung; gibt es sie nicht mehr, beginnt sie leer. Ein Befehl dahinter kommt nie mit.
+        ziel = next((b for a, b in zip(argumente[2:], argumente[3:]) if a in ("-s", "-t")), "") if argumente[1:2] and argumente[1] in ("a", "attach", "attach-session", "new", "new-session") else ""
+        return f"tmux new -A -s {ziel}" if re.fullmatch(r"\w[\w-]{0,60}", ziel) else "tmux"
     if name in WERKZEUGE:
-        return shlex.join([name, *argumente[1:]]) if name != "tmux" or argumente[1:2] in (["a"], ["attach"], ["attach-session"], ["new"], ["new-session"]) else "tmux"
-    if name not in ("ssh", "mosh"):
+        return name
+    if name not in ("ssh", "mosh") or any(re.search(r"(?i)(remote|local)command", a) for a in argumente[1:]):
         return ""
     ziele, i = 0, 1
     while i < len(argumente):
@@ -316,6 +357,11 @@ def wiederholbar(argumente):
 # ---------------------------------------------------------------- Was ein Programm zeigt
 FERNE = {"remmina", "org.remmina.remmina", "virt-viewer", "remote-viewer", "virt-manager", "vncviewer", "xtigervncviewer", "xfreerdp", "xfreerdp3", "sdl-freerdp", "sdl-freerdp3", "rdesktop", "spicy", "gvncviewer",
          "krdc", "virtualboxvm", "vmplayer", "vmware", "vmware-view", "moonlight", "x2goclient", "nxplayer"}
+
+
+def startbar(aufruf):
+    """Darf Kniff diesen Aufruf von selbst wiederholen? Nur das bloße Programm oder eine Verbindung: Was Angaben bewirken, weiß niemand."""
+    return len(aufruf) == 1 or os.path.basename(aufruf[0]).casefold() in FERNE and harmlos(aufruf[1:])
 
 
 def lies_aufruf(pid):

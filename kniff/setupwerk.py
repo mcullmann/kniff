@@ -196,17 +196,18 @@ class Setups(QObject):
         x = self.x
         x.lies()
         von, irgendeiner = self.seiten()
-        faecher = [f["offen"] + "/" for f in geheim.liste() if f["offen"]]
+        faecher = [f["offen"] for f in geheim.liste() if f["offen"]]
         fenster, marken, stapel = [], {}, {}
         reihe = [n for n in x.stapel if n in x.liste] + [n for n in x.reihe if n not in x.stapel]
         for n in reihe:
             e = x.liste.get(n)
             if not e or not self.taugt(e) or flaechen and e["flaeche"] not in flaechen and e["flaeche"] != ALLE or self.weggelegt(e) and not weggelegte(n):
                 continue
-            f = self.beschreibe_fenster(e, stand, von, irgendeiner, faecher)
+            f = self.beschreibe_fenster(e, stand, von, irgendeiner)
             f = f and setups.pruefe_fenster(f)
             if not f:
                 continue
+            f = setups.ohne_faecher(f, faecher)
             g = x.gruppe(n)
             if g:
                 f["stapel"] = stapel.setdefault(g["id"], len(stapel) + 1)
@@ -228,7 +229,7 @@ class Setups(QObject):
             ordnung = {f"{f}/{s}": b for (f, s), p in x.ordner.plaene.items() if p.wurzel is not None and (b := baum(p.wurzel))}
         return {"fenster": fenster, "flaechen": list(flaechen), "vorn": x.flaeche, "ordnung": ordnung, "zeit": int(time.time())}, marken
 
-    def beschreibe_fenster(self, e, stand, von, irgendeiner, faecher):
+    def beschreibe_fenster(self, e, stand, von, irgendeiner):
         x, n, p = self.x, e["nr"], self.k.programme
         k = p.zu_fenster(e)
         rahmen = x.rahmen(n)
@@ -238,7 +239,7 @@ class Setups(QObject):
         s = x.schirm_von(rahmen)
         fx, fy, fb, fh = frei = x.frei(s)
         lage = welcher_platz(rahmen, frei, 12) or ("ganz" if x.fuellt(n) else [(rahmen[0] - fx) / fb, (rahmen[1] - fy) / fh, rahmen[2] / fb, rahmen[3] / fh])
-        aus = {"prog": k if k in p.alle else "", "name": p.zeile(k)["name"] if k in p.alle else e["klasse"], "klasse": e["klasse"], "titel": e["titel"][:380],
+        aus = {"prog": k if k in p.alle else "", "name": p.zeile(k)["name"] if k in p.alle else e["klasse"], "klasse": e["klasse"], "titel": e["titel"],
                "flaeche": setups.UEBERALL if e["flaeche"] == ALLE else e["flaeche"], "schirm": s, "lage": lage, "zustand": zustand}
         innen = stand["dateien"].get(str(n))
         if innen:
@@ -253,17 +254,13 @@ class Setups(QObject):
         elif fern := setups.fernaufruf(aufruf, e["titel"]):
             aus["aufruf"] = fern
         else:
-            # Was in einem Geheimfach liegt, soll auch dem Namen nach nirgends sonst stehen.
-            aus["dateien"] = [d for d in setups.dokumente(e["titel"], aufruf) if not d.startswith(tuple(faecher))] if faecher else setups.dokumente(e["titel"], aufruf)
-            if k not in p.alle and aufruf and setups.harmlos(aufruf[1:]):       # steht in keinem Startmenü
+            aus["dateien"] = setups.dokumente(e["titel"], aufruf)
+            if k not in p.alle and aufruf and setups.startbar(aufruf):      # steht in keinem Startmenü
                 aus["aufruf"] = aufruf
-        if any(d in e["titel"] for d in map(os.path.basename, faecher and self.dateien_im_fach(aufruf, faecher))):
+        # Ein Browserfenster ohne bekannte Seiten ist wohl ein privates. Dann bleibt auch sein Titel weg.
+        if not aus["adressen"] and (self.ist_browser(k) or setups.BROWSER.search(e["klasse"])):
             aus["titel"] = ""
         return aus
-
-    @staticmethod
-    def dateien_im_fach(aufruf, faecher):
-        return [a for a in aufruf[1:] if a.removeprefix("file://").startswith(tuple(faecher))]
 
     def kennzeichne(self, marken):
         """Fenster tragen ihre Marke. So erkennt sie ein Setup wieder, solange sie offen sind."""
@@ -543,8 +540,8 @@ class Setups(QObject):
                 nimm(f, passt)
         gleich = lambda n, e, f: programm[n] == f["prog"] or not f["prog"] and e["klasse"] == f["klasse"]      # noqa: E731
         for f in [f for f in fenster if f["art"] == "programm"]:
-            nimm(f, lambda n, e, f=f: gleich(n, e, f) and e["titel"] == f["titel"])
-        for f in [f for f in fenster if f["art"] == "programm" and not f["adressen"] and not f["aufruf"]]:
+            nimm(f, lambda n, e, f=f: gleich(n, e, f) and f["titel"] and setups.klar(e["titel"]) == f["titel"])
+        for f in [f for f in fenster if f["art"] == "programm" and not f["adressen"] and len(f["aufruf"]) < 2]:
             if f["dateien"]:
                 nimm(f, lambda n, e, f=f: gleich(n, e, f) and any(setups.steht_im_titel(os.path.basename(d), e["titel"]) for d in f["dateien"]))
             else:
@@ -595,7 +592,7 @@ class Setups(QObject):
             if not f and not marken:
                 k = self.k.programme.zu_fenster(e)
                 passend = [f for f in a["offen"] if f["art"] == "programm" and (f["prog"] == k or f["klasse"].casefold() == e["klasse"].casefold())]
-                f = next((f for f in passend if f["titel"] == e["titel"] or any(setups.steht_im_titel(os.path.basename(d), e["titel"]) for d in f["dateien"])), None)
+                f = next((f for f in passend if f["titel"] and f["titel"] == setups.klar(e["titel"]) or any(setups.steht_im_titel(os.path.basename(d), e["titel"]) for d in f["dateien"])), None)
                 # Kommen mehrere in Frage, zählt der Titel. Den tragen manche Programme erst nach, darauf wartet Kniff einen Augenblick.
                 if not f and passend and (len(passend) == 1 or jetzt - a["seit"].setdefault(n, jetzt) > 3):
                     f = passend[0]
@@ -771,7 +768,8 @@ class Setups(QObject):
             QTimer.singleShot(80, lambda: x.aktiviere(d["aktiv"]))
         self.jetzt = d["jetzt"]
         self.geaendert.emit()
-        self.k.einblendung.emit("widerruf", -1, "Alles wie vorher")
+        zu = any(n not in x.liste for n in d["lage"])
+        self.k.einblendung.emit("widerruf", -1, "Wie vorher. Geschlossenes bleibt zu" if zu else "Alles wie vorher")
 
     # ------------------------------------------------------------ Von selbst: Anmelden, WLAN, letzte Sitzung
     def angemeldet(self):

@@ -27,7 +27,7 @@ Beim Merken lässt sich die Auswahl auf die aktuelle Arbeitsfläche beschränken
 | Remmina, virt-manager, VirtualBox, FreeRDP, VNC-Betrachter | Verbindung oder virtuelle Maschine | Aufruf des Programms, bei Remmina das Verbindungsprofil |
 | übrige Programme | geöffnetes Dokument | Aufruf und Liste „zuletzt benutzt“, sofern der Fenstertitel den Dateinamen nennt |
 
-**Herstellung.** Bereits geöffnete Fenster werden zuerst anhand einer Marke, danach anhand ihres Inhalts erkannt und nur verschoben. Fehlende Programme startet Kniff neu und ordnet deren Fenster bis zu 40 Sekunden lang zu. Nicht zugehörige Fenster legt Kniff in die Leiste; Stehenlassen und, in der Expertenansicht, Schließen sind wählbar. Fensterstapel, Paare und die Aufteilung selbstordnender Fenster werden ebenfalls wiederhergestellt. Fehlt ein Bildschirm, erscheinen dessen Fenster auf dem ersten.
+**Herstellung.** Bereits geöffnete Fenster werden zuerst anhand einer Marke, danach anhand ihres Inhalts erkannt und nur verschoben. Fehlende Programme startet Kniff neu und ordnet deren Fenster bis zu 40 Sekunden lang zu. Nicht zugehörige Fenster legt Kniff in die Leiste; Stehenlassen und, in der Expertenansicht, Schließen sind wählbar. Beim Schließen brechen in diesen Fenstern laufende Befehle ohne Rückfrage ab, sofern das Programm nicht selbst nachfragt; „Zurück“ öffnet geschlossene Fenster nicht wieder. Fensterstapel, Paare und die Aufteilung selbstordnender Fenster werden ebenfalls wiederhergestellt. Fehlt ein Bildschirm, erscheinen dessen Fenster auf dem ersten.
 
 **Weitere Bereiche.** Je Setup lassen sich aufnehmen: Skin, Hintergrundbild, Programme in Leiste und Startmenü, „Nicht stören“, Lautstärke und das Ausschalten der KI, in der Expertenansicht zusätzlich Tonausgabe, Nachtlicht, Anordnung der Bildschirme, Namen der Arbeitsflächen, selbstordnende Fenster und Spielmodus. Einem Setup kann ein WLAN zugeordnet werden; bei Verbindung mit diesem Netz bietet eine Meldung das Setup an, ohne es selbsttätig zu öffnen.
 
@@ -37,8 +37,10 @@ Beim Merken lässt sich die Auswahl auf die aktuelle Arbeitsfläche beschränken
 
 - Setups liegen in `~/.config/kniff/setups.json`, die zuletzt offene Sitzung in `~/.config/kniff/sitzung.json`. „Sichern und übertragen“ erfasst beide nicht, da sie Ordner- und Webadressen enthalten.
 - Passwörter werden nicht gespeichert. Aufrufe, die nach Zugangsdaten aussehen, werden vollständig verworfen; aus Webadressen entfernt Kniff Anmeldenamen sowie Abfrageteile mit Schlüsseln oder Sitzungskennungen. Die Erkennung beruht auf Mustern und kann ungewöhnlich benannte Angaben übersehen.
-- Dateien in geöffneten Geheimfächern werden nicht aufgenommen. Private Browserfenster stehen in keiner Sitzungsdatei und bleiben daher ohne Adressen.
-- Befehle in einem Terminal werden nicht wiederholt. Ausgenommen sind Anmeldungen auf anderen Rechnern und reine Anzeigen.
+- Dateien, Ordner und Terminals in geöffneten Geheimfächern werden ohne Pfad und Titel aufgenommen; „Dateien“ beginnt an dieser Stelle mit der Startseite, das Terminal im persönlichen Ordner. Solange ein Fach offen ist, entfallen auch die Titel anderer Programme, sofern sie kein Dokument außerhalb des Fachs zeigen.
+- Private Browserfenster stehen in keiner Sitzungsdatei und bleiben ohne Adressen und Titel. Titel anderer Programmfenster werden zum Wiedererkennen gespeichert.
+- Befehle in einem Terminal werden nicht wiederholt. Ausgenommen sind Anmeldungen auf anderen Rechnern, reine Anzeigen ohne ihre Zusatzangaben, die Rückkehr in eine Sitzung von `tmux` und der Startbefehl, der in einem Arbeitsplatz selbst hinterlegt wurde.
+- Programme ohne Eintrag im Startmenü startet Kniff nur, wenn sie ohne Zusatzangaben aufgerufen wurden. Andere, etwa eigene Skripte, nennt die Meldung nach dem Öffnen als fehlend.
 - Ein Setup kann die KI ausschalten, ihr jedoch keine Rechte erteilen; auch „Zurück“ schaltet sie nicht wieder ein.
 
 ## 4 Grenzen

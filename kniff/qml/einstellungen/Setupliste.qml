@@ -78,7 +78,7 @@ Column {
                         }
                     }
                     Titel { text: "Beim Öffnen" }
-                    Feld { z_: ({ name: "Was sonst noch offen ist", art: "wahl", bild: "fenster", werte: [["klein", "Kommt in die Leiste"], ["lassen", "Bleibt liegen"]].concat(seite.alles || karte.s.andere === "zu" ? [["zu", "Wird geschlossen"]] : []) }); wert: karte.s.andere; onGeaendert: neu => Setups.setze(karte.s.id, "andere", neu) }
+                    Feld { z_: ({ name: "Was sonst noch offen ist", hilfe: karte.s.andere === "zu" ? "Achtung: Was in diesen Programmen gerade läuft, bricht dabei ab. „Zurück“ öffnet sie nicht wieder." : "", art: "wahl", bild: "fenster", werte: [["klein", "Kommt in die Leiste"], ["lassen", "Bleibt liegen"]].concat(seite.alles || karte.s.andere === "zu" ? [["zu", "Wird geschlossen"]] : []) }); wert: karte.s.andere; onGeaendert: neu => Setups.setze(karte.s.id, "andere", neu) }
                     Feld {
                         visible: karte.s.nur.length === 1 && (seite.alles || karte.s.hier)
                         z_: ({ name: "Auf der Arbeitsfläche öffnen, auf der ich gerade bin", hilfe: "Sonst öffnet es immer Arbeitsfläche " + ((karte.s.nur[0] || 0) + 1) + ".", art: "schalter", bild: "stapel" })
