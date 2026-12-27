@@ -25,7 +25,7 @@ VORGABE = {
     "XF86PowerOff": "netztaste",
     "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Strg+Umschalt+Escape": "aufgaben",
 }
-VORGABE |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)} | {f"Win+Strg+{i}": f"server-{i}" for i in range(1, 10)}
+VORGABE |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)} | {f"Win+Strg+{i}": f"server-{i}" for i in range(1, 10)} | {f"Win+Alt+{i}": f"einfuegen-{i}" for i in range(1, 10)}
 
 # Alles, was sich auf Tasten, Ecken, Mausknöpfe und Ereignisse legen lässt.
 AKTIONEN = [
@@ -56,7 +56,7 @@ AKTIONEN = [
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("fehlersuche", "Fehlersuche: Was klappt nicht?"), ("backup", "Backup: sichern und zurückholen"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki", "Was darf die KI?")]
-        + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)]),
+        + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)] + [(f"einfuegen-{i}", f"Platz {i} der Zwischenablage einfügen") for i in range(1, 10)]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("bemalen", "Bildschirmfoto machen und bemalen"), ("schirmmalen", "Auf dem Bildschirm malen"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
         ("text", "Text aus einem Bild kopieren"), ("film", "Bildschirm aufnehmen, noch einmal: beenden"),

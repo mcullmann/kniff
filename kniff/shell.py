@@ -14,15 +14,15 @@ import traceback
 from pathlib import Path
 
 import gi
-from PyQt6.QtCore import QFileSystemWatcher, QMimeData, QObject, QRect, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QClipboard, QColor, QGuiApplication, QIcon, QImage, QPainter
+from PyQt6.QtCore import QFileSystemWatcher, QMimeData, QObject, QPoint, QRect, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QClipboard, QColor, QCursor, QGuiApplication, QIcon, QImage, QPainter
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, tasten, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -91,6 +91,9 @@ class Kern(QObject):
     platzGetroffen = pyqtSignal(int, int)
     netzAntwort = pyqtSignal(str, str)
     aufnahme = pyqtSignal(str)
+    ablageGeaendert = pyqtSignal()
+    ablageWeiter = pyqtSignal()         # Win gehalten, noch einmal V: einen Eintrag weiter
+    ablageNimm = pyqtSignal()           # Win losgelassen: den gewählten einfügen
     bedecktGeaendert = pyqtSignal()
 
     def __init__(self, app, bilder):
@@ -119,7 +122,11 @@ class Kern(QObject):
         self.startet = {}               # Programm -> (Fenster beim Start, Zeitpunkt); bis ein neues Fenster kommt, hüpft sein Symbol
         self.leiste_eng = False         # passen einzelne Fenster gerade nicht in die Leiste?
         self.leiste_ = Zeilen(["id", "prog", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft", "startet", "neben"], self)
-        self.ablage_ = Zeilen(["id", "text", "bild"], self)
+        self.ablage_ = Zeilen(["id", "text", "bild", "name", "fest", "platz"], self)
+        self.verlauf, self.fest, self.zuletzt = [], ablage.lies(), None       # zuletzt: was Kniff gerade zum Einfügen bereithält
+        self.win_unten = self.ablage_gehalten = self.ablage_blaettert = False
+        self.ablageort_ = None
+        self.ordne_ablage()
         self.info_ = Zeilen(["id", "bild", "name", "text", "ruft"], self)
         self.meldungen_ = dienste.Benachrichtigungen(self.bus, bilder, self)
         self.infobereich = dienste.Infobereich(self.bus, bilder, self)
@@ -1235,10 +1242,17 @@ class Kern(QObject):
         elif was == "immer:spielmodus":
             self.spiel.taste(True)
         elif was == "win-unten":
+            self.win_unten = True
             if not self.spiel.gilt("wintaste") and self.skin_["werte"]["tastenhilfe"]:
                 self.winuhr.start(self.skin_["werte"]["hilfeverzug"])
         elif was in ("win-allein", "win-oben", "win-mit"):
             lange = self._w["win"]
+            self.win_unten = was == "win-mit"
+            self.ablage_gehalten = self.ablage_gehalten and self.win_unten
+            if self.ablage_blaettert and not self.win_unten:
+                self.ablage_blaettert = False
+                if self._w["modus"] == "ablage":
+                    self.ablageNimm.emit()
             self.winuhr.stop()
             self.setze_win(False)
             if was == "win-allein" and not lange and not self.spiel.gilt("wintaste"):   # nach dem Nachschlagen soll nicht noch das Startmenü aufgehen
@@ -1250,6 +1264,9 @@ class Kern(QObject):
         if self._w["modus"] == modus or time.monotonic() - self.zugeklappt.get(modus, -9) < .25:
             self.klappe_zu()
             return
+        self.ablage_blaettert = False
+        self.ablage_gehalten = modus == "ablage" and self.win_unten       # seit dem Öffnen nicht losgelassen: Dann blättert V
+        self.ablageort_ = self.finde_ablageort() if modus == "ablage" else None
         self._w["modus"] = modus
         self.offenGeaendert.emit()
         w = self.fensterobjekte.get("start" if modus == "start" else "klappe")
@@ -1301,6 +1318,10 @@ class Kern(QObject):
             self.ideen.wahl_zu()
             if aktion == "schnell":
                 self.system_.lies_hell()
+            if aktion == "ablage" and self._w["modus"] == "ablage" and self.ablage_gehalten and self.regelung("ablage.wechsel") == "blaettern":
+                self.ablage_blaettert = True
+                self.ablageWeiter.emit()
+                return
             self.zeige(aktion)
             return
         if aktion == "ueberblick":
@@ -1390,7 +1411,10 @@ class Kern(QObject):
         elif aktion == "fehlersuche":
             self.starte_kniff("fehlersuche")
         elif aktion == "qr":
-            self.zeigeCode(0)
+            self.zeige_code(self.zuletzt)
+        elif art == "einfuegen":
+            if not self.fuegeEin(next((z["id"] for z in self.ablagezeilen if z["platz"] == int(rest)), "")):
+                self.einblendung.emit("ablage", -1, f"Platz {rest} ist noch leer")
         elif aktion == "iphone-koppeln":
             self.iphone.kopple()
         elif art == "server":
@@ -1454,7 +1478,7 @@ class Kern(QObject):
     def schreibe(self, text):
         """Fügt ein Zeichen dort ein, wo man gerade schreibt. Danach liegt wieder das zuletzt Kopierte bereit."""
         self.klappe_zu()
-        vorher = self.ablage_.get(0)
+        vorher = self.zuletzt
         self.lege_ab({"bild": "", "text": text})
         QTimer.singleShot(180, self.druecke_einfuegen)
         if vorher:
@@ -1529,17 +1553,123 @@ class Kern(QObject):
     def ablage(self):
         return self.ablage_
 
+    def ordne_ablage(self):
+        self.ablagezeilen = ablage.anordnen(self.fest, self.verlauf)
+        self.ablage_.setze([ablage.kurz(z) for z in self.ablagezeilen])
+        self.ablageGeaendert.emit()
+
+    def ablagezeile(self, k):
+        return next((z for z in self.ablagezeilen if z["id"] == k), None)
+
+    @pyqtSlot(str, result=str)
+    def sucheAblage(self, wort):
+        """Die Zeilen der Zwischenablage als JSON; gesucht wird im ganzen Text, geliefert nur sein Anfang."""
+        return json.dumps([ablage.kurz(z) for z in ablage.finde(self.ablagezeilen, wort)])
+
+    @pyqtProperty(str, notify=ablageGeaendert)
+    def festtexte(self):
+        """Als JSON; warum, steht bei Regelung.seiten."""
+        return json.dumps(self.fest)
+
+    def finde_ablageort(self):
+        """Wohin die Liste gehört, wenn sie nicht an der Leiste aufgehen soll: Punkt und freier Teil des Bildschirms."""
+        wo = self.regelung("ablage.ort")
+        if wo == "leiste":
+            return None
+        n = self.x.ziel()
+        if wo == "maus" or not n:
+            p = QCursor.pos()
+            nr = self.x.schirm_von((p.x() * self.faktor, p.y() * self.faktor, 1, 1))
+        else:
+            nr = self.x.schirm_von(self.x.rahmen(n))
+        frei = self.rechteck(self.x.frei(nr))
+        x, y = (p.x(), p.y()) if wo == "maus" else (None, None)
+        return {"frei": frei, "maus": wo == "maus", "x": x or 0, "y": y or 0}
+
+    @pyqtSlot(result=QPoint)
+    def mausort(self):
+        """Wo die Maus wirklich steht. Aus Sicht eines Fensters, das gerade erst aufgeht, scheint sie sich zu bewegen."""
+        return QCursor.pos()
+
+    @pyqtProperty("QVariant", notify=offenGeaendert)
+    def ablageort(self):
+        return self.ablageort_
+
+    def speichere_fest(self, fest):
+        """Schreibt zuerst; gelingt das nicht, bleibt alles beim Alten."""
+        try:
+            ablage.schreibe(fest)
+        except OSError as f:
+            self.selbstmeldung("Zwischenablage", f"Das ließ sich nicht speichern: {f.strerror or f}")
+            return False
+        self.fest = fest
+        self.ordne_ablage()
+        return True
+
+    @pyqtSlot(str)
+    def hefteAblage(self, k):
+        """Aus Kopiertem wird ein fester Text auf demselben Platz und umgekehrt."""
+        z = self.ablagezeile(k)
+        if not z or z["bild"]:
+            return
+        if z["fest"]:
+            self.ablagenummer += 1
+            alt = self.verlauf
+            self.verlauf = [{"id": str(self.ablagenummer), "text": z["text"], "bild": "", "name": z["name"]}] + alt
+            if not self.speichere_fest([e for e in self.fest if e["platz"] != z["platz"]]):
+                self.verlauf = alt
+                self.ordne_ablage()
+            return
+        frei = ablage.freie(self.fest)
+        platz = z["platz"] or (frei[-1] if frei else 0)
+        neu = ablage.eintrag({"platz": platz, "name": z["name"], "text": z["text"]})
+        if not neu:
+            self.selbstmeldung("Zwischenablage", "Alle neun Plätze sind schon fest belegt." if not frei else "Dieser Text ist zu lang, um ihn festzuhalten.")
+            return
+        alt = self.verlauf
+        self.verlauf = [a for a in alt if a["id"] != k]
+        if not self.speichere_fest(ablage.gueltige([*self.fest, neu])):
+            self.verlauf = alt
+            self.ordne_ablage()
+
+    @pyqtSlot(int, int, str, str, result=str)
+    def setzeFest(self, vorher, platz, name, text):
+        """Legt einen festen Text an oder ändert ihn. vorher: sein bisheriger Platz, 0 für einen neuen. Gibt zurück, was nicht stimmt."""
+        neu = ablage.eintrag({"platz": platz, "name": name, "text": text})
+        if not neu:
+            return "Bitte zuerst einen Text eintragen." if not text.strip() else "Dieser Text ist zu lang."
+        rest = [e for e in self.fest if e["platz"] != vorher]
+        if any(e["platz"] == platz for e in rest):
+            return f"Auf Platz {platz} liegt schon ein anderer Text."
+        return "" if self.speichere_fest(ablage.gueltige([*rest, neu])) else "Das ließ sich nicht speichern."
+
+    @pyqtSlot(int)
+    def loescheFest(self, platz):
+        self.speichere_fest([e for e in self.fest if e["platz"] != platz])
+
+    @pyqtSlot(str)
+    def vergissAblage(self, k):
+        """Nimmt einen einzelnen kopierten Inhalt aus der Liste. Festes bleibt."""
+        for z in self.verlauf:
+            if z["id"] == k:
+                self.bilder.eigene.pop(z["bild"].removeprefix("eigen:"), None)
+        self.verlauf = [z for z in self.verlauf if z["id"] != k]
+        if self.zuletzt and self.zuletzt["id"] == k:
+            self.zuletzt = None
+        self.ordne_ablage()
+
     def kopiert(self):
         if self.eigene_ablage:
             self.eigene_ablage = False
             return
         if not self.regelung("ablage.merken"):
+            self.zuletzt = None
             return
         m = self.zwischenablage.mimeData()
         if m is None or not m.formats():
             # Das Programm, aus dem kopiert wurde, ist weg: Kniff hält den Inhalt fest.
-            if self.ablage_.zeilen and self.zwischenablage.ownsClipboard() is False:
-                self.lege_ab(self.ablage_.zeilen[0])
+            if self.zuletzt and self.zwischenablage.ownsClipboard() is False:
+                self.lege_ab(self.zuletzt)
             return
         if m.hasFormat("x-kde-passwordManagerHint"):    # Passwörter gehören nicht in den Verlauf
             return
@@ -1552,7 +1682,11 @@ class Kern(QObject):
             text = m.text()
             if len(text) > 2_000_000:
                 return
-            alt = next((z for z in self.ablage_.zeilen if z["text"] == text), None)
+            fest = next((z for z in self.ablagezeilen if z["fest"] and z["text"] == text), None)
+            if fest:        # liegt schon auf seinem Platz
+                self.zuletzt = fest
+                return
+            alt = next((z for z in self.verlauf if z["text"] == text), None)
             z = alt or {"id": k, "text": text, "bild": ""}
         elif m.hasImage():
             bild = self.zwischenablage.image()
@@ -1561,13 +1695,16 @@ class Kern(QObject):
             z = {"id": k, "text": "", "bild": self.bilder.merke("ablage-" + k, bild)}
         else:
             return
+        self.zuletzt = z
         self.nach_oben(z)
 
-    @pyqtSlot(int)
-    def zeigeCode(self, i):
+    @pyqtSlot(str)
+    def zeigeCode(self, k):
+        self.zeige_code(self.ablagezeile(k))
+
+    def zeige_code(self, z):
         """Kopierter Text als QR-Code, damit ihn das Handy lesen kann."""
         self.klappe_zu()
-        z = self.ablage_.get(i)
         if not z or not z["text"]:
             self.selbstmeldung("QR-Code", "Kopiere zuerst einen Text oder Link, zum Beispiel mit Strg+C.")
             return
@@ -1576,11 +1713,12 @@ class Kern(QObject):
         threading.Thread(target=lambda: p.communicate(z["text"][:100_000].encode("utf-8", "replace")), daemon=True).start()
 
     def nach_oben(self, z):
-        zeilen = [z] + [a for a in self.ablage_.zeilen if a["id"] != z["id"]]
+        zeilen = [z] + [a for a in self.verlauf if a["id"] != z["id"]]
         zahl = self.regelung("ablage.zahl")
         for a in zeilen[zahl:]:
             self.bilder.eigene.pop(a["bild"].removeprefix("eigen:"), None)
-        self.ablage_.setze(zeilen[:zahl])
+        self.verlauf = zeilen[:zahl]
+        self.ordne_ablage()
 
     def lege_ab(self, z):
         self.eigene_ablage = True
@@ -1591,17 +1729,35 @@ class Kern(QObject):
             m.setText(z["text"])
         self.zwischenablage.setMimeData(m, QClipboard.Mode.Clipboard)
 
-    @pyqtSlot(int, result=bool)
-    def fuegeEin(self, i):
-        """Legt einen früheren Inhalt in die Ablage und fügt ihn gleich dort ein, wo man gerade schreibt."""
-        z = self.ablage_.get(i)
+    @pyqtSlot(str, result=bool)
+    def fuegeEin(self, k):
+        """Legt einen früheren oder festen Inhalt in die Ablage und fügt ihn gleich dort ein, wo man gerade schreibt."""
+        z = self.ablagezeile(k)
         if not z:
             return False
         self.klappe_zu()
         self.lege_ab(z)
-        self.nach_oben(z)
-        QTimer.singleShot(180, self.druecke_einfuegen)
+        self.zuletzt = z
+        if not z["fest"] and self.regelung("ablage.reihenfolge") == "vorn":
+            self.nach_oben(z)
+        if self.regelung("ablage.einfuegen"):
+            self.fuege_bald_ein()
+        else:
+            self.einblendung.emit("ablage", -1, "Einfügen mit Strg + V")
         return True
+
+    def fuege_bald_ein(self):
+        """Drückt Einfügen, sobald das Fenster darunter wieder an der Reihe ist, statt eine feste Zeit zu warten."""
+        ende = time.monotonic() + .18
+
+        def sieh_nach():
+            self.x.lies()
+            f = self.x.liste.get(self.x.aktiv)
+            if f and self.x.normal(f) and not f["minimiert"] or time.monotonic() > ende:
+                self.druecke_einfuegen()
+            else:
+                QTimer.singleShot(15, sieh_nach)
+        QTimer.singleShot(15, sieh_nach)
 
     def druecke_einfuegen(self):
         n = self.x.ziel()
@@ -1620,7 +1776,11 @@ class Kern(QObject):
 
     @pyqtSlot()
     def leereAblage(self):
-        self.ablage_.setze([])
+        """Vergisst alles Kopierte. Feste Texte bleiben."""
+        for z in self.verlauf:
+            self.bilder.eigene.pop(z["bild"].removeprefix("eigen:"), None)
+        self.verlauf, self.zuletzt = [], None
+        self.ordne_ablage()
 
     # ------------------------------------------------------------ Infobereich, Meldungen, System
     @pyqtProperty(QObject, constant=True)
@@ -1820,7 +1980,7 @@ class Kern(QObject):
         self.spiel.wende_an()
         self.grund.sieh_nach()
         if self.regelung("ablage.sperre"):
-            self.ablage_.setze([])
+            self.leereAblage()
             self.zwischenablage.clear()
         self.werk.geschieht("sperren")
         if any(f["beim_sperren"] and f["offen"] for f in geheim.liste()):

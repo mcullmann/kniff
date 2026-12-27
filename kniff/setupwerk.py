@@ -503,7 +503,7 @@ class Setups(QObject):
                 x.schliesse(n)
             elif s["andere"] == "klein":
                 x.minimiere(n)
-        self.auftrag = {"s": s, "da": da, "offen": [f for f in s["fenster"] if f["marke"] not in da], "vorher": set(x.liste), "bis": time.monotonic() + FRIST, "fertig": 0., "vorn": vorn, "fehlt": [], "seit": {}}
+        self.auftrag = {"s": s, "da": da, "offen": [f for f in s["fenster"] if f["marke"] not in da], "vorher": set(x.liste), "bis": time.monotonic() + FRIST, "fertig": 0., "vorn": vorn, "fehlt": [], "seit": {}, "zuletzt": time.monotonic(), "steht": False, "gezeigt": False}
         x.gehe(vorn)
         for f in s["fenster"]:
             if f["marke"] in da:
@@ -602,7 +602,10 @@ class Setups(QObject):
             if f:
                 a["da"][f["marke"]] = n
                 a["offen"].remove(f)
+                a["zuletzt"], a["steht"] = jetzt, False
                 self.lege(n, f)
+        if a["offen"] and not a["steht"] and jetzt - a["zuletzt"] > 3:     # ein Programm lässt sich Zeit: Alles andere ist trotzdem schon fertig
+            self.stelle_auf(a)
         if not a["offen"] or jetzt > a["bis"]:
             if not a["fertig"]:
                 a["fertig"] = jetzt + .7
@@ -659,8 +662,9 @@ class Setups(QObject):
         if noch:
             QTimer.singleShot(500 if noch == 2 else 1300, lambda a=self.auftrag: a and (self.auftrag is a or a.get("zu")) and self.lege(n, f, noch - 1))
 
-    def schliesse_ab(self, a):
-        """Alle Fenster sind da: Stapel, Paare, Reihenfolge und das aktive Fenster."""
+    def stelle_auf(self, a):
+        """Stapel, Paare, Reihenfolge und das aktive Fenster. Nach vorn holt es nur einmal: Wer schon arbeitet, während ein Nachzügler startet, behält sein Fenster."""
+        a["steht"] = True
         x, s, da = self.x, a["s"], a["da"]
         fenster = [f for f in s["fenster"] if f["marke"] in da and da[f["marke"]] in x.liste]
         if x.ordner and x.ordner.an:
@@ -673,6 +677,9 @@ class Setups(QObject):
             zwei = [da[f["marke"]] for f in fenster if f["paar"] == nr]
             if len(zwei) == 2:
                 x.verbinde(*zwei)
+        if a["gezeigt"]:
+            return
+        a["gezeigt"] = True
         sichtbar = [da[f["marke"]] for f in fenster if f["zustand"] != "klein"]
         for n in sichtbar:
             x.hebe(n)
@@ -680,6 +687,12 @@ class Setups(QObject):
         oben = next((n for n in reversed(sichtbar) if x.liste[n]["flaeche"] in (a["vorn"], ALLE)), 0)
         if oben:
             QTimer.singleShot(60, lambda: x.aktiviere(oben))
+
+    def schliesse_ab(self, a):
+        """Alle Fenster sind da, oder die Frist ist um."""
+        if not a["steht"]:
+            self.stelle_auf(a)
+        s = a["s"]
         a["zu"] = True
         self.auftrag = None
         if s["id"] != setups.LETZTE:
