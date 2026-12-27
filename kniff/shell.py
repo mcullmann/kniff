@@ -1678,6 +1678,7 @@ class Kern(QObject):
     @pyqtSlot(str)
     def vergissAblage(self, k):
         """Nimmt einen einzelnen kopierten Inhalt aus der Liste. Festes bleibt."""
+        self.zu_teilen = 0, ""          # Gelöschtes soll auch nicht nachträglich auf ein anderes Gerät
         for z in self.verlauf:
             if z["id"] == k:
                 self.bilder.eigene.pop(z["bild"].removeprefix("eigen:"), None)
@@ -1814,6 +1815,7 @@ class Kern(QObject):
     @pyqtSlot()
     def leereAblage(self):
         """Vergisst alles Kopierte. Feste Texte bleiben."""
+        self.zu_teilen = 0, ""
         for z in self.verlauf:
             self.bilder.eigene.pop(z["bild"].removeprefix("eigen:"), None)
         self.verlauf, self.zuletzt = [], None

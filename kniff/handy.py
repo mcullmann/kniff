@@ -5,15 +5,19 @@
   Meldungen iPhone    über Bluetooth ohne App (iphone.py, läuft in der Oberfläche)
   Kabel               „Dateien“ zeigt das Handy wie einen USB-Stick (gvfs)
 
+Dazu Bildschirm, Webcam und Mikrofon: handybild.py
+
 Der obere Teil braucht keinen Bildschirm.
 """
 import ipaddress
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 import urllib.parse
@@ -24,7 +28,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import eigenfenster, einstellungen, handyweb, iphone, qr, system, verbindung  # noqa: E402
+from . import eigenfenster, einstellungen, handybild, handyweb, iphone, qr, system, verbindung  # noqa: E402
 
 DIENST, WURZEL = "org.kde.kdeconnect", "/modules/kdeconnect"
 RUFNAME = DIENST + ".daemon"
@@ -217,7 +221,7 @@ def helfer_klasse():
     from PyQt6.QtGui import QGuiApplication
 
     class Helfer(eigenfenster.grundklasse()):
-        """Die Seiten: start, teilen, kde, iphone, geraet, code."""
+        """Die Seiten: start, teilen, kde, iphone, geraet, code, schirm, webcam."""
         geraeteGeaendert = pyqtSignal()
 
         def __init__(self, dateien=(), seite="start", text=""):
@@ -237,6 +241,11 @@ def helfer_klasse():
                            "codetext": "", "codebild": "", "rechner": os.uname().nodename, "geoeffnet": marke().exists()}
             self.werte_ |= {"smsda": shutil.which("kdeconnect-sms") is not None, "fotografiert": False, "musikan": True, "apps": [], "link": False}
             self.werte_ |= {"gesperrt": []}
+            self.werte_ |= {"bild": {"programm": False, "holbar": handybild.holbar(), "handys": [], "lage": "kein", "kamera": False, "uxplay": False}, "laedt": -1, "bildlauf": {}, "pin": "",
+                            "kameraseite": "front", "mikro": True, "drehung": 0, "secureboot": False}
+            self.sieht = False
+            self.bilduhr = QTimer(self, interval=1500)
+            self.bilduhr.timeout.connect(self.lies_bild)
             self.geraete_, self.runde = [], 0
             self.eingerichtet, self.gehoert, self.ohr = set(), {}, None
             self.lies_kabel()
@@ -254,7 +263,7 @@ def helfer_klasse():
             if seite == "rechner":
                 self.waehle(seite)
                 return
-            self.oeffne("teilen" if dateien else seite if seite in ("teilen", "kde", "iphone") else "start")
+            self.oeffne("teilen" if dateien else seite if seite in ("teilen", "kde", "iphone", "schirm", "webcam") else "start")
 
         # ---- Grundlagen
         @pyqtSlot(str, result=str)
@@ -345,6 +354,10 @@ def helfer_klasse():
                 self.setze(ip=next((a for _, a in handyweb.adressen()), ""))
                 self.hinten(firewall, lambda f: self.setze(firewall=f or ""))
                 self.lies()
+            if seite in ("schirm", "webcam"):
+                self.beginne_bild()
+            else:
+                self.bilduhr.stop()
 
         @pyqtSlot(str)
         def rufeAn(self, adresse):
@@ -358,7 +371,7 @@ def helfer_klasse():
 
             def arbeit():
                 try:
-                    verbindung.stosse_an(self.bus, [a])
+                    verbindung.stosse_an(self.bus, [a], bleibt=True)
                     return True
                 except GLib.Error as f:
                     print("kniff:", f.message, file=sys.stderr)
@@ -723,6 +736,125 @@ def helfer_klasse():
             from .__main__ import rufe as sage
             return sage(was, *werte)
 
+        # ---- Bildschirm, Webcam und Mikrofon
+        def beginne_bild(self):
+            e = einstellungen.Einstellungen()["system"]
+            d = e.get("handy.drehung")
+            self.setze(kameraseite="back" if e.get("handy.kamera") == "back" else "front", mikro=e.get("handy.mikro") is not False, drehung=d if d in (90, 180, 270) else 0, secureboot=False)
+            if self.werte_["welches"] == "rechner" or self.werte_["seite"] == "webcam":
+                self.setze(welches="android")
+            self.hinten(firewall, lambda f: self.setze(firewall=f or ""))
+            self.bilduhr.start()
+            self.lies_bild()
+
+        @pyqtSlot(str)
+        def bildVon(self, welches):
+            self.setze(welches=welches, zeile="", befehl="")
+            self.lies_bild()
+
+        def lies_bild(self):
+            """Sieht nach, was angesteckt ist und was gerade läuft. adb startet erst, wenn die Seite offen ist und das Programm da."""
+            if self.sieht:
+                return
+            self.sieht = True
+            android = self.werte_["welches"] != "iphone"
+
+            def arbeit():
+                from . import handyhilfe
+                da, handys = bool(handybild.programm()), []
+                if da and android:
+                    handybild.starte_adb()
+                    handys = handybild.lies_liste(handybild.rufe_adb("devices", "-l"))
+                return {"programm": da, "holbar": handybild.holbar(), "handys": handys, "lage": handybild.lage(handys, handyhilfe.am_usb()), "kamera": bool(handybild.kamera()), "uxplay": shutil.which("uxplay") is not None}, handybild.stand()
+
+            def fertig(e):
+                self.sieht = False
+                if e:
+                    self.setze(bild=e[0], bildlauf=e[1])
+            self.hinten(arbeit, fertig)
+
+        @pyqtSlot()
+        def holeBild(self):
+            """Lädt scrcpy, das Programm für Bild und Kamera von Android."""
+            if self.werte_["laedt"] >= 0:
+                return
+            self.setze(laedt=0, zeile="")
+
+            def arbeit():
+                try:
+                    handybild.lade(lambda n: self.rufe(lambda: self.setze(laedt=n)))
+                    return ""
+                except ValueError as f:
+                    return str(f)
+                except (OSError, tarfile.TarError) as f:
+                    print("kniff: scrcpy:", f, file=sys.stderr)
+                    return "Das Laden hat nicht geklappt. Ist das Internet da?"
+
+            def da(fehler):
+                self.setze(laedt=-1, zeile=fehler or "")
+                self.lies_bild()
+            self.hinten(arbeit, da)
+
+        @pyqtSlot(str)
+        def richteBildEin(self, was):
+            """was: webcam (virtuelle Kamera), iphone (UxPlay) oder weg (virtuelle Kamera zurücknehmen)"""
+            if self.werte_["holt"]:
+                return
+            if was == "iphone" and system.unveraenderlich():
+                self.setze(zeile="Bei deinem Linux ist das Grundsystem gesperrt. Dort kann Kniff das nicht einrichten.")
+                return
+            self.setze(holt=True, zeile="", befehl="", secureboot=False)
+
+            def da(code):
+                texte = {0: "", 126: "Ohne Passwort geht es nicht weiter.", 5: "Dein Linux bietet das leider nicht fertig an.", 6: ""}
+                self.setze(holt=False, secureboot=code == 6, zeile=texte.get(code, "Das Einrichten hat nicht geklappt. Dieser Befehl versucht es im Terminal:"),
+                           befehl="" if code in texte else self.von_hand(str(handybild.HOLEN), was))
+                self.lies_bild()
+            self.hinten(lambda: self.mit_rechten(str(handybild.HOLEN), was), da)
+
+        @pyqtSlot(str)
+        def zeigeBild(self, art):
+            """art: schirm, webcam oder iphone"""
+            if art not in handybild.ARTEN or self.werte_["bildlauf"].get("stand") == "startet":
+                return
+            handy = next((g for g in self.werte_["bild"]["handys"] if g["zustand"] == "device"), None)
+            if art != "iphone" and not handy:
+                return
+            pin = f"{random.SystemRandom().randrange(1000, 10000)}" if art == "iphone" else ""
+            titel = {"schirm": (handy or {}).get("name") or "Handy", "webcam": "Das sehen die anderen (Schließen beendet die Webcam)", "iphone": os.uname().nodename}[art]
+            auftrag = {"art": art, "geraet": (handy or {}).get("id", ""), "seite": self.werte_["kameraseite"], "mikro": self.werte_["mikro"], "drehung": self.werte_["drehung"], "pin": pin, "titel": titel}
+            self.setze(zeile="", pin=pin, bildlauf={"art": art, "stand": "startet", "text": ""})
+            self.hinten(lambda: handybild.starte(auftrag), lambda _e: self.lies_bild())
+
+        @pyqtSlot()
+        def beendeBild(self):
+            self.setze(bildlauf={})
+            self.hinten(handybild.beende, lambda _e: self.lies_bild())
+
+        def neu_wenn_webcam(self):
+            """Kamera, Ton und Drehung wirken erst mit einem neuen Start."""
+            if self.werte_["bildlauf"].get("art") == "webcam" and self.werte_["bildlauf"].get("stand") == "laeuft":
+                self.zeigeBild("webcam")
+
+        @pyqtSlot(str)
+        def nimmKamera(self, seite):
+            self.merke(kamera="back" if seite == "back" else None)
+            self.setze(kameraseite=seite)
+            self.neu_wenn_webcam()
+
+        @pyqtSlot(bool)
+        def mikroAn(self, an):
+            self.merke(mikro=None if an else False)
+            self.setze(mikro=an)
+            self.neu_wenn_webcam()
+
+        @pyqtSlot()
+        def drehe(self):
+            d = (self.werte_["drehung"] + 90) % 360
+            self.merke(drehung=d or None)
+            self.setze(drehung=d)
+            self.neu_wenn_webcam()
+
         # ---- Kabel
         @pyqtSlot(int)
         def oeffneKabel(self, i):
@@ -753,12 +885,18 @@ def helfer_klasse():
         def ende(self):
             if self.kasten:
                 self.kasten.halte()
+            lauf = handybild.stand()
+            if lauf.get("art") == "iphone" or lauf.get("stand") == "fehler":
+                handybild.beende()          # Ohne das Fenster sähe niemand mehr, dass der Rechner auf ein iPhone wartet.
+                lauf = {}
+            if not lauf:
+                handybild.beende_adb()
 
     return Helfer
 
 
 def main(a):
-    seite = a[0][2:] if a and a[0] in ("--teilen", "--kde", "--rechner", "--iphone", "--code") else "start"
+    seite = a[0][2:] if a and a[0] in ("--teilen", "--kde", "--rechner", "--iphone", "--code", "--schirm", "--webcam") else "start"
     # Der Text kommt über die Eingabe: Als Argument könnten ihn andere Personen am Rechner in der Liste der Vorgänge lesen.
     text = sys.stdin.read(handyweb.TEXTGRENZE) if a == ["--code", "-"] else ""
     if a == ["--code", "-"]:

@@ -1,6 +1,7 @@
 """Prüft die Regeln, nach denen Kniff KDE Connect zum Neuverbinden anstößt. Ohne Bildschirm, Dienst und Netz."""
 import json
 import os
+import socket
 import sys
 import tempfile
 import unittest
@@ -75,6 +76,26 @@ class System(unittest.TestCase):
         for schlecht in (b"", b"\xff", b"[]", b"{}", b"[" * 60000, json.dumps(gut | {"type": "x"}).encode(), json.dumps(gut | {"body": {"deviceId": "../x"}}).encode(), json.dumps(gut | {"body": []}).encode()):
             self.assertIsNone(v.ausweis(schlecht), schlecht[:20])
 
+    def test_nur_aus_dem_eigenen_netz(self):
+        """Gefälschte Absender dürfen den Rechner nicht dazu bringen, ins Internet zu rufen."""
+        r = lambda ziel, weiter, maske: "\t".join(("eth0", *(f"{int.from_bytes(socket.inet_aton(a), sys.byteorder):08X}" for a in (ziel, weiter)), "0001", "0", "0", "0", f"{int.from_bytes(socket.inet_aton(maske), sys.byteorder):08X}", "0"))
+        t = "\n".join(("Iface Destination", r("0.0.0.0", "192.168.7.1", "0.0.0.0"), r("192.168.7.0", "0.0.0.0", "255.255.255.0"), r("10.9.0.0", "192.168.7.2", "255.255.0.0")))
+        self.assertEqual([v.im_eigenen_netz(a, t) for a in ("192.168.7.44", "203.0.113.9", "10.9.0.4", "quatsch")], [True, False, False, False])
+
+    def test_geraeteliste_bleibt_wie_sie_war(self):
+        from kniff import handy
+        for bleibt, danach in ((False, ["10.0.0.9"]), (True, ["10.0.0.9", "10.0.0.2"])):
+            liste, rufe = ["10.0.0.9"], []
+
+            def rufe_nach(_b, _p, _s, was, werte=None, _f=0):
+                rufe.append((was, list(liste)))
+                if was == "Set":
+                    liste[:] = werte.unpack()[2]
+            with mock.patch.object(handy, "rufe", rufe_nach), mock.patch.object(handy, "alles", lambda *_: {"customDevices": list(liste)}):
+                v.stosse_an(None, ["10.0.0.2", "10.0.0.9"], bleibt, lambda _s: None)
+            self.assertIn(("forceOnNetworkChange", ["10.0.0.9", "10.0.0.2"]), rufe)
+            self.assertEqual(liste, danach)     # selbst Eingetragenes überlebt immer
+
     def test_dateien(self):
         with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": o, "XDG_CACHE_HOME": o}):
             self.assertEqual((v.gekoppelte(), v.adressbuch()), (set(), {}))
@@ -82,9 +103,14 @@ class System(unittest.TestCase):
             (Path(o) / "kdeconnect/trusted_devices").write_text('[_abc_]\ncertificate="-----BEGIN"\nname=PC\n\n[_d_]\nname=[x]\n')
             self.assertEqual(v.gekoppelte(), {"_abc_", "_d_"})
             h = v.Halter()
-            self.assertEqual(h.notiere({"_abc_": "10.0.0.2", "_fremd_": "10.0.0.3"}), [])
+            h.notiere({"_abc_": "10.0.0.2", "_fremd_": "10.0.0.3"})
             self.assertEqual(v.adressbuch(), {"_abc_": "10.0.0.2"})     # nur Gekoppeltes
-            self.assertEqual(h.notiere({"_abc_": "10.0.0.4"}), ["10.0.0.2"])
+            h.notiere({"_abc_": "10.0.0.4"})
+            self.assertEqual(v.adressbuch(), {"_abc_": "10.0.0.4"})
+            self.assertTrue(v.teilt_von_selbst("_abc_"))
+            (Path(o) / "kdeconnect/_abc_/kdeconnect_clipboard").mkdir(parents=True)
+            (Path(o) / "kdeconnect/_abc_/kdeconnect_clipboard/config").write_text("[General]\nautoShare=false\nsendPassword=false\n")
+            self.assertFalse(v.teilt_von_selbst("_abc_"))
             v.merkliste().write_text("[kaputt")
             self.assertEqual(v.adressbuch(), {})
 

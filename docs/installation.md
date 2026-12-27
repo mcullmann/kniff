@@ -140,6 +140,8 @@ Nichts davon gehört zu Express. Kniff fragt vorher und verlangt, wo Verwaltungs
 |---|---|---|---|
 | Windows-Programme | Wine; auf der Debian-Familie auch die 32-Bit-Fassung, falls verfügbar | etwa 0,7 GB auf der Platte, mit 32 Bit etwa 1,9 GB | erstes Öffnen einer `.exe` oder `.msi` |
 | Rückweg nach Updates | Timeshift; auf Fedora dazu `libdnf5-plugin-actions` | etwa 28 MB, dazu die Sicherungspunkte | „Backup“ → Rückweg einrichten |
+| Bildschirm oder Webcam vom Android-Handy | scrcpy, geladen in den eigenen Ordner; für die Webcam das Kernelmodul `v4l2loopback`, sofern es fehlt | 18 MB Download, 46 MB auf der Platte | „Bildschirm zeigen“ und „Als Webcam und Mikrofon nutzen“ |
+| Bildschirm vom iPhone | UxPlay, Avahi, Bausteine von GStreamer | je nach Vorhandenem | „Bildschirm zeigen“ mit iPhone |
 | Handy verbinden | KDE Connect und `sshfs` | etwa 200 MB | „Handy verbinden“; Austausch per QR-Code geht ohne |
 | Spracherkennung für das Diktieren | nach Wahl Parakeet mit onnxruntime oder Whisper „small“ mit whisper.cpp, von PyPI und Hugging Face, mit Prüfsummen, siehe [Diktieren](diktieren.md) | etwa 680 MB (Parakeet) oder 195 MB (Whisper) im eigenen Konto | erstes Diktat |
 | Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `kniff schriften holen` oder Einstellungen |

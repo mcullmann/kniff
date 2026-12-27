@@ -1,0 +1,80 @@
+#!/bin/sh
+# Bereitet den Rechner darauf vor, das Handy als Webcam zu nutzen oder den Bildschirm eines iPhones zu zeigen:
+#   handybild-holen webcam    virtuelle Kamera „Handy-Kamera“, jetzt und nach jedem Start (Kernelmodul v4l2loopback)
+#   handybild-holen iphone    UxPlay, das Gegenstück zur „Bildschirmsynchronisierung“ des iPhones
+#   handybild-holen weg       nimmt die virtuelle Kamera zurück; Pakete bleiben
+# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/handybild-holen webcam
+# Rückgabe: 5 = diese Paketverwaltung hat es nicht, 6 = Secure Boot lässt das Modul nicht zu.
+set -e
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+hat() { command -v "$1" >/dev/null 2>&1; }
+was=$1
+case "$was" in webcam | iphone | weg) ;; *) echo "Aufruf: $0 webcam|iphone|weg" >&2; exit 2 ;; esac
+if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0 $was" >&2; exit 1; fi
+
+laden=/etc/modules-load.d/kniff-handykamera.conf
+werte=/etc/modprobe.d/kniff-handykamera.conf
+
+if [ "$was" = weg ]; then
+    rm -f "$laden" "$werte"
+    if ! grep -q '^v4l2loopback ' /proc/modules || modprobe -r v4l2loopback; then exit 0; fi
+    echo "Ein Programm benutzt die Kamera noch. Nach dem nächsten Start ist sie weg." >&2
+    exit 0
+fi
+
+apt_hole() {
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get install -y -q -o DPkg::Lock::Timeout=300 "$@"
+}
+apt_frisch() { apt-get -q -o DPkg::Lock::Timeout=300 update || echo "Eine Paketquelle antwortet nicht. Es geht mit den übrigen weiter."; }
+
+if [ "$was" = iphone ]; then
+    if hat apt-get; then
+        apt_frisch
+        apt_hole uxplay avahi-daemon gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-gl
+    elif hat dnf; then dnf install -y uxplay avahi
+    elif hat xbps-install; then xbps-install -Sy UxPlay avahi
+    elif hat apk; then apk add uxplay avahi
+    else echo "Dein Linux bietet „UxPlay“ nicht fertig an." >&2; exit 5; fi
+    if hat systemctl; then systemctl enable --now avahi-daemon.service || true; fi
+    exit 0
+fi
+
+# Ubuntu und Mint liefern das Modul mit dem Kernel aus, unterschrieben und damit auch für Secure Boot. Sonst wird es hier gebaut.
+da() { modinfo v4l2loopback >/dev/null 2>&1; }
+if ! da; then
+    if hat apt-get; then
+        apt_frisch
+        k=$(uname -r)
+        if ! { apt-cache show "linux-main-modules-v4l2loopback-$k" >/dev/null 2>&1 && apt_hole "linux-main-modules-v4l2loopback-$k"; }; then
+            kopf=linux-headers-$k
+            apt-cache show "$kopf" >/dev/null 2>&1 || kopf=
+            apt_hole v4l2loopback-dkms $kopf
+        fi
+    elif hat pacman; then
+        kopf=linux-headers
+        for k in lts zen hardened; do case "$(uname -r)" in *-$k | *-$k-*) kopf=linux-$k-headers ;; esac; done
+        pacman -S --needed --noconfirm v4l2loopback-dkms "$kopf" || {
+            echo "Vermutlich ist das System nicht aktuell. Erst alles aktualisieren: sudo pacman -Syu" >&2; exit 4; }
+    elif hat zypper; then zypper --non-interactive install v4l2loopback-kmp-default
+    elif hat xbps-install; then xbps-install -Sy v4l2loopback
+    else echo "Dein Linux bietet das Kernelmodul „v4l2loopback“ nicht fertig an." >&2; exit 5; fi
+    da || { echo "Das Kernelmodul „v4l2loopback“ passt nicht zum laufenden Kernel. Hilft ein Neustart nicht, fehlt es für diesen Kernel." >&2; exit 4; }
+fi
+
+# Eigene Angaben von OBS oder von Hand bleiben, wie sie sind.
+if ! grep -rqs '^[[:space:]]*options[[:space:]]*v4l2loopback' /etc/modprobe.d /usr/lib/modprobe.d --exclude="${werte##*/}"; then
+    mkdir -p /etc/modprobe.d
+    echo '# Angelegt von Kniff („Handy“, Webcam). Zurücknehmen: sudo /usr/share/kniff/handybild-holen weg
+options v4l2loopback devices=1 exclusive_caps=1 card_label="Handy-Kamera"' > "$werte"
+fi
+grep -q '^v4l2loopback ' /proc/modules && exit 0
+if ! m=$(modprobe v4l2loopback 2>&1); then
+    echo "$m" >&2
+    rm -f "$werte"
+    case "$m" in *[Kk]ey*reject* | *"not permitted"* | *"Required key"*) exit 6 ;; esac
+    exit 4
+fi
+mkdir -p /etc/modules-load.d
+echo "v4l2loopback" > "$laden"

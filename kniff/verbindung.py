@@ -112,6 +112,14 @@ def gekoppelte():
         return set()
 
 
+def teilt_von_selbst(k):
+    """Hat jemand für dieses Gerät abgeschaltet, dass Kopiertes von selbst hinübergeht?"""
+    try:
+        return not re.search(r"(?m)^autoShare=false\s*$", (ordner() / k / "kdeconnect_clipboard/config").read_text("utf-8", "replace"))
+    except OSError:
+        return True
+
+
 def ausweis(daten):
     """Rundruf eines Geräts: {id, name, art, hafen} oder None. Der Inhalt kommt aus dem Netz, jeder könnte ihn schicken."""
     try:
@@ -151,6 +159,20 @@ def wer_sperrt(ohr, gehoert=None):
     return sorted(namen.get(ip) or ip for ip in ausgesperrt(leitungen()))
 
 
+def im_eigenen_netz(ip, text=None):
+    """Gehört die Adresse zu einem Netz, an dem der Rechner selbst hängt? Den Absender eines Rundrufs kann jeder fälschen."""
+    try:
+        wert = int.from_bytes(socket.inet_aton(ip), sys.byteorder)
+        zeilen = (Path("/proc/net/route").read_text() if text is None else text).splitlines()[1:]
+        for z in zeilen:
+            _, ziel, weiter, _, _, _, _, maske = z.split()[:8]
+            if int(weiter, 16) == 0 and int(maske, 16) and wert & int(maske, 16) == int(ziel, 16):
+                return True
+    except (OSError, ValueError):
+        pass
+    return False
+
+
 def merkliste():
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff/geraete.json"
 
@@ -165,20 +187,31 @@ def adressbuch():
 
 
 # ------------------------------------------------------------ Dienst
-def stosse_an(bus, dazu=(), weg=()):
-    """Lässt den Dienst neu rufen, zusätzlich zum Rundruf gezielt an bekannte Adressen: Manche WLANs verschlucken Rundrufe. Von Hand Eingetragenes bleibt."""
+def stosse_an(bus, dazu=(), bleibt=False, warte=time.sleep):
+    """Lässt den Dienst neu rufen, zusätzlich zum Rundruf gezielt an bekannte Adressen: Manche WLANs verschlucken Rundrufe.
+    Der Dienst kennt dafür nur seine Geräteliste. Mit „bleibt“ stehen die Adressen auf Dauer darin (von Hand eingetragen), sonst nur für diesen Ruf."""
     from gi.repository import GLib
 
     from . import handy
-    if dazu or weg:
+
+    def setze(liste):
+        handy.rufe(bus, "", "org.freedesktop.DBus.Properties", "Set", GLib.Variant("(ssv)", (handy.RUFNAME, "customDevices", GLib.Variant("as", liste))))
+    alt = neu = None
+    if dazu:
         try:
             alt = handy.alles(bus, "", handy.RUFNAME).get("customDevices")
-            neu = [a for a in alt or [] if a not in weg] + [a for a in dazu if a not in (alt or [])]
-            if alt is not None and neu != alt:
-                handy.rufe(bus, "", "org.freedesktop.DBus.Properties", "Set", GLib.Variant("(ssv)", (handy.RUFNAME, "customDevices", GLib.Variant("as", neu))))
+            if alt is not None and (neu := [a for a in dazu if a not in alt]):
+                setze(alt + neu)
         except GLib.Error:
-            pass        # ältere Fassungen kennen das nicht
-    handy.rufe(bus, "", handy.RUFNAME, "forceOnNetworkChange", None, 8000)
+            neu = None        # ältere Fassungen kennen das nicht
+    try:
+        handy.rufe(bus, "", handy.RUFNAME, "forceOnNetworkChange", None, 8000)
+        if neu and not bleibt:
+            warte(1)          # der Dienst ruft erst kurz danach
+    finally:
+        if neu and not bleibt:
+            jetzt = handy.alles(bus, "", handy.RUFNAME).get("customDevices")
+            setze([a for a in alt if jetzt is None or a in jetzt] + [a for a in jetzt or [] if a not in alt and a not in neu])
 
 
 class Halter(threading.Thread):
@@ -237,6 +270,8 @@ class Halter(threading.Thread):
         if not (text := self.kopiertes()) or not self.frage(kennt):
             return
         for k in wem - self.fehlende:
+            if not teilt_von_selbst(k):
+                continue
             try:
                 handy.rufe(self.bus, f"/devices/{k}/clipboard", handy.GERAET + ".clipboard", "sendClipboard", GLib.Variant("(s)", (text,)))
             except GLib.Error:
@@ -260,7 +295,7 @@ class Halter(threading.Thread):
                 daten, (ip, _p) = self.ohr.recvfrom(65535)
             except OSError:
                 break
-            if (a := ausweis(daten)) and a["id"] in kennt:
+            if (a := ausweis(daten)) and a["id"] in kennt and im_eigenen_netz(ip):
                 gesehen[a["id"]] = ip
         jetzt = self.uhr()
         neu = {k: ip for k, ip in gesehen.items() if jetzt - self.beantwortet.get(k, -1e9) >= 10}
@@ -331,12 +366,11 @@ class Halter(threading.Thread):
             self.notiere({next(iter(da)): next(iter(orte))})
 
     def notiere(self, neu):
-        """Merkt sich Adressen und gibt die zurück, die dadurch überholt sind"""
+        """Merkt sich Adressen gekoppelter Geräte"""
         buch = adressbuch()
         if all(buch.get(k) == ip for k, ip in neu.items()):
-            return []
+            return
         from . import einstellungen
-        alt = [buch[k] for k, ip in neu.items() if buch.get(k, ip) != ip]
         buch |= neu
         kennt = gekoppelte()
         buch = {k: v for k, v in buch.items() if k in kennt}
@@ -345,18 +379,13 @@ class Halter(threading.Thread):
             einstellungen.sichere(merkliste(), buch)
         except OSError as f:
             print("kniff:", f, file=sys.stderr)
-        self.ueberholt = [*self.ueberholt, *(a for a in alt if a not in buch.values())]
-        return alt
-
-    ueberholt = ()
 
     def stosse(self, kennt, warum, gesehen=None):
         from gi.repository import GLib
         if gesehen:
             self.notiere(gesehen)
-        weg, self.ueberholt = self.ueberholt, ()
         self.regler.zuletzt, self.gefragt = self.uhr(), -1e9        # gleich danach nachsehen, ob es geholfen hat
         try:
-            stosse_an(self.verbunden(), [ip for k, ip in adressbuch().items() if k in kennt], weg)
+            stosse_an(self.verbunden(), [ip for k, ip in adressbuch().items() if k in kennt], warte=self.halt.wait)
         except GLib.Error as f:
             print("kniff: KDE Connect:", f.message, file=sys.stderr)

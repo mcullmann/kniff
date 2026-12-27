@@ -23,7 +23,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import auskunft, backup, diktat, einstellungen, handyhilfe, handyweb, ki, netzlage, server, system, windows  # noqa: E402
+from . import auskunft, backup, diktat, einstellungen, handybild, handyhilfe, handyweb, ki, netzlage, server, system, windows  # noqa: E402
 from .handyhilfe import ACHTUNG, GUT, INFO, SCHLECHT, p  # noqa: E402
 
 PROBE = "example.org"       # Der Name ist genau für solche Zwecke da (RFC 2606). Dorthin gehen ein Aufruf ohne weitere Angaben und die Frage nach der Uhrzeit.
@@ -532,6 +532,8 @@ AUSGANG = "hinaus"
 ANSCHLUESSE = (
     ("handy", "herein", f"TCP {handyweb.PORTS[0]}–{handyweb.PORTS[-1]}", "Handy → Rechner, nur solange der QR-Code zu sehen ist. Aus dem Internet nie nötig"),
     ("handy", "beide", "UDP 1716, TCP 1716–1764", "KDE Connect (Android, weitere Rechner), nur im Heimnetz"),
+    ("handy", "herein", f"TCP und UDP {handybild.PORT}–{handybild.PORT + 2}, UDP 5353", "Bildschirm vom iPhone (AirPlay), nur solange „Handy“ darauf wartet, nur im Heimnetz"),
+    ("handy", "keine", "keine", "Bildschirm und Webcam von Android laufen über das USB-Kabel"),
     ("internet", AUSGANG, "TCP 443, TCP 80", "Webseiten, Updates, Wetter, Kalender, Programme laden"),
     ("internet", AUSGANG, "UDP und TCP 53", "Namen auflösen (DNS), meist nur bis zum Router"),
     ("internet", AUSGANG, "UDP 123", "Uhr stellen (NTP)"),

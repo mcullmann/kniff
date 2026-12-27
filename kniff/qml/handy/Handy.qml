@@ -18,6 +18,13 @@ Window {
     readonly property bool steht: passende.some(g => g.gekoppelt && g.nah)
     readonly property string fuerWindows: ["TCP", "UDP"].map(p => "New-NetFirewallRule -DisplayName 'KDE Connect " + p + "' -Direction Inbound -Protocol " + p + " -LocalPort 1714-1764 -Profile Private -RemoteAddress LocalSubnet -Action Allow").join("; ")
     property bool trennen: false
+    readonly property var lauf: w.bildlauf
+    readonly property bool webcam: seite === "webcam"
+    // Bild und Kamera von Android: Handy steckt am Kabel und hat den Rechner erlaubt
+    readonly property bool bereit: w.bild.lage === "da"
+    readonly property bool bildseite: seite === "schirm" || seite === "webcam"
+    readonly property bool android: bildseite && !apfel
+    readonly property bool bildlaeuft: lauf.stand === "laeuft" || lauf.stand === "startet"
     title: "Handy"
     width: 660
     minimumWidth: 560
@@ -215,6 +222,18 @@ Window {
                 zeichen: "monitor"; name: "Mit einem anderen Rechner teilen"
                 text: "Auf dem einen kopieren, auf dem anderen einfügen. Dateien gehen auch. Der andere kann auch Windows haben."
                 knoepfe: [Knopf { text: "Rechner verbinden"; onClicked: D.waehle("rechner") }]
+            }
+            Weg {
+                visible: fenster.seite === "start"
+                zeichen: "handy"; name: "Den Handy-Bildschirm hier zeigen"
+                text: "Fotos und Videos groß ansehen oder das Handy mit der Maus bedienen. Android mit Kabel, iPhone über das WLAN."
+                knoepfe: [Knopf { text: "Bildschirm zeigen"; onClicked: D.oeffne("schirm") }]
+            }
+            Weg {
+                visible: fenster.seite === "start"
+                zeichen: "kamera"; name: "Das Handy als Webcam und Mikrofon"
+                text: "Für Videoanrufe am Rechner, wenn dort keine gute Kamera ist. Geht mit Android und Kabel."
+                knoepfe: [Knopf { text: "Als Webcam und Mikrofon nutzen"; onClicked: D.oeffne("webcam") }]
             }
             Weg {
                 visible: fenster.seite === "start"
@@ -494,6 +513,123 @@ Window {
                     Knopf { text: "Fotos schicken"; onClicked: D.oeffne("teilen") }
                     Knopf { visible: D.erweitert; text: "App „KDE Connect“"; onClicked: D.waehle("iphone") }
                 }
+            }
+
+            // ==================================================== Bildschirm, Webcam und Mikrofon
+            Titel { visible: fenster.bildseite; text: fenster.webcam ? "Dein Handy als Webcam und Mikrofon" : "Den Handy-Bildschirm hier zeigen" }
+            Row {
+                visible: fenster.seite === "schirm"
+                spacing: 10
+                Knopf { text: "Android"; betont: !fenster.apfel; onClicked: D.bildVon("android") }
+                Knopf { text: "iPhone"; betont: fenster.apfel; onClicked: D.bildVon("iphone") }
+            }
+            Karte {
+                visible: fenster.bildseite && fenster.lauf.stand === "fehler"
+                wichtig: true
+                Absatz { text: fenster.lauf.text || "" }
+            }
+            Karte {
+                visible: fenster.bildseite && fenster.bildlaeuft
+                wichtig: true
+                Lampe { an: fenster.lauf.stand === "laeuft"; text: fenster.lauf.stand === "startet" ? "Startet …" : fenster.lauf.art === "webcam" ? "Die Webcam läuft" : fenster.lauf.art === "iphone" ? "Wartet auf dein iPhone oder zeigt es schon" : "Der Bildschirm ist zu sehen" }
+                Absatz { visible: fenster.lauf.stand === "laeuft" && fenster.lauf.art === "webcam"
+                    text: "Wähle jetzt im Programm für den Videoanruf als Kamera „Handy-Kamera“" + (w.mikro ? " und als Mikrofon „Handy-Mikrofon“" : "") + ". Steht sie dort nicht, schließe das Programm und öffne es noch einmal." }
+                Absatz { visible: (fenster.lauf.text || "") !== ""; text: fenster.lauf.text || "" }
+                Absatz { visible: fenster.lauf.art === "iphone"; text: "Am iPhone: Kontrollzentrum öffnen (von oben rechts wischen), auf „Bildschirmsynchronisierung“ (zwei Rechtecke) tippen und „" + w.rechner + "“ wählen. Das iPhone fragt nach diesem Code:" }
+                T { visible: fenster.lauf.art === "iphone" && w.pin !== ""; text: w.pin; font.pixelSize: 30; font.weight: Font.Bold; font.letterSpacing: 6 }
+                Neben { visible: fenster.lauf.art === "iphone"; text: "Lass dieses Fenster offen. Du kannst es klein machen." }
+                Neben { visible: fenster.lauf.art === "schirm"; text: "Mit der Maus tippst und wischst du. Was du hier schreibst, landet im Handy. Ein Rechtsklick geht zurück." }
+                Row {
+                    spacing: 10
+                    Knopf { text: "Beenden"; betont: true; onClicked: D.beendeBild() }
+                    Knopf { visible: fenster.lauf.art === "webcam"; text: "Bild drehen"; onClicked: D.drehe() }
+                }
+            }
+            Karte {
+                visible: fenster.android && !w.bild.programm
+                wichtig: true
+                Fett { text: "Einmal ein kleines Programm holen" }
+                Absatz { text: w.bild.holbar ? "Kniff lädt dafür „scrcpy“ aus dem Internet, 18 MB. Es ist kostenlos und offen. Ein Passwort braucht es nicht." : "Für diesen Prozessor gibt es „scrcpy“ nicht fertig. Hole es in der Softwareverwaltung, mindestens Fassung 2.2." }
+                Row { visible: w.bild.holbar; Knopf { text: w.laedt >= 0 ? "Lädt … " + w.laedt + " %" : "Holen"; betont: true; enabled: w.laedt < 0; onClicked: D.holeBild() } }
+            }
+            Karte {
+                visible: fenster.webcam && w.bild.programm && !w.bild.kamera
+                wichtig: true
+                Fett { text: "Einmal den Rechner vorbereiten" }
+                Absatz { text: "Der Rechner bekommt eine zusätzliche Kamera mit dem Namen „Handy-Kamera“. Danach findet sie jedes Programm für Videoanrufe. Dafür braucht Kniff dein Passwort." }
+                Row { Knopf { text: w.holt ? "Richtet ein …" : "Vorbereiten"; betont: true; enabled: !w.holt; onClicked: D.richteBildEin("webcam") } }
+            }
+            Karte {
+                visible: fenster.webcam && w.secureboot
+                wichtig: true
+                Fett { text: "Dein Rechner lässt die Kamera noch nicht zu" }
+                Absatz { text: "Er startet nur Teile, die er kennt. Das heißt „Secure Boot“ und schützt dich. Im Handbuch steht unter „Handy“, wie du ihm die Kamera einmal bekannt machst. Lass dir dabei am besten helfen." }
+            }
+            ColumnLayout {
+                visible: fenster.android && w.bild.programm && !fenster.bildlaeuft
+                spacing: 14
+                Schritt {
+                    nr: 1; getan: ["da", "frage", "warte", "rechte", "aus"].includes(w.bild.lage)
+                    text: "Stecke dein Android-Handy mit dem Kabel an und entsperre es."
+                    Neben { visible: w.bild.lage === "apfel"; text: fenster.webcam ? "Angesteckt ist ein iPhone. Als Webcam geht nur Android." : "Angesteckt ist ein iPhone. Wähle oben „iPhone“, das geht ohne Kabel." }
+                    Neben { visible: w.bild.lage === "kein"; text: "Noch ist keins zu sehen. Manche Kabel können nur laden, dann nimm ein anderes." }
+                }
+                Schritt {
+                    id: frei
+                    nr: 2; getan: ["da", "frage"].includes(w.bild.lage)
+                    text: "Schalte am Handy „USB-Debugging“ ein. Das machst du nur einmal."
+                    Neben { visible: !frei.getan; text: "a) Öffne die Einstellungen und tippe auf „Über das Telefon“ (bei Samsung „Telefoninfo“, dann „Softwareinformationen“).\nb) Tippe siebenmal schnell auf „Build-Nummer“. Bei Xiaomi ist es die „OS-Version“. Das Handy sagt dann, dass du Entwickler bist.\nc) Geh zurück und suche oben in den Einstellungen nach „USB-Debugging“. Schalte es ein." }
+                    Neben { visible: !frei.getan; text: "Geht es bei Samsung nicht? Dann schalte unter „Sicherheit und Datenschutz“ zuerst „Automatische Sperre“ aus." }
+                }
+                Schritt {
+                    nr: 3; getan: w.bild.lage === "da"
+                    text: "Das Handy fragt: „USB-Debugging zulassen?“ Hake „Von diesem Computer immer zulassen“ an und tippe auf „Zulassen“."
+                    Neben { visible: w.bild.lage === "frage"; text: "Die Frage ist jetzt auf dem Handy. Siehst du sie nicht, zieh das Kabel ab und stecke es wieder an."; color: F.akzentwort }
+                    Neben { visible: w.bild.lage === "rechte"; text: "Der Rechner darf noch nicht mit dem Handy sprechen. Zieh das Kabel ab und stecke es wieder an. Hilft das nicht, starte den Rechner neu."; color: F.akzentwort }
+                }
+            }
+            Karte {
+                visible: fenster.webcam && w.bild.programm && w.bild.kamera
+                RowLayout {
+                    Absatz { text: "Kamera" }
+                    Knopf { text: "Vorne"; betont: w.kameraseite === "front"; onClicked: D.nimmKamera("front") }
+                    Knopf { text: "Hinten"; betont: w.kameraseite === "back"; onClicked: D.nimmKamera("back") }
+                }
+                RowLayout {
+                    ColumnLayout {
+                        spacing: 1
+                        Absatz { text: "Auch das Mikrofon vom Handy nehmen" }
+                        Neben { text: "Benutze dabei Kopfhörer, sonst hören die anderen sich selbst." }
+                    }
+                    Schalter { an: w.mikro; Accessible.name: "Auch das Mikrofon vom Handy nehmen"; onGeklickt: D.mikroAn(!an) }
+                }
+            }
+            Row {
+                visible: fenster.android && w.bild.programm && !fenster.bildlaeuft && (!fenster.webcam || w.bild.kamera)
+                Knopf { text: fenster.webcam ? "Webcam starten" : "Bildschirm zeigen"; betont: true; enabled: fenster.bereit; onClicked: D.zeigeBild(fenster.webcam ? "webcam" : "schirm") }
+            }
+            Karte {
+                visible: fenster.android && w.bild.programm && !fenster.bildlaeuft
+                Fett { text: "Ist das sicher?" }
+                Absatz { text: "Mit „USB-Debugging“ darf ein Rechner am Kabel das Handy bedienen. Erlaube es deshalb nur deinem eigenen Rechner. Brauchst du es nicht mehr, schalte es am Handy wieder aus." }
+            }
+            Karte {
+                visible: fenster.seite === "schirm" && fenster.apfel && !w.bild.uxplay
+                wichtig: true
+                Fett { text: "Einmal ein kleines Programm holen" }
+                Absatz { text: "Kniff richtet dafür „UxPlay“ ein. Dafür braucht es dein Passwort." }
+                Row { Knopf { text: w.holt ? "Richtet ein …" : "Einrichten"; betont: true; enabled: !w.holt; onClicked: D.richteBildEin("iphone") } }
+            }
+            Firewallkarte { visible: fenster.seite === "schirm" && fenster.apfel && w.bild.uxplay && w.firewall !== "" }
+            Karte {
+                visible: fenster.seite === "schirm" && fenster.apfel && w.bild.uxplay && !fenster.bildlaeuft
+                Absatz { text: "iPhone und Rechner müssen im selben WLAN sein. Du siehst den Bildschirm hier und hörst den Ton. Bedienen kannst du das iPhone nur am iPhone selbst, das gibt Apple so vor." }
+                Row { Knopf { text: "Bildschirm zeigen"; betont: true; onClicked: D.zeigeBild("iphone") } }
+            }
+            Karte {
+                visible: fenster.webcam && D.erweitert && w.bild.kamera && !fenster.bildlaeuft
+                Absatz { text: "Die Kamera „Handy-Kamera“ ist auch da, wenn kein Handy angesteckt ist. Du kannst sie wieder entfernen." }
+                Row { Knopf { text: "Kamera entfernen"; enabled: !w.holt; onClicked: D.richteBildEin("weg") } }
             }
 
             // ==================================================== Ein verbundenes Handy

@@ -19,6 +19,8 @@ Kniff verbindet Android-Handys, iPhones und weitere Rechner (Linux, Windows) mit
 | Einmalcodes mit einem Klick kopieren | ja | nein |
 | SMS am Rechner lesen und schreiben | nein | mit „KDE Connect“ |
 | Foto mit dem Handy aufnehmen und am Rechner öffnen | nein | mit „KDE Connect“ |
+| Bildschirm des Handys am Rechner zeigen | über das WLAN, nur ansehen | mit Kabel, auch bedienen |
+| Handy als Webcam und Mikrofon | nein | mit Kabel; Kamera ab Android 12, Mikrofon ab Android 11 |
 
 Die Unterschiede beruhen auf Vorgaben von Apple: iOS erlaubt Apps weder das Lesen fremder Mitteilungen noch einen dauerhaften Betrieb im Hintergrund. Auch [KDE Connect für iOS](https://github.com/KDE/kdeconnect-ios) nennt beide Einschränkungen. AirDrop ist nicht offengelegt und wird nicht unterstützt.
 
@@ -36,6 +38,8 @@ Die Unterschiede beruhen auf Vorgaben von Apple: iOS erlaubt Apps weder das Lese
 | Mehrere Dateien auf das Handy laden | auf der Seite im Handy „Alles auf einmal laden“ (ZIP-Datei) |
 | Link vom Handy am Rechner öffnen | auf der Seite im Handy als Text schicken, am Rechner „Link öffnen“ |
 | Kopiertes, SMS, Foto (Android) | „Mehr“ neben dem verbundenen Handy |
+| Bildschirm zeigen | „Bildschirm zeigen“ → „Android“ oder „iPhone“, den Schritten folgen; auch `kniff handy --schirm` |
+| Webcam und Mikrofon | „Als Webcam und Mikrofon nutzen“ → „Webcam starten“; im Programm für den Videoanruf „Handy-Kamera“ und „Handy-Mikrofon“ wählen; auch `kniff handy --webcam` |
 | Etwas klappt nicht | „Fehler suchen“ im Fenster, siehe [Fehlersuche](fehlersuche.md) |
 | Zwischenablage mit einem anderen Rechner teilen | „Rechner verbinden“ auf beiden Geräten; unter Windows das Programm „KDE Connect“ |
 | Kabel | Handy anstecken, entsperren, „Vertrauen“ (iPhone) oder „Dateien übertragen“ (Android) wählen |
@@ -50,8 +54,8 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für E
 
 **Verbindung halten.** `kdeconnectd` macht sich beim Start und bei erkannten Netzwechseln durch einen Rundruf bemerkbar (UDP 1716 an 255.255.255.255). Wer ihn empfängt, baut die TCP-Verbindung auf. Geht der Rundruf verloren, bleibt die Verbindung aus. Kniff (`verbindung.py`) ergänzt das um vier Maßnahmen, solange mindestens ein Gerät gekoppelt ist:
 
-1. *Erneuter Ruf* nach dem Aufwachen und nach einem Adresswechsel (2, 10 und 30 Sekunden danach), bei fehlenden Geräten in wachsenden Abständen (30 Sekunden bis 15 Minuten; alle 30 Sekunden, solange die letzte Kopie keine zwei Minuten alt ist) sowie bei Stillstand. Als Stillstand gilt eine Verbindung, auf der das System mindestens fünfmal vergeblich wiederholt gesendet hat (`/proc/net/tcp`). Text, der in den zwei Minuten davor kopiert wurde, wird danach erneut gesendet.
-2. *Gezielter Ruf* an die zuletzt bekannte Adresse jedes gekoppelten Geräts, da manche WLANs Rundrufe verwerfen. Die Adressen stehen in `~/.cache/kniff/geraete.json` und in der Geräteliste von KDE Connect (`customDevices`).
+1. *Erneuter Ruf* nach dem Aufwachen und nach einem Adresswechsel (2, 10 und 30 Sekunden danach), bei fehlenden Geräten in wachsenden Abständen (30 Sekunden bis 15 Minuten; alle 30 Sekunden, solange die letzte Kopie keine zwei Minuten alt ist) sowie bei Stillstand. Als Stillstand gilt eine Verbindung, auf der das System mindestens fünfmal vergeblich wiederholt gesendet hat (`/proc/net/tcp`). Text, der in den zwei Minuten davor kopiert wurde, wird danach erneut gesendet, sofern das selbsttätige Teilen für dieses Gerät nicht abgeschaltet und der Text nicht aus der Liste gelöscht wurde.
+2. *Gezielter Ruf* an die zuletzt bekannte Adresse jedes gekoppelten Geräts, da manche WLANs Rundrufe verwerfen. Die Adressen stehen in `~/.cache/kniff/geraete.json`; in die Geräteliste von KDE Connect (`customDevices`) trägt Kniff sie nur für die Dauer des Rufs ein. Adressen aus Rundrufen gelten nur, wenn sie zu einem direkt angeschlossenen Netz gehören, da sich der Absender fälschen lässt.
 3. *Antwort auf Rundrufe* gekoppelter Geräte, zu denen keine Verbindung besteht. Die Windows-Firewall lässt nach einem eigenen Rundruf [für drei Sekunden gezielte Antworten](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwpolicy2-get_unicastresponsestomulticastbroadcastdisabled) zu, sofern das nicht abgeschaltet ist. Windows baut die Verbindung daraufhin selbst auf; eingehende Verbindungen müssen dafür nicht erlaubt sein.
 4. *Neustart des Dienstes*, wenn er abgestürzt ist (höchstens dreimal je Stunde) oder auf drei Anfragen nicht antwortet. Unterbleibt, wenn KDE Connect unter „Autostart“ abgeschaltet ist.
 
@@ -68,6 +72,28 @@ adb -d shell am force-stop org.kde.kdeconnect_tp
 ```
 
 Kniff führt diese Befehle nicht selbst aus; sie sind nicht erprobt.
+
+**Bildschirm und Kamera von Android.** Grundlage ist [scrcpy](https://github.com/Genymobile/scrcpy), das über die Android-Schnittstelle `adb` Bild, Ton und Eingaben überträgt. Ubuntu 24.04 und Linux Mint 22 liefern Fassung 1.25; Ton gibt es erst ab 2.0, die Kamera erst ab 2.2. Kniff verwendet deshalb die Fassung der Distribution nur ab 2.2 und lädt sonst auf Knopfdruck die offizielle Fassung 5.2 (18 MB, nur x86_64) nach `~/.local/share/kniff/scrcpy`. Die SHA-256-Prüfsumme steht im Programm. Ein vorhandenes `adb` hat Vorrang vor dem mitgelieferten.
+
+Ein Begleitprozess (`handybild.py`) überwacht die Übertragung, übersetzt Fehlermeldungen und räumt am Ende auf. Bild und Webcam bleiben bestehen, wenn das Fenster „Handy“ geschlossen wird; sie enden mit dem Fenster von scrcpy. Den Dienst von `adb` beendet Kniff nur, wenn es ihn selbst gestartet hat.
+
+**Webcam.** scrcpy schreibt das Kamerabild in eine virtuelle Kamera des Kernelmoduls `v4l2loopback`. Die Kernel 6.8, 6.14 und 6.17 von Ubuntu 24.04, die auch Linux Mint 22 verwendet, enthalten das Modul bereits, mit der Signatur des Kernels; Secure Boot steht dort nicht entgegen. Andere Distributionen erhalten es als Paket. Kniff legt beim Vorbereiten `/etc/modprobe.d/kniff-handykamera.conf` und `/etc/modules-load.d/kniff-handykamera.conf` an, damit die Kamera nach jedem Start vorhanden ist. Bestehende Angaben zu `v4l2loopback`, etwa von OBS, bleiben unverändert. Programme zeigen die „Handy-Kamera“ erst, wenn die Webcam läuft (`exclusive_caps=1`). Zurücknehmen:
+
+```sh
+sudo /usr/share/kniff/handybild-holen weg
+```
+
+**Mikrofon.** Kniff legt für die Dauer der Übertragung einen stummen Ausgang und eine daraus gespeiste Aufnahmequelle „Handy-Mikrofon“ an (PipeWire oder PulseAudio, `pactl`) und leitet den Ton von scrcpy dorthin um.
+
+**Secure Boot bei selbst gebautem Modul.** Meldet „Vorbereiten“, dass der Rechner die Kamera nicht zulässt, wurde das Modul auf dem Rechner gebaut und trägt einen Schlüssel, den die Firmware nicht kennt. Der folgende Befehl meldet ihn an. Er fragt nach einem Passwort, das nur für den nächsten Start gilt; Ziffern sind zu empfehlen, da dort die amerikanische Tastaturbelegung wirkt. Im Terminal am Rechner:
+
+```sh
+sudo mokutil --import "$(ls /var/lib/shim-signed/mok/MOK.der /var/lib/dkms/mok.pub 2>/dev/null | head -n 1)"
+```
+
+Nach dem Neustart erscheint eine blaue Seite: „Enroll MOK“, „Continue“, „Yes“, Passwort eingeben, „Reboot“. Dieser Weg ist nicht erprobt.
+
+**Bildschirm vom iPhone.** iOS überträgt den Bildschirm über AirPlay („Bildschirmsynchronisierung“). Als Gegenstelle dient [UxPlay](https://github.com/FDH2/UxPlay) aus den Quellen der Distribution. Arch bietet es dort nicht an, openSUSE wurde nicht nachgesehen. Kniff verlangt einen vierstelligen Code, der bei jedem Start neu entsteht und im Fenster steht. Eine Bedienung vom Rechner aus sieht AirPlay nicht vor. Die Kamera des iPhones ist auf diesem Weg nicht nutzbar.
 
 **Meldungen vom iPhone.** Kniff nutzt den [Apple Notification Center Service](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Appendix/Appendix.html) (ANCS), über den auch Uhren anderer Hersteller Mitteilungen erhalten. Der Rechner macht sich über Bluetooth Low Energy bemerkbar, das iPhone stellt die Verbindung her. Entfernt man eine Mitteilung am iPhone, verschwindet sie auch am Rechner. Bricht die Verbindung ab, bleiben Nachrichten ohne Knöpfe lesbar; ein Anruf wird entfernt, weil sein Zustand dann unbekannt ist. Mitteilungen, die beim Verbinden bereits vorlagen, und lautlose erscheinen nur in der Liste, nicht als Einblendung. Die Funktion ist ab Werk ausgeschaltet.
 
@@ -88,6 +114,11 @@ Kniff führt diese Befehle nicht selbst aus; sie sind nicht erprobt.
 - Ein gekoppeltes Handy darf ab Werk Maus und Tastatur des Rechners steuern. Das lässt sich unter „Mehr“ abschalten.
 - Einen vom Handy geschickten Link öffnet der Rechner nur auf Knopfdruck und nur, wenn er mit `http` oder `https` beginnt.
 - Mitteilungen vom iPhone können Einmalcodes enthalten. Bei gesperrtem Bildschirm blendet Kniff sie nicht ein.
+
+- USB-Debugging erlaubt einem Rechner am Kabel, das Handy zu bedienen, Apps einzurichten und Daten zu lesen. Das Handy fragt bei jedem neuen Rechner nach. Die Erlaubnis sollte nur dem eigenen Rechner gelten; nicht mehr benötigt, lässt sich USB-Debugging abschalten.
+- Solange die Webcam läuft, zeigt ein Fenster das übertragene Bild. Es gibt keine Kameraübertragung ohne sichtbares Fenster.
+- Die Regel `70-kniff-handy.rules` erlaubt der angemeldeten Person den Zugriff auf Geräte mit eingeschaltetem USB-Debugging (Schnittstelle ff/42/01).
+- Der Empfang vom iPhone läuft nur, solange das Fenster „Handy“ offen ist, und nur mit Code.
 
 **Firewall.** Kniff ändert sie nur auf ausdrücklichen Knopfdruck und nach Eingabe des Passworts. Geöffnet werden die Anschlüsse 1714 bis 1764 (TCP und UDP) für die privaten Adressbereiche 192.168.0.0/16, 10.0.0.0/8 und 172.16.0.0/12. Diese Bereiche verwenden auch fremde Netze, etwa in Cafés und Hotels: Die Freigabe gilt daher **in jedem privaten Netz**, nicht nur im eigenen. Die Seite hinter dem QR-Code ist auch dort nur bei geöffnetem Fenster und nur mit Schlüssel erreichbar; KDE Connect bleibt dagegen dauerhaft sichtbar, verlangt aber eine Kopplung. In fremden Netzen empfiehlt es sich, die Freigabe über „Firewall wieder schließen“ zurückzunehmen. Unterstützt werden ufw und firewalld. Scheitert eine Regel, nimmt das Skript die in diesem Lauf gesetzten zurück; Regeln, die vorher bestanden, bleiben erhalten. Zurücknehmen, vor dem Entfernen von Kniff empfohlen:
 
@@ -113,6 +144,8 @@ Eine Ausnahme im Router oder in der Netz-Firewall ist nur nötig, wenn beide Ger
 | Seite hinter dem QR-Code | Handy → Rechner | TCP 1717–1738 |
 | KDE Connect: Ankündigung | beide Richtungen | UDP 1716 |
 | KDE Connect: Verbindung und Dateien | beide Richtungen | TCP 1716–1764 |
+| Bildschirm vom iPhone (AirPlay) | iPhone → Rechner | TCP und UDP 1740–1742, dazu mDNS (UDP 5353); über Netzgrenzen hinweg nicht vorgesehen |
+| Bildschirm und Webcam von Android | – | keine, USB-Kabel |
 | Meldungen vom iPhone | – | keine, Bluetooth |
 | Kopiertes als QR-Code, Kabel | – | keine |
 
@@ -147,6 +180,9 @@ Im Fenster steht die Kurzfassung unter „Muss ich am Router etwas freigeben?“
 | Paketnamen | Alpine, Arch, Fedora, Void und Debian/Ubuntu nachgesehen; openSUSE nicht geprüft |
 | Firewall-Regeln | ufw nimmt sie an, zeigt sie und nimmt sie zurück; firewalld nimmt sie an; Rücknahme bei Fehlern mit nachgebautem firewalld geprüft; Wirkung auf den Netzverkehr nicht geprüft |
 | Verbindung zwischen getrennten Netzen (VLANs) | Anschlüsse und Richtungen am Quelltext von Kniff und KDE Connect abgelesen; nicht in einem solchen Netz geprüft |
+| Bildschirm und Webcam von Android | geprüft mit scrcpy 5.2 gegen ein nachgebautes Handy (`adb` und Gegenstelle nachgestellt): Bild, Ton im „Handy-Mikrofon“ (PipeWire 1.0.5), Beenden, Aufräumen, Fehlermeldungen |
+| Virtuelle Kamera | Modul in den Kernelpaketen 6.8.0-107, 6.14.0-37 und 6.17.0-42 nachgesehen, Signatur an 6.17.0-42 abgelesen; Start mit Secure Boot und das Bild in einem Programm für Videoanrufe sind **nicht geprüft** |
+| Bildschirm vom iPhone | UxPlay 1.68 startet, meldet sich im Netz und verlangt einen Code; mit echtem iPhone **nicht geprüft** |
 | Echtes Android-Handy, Kabel | **nicht geprüft** |
 
 Beim iPhone ist offen, ob jedes Modell den Rechner zuverlässig in seiner Bluetooth-Liste zeigt und ob es ihn zusätzlich als Tonausgabe anbietet.

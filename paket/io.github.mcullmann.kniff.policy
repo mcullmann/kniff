@@ -27,6 +27,12 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/handy-firewall</annotate>
   </action>
+  <action id="io.github.mcullmann.kniff.handybild">
+    <description>Handy als Webcam nutzen oder den Bildschirm eines iPhones zeigen: Bausteine einrichten</description>
+    <message>Kniff möchte einrichten, was für Bild und Kamera vom Handy fehlt. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/handybild-holen</annotate>
+  </action>
   <action id="io.github.mcullmann.kniff.backup">
     <description>„restic“ einrichten, das Programm für Backups</description>
     <message>Kniff möchte „restic“ einrichten, das Programm für Backups. Dafür braucht es dein Passwort.</message>
