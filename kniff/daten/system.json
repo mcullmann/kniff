@@ -114,9 +114,10 @@
    "worte": "spracherkennung sprache mikrofon parakeet whisper sprechen speech text modell stimme transkription",
    "teile": [
     {"titel": "Spracherkennung", "optionen": [
-      {"id": "diktat.modell", "name": "Damit schreibt Kniff mit", "hilfe": "Halte Win und H gedrückt und sprich. Deine Stimme bleibt auf diesem Rechner.", "art": "wahl", "werte": [["", "Automatisch"], ["parakeet", "Parakeet"], ["whisper", "Whisper"]], "vor": "", "worte": "modell"},
-      {"id": "diktat.behalten", "fein": true, "name": "Parakeet bereithalten", "hilfe": "So viele Minuten bleibt es nach dem Diktieren im Arbeitsspeicher. Das nächste Diktat geht dann schneller. Bei 0 ist der Speicher sofort wieder frei.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "min", "vor": 2, "worte": "ram arbeitsspeicher"}]},
-    {"titel": "Zur Auswahl", "liste": "diktat", "leer": "Für diesen Rechner gibt es noch keine Spracherkennung."}]},
+      {"id": "diktat.an", "name": "Diktieren", "hilfe": "Aus heißt: Win und H tut nichts mehr, und Kniff fragt nicht mehr danach.", "art": "schalter", "vor": true, "worte": "ausschalten abschalten weglassen"},
+      {"id": "diktat.modell", "name": "Damit schreibt Kniff mit", "hilfe": "Halte Win und H gedrückt und sprich. Deine Stimme bleibt auf diesem Rechner.", "art": "wahl", "werte": [["", "Automatisch"], ["parakeet", "Parakeet"], ["whisper", "Whisper"]], "vor": "", "wenn": "diktat.an", "worte": "modell"},
+      {"id": "diktat.behalten", "fein": true, "name": "Parakeet bereithalten", "hilfe": "So viele Minuten bleibt es nach dem Diktieren im Arbeitsspeicher. Das nächste Diktat geht dann schneller. Bei 0 ist der Speicher sofort wieder frei.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "min", "vor": 2, "wenn": "diktat.an", "worte": "ram arbeitsspeicher"}]},
+    {"titel": "Zur Auswahl", "liste": "diktat"}]},
   {"id": "bluetooth", "gruppe": "Geräte", "name": "Bluetooth", "bild": "bluetooth", "text": "Kopfhörer, Maus, Handy verbinden", "worte": "funk kopfhörer koppeln pairing headset controller", "teile": [{"block": "Bluetooth"}]},
   {"id": "maus", "gruppe": "Geräte", "name": "Maus und Touchpad", "bild": "maus", "text": "Tempo, Rollen, Tippen, Mauszeiger", "worte": "zeiger cursor scrollen klick doppelklick linkshänder trackpad beschleunigung",
    "teile": [

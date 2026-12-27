@@ -1,6 +1,6 @@
 # Diktieren: Spracherkennungen, Auswahl und Messwerte
 
-Win + H halten, sprechen, loslassen: Der erkannte Text erscheint an der Schreibmarke und liegt in der Zwischenablage. Aufnahme und Erkennung laufen vollständig auf dem eigenen Rechner. Eine Verbindung ins Internet besteht nur beim einmaligen Laden der Spracherkennung. Stand: 26. Dezember 2026.
+Win + H halten, sprechen, loslassen: Der erkannte Text erscheint an der Schreibmarke und liegt in der Zwischenablage. Aufnahme und Erkennung laufen vollständig auf dem eigenen Rechner. Eine Verbindung ins Internet besteht nur beim einmaligen Laden der Spracherkennung. Stand: 27. Dezember 2026.
 
 ## 1 Zwei Spracherkennungen
 
@@ -30,6 +30,22 @@ Beschreibungen, Umfang und Grenzwerte stehen in `kniff/daten/diktatmodelle.txt`.
 Der Grenzwert ist eine Abschätzung aus dem gemessenen Bedarf von 1,4 GB und angenommenen 3 bis 4 GB für Oberfläche und Browser. Rechner mit nominell 6 GB und mehr liegen darüber, solche mit 4 GB darunter. Eine Messung auf Rechnern mit 4, 6 oder 8 GB liegt nicht vor.
 
 Der Prozessor geht nicht in die Empfehlung ein, weil Parakeet in allen untersuchten Fällen die kürzere Wartezeit hatte (Abschnitt 4).
+
+### 2.1 Verzicht auf das Diktieren
+
+Das Diktieren lässt sich an zwei Stellen ausschließen.
+
+| | Abwahl beim Einrichten | Schalter im Konto |
+|---|---|---|
+| Ort | Assistent, Häkchen „Diktieren“, oder `installieren --ohne diktat` | Win + I, „Diktieren“, oder „Brauche ich nicht“ bei der ersten Nachfrage |
+| Geltung | alle Konten des Rechners | nur das eigene Konto |
+| Paket `python3-numpy` | wird nicht installiert | bleibt |
+| Seite „Diktieren“ in den Einstellungen | entfällt; „Das hat Kniff mitgebracht“ nennt den Stand | enthält nur noch den Schalter |
+| Rückkehr | `installieren --auswahl` | Schalter wieder einschalten |
+
+In beiden Fällen ist die Tastenkombination frei und kann neu vergeben werden. Das Diktieren fehlt in der Tastaturkarte, in der Tastenhilfe, in den Lernhinweisen, im Befehlsfeld und in den Auswahllisten für Tasten, Ecken und Mausknöpfe. Laufende Aufnahmen und Erkennungen werden beendet, ein laufender Download wird abgebrochen und sein unvollständiger Rest entfernt. Die Fehlersuche nennt in beiden Fällen den Grund und den Rückweg. Eine eigene Tastenbelegung für das Diktieren bleibt gespeichert und gilt nach dem Wiedereinschalten erneut.
+
+Bereits geladene Spracherkennungen löscht Kniff nicht von selbst. Solange eine vorhanden ist, bleibt sie auf der Seite „Diktieren“ mit einer Schaltfläche zum Löschen aufgeführt, auch nach einer Abwahl beim Einrichten.
 
 ## 3 Ablauf
 
@@ -69,6 +85,8 @@ Whisper ist fest für AVX2 übersetzt; auf Prozessoren ohne AVX2 ist mit einem A
 
 Geprüft: Laden, Auswahl, Wechsel, Löschen und Diktieren mit beiden Spracherkennungen in einer Sitzung unter Ubuntu 24.04 (Python 3.12) mit Computerstimme und virtuellem Mikrofon; Erkennung echter Stimmen über Dateien.
 
+Verzicht auf das Diktieren (Abschnitt 2.1), in derselben Umgebung: Ausschalten und Wiedereinschalten, freie Tastenkombination, Abbruch eines Downloads samt Entfernen des Rests, Löschen im ausgeschalteten Zustand sowie Abwahl mit `installieren --ohne diktat`. Der Assistent im Fenster wurde dafür nicht erneut durchlaufen.
+
 Nicht geprüft: echte Mikrofone, einzelne Wörter und sehr kurze Diktate, aarch64, Rechner mit wenig Arbeitsspeicher, andere Sprachen als Deutsch.
 
 ## 6 Befehle
@@ -77,6 +95,7 @@ Ort: Terminal in der Kniff-Sitzung.
 
 ```
 kniff einstellen diktat.modell=parakeet     # oder whisper; leer bedeutet: automatisch
+kniff einstellen diktat.an=aus               # Diktieren ganz ausschalten; „an“ schaltet es wieder ein
 kniff einstellen diktat.behalten=10         # Minuten, die Parakeet bereitliegt
 python3 -I /usr/share/kniff/kniff/diktat.py modelle     # was es gibt, was geladen ist, was empfohlen wird
 ```

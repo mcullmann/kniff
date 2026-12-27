@@ -29,7 +29,7 @@ Oben steht der wahrscheinlichste Grund, darunter folgen Hinweise auf Umstände, 
 | Bluetooth | wie iPhone; dazu je Gerät Verbindung, Sperre und Akkustand |
 | Drucker | Drucksystem, keine Drucker, angehalten, wartende Aufträge, kein Standard, Suche im Netz |
 | Netzlaufwerke | Name unbekannt, keine Antwort, angebotene Verfahren (SMB, SFTP, NFS, WebDAV, FTP) |
-| Diktieren | Mikrofon, Spracherkennung nicht geladen, Arbeitsspeicher, Platz |
+| Diktieren | abgewählt oder ausgeschaltet, Mikrofon, Spracherkennung nicht geladen, Arbeitsspeicher, Platz |
 | Bildschirm aufnehmen | Bausteine, Platz, Mitschnitt des Tons, Kamera |
 | Windows-Programme | Prozessor, Wine, 32-Bit-Teil, Platz |
 | Server | Name unbekannt, abgelehnt, keine Antwort; Adresse und Anschluss löst `ssh -G` auf |

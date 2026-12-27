@@ -71,6 +71,8 @@ FocusScope {
             }
             Schrift { visible: feld.d.lage === "laedt"; text: feld.d.prozent + " % geladen. Du kannst weiterarbeiten." }
             Knopf { visible: feld.d.lage !== "laedt"; text: feld.d.lage === "bereit" ? "Gut" : "Später"; onClicked: K.klappe_zu() }
+            Item { Layout.fillWidth: true }
+            Knopf { visible: feld.d.lage === "fehlt"; text: "Brauche ich nicht"; onClicked: Ideen.diktatAus() }
         }
     }
 }

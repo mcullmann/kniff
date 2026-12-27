@@ -933,6 +933,36 @@ def diktieren():
         ziel.unlink(missing_ok=True)
 
 
+@probe
+def diktieren_aus():
+    """Ausgeschaltet fragt Win+H nicht mehr, die Taste ist frei, und nach dem Einschalten geht alles wieder."""
+    from kniff import diktat
+    if any(diktat.bereit(m["id"]) for m in diktat.modelle()):
+        print("        ausgelassen: Mit geladener Spracherkennung öffnet sich keine Nachfrage")
+        return
+    fenster(1)
+    auf = lambda: offen("Kniff")       # noqa: E731
+    try:
+        taste("super+h")
+        assert warte(auf), "Keine Nachfrage beim ersten Win+H"
+        subprocess.run(["kniff", "einstellen", "diktat.an=aus"], check=True)
+        assert warte(lambda: not auf()), "Die Nachfrage bleibt offen"
+        time.sleep(.5)
+        taste("super+h")
+        subprocess.run(["kniff", "tue", "diktieren"], check=False)
+        assert not warte(auf, 1.5), "Win+H fragt noch"
+        vergeben = x.anmelden({"Win+h": "probe"})
+        x.anmelden({})
+        assert not vergeben, "Win+H ist nicht frei"
+        subprocess.run(["kniff", "einstellen", "diktat.an="], check=True)
+        time.sleep(.8)
+        taste("super+h")
+        assert warte(auf), "Nach dem Einschalten keine Nachfrage"
+        taste("Escape")
+    finally:
+        subprocess.run(["kniff", "einstellen", "diktat.an="], check=False)
+
+
 def maus(px, py, *mehr):
     subprocess.run(["xdotool", "mousemove", str(round(px)), str(round(py)), *mehr], check=True)
 

@@ -1286,6 +1286,8 @@ class Kern(QObject):
         if aktion == "stumm-still":     # vom Schieberegler aus: Klappe offen lassen
             self.system_.stumm(False)
             return
+        if aktion in self.werk.fehlt:
+            return True
         if aktion.partition("-")[0] == "film":
             self.ideen.wahl_zu()
             self.film.tue(aktion)

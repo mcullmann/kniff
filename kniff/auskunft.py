@@ -1190,15 +1190,18 @@ class Auskunft(QObject):
     def l_diktat(self, gib):
         i = self.kern.ideen
         laedt = i.d["lage"] == "laedt"
+        aus = self.kern.regelung.ohne_diktat        # dann steht hier nur noch, was sich löschen lässt
+        modelle = [m for m in json.loads(i.diktatModelle) if m["da"] or not aus]
 
         def zeile(m):
             jetzt = m["id"] == i.d["modell"]
-            stand = f"{i.d['prozent']} %" if laedt and jetzt else "Wird benutzt" if m["da"] and jetzt else "Geladen" if m["da"] else ""
+            stand = f"{i.d['prozent']} %" if laedt and jetzt else "Wird benutzt" if m["da"] and jetzt and not aus else "Geladen" if m["da"] else ""
             knopf = [] if laedt else [{"id": "weg", "name": "Löschen", "bild": "muell", "frage": f"{m['name']} löschen? Du kannst es jederzeit neu laden."}] if m["da"] \
                 else [{"id": "laden", "name": f"{m['name']} laden ({m['mb']} MB)", "bild": "runterladen"}]
             return {"id": m["id"], "name": m["name"] + (" (empfohlen)" if m["empfohlen"] else ""), "hilfe": f"{m['text']} Beim Diktieren braucht es etwa {f"{m['ram'] / 1000:.1f}".replace('.', ',')} GB Arbeitsspeicher.",
                     "bild": "mikrofon", "art": "info", "wert": stand, "knoepfe": knopf}
-        gib([zeile(m) for m in json.loads(i.diktatModelle)])
+        gib([zeile(m) for m in modelle] if modelle or aus else
+            [{"id": "keine", "name": "Für diesen Rechner gibt es noch keine Spracherkennung.", "bild": "mikrofon", "art": "info", "wert": ""}])
 
     def t_diktat(self, k, _v):
         m, _, was = k.partition("/")

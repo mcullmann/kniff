@@ -1,6 +1,6 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.46.1, 26. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.50.0, 27. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
 
 ## Kurzfassung
 
@@ -60,7 +60,7 @@ Neu Gewähltes wird nachgeholt. Neu Abgewähltes verschwindet aus dem Startmenü
 | `--ja` | keine Rückfragen; es gilt die letzte Auswahl, beim ersten Mal die Empfehlung |
 | `--zurueck` | Kniff entfernen |
 
-Wer die fertige `.deb`-Datei unmittelbar installiert, erhält alles Empfohlene. `sudo apt install --no-install-recommends ./kniff_….deb` beschränkt sich auf das Nötige.
+Wer die fertige `.deb`-Datei unmittelbar installiert, erhält alles Empfohlene; eine frühere Abwahl gilt dann nicht mehr. Das Diktieren lässt sich unabhängig davon je Konto ausschalten ([Diktieren](diktieren.md), Abschnitt 2.1). `sudo apt install --no-install-recommends ./kniff_….deb` beschränkt sich auf das Nötige.
 
 ## 2 Grundausstattung
 
@@ -121,7 +121,7 @@ Die Größe bezeichnet den zusätzlichen Platz auf der Platte gegenüber der Gru
 | Verschlüsseln | `schloss` | `gocryptfs`, `fuse3`, `cryptsetup-bin`, `dmsetup`, `fdisk`, `7zip` | Geheimfächer (die ersten beiden), Laufwerke mit LUKS (die nächsten drei), Dateien zum Verschicken (`7zip`), siehe [Verschlüsseln](verschluesselung.md) | 16 MB | Geheimfächer lassen sich weder anlegen noch öffnen |
 | Bildschirm aufnehmen | `aufnahme` | `ffmpeg` | Aufzeichnung von Bild, Ton und Kamera | 216 MB | Bildschirmfotos gehen, Videos nicht |
 | Text in Bildern | `texte` | `tesseract-ocr`, `tesseract-ocr-deu`, `poppler-utils` | Texterkennung mit deutschem Wortschatz; Text aus PDF-Dateien | 29 MB | Win + Umschalt + T und die Suche in Bildern entfallen |
-| Diktieren | `diktat` | `python3-numpy` | Rechenbibliothek für die Spracherkennung; das Sprachmodell folgt erst auf Wunsch | 35 MB | Win + H entfällt |
+| Diktieren | `diktat` | `python3-numpy` | Rechenbibliothek für die Spracherkennung; das Sprachmodell folgt erst auf Wunsch | 35 MB | Win + H und die Seite „Diktieren“ in den Einstellungen entfallen |
 | Netzlaufwerke und Handy | `netz` | `gvfs`, `gvfs-backends` | Zugriff auf Windows-Freigaben, sftp, WebDAV und Handys am Kabel; Papierkorb über alle Laufwerke; Öffnen mit Verwaltungsrechten | 51 MB | „Dateien“ zeigt nur örtliche Datenträger |
 | Schriften für Word-Dateien | `office` | `fonts-crosextra-carlito`, `fonts-crosextra-caladea`, `fonts-liberation` | maßgleicher Ersatz für Calibri, Cambria, Arial, Times New Roman und Courier New | 8 MB | Zeilen und Seiten aus Word brechen anders um |
 | Bunte Smileys | `smileys` | `fonts-noto-color-emoji` | farbige Zeichen | 11 MB | leere Kästchen oder einfarbige Zeichen |

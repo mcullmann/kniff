@@ -204,7 +204,7 @@ Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm f
 
 Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-daemon` 0.21 und dessen Prüftreiber. Nicht untersucht sind der Gewinn an Bildrate, echte Spiele und echte Hardware.
 
-**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Kniff empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
+**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Kniff empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Wer nicht diktiert, wählt es beim Einrichten ab oder schaltet es in den Einstellungen aus; Taste und Nachfrage entfallen dann. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 

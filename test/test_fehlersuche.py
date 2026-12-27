@@ -222,6 +222,11 @@ class Themen(unittest.TestCase):
         self.assertEqual(erstes(f.regeln_diktat(None, m, "whisper", True, gut, 500, 1 << 40)), "Der Arbeitsspeicher ist knapp")
         self.assertEqual(erstes(f.regeln_diktat(None, [], "", False, gut, 500, 0)), "Auf diesem Rechner läuft die Spracherkennung nicht")
 
+    def test_diktat_weggelassen(self):
+        for ohne, werte, grund in (({"diktat"}, {}, "Diktieren wurde beim Einrichten abgewählt"), (set(), {"diktat.an": False}, "Diktieren ist ausgeschaltet")):
+            with mock.patch.object(f.system, "abgewaehlt", return_value=ohne), mock.patch.object(f.einstellungen, "Einstellungen", return_value={"system": werte}):
+                self.assertEqual(erstes(f.suche_diktat()), grund)
+
     def test_windows(self):
         self.assertEqual(erstes(f.regeln_windows(False, True, {64}, True, 1 << 40)), "Auf diesem Prozessor laufen Windows-Programme nicht")
         self.assertEqual(erstes(f.regeln_windows(True, False, set(), False, 1 << 40)), "Der Helfer für Windows-Programme fehlt noch")

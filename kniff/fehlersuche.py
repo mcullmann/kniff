@@ -274,7 +274,12 @@ def regeln_diktat(fehlt, modelle, modell, bereit, mikro, ram, frei):
 
 
 def suche_diktat(_v="", _e=""):
-    modell = diktat.wahl(str(einstellungen.Einstellungen()["system"].get("diktat.modell", "")))
+    gemerkt = einstellungen.Einstellungen()["system"]
+    if "diktat" in system.abgewaehlt():
+        return [p(SCHLECHT, "Diktieren wurde beim Einrichten abgewählt", "Deshalb tut Win + H nichts.", ["Willst du es doch, füge diesen Befehl in ein Terminal ein und setze das Häkchen bei „Diktieren“."], befehl=system.AENDERN)]
+    if gemerkt.get("diktat.an") is False:
+        return [p(SCHLECHT, "Diktieren ist ausgeschaltet", "Deshalb tut Win + H nichts.", ["Schalte es in den Einstellungen unter „Diktieren“ wieder ein."], ("Diktieren öffnen", ["tue", "einstellungen-diktat"]))]
+    modell = diktat.wahl(str(gemerkt.get("diktat.modell", "")))
     return regeln_diktat(baustein("diktat"), diktat.modelle(), modell, diktat.bereit(modell), regeln_mikro(lies_ton()), diktat.arbeitsspeicher(), shutil.disk_usage(Path.home()).free)
 
 
