@@ -112,6 +112,10 @@ class Werkstatt(QObject):
             self.melde_tasten()
             self.tastenGeaendert.emit()
 
+    def wirksam(self):
+        """Die Belegung ohne die Tasten der KI, wenn sie ganz ausgeblendet ist."""
+        return {k: a for k, a in self.plan.items() if a not in ("ki", "ki-start", "ki-aus")} if self.k.ki.weg() else self.plan
+
     def neu_lesen(self):
         self.lies()
         self.melde_tasten()
@@ -123,7 +127,7 @@ class Werkstatt(QObject):
         """Belegt die Tasten. Hat sie schon ein anderes Programm, versucht Kniff es noch einige Male und sagt es dann."""
         if versuch:
             self.x.angemeldet = None
-        vergeben = self.x.anmelden(self.plan)
+        vergeben = self.x.anmelden(self.wirksam())
         eigene = [k for k in vergeben if k in self.k.e["tasten"]]
         if not vergeben:
             return
@@ -263,7 +267,7 @@ class Werkstatt(QObject):
     @pyqtProperty("QVariant", notify=tastenGeaendert)
     def tasten(self):
         """Aktion -> Tasten, wie sie in Tipps und Hilfen stehen."""
-        return tasten.tipptasten(self.plan) | self.k.gesten.tipps()
+        return tasten.tipptasten(self.wirksam()) | self.k.gesten.tipps()
 
     @pyqtProperty(int, notify=tastenGeaendert)
     def eigeneTasten(self):
@@ -628,15 +632,15 @@ class Werkstatt(QObject):
         if f and was in ("mit", "ohne"):
             self.uebernimm(f["daten"] if was == "mit" else einstellungen.ohne_befehle(f["daten"]))
 
-    def uebernimm(self, neu):
-        """Übernimmt einen Stand oder eine eigene Datei von Kniff."""
+    def uebernimm(self, neu, grenzen=False):
+        """Übernimmt einen Stand oder eine eigene Datei von Kniff. Die Grenzen für die KI ändert nur der eigene letzte Stand oder „Alles auf Anfang“."""
         if not isinstance(neu, dict):
             neu = self.lies_datei(neu)
         if neu is None:
             return
         self.k.speichern.stop()
         try:
-            self.k.e.uebernimm(neu)
+            self.k.e.uebernimm(neu, grenzen)
         except OSError as e:
             self.k.selbstmeldung("Laden klappt nicht", e.strerror or str(e))
             return
@@ -649,7 +653,7 @@ class Werkstatt(QObject):
 
     @pyqtSlot()
     def ladeVorher(self):
-        self.uebernimm(self.k.e.datei.with_name("einstellungen.vorher.json"))
+        self.uebernimm(self.k.e.datei.with_name("einstellungen.vorher.json"), True)
         self.automatikGeaendert.emit()
 
     @pyqtSlot()
@@ -657,7 +661,7 @@ class Werkstatt(QObject):
         """Wie am ersten Tag; Gelerntes und die Programme in der Leiste bleiben."""
         leer = json.loads(json.dumps(einstellungen.VORGABEN)) | {k: self.k.e[k] for k in ("leiste", "kacheln", "gelernt", "rundgang", "dateien", "bildschirme")}
         einstellungen.sichere(design.ordner() / "leer.json", leer)
-        self.uebernimm(design.ordner() / "leer.json")
+        self.uebernimm(design.ordner() / "leer.json", True)
         self.automatikGeaendert.emit()
 
     # ------------------------------------------------------------ Unter der Haube (Listen in auskunft.py)

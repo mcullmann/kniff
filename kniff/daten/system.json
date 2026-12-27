@@ -288,10 +288,23 @@
   {"id": "ki", "gruppe": "Programme", "name": "KI-Helfer", "bild": "ki", "text": "Ein und aus, was die KI darf", "worte": "künstliche intelligenz ai agent assistent chatbot claude codex freigabe rechte abschalten",
    "teile": [{"titel": "Was darf die KI?", "optionen": [
       {"id": "ki.stufe", "name": "Freigabe", "hilfe": "Bei allen Stufen außer „Alles“ sperrt Kniff den Rest ab. Was die KI lesen darf, geht an ihren Anbieter.", "art": "wahl", "werte": [["aus", "Aus"], ["reden", "Nur reden"], ["ordner", "Bestimmte Ordner"], ["programme", "Bestimmte Programme"], ["alles", "Alles, was ich auch darf"]], "vor": "aus", "worte": "stufe berechtigung"},
-      {"id": "ki.knopf", "name": "Knopf in der Leiste", "art": "schalter", "vor": false}]},
+      {"id": "ki.knopf", "name": "Knopf in der Leiste", "hilfe": "Bei „Nie“ verschwindet er auch aus der Klappe mit WLAN und Ton. Ist die KI dazu aus, verschwinden auch ihre Tasten. Einschalten kannst du sie dann nur hier.", "art": "wahl", "werte": [["immer", "Immer"], ["an", "Nur wenn die KI an ist"], ["nie", "Nie"]], "vor": "an", "worte": "symbol ausblenden verstecken entfernen"}]},
     {"block": "KiFreigabe"},
     {"block": "KiHelfer", "mehr": true, "optionen": [
       {"id": "ki.helfer", "name": "Wer hilft?", "hilfe": "Die meisten brauchen ein eigenes Konto und können Geld kosten.", "art": "wahl", "werte": [["claude", "Claude Code"], ["codex", "Codex"], ["copilot", "GitHub Copilot"], ["agy", "Antigravity"], ["vibe", "Mistral Vibe"], ["opencode", "OpenCode"], ["grok", "Grok Build"], ["qwen", "Qwen Code"], ["eigener", "Eigener Befehl"]], "vor": "claude", "worte": "gpt gemini installieren einrichten anmelden konto"}]},
+    {"titel": "Zusätzliche Grenzen", "optionen": [
+      {"id": "ki.netz", "name": "Internet", "hilfe": "Dein Heimnetz ist immer gesperrt. Bei der Freigabe „Alles“ gelten diese Grenzen nicht.", "art": "wahl", "werte": [["frei", "Das ganze Internet"], ["anbieter", "Nur der Anbieter der KI"]], "vor": "frei", "worte": "netz webseiten sperren adressen firewall"},
+      {"id": "ki.adressen", "fein": true, "name": "Zusätzlich erlaubte Adressen", "hilfe": "Mit Komma getrennt, zum Beispiel: wikipedia.org, python.org. Was darunter liegt, gehört dazu. Beim eigenen Helfer steht hier auch sein Anbieter.", "art": "text", "vor": "", "wenn": "ki.netz=anbieter", "worte": "domain whitelist allowlist"},
+      {"id": "ki.gesperrt", "fein": true, "name": "Immer gesperrte Adressen", "hilfe": "Mit Komma getrennt. Geht allem anderen vor.", "art": "text", "vor": "", "worte": "domain blacklist blocklist"},
+      {"id": "ki.zeit", "name": "Hört von selbst auf nach", "hilfe": "So lange darf ein Helfer am Stück laufen.", "art": "minuten", "vor": 0, "worte": "zeitgrenze dauer limit"},
+      {"id": "ki.abmelden", "name": "Nach dem Anmelden erst einmal aus", "hilfe": "Dann schaltest du die KI jedes Mal selbst ein.", "art": "schalter", "vor": false, "worte": "sitzung neustart"},
+      {"id": "ki.sehen", "fein": true, "name": "Darf auf ihren Bildschirm sehen", "hilfe": "Bildschirmfotos und Fenstertitel in der Freigabe „Bestimmte Programme“. Bei „Alles“ lässt sich das nicht sicher sperren.", "art": "schalter", "vor": true, "worte": "screenshot"},
+      {"id": "ki.handeln", "fein": true, "name": "Darf Maus und Tastatur benutzen", "hilfe": "In der Freigabe „Bestimmte Programme“. Bei „Alles“ lässt sich das nicht sicher sperren.", "art": "schalter", "vor": true, "worte": "klicken tippen"},
+      {"id": "ki.verwaltung", "fein": true, "name": "Darf um Verwaltungsrechte bitten", "hilfe": "In der Freigabe „Alles“. Aus heißt: Kniff lehnt ab, ohne dich zu fragen.", "art": "schalter", "vor": true, "worte": "sudo root passwort"},
+      {"id": "ki.schluessel", "fein": true, "name": "Bekommt Schlüssel aus der Umgebung", "hilfe": "Zum Beispiel ANTHROPIC_API_KEY. Ohne sie gilt nur die Anmeldung beim Helfer.", "art": "schalter", "vor": true, "worte": "api key token umgebungsvariable"}]},
+    {"titel": "Protokoll", "optionen": [
+      {"id": "ki.protokoll", "name": "Was Kniff mitschreibt", "hilfe": "Das Protokoll bleibt auf deinem Rechner. „Alles“ nimmt auch das Gespräch auf. Darin kann Privates stehen.", "art": "wahl", "werte": [["grob", "Nur das Wichtigste"], ["normal", "Normal"], ["genau", "Genau"], ["alles", "Alles, auch das Gespräch"]], "vor": "normal", "worte": "log verlauf aufzeichnen überwachen nachsehen"}]},
+    {"block": "KiProtokoll", "mehr": true},
     {"titel": "Mehr", "optionen": [
       {"id": "ki.befehl", "fein": true, "name": "Eigener Befehl", "hilfe": "Startet im Terminal, wenn oben „Eigener Helfer“ gewählt ist.", "art": "text", "vor": "", "wenn": "ki.helfer=eigener"},
       {"id": "ki.absturz", "name": "Abstürze erklären", "hilfe": "Stürzt ein Programm ab, bietet Kniff eine Erklärung an. Vorher siehst du, was verschickt wird. Braucht das Paket „systemd-coredump“.", "art": "schalter", "vor": true, "worte": "fehler crash"}]}]},

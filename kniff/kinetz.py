@@ -45,10 +45,14 @@ def erlaubt(adresse, eigene=()):
 
 
 class Vermittler:
-    """bedient einen lauschenden Socket; melde(text) erfährt, was abgelehnt wurde."""
+    """bedient einen lauschenden Socket; melde(text) erfährt, was abgelehnt wurde.
 
-    def __init__(self, horcher, melde=lambda t: None, oben=None):
-        self.horcher, self.melde = horcher, melde
+    darf(rechner) entscheidet zusätzlich nach dem Namen. verbunden(ziel) meldet den Beginn einer Verbindung, verbunden(ziel, hin, her) ihr Ende mit den
+    Datenmengen in Byte. Was darin steht, bleibt verborgen, weil es verschlüsselt ist."""
+
+    def __init__(self, horcher, melde=lambda t: None, oben=None, darf=lambda r: True, verbunden=lambda *a: None):
+        self.horcher, self.melde, self.darf, self.verbunden = horcher, melde, darf, verbunden
+        self.offen = {}         # Socket des Helfers -> (Rechner, Socket des Ziels)
         oben = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY") or "" if oben is None else oben
         self.oben = urllib.parse.urlsplit(oben) if oben.startswith("http://") else None
         self.gemeldet = set()
@@ -63,7 +67,7 @@ class Vermittler:
 
     def verbinde(self, rechner, hafen):
         """Eine Verbindung zum Ziel oder PermissionError. Verbunden wird genau mit der Adresse, die geprüft wurde."""
-        if hafen not in HAEFEN:
+        if hafen not in HAEFEN or not self.darf(rechner):       # vor der Namensauflösung: Auch die Frage nach einem Namen verlässt den Rechner
             raise PermissionError
         eigene = eigene_netze()
         try:
@@ -93,8 +97,19 @@ class Vermittler:
                 fehler = f
         raise fehler
 
+    def trenne(self):
+        """Beendet offene Verbindungen, die nicht mehr erlaubt sind."""
+        for s, (rechner, ziel) in list(self.offen.items()):
+            if not self.darf(rechner):
+                for x in (s, ziel):
+                    try:
+                        x.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+
     def bediene(self, s):
-        ziel = None
+        ziel = name = None
+        zahl = [0, 0]
         try:
             s.settimeout(30)
             k, rest = kopf(s)
@@ -109,8 +124,13 @@ class Vermittler:
                 if (rechner, hafen) not in self.gemeldet and len(self.gemeldet) < 200:
                     self.gemeldet.add((rechner, hafen))
                     self.melde(f"{rechner[:200]}:{hafen}")
-                antworte(s, "403 Forbidden", "Kniff erlaubt dem KI-Helfer nur öffentliche Internetadressen.")
+                antworte(s, "403 Forbidden", "Kniff erlaubt dem KI-Helfer diese Adresse nicht. Ändern kann das nur die Person in den Einstellungen unter „KI-Helfer“.")
                 return
+            name = f"{rechner[:200]}:{hafen}"
+            self.offen[s] = (rechner, ziel)
+            if not self.darf(rechner):      # gerade eben entzogen
+                return
+            self.verbunden(name)
             if art == "CONNECT":
                 s.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
             else:       # unverschlüsselt: eine Anfrage, danach ist Schluss
@@ -119,16 +139,20 @@ class Vermittler:
                 ziel.sendall(b"\r\n".join([f"{art} {pfad} HTTP/1.1".encode("latin-1"), *zeilen, b"Connection: close", b"", b""]))
             if rest:
                 ziel.sendall(rest)
-            leite(s, ziel)
+                zahl[0] += len(rest)
+            leite(s, ziel, zahl)
         except (OSError, ValueError):
             try:
                 antworte(s, "502 Bad Gateway", "Keine Verbindung.")
             except OSError:
                 pass
         finally:
+            self.offen.pop(s, None)
             for x in (s, ziel):
                 if x:
                     x.close()
+            if name:
+                self.verbunden(name, *zahl)
 
 
 def antworte(s, stand, text):
@@ -148,8 +172,9 @@ def kopf(s):
     return k, rest
 
 
-def leite(a, b):
-    """Reicht Daten in beide Richtungen weiter, bis beide Seiten fertig sind."""
+def leite(a, b, zahl=None):
+    """Reicht Daten in beide Richtungen weiter, bis beide Seiten fertig sind. zahl: [von a nach b, von b nach a] wird hochgezählt."""
+    zahl = [0, 0] if zahl is None else zahl
     for s in (a, b):
         s.settimeout(None)
     offen = {a: b, b: a}
@@ -159,6 +184,7 @@ def leite(a, b):
             da = s.recv(65536)
             if da:
                 z.sendall(da)
+                zahl[s is b] += len(da)
             else:
                 del offen[s]
                 try:

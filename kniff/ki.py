@@ -6,12 +6,17 @@
   kniff ki helfer          zeigt alle Helfer und welche schon da sind
   kniff ki einrichten NAME installiert einen Helfer und meldet ihn an, Schritt für Schritt
   kniff ki ordner          zeigt die freigegebenen Ordner; mit dazu PFAD oder weg PFAD ändert es sie
+  kniff ki ordner nurlesen PFAD   den Ordner nur ansehen lassen; schreiben PFAD erlaubt Änderungen wieder
+  kniff ki protokoll       zeigt das Protokoll
+  kniff ki mitschnitt      zeigt die Mitschnitte; mit NUMMER spielt es einen ab, mit NUMMER schnell ohne Pausen
+  kniff ki grenze          zeigt die höchste Stufe auf diesem Rechner; mit STUFE [KONTO] legt sie die Verwaltung fest (sudo)
   kniff ki aus             Not-Aus: beendet alle Helfer und schaltet die KI ab
   kniff ki pruefen         sagt, ob die Abschottung auf diesem Rechner funktioniert
 
 Bis auf „alles“ läuft der Helfer in einem eigenen Namensraum (bubblewrap): Er sieht weder die Dateien der Person noch ihren
 Bildschirm, ihren Sitzungsbus oder das Heimnetz. Was fehlt, wird nie stillschweigend weggelassen: Ohne Abschottung startet er nicht.
 """
+import codecs
 import concurrent.futures
 import contextlib
 import ctypes
@@ -20,6 +25,7 @@ import fcntl
 import json
 import os
 import pty
+import pwd
 import re
 import select
 import shlex
@@ -37,49 +43,57 @@ import tty
 from pathlib import Path
 
 DATEN = Path(__file__).resolve().parent / "daten/ki"
+GRENZE = Path("/etc/kniff/ki.json")     # höchste Stufe, von der Verwaltung des Rechners festgelegt
+PROTOKOLL = ("grob", "normal", "genau", "alles")
 STUFEN = {"aus": "Aus", "reden": "Nur reden", "ordner": "Bestimmte Ordner", "programme": "Bestimmte Programme", "alles": "Alles"}
 # befehl: Programm; still: Argumente für eine einzelne Frage, die Frage selbst folgt; kasten: Argumente, wenn schon Kniff abschottet;
 # anleitung: wo der Helfer im Heimordner nachliest; schluessel: Umgebungsvariablen, die er braucht; seite: wo es ihn gibt.
 # Für die Einrichtung (kiholen.py): von: Anbieter; text, konto: Erklärungen; skript: Installationsprogramm des Herstellers; anmelden: Argumente
 # für die Anmeldung ohne Browser im Kasten (leer: Er fragt beim ersten Start selbst); ausweis: Datei, die nach der Anmeldung da ist, soweit
-# bekannt; tipp: was beim ersten Start zu tun ist, wenn anmelden leer ist; orte: Programmdateien neben dem Befehl; fein: nur für Experten.
+# bekannt; netz: Rechnernamen des Anbieters samt allem darunter, für „Nur der Anbieter der KI“; tipp: was beim ersten Start zu tun ist, wenn anmelden leer ist; orte: Programmdateien neben dem Befehl; fein: nur für Experten.
 HELFER = {
     "claude": {"name": "Claude Code", "befehl": "claude", "still": ["--tools", "", "--no-session-persistence", "-p"], "kasten": [],
                "anleitung": ".claude/CLAUDE.md", "schluessel": ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"], "seite": "https://code.claude.com/docs/en/setup",
                "von": "Anthropic", "text": "Gut im Erklären, Schreiben und Programmieren.", "konto": "Braucht ein Claude-Konto, das Geld kostet. Das kostenlose reicht nicht.",
-               "skript": "https://claude.ai/install.sh", "anmelden": ["auth", "login"], "ausweis": ".claude/.credentials.json"},
+               "skript": "https://claude.ai/install.sh", "anmelden": ["auth", "login"], "ausweis": ".claude/.credentials.json",
+               "netz": ["api.anthropic.com", "platform.claude.com", "claude.ai", "claude.com"]},
     "codex": {"name": "Codex", "befehl": "codex", "still": ["exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox"], "kasten": ["--sandbox", "danger-full-access"],
               "anleitung": ".codex/AGENTS.md", "schluessel": ["OPENAI_API_KEY", "CODEX_API_KEY"], "seite": "https://learn.chatgpt.com/docs/codex/cli",
               "von": "OpenAI", "text": "Der Helfer von ChatGPT.", "konto": "Braucht ein ChatGPT-Konto. Mit dem kostenlosen ist früher Schluss.",
-              "skript": "https://chatgpt.com/codex/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ".codex/auth.json"},
+              "skript": "https://chatgpt.com/codex/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ".codex/auth.json",
+              "netz": ["chatgpt.com", "openai.com"]},
     "copilot": {"name": "GitHub Copilot", "befehl": "copilot", "still": ["-s", "--no-auto-update", "-p"], "kasten": ["--no-auto-update"],
                 "anleitung": ".copilot/copilot-instructions.md", "schluessel": ["COPILOT_GITHUB_TOKEN"], "seite": "https://docs.github.com/en/copilot/how-tos/copilot-cli",
                 "von": "GitHub", "text": "Lässt dich zwischen Modellen mehrerer Anbieter wählen.", "konto": "Braucht ein GitHub-Konto. Das kostenlose reicht für den Anfang.",
-                "skript": "https://gh.io/copilot-install", "anmelden": ["login", "--device-code"], "ausweis": ""},
+                "skript": "https://gh.io/copilot-install", "anmelden": ["login", "--device-code"], "ausweis": "",
+                "netz": ["githubcopilot.com", "github.com", "copilot-proxy.githubusercontent.com"]},
     "agy": {"name": "Antigravity", "befehl": "agy", "still": ["-p"], "kasten": [],
             "anleitung": ".gemini/GEMINI.md", "schluessel": ["GEMINI_API_KEY"], "seite": "https://antigravity.google/",
             "von": "Google", "text": "Arbeitet mit Gemini.", "konto": "Braucht ein Google-Konto.",
             "tipp": "Öffne die Adresse, melde dich bei Google an und füge den Code von dort hier ein.",
-            "skript": "https://antigravity.google/cli/install.sh", "anmelden": [], "ausweis": ".gemini/antigravity-cli/antigravity-oauth-token"},
+            "skript": "https://antigravity.google/cli/install.sh", "anmelden": [], "ausweis": ".gemini/antigravity-cli/antigravity-oauth-token",
+            "netz": ["antigravity.google", "accounts.google.com", "oauth2.googleapis.com", "www.googleapis.com", "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com", "generativelanguage.googleapis.com"]},
     "vibe": {"name": "Mistral Vibe", "befehl": "vibe", "still": ["--trust", "--output", "text", "-p"], "kasten": [],
              "anleitung": ".vibe/AGENTS.md", "schluessel": ["MISTRAL_API_KEY"], "seite": "https://docs.mistral.ai/",
              "von": "Mistral", "text": "Kommt aus Frankreich.", "konto": "Braucht ein Mistral-Konto.",
              "tipp": "Drück Enter und wähle „Sign in with a device code“.",
-             "skript": "https://mistral.ai/vibe/install.sh", "anmelden": [], "ausweis": ""},
+             "skript": "https://mistral.ai/vibe/install.sh", "anmelden": [], "ausweis": "", "netz": ["mistral.ai"]},
     "opencode": {"name": "OpenCode", "befehl": "opencode", "still": ["run"], "kasten": [],
                  "anleitung": ".config/opencode/AGENTS.md", "schluessel": ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"], "seite": "https://opencode.ai/docs/",
                  "von": "OpenCode", "text": "Freie Software, die mit vielen Anbietern spricht. Einige Modelle sind kostenlos.",
                  "konto": "Braucht ein OpenCode-Konto oder einen Schlüssel von einem Anbieter. Manche kostenlosen Modelle lernen aus dem, was du schreibst.",
                  "tipp": "Tippe /connect und drück Enter. Dann wählst du „OpenCode“ oder deinen Anbieter.",
-                 "skript": "https://opencode.ai/v2/install", "anmelden": [], "ausweis": ""},
+                 "skript": "https://opencode.ai/v2/install", "anmelden": [], "ausweis": "",
+                 "netz": ["opencode.ai", "models.dev", "openrouter.ai", "api.anthropic.com", "api.openai.com"]},
     "grok": {"name": "Grok Build", "befehl": "grok", "still": ["--output-format", "plain", "-p"], "kasten": [], "fein": True,
              "anleitung": ".grok/AGENTS.md", "schluessel": ["XAI_API_KEY"], "seite": "https://x.ai/cli",
              "von": "xAI", "text": "Vor allem zum Programmieren.", "konto": "Braucht ein Konto bei xAI.",
-             "skript": "https://x.ai/cli/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ""},
+             "skript": "https://x.ai/cli/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": "", "netz": ["x.ai", "grok.com"]},
     "qwen": {"name": "Qwen Code", "befehl": "qwen", "still": [], "kasten": [], "fein": True,
              "anleitung": ".qwen/QWEN.md", "schluessel": ["DASHSCOPE_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL"], "seite": "https://github.com/QwenLM/qwen-code",
              "von": "Alibaba", "text": "Freie Software, vor allem zum Programmieren.", "konto": "Braucht ein Qwen-Konto mit Abo oder einen Schlüssel (API-Key), der nach Verbrauch Geld kostet.", "tipp": "Such in der Liste deinen Anbieter aus und folge den Schritten.",
-             "skript": "https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh", "anmelden": [], "ausweis": "", "orte": [".local/lib/qwen-code"]},
+             "skript": "https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh", "anmelden": [], "ausweis": "", "orte": [".local/lib/qwen-code"],
+             "netz": ["qwen.ai", "dashscope.aliyuncs.com", "dashscope-intl.aliyuncs.com"]},
 }
 ETC = ("ssl", "ca-certificates", "pki", "crypto-policies", "alternatives", "fonts", "nsswitch.conf", "localtime", "ld.so.cache", "ld.so.conf", "ld.so.conf.d", "mime.types", "passwd", "group",
        "terminfo", "gtk-3.0", "gtk-4.0", "xdg/openbox")
@@ -92,7 +106,7 @@ class Nein(Exception):
 
 # ------------------------------------------------------------------ Einstellungen und Orte
 def einstellung():
-    """Was gerade gilt: stufe, helfer, befehl, ordner, programme. Eine unlesbare Datei heißt: aus."""
+    """Was gerade gilt. Eine unlesbare Datei heißt: aus. Was die Verwaltung des Rechners nicht erlaubt, gilt als aus."""
     try:
         s = json.loads((konfig() / "einstellungen.json").read_text("utf-8")).get("system")
     except (OSError, ValueError, AttributeError, RecursionError):
@@ -105,8 +119,60 @@ def einstellung():
     def liste(k):
         v = [s[k]] if isinstance(s.get(k), str) and s[k] else s.get(k)      # bis 0.37 gab es nur einen Ordner, als Text
         return [t for t in v if isinstance(t, str)] if isinstance(v, list) else []
-    return {"stufe": text("ki.stufe", "aus") if text("ki.stufe", "aus") in STUFEN else "aus", "helfer": text("ki.helfer", "claude"), "befehl": text("ki.befehl"),
-            "ordner": liste("ki.ordner"), "programme": liste("ki.programme")}
+
+    def an(k, vor):
+        return s[k] if isinstance(s.get(k), bool) else vor
+    zeit = s.get("ki.zeit")
+    return {"stufe": gilt(text("ki.stufe", "aus")), "helfer": text("ki.helfer", "claude"), "befehl": text("ki.befehl"),
+            "ordner": liste("ki.ordner"), "programme": liste("ki.programme"), "nurlesen": liste("ki.nurlesen"),
+            "netz": "anbieter" if text("ki.netz", "frei") != "frei" else "frei", "adressen": adressen(text("ki.adressen")), "gesperrt": adressen(text("ki.gesperrt")),
+            "zeit": zeit if isinstance(zeit, (int, float)) and not isinstance(zeit, bool) and zeit > 0 else 0,
+            "sehen": an("ki.sehen", True), "handeln": an("ki.handeln", True), "verwaltung": an("ki.verwaltung", True), "schluessel": an("ki.schluessel", True),
+            "protokoll": text("ki.protokoll", "normal") if text("ki.protokoll", "normal") in PROTOKOLL else "normal"}
+
+
+def grenze(konto=None):
+    """Die höchste Stufe, die auf diesem Rechner für dieses Konto erlaubt ist. Eine Datei, die niemand versteht, erlaubt nichts."""
+    try:
+        d = json.loads(GRENZE.read_text("utf-8"))
+        konto = konto or pwd.getpwuid(os.getuid()).pw_name
+        w = d.get("konten", {}).get(konto, d.get("alle", "alles"))
+    except FileNotFoundError:
+        return "alles"
+    except (OSError, ValueError, AttributeError, KeyError, RecursionError):
+        return "aus"
+    return w if isinstance(w, str) and w in STUFEN else "aus"
+
+
+def gilt(stufe):
+    """Diese Stufe, oder „aus“, wenn es sie nicht gibt oder sie über der Grenze liegt."""
+    folge = list(STUFEN)
+    return stufe if stufe in STUFEN and folge.index(stufe) <= folge.index(grenze()) else "aus"
+
+
+def adressen(text):
+    """Aus „https://Beispiel.de/seite, *.example.org“ wird ["beispiel.de", "example.org"]."""
+    aus = []
+    for t in re.split(r"[\s,;]+", text.lower()):
+        t = re.sub(r"^[a-z]+://", "", t).split("/")[0].split(":")[0].removeprefix("*").strip(".")
+        with contextlib.suppress(UnicodeError):
+            t = t.encode("idna").decode()
+        if t:
+            aus.append(t)
+    return list(dict.fromkeys(aus))
+
+
+def trifft(rechner, liste):
+    """Steht dieser Rechnername oder einer über ihm in der Liste?"""
+    r = rechner.lower().rstrip(".")
+    return any(r == n or r.endswith("." + n) for n in liste)
+
+
+def netz_erlaubt(e, rechner):
+    """Darf der Helfer mit diesem Rechner sprechen? Die eigene Sperrliste geht vor."""
+    if trifft(rechner, e["gesperrt"]):
+        return False
+    return e["netz"] == "frei" or trifft(rechner, e["adressen"] + HELFER.get(e["helfer"], {}).get("netz", []))
 
 
 def konfig():
@@ -135,16 +201,152 @@ def protokolldatei():
     return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "kniff/ki-protokoll.txt"
 
 
-def schreibe_protokoll(text):
+def schreibe_protokoll(text, ab="grob"):
+    """Ergänzt eine Zeile. ab: Genauigkeit, von der an sie dazugehört; „grob“ steht immer im Protokoll."""
+    if ab != "grob" and PROTOKOLL.index(ab) > PROTOKOLL.index(einstellung()["protokoll"]):
+        return
     d = protokolldatei()
     try:
         d.parent.mkdir(parents=True, exist_ok=True)
-        if d.exists() and d.stat().st_size > 2_000_000:
+        if d.exists() and d.stat().st_size > 5_000_000:
             os.replace(d, d.with_suffix(".alt.txt"))
         with open(d, "a", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600)) as f:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S  ") + "".join(z if z.isprintable() else " " for z in text) + "\n")
     except OSError as f:
         print("kniff: Protokoll:", f, file=sys.stderr)
+
+
+def protokollzeilen(anzahl=0):
+    """[{zeit, text, art}], neueste zuerst; art: „warnung“ für alles, was abgelehnt oder von außen beendet wurde."""
+    zeilen = []
+    for d in (protokolldatei(), protokolldatei().with_suffix(".alt.txt")):
+        with contextlib.suppress(OSError):
+            zeilen += reversed(d.read_text("utf-8", "replace").splitlines())
+        if anzahl and len(zeilen) >= anzahl:
+            break
+    aus = []
+    for z in zeilen[:anzahl or None]:
+        zeit, _, text = z.partition("  ")
+        aus.append({"zeit": zeit, "text": text, "art": "warnung" if re.search(r"abgelehnt|Not-Aus|beendet, weil", text) else ""})
+    return aus
+
+
+def leere_protokoll():
+    """Entfernt Protokoll und Mitschnitte. Dass es geleert wurde, steht danach darin."""
+    for d in (protokolldatei(), protokolldatei().with_suffix(".alt.txt"), *(m["datei"] for m in mitschnitte())):
+        Path(d).unlink(missing_ok=True)
+    schreibe_protokoll("Protokoll geleert")
+
+
+class Mitschnitt:
+    """Alles, was der Helfer im Terminal zeigt, mit Zeitangaben (Format asciicast 2). Auch Getipptes, soweit das Terminal es zeigt."""
+    GRENZE, ANZAHL = 20_000_000, 20
+
+    def __init__(self, name, groesse):
+        o = protokolldatei().parent / "ki-mitschnitte"
+        o.mkdir(parents=True, exist_ok=True, mode=0o700)
+        for alt in sorted(o.glob("*.cast"))[:-(self.ANZAHL - 1)]:
+            alt.unlink(missing_ok=True)
+        d = o / (time.strftime("%Y-%m-%d %H-%M-%S ") + re.sub(r"[^\w. -]", "", name) + ".cast")
+        self.f = open(d, "w", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600))
+        self.start, self.lies, self.platz = time.monotonic(), codecs.getincrementaldecoder("utf-8")("replace"), self.GRENZE
+        self.f.write(json.dumps({"version": 2, "width": groesse[1] or 80, "height": groesse[0] or 24, "timestamp": int(time.time()), "title": name}) + "\n")
+
+    def nimm(self, daten):
+        """Schreibt mit; bei voller Platte oder am Ende des erlaubten Platzes hört nur der Mitschnitt auf, nicht der Helfer."""
+        if self.f is None:
+            return
+        zeile = json.dumps([round(time.monotonic() - self.start, 3), "o", self.lies.decode(daten)], ensure_ascii=False) + "\n"
+        self.platz -= len(zeile)
+        try:
+            self.f.write(zeile)
+            self.f.flush()
+        except OSError:
+            self.platz = -1
+        if self.platz < 0:
+            self.zu()
+
+    def zu(self):
+        f, self.f = self.f, None
+        if f:
+            with contextlib.suppress(OSError):
+                f.close()
+
+
+def mitschnitte():
+    """[{datei, name}], neueste zuerst"""
+    return [{"datei": str(d), "name": d.stem} for d in sorted((protokolldatei().parent / "ki-mitschnitte").glob("*.cast"), reverse=True)]
+
+
+def spiele_ab(datei, schnell=False):
+    """Zeigt einen Mitschnitt in diesem Terminal. Längere Pausen dauern höchstens eine Sekunde."""
+    vorher = 0
+    with open(datei, encoding="utf-8") as f:
+        next(f, None)
+        for zeile in f:
+            try:
+                wann, art, text = json.loads(zeile)
+            except ValueError:      # beim Schreiben abgebrochen
+                break
+            if not schnell:
+                time.sleep(min(max(wann - vorher, 0), 1))
+            vorher = wann
+            if art == "o":
+                sys.stdout.write(text)
+                sys.stdout.flush()
+    print("\033[?1049l\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?2004l\033[?25h\033[0m\nHier endet der Mitschnitt.")
+
+
+class Aenderungen:
+    """Vergleicht freigegebene Ordner in Abständen und nennt neue, geänderte und gelöschte Dateien.
+
+    Wer sie geändert hat, lässt sich so nicht sagen: Auch eigene Änderungen in dieser Zeit stehen darin."""
+    FRIST, MEHR = 4, 100
+
+    def __init__(self, ordner, melde):
+        self.ordner, self.melde, self.schloss = [str(o) for o in ordner], melde, threading.Lock()
+        self.dauer = 0
+        self.stand = self.lies() if ordner else None
+        if ordner and self.stand is None:
+            melde("Änderungen an Dateien stehen nicht im Protokoll: Die Ordner sind dafür zu groß")
+
+    def lies(self):
+        start, aus, offen = time.monotonic(), {}, list(self.ordner)
+        while offen:
+            try:
+                with os.scandir(offen.pop()) as es:
+                    for e in es:
+                        with contextlib.suppress(OSError):
+                            if e.is_dir(follow_symlinks=False):
+                                offen.append(e.path)
+                            else:
+                                s = e.stat(follow_symlinks=False)
+                                aus[e.path] = (s.st_mtime_ns, s.st_size, s.st_ino)
+            except OSError:
+                pass
+            if time.monotonic() - start > self.FRIST:
+                return None
+        self.dauer = time.monotonic() - start
+        return aus
+
+    def pruefe(self):
+        with self.schloss:
+            if self.stand is None:
+                return
+            neu = self.lies()
+            if neu is None:
+                return
+            alt, self.stand = self.stand, neu
+            zeilen = [f"Datei neu: {p}" for p in neu.keys() - alt.keys()] + [f"Datei geändert: {p}" for p in neu.keys() & alt.keys() if neu[p] != alt[p]] + [f"Datei gelöscht: {p}" for p in alt.keys() - neu.keys()]
+            for z in sorted(zeilen)[:self.MEHR]:
+                self.melde(z)
+            if len(zeilen) > self.MEHR:
+                self.melde(f"und {len(zeilen) - self.MEHR} weitere Dateien")
+
+    def laufe(self):
+        while self.stand is not None:
+            time.sleep(max(10, 20 * self.dauer))
+            self.pruefe()
 
 
 def pruefe_ordner(pfad):
@@ -198,6 +400,16 @@ def ordner_dazu(liste, pfad):
     if o := deckt(liste, p):
         raise Nein("Dieser Ordner ist schon dabei." if o == p else f"Dieser Ordner ist schon dabei, denn er liegt in {o}.")
     return [o for o in liste if not deckt([p], o)] + [p]
+
+
+def nur_lesen(liste, pfad):
+    """Darf der Helfer in diesem Ordner nur lesen? Auch dann, wenn nur ein Teil davon so vermerkt ist: Im Zweifel gilt das Strengere."""
+    return any(Path(n).is_relative_to(pfad) or Path(pfad).is_relative_to(n) for n in liste)
+
+
+def nurlesen_neu(ordner, bisher):
+    """Die Vermerke „nur ansehen“, passend zu einer geänderten Ordnerliste."""
+    return [o for o in ordner if nur_lesen(bisher, o)]
 
 
 def pruefe_alle(pfade):
@@ -286,8 +498,9 @@ def node_fuer(echt):
 
 
 # ------------------------------------------------------------------ Abschottung
-def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None):
-    """(Aufruf von bubblewrap bis vor den Befehl, Umgebung). dienst: Ordner mit den Sockets, die der Helfer benutzen darf; frei: Ordner zum Lesen und Schreiben, im ersten beginnt er.
+def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None, nurlesen=()):
+    """(Aufruf von bubblewrap bis vor den Befehl, Umgebung). dienst: Ordner mit den Sockets, die der Helfer benutzen darf; frei: freigegebene Ordner, im ersten
+    beginnt er; nurlesen: welche davon er nicht ändern darf.
 
     Schon bubblewrap selbst muss mit dieser Umgebung starten: Es ist Vorgang 1 im Kasten, und /proc/1/environ ist dort lesbar.
     Auf die Befehlszeile gehört sie nicht, die können alle Personen am Rechner sehen."""
@@ -309,7 +522,7 @@ def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None):
         nummer, ausweis = anzeige
         b += ["--ro-bind", f"/tmp/.X11-unix/X{nummer}", f"/tmp/.X11-unix/X{nummer}", "--ro-bind", str(ausweis), "/run/xauth"]
     for o in frei:
-        b += ["--bind", str(o), str(o)]
+        b += ["--ro-bind" if o in nurlesen else "--bind", str(o), str(o)]
     netz = f"http://127.0.0.1:{HAFEN}"
     werte = {"HOME": "/home/ki", "USER": "ki", "LOGNAME": "ki", "SHELL": "/bin/bash", "PATH": "/run/kniff/bin:/usr/local/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": "/run",
              **{k: netz for k in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")}, "NO_PROXY": "localhost,127.0.0.1", "no_proxy": "localhost,127.0.0.1",
@@ -432,6 +645,10 @@ def beende_verwaiste():
     return len(fertig)
 
 
+def menge(n):
+    return f"{n} Byte" if n < 1000 else f"{n / 1000:.0f} kB" if n < 1e6 else f"{n / 1e6:.1f} MB".replace(".", ",")
+
+
 def horche(pfad):
     s = socket.socket(socket.AF_UNIX)
     s.bind(str(pfad))
@@ -449,8 +666,8 @@ def skript(pfad, text):
 class Schirm:
     """Ein Fenster (Xephyr) mit eigenem X-Server. Nur dort laufen die Programme, die der Helfer bedient."""
 
-    def __init__(self, dienst, privat, frei):
-        self.dienst, self.privat, self.frei = dienst, privat, frei
+    def __init__(self, dienst, privat, frei, nurlesen=()):
+        self.dienst, self.privat, self.frei, self.nurlesen = dienst, privat, frei, nurlesen
         self.ausweis = privat / "xauth"
         self.nummer, self.hand_, self.vorgaenge = None, None, []
         self.offen = []         # (Kennung, Vorgang) der geöffneten Programme
@@ -498,7 +715,7 @@ class Schirm:
 
     def _im_kasten(self, befehl, bus=True):
         lesbar = [p for p in ("/opt",) if os.path.isdir(p)]
-        b, umgebung = kasten(heim("programme"), self.dienst, self.frei, lesbar, {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1"}, (self.nummer, self.ausweis))
+        b, umgebung = kasten(heim("programme"), self.dienst, self.frei, lesbar, {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1"}, (self.nummer, self.ausweis), self.nurlesen)
         if bus and shutil.which("dbus-run-session"):
             b += ["dbus-run-session", "--"]
         p = subprocess.Popen(b + befehl, env=umgebung, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=allein)
@@ -601,6 +818,7 @@ class Lauf:
             raise Nein("KI ist ausgeschaltet. Mit Win + Umschalt + J schaltest du sie ein.")
         self.name, self.befehl, self.z = helfer(e)
         self.frei, self.fehlt = pruefe_alle(e["ordner"]) if self.stufe in ("ordner", "programme") else ([], [])
+        self.nurlesen = [o for o in self.frei if nur_lesen(e["nurlesen"], o)]
         if self.stufe == "ordner" and not self.frei:
             raise Nein(self.fehlt[0] if self.fehlt else "Es ist noch kein Ordner gewählt. Drück Win + Umschalt + J und füg einen hinzu.")
         if self.stufe != "alles":
@@ -612,23 +830,39 @@ class Lauf:
         self.dienst, self.privat = self.ordner / "dienst", self.ordner / "privat"
         for o in (self.ordner, self.dienst, self.privat, self.dienst / "bin"):
             o.mkdir(mode=0o700)
-        self.schirm = None
+        self.schirm = self.vermittler = self.mitschnitt = self.aenderungen = None
+        self.beginn, self.ziele = time.monotonic(), set()
 
-    def melde(self, text):
-        schreibe_protokoll(f"{self.name}: {text}")
+    def melde(self, text, ab="normal"):
+        schreibe_protokoll(f"{self.name}: {text}", "grob" if text.startswith("abgelehnt") else ab)
+
+    def genau(self, text):
+        self.melde(text, "genau")
+
+    def verbunden(self, ziel, hin=None, her=None):
+        """Eine Verbindung beginnt (jedes Ziel einmal je Lauf) oder endet (nur im genauen Protokoll)."""
+        if hin is not None:
+            self.genau(f"Verbindung zu {ziel} beendet, {menge(hin)} gesendet, {menge(her)} empfangen")
+        elif ziel not in self.ziele and len(self.ziele) < 500:
+            self.ziele.add(ziel)
+            self.melde(f"spricht mit {ziel}")
+        else:
+            self.genau(f"Verbindung zu {ziel}")
 
     def umgebung(self):
         return {"KNIFF_KI_STUFE": self.stufe, "KNIFF_KI_HELFER": self.name, **({"KNIFF_KI_ORDNER": "\n".join(map(str, self.frei))} if self.frei else {}),
-                **{k: os.environ[k] for k in self.z["schluessel"] if k in os.environ}}
+                **({"KNIFF_KI_NURLESEN": "\n".join(map(str, self.nurlesen))} if self.nurlesen else {}),
+                **{k: os.environ[k] for k in self.z["schluessel"] if k in os.environ and self.e["schluessel"]}}
 
     def dienste(self):
         """Startet Vermittler und Steuerung, soweit die Stufe sie vorsieht."""
         from . import kihand, kinetz
         if self.stufe != "alles":
-            v = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"))
+            v = self.vermittler = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"), darf=lambda r: netz_erlaubt(einstellung(), r),
+                                                    verbunden=self.verbunden)
             threading.Thread(target=v.laufe, daemon=True).start()
         if self.stufe == "programme":
-            self.schirm = Schirm(self.dienst, self.privat, self.frei)
+            self.schirm = Schirm(self.dienst, self.privat, self.frei, self.nurlesen)
 
             def frei():
                 j = einstellung()
@@ -657,7 +891,7 @@ class Lauf:
                 return da[0]
         else:
             return
-        s = kihand.Stelle(horche(self.dienst / "hand"), frei, oeffne, hand, self.melde)
+        s = kihand.Stelle(horche(self.dienst / "hand"), frei, oeffne, hand, self.melde, self.genau, lambda was: einstellung()[was])
         threading.Thread(target=s.laufe, daemon=True).start()
 
     def aufruf(self, mehr=()):
@@ -666,7 +900,7 @@ class Lauf:
         if self.stufe == "alles":
             skript(self.dienst / "bin/kniff-ki", ruf.format(shlex.quote(str(DATEN))))
             self.verwaltung()
-            umgebung = {**os.environ, **self.umgebung(), "PATH": f"{self.dienst}/bin:{suchpfad()}", "KNIFF_KI_HAND": str(self.dienst / "hand"),
+            umgebung = {**{k: w for k, w in os.environ.items() if self.e["schluessel"] or k not in self.z["schluessel"]}, **self.umgebung(), "PATH": f"{self.dienst}/bin:{suchpfad()}", "KNIFF_KI_HAND": str(self.dienst / "hand"),
                         "KNIFF_KI_ANLEITUNG": str(DATEN / "anleitung.md")}
             a = ["--append-system-prompt", (DATEN / "anleitung.md").read_text("utf-8")] if self.z is HELFER["claude"] and not mehr else []
             return [*self.befehl, *a, *mehr], umgebung, str(Path.home())
@@ -678,7 +912,7 @@ class Lauf:
         if node:
             (self.dienst / "bin/node").symlink_to(node)
             lesbar.append(node)
-        b, umgebung = kasten(richte_heim(self.z, self.name), self.dienst, self.frei, lesbar, self.umgebung())
+        b, umgebung = kasten(richte_heim(self.z, self.name), self.dienst, self.frei, lesbar, self.umgebung(), nurlesen=self.nurlesen)
         return [*b, echt, *self.befehl[1:], *(mehr or self.z["kasten"])], umgebung, None
 
     def verwaltung(self):
@@ -691,15 +925,30 @@ class Lauf:
             skript(self.dienst / "bin/pkexec", 'exec "$(dirname "$0")/sudo" "$@"\n')
 
     def wache(self):
-        """Stufe geändert oder einen Ordner entzogen? Dann endet der Helfer sofort, auch wenn die Oberfläche gerade nicht läuft."""
+        """Stufe geändert, einen Ordner entzogen oder die Zeit um? Dann endet der Helfer sofort, auch wenn die Oberfläche gerade nicht läuft."""
+        netz = None
         while True:
             time.sleep(.4)
             j = einstellung()
             if j["stufe"] != self.e["stufe"] or self.frei and not all(deckt(j["ordner"], o) for o in self.e["ordner"]):
-                self.melde("beendet, weil sich die Freigabe geändert hat")
+                self.melde("beendet, weil sich die Freigabe geändert hat", "grob")
                 self.vorbei = f"Freigabestufe geändert ({STUFEN[j['stufe']]}). {self.name} wurde beendet."
                 beende_baum(os.getpid(), selbst=False)
                 return
+            if any(nur_lesen(j["nurlesen"], o) for o in self.frei if o not in self.nurlesen):
+                self.melde("beendet, weil ein Ordner jetzt nur noch zum Ansehen ist", "grob")
+                self.vorbei = f"Einen Ordner darf die KI jetzt nur noch ansehen. {self.name} wurde beendet. Du kannst gleich wieder starten."
+                beende_baum(os.getpid(), selbst=False)
+                return
+            if j["zeit"] and time.monotonic() - self.beginn > j["zeit"] * 60:
+                self.melde(f"beendet, weil die Zeit um ist ({j['zeit']:g} Minuten)", "grob")
+                self.vorbei = f"Die Zeit ist um: Die KI darf höchstens {j['zeit']:g} Minuten am Stück laufen. {self.name} wurde beendet."
+                beende_baum(os.getpid(), selbst=False)
+                return
+            neu = (j["netz"], j["adressen"], j["gesperrt"], j["helfer"])
+            if self.vermittler and netz not in (None, neu):
+                self.vermittler.trenne()        # was jetzt nicht mehr erlaubt ist
+            netz = neu
             if self.schirm:
                 self.schirm.entziehe(j["programme"])
 
@@ -712,6 +961,10 @@ class Lauf:
 
     def raeume(self):
         beende_baum(os.getpid(), selbst=False)
+        if self.mitschnitt:
+            self.mitschnitt.zu()
+        if self.aenderungen:
+            self.aenderungen.pruefe()
         shutil.rmtree(self.ordner, ignore_errors=True)
 
 
@@ -725,13 +978,17 @@ def starte(mehr=()):
     lauf = Lauf(einstellung())
     uebernimm_waisen()
     alt = termios.tcgetattr(0) if os.isatty(0) else None
+    p = None
     for s in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, lambda *_: sys.exit(1))
     try:
         befehl, umgebung, ort = lauf.aufruf(mehr)
         lauf.trage_ein()
-        orte = ", ".join(map(str, lauf.frei))
-        lauf.melde(f"startet, Stufe „{STUFEN[lauf.stufe]}“" + (f", Ordner {orte}" if orte else ""))
+        orte = ", ".join(f"{o} (nur ansehen)" if o in lauf.nurlesen else str(o) for o in lauf.frei)
+        lauf.melde(f"startet, Stufe „{STUFEN[lauf.stufe]}“" + (f", Ordner {orte}" if orte else "") + (", Internet nur zum Anbieter" if lauf.stufe != "alles" and lauf.e["netz"] != "frei" else ""), "grob")
+        if lauf.frei and lauf.e["protokoll"] in ("genau", "alles"):
+            lauf.aenderungen = Aenderungen(lauf.frei, lauf.genau)
+            threading.Thread(target=lauf.aenderungen.laufe, daemon=True).start()
         print(f"\033]0;{lauf.name}\a\033[1m{lauf.name}\033[0m, Freigabe: \033[1m{STUFEN[lauf.stufe]}\033[0m" + (f" ({orte})" if orte else "") + ". Not-Aus: Win + Esc\n" + "".join(f"Nicht dabei: {f}\n" for f in lauf.fehlt), flush=True)
         haupt, neben = pty.openpty()
 
@@ -739,6 +996,12 @@ def starte(mehr=()):
             with contextlib.suppress(OSError):
                 fcntl.ioctl(neben, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8))
         groesse()
+        if lauf.e["protokoll"] == "alles" and not mehr:     # nie bei der Anmeldung: Dort erscheinen Codes und Schlüssel
+            try:
+                lauf.mitschnitt = Mitschnitt(lauf.name, struct.unpack("HHHH", fcntl.ioctl(neben, termios.TIOCGWINSZ, b"\0" * 8)))
+                print("Dieses Gespräch wird mitgeschnitten.\n", flush=True)
+            except OSError as f:
+                lauf.melde(f"kein Mitschnitt möglich ({f.strerror})", "grob")
 
         def vorher():
             stirb_mit() if lauf.stufe == "alles" else allein()
@@ -755,7 +1018,10 @@ def starte(mehr=()):
             da = select.select(lesen, [], [], .3)[0]
             if haupt in da:
                 try:
-                    os.write(1, os.read(haupt, 65536))
+                    da_ = os.read(haupt, 65536)
+                    if lauf.mitschnitt:
+                        lauf.mitschnitt.nimm(da_)
+                    os.write(1, da_)
                 except OSError:
                     break
             if 0 in da:
@@ -770,7 +1036,8 @@ def starte(mehr=()):
             if alt:
                 termios.tcsetattr(0, termios.TCSAFLUSH, alt)
         lauf.raeume()
-    lauf.melde("beendet")
+        if p:       # auch wenn jemand nur das Fenster geschlossen hat
+            lauf.melde("beendet", "grob")
     if lauf.vorbei:
         print("\033[?1049l\033[0m\n" + lauf.vorbei)
     return code if code >= 0 else 1
@@ -784,7 +1051,7 @@ def frage_still(text, frist=240):
     try:
         befehl, umgebung, _ = lauf.aufruf([*lauf.z["still"], text])
         lauf.trage_ein(still=True)
-        lauf.melde("beantwortet eine Frage von Kniff")
+        lauf.melde("beantwortet eine Frage von Kniff", "grob")
         p = subprocess.Popen(befehl, env=umgebung, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=allein)
         lauf.dienste()
         threading.Thread(target=lauf.wache, daemon=True).start()
@@ -816,6 +1083,10 @@ def verwaltungsfrage():
         return 1
     befehl = shlex.join(zeile[1:]).removeprefix("-k -A ")
     wer, grund = os.environ.get("KNIFF_KI_HELFER", "Ein KI-Helfer"), os.environ.get("KNIFF_KI_GRUND", "")
+    if not einstellung()["verwaltung"]:
+        schreibe_protokoll(f"{wer}: Verwaltungsrechte abgelehnt, sie sind ausgeschaltet: {befehl[:500]}")
+        print("Die Person hat in Kniff festgelegt, dass die KI keine Verwaltungsrechte bekommt.", file=sys.stderr)
+        return 1
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk, Pango
@@ -873,17 +1144,74 @@ def setze(name, wert, vorgabe):
 
 def ordner(a):
     """kniff ki ordner: zeigt, ergänzt oder entfernt freigegebene Ordner."""
-    da = einstellung()["ordner"]
+    e = einstellung()
+    da = e["ordner"]
+    if len(a) == 2 and a[0] in ("nurlesen", "schreiben"):
+        p = next((o for o in da if o in (a[1], os.path.realpath(os.path.expanduser(a[1])))), None)
+        if p is None:
+            raise Nein(f"Dieser Ordner ist nicht freigegeben: {a[1]}")
+        setze("ki.nurlesen", [o for o in nurlesen_neu(da, e["nurlesen"]) if o != p] + ([p] if a[0] == "nurlesen" else []), [])
+        return 0
     if len(a) == 2 and a[0] in ("dazu", "weg"):
         p = os.path.abspath(os.path.expanduser(a[1]))
         neu = ordner_dazu(da, p) if a[0] == "dazu" else [o for o in da if o not in (a[1], p, os.path.realpath(p))]
         if neu == da:
             raise Nein(f"Dieser Ordner ist nicht freigegeben: {a[1]}")
+        setze("ki.nurlesen", nurlesen_neu(neu, e["nurlesen"]), [])
         setze("ki.ordner", neu, [])
     elif a:
-        raise Nein("So geht es: kniff ki ordner, kniff ki ordner dazu PFAD, kniff ki ordner weg PFAD")
+        raise Nein("So geht es: kniff ki ordner, kniff ki ordner dazu PFAD, kniff ki ordner weg PFAD, kniff ki ordner nurlesen PFAD, kniff ki ordner schreiben PFAD")
     else:
-        print("\n".join(da) or "Kein Ordner ist freigegeben.")
+        print("\n".join(o + ("  (nur ansehen)" if nur_lesen(e["nurlesen"], o) else "") for o in da) or "Kein Ordner ist freigegeben.")
+    return 0
+
+
+def setze_grenze(a):
+    """kniff ki grenze: höchste Stufe für alle Konten oder eines. Ändern kann sie nur die Verwaltung des Rechners."""
+    if not a:
+        g = grenze()
+        print(STUFEN[g] if g != "aus" else "Die KI ist auf diesem Rechner nicht erlaubt.")
+        return 0
+    if len(a) > 2 or a[0] not in STUFEN:
+        raise Nein("So geht es: sudo kniff ki grenze STUFE [KONTO]. Stufen: " + ", ".join(STUFEN))
+    if len(a) == 2:
+        try:
+            pwd.getpwnam(a[1])
+        except KeyError:
+            raise Nein(f"Dieses Konto gibt es nicht: {a[1]}") from None
+    if os.geteuid():
+        raise Nein("Das darf nur die Verwaltung des Rechners: sudo kniff ki grenze " + shlex.join(a))
+    try:
+        d = json.loads(GRENZE.read_text("utf-8"))
+    except (OSError, ValueError, RecursionError):
+        d = {}
+    d = d if isinstance(d, dict) else {}
+    if len(a) == 2:
+        d["konten"] = {**(d["konten"] if isinstance(d.get("konten"), dict) else {}), a[1]: a[0]}
+    else:
+        d["alle"] = a[0]
+    GRENZE.parent.mkdir(mode=0o755, exist_ok=True)
+    neu = GRENZE.with_suffix(".neu")
+    neu.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    neu.chmod(0o644)
+    os.replace(neu, GRENZE)
+    print("Gespeichert. Laufende Helfer über der Grenze enden sofort.")
+    return 0
+
+
+def mitschnitt(a):
+    """kniff ki mitschnitt: Liste oder Wiedergabe."""
+    da = mitschnitte()
+    if not a:
+        print("\n".join(f"{i:>3}  {m['name']}" for i, m in enumerate(da, 1)) or "Es gibt noch keinen Mitschnitt. Er entsteht mit: kniff einstellen ki.protokoll=alles")
+        return 0
+    m = next((m for i, m in enumerate(da, 1) if a[0] in (str(i), m["name"])), None)
+    if m is None or a[1:] not in ([], ["schnell"]):
+        raise Nein("Diesen Mitschnitt gibt es nicht. „kniff ki mitschnitt“ zeigt alle.")
+    with contextlib.suppress(KeyboardInterrupt):
+        spiele_ab(m["datei"], bool(a[1:]))
+    if os.isatty(0) and os.environ.get("KNIFF_KI_WARTE"):
+        input("Eingabe drücken, um das Fenster zu schließen. ")
     return 0
 
 
@@ -906,6 +1234,8 @@ def main(a):
         if a == ["aus"] or len(a) == 2 and a[0] == "stufe" and a[1] in STUFEN:
             if a[-1] == "aus":      # erst beenden: Eine volle Platte darf den Not-Aus nicht aufhalten
                 notaus()
+            if gilt(a[-1]) != a[-1]:
+                raise Nein(f"Auf diesem Rechner ist für die KI höchstens erlaubt: {STUFEN[grenze()]}. Festgelegt hat das die Verwaltung.")
             try:
                 setze("ki.stufe", a[-1], "aus")
             except OSError as f:
@@ -916,6 +1246,13 @@ def main(a):
             return 0
         if a[0] == "ordner":
             return ordner(a[1:])
+        if a[0] == "grenze":
+            return setze_grenze(a[1:])
+        if a[0] == "mitschnitt":
+            return mitschnitt(a[1:])
+        if a == ["protokoll"]:
+            print("\n".join(f"{z['zeit']}  {z['text']}" for z in reversed(protokollzeilen())) or "Im Protokoll steht noch nichts.")
+            return 0
         if a[0] in ("helfer", "einrichten", "anmelden"):
             from . import kiholen
             return kiholen.main(a)

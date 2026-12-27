@@ -424,16 +424,22 @@ def suche_backup(_v="", _e=""):
 
 
 # ------------------------------------------------------------ KI-Helfer
-def regeln_ki(stufe, helfer, kasten, ordnerfehler, schirm, netz):
-    """helfer: (Name, "") oder ("", Grund)"""
+def regeln_ki(stufe, helfer, kasten, ordnerfehler, schirm, netz, hoechstens="alles", gesperrt=()):
+    """helfer: (Name, "") oder ("", Grund); hoechstens: was die Verwaltung erlaubt; gesperrt: zuletzt abgelehnte Adressen"""
     knopf = ("KI-Helfer öffnen", ["tue", "einstellungen-ki"])
     aus = []
-    if stufe == "aus":
+    if hoechstens == "aus":
+        aus.append(p(SCHLECHT, "Die KI ist auf diesem Rechner nicht erlaubt", "Festgelegt hat das, wer ihn verwaltet. Nachsehen und ändern: kniff ki grenze"))
+    elif stufe == "aus":
+        if hoechstens != "alles":
+            aus.append(p(ACHTUNG, f"Erlaubt ist höchstens „{ki.STUFEN[hoechstens]}“", "Festgelegt hat das, wer den Rechner verwaltet. Wählst du mehr, bleibt die KI aus."))
         aus.append(p(SCHLECHT, "Die KI ist ausgeschaltet", "So ist es ab Werk.", ["Wähle in den Einstellungen, wie viel sie darf."], knopf))
     aus.append(p(GUT, f"„{helfer[0]}“ ist installiert") if helfer[0] else p(SCHLECHT, "Der KI-Helfer fehlt noch", helfer[1], (), knopf))
     if stufe != "alles":
         aus.append(p(SCHLECHT, "Die Absperrung für den Helfer geht nicht", kasten) if kasten else p(GUT, "Die Absperrung für den Helfer funktioniert"))
     aus += [p(ACHTUNG, "Ein freigegebener Ordner geht nicht", f, (), knopf) for f in ordnerfehler]
+    if gesperrt and stufe not in ("aus", "alles"):
+        aus.append(p(ACHTUNG, "Kniff hat Internetadressen abgelehnt", ", ".join(gesperrt), ["Braucht der Helfer sie, erlaube sie unter „Zusätzliche Grenzen“."], knopf))
     if stufe == "programme" and schirm:
         aus.append(schirm)
     aus.append(p(GUT, "Das Internet ist erreichbar") if netz else p(SCHLECHT, "Der Rechner ist nicht im Internet", "Fast alle KI-Helfer brauchen es.", (), ("Internet prüfen", ["fehlersuche", "internet"])))
@@ -447,7 +453,9 @@ def suche_ki(_v="", _e=""):
     except ki.Nein as f:
         helfer = "", str(f)
     fehler = ki.pruefe_alle(e["ordner"])[1] if e["stufe"] in ("ordner", "programme") else []
-    return regeln_ki(e["stufe"], helfer, ki.kasten_geht(), fehler, baustein("ki"), not erreicht(PROBE, 443))
+    begrenzt = e["netz"] != "frei" or e["gesperrt"]
+    abgelehnt = list(dict.fromkeys(z["text"].rpartition(" zu ")[2] for z in ki.protokollzeilen(200) if "abgelehnt: Verbindung zu " in z["text"]))[:5] if begrenzt else []
+    return regeln_ki(e["stufe"], helfer, ki.kasten_geht(), fehler, baustein("ki"), not erreicht(PROBE, 443), ki.grenze(), abgelehnt)
 
 
 # ------------------------------------------------------------ Bausteine

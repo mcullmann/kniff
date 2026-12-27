@@ -1226,7 +1226,7 @@ class Kern(QObject):
 
     def wache(self, was):
         if was == "immer:ki-aus":
-            QTimer.singleShot(150, self.ki.mitgehoert)
+            QTimer.singleShot(150, lambda t=time.monotonic(): self.ki.mitgehoert(t))
         elif was == "immer:spielmodus":
             self.spiel.taste(True)
         elif was == "win-unten":

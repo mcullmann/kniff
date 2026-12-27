@@ -118,7 +118,6 @@ def einrichten(kennung):
         if not frage("Einverstanden?"):
             sag(f"Gut. Wenn du so weit bist: Mit Win + Umschalt + J schaltest du die KI ein, mit Win + J startet {z['name']}.")
             return 0
-        ki.setze("ki.knopf", True, False)
         ki.setze("ki.stufe", "reden", "aus")
     if s["angemeldet"] != "ja" and z["anmelden"]:
         code = subprocess.call(kniff("anmelden"))

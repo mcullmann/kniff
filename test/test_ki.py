@@ -48,6 +48,135 @@ class Heim(unittest.TestCase):
         return subprocess.run([sys.executable, "-m", "kniff", "ki", *a], capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL, **k)
 
 
+class Grenzen(Heim):
+    """Einschränkungen zusätzlich zur Stufe"""
+    def lauf(self, text, **k):
+        self.helfer(text)
+        self.stelle(**{"stufe": "ordner", "helfer": "eigener", "befehl": "probehelfer", "ordner": [str(self.heim / "Bilder/Urlaub")], **k})
+        return self.kniff()
+
+    def protokoll(self):
+        d = ki.protokolldatei()
+        return d.read_text() if d.exists() else ""
+
+    def test_ordner_nur_ansehen(self):
+        o = self.heim / "Bilder/Urlaub"
+        (o / "da.txt").write_text("inhalt")
+        text = f'cat "{o}/da.txt"; touch "{o}/neu"; rm "{o}/da.txt"; mount -o remount,rw "{o}"; touch "{o}/neu"; echo "[$KNIFF_KI_NURLESEN]"'
+        r = self.lauf(text, nurlesen=[str(o)])
+        self.assertIn("inhalt", r.stdout)
+        self.assertIn(f"[{o}]", r.stdout)
+        self.assertEqual(sorted(p.name for p in o.iterdir()), ["da.txt", "flucht"])
+        self.lauf(text)
+        self.assertEqual(sorted(p.name for p in o.iterdir()), ["flucht", "neu"])
+
+    def test_nur_ansehen_geht_nicht_verloren(self):
+        a, b = str(self.heim / "Bilder"), str(self.heim / "Bilder/Urlaub")
+        self.assertEqual(ki.nurlesen_neu([a], [b]), [a], "der größere Ordner übernimmt die Einschränkung")
+        self.assertEqual(ki.nurlesen_neu([], [b]), [])
+        self.stelle(ordner=[b], nurlesen=[b])
+        with mock.patch.object(ki, "setze") as s:
+            ki.main(["ordner", "dazu", a])
+        self.assertEqual([c.args[:2] for c in s.call_args_list], [("ki.nurlesen", [a]), ("ki.ordner", [a])])
+
+    def test_verschaerfen_und_zeitgrenze_beenden(self):
+        o = str(self.heim / "Bilder/Urlaub")
+        self.helfer("sleep 20")
+        fest = {"stufe": "ordner", "helfer": "eigener", "befehl": "probehelfer", "ordner": [o]}
+        for dazu, satz in (({"nurlesen": [o]}, "nur noch ansehen"), ({"zeit": .01}, "Zeit ist um")):
+            self.stelle(**fest)
+            p = subprocess.Popen([sys.executable, "-m", "kniff", "ki"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+            try:
+                time.sleep(1.5)
+                self.assertIsNone(p.poll())
+                self.stelle(**fest, **dazu)
+                self.assertIn(satz, p.communicate(timeout=8)[0])
+            finally:
+                p.kill()
+
+    def test_grenze_der_verwaltung(self):
+        d = self.heim / "grenze.json"
+        with mock.patch.object(ki, "GRENZE", d):
+            self.stelle(stufe="programme")
+            self.assertEqual(ki.einstellung()["stufe"], "programme")
+            for inhalt, stufe in (('{"alle": "ordner"}', "aus"), ('{"alle": "programme"}', "programme"), ("[", "aus"), ("[]", "aus"), ('{"alle": "gott"}', "aus"), ('{"konten": 3}', "aus"),
+                                  (json.dumps({"alle": "aus", "konten": {ki.pwd.getpwuid(os.getuid()).pw_name: "alles"}}), "programme")):
+                d.write_text(inhalt)
+                self.assertEqual(ki.einstellung()["stufe"], stufe, inhalt)
+            d.write_text('{"alle": "reden"}')
+            with mock.patch("sys.stderr"), mock.patch.object(ki, "setze") as s:
+                self.assertEqual(ki.main(["stufe", "ordner"]), 1)
+                s.assert_not_called()
+                self.assertEqual(ki.main(["stufe", "reden"]), 0)
+
+    def test_adressen(self):
+        self.assertEqual(ki.adressen("https://Beispiel.de/seite, *.example.org;.foo.net:443  münchen.de"), ["beispiel.de", "example.org", "foo.net", "xn--mnchen-3ya.de"])
+        e = {"helfer": "claude", "netz": "anbieter", "adressen": ["example.org"], "gesperrt": ["statsig.example.org"]}
+        for r, soll in (("api.anthropic.com", True), ("API.Anthropic.com.", True), ("www.example.org", True), ("statsig.example.org", False), ("boeseexample.org", False),
+                        ("example.org.boese.de", False), ("1.1.1.1", False)):
+            self.assertEqual(ki.netz_erlaubt(e, r), soll, r)
+        self.assertTrue(ki.netz_erlaubt({**e, "netz": "frei"}, "irgendwo.de"))
+        self.assertFalse(ki.netz_erlaubt({**e, "netz": "frei"}, "statsig.example.org"))
+        for k, z in ki.HELFER.items():
+            self.assertTrue(z["netz"], k)
+
+    def test_genauigkeit(self):
+        o = self.heim / "Bilder/Urlaub"
+        for stufe in ki.PROTOKOLL:
+            ki.leere_protokoll()
+            for d in o.glob("neu"):
+                d.unlink()
+            self.lauf(f'echo gespraech; touch "{o}/neu"', protokoll=stufe)
+            p = self.protokoll()
+            self.assertIn("startet, Stufe", p, stufe)
+            self.assertIn("beendet", p, stufe)
+            self.assertEqual("Datei neu" in p, stufe in ("genau", "alles"), stufe)
+            self.assertEqual(len(ki.mitschnitte()), int(stufe == "alles"), stufe)
+        m = ki.mitschnitte()[0]
+        self.assertEqual(os.stat(m["datei"]).st_mode & 0o777, 0o600)
+        self.assertIn("gespraech", self.kniff("mitschnitt", "1", "schnell").stdout)
+        for text, ab in (("wichtig", "grob"), ("ueblich", "normal"), ("klein", "genau")):
+            self.stelle(protokoll="grob")
+            ki.schreibe_protokoll(text, ab)
+        self.assertIn("wichtig", self.protokoll())
+        self.assertNotIn("ueblich", self.protokoll())
+        self.assertEqual(ki.protokollzeilen(1)[0]["text"], "wichtig")
+        ki.leere_protokoll()
+        self.assertEqual((ki.mitschnitte(), len(ki.protokollzeilen())), ([], 1))
+
+    def test_mitschnitt_hoert_auf_statt_zu_stoeren(self):
+        with mock.patch.object(ki.Mitschnitt, "GRENZE", 100):
+            m = ki.Mitschnitt("a/../b", (0, 0))
+        for _ in range(5):
+            m.nimm("ä".encode() * 40)
+        self.assertIsNone(m.f)
+        self.assertEqual(Path(ki.mitschnitte()[0]["datei"]).parent.name, "ki-mitschnitte")
+
+    def test_grosse_ordner_bremsen_nicht(self):
+        gemeldet = []
+        with mock.patch.object(ki.Aenderungen, "FRIST", -1):
+            a = ki.Aenderungen([self.heim], gemeldet.append)
+        a.pruefe()
+        self.assertEqual(len(gemeldet), 1)
+        self.assertIn("zu groß", gemeldet[0])
+
+    def test_schluessel_bleiben_hier(self):
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "nur-ein-test", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"}):
+            for an in (True, False):
+                (self.heim / ".local/bin/claude").write_text('#!/bin/sh\necho "[$ANTHROPIC_API_KEY]"\n')
+                (self.heim / ".local/bin/claude").chmod(0o755)
+                self.stelle(stufe="reden", schluessel=an)
+                self.assertIn("[nur-ein-test]" if an else "[]", self.kniff().stdout)
+
+    def test_geladene_datei_lockert_nichts(self):
+        self.stelle(netz="anbieter", zeit=30, nurlesen=["/x"], verwaltung=False)
+        e = einstellungen.Einstellungen()
+        d = self.heim / "fremd.json"
+        d.write_text(json.dumps({"system": {"ki.netz": "frei", "ki.sehen": True, "ki.ordner": ["/"], "nacht.an": True, "ki.knopf": True}}))
+        e.lade_sicherung(d)
+        self.assertEqual(e["system"], {"ki.netz": "anbieter", "ki.zeit": 30, "ki.nurlesen": ["/x"], "ki.verwaltung": False, "nacht.an": True, "ki.knopf": "immer"})
+
+
 class Einrichten(Heim):
     def terminal(self, antworten, *a):
         """Führt „kniff ki …“ an einem Pseudoterminal aus und beantwortet jede Frage mit dem nächsten Buchstaben."""
@@ -332,6 +461,45 @@ class Netz(unittest.TestCase):
         self.assertIn(b"502", self.frage(b"unsinn\r\n\r\n")[0])
 
 
+    def test_nicht_erlaubte_namen(self):
+        """Ohne Erlaubnis wird nicht einmal nach dem Namen gefragt; wird sie entzogen, enden offene Verbindungen."""
+        ziel = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(ziel.close)
+        gemeldet, verbunden, frei = [], [], {"gut.de"}
+        v = kinetz.Vermittler(None, gemeldet.append, oben="", darf=lambda r: r in frei, verbunden=lambda *a: verbunden.append(a))
+        with mock.patch.object(socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.215.14", 443))]) as namen, \
+             mock.patch.object(socket, "create_connection", side_effect=lambda *a: socket.socket()) as neu:
+            def ruf(name):
+                a, b = socket.socketpair()
+                a.settimeout(5)
+                threading.Thread(target=v.bediene, args=(b,), daemon=True).start()
+                a.sendall(f"CONNECT {name}:443 HTTP/1.1\r\n\r\n".encode())
+                return a
+            with ruf("boese.de") as a:
+                self.assertIn(b"403", a.recv(999))
+            namen.assert_not_called()
+            self.assertEqual(gemeldet, ["boese.de:443"])
+            hier, dort = socket.socketpair()
+            neu.side_effect = lambda *a: dort
+            with ruf("gut.de") as a, hier:
+                self.assertIn(b"200", a.recv(999))
+                a.sendall(b"12345")
+                self.assertEqual(hier.recv(99), b"12345")
+                hier.sendall(b"abc")
+                self.assertEqual(a.recv(99), b"abc")
+                v.trenne()
+                a.sendall(b"6")
+                self.assertEqual(hier.recv(99), b"6")
+                frei.clear()
+                v.trenne()
+                self.assertEqual(a.recv(99), b"")
+        for _ in range(50):
+            if len(verbunden) == 2:
+                break
+            time.sleep(.05)
+        self.assertEqual(verbunden, [("gut.de:443",), ("gut.de:443", 6, 3)])
+
+
 class Bedienung(unittest.TestCase):
     def setUp(self):
         self.getan, self.gemeldet = [], []
@@ -363,6 +531,16 @@ class Bedienung(unittest.TestCase):
         self.ruf("tippe", "mein Geheimnis")
         self.hand.tippe.assert_called_with("mein Geheimnis")
         self.assertEqual(self.gemeldet, ["tippt 14 Zeichen"])
+
+    def test_sehen_und_handeln_einzeln_verboten(self):
+        self.stelle.darf = lambda was: was == "sehen"
+        for w in (("klick", "1", "1"), ("tippe", "x"), ("taste", "a"), ("ziehe", "1", "1", "2", "2"), ("rolle", "1", "1", "1")):
+            self.assertIn("verboten", self.ruf(*w)["fehler"])
+        self.assertEqual(self.hand.method_calls, [])
+        self.stelle.darf = lambda was: was == "handeln"
+        self.assertIn("verboten", self.ruf("bild")["fehler"])
+        self.assertIn("verboten", self.ruf("fenster")["fehler"])
+        self.assertEqual(self.ruf("klick", "1", "1"), {"text": ""})
 
     def test_png(self):
         b = kihand.png(2, 1, bytes([1, 2, 3, 0, 4, 5, 6, 0]))

@@ -352,19 +352,48 @@ Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude
 
 ![Auswahl der KI-Helfer](docs/bilder/ki-helfer.png)
 
-**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start. Unterordner eines freigegebenen Ordners werden nicht gesondert geführt; führt ein gespeicherter Pfad inzwischen an einen anderen Ort, etwa durch einen symbolischen Verweis, wird er nicht freigegeben.
+**Freigabestufen.** Die Stufe wird in der Klappe „KI-Helfer“ (Win + Umschalt + J) oder in den Einstellungen gewählt. Ordner und Programme werden dort mit „Hinzufügen“ ergänzt. Ein Wechsel der Stufe oder der Entzug eines Ordners beendet laufende Helfer; ein ergänzter Ordner gilt ab dem nächsten Start. Der Schalter „darf ändern“ beschränkt einen Ordner auf lesenden Zugriff; der Schreibschutz wird durch die Einbindung im Namensraum durchgesetzt. Unterordner eines freigegebenen Ordners werden nicht gesondert geführt; führt ein gespeicherter Pfad inzwischen an einen anderen Ort, etwa durch einen symbolischen Verweis, wird er nicht freigegeben.
 
 | Stufe | Umfang | Durchsetzung |
 |---|---|---|
 | Aus | kein Start; laufende Helfer werden beendet | Kniff |
 | Nur reden | Antworten; kein Zugriff auf persönliche Dateien und laufende Programme | Abschottung durch Kniff |
-| Bestimmte Ordner | zusätzlich Lesen und Schreiben in den gewählten Ordnern | Abschottung durch Kniff |
+| Bestimmte Ordner | zusätzlich Lesen und, sofern je Ordner erlaubt, Schreiben in den gewählten Ordnern | Abschottung durch Kniff |
 | Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen Bildschirm; freigegebene Ordner gelten auch hier | Abschottung durch Kniff |
 | Alles | sämtliche Rechte der angemeldeten Person | keine; es gelten nur die Rückfragen des Helfers selbst |
 
 **Abschottung.** Der Helfer läuft mit [bubblewrap](https://github.com/containers/bubblewrap) in eigenen Namensräumen mit eigenem persönlichen Ordner (`~/.local/share/kniff/ki`). Verbindungen führen ausschließlich über einen Vermittler von Kniff, der öffentliche Adressen an den Ports 80 und 443 zulässt und das Heimnetz sperrt. Verweigert das System die Abschottung, startet der Helfer nicht; `kniff ki pruefen` nennt den Grund. Freigegebene Programme starten ohne die Anmeldungen, Lesezeichen und Dateien der angemeldeten Person. Umgebungsvariablen und Kernel-Schlüsselbund der Sitzung bleiben dem Helfer verborgen, ausgenommen die Zugangsschlüssel, die er selbst benötigt (etwa `ANTHROPIC_API_KEY`).
 
-**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Kniff gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Das Protokoll (`~/.local/state/kniff/ki-protokoll.txt`) verzeichnet Starts und die über Kniff bedienten Programme. Verlangt ein Helfer in der Stufe „Alles“ über Kniff Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
+**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Kniff gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Verlangt ein Helfer in der Stufe „Alles“ über Kniff Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
+
+**Zusätzliche Grenzen.** Folgende Einschränkungen lassen sich unabhängig von der Stufe wählen; Verschärfungen wirken auch auf laufende Helfer:
+
+| Grenze | Wirkung |
+|---|---|
+| Internet | gesamtes öffentliches Internet oder ausschließlich der Anbieter des Helfers; Experten ergänzen erlaubte und stets gesperrte Adressen |
+| Dauer | beendet einen Helfer nach einer Minute bis zwei Stunden |
+| Nach dem Anmelden aus | jede Sitzung beginnt mit ausgeschalteter KI |
+| Sehen, Bedienen (Experten) | untersagt in der Stufe „Bestimmte Programme“ Bildschirmfotos oder Maus und Tastatur |
+| Verwaltungsrechte (Experten) | lehnt entsprechende Bitten in der Stufe „Alles“ ohne Rückfrage ab |
+| Zugangsschlüssel (Experten) | gibt keine Schlüssel aus der Umgebung weiter |
+| Höchste Stufe | von der Verwaltung des Rechners für alle oder einzelne Konten festgelegt (`sudo kniff ki grenze`, `/etc/kniff/ki.json`); darüber bleibt die KI aus |
+
+Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim Verbindungsaufbau nennt, und wird vor der Namensauflösung geprüft. Der verschlüsselte Inhalt bleibt Kniff verborgen; Dienste, die der Anbieter selbst im Auftrag des Helfers abruft, etwa eine Websuche, erfasst sie nicht. Eine allein durch Namen gesperrte Adresse bleibt bei freigegebenem Internet über ihre IP-Adresse erreichbar. In der Stufe „Alles“ sind Grenzen für Ordner, Internet, Sehen und Bedienen nicht durchsetzbar. Die Höchststufe betrifft ausschließlich über Kniff gestartete Helfer, nicht anderweitig installierte Programme. Geladene Sicherungen und Profile ändern keine dieser Grenzen; Ordner- und Programmfreigaben sind daher auf einem neuen Rechner erneut zu wählen.
+
+**Protokoll.** Kniff führt ein Protokoll auf dem eigenen Rechner (`~/.local/state/kniff/ki-protokoll.txt`), dessen Genauigkeit einstellbar ist. Jede Stufe schließt die vorhergehende ein:
+
+| Genauigkeit | Inhalt |
+|---|---|
+| Nur das Wichtigste | Beginn und Ende, Not-Aus, geänderte Freigaben, alles Abgelehnte, Verwaltungsrechte samt Befehl |
+| Normal (Vorgabe) | geöffnete Programme, Bildschirmfotos, kontaktierte Internetadressen |
+| Genau | jeder Klick und jede Taste, jede Verbindung mit Datenmenge, neue, geänderte und gelöschte Dateien in freigegebenen Ordnern |
+| Alles | Mitschnitt des Gesprächs im Terminal (Format asciicast 2, `kniff ki mitschnitt`), nicht jedoch der Anmeldung über „Einrichten“ |
+
+Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein Mitschnitt enthält dagegen alles, was im Terminal erscheint, gegebenenfalls auch Zugangsdaten. Aufbewahrt werden höchstens 20 Mitschnitte zu je etwa 20 MB sowie zwei Protokolldateien zu je etwa 5 MB. Dateiänderungen ermittelt Kniff durch Vergleich in Abständen von mindestens zehn Sekunden; eigene Änderungen im selben Zeitraum sind davon nicht unterscheidbar, und bei sehr großen Ordnern entfällt der Vergleich mit einem entsprechenden Vermerk. In der Stufe „Alles“ kann ein Helfer das Protokoll verändern, da er dieselben Rechte wie die angemeldete Person besitzt; Internetverbindungen und Dateiänderungen werden dort nicht erfasst.
+
+![Zusätzliche Grenzen und Protokoll](docs/bilder/ki-protokoll.png)
+
+**Ausblenden.** Der Knopf in der Leiste erscheint wahlweise immer, nur bei eingeschalteter KI (Vorgabe) oder nie. Ist er auf „Nie“ gestellt und die KI ausgeschaltet, entfallen auch ihre Tastenkombinationen, Lernhinweise und Einträge im Befehlsfeld; erreichbar bleibt allein die Einstellungsseite.
 
 **Aussehen und Regeln in Worten.** Aus einer Beschreibung wie „Sonnenuntergang am Meer“ entsteht ein Skin oder eine Fensterregel. Kniff übernimmt nur geprüfte Werte, zeigt das Ergebnis sofort und nimmt es auf Wunsch zurück.
 
@@ -376,6 +405,10 @@ kniff ki                               # Helfer starten
 kniff ki helfer                        # Helfer und ihr Stand
 kniff ki einrichten vibe               # installieren und anmelden
 kniff ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
+kniff ki ordner nurlesen ~/Dokumente   # nur ansehen; schreiben PFAD hebt es auf
+kniff ki protokoll                     # was die KI getan hat
+kniff ki mitschnitt 1                  # letztes aufgenommenes Gespräch abspielen
+sudo kniff ki grenze reden kind        # höchste Stufe für ein Konto; ohne Konto für alle
 kniff ki aus                           # Not-Aus
 kniff ki pruefen                       # prüft, ob die Abschottung möglich ist
 ```
@@ -465,7 +498,7 @@ kniff neustart                         # Oberfläche neu laden, Programme bleibe
 
 Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Experten mit zusammen 225 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 154 der 224 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 162 der 239 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -473,7 +506,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Geräte | Bluetooth (Kopfhörer, Maus, Handy verbinden); Maus und Touchpad (Tempo, Rollen, Tippen, Gesten, Mauszeiger, Vergrößerung beim Schütteln); Tastatur (Sprache der Tasten, Wiederholung, Feststelltaste); Drucker (Hinzufügen, Standard, Aufträge) |
 | Netz | WLAN und Internet (Verbinden, VPN, Flugmodus, Hotspot) |
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
-| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
+| Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Grenzen, Protokoll, Absturzhilfe); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall, Zwischenablage); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
 | Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Experten | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |

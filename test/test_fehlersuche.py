@@ -246,14 +246,17 @@ class Themen(unittest.TestCase):
         self.assertIn("nicht geklappt", e({"a": {"ergebnis": "fehler", "zeit": jetzt, "text": "Platte voll."}}))
 
     def test_ki(self):
-        def e(stufe="reden", helfer=("Helfer", ""), kasten="", ordner=(), netz=True):
-            return erstes(f.regeln_ki(stufe, helfer, kasten, ordner, None, netz))
+        def e(stufe="reden", helfer=("Helfer", ""), kasten="", ordner=(), netz=True, **mehr):
+            return erstes(f.regeln_ki(stufe, helfer, kasten, ordner, None, netz, **mehr))
         self.assertEqual(e(), "")
         self.assertEqual(e("aus"), "Die KI ist ausgeschaltet")
         self.assertEqual(e(helfer=("", "fehlt")), "Der KI-Helfer fehlt noch")
         self.assertEqual(e(kasten="AppArmor"), "Die Absperrung für den Helfer geht nicht")
         self.assertEqual(e("alles", kasten="AppArmor"), "")       # dort gibt es keine Absperrung
         self.assertEqual(e(netz=False), "Der Rechner ist nicht im Internet")
+        self.assertEqual(e("aus", hoechstens="aus"), "Die KI ist auf diesem Rechner nicht erlaubt")
+        self.assertIn("Nur reden", e("aus", hoechstens="reden"))
+        self.assertEqual(e(gesperrt=["example.com:443"]), "Kniff hat Internetadressen abgelehnt")
 
     def test_server(self):
         namen = {k: f.regel_server("nas", "nas.local", 22, k)["name"] for k in ("", "name", "zu", "still")}
