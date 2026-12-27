@@ -39,6 +39,12 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/rueckweg</annotate>
   </action>
+  <action id="io.github.mcullmann.kniff.paketquelle">
+    <description>Festlegen, ob Kniff mit den Linux-Updates kommt</description>
+    <message>Kniff möchte ändern, ob es zusammen mit den Linux-Updates aktualisiert wird. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/kniff/paketquelle</annotate>
+  </action>
   <!-- Ohne „keep“: Sonst könnte das Kind nach der Eingabe eines Elternteils minutenlang selbst weiter nachlegen. -->
   <action id="io.github.mcullmann.kniff.kinderzeit">
     <description>Regeln der Bildschirmzeit für Kinder ändern oder ausschalten</description>

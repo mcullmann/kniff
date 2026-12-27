@@ -50,14 +50,10 @@ install -m 644 "$q/paket/kniff-portals.conf" "$z/usr/share/xdg-desktop-portal/kn
 install -m 644 "$q/LICENSE" "$z/usr/share/doc/kniff/copyright"
 install -m 644 "$q/nemo/kniff_dateien.py" "$z/usr/share/nemo-python/extensions/kniff_dateien.py"
 install -m 755 "$q/paket/picom-nur-hier" "$z/usr/share/kniff/picom-nur-hier"
-# Beim Einrichten Abgewähltes: Kniff merkt es sich und zeigt die Programme dazu nicht im Startmenü.
-if [ -n "$KNIFF_OHNE" ]; then
-    for k in $KNIFF_OHNE; do
-        echo "$k"
-        for d in $(sed -n "s/^$k |.*| *//p" "$q/kniff/daten/funktionen.txt"); do rm -f "$z/usr/share/applications/$d.desktop"; done
-    done > "$z/usr/share/kniff/abgewaehlt"
-fi
-if [ -n "$KNIFF_DIKTAT" ]; then echo "$KNIFF_DIKTAT" > "$z/usr/share/kniff/diktatmodell"; fi
+# Was beim Einrichten gewählt wurde, steht in /etc/kniff und nicht im Paket: So ist es überall dasselbe und lässt sich aktualisieren.
+install -m 755 "$q/paket/auswahl-merken" "$z/usr/share/kniff/auswahl-merken"
+install -m 755 "$q/paket/paketquelle" "$z/usr/share/kniff/paketquelle"
+if [ -e "$q/paket/paketquelle.asc" ]; then install -m 644 "$q/paket/paketquelle.asc" "$z/usr/share/kniff/paketquelle.asc"; fi
 # Ersatz für „Aptos“, die Standardschrift von Word seit 2023. Die Lizenz (OFL) liegt daneben.
 mkdir -p "$z/usr/share/fonts/kniff" "$z/etc/fonts/conf.d"
 install -m 644 "$q"/paket/schriften/* "$z/usr/share/fonts/kniff/"

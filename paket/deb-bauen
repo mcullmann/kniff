@@ -1,7 +1,8 @@
 #!/bin/sh
 # Baut das Paket für Linux Mint, Ubuntu und Debian: paket/deb-bauen [ZIELORDNER]
-# Braucht nur dpkg-deb; das Paket gilt für alle Prozessoren. Mit KNIFF_OHNE="ki backup" bleiben diese Funktionen weg.
+# Braucht nur dpkg-deb; das Paket gilt für alle Prozessoren.
 set -e
+unset KNIFF_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
 hier=$(cd "$(dirname "$0")/.." && pwd)
 ziel=${1:-$hier}
 fassung=$(cat "$hier/paket/fassung")
@@ -14,7 +15,7 @@ noetig="python3 (>= 3.9), python3-pyqt6, python3-pyqt6.qtquick, python3-xlib, py
  qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript,
  openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, xinput, procps, fontconfig, libgl1-mesa-dri, mesa-utils,
  lxpolkit | polkit-1-auth-agent, xdg-user-dirs, xdg-utils"
-# Empfohlen ist alles Übrige aus bausteine.txt, soweit nicht abgewählt; die Paketverwaltung richtet es mit ein.
+# Empfohlen ist alles Übrige aus bausteine.txt; die Paketverwaltung richtet es mit ein.
 empfohlen=xserver-xorg
 for p in $(sh "$hier/paket/bausteine" debian gut); do
     case " $(echo $noetig | tr ',|' '  ') " in *" $p "*) continue ;; esac
@@ -44,6 +45,13 @@ ENDE
 cat > "$bau/DEBIAN/preinst" <<'ENDE'
 #!/bin/sh
 set -e
+# Bis 0.47 lag die Auswahl vom Einrichten im Paket selbst.
+if [ "$1" = upgrade ]; then
+    for d in abgewaehlt diktatmodell; do
+        if [ -e /usr/share/kniff/$d ] && [ ! -e /etc/kniff/$d ]; then mkdir -p /etc/kniff; cp /usr/share/kniff/$d /etc/kniff/$d; fi
+    done
+fi
+if ! [ -e /usr/share/kniff/paketquelle.asc ]; then mkdir -p /var/lib/kniff; touch /var/lib/kniff/quelle-ist-neu; fi
 if [ "$1" = install ]; then
     for p in picom lxpolkit; do
         if ! dpkg-query -W -f '${Status}' $p 2>/dev/null | grep -q "ok installed"; then
@@ -56,6 +64,8 @@ ENDE
 cat > "$bau/DEBIAN/postinst" <<'ENDE'
 #!/bin/sh
 set -e
+neu=
+if [ -e /var/lib/kniff/quelle-ist-neu ]; then neu=1; fi
 if [ "$1" = configure ] && [ -d /var/lib/kniff ]; then
     for p in picom lxpolkit; do
         d=/etc/xdg/autostart/$p.desktop
@@ -65,6 +75,11 @@ if [ "$1" = configure ] && [ -d /var/lib/kniff ]; then
     done
     rm -r /var/lib/kniff
 fi
+if [ "$1" = configure ]; then
+    sh /usr/share/kniff/auswahl-merken || true
+    # Beim ersten Mal trägt sich die Paketquelle ein. Wer sie später herausnimmt, behält seine Entscheidung.
+    if [ -n "$neu" ] && [ -e /usr/share/kniff/paketquelle.asc ] && ! grep -qsx updates /etc/kniff/abgewaehlt; then sh /usr/share/kniff/paketquelle an || true; fi
+fi
 if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
     systemctl daemon-reload || true
     systemctl try-restart kniff-kinderzeit.service || true
@@ -73,6 +88,10 @@ ENDE
 cat > "$bau/DEBIAN/prerm" <<'ENDE'
 #!/bin/sh
 set -e
+if [ "$1" = remove ]; then
+    sh /usr/share/kniff/paketquelle weg || true
+    sh /usr/share/kniff/auswahl-merken --weg || true
+fi
 if [ "$1" = remove ] && command -v systemctl >/dev/null; then systemctl disable --now kniff-kinderzeit.service 2>/dev/null || true; fi
 ENDE
 cat > "$bau/DEBIAN/postrm" <<'ENDE'
@@ -95,5 +114,5 @@ if [ "$1" = purge ]; then rm -rf /etc/kniff /var/lib/kniff-kinderzeit; fi
 ENDE
 chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/prerm" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
-find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name backup-holen ! -name rueckweg -exec chmod 644 {} +
-dpkg-deb --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"
+find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name backup-holen ! -name rueckweg ! -name paketquelle ! -name auswahl-merken -exec chmod 644 {} +
+dpkg-deb -Zxz --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"

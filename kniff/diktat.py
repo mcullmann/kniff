@@ -27,7 +27,7 @@ import zipfile
 from pathlib import Path
 
 LISTE = Path(__file__).resolve().parent / "daten/diktatmodelle.txt"
-VORSCHLAG = Path("/usr/share/kniff/diktatmodell")       # Wahl beim Einrichten des Rechners, gilt für alle Konten
+VORSCHLAG = Path("/etc/kniff/diktatmodell")       # Wahl beim Einrichten des Rechners, gilt für alle Konten
 
 FASSUNG = "1.5.1"
 # Fertig übersetztes whisper.cpp (pywhispercpp, MIT) von PyPI: (Python, Prozessor) -> (Ordner, SHA-256)

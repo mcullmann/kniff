@@ -23,7 +23,7 @@ Beide brauchen `numpy`. Alle Dateien haben eine im Quelltext hinterlegte SHA-256
 Beschreibungen, Umfang und Grenzwerte stehen in `kniff/daten/diktatmodelle.txt`. Kniff entscheidet in dieser Reihenfolge:
 
 1. Einstellung des Kontos: Win + I, „Diktieren“, oder `kniff einstellen diktat.modell=whisper`
-2. Wahl beim Einrichten des Rechners (`/usr/share/kniff/diktatmodell`), gültig für alle Konten
+2. Wahl beim Einrichten des Rechners (`/etc/kniff/diktatmodell`), gültig für alle Konten
 3. eine bereits geladene Spracherkennung
 4. Empfehlung nach dem Arbeitsspeicher: Parakeet ab 5500 MB (`MemTotal`), sonst Whisper
 

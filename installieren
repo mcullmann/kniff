@@ -47,7 +47,10 @@ paketverwaltung() {
 liste=/usr/share/kniff/dateiliste
 weg_nach_liste() {
     [ -r "$liste" ] || return 0
-    if [ "$1" = ganz ]; then mit_rechten sh /usr/share/kniff/picom-nur-hier aus; fi
+    if [ "$1" = ganz ]; then
+        mit_rechten sh /usr/share/kniff/picom-nur-hier aus
+        if [ -e /usr/share/kniff/auswahl-merken ]; then mit_rechten sh /usr/share/kniff/auswahl-merken --weg; fi
+    fi
     while read -r d; do
         case $d in /usr/*kniff*|/etc/fonts/*kniff*) mit_rechten rm -f "$d" ;; esac
     done < "$liste"
@@ -84,6 +87,9 @@ if [ "$zurueck" = 1 ]; then
     if hat dpkg && dpkg -s kniff >/dev/null 2>&1; then mit_rechten apt-get remove ${immer:+-y} kniff
     elif hat rpm && rpm -q kniff >/dev/null 2>&1; then
         if hat dnf; then mit_rechten dnf remove ${immer:+-y} kniff; else mit_rechten zypper ${immer:+-n} remove kniff; fi
+        # Der Schlüssel der Paketquelle; während des Entfernens ist die Datenbank dafür gesperrt.
+        schluessel=$(rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*Kniff Paketquelle.*//p')
+        if [ -n "$schluessel" ]; then mit_rechten rpm -e $schluessel; fi
     elif hat pacman && pacman -Q kniff >/dev/null 2>&1; then mit_rechten pacman -R ${immer:+--noconfirm} kniff
     elif [ -r "$liste" ]; then weg_nach_liste ganz
     else stopp "Kniff ist hier nicht eingerichtet."; fi
@@ -112,12 +118,12 @@ if [ -z "$hier" ] || ! [ -r "$hier/paket/dateien.sh" ]; then
     hier=$tmp/kniff-main
 fi
 
-# Welche Funktionen kommen dazu? Abgewähltes merkt sich das Paket selbst, damit es bei der nächsten Fassung dabei bleibt.
-bisher=$(cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
+# Welche Funktionen kommen dazu? Abgewähltes merkt sich /etc/kniff, damit es bei der nächsten Fassung dabei bleibt (bis 0.47: /usr/share/kniff).
+bisher=$(cat /etc/kniff/abgewaehlt 2>/dev/null || cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
 bisher=$(echo $bisher)
 KNIFF_OHNE=$bisher
 # Das gewünschte Modell zum Diktieren; ohne Angabe richtet sich Kniff nach dem Rechner.
-diktat_bisher=$(cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
+diktat_bisher=$(cat /etc/kniff/diktatmodell 2>/dev/null || cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
 KNIFF_DIKTAT=$diktat_bisher
 export KNIFF_OHNE KNIFF_DIKTAT
 if [ -n "$modell" ]; then
@@ -145,8 +151,10 @@ neu=
 for k in $bisher; do
     case " $KNIFF_OHNE " in *" $k "*) ;; *) neu="$neu $(sh "$hier/paket/bausteine" $system gut "$k" | tr '\n' ' ')" ;; esac
 done
-geaendert=
-if [ "$bisher" != "$KNIFF_OHNE" ] || [ "$diktat_bisher" != "$KNIFF_DIKTAT" ]; then geaendert=1; fi
+# Das Paket ist immer dasselbe und empfiehlt alles. Was zu Abgewähltem gehört und noch nicht da ist, soll die Paketverwaltung weglassen.
+sh "$hier/paket/bausteine" $system > "$tmp/gewollt"
+weglassen=$(KNIFF_OHNE='' sh "$hier/paket/bausteine" $system | grep -vxFf "$tmp/gewollt" || true)
+weglassen=$(echo $weglassen)
 
 # War picom vorher nicht da, soll es sich nicht in den anderen Oberflächen starten; im .deb erledigt das dessen postinst.
 picom_da=
@@ -159,15 +167,17 @@ debian)
     # Der Schalter „Ordner | Pfad“ im Dateiverwalter Nemo braucht dessen Python-Anbindung; ohne Nemo ist sie überflüssig.
     dazu=
     if dpkg -s nemo >/dev/null 2>&1; then dazu=nemo-python; fi
-    da=$(dpkg-query -W -f '${Version}' kniff 2>/dev/null || true)
-    nochmal=
-    if [ -n "$geaendert" ] && [ "$da" = "$(cat "$hier/paket/fassung")" ]; then nochmal=--reinstall; fi
     extra=
     for p in $neu; do
         if ! dpkg -s "$p" >/dev/null 2>&1 && apt-cache show "$p" >/dev/null 2>&1; then extra="$extra $p"; fi
     done
-    mit_eingabe mit_rechten apt-get install $nochmal ${immer:+-y} "$tmp"/kniff_*.deb $dazu $extra
+    case " $weglassen " in *" 7zip "*) weglassen="$weglassen p7zip-full" ;; esac
+    for p in $weglassen; do
+        if ! dpkg -s "$p" >/dev/null 2>&1 && apt-cache show "$p" >/dev/null 2>&1; then extra="$extra $p-"; fi
+    done
+    mit_eingabe mit_rechten apt-get install ${immer:+-y} "$tmp"/kniff_*.deb $dazu $extra
     # Wie alles, was Kniff mitbringt: Es darf wieder gehen, wenn Kniff geht.
+    extra=$(for p in $extra; do case $p in *-) ;; *) echo "$p" ;; esac; done)
     if [ -n "$extra" ]; then mit_rechten apt-mark auto $extra >/dev/null || true; fi
     ;;
 fedora)
@@ -176,9 +186,7 @@ fedora)
         mit_eingabe mit_rechten dnf install ${immer:+-y} rpm-build
     fi
     sh "$hier/paket/rpm-bauen" fedora "$tmp" >/dev/null
-    wie=install
-    if [ -n "$geaendert" ] && [ "$(rpm -q --qf '%{VERSION}' kniff 2>/dev/null)" = "$(cat "$hier/paket/fassung")" ]; then wie=reinstall; fi
-    mit_eingabe mit_rechten dnf $wie ${immer:+-y} "$tmp"/kniff-*.rpm
+    mit_eingabe mit_rechten dnf install ${immer:+-y} ${weglassen:+--exclude="$(echo $weglassen | tr ' ' ',')"} "$tmp"/kniff-*.rpm
     if [ -n "$neu" ]; then mit_eingabe mit_rechten dnf install ${immer:+-y} --skip-unavailable $neu; fi
     ;;
 suse)
@@ -187,8 +195,11 @@ suse)
         mit_eingabe mit_rechten zypper ${immer:+-n} install rpm-build
     fi
     sh "$hier/paket/rpm-bauen" suse "$tmp" >/dev/null
+    if [ -n "$weglassen" ]; then        # zypper kann Empfohlenes nur ganz weglassen, dann das Gewollte einzeln nennen
+        neu=$(sh "$hier/paket/bausteine" suse gut | while read -r p; do if zypper -nq search -x "$p" </dev/null >/dev/null 2>&1; then echo "$p"; fi; done)
+    fi
     # Das Paket ist selbst gebaut und deshalb nicht unterschrieben.
-    mit_eingabe mit_rechten zypper ${immer:+-n} install ${geaendert:+--force} --allow-unsigned-rpm "$tmp"/kniff-*.rpm $neu
+    mit_eingabe mit_rechten zypper ${immer:+-n} install ${weglassen:+--no-recommends} --allow-unsigned-rpm "$tmp"/kniff-*.rpm $neu
     ;;
 arch)
     sh "$hier/paket/pacman-bauen" "$tmp" >/dev/null
@@ -206,17 +217,28 @@ void|alpine)
     weg_nach_liste
     sh "$hier/paket/dateien.sh" "$hier" "$tmp/dateien"
     (cd "$tmp/dateien" && find . -type f | sed 's/^\.//') > "$tmp/dateiliste"
-    # sudo reicht Umgebungswerte nicht weiter, deshalb ausdrücklich.
-    mit_rechten env KNIFF_OHNE="$KNIFF_OHNE" KNIFF_DIKTAT="$KNIFF_DIKTAT" sh "$hier/paket/dateien.sh" "$hier" /
+    mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
     mit_rechten install -m 644 "$tmp/dateiliste" "$liste"
     ;;
 esac
 if [ "$system" != debian ] && [ -z "$picom_da" ]; then mit_rechten sh /usr/share/kniff/picom-nur-hier an; fi
+mit_rechten sh /usr/share/kniff/auswahl-merken "$KNIFF_OHNE" "$KNIFF_DIKTAT"
+# Ab jetzt kommt Kniff mit den Linux-Updates, wo es eine Paketquelle dafür gibt (Rückgabe 3 = gibt es nicht).
+aktuell=
+stand=0
+sh /usr/share/kniff/paketquelle stand || stand=$?
+if [ $stand != 3 ]; then
+    case " $KNIFF_OHNE " in
+        *" updates "*) if [ $stand = 0 ]; then mit_rechten sh /usr/share/kniff/paketquelle aus; fi ;;
+        *) if [ $stand = 0 ] || mit_rechten sh /usr/share/kniff/paketquelle an; then aktuell=1; fi ;;
+    esac
+fi
 echo
 /usr/bin/kniff pruefen || true
 echo
 if [ -n "$KNIFF_OHNE" ]; then
     echo "Abgewählt und nicht eingerichtet: $KNIFF_OHNE. Ändern: installieren --auswahl; was dann fehlt, zeigt „kniff funktionen“."
-    if [ -n "$geaendert" ]; then echo "Pakete, die schon da waren, hat Kniff nicht gelöscht."; fi
+    echo "Pakete, die schon da waren, hat Kniff nicht gelöscht."
 fi
+if [ -n "$aktuell" ]; then echo "Neue Fassungen von Kniff kommen ab jetzt mit den Updates von Linux."; fi
 echo "Fertig. Jetzt abmelden und im Anmeldebild neben dem Namen die Sitzung „Kniff“ wählen."

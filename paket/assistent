@@ -20,7 +20,11 @@ trap 'rm -rf "$tmp"' EXIT
 nl='
 '
 
-zeilen() { grep -v '^#' "$liste" | sed 's/ *| */|/g'; }
+# Die Paketquelle gibt es nur für Paketverwaltungen, für die Kniff ein Paket baut.
+quelle=1
+if ! [ -r "$hier/paketquelle.asc" ]; then quelle=; fi
+case $system in void|alpine) quelle= ;; esac
+zeilen() { grep -v '^#' "$liste" | sed 's/ *| */|/g' | if [ -n "$quelle" ]; then cat; else grep -v '^updates|'; fi; }
 # Nur Modelle, die hier laufen. Ob das so ist, hängt an Python und der C-Bibliothek und weiß kniff/diktat.py. Ohne Python gilt die ganze Liste.
 if hier_laeuft=$(PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -I "$hier/../kniff/diktat.py" modelle 2>/dev/null); then
     hier_laeuft=" $(echo "$hier_laeuft" | cut -c3- | cut -d' ' -f1 | tr '\n' ' ')"

@@ -16,6 +16,8 @@ HANDBUCH = "https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
 AENDERN = "wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh -s -- --auswahl"
 ANLEITUNG = "https://github.com/mcullmann/kniff/blob/main/docs/software-installieren.md"
 DATEN = Path(__file__).resolve().parent / "daten"
+AUSWAHL = Path("/etc/kniff/abgewaehlt")
+QUELLE = DATEN.parent.parent / "paketquelle"
 FAMILIEN = ("debian", "fedora", "arch", "suse", "void", "alpine")
 # Womit die Familie erkannt wird, wenn /etc/os-release nichts sagt
 WERKZEUG = {"debian": "apt-get", "fedora": "dnf", "arch": "pacman", "suse": "zypper", "void": "xbps-install", "alpine": "apk"}
@@ -89,9 +91,17 @@ def bausteine():
 def abgewaehlt():
     """Kennungen der Funktionen, die beim Einrichten abgewählt wurden."""
     try:
-        return set((DATEN.parent.parent / "abgewaehlt").read_text("utf-8").split())
+        return set(AUSWAHL.read_text("utf-8").split())
     except OSError:
         return set()
+
+
+def paketquelle():
+    """Kommt Kniff mit den Linux-Updates? True, False oder None, wenn es das für dieses System nicht gibt."""
+    try:
+        return {0: True, 1: False}.get(subprocess.run(["sh", str(QUELLE), "stand"], capture_output=True, timeout=10).returncode)
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def funktionen():
@@ -102,6 +112,12 @@ def funktionen():
             k, titel, wozu, fehlt, mb, _fuer, _ab, _starter = [t.strip() for t in z.split("|")]
             teile = [b for b in bausteine() if b["funktion"] == k]
             da = all(vorhanden(b["probe"]) or familie() in b["nirgends"] for b in teile)
+            if k == "updates":      # kein Paket, sondern ein Eintrag in der Paketverwaltung, der sich auch später umschalten lässt
+                an = paketquelle()
+                if an is None:
+                    continue
+                aus.append({"id": k, "name": titel, "wozu": wozu, "ohne": fehlt, "mb": 0, "teile": [], "stand": "da" if an else "weg"})
+                continue
             aus.append({"id": k, "name": titel, "wozu": wozu, "ohne": fehlt, "mb": int(mb), "teile": teile, "stand": ("rest" if da else "weg") if k in ohne else "da" if da else "fehlt"})
     return aus
 
@@ -114,7 +130,8 @@ def zeige_funktionen():
         print(f"    {z['wozu']}.")
         if z["stand"] in ("weg", "fehlt"):
             print(f"    {z['ohne']}")
-        print(f"    Pakete: {', '.join(p for b in z['teile'] for p in b['pakete'].get(f, [])) or 'unbekannt'}")
+        if z["teile"]:
+            print(f"    Pakete: {', '.join(p for b in z['teile'] for p in b['pakete'].get(f, [])) or 'unbekannt'}")
     print(f"\nAuswahl ändern, im Terminal:\n  {AENDERN}\n\nHandbuch zu jedem Paket: {HANDBUCH}")
     return 0
 

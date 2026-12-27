@@ -34,6 +34,8 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 | openSUSE | vorbereitet, Paketnamen nicht geprüft |
 | Anmeldebild, echte Hardware, Grafikbeschleunigung | noch nicht geprüft |
 
+Neue Fassungen sollen künftig zusammen mit den Updates von Linux eintreffen; Verfahren und Stand: [Aktualisierung mit dem System](docs/updates.md).
+
 Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/einrichten.md). Wie sich weitere Programme je nach Distribution installieren lassen, beschreibt [Software installieren unter Linux](docs/software-installieren.md).
 
 ## Bedienung

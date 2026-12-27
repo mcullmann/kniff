@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, tasten, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, system, tasten, webseiten  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -207,6 +207,11 @@ class Kern(QObject):
         self.programmuhr.timeout.connect(self.lies_programme)
         info = Gio.DBusNodeInfo.new_for_xml(BUSXML).interfaces[0]
         self.bus.register_object(BUSPFAD, info, self.busruf, None, None)
+        # Kommt mit den Linux-Updates eine neue Fassung, läuft bis zum Neustart noch die alte.
+        self.fassung = self.fassung_eben = system.fassung()
+        self.fassungsuhr = QTimer(self, interval=60_000)
+        self.fassungsuhr.timeout.connect(self.pruefe_fassung)
+        self.fassungsuhr.start()
         self.winuhr = QTimer(self, singleShot=True)
         self.winuhr.timeout.connect(lambda: self.setze_win(True))
         app.primaryScreen().geometryChanged.connect(lambda *_: self.neue_lage.start())
@@ -1812,6 +1817,15 @@ class Kern(QObject):
             self.neueMeldung.emit(m)
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+
+    def pruefe_fassung(self):
+        """Meldet eine neue Fassung einmal, und erst wenn sie zweimal hintereinander da ist: Dann ist die Paketverwaltung damit fertig."""
+        neu, vorher = system.fassung(), self.fassung_eben
+        self.fassung_eben = neu
+        if neu == vorher and neu not in (self.fassung, "unbekannt"):
+            self.fassung = neu
+            self.selbstmeldung("Kniff ist neu", f"Fassung {neu} ist da. Kniff startet dafür kurz neu, deine Fenster bleiben offen. Du kannst das auch später tun: Ab- und Anmelden genügt.",
+                               "Neu starten", lambda: self.tue("neustart"), ueberall=False, wichtig=True)
 
     def selbstmeldung(self, titel, text, knopf="", tun=None, bild="", ueberall=True, kurz=False, wichtig=False):
         """Meldung von Kniff selbst. Mit Knopf bleibt sie eine Minute stehen, außer sie soll kurz sein. ueberall: Auch ein Klick neben den Knopf löst ihn aus."""

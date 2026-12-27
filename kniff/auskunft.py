@@ -181,6 +181,7 @@ class Auskunft(QObject):
         kern.system_.tongeraete.connect(self.tonuhr.start)
         kern.spiel.geaendert.connect(lambda: self.auffrischen("spiel."))
         self.schriften_laden = False
+        self.quelle_wartet = False      # die Passwortfrage zum Schalter „Kniff gleich mit aktualisieren“ steht noch
         self.takt = QTimer(self, interval=5000)
         self.takt.timeout.connect(lambda: [self.auffrischen(a) for a in ("strom.akku", "netz.jetzt", "drucker.auftraege", "bildtext")])
 
@@ -929,6 +930,10 @@ class Auskunft(QObject):
     # ------------------------------------------------------------ Updates und Programme
     def l_updates(self, gib):
         mehr = self.werkzeug("updates")[:1] + self.werkzeug("treiber")[:1]
+        mit = system.paketquelle()
+        if mit is not None:
+            mehr.append({"id": "kniff", "name": "Kniff gleich mit aktualisieren", "bild": "neustart", "art": "schalter", "wert": mit, "aktiv": not self.quelle_wartet,
+                         "hilfe": f"Neue Fassungen von Kniff kommen dann mit den Updates von Linux. Du hast Kniff {system.fassung()}."})
         gib([{"id": "zahl", "name": "Bereit zum Aktualisieren", "art": "info", "wert": "wird gezählt …", "bild": "runterladen"}] + mehr)
 
         def da(code, aus, _f):
@@ -941,13 +946,28 @@ class Auskunft(QObject):
         else:
             gib(mehr or [{"id": "keins", "name": "Keine Aktualisierungsverwaltung gefunden", "art": "info", "wert": ""}])
 
-    def t_updates(self, k, _v):
-        self.werkzeug_oeffnen(k)
+    def t_updates(self, k, v):
+        if k != "kniff":
+            self.werkzeug_oeffnen(k)
+            return
+        if self.quelle_wartet:
+            return
+        self.quelle_wartet = True
+
+        def da(code, _aus, fehl):
+            self.quelle_wartet = False
+            if code:
+                self.kern.selbstmeldung("Es bleibt, wie es war", "Ohne Passwort ändert sich hier nichts." if code == 126 else
+                                        "Die Passwortfrage ist nicht verfügbar." if code == 127 else (fehl.strip().splitlines() or ["Das hat nicht geklappt."])[-1][:200])
+            self.auffrischen("updates")
+        self.b.los(["pkexec", str(system.QUELLE), "an" if v else "aus"], da)
+        self.auffrischen("updates")
 
     def l_software(self, gib):
         gib(self.werkzeug("software") + self.werkzeug("quellen")[:1] or [{"id": "keins", "name": "Keine Programmverwaltung gefunden", "art": "info", "wert": ""}])
 
-    t_software = t_updates
+    def t_software(self, k, _v):
+        self.werkzeug_oeffnen(k)
 
     # ------------------------------------------------------------ Schriften für Word-Dokumente
     @staticmethod

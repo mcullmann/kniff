@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Paket bauen und einrichten
         run: |
           sh paket/deb-bauen /tmp
@@ -22,7 +22,10 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -qy /tmp/kniff_*_all.deb
           kniff pruefen
       - name: Tests
-        run: /usr/bin/python3 -m unittest discover test
+        run: |
+          # Ubuntu verbietet bubblewrap sonst die eigenen Namensräume, und die Proben zur Abschottung der KI blieben aus.
+          sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+          /usr/bin/python3 -m unittest discover test
   veroeffentlichen:
     needs: pruefen
     runs-on: ubuntu-24.04
@@ -30,7 +33,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Paketquelle füllen
         env:
           KNIFF_SCHLUESSEL: ${{ secrets.KNIFF_SCHLUESSEL }}

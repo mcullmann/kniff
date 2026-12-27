@@ -2,6 +2,7 @@
 # Baut das Paket für Fedora oder openSUSE: paket/rpm-bauen fedora|suse [ZIELORDNER]
 # Braucht rpmbuild (Paket rpm-build); das Paket gilt für alle Prozessoren.
 set -e
+unset KNIFF_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
 hier=$(cd "$(dirname "$0")/.." && pwd)
 familie=$1
 ziel=$(cd "${2:-$hier}" && pwd)
@@ -37,12 +38,15 @@ cp -a "$bau/dateien/." "%{buildroot}/"
 sh /usr/share/kniff/picom-nur-hier wieder || :
 
 %post
+sh /usr/share/kniff/auswahl-merken || :
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; systemctl try-restart kniff-kinderzeit.service || :; fi
 
 %preun
 if [ "\$1" = 0 ]; then
     sh /usr/share/kniff/picom-nur-hier aus || :
     /usr/share/kniff/rueckweg aus || :
+    sh /usr/share/kniff/paketquelle weg || :
+    sh /usr/share/kniff/auswahl-merken --weg || :
     systemctl disable --now kniff-kinderzeit.service 2>/dev/null || :
 fi
 

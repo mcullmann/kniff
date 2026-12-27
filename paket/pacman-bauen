@@ -2,6 +2,7 @@
 # Baut das Paket für Arch Linux und seine Abkömmlinge: paket/pacman-bauen [ZIELORDNER]
 # Braucht nur bsdtar, das zu pacman gehört; das Paket gilt für alle Prozessoren.
 set -e
+unset KNIFF_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
 hier=$(cd "$(dirname "$0")/.." && pwd)
 ziel=$(cd "${1:-$hier}" && pwd)
 fassung=$(cat "$hier/paket/fassung")
@@ -26,8 +27,8 @@ ENDE
     sh "$hier/paket/bausteine" arch gut | sed 's/^/optdepend = /'
 } > "$bau/.PKGINFO"
 cat > "$bau/.INSTALL" <<'ENDE'
-post_upgrade() { if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart kniff-kinderzeit.service; fi; }
-pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; /usr/share/kniff/rueckweg aus; systemctl disable --now kniff-kinderzeit.service 2>/dev/null; }
+post_upgrade() { sh /usr/share/kniff/auswahl-merken; if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart kniff-kinderzeit.service; fi; }
+pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; /usr/share/kniff/rueckweg aus; sh /usr/share/kniff/paketquelle weg; sh /usr/share/kniff/auswahl-merken --weg; systemctl disable --now kniff-kinderzeit.service 2>/dev/null; }
 ENDE
 mkdir -p "$bau/usr/share/libalpm/hooks"
 cat > "$bau/usr/share/libalpm/hooks/kniff-picom.hook" <<'ENDE'

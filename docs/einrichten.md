@@ -26,6 +26,8 @@ less kniff-main/installieren
 kniff-main/installieren
 ```
 
+Auf Linux Mint, Ubuntu, Debian, Fedora und Arch sollen spätere Fassungen von Kniff mit den Updates des Systems eintreffen; Stand: [Aktualisierung mit dem System](updates.md).
+
 Ohne Rückfragen: `--ja`. Ohne einzelne Funktionen: `--ohne ki,backup`. Auswahl später ändern: `--auswahl`. Weitere Schalter nennt das [Handbuch](installation.md#1-assistent).
 
 Entfernen: `kniff-main/installieren --zurueck` oder über die Paketverwaltung, etwa `sudo apt remove kniff`.

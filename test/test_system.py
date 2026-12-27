@@ -49,7 +49,7 @@ class Bausteine(unittest.TestCase):
     def test_funktionen(self):
         """Jede Funktion bringt Pakete mit, nichts Nötiges ist abwählbar, und Abgewähltes fehlt in der Paketliste."""
         kennungen = {z["id"] for z in system.funktionen()}
-        self.assertEqual(kennungen, {b["funktion"] for b in system.bausteine()} - {"kern"})
+        self.assertEqual(kennungen - {"updates"}, {b["funktion"] for b in system.bausteine()} - {"kern"})
         for b in system.bausteine():
             if b["funktion"] != "kern":
                 self.assertEqual(b["rang"], "gut", b["probe"])
@@ -83,15 +83,76 @@ class Bausteine(unittest.TestCase):
         self.assertEqual(grenzen, sorted(grenzen, reverse=True))
         self.assertEqual(grenzen[-1], 0)
 
-    def test_abgewaehltes_fehlt_im_startmenue(self):
+    def umgelenkt(self, name, o, **ersatz):
+        """Eine Kopie eines Skripts aus paket/, die unter o statt in den echten Ordnern des Systems schreibt."""
+        s = (WURZEL / "paket" / name).read_text("utf-8")
+        for ort in ("/etc/", "/usr/local/", "/var/"):
+            s = s.replace(ort, f"{o}{ort}")
+        for a, b in ersatz.items():
+            self.assertIn(a, s)
+            s = s.replace(a, b)
+        z = Path(o) / "usr/share/kniff" / name
+        z.parent.mkdir(parents=True, exist_ok=True)
+        z.write_text(s, "utf-8")
+        return z
+
+    def test_auswahl_gilt_ausserhalb_des_pakets(self):
+        """Die Starter abgewählter Funktionen verschwinden, Eigenes bleibt, und --weg hinterlässt nichts."""
         with tempfile.TemporaryDirectory() as o:
-            for ohne, da in (("", True), ("terminal ki", False)):
-                z = Path(o) / (ohne or "alles")
-                subprocess.run(["sh", str(WURZEL / "paket/dateien.sh"), str(WURZEL), str(z)], check=True, env={**os.environ, "KNIFF_OHNE": ohne})
-                self.assertEqual((z / "usr/share/applications/kniff-terminal.desktop").exists(), da)
-                self.assertTrue((z / "usr/share/applications/kniff-backup.desktop").exists())
-                merk = z / "usr/share/kniff/abgewaehlt"
-                self.assertEqual(merk.read_text("utf-8").split() if merk.exists() else [], ohne.split())
+            s = self.umgelenkt("auswahl-merken", o)
+            (s.parent / "kniff").mkdir()
+            (s.parent / "kniff/daten").symlink_to(WURZEL / "kniff/daten")
+            merke = lambda *was: subprocess.run(["sh", str(s), *was], check=True)       # noqa: E731
+            starter, wahl = Path(o) / "usr/local/share/applications", Path(o) / "etc/kniff"
+            starter.mkdir(parents=True)
+            (starter / "kniff-backup.desktop").write_text("[Desktop Entry]\nName=Meins\n")
+            merke("terminal ki backup updates", "whisper")
+            merke()         # so ruft es jede neue Fassung auf
+            self.assertEqual((wahl / "abgewaehlt").read_text().split(), ["terminal", "ki", "backup", "updates"])
+            self.assertEqual((wahl / "diktatmodell").read_text().strip(), "whisper")
+            self.assertIn("Hidden=true", (starter / "kniff-terminal.desktop").read_text())
+            self.assertIn("Meins", (starter / "kniff-backup.desktop").read_text())
+            merke("", "")
+            self.assertEqual([d.name for d in starter.iterdir()], ["kniff-backup.desktop"])
+            merke("terminal")
+            merke("--weg")
+            self.assertEqual([d.name for d in starter.iterdir()], ["kniff-backup.desktop"])
+            self.assertFalse(wahl.exists())
+
+    def test_paketquelle(self):
+        """Ein- und Austragen; pacman.conf ist danach Zeichen für Zeichen wie vorher, und ein „aus“ bleibt gemerkt."""
+        arten = {"debian": ("ID=debian", "apt-get", "etc/apt/sources.list.d/kniff.list"), "fedora": ("ID=fedora", "dnf", "etc/yum.repos.d/kniff.repo"),
+                 "suse": ("ID=opensuse-leap\nID_LIKE='suse opensuse'", "zypper", "etc/zypp/repos.d/kniff.repo"), "arch": ("ID=arch", "pacman", "etc/pacman.d/kniff.conf")}
+        for art, (kennung, verwaltung, ort) in arten.items():
+            with self.subTest(art=art), tempfile.TemporaryDirectory() as o:
+                befehle = Path(o) / "befehle"
+                befehle.mkdir()
+                for b in (verwaltung, "rpm", "pacman-key"):
+                    (befehle / b).write_text("#!/bin/sh\n")
+                    (befehle / b).chmod(0o755)
+                q = self.umgelenkt("paketquelle", o, **{"PATH=/usr/sbin": f"PATH={befehle}:/usr/sbin"})
+                self.umgelenkt("auswahl-merken", o)
+                (q.parent / "kniff").mkdir()
+                (q.parent / "kniff/daten").symlink_to(WURZEL / "kniff/daten")
+                (Path(o) / "etc/pacman.d/gnupg").mkdir(parents=True)
+                (Path(o) / "etc/os-release").write_text(kennung + "\n")
+                conf = "[options]\nX = 1\n\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n"
+                (Path(o) / "etc/pacman.conf").write_text(conf)
+                tue = lambda was: subprocess.run(["sh", str(q), was], capture_output=True, env={k: w for k, w in os.environ.items() if k != "KNIFF_PAKETQUELLE"}).returncode       # noqa: E731,B023
+                merk = Path(o) / "etc/kniff/abgewaehlt"
+                self.assertEqual(tue("stand"), 3, "ohne Schlüssel gibt es die Quelle nicht")
+                (q.parent / "paketquelle.asc").write_text("Schlüssel")
+                self.assertEqual(tue("stand"), 1)
+                self.assertEqual([tue("an"), tue("an"), tue("stand")], [0, 0, 0])
+                self.assertIn("/pakete/", (Path(o) / ort).read_text())
+                self.assertEqual((Path(o) / "etc/pacman.conf").read_text().count("Include = "), 2 if art == "arch" else 1)
+                self.assertEqual([tue("aus"), tue("stand")], [0, 1])
+                self.assertEqual(merk.read_text().split(), ["updates"])
+                self.assertEqual((Path(o) / "etc/pacman.conf").read_text(), conf)
+                self.assertEqual(tue("an"), 0)
+                self.assertFalse(merk.exists())
+                self.assertEqual(tue("weg"), 0)
+                self.assertEqual([d for d in (Path(o) / "etc").rglob("*kniff*")], [])
 
     def test_handbuch_nennt_jedes_paket(self):
         """docs/installation.md erklärt alles, was dazukommt, und seine Tabellen stimmen mit den Daten überein."""

@@ -1,0 +1,30 @@
+#!/bin/sh
+# auswahl-merken [OHNE [DIKTAT]]   Hält fest, was beim Einrichten gewählt wurde (als root). OHNE: abgewählte Kennungen, DIKTAT: Modell
+# auswahl-merken --weg   Nimmt alles davon zurück; für das Entfernen von Kniff
+# Liegt in /etc/kniff und nicht im Paket, damit es Aktualisierungen übersteht. Ohne Angaben gilt, was dort schon steht.
+# Die Starter abgewählter Programme verschwinden durch gleichnamige Einträge in /usr/local, die Vorrang haben.
+set -e
+hier=$(cd "$(dirname "$0")" && pwd)
+liste=$hier/kniff/daten/funktionen.txt
+[ -r "$liste" ] || liste=$hier/../kniff/daten/funktionen.txt
+umask 022
+mkdir -p /etc/kniff
+if [ "$1" = --weg ]; then rm -f /etc/kniff/abgewaehlt /etc/kniff/diktatmodell
+elif [ $# -gt 0 ]; then
+    rm -f /etc/kniff/abgewaehlt /etc/kniff/diktatmodell
+    if [ -n "$1" ]; then for k in $1; do echo "$k"; done > /etc/kniff/abgewaehlt; fi
+    if [ -n "$2" ]; then echo "$2" > /etc/kniff/diktatmodell; fi
+fi
+ort=/usr/local/share/applications
+marke="# Von Kniff: beim Einrichten abgewählt"
+for d in "$ort"/kniff-*.desktop; do
+    if [ -e "$d" ] && grep -qxF "$marke" "$d"; then rm -f "$d"; fi
+done
+for k in $(cat /etc/kniff/abgewaehlt 2>/dev/null); do
+    for d in $(sed -n "s/^$k |.*| *//p" "$liste"); do
+        [ -e "$ort/$d.desktop" ] && continue        # etwas Eigenes bleibt
+        mkdir -p "$ort"
+        printf '%s\n[Desktop Entry]\nType=Application\nName=%s\nExec=true\nHidden=true\n' "$marke" "$d" > "$ort/$d.desktop"
+    done
+done
+rmdir /etc/kniff 2>/dev/null || true       # leer braucht ihn niemand; die Regeln der Bildschirmzeit bleiben

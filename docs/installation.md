@@ -18,7 +18,7 @@ Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet da
 
 | Wahl | Wirkung |
 |---|---|
-| Express | was für diesen Rechner empfohlen ist, in der Regel Grundausstattung und alle zehn Funktionen |
+| Express | was für diesen Rechner empfohlen ist, in der Regel Grundausstattung und alle Funktionen |
 | Selbst auswählen | Liste mit Häkchen; ohne Häkchen kommt die Funktion samt Paketen nicht mit. Bleibt „Diktieren“ angekreuzt, folgt die Wahl der Spracherkennung, sofern mehrere zur Verfügung stehen |
 | Genau ansehen | nennt jedes Paket mit Zweck, bevor etwas geschieht |
 | Abbrechen | beendet ohne Änderung |
@@ -38,7 +38,9 @@ Die Platzgrenzen sind gesetzte Reserven und nicht aus Messungen abgeleitet. Ist 
 
 Danach zeigt die Paketverwaltung ihre eigene Liste und fragt nach dem Einverständnis. Bis dahin wird am System nichts verändert.
 
-Kniff merkt sich die Auswahl. Bei der nächsten Fassung schlägt der Assistent „Wie beim letzten Mal“ vor. Abgewählte Programme mit eigenem Eintrag (Terminal, Backup, Verschlüsseln) fehlen im Startmenü.
+Kniff merkt sich die Auswahl in `/etc/kniff`. Bei der nächsten Fassung schlägt der Assistent „Wie beim letzten Mal“ vor. Abgewählte Programme mit eigenem Eintrag (Terminal, Backup, Verschlüsseln) fehlen im Startmenü.
+
+**Aktuell bleiben.** Die Wahl „Automatisch aktuell bleiben“ trägt eine Paketquelle ein, über die neue Fassungen mit den Updates des Systems eintreffen. Verfahren und Sicherheit: [Aktualisierung mit dem System](updates.md).
 
 **Nachträglich ändern.** Im Terminal des Rechners:
 
@@ -116,6 +118,7 @@ Die Größe bezeichnet den zusätzlichen Platz auf der Platte gegenüber der Gru
 
 | Funktion | Kennung | Pakete | Zweck der Pakete | Platz | Ohne die Funktion |
 |---|---|---|---|---|---|
+| Automatisch aktuell bleiben | `updates` | keine; ein Eintrag in der Paketverwaltung, siehe [Aktualisierung](updates.md) | neue Fassungen von Kniff kommen mit den Updates des Systems | – | Kniff bleibt auf seinem Stand, bis `installieren` erneut läuft. Auf Void und Alpine nicht verfügbar |
 | Terminal | `terminal` | `gir1.2-vte-2.91`, `openssh-client` | Anzeige des Terminals; Verbindung zu Servern | 6 MB | Kniff öffnet das vorhandene Terminal; die Server-Kurzwahl entfällt. Backups über sftp brauchen `openssh-client` ebenfalls |
 | Backup | `backup` | `restic` | verschlüsselte Sicherung mit Prüfung, siehe [Backup](backup.md) | 38 MB | „Backup“ sichert nichts; das Programm lässt sich später auf Knopfdruck nachholen |
 | Verschlüsseln | `schloss` | `gocryptfs`, `fuse3`, `cryptsetup-bin`, `dmsetup`, `fdisk`, `7zip` | Geheimfächer (die ersten beiden), Laufwerke mit LUKS (die nächsten drei), Dateien zum Verschicken (`7zip`), siehe [Verschlüsseln](verschluesselung.md) | 16 MB | Geheimfächer lassen sich weder anlegen noch öffnen |
@@ -156,6 +159,9 @@ Auf Rechnern mit dem Dateiverwalter Nemo (Linux Mint) richtet das Skript zusätz
 | `/usr/share/polkit-1/actions` | Texte und Regeln der Passwortabfragen |
 | `/usr/lib/systemd/system/kniff-kinderzeit.service` | Dienst für die Bildschirmzeit; ruht, bis eine Bildschirmzeit eingerichtet wird |
 | `/etc/xdg/autostart` | Wurde `picom` oder `lxpolkit` neu eingerichtet, starten sie nur in Kniff, nicht in der bisherigen Oberfläche |
+| `/etc/kniff` | Auswahl der Einrichtung, Regeln der Bildschirmzeit |
+| `/usr/local/share/applications/kniff-….desktop` | verdeckt Einträge abgewählter Programme |
+| Paketquellen des Systems | Eintrag und öffentlicher Schlüssel für Updates von Kniff; Orte je Distribution in [Aktualisierung](updates.md#3-änderungen-am-system) |
 | `~/.config/kniff`, `~/.cache/kniff`, `~/.local/share/kniff` | Einstellungen, Zwischenspeicher und Daten des Kontos |
 
 Die bisherige Oberfläche, ihre Einstellungen und das Anmeldebild bleiben sonst unverändert. Kniff überträgt keine Nutzungsdaten.
