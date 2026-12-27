@@ -52,13 +52,14 @@ FocusScope {
                 spacing: 10
                 property bool ganz: false
                 Timer { id: nachUnten; interval: 60; onTriggered: { const r = runden.itemAt(runden.count - 1), c = rolle.contentItem; if (r) c.contentY = Math.max(0, Math.min(fragen.y + r.y, c.contentHeight - c.height)); } }
-                readonly property bool geht: feld.s.kann_fragen && !feld.s.fehlt
+                readonly property bool liest: feld.f.art === "liest"
+                readonly property bool geht: feld.s.kann_fragen && !feld.s.fehlt && !liest
                 readonly property bool denkt: feld.s.arbeit === "frage"
                 function stelle(t) { if (t.trim() !== "" && geht && feld.s.arbeit === "") { Ki.stelleFrage(t); eigene.text = ""; } }
                 Schrift {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold
                     maximumLineCount: 3; elide: Text.ElideRight
-                    text: feld.f.art === "auswahl" ? "Das hast du markiert:" : feld.f.namen.length ? feld.f.namen.join(", ") : feld.f.fehler ? "Das geht leider nicht" : "Was möchtest du wissen?"
+                    text: fragen.liest ? "Einen Augenblick, die Datei wird gelesen …" : (feld.f.art === "auswahl" && feld.f.text ? "Das hast du markiert:" : feld.f.namen.length ? feld.f.namen.join(", ") : feld.f.fehler ? "Das geht leider nicht" : "Was möchtest du wissen?")
                 }
                 Schrift { visible: feld.f.fehler !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: feld.f.fehler }
                 Rectangle {

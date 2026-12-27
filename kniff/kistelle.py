@@ -472,7 +472,14 @@ class KI(QObject):
     def frage_von_aussen(self, text):
         try:
             d = json.loads(text)
-            self.zeige_frage({"art": str(d["art"]), "namen": [str(n) for n in d["namen"]], "text": kifrage.kuerze(str(d["text"]))[0], "gekuerzt": bool(d["gekuerzt"]), "fehler": str(d["fehler"])})
+            nr = str(d.get("nr", ""))
+            neu = ({"art": str(d["art"]), "nr": nr, "geheim": d.get("geheim") is True, "namen": [str(n) for n in d["namen"]], "text": kifrage.kuerze(str(d["text"]))[0], "gekuerzt": bool(d["gekuerzt"]), "fehler": str(d["fehler"])})
+            if nr and neu["art"] != "liest":
+                if self.thema and self.thema.get("nr") == nr:       # sonst hat die Person inzwischen „Fertig“ gedrückt oder anderes gefragt
+                    self.thema = neu
+                    self.geaendert.emit()
+            else:
+                self.zeige_frage(neu)
         except (ValueError, KeyError, TypeError, RecursionError) as f:
             print("kniff: Frage an die KI:", f)
 
@@ -484,14 +491,14 @@ class KI(QObject):
     @pyqtSlot(str)
     def stelleFrage(self, frage):
         t, frage = self.thema, frage.strip()[:2000]
-        if t is None or not frage or self.frage:
+        if t is None or t["art"] == "liest" or not frage or self.frage:
             return
 
         def fertig(aus):
             if self.thema is t:
                 self.verlauf = (*self.verlauf, {"frage": frage, "antwort": aus[:20000]})[-5:]
         self.frage_helfer("frage", kifrage.bitte(frage, t, self.verlauf, "=" * 8 + secrets.token_hex(8)), fertig,
-                          ", ".join(t["namen"]) or ("markiertem Text" if t["text"] else ""))
+                          kifrage.protokollname(t))
 
     @pyqtSlot()
     def ohneText(self):

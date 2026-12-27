@@ -419,9 +419,9 @@ Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein M
 |---|---|
 | Unterstützte Dateien | Textdateien, PDF, Word, Excel, PowerPoint, OpenDocument, EPUB; bei Bildern und Scans der per Texterkennung (`tesseract`) gelesene Text, nicht das Bild |
 | Umfang | höchstens zehn Dateien und zusammen 60 kB Text; Kürzungen werden angezeigt |
-| Ausgeschlossen | versteckte Dateien und Ordner, Schlüssel- und Passwortdateien, Dateien mit privaten Schlüsseln |
-| Abschottung | wie „Nur reden“, unabhängig von der gewählten Stufe; der Helfer erhält den Text, keinen Zugriff auf die Datei, und erreicht ausschließlich seinen Anbieter |
-| Protokoll | Dateinamen, nicht jedoch Text, Frage oder Antwort |
+| Ausgeschlossen | versteckte Dateien und Ordner (auch auf Wechseldatenträgern), Dateien von Passwortverwaltungen, Tabellen mit einer Passwortspalte; Dateien und markierter Text mit erkennbaren privaten Schlüsseln (PEM, PuTTY, WireGuard, age, einige Zugriffstoken). Andere Geheimnisse erkennt Kniff nicht; maßgeblich ist die Vorschau |
+| Abschottung | wie „Nur reden“, unabhängig von der gewählten Stufe; der Helfer erhält den Text, keinen Zugriff auf die Datei, und erreicht ausschließlich seinen Anbieter; zusätzlich erlaubte Adressen gelten hier nicht |
+| Protokoll | Dateinamen, nicht jedoch Text, Frage oder Antwort; bei Dateien aus einem Geheimfach auch der Name nicht |
 
 ![KI zu einer Datei fragen](docs/bilder/ki-frage.png)
 

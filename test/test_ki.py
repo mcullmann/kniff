@@ -68,7 +68,7 @@ class Grenzen(Heim):
             d = self.heim / ".local/bin" / name
             d.write_text(f"#!/bin/sh\n{wie}\necho; echo \"[$@]\"; cat /proc/[0-9]*/cmdline | tr '\\0' ' '; ls {self.heim}/geheim.txt\npython3 - <<'E'\n{netz}E\n")
             d.chmod(0o755)
-            self.stelle(stufe="alles", helfer=name)
+            self.stelle(stufe="alles", helfer=name, adressen="example.org")
             with mock.patch.dict(os.environ, {"KNIFF_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"}):
                 r = subprocess.run([sys.executable, "-m", "kniff", "ki", "still"], capture_output=True, text=True, timeout=40, input="Was heißt „Brumsel“?\n" * 9000)
             self.assertEqual(r.stdout.count("Brumsel"), 9000, name + r.stderr)

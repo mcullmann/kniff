@@ -905,7 +905,7 @@ class Lauf:
         """Startet Vermittler und Steuerung, soweit die Stufe sie vorsieht."""
         from . import kihand, kinetz
         if self.stufe != "alles":
-            v = self.vermittler = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"), darf=lambda r: netz_erlaubt(einstellung() | ({"netz": "anbieter"} if self.nur_anbieter else {}), r),
+            v = self.vermittler = kinetz.Vermittler(horche(self.dienst / "netz"), lambda t: self.melde(f"abgelehnt: Verbindung zu {t}"), darf=lambda r: netz_erlaubt(einstellung() | ({"netz": "anbieter", "adressen": []} if self.nur_anbieter else {}), r),
                                                     verbunden=self.verbunden, begrenzt=lambda: self.nur_anbieter or (e := einstellung())["netz"] != "frei" or bool(e["gesperrt"]))
             threading.Thread(target=v.laufe, daemon=True).start()
         if self.stufe == "programme":
@@ -1096,7 +1096,7 @@ def starte(mehr=(), anmeldung=False):
 def frage_still(text, frist=240, zu=""):
     """Eine einzelne Frage in der strengsten Abschottung („Nur reden“), egal welche Stufe gewählt ist. Gibt die Antwort zurück.
 
-    zu: Name der Dateien, um die es geht. Fremder Inhalt kann Anweisungen enthalten; damit er nichts ausleitet, ist dann nur der Anbieter erreichbar."""
+    zu: Name der Dateien, um die es geht. Fremder Inhalt kann Anweisungen enthalten; damit er nichts ausleitet, ist dann nur der Anbieter erreichbar, auch wenn die Person weitere Adressen erlaubt hat."""
     lauf = Lauf(einstellung(), "reden")
     lauf.nur_anbieter = bool(zu)
     uebernimm_waisen()

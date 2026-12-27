@@ -461,7 +461,7 @@ class Feld(Gtk.Box):
         def da(_c, text):
             if text:
                 p = subprocess.Popen([*kniff(), "ki", "frage", "-"], cwd=Path.home(), stdin=subprocess.PIPE, start_new_session=True)
-                threading.Thread(target=p.communicate, args=(text.encode("utf-8", "replace")[-kifrage.BYTES * 2:],), daemon=True).start()
+                threading.Thread(target=p.communicate, args=(text.encode("utf-8", "replace")[:kifrage.BYTES * 4],), daemon=True).start()
         self.vte.copy_primary()
         Gtk.Clipboard.get(Gdk.SELECTION_PRIMARY).request_text(da)
 

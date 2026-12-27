@@ -1,6 +1,8 @@
+import contextlib
 import os
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -47,6 +49,36 @@ class Text(unittest.TestCase):
     def test_riesiges_archiv_bleibt_klein(self):
         with mock.patch.object(kifrage, "AUSGEPACKT", 1000):
             self.assertLessEqual(len(kifrage.lies(self.archiv("a.odt", teile={"content.xml": "x" * 5_000_000}))), 1000)
+
+    def test_praeparierte_dokumente_bremsen_nicht(self):
+        beginn = time.monotonic()
+        for n, t in (("a.docx", {"word/document.xml": "<" * 2_000_000}), ("a.epub", {"a.html": "<style>" * 300_000}), ("b.odt", {"content.xml": "<text:tab " * 200_000}), ("c.epub", {"9" * 5000 + ".html": "x", "²3.html": "y", "a1.html": "z"})):
+            with contextlib.suppress(ki.Nein):
+                kifrage.lies(self.archiv(n, teile=t))
+        self.assertLess(time.monotonic() - beginn, 5)
+        self.assertEqual(sorted(kifrage.lies(self.o / "c.epub").split()), ["x", "y", "z"])
+        self.assertEqual(kifrage.ohne_marken("<head><title>x</title></head><p>a<br/>b &lt;c&gt;</p><style>p{}</style><p>d</p>"), "a\nb <c>\nd")
+
+    def test_schluessel_und_passwoerter(self):
+        for i, t in enumerate(("PuTTY-User-Key-File-3: x", "[Interface]\nPrivateKey = abc=", "# x\nAGE-SECRET-KEY-1QQ", "-----BEGIN\rRSA PRIVATE KEY-----", "url,username,password\na,b,c", '"name";"Passwort"\n1;2')):
+            with self.assertRaises(ki.Nein, msg=t):
+                kifrage.lies(self.datei(f"{i}.csv", t))
+        self.assertEqual(kifrage.lies(self.datei("ok.txt", "Mein Passwort, das vergesse ich oft, steht nicht hier.")), "Mein Passwort, das vergesse ich oft, steht nicht hier.")
+        d = kifrage.auswahl("-----BEGIN OPENSSH PRIVATE KEY-----\nabc")
+        self.assertEqual(d["text"], "")
+        self.assertIn("Schlüssel", d["fehler"])
+
+    def test_verstecktes_auf_einem_stick(self):
+        p = self.datei("stick/.ssh/config", "Host geheim")
+        with mock.patch.dict(os.environ, {"HOME": str(self.o / "anderswo")}), self.assertRaises(ki.Nein):
+            kifrage.lies(p)
+
+    def test_namen_aus_dem_geheimfach_bleiben_geheim(self):
+        p = self.datei("fach/Scheidung.txt", "abc")
+        with mock.patch("kniff.geheim.mounts", return_value={str(self.o / "fach"): "x"}):
+            self.assertEqual(kifrage.protokollname(kifrage.sammle([str(p)])), "Dateien aus einem Geheimfach")
+        with mock.patch("kniff.geheim.mounts", return_value={}):
+            self.assertEqual(kifrage.protokollname(kifrage.sammle([str(p)])), "Scheidung.txt")
 
     def test_was_die_ki_nie_bekommt(self):
         (self.o / "zeiger.txt").symlink_to(self.datei(".ssh/id_rsa", "geheim"))
