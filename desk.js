@@ -79,7 +79,7 @@ window.OFADesk = function (wurzel, beiSkin) {
     const r = wurzel.getBoundingClientRect(), w = wurzel.clientWidth, h = wurzel.clientHeight; if (!w) return;
     const warEng = eng; W = w >= 900 ? Math.max(w, 1240) : w >= 620 ? 960 : 460; mass = w / W; H = h / mass; eng = W < 700;
     dk.style.width = W + 'px'; dk.style.height = H + 'px'; dk.style.transform = `scale(${mass})`; dk.classList.toggle('eng', eng);
-    if (skin) { if (warEng !== eng) { fenster.forEach(f => { if (eng) f.platz = 'oben'; }); } leiste(); fenster.forEach(lege); if (startAuf) startmenue(); }
+    if (skin) { if (warEng !== eng) { fenster.forEach(f => { if (eng) f.platz = 'oben'; }); } leiste(); const b = bereich(); fenster.forEach(f => { f.y = Math.max(b.y, Math.min(f.y, b.y + b.h - f.h)); lege(f); if (!f.platz) { f.y = Math.max(b.y, Math.min(f.y, b.y + b.h - f.h)); lege(f); } }); if (startAuf) startmenue(); }
   }
 
   /* ---- Fenster */
@@ -95,7 +95,7 @@ window.OFADesk = function (wurzel, beiSkin) {
   const plaetze = { Q: [0, 0, .5, .5], W: [.5, 0, .5, .5], A: [0, .5, .5, .5], S: [.5, .5, .5, .5], links: [0, 0, .5, 1], rechts: [.5, 0, .5, 1], oben: [0, 0, 1, 1] };
   const rechteck = p => { const b = bereich(), q = plaetze[p]; return { x: b.x + b.w * q[0], y: b.y + b.h * q[1], w: b.w * q[2], h: b.h * q[3] }; };
   function lege(f) {
-    const r = f.platz ? rechteck(f.platz) : f; if (!f.platz) { const b = bereich(); f.x = Math.min(Math.max(f.x, b.x - f.w + 90), b.x + b.w - 90); f.y = Math.min(Math.max(f.y, b.y), b.y + b.h - 50); }
+    const r = f.platz ? rechteck(f.platz) : f; if (!f.platz) { const b = bereich(); f.w = Math.min(f.w, Math.max(300, b.w - 8)); f.h = Math.min(f.h, Math.max(200, b.h - 8)); f.x = Math.min(Math.max(f.x, b.x - f.w + 90), b.x + b.w - 90); f.y = Math.min(Math.max(f.y, b.y), b.y + b.h - 50); }
     Object.assign(f.el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', display: f.klein ? 'none' : '' }); f.el.classList.toggle('max', f.platz === 'oben');
   }
   const aktiv = () => fenster.filter(f => !f.klein).sort((a, b) => b.z - a.z)[0];

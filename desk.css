@@ -1,6 +1,6 @@
 /* Bedienbarer Nachbau des Schreibtischs. Maße aus Kniff, Farben setzt desk.js je Skin. */
 .desk{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 8px #0b0d10,0 0 0 9px #5a6066,0 34px 70px -22px #000a;height:var(--dh,700px);background:#111;margin:0 9px}
-.desk.voll{position:fixed;inset:0;z-index:50;height:100dvh;margin:0;border-radius:0;box-shadow:none}
+.desk.voll{position:fixed;inset:52px 0 0;z-index:50;height:calc(100dvh - 52px);margin:0;border-radius:0;box-shadow:0 0 0 100vmax #0b0d10}
 .dk{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--dbg) center/cover;color:var(--ft);font:14px/1.35 Ubuntu,"Noto Sans",Onest,system-ui,sans-serif;user-select:none;-webkit-user-select:none;isolation:isolate}
 .dk button{font:inherit;color:inherit;padding:0}
 .dk input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
@@ -194,3 +194,4 @@
 @container (max-width:760px){.dk .vb,.dk .bl{display:none}.dk .suf{width:130px}}
 @container (max-width:660px){.dk .sl{width:168px}.dk .suf{display:none}}
 @container (max-width:520px){.dk .um{display:none}}
+.dk.eng .te .sh{font-size:16px}.dk.eng input,.dk.eng textarea{font-size:16px!important}
