@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>OFA one for all</title>
-<meta name="claude:search" content="Website für OFA one for all, eine kostenlose Linux-Oberfläche für die ganze Familie: Umsteiger, Kinder, Teens, Studis, Spieler, Nerds und Bürohelden. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von achtzehn Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, neun Profile), Handy-Meldungen am Rechner, Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
+<meta name="claude:search" content="Website für OFA one for all, eine kostenlose Linux-Oberfläche für die ganze Familie: Umsteiger, Kinder, Teens, Studis, Spieler, Nerds und Bürohelden. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von achtzehn Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, Zwischenablagen, Widgets, Einstellungen, nachgestellter KI-Helfer, neun Profile), Handy-Meldungen am Rechner, Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
 <meta name="description" content="OFA one for all: eine Linux-Oberfläche für alle, die an deinem Rechner sitzen. Kostenlos und quelloffen.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://cullmanns.de/"><meta property="og:locale" content="de_DE">
 <meta property="og:title" content="OFA one for all"><meta property="og:description" content="Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Gleich im Browser ausprobieren.">
@@ -102,11 +102,18 @@ kbd{font:inherit;font-weight:700;font-size:.88em;padding:2px 8px;border-radius:5
 #skinsatz{margin-top:26px;min-height:3.1em}
 
 /* Drin */
-.drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px;margin-top:44px}
-.drei img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:left top;border-radius:10px;margin-bottom:18px;box-shadow:0 0 0 1px var(--linie)}
-.drei p,.mehr dd{color:var(--nebentext)}
-.drei p{margin-top:6px}
-.mehr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:52px;padding-top:36px;border-top:1px solid var(--linie);font-size:16px}
+.vier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px clamp(28px,4vw,56px);margin-top:48px}
+.vier img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;margin-bottom:22px;box-shadow:0 0 0 1px var(--linie),0 22px 44px -26px #000a}
+.vier h3{font-size:26px}.vier p{margin:8px 0 18px;max-width:54ch}.vier p,.mehr dd{color:var(--nebentext)}.auch{margin-top:60px}
+#desk{scroll-margin:12px 0 76px}
+
+/* Versprechen */
+#wort{background:var(--bg) center/cover;padding-block:clamp(56px,8vw,112px)}#wort .fen{padding:clamp(26px,5vw,68px)}
+#wort h2{font-size:clamp(36px,6.4vw,76px);line-height:1}
+#wort dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(28px,5vw,72px);margin-top:48px}
+#wort dt{font-size:24px;font-weight:750;line-height:1.2;letter-spacing:-.015em}#wort dd{margin-top:8px;color:var(--nebentext)}
+
+.mehr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:24px;padding-top:28px;border-top:1px solid var(--linie);font-size:16px}
 .mehr dt{font-weight:700;margin-bottom:4px}
 
 /* Holen */
@@ -147,6 +154,7 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 @media(max-width:1000px){#gal{grid-template-columns:repeat(3,minmax(0,1fr))}.mehr{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:820px){#handy .buehne,.funk{grid-template-columns:minmax(0,1fr)}.schirm{order:-1;aspect-ratio:4/3}.phon>div{min-height:0}#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}h1{font-size:clamp(84px,25vw,176px)}}
 @media(max-width:620px){#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}.mehr{grid-template-columns:minmax(0,1fr);gap:20px}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
+@media(max-width:760px){.vier,#wort dl{grid-template-columns:minmax(0,1fr)}.vier{gap:48px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 
@@ -159,12 +167,12 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
   <div class="fen" id="wer"><div class="titel">Wer sitzt gerade davor?</div><div class="liste" role="group" aria-label="Wer sitzt gerade davor?"></div><p id="wersatz" aria-live="polite"></p></div>
 </div></section>
 
-<section id="probieren" class="weiss band"><div class="in"><h2>Setz dich einfach davor</h2><p class="vor">Das hier ist kein Bild. Öffne das Startmenü, klick dich durch die Ordner, tippe im Terminal „help“, zieh Fenster an den Rand.</p>
+<section id="probieren" class="weiss band"><div class="in"><h2>Setz dich einfach davor</h2><p class="vor">Das hier ist kein Bild. Öffne das Startmenü, klick dich durch die Ordner, tippe im Terminal „help“, dreh an den Einstellungen, frag den nachgestellten KI-Helfer.</p>
 <div class="wahl" role="group" aria-label="Wessen Schreibtisch?"></div>
 <p id="setuphin">Vier Fenster, gleich an ihrem Platz. Klick unten am Schreibtisch auf <b>Freizeit</b>: Auf derselben Arbeitsfläche liegen dann andere Programme an anderen Stellen, und mit <b>Arbeit</b> ist alles wieder da. <span class="geplant">Geplant, noch nicht in OFA</span> Mehrere Arbeitsflächen gibt es schon jetzt, sie wechseln mit <kbd>Win</kbd> + <kbd>Strg</kbd> + <kbd>→</kbd>.</p></div>
 <div class="in"><div class="desk" id="desk"></div><button id="dv">Vollbild beenden</button>
-<div class="tun2"><div class="tasten" id="kb"></div><div class="tasten wort" id="oe"><span>Öffnen:</span><button data-o="start">Startmenü</button><button data-o="dateien">Dateien</button><button data-o="terminal">Terminal</button><button data-o="spiel">Spielmodus</button></div><button class="knopf" id="voll">Im Vollbild ausprobieren</button></div>
-<p class="hin">Q, W, A und S liegen auf der Tastatur wie die vier Ecken auf dem Bildschirm. In OFA hältst du dazu die <kbd>Win</kbd>-Taste, hier reicht der Buchstabe, sobald du den Schreibtisch angeklickt hast. Der Nachbau läuft nur in deinem Browser. Er zeigt nur einen Ausschnitt, das echte OFA kann mehr.</p></div></section>
+<div class="tun2"><div class="tasten" id="kb"></div><div class="tasten wort" id="oe"><span>Öffnen:</span><button data-o="start">Startmenü</button><button data-o="dateien">Dateien</button><button data-o="terminal">Terminal</button><button data-o="ablage">Zwischenablage</button><button data-o="zeit">Widgets</button><button data-o="einstellungen">Einstellungen</button><button data-o="ki">KI-Helfer</button><button data-o="spiel">Spielmodus</button></div><button class="knopf" id="voll">Im Vollbild ausprobieren</button></div>
+<p class="hin">Q, W, A und S liegen auf der Tastatur wie die vier Ecken auf dem Bildschirm. In OFA hältst du dazu die <kbd>Win</kbd>-Taste, hier reicht der Buchstabe, sobald du den Schreibtisch angeklickt hast. <kbd>V</kbd> zeigt alles Kopierte, <kbd>C</kbd> die Widgets, <kbd>I</kbd> die Einstellungen, <kbd>J</kbd> die KI-Freigabe (in OFA zusätzlich mit <kbd>Umschalt</kbd>). Der Nachbau läuft nur in deinem Browser. Er zeigt nur einen Ausschnitt, das echte OFA kann mehr.</p></div></section>
 
 <section id="handy" class="band"><div class="in"><h2>Dein iPhone klingelt jetzt am Rechner</h2><p class="vor">Das Handy bleibt in der Tasche. Nachrichten und Anrufe erscheinen auf dem Bildschirm, über Bluetooth und ohne App. Tipp auf dem Handy etwas an und schau, was am Rechner passiert.</p>
 <div class="buehne"><div class="phon"><div><time></time><button data-m="0"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2-.1-3-.4L5 20l.8-3.600C4 15.100 3 13.200 3 11c0-4 4-7 9-7z"/></svg></i><span><b>Lina</b>Skatepark um vier?</span></button><button data-m="1"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2-.1-3-.4L5 20l.8-3.600C4 15.100 3 13.200 3 11c0-4 4-7 9-7z"/></svg></i><span><b>Lerngruppe</b>Raum geändert: heute B 204</span></button><button data-m="2"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3l3 5-2 2c1 2.500 3.500 5 6 6l2-2 5 3c0 2.500-2 4-4 4C10 21 3 14 3 7c0-2 1.500-4 4-4z"/></svg></i><span><b>Papa</b>ruft an</span></button></div></div>
@@ -177,22 +185,35 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 
 <section id="skins" class="band"><div class="in"><h2>Achtzehn Skins, und jeder darf anders sein</h2><p class="vor">Ein Skin ändert Farben, Leiste, Startmenü und Fenster auf einmal. Klick einen an, diese Seite zieht mit um.</p><div id="gal"></div><p id="skinsatz" aria-live="polite"></p></div></section>
 
-<section id="drin" class="weiss band"><div class="in"><h2>Alles drin, für jeden dosiert</h2><p class="vor">Zuerst siehst du nur, was man wirklich braucht. Der Schalter „Für Experten“ holt den Rest hervor.</p>
-<div class="drei">
-<figure><img src="img/exe.webp" alt="Assistent führt durch die Installation von Notepad++" loading="lazy"><div><h3>Windows-Programme per Doppelklick</h3><p>Ein Assistent erkennt die .exe, nennt vorhandene Linux-Fassungen und führt sonst Schritt für Schritt durch die Installation. Nicht jedes Programm läuft.</p></div></figure>
-<figure><img src="img/p-buero.webp" alt="Vier Fenster teilen sich den Bildschirm: Dateien, Tabelle, Brief und Notizen" loading="lazy"><div><h3>Vier Fenster, vier Tasten</h3><p><kbd>Win</kbd> + <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>A</kbd> oder <kbd>S</kbd> legt ein Fenster in die passende Ecke. Mit der Maus geht es am Bildschirmrand.</p></div></figure>
-<figure><img src="img/widgets.webp" alt="Widgets mit Uhr, Wetter, Kalender, Timer und Taschenrechner" loading="lazy"><div><h3>Der Tag hinter der Uhr</h3><p>Ein Klick auf die Uhr zeigt Wetter, Termine, Aufgaben, Timer und die letzten Änderungen aus deinen Online-Speichern.</p></div></figure>
+<section id="drin" class="weiss band"><div class="in"><h2>Vier Dinge, die du nie wieder hergibst</h2><p class="vor">Echte Bilder aus OFA. Alle vier kannst du oben am Schreibtisch gleich anfassen.</p>
+<div class="vier">
+<figure><img src="img/f-ablage.webp" alt="Liste „Alles Kopierte“ mit fünf nummerierten Einträgen, darunter ein Bild" width="800" height="500" loading="lazy"><div><h3>Kopiert ist kopiert</h3><p>Neues Kopieren löscht das alte nicht mehr. <kbd>Win</kbd> + <kbd>V</kbd> zeigt alles, eine Ziffer fügt es ein. Texte und Bilder, die letzten zwanzig sind da, die ersten neun mit einer Ziffer.</p><button class="knopf leer" data-zeig="ablage">Zwischenablagen ausprobieren</button></div></figure>
+<figure><img src="img/f-widgets2.webp" alt="Widgets mit Uhr, Kalender, Wetter und letzten Änderungen" width="800" height="500" loading="lazy"><div><h3>Dein Tag, einen Klick entfernt</h3><p>Klick auf die Uhr: Wetter, Termine, Aufgaben, Timer und was sich in deinen Ordnern getan hat. Such dir aus 16 Widgets deine aus.</p><button class="knopf leer" data-zeig="zeit">Widgets ausprobieren</button></div></figure>
+<figure><img src="img/f-einstellungen.webp" alt="Einstellungsfenster mit der Seite Bildschirme" width="800" height="500" loading="lazy"><div><h3>Alles einstellbar. Nichts Pflicht.</h3><p>Über 300 Einstellungen, jede in Worten, die man versteht. Die Suche findet sie sofort. Wer nichts ändert, hat trotzdem ein fertiges System.</p><button class="knopf leer" data-zeig="einstellungen">Einstellungen ausprobieren</button></div></figure>
+<figure><img src="img/f-ki.webp" alt="Freigabe der KI-Helfer: Nur reden, Bestimmte Ordner, Bestimmte Programme" width="800" height="500" loading="lazy"><div><h3>KI arbeitet für dich, nicht hinter dir</h3><p>Ab Werk aus. Schaltest du sie ein, wählst du auch, was sie sehen darf. <kbd>Win</kbd> + <kbd>Esc</kbd> beendet alle Helfer sofort.</p><button class="knopf leer" data-zeig="ki">KI-Helfer ausprobieren</button></div></figure>
 </div>
+<p class="hin">Du suchst dir den KI-Helfer selbst aus, zum Beispiel Claude Code, Codex, GitHub Copilot oder Mistral Vibe. Jeder braucht ein eigenes Konto beim Anbieter, manche kosten Geld. Was ein Helfer lesen darf, geht an diesen Anbieter. Die Freigaben gelten für Helfer, die du über OFA startest. In der Vorführung oben antwortet keine echte KI.</p>
+<h3 class="auch">Und das ist auch drin</h3>
 <dl class="mehr">
+<div><dt>Windows-Programme</dt><dd>Doppelklick auf die .exe, und ein Assistent führt durch die Installation. Nicht jedes Programm läuft.</dd></div>
+<div><dt>Vier Fenster, vier Tasten</dt><dd><kbd>Win</kbd> + <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>A</kbd> oder <kbd>S</kbd> legt ein Fenster in seine Ecke.</dd></div>
 <div><dt>Umzug von Windows</dt><dd>Holt Dateien und Lesezeichen. Die Windows-Platte wird nur gelesen, nie verändert.</dd></div>
-<div><dt>Backup und Rückweg</dt><dd>Sichert deine Dateien und merkt sich vor Updates den alten Stand.</dd></div>
+<div><dt>Backup und Rückweg</dt><dd>Sichert deine Dateien und merkt sich auf Wunsch vor Updates den alten Stand.</dd></div>
 <div><dt>Verschlüsseln</dt><dd>Geheimfächer und USB-Sticks mit Passwort, dazu ein Rettungszettel zum Ausdrucken.</dd></div>
 <div><dt>Diktieren</dt><dd><kbd>Win</kbd> + <kbd>H</kbd> halten und sprechen. Erkannt wird auf deinem Rechner, nicht im Netz.</dd></div>
-<div><dt>Mehrere Zwischenablagen</dt><dd><kbd>Win</kbd> + <kbd>V</kbd>, dann eine Ziffer: Schon ist das Richtige eingefügt.</dd></div>
 <div><dt>Text in Bildern finden</dt><dd>Die Suche liest auch Fotos und gescannte Briefe.</dd></div>
 <div><dt>Aufnehmen und bemalen</dt><dd>Bildschirm filmen, Fotos beschriften, Stellen unkenntlich machen.</dd></div>
-<div><dt>KI nur auf Wunsch</dt><dd>Ab Werk aus. Du bestimmst, was ein Helfer sehen darf, und <kbd>Win</kbd> + <kbd>Esc</kbd> beendet alles.</dd></div>
 </dl></div></section>
+
+<section id="wort"><div class="in"><div class="fen"><h2>Computer nerven genug. OFA nicht.</h2><p class="vor">Kopiertes ist weg, Fenster liegen übereinander, das Update hat etwas zerschossen. Alles unnötig, alles lösbar. Darum bauen wir OFA, und daran lassen wir uns messen.</p>
+<dl>
+<div><dt>Wer lesen kann, kann OFA.</dt><dd>Auch wer noch nie an einem Computer saß. Ein Rundgang holt dich ab, und jede Frage steht in ganzen Sätzen da.</dd></div>
+<div><dt>Für jeden Kopf und jeden Job.</dt><dd>Schule, Zocken, Büro, Server oder Haushalt: OFA passt sich der Arbeit an, nicht umgekehrt.</dd></div>
+<div><dt>Einfach anfangen. Grenzenlos weitermachen.</dt><dd>Am ersten Tag siehst du nur das Nötige. „Für Experten“ öffnet den ganzen Rest.</dd></div>
+<div><dt>Deine KI, deine Regeln.</dt><dd>Offen für viele Anbieter, eng begrenzt, wenn du es willst, und ganz aus, wenn nicht.</dd></div>
+<div><dt>Arbeit, die leicht von der Hand geht.</dt><dd>Vieles gleichzeitig kopiert, Gelöschtes mit <kbd>Strg</kbd> + <kbd>Z</kbd> zurück, auf Wunsch ein Rückweg vor jedem Update.</dd></div>
+<div><dt>Wirklich alle.</dt><dd>Eine größere Anzeige und einfachere Bedienung gibt es schon. Mehr Bedienungshilfen und weitere Sprachen folgen. <span class="geplant">Geplant</span></dd></div>
+</dl></div></div></section>
 
 <section id="holen" class="band"><div class="in"><h2>Ein Befehl für viele Linux-Systeme</h2><p class="vor">OFA zieht neben deiner jetzigen Oberfläche ein. Die bleibt, wie sie ist, und du wählst bei jeder Anmeldung neu.</p>
 <div class="holen"><div>
@@ -274,7 +295,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b
 $$('#gal [data-s]').forEach(b=>b.addEventListener('click',()=>desk.skin(b.dataset.s)));
 $('#kb').innerHTML='<span>Fenster schieben:</span>'+[['Q','oben links'],['W','oben rechts'],['A','unten links'],['S','unten rechts'],['ArrowLeft','linke Hälfte','←'],['ArrowRight','rechte Hälfte','→'],['ArrowUp','ganz groß','↑'],['ArrowDown','kleiner','↓']].map(t=>`<button data-t="${t[0]}" aria-label="Fenster: ${t[1]}" title="${t[1]}">${t[2]||t[0]}</button>`).join('');
 $('#kb').addEventListener('click',e=>{const b=e.target.closest('button');b&&desk.taste(b.dataset.t)});
-$('#oe').addEventListener('click',e=>{const o=e.target.closest('button')?.dataset.o;if(!o)return;e.stopPropagation();o==='start'?desk.startmenue():o==='spiel'?desk.spielmodus():desk.starte(o)});
+$('#oe').addEventListener('click',e=>{const o=e.target.closest('button')?.dataset.o;if(!o)return;e.stopPropagation();['ablage','zeit','einstellungen','ki'].includes(o)?desk.zeig(o):o==='start'?desk.startmenue():o==='spiel'?desk.spielmodus():desk.starte(o)});
+document.addEventListener('click',e=>{const o=e.target.closest('[data-zeig]')?.dataset.zeig;if(!o)return;e.stopPropagation();$('#desk').scrollIntoView({block:innerWidth>820?'end':'start'});desk.zeig(o)});
 /* Handy: Tippen links, Meldung rechts */
 const M=[['Lina · Nachrichten','Skatepark um vier? Bring die Kamera mit!'],['Lerngruppe · Nachrichten','Raum geändert: heute B 204. Bringt die Übung 7 mit!'],['Papa · Telefon','Eingehender Anruf',1]];
 const schick=i=>{const m=M[i],d=document.createElement('div');d.className='pm';d.innerHTML=`<img src="sym/handy.svg" alt=""><div><b>${m[0]}</b><p>${m[1]}</p>${m[2]?'<button class="ja">Annehmen</button><button>Ablehnen</button>':'<button>Löschen</button>'}</div>`;$('#post').prepend(d);while($('#post').children.length>2)$('#post').lastChild.remove();
