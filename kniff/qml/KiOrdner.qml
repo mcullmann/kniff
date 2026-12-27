@@ -21,6 +21,12 @@ ColumnLayout {
                 Schrift { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: zeile.modelData.name }
                 Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; font.pixelSize: 12; color: Thema.neben; text: zeile.modelData.fehler }
             }
+            Umschalter {
+                text: "darf ändern"
+                checked: !zeile.modelData.nurlesen
+                Accessible.name: "Die KI darf in " + zeile.modelData.name + " etwas ändern"
+                onToggled: Ki.nurLesen(zeile.modelData.id, !checked)
+            }
             Bildknopf { bild: "zu"; groesse: 15; padding: 7; text: zeile.modelData.name + " nicht mehr erlauben"; onClicked: Ki.ordner(zeile.modelData.id, false) }
         }
     }

@@ -741,7 +741,7 @@ Item {
             Item {
                 id: kiknopf
                 readonly property var s: Ki.stand
-                visible: leiste.meldet && (s.an || s.knopf)
+                visible: leiste.meldet && s.knopf
                 Layout.column: leiste.spalte(leiste.meldeplatz + 1)
                 Layout.row: leiste.zeile(leiste.meldeplatz + 1)
                 Layout.preferredWidth: leiste.hochkant ? leiste.dicke : 36

@@ -122,6 +122,7 @@ def kurz(pfad):
 
 class KI(QObject):
     geaendert = pyqtSignal()
+    protokollGeaendert = pyqtSignal()
 
     def __init__(self, kern):
         super().__init__(kern)
@@ -133,7 +134,9 @@ class KI(QObject):
         self.zuletzt = {}
         self.frage = None
         self.journal = None
+        self.zeilen, self.war_weg = "", None
         self.r.werteGeaendert.connect(self.geaendert)
+        self.r.werteGeaendert.connect(self.blende)
         self.uhr = QTimer(self, singleShot=True, interval=250)
         self.uhr.timeout.connect(self.lies)
         self.wache = QFileSystemWatcher(self)
@@ -144,9 +147,39 @@ class KI(QObject):
             print("kniff:", f)
 
     def start(self):
+        self.neue_sitzung()
+        self.war_weg = self.weg()
         self.lies()
         self.r.werteGeaendert.connect(self.lausche)
         self.lausche()
+
+    def neue_sitzung(self):
+        """Mit „Nach dem Anmelden aus“ beginnt jede Sitzung ohne KI. Ein Neustart der Oberfläche zählt nicht: Ihr Elternvorgang bleibt derselbe."""
+        kennung = f"{os.getppid()} {ki.startzeit(os.getppid())}"
+        try:
+            d = ki.laufordner() / "sitzung"
+            alt = d.read_text("utf-8") if d.exists() else ""
+            d.write_text(kennung, "utf-8")
+        except (ki.Nein, OSError) as f:
+            alt = ""
+            print("kniff:", f)
+        if alt != kennung and self.r("ki.abmelden") and self.r("ki.stufe") != "aus":
+            self.setzeStufe("aus")
+            ki.schreibe_protokoll("KI ausgeschaltet, weil eine neue Sitzung beginnt")
+
+    def stufe(self):
+        return ki.gilt(self.r("ki.stufe"))
+
+    def weg(self):
+        """Ganz ausgeblendet: keine Knöpfe, keine Tasten, keine Treffer. Zurück geht es über die Einstellungen."""
+        return self.r("ki.knopf") == "nie" and self.stufe() == "aus"
+
+    def blende(self):
+        w = self.weg()
+        if self.war_weg not in (None, w):
+            self.war_weg = w
+            self.k.werk.melde_tasten()
+            self.k.werk.tastenGeaendert.emit()
 
     def lies(self):
         neu = ki.laufende()
@@ -160,7 +193,8 @@ class KI(QObject):
 
     @pyqtProperty("QVariant", notify=geaendert)
     def stand(self):
-        r, stufe = self.r, self.r("ki.stufe")
+        r, stufe, knopf = self.r, self.stufe(), self.r("ki.knopf")
+        nurlesen = self.r.gemerkt.get("ki.nurlesen", [])
         e = ki.einstellung() | {"helfer": r("ki.helfer"), "befehl": r("ki.befehl")}
         try:
             name, fehlt = ki.helfer(e)[0], ""
@@ -170,11 +204,12 @@ class KI(QObject):
         for p in self.ordnerliste():
             try:
                 ki.pruefe_gemerkt(p)
-                ordner.append({"id": p, "name": kurz(p), "fehler": ""})
+                ordner.append({"id": p, "name": kurz(p), "fehler": "", "nurlesen": ki.nur_lesen(nurlesen, p)})
             except ki.Nein as f:
                 falsch = str(f)
-                ordner.append({"id": p, "name": kurz(p), "fehler": falsch})
-        return {"stufe": stufe, "stufenname": ki.STUFEN[stufe], "an": stufe != "aus", "knopf": r("ki.knopf"), "helfer": name, "fehlt": fehlt,
+                ordner.append({"id": p, "name": kurz(p), "fehler": falsch, "nurlesen": ki.nur_lesen(nurlesen, p)})
+        return {"stufe": stufe, "stufenname": ki.STUFEN[stufe], "an": stufe != "aus", "knopf": knopf == "immer" or knopf == "an" and stufe != "aus", "nie": knopf == "nie", "weg": self.weg(),
+                "erlaubt": list(ki.STUFEN)[:list(ki.STUFEN).index(ki.grenze()) + 1], "hoechstens": ki.STUFEN[ki.grenze()], "grenzen": self.grenzen(), "helfer": name, "fehlt": fehlt,
                 "kennung": e["helfer"], "ordner": ordner, "bereit": any(not o["fehler"] for o in ordner), "vorschlaege": self.vorschlaege(), "ordnerfehler": falsch, "programme": [self.k.programme.zeile(p) for p in self.erlaubte()],
                 "laeuft": [z for z in self.laeuft if not z.get("still")], "arbeit": self.arbeit, "meldung": self.meldung, "antwort": self.antwort,
                 "neu": self.neu["text"] if self.neu else "", "absturz": self.absturz or {}, "kann_fragen": e["helfer"] != "eigener"}
@@ -183,8 +218,40 @@ class KI(QObject):
     def helferliste(self):
         aus = []
         for k, z in ki.HELFER.items():
-            aus.append({"id": k, **{n: z.get(n, "") for n in ("name", "von", "text", "konto", "seite")}, "fein": z.get("fein", False), **kiholen.stand(k, self.r("ki.stufe"))})
+            aus.append({"id": k, **{n: z.get(n, "") for n in ("name", "von", "text", "konto", "seite")}, "fein": z.get("fein", False), **kiholen.stand(k, self.stufe())})
         return json.dumps(aus)
+
+    def grenzen(self):
+        """Was zusätzlich zur Stufe eingeschränkt ist, in einem Satz"""
+        r, t = self.r, []
+        if self.stufe() != "alles" and r("ki.netz") != "frei":
+            t.append("Internet nur zum Anbieter der KI")
+        if r("ki.zeit"):
+            t.append(f"höchstens {r('ki.zeit')} Minuten am Stück")
+        return "Außerdem gilt: " + ", ".join(t) + "." if t else ""
+
+    # ------------------------------------------------------------ Protokoll
+    @pyqtProperty(str, notify=protokollGeaendert)
+    def protokollzeilen(self):
+        """JSON: {zeilen: [{zeit, text, art}], mitschnitte: [Name]}"""
+        return self.zeilen or '{"zeilen": [], "mitschnitte": []}'
+
+    @pyqtSlot(int)
+    def liesProtokoll(self, anzahl):
+        neu = json.dumps({"zeilen": ki.protokollzeilen(anzahl), "mitschnitte": [m["name"] for m in ki.mitschnitte()]})
+        if neu != self.zeilen:
+            self.zeilen = neu
+            self.protokollGeaendert.emit()
+
+    @pyqtSlot()
+    def leereProtokoll(self):
+        ki.leere_protokoll()
+        self.liesProtokoll(8)
+
+    @pyqtSlot(str)
+    def spieleMitschnitt(self, name):
+        if name in [m["name"] for m in ki.mitschnitte()]:
+            self.im_terminal("mitschnitt", name)
 
     def ordnerliste(self):
         v = self.r.gemerkt.get("ki.ordner", [])
@@ -208,11 +275,9 @@ class KI(QObject):
     # ------------------------------------------------------------ Stufen
     @pyqtSlot(str)
     def setzeStufe(self, stufe):
-        if stufe not in ki.STUFEN:
+        if stufe not in ki.STUFEN or ki.gilt(stufe) != stufe:
             return
         self.meldung = ""
-        if stufe != "aus":
-            self.r.setze("ki.knopf", True)
         self.r.setze("ki.stufe", stufe)
         # Sofort auf die Platte: Laufende Helfer lesen die Stufe dort und enden, wenn sie nicht mehr stimmt.
         self.k.speichern.stop()
@@ -225,19 +290,20 @@ class KI(QObject):
 
     @pyqtSlot()
     def notaus(self):
-        self.gedrueckt = time.monotonic()
         n = ki.notaus()         # zuerst beenden, alles andere kann warten oder scheitern
         self.brich_ab()
         self.setzeStufe("aus")
         n += ki.notaus()        # was dazwischen noch gestartet ist
+        self.gedrueckt = time.monotonic()
         self.lies()
         self.k.selbstmeldung("KI ist aus", f"{n} Helfer wurde{'n' if n > 1 else ''} beendet." if n else "Es lief kein KI-Helfer.")
 
     gedrueckt = -9
 
-    def mitgehoert(self):
-        """Not-Aus trotz offenem Menü: Dort hat ein anderes Programm die Tastatur, die angemeldete Taste kommt nicht an."""
-        if time.monotonic() - self.gedrueckt > 1:
+    def mitgehoert(self, wann):
+        """Not-Aus trotz offenem Menü: Dort hat ein anderes Programm die Tastatur, die angemeldete Taste kommt nicht an. wann: Zeitpunkt des Drucks;
+        nur wenn der Not-Aus seitdem nicht schon auf dem üblichen Weg lief, ist er hier noch nötig."""
+        if wann - self.gedrueckt > .3:
             self.notaus()
 
     def tue(self, aktion):
@@ -292,7 +358,14 @@ class KI(QObject):
             self.meldung = str(f)
             self.geaendert.emit()
             return
+        self.r.gemerkt["ki.nurlesen"] = ki.nurlesen_neu(liste, self.r.gemerkt.get("ki.nurlesen", []))
         self.merke("ki.ordner", liste)
+
+    @pyqtSlot(str, bool)
+    def nurLesen(self, pfad, an):
+        self.meldung = ""
+        rest = [p for p in ki.nurlesen_neu(self.ordnerliste(), self.r.gemerkt.get("ki.nurlesen", [])) if p != pfad]
+        self.merke("ki.nurlesen", rest + ([pfad] if an and pfad in self.ordnerliste() else []))
 
     @pyqtSlot(str, bool)
     def programm(self, kennung, an):
@@ -332,7 +405,7 @@ class KI(QObject):
     # ------------------------------------------------------------ Eine Frage an den Helfer
     def frage_helfer(self, was, text, fertig):
         """Stellt eine einzelne Frage. Der Helfer läuft dafür ohne Dateien und Werkzeuge; zurück kommt nur Text."""
-        if self.frage or self.r("ki.stufe") == "aus":
+        if self.frage or self.stufe() == "aus":
             return
         self.k.speichern.stop()
         self.k.e.speichern()
@@ -440,7 +513,7 @@ class KI(QObject):
     # ------------------------------------------------------------ Absturzhilfe
     def lausche(self):
         """Liest mit, wenn systemd-coredump einen Absturz meldet, aber nur solange die KI an ist."""
-        soll = self.r("ki.stufe") != "aus" and self.r("ki.absturz") and self.r("ki.helfer") != "eigener" and shutil.which("journalctl") is not None
+        soll = self.stufe() != "aus" and self.r("ki.absturz") and self.r("ki.helfer") != "eigener" and shutil.which("journalctl") is not None
         if soll and self.journal is None:
             self.journal = p = QProcess(self)
             p.setStandardErrorFile(os.devnull)
