@@ -71,7 +71,8 @@ def xbm(name, bild):
 
 
 def knopfbilder(faktor):
-    n, rand = 10 * faktor, 4 * faktor   # breiter als hoch, damit sich die Knöpfe gut treffen lassen
+    """Nur das Zeichen, ohne Rand: Was breiter ist als der Knopf, rückt Openbox aus der Mitte."""
+    n = 10 * faktor
     leer = [[" "] * n for _ in range(n)]
 
     def neu():
@@ -84,10 +85,10 @@ def knopfbilder(faktor):
             for y in range(y0 + t, y1 - t):
                 m[y][x0 + t] = m[y][x1 - 1 - t] = "#"
     zu, klein, gross, zurueck = neu(), neu(), neu(), neu()
-    for i in range(n):
-        for d in range(-(faktor - 1), faktor + 1):
-            if 0 <= i + d < n:
-                zu[i][i + d] = zu[i][n - 1 - i - d] = "#"
+    for y in range(n):
+        for x in range(n):
+            if min(abs(x - y), abs(x + y - n + 1)) < faktor:
+                zu[y][x] = "#"
     for t in range(faktor):
         klein[n // 2 + t] = ["#"] * n
     kasten(gross, 0, 0, n, n)
@@ -96,7 +97,7 @@ def knopfbilder(faktor):
         for x in range(0, n - 2 * faktor):
             zurueck[y][x] = " "
     kasten(zurueck, 0, 2 * faktor, n - 2 * faktor, n)
-    return {k: [" " * rand + "".join(z) + " " * rand for z in m]
+    return {k: ["".join(z) for z in m]
             for k, m in {"close": zu, "iconify": klein, "max": gross, "max_toggled": zurueck}.items()}
 
 
@@ -127,8 +128,13 @@ def openbox_design(s, faktor=1):
     rand = misch(an, w["rand"], farbe(w["rand"])[1]) if w["rand"] else an
     kante = misch(an, w["lichtkante"], farbe(w["lichtkante"])[1]) if w.get("lichtkante") else rand
     k = s["klappe"]
+    # Openbox macht Knöpfe nur so hoch wie die Schrift. Ein Schatten, der nicht zu sehen ist, zählt als Schrift mit: Er vergrößert sie, und die Titelleiste bleibt gleich hoch.
+    luft = s["werte"]["titelhoehe"]
+    mehr = 0 if s["werte"]["knopfstil"] == "ampel" else min(luft - 1, 4)
+    schatten = f"shadow=y:shadowtint=0:shadowoffset={2 * mehr * faktor}" if mehr else "shadow=n"
     zeilen = {
-        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": s["werte"]["titelhoehe"] * faktor,
+        "window.active.label.text.font": schatten, "window.inactive.label.text.font": schatten,
+        "border.width": faktor, "padding.width": 9 * faktor, "padding.height": (luft - mehr) * faktor,
         "window.client.padding.width": 0, "window.client.padding.height": 0, "window.handle.width": 0,
         "window.active.border.color": kante if w.get("lichtkante") else rand,
         "window.inactive.border.color": misch(rand, aus, .5),
