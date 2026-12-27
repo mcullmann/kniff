@@ -118,7 +118,8 @@ Nach dem Neustart erscheint eine blaue Seite: „Enroll MOK“, „Continue“, 
 - USB-Debugging erlaubt einem Rechner am Kabel, das Handy zu bedienen, Apps einzurichten und Daten zu lesen. Das Handy fragt bei jedem neuen Rechner nach. Die Erlaubnis sollte nur dem eigenen Rechner gelten; nicht mehr benötigt, lässt sich USB-Debugging abschalten.
 - Solange die Webcam läuft, zeigt ein Fenster das übertragene Bild. Es gibt keine Kameraübertragung ohne sichtbares Fenster.
 - Die Regel `70-kniff-handy.rules` erlaubt der angemeldeten Person den Zugriff auf Geräte mit eingeschaltetem USB-Debugging (Schnittstelle ff/42/01).
-- Der Empfang vom iPhone läuft nur, solange das Fenster „Handy“ offen ist, und nur mit Code.
+- Der Empfang vom iPhone läuft nur, solange das Fenster „Handy“ offen ist, und nur mit Code. Den Code liest UxPlay aus einer Datei, auf die nur das eigene Konto Zugriff hat; in der Befehlszeile, die andere Konten lesen können, steht er nicht.
+- Wird der Begleitprozess gewaltsam beendet, endet auch scrcpy und damit die Kamera.
 
 **Firewall.** Kniff ändert sie nur auf ausdrücklichen Knopfdruck und nach Eingabe des Passworts. Geöffnet werden die Anschlüsse 1714 bis 1764 (TCP und UDP) für die privaten Adressbereiche 192.168.0.0/16, 10.0.0.0/8 und 172.16.0.0/12. Diese Bereiche verwenden auch fremde Netze, etwa in Cafés und Hotels: Die Freigabe gilt daher **in jedem privaten Netz**, nicht nur im eigenen. Die Seite hinter dem QR-Code ist auch dort nur bei geöffnetem Fenster und nur mit Schlüssel erreichbar; KDE Connect bleibt dagegen dauerhaft sichtbar, verlangt aber eine Kopplung. In fremden Netzen empfiehlt es sich, die Freigabe über „Firewall wieder schließen“ zurückzunehmen. Unterstützt werden ufw und firewalld. Scheitert eine Regel, nimmt das Skript die in diesem Lauf gesetzten zurück; Regeln, die vorher bestanden, bleiben erhalten. Zurücknehmen, vor dem Entfernen von Kniff empfohlen:
 

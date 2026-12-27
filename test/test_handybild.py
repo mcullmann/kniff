@@ -74,7 +74,10 @@ class Befehle(unittest.TestCase):
 
     def test_iphone_nur_mit_code(self):
         b = h.befehl({**AUFTRAG, "art": "iphone", "pin": "4711", "titel": "PC"})
-        self.assertEqual(b[b.index("-pin") + 1], "4711")
+        self.assertNotIn("4711", " ".join(b))       # Befehlszeilen sind für alle Konten lesbar
+        with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": o}):
+            p = h.startdatei("4711")
+            self.assertEqual((p.read_text(), p.stat().st_mode & 0o777), ("pin 4711\n", 0o600))
         self.assertEqual(b[b.index("-p") + 1], str(h.PORT))
 
     def test_erklaerungen(self):
@@ -83,6 +86,7 @@ class Befehle(unittest.TestCase):
                            ("ERROR: Failed to open output device: /dev/video7", "virtuelle Kamera"), ("sonst was", "Kabel")):
             self.assertIn(wort, h.erklaere(text, 1), text)
         self.assertNotIn("Kabel", h.erklaere("sonst was", 1, "iphone"))
+        self.assertIn("avahi-daemon", h.erklaere("*** ERROR: No DNS-SD Server found (DNSServiceRegister call returned kDNSServiceErr_Unknown)", 0, "iphone"))
 
 
 class Laden(unittest.TestCase):

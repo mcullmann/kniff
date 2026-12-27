@@ -7,6 +7,7 @@
 Der obere Teil sieht nach und rechnet. main() begleitet eine laufende Übertragung in einem eigenen Vorgang: So bleibt das Bild stehen,
 wenn das Fenster „Handy“ zugeht, und hinterher räumt jemand auf.
 """
+import ctypes
 import hashlib
 import json
 import os
@@ -216,8 +217,10 @@ def beende(frist=6):
 def starte(auftrag):
     """auftrag: {art, geraet, seite, mikro, drehung, pin, titel}. Läuft weiter, auch wenn das Fenster „Handy“ zugeht."""
     beende()
-    p = subprocess.Popen([sys.executable, "-m", "kniff.handybild", json.dumps({**auftrag, "fenster": os.getpid()})], cwd=Path(__file__).parent.parent,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
+    p = subprocess.Popen([sys.executable, "-m", "kniff.handybild"], cwd=Path(__file__).parent.parent,
+                     stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True)
+    with p.stdin:           # über die Eingabe, weil andere Konten Befehlszeilen lesen können
+        p.stdin.write(json.dumps({**auftrag, "fenster": os.getpid()}).encode())
     threading.Thread(target=p.wait, daemon=True).start()        # sonst bleibt es nach seinem Ende als Zombie stehen
     merke_stand(auftrag["art"], "startet", pid=p.pid)       # sofort, damit das Fenster nicht kurz „nichts läuft“ zeigt
 
@@ -226,7 +229,7 @@ def starte(auftrag):
 def befehl(a, scrcpy="scrcpy", video=""):
     """Der Aufruf für einen Auftrag."""
     if a["art"] == "iphone":
-        return ["uxplay", "-n", a["titel"], "-nh", "-p", str(PORT), "-pin", a["pin"]]
+        return ["uxplay", "-n", a["titel"], "-nh", "-p", str(PORT)]        # Der Code steht nicht hier: Die Befehlszeile kann jedes Konto am Rechner lesen.
     b = [scrcpy, "--serial=" + a["geraet"]]
     if a["art"] == "schirm":
         return b + ["--window-title=" + a["titel"], "--stay-awake", "--shortcut-mod=ralt"]      # Alt links bleibt für Kniff frei
@@ -234,6 +237,20 @@ def befehl(a, scrcpy="scrcpy", video=""):
     if a["drehung"]:
         b.append(f"--capture-orientation={a['drehung']}")
     return b + (["--audio-source=mic", "--audio-buffer=40"] if a["mikro"] else ["--no-audio"])
+
+
+def startdatei(pin):
+    """Der Code für UxPlay in einer Datei, die nur das eigene Konto lesen kann."""
+    p = laufordner() / "kniff-uxplayrc"
+    p.unlink(missing_ok=True)
+    with os.fdopen(os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+        f.write(f"pin {pin}\n")
+    return p
+
+
+def stirb_mit():
+    """Läuft im neuen Vorgang: Wird der Begleiter abgeschossen, endet auch das Programm mit der Kamera."""
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)       # PR_SET_PDEATHSIG
 
 
 FEHLER = ((r"before Android 12|requires Android 12", "Für die Webcam braucht das Handy Android 12 oder neuer."),
@@ -249,7 +266,7 @@ FEHLER = ((r"before Android 12|requires Android 12", "Für die Webcam braucht da
 
 def erklaere(ausgabe, code, art="schirm"):
     """Aus der Ausgabe des Programms ein Satz für Menschen; leer, wenn alles in Ordnung war."""
-    if code == 0:
+    if code == 0 and "*** ERROR" not in ausgabe:       # UxPlay meldet auch nach einem Fehler 0
         return ""
     for muster, satz in FEHLER:
         if re.search(muster, ausgabe, re.I):
@@ -270,7 +287,9 @@ def pactl(*a):
 class Mikrofon:
     """Ein Ausgang, den niemand hört, und ein Mikrofon, das ihn weitergibt."""
     def __init__(self):
-        self.module = []
+        r = pactl("list", "short", "modules")          # Reste, falls der letzte Begleiter abgestürzt ist
+        self.module = [z.split("\t")[0] for z in (r.stdout.splitlines() if r else ()) if f"sink_name={SENKE}" in z or f"source_name={MIKRO}" in z]
+        self.weg()
         for a in (("module-null-sink", "sink_name=" + SENKE, "sink_properties=device.description=" + MIKRONAME),
                   ("module-remap-source", f"master={SENKE}.monitor", "source_name=" + MIKRO, "source_properties=device.description=" + MIKRONAME)):
             r = pactl("load-module", *a)
@@ -304,8 +323,8 @@ class Mikrofon:
 
 
 # ------------------------------------------------------------ Begleiter
-def main(a):
-    a = json.loads(a[0])
+def main():
+    a = json.load(sys.stdin)
     art = a["art"]
     merke_stand(art, "startet")
     mikro = kind = None
@@ -313,7 +332,9 @@ def main(a):
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(s, lambda *_: zu_ende.set())
     umgebung = {**os.environ}
-    if art != "iphone":
+    if art == "iphone":
+        umgebung["UXPLAYRC"] = str(startdatei(a["pin"]))
+    else:
         umgebung["ADB"] = adb()
     if art == "webcam" and a["mikro"]:
         mikro = Mikrofon()
@@ -322,7 +343,7 @@ def main(a):
     try:
         oben, unten = os.openpty()          # In eine Röhre schreiben die Programme erst nach vielen Kilobyte, in ein Terminal jede Zeile sofort.
         try:
-            kind = subprocess.Popen(befehl(a, programm(), kamera()), env=umgebung, stdin=subprocess.DEVNULL, stdout=unten, stderr=unten)
+            kind = subprocess.Popen(befehl(a, programm(), kamera()), env=umgebung, stdin=subprocess.DEVNULL, stdout=unten, stderr=unten, preexec_fn=stirb_mit)
         except OSError as f:
             merke_stand(art, "fehler", f"Das Programm ließ sich nicht starten: {f.strerror}")
             return 1
@@ -350,6 +371,8 @@ def main(a):
             if laeuft and not stumm and mikro and re.search(r"Audio disabled|Failed to start audio capture|Audio capture error", text):
                 stumm = True
                 merke_stand(art, "laeuft", "Der Ton vom Handy fehlt. Mikrofon geht ab Android 11. Bei Android 11 muss das Handy beim Start entsperrt sein.")
+            if art == "iphone" and not Path(f"/proc/{a.get('fenster', 0)}").exists():
+                zu_ende.set()           # Das Fenster ist abgestürzt: Dann soll auch niemand mehr auf ein iPhone warten.
             zu_ende.wait(.05 if not gefangen else .3)
         if kind.poll() is None:
             kind.terminate()
@@ -369,9 +392,11 @@ def main(a):
     finally:
         if mikro:
             mikro.weg()
+        if art == "iphone":
+            (laufordner() / "kniff-uxplayrc").unlink(missing_ok=True)
         if art != "iphone" and not Path(f"/proc/{a.get('fenster', 0)}").exists():
             beende_adb()
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())
