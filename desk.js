@@ -23,18 +23,18 @@ const korbbild = () => `<svg class="bild" viewBox="0 0 64 64" aria-hidden="true"
 /* Programme: Name, Bild, Farbe des Leuchtens; die mit 1 gehen im Nachbau wirklich auf */
 const APPS = {
   dateien: ['Dateien', 'dateien', '#3b8cff', 1], terminal: ['Terminal', 'terminal', '#7f8dff', 1], editor: ['Texteditor', 'editor', '#e0a81e', 1], rechner: ['Rechner', 'rechner', '#e6743c', 1], skins: ['Skins', 'bemalen', '#d8568e', 1],
-  einstellungen: ['Einstellungen', 'einstellungen', '#23a094', 0], firefox: ['Firefox', 'firefox', '#ff8a2a', 0], thunderbird: ['Thunderbird', 'thunderbird', '#2f8fe8', 0], writer: ['LibreOffice Writer', 'libreoffice-writer', '#1f83c9', 0], calc: ['LibreOffice Calc', 'libreoffice-calc', '#2fa24c', 0],
+  einstellungen: ['Einstellungen', 'einstellungen', '#23a094', 0], firefox: ['Firefox', 'firefox', '#ff8a2a', 0], thunderbird: ['Thunderbird', 'thunderbird', '#2f8fe8', 0], writer: ['LibreOffice Writer', 'libreoffice-writer', '#1f83c9', 1], calc: ['LibreOffice Calc', 'libreoffice-calc', '#2fa24c', 1], kalender: ['Kalender', 'kalender', '#d9534a', 1],
   steam: ['Steam', 'steam', '#3f6fae', 0], discord: ['Discord', 'discord', '#5865f2', 0], heroic: ['Heroic', 'heroic', '#4a8fd8', 0], kart: ['SuperTuxKart', 'supertuxkart', '#d84b3a', 0], vlc: ['VLC', 'vlc', '#f28a1c', 0], gimp: ['GIMP', 'gimp', '#8a7a5c', 0], code: ['VS Code', 'code', '#2a8ad4', 0],
-  tuxpaint: ['Tux Paint', 'tuxpaint', '#e05a8a', 0], gcompris: ['GCompris', 'gcompris', '#4aa84a', 0], fotos: ['Fotos', 'shotwell', '#3a9ad0', 0], musik: ['Musik', 'rhythmbox', '#d8a01e', 0],
-  fresser: ['Fresser', 'fresser', '#e07a2a', 0], handy: ['Handy', 'handy', '#2f8fe0', 0], umzug: ['Umzug von Windows', 'umzug', '#3b8cff', 0], backup: ['Backup', 'backup', '#2f9e62', 0], verschluesseln: ['Verschlüsseln', 'verschluesseln', '#8a5cf0', 0]
+  tuxpaint: ['Tux Paint', 'tuxpaint', '#e05a8a', 0], gcompris: ['GCompris', 'gcompris', '#4aa84a', 0], fotos: ['Fotos', 'shotwell', '#3a9ad0', 0], musik: ['Musik', 'rhythmbox', '#d8a01e', 1],
+  fresser: ['Fresser', 'fresser', '#e07a2a', 0], handy: ['Handy', 'handy', '#2f8fe0', 1], umzug: ['Umzug von Windows', 'umzug', '#3b8cff', 0], backup: ['Backup', 'backup', '#2f9e62', 0], verschluesseln: ['Verschlüsseln', 'verschluesseln', '#8a5cf0', 0]
 };
-const TUT = { einstellungen: 'Alle Einstellungen in ganzen Sätzen. „Für Experten“ blendet den Rest ein.', fresser: 'Zeigt als Bild, was Speicherplatz, Arbeitsspeicher und Prozessor belegt.', handy: 'Verbindet iPhone oder Android per QR-Code, ohne App.', umzug: 'Holt Dateien und Lesezeichen von der Windows-Platte.', backup: 'Sichert deine Dateien und merkt sich vor Updates den alten Stand.', verschluesseln: 'Legt Geheimfächer und verschlüsselte USB-Sticks an.' };
+const TUT = { einstellungen: 'Alle Einstellungen in ganzen Sätzen. „Für Experten“ blendet den Rest ein.', fresser: 'Zeigt als Bild, was Speicherplatz, Arbeitsspeicher und Prozessor belegt.', umzug: 'Holt Dateien und Lesezeichen von der Windows-Platte.', backup: 'Sichert deine Dateien und merkt sich vor Updates den alten Stand.', verschluesseln: 'Legt Geheimfächer und verschlüsselte USB-Sticks an.' };
 const GRUND = ['dateien', 'terminal', 'editor', 'rechner', 'skins', 'einstellungen', 'fresser', 'handy', 'umzug', 'backup', 'verschluesseln'];
 
-/* Sechs vollständige Profile. Text = Inhalt einer Datei, Objekt = Ordner, 'bg/…' = Bild */
-const B = (...n) => Object.fromEntries(n.map(x => [x[0].replace('.svg', '.jpg'), 'bg/' + x[1] + '.svg']));
+/* Neun vollständige Profile. farben und grund überschreiben den Skin, solange niemand einen anderen wählt. Text = Inhalt einer Datei, Objekt = Ordner, 'bg/…' = Bild */
+const B = (...n) => Object.fromEntries(n.map(x => [x[0].replace('.svg', '.jpg'), 'bg/' + x[1] + (x[1].includes('.') ? '' : '.svg')]));
 const PROFILE = {
-  umsteiger: { name: 'Thomas', skin: 'vertraut', leiste: ['firefox', 'dateien', 'writer', 'thunderbird', 'editor'], start: ['firefox', 'dateien', 'thunderbird', 'writer', 'calc', 'umzug', 'editor', 'terminal'], auf: [['dateien', 'Dokumente']],
+  umsteiger: { name: 'Thomas', skin: 'vertraut', leiste: ['firefox', 'dateien', 'writer', 'thunderbird', 'editor'], start: ['firefox', 'dateien', 'thunderbird', 'writer', 'calc', 'umzug', 'editor', 'handy'], auf: [['dateien', 'Dokumente']],
     tipp: [['Win', '←'], 'schiebt das Fenster nach links'],
     fs: { Schreibtisch: { 'Von Windows': { 'Lesezeichen.html': 'Lesezeichen aus dem alten Browser', 'Eigene Notizen.txt': 'WLAN-Drucker steht im Flur.\nAuto: TÜV im März.' }, 'Erste Schritte.txt': 'Willkommen, Thomas!\n\nDer Startknopf ist unten links, wie du es kennst.\nWin + E öffnet deine Dateien.\nWin + V zeigt alles, was du kopiert hast.' }, Dokumente: { Briefe: { 'Kündigung Fitnessstudio.odt': 'Sehr geehrte Damen und Herren,\n\nhiermit kündige ich fristgerecht.' }, Rechnungen: { 'Strom 2026.pdf': '', 'Handy Dezember.pdf': '' }, 'Haushalt 2026.ods': '', 'Lebenslauf.odt': 'Lebenslauf Thomas', 'Einkaufszettel.txt': 'Milch\nBrot\nÄpfel\nKaffee' }, Downloads: { 'Formular.pdf': '', 'Fotos.zip': '' }, Bilder: B(['Berge.svg', 'vertraut'], ['Küste.svg', 'feinschliff'], ['Abendrot.svg', 'glas']), Musik: { 'Autofahrt.ogg': '' }, Videos: {} } },
   mac: { name: 'Lena', skin: 'ampel', leiste: ['dateien', 'firefox', 'thunderbird', 'fotos', 'musik', 'terminal'], start: ['firefox', 'dateien', 'fotos', 'musik', 'thunderbird', 'writer', 'gimp', 'terminal', 'skins'], auf: [['dateien', 'Bilder']],
@@ -43,13 +43,24 @@ const PROFILE = {
   kinder: { name: 'Mia', skin: 'abenteuer', leiste: ['tuxpaint', 'gcompris', 'kart', 'dateien', 'rechner'], start: ['tuxpaint', 'gcompris', 'kart', 'dateien', 'rechner', 'editor', 'skins', 'musik'], auf: [['dateien', '']],
     tipp: [['Win'], 'drücken und lostippen: So findest du alles'],
     fs: { Schreibtisch: { 'Mein Geheimplan.txt': 'Baumhaus!\n\n1. Bretter\n2. Seil\n3. Papa fragen\n4. Kekse' }, Dokumente: { Schule: { 'Referat Vulkane.odt': 'Vulkane\n\nEin Vulkan ist ein Berg, der Feuer spuckt.', 'Vokabeln.txt': 'tree = Baum\nhouse = Haus\nsun = Sonne' }, 'Wunschzettel.txt': 'Ein Teleskop\nRollschuhe\nEin Hund (bitte!)' }, Downloads: { 'Ausmalbild.png': '' }, Bilder: B(['Sonne und Wellen.svg', 'abenteuer'], ['Weltall.svg', 'kommando'], ['Berge.svg', 'tastenkarte']), Musik: { 'Tanzlied.ogg': '' }, Videos: { 'Schwimmbad.mp4': '' } } },
-  spieler: { name: 'Jonas', skin: 'kommando', leiste: ['steam', 'heroic', 'discord', 'firefox', 'dateien'], start: ['steam', 'heroic', 'kart', 'discord', 'firefox', 'dateien', 'fresser', 'terminal', 'skins'], auf: [['dateien', 'Bilder/Screenshots']], spiel: 1,
+  teens: { name: 'Emil', skin: 'nordlicht', leiste: ['handy', 'musik', 'discord', 'dateien', 'kart'], start: ['handy', 'musik', 'dateien', 'fotos', 'discord', 'kart', 'gimp', 'skins', 'terminal'], auf: [['handy']],
+    post: [[1800, 'Lina', 'Nachrichten', 'Skatepark um vier? Bring die Kamera mit!'], [5200, 'Papa', 'Telefon', 'Eingehender Anruf', 1]], tipp: [['Win', 'V'], 'zeigt alles, was du kopiert hast'],
+    fs: { Schreibtisch: { 'Songtext.txt': 'Strophe 1\n\nHalb vier, der Asphalt noch warm,\ndas Brett klemmt unterm linken Arm …' }, Dokumente: { 'Bio Referat.odt': 'Fotosynthese\n\nPflanzen machen aus Licht Zucker.', 'Stundenplan.txt': 'Mo  Mathe, Bio, Sport\nDi  Deutsch, Englisch, Kunst\nMi  Physik, Musik' }, Downloads: { 'Vom Handy': B(['Skatepark.svg', 'abenteuer'], ['Konzert.svg', 'samt'], ['Am See.svg', 'weitblick']) }, Bilder: B(['Nordlicht.svg', 'nordlicht'], ['Abend.svg', 'ampel'], ['Neon.svg', 'kommando']), Musik: { 'Beat 3.ogg': '' }, Videos: { 'Kickflip.mp4': '' } } },
+  studis: { name: 'Sofie', skin: 'milchglas', leiste: ['writer', 'dateien', 'handy', 'firefox', 'kalender'], start: ['writer', 'calc', 'dateien', 'handy', 'kalender', 'firefox', 'musik', 'editor', 'rechner'], auf: [['dateien', 'Dokumente']],
+    post: [[2200, 'Lerngruppe', 'Nachrichten', 'Raum geändert: heute B 204. Bringt die Übung 7 mit!']], tipp: [['Win', 'H'], 'halten und sprechen: OFA schreibt mit'],
+    fs: { Schreibtisch: { 'Fristen.txt': 'Hausarbeit   15. Januar\nRückmeldung  31. Januar\nBibliothek   Buch verlängern!' }, Dokumente: { 'Semester 3': { 'Statistik Übung 7.pdf': '', 'Folien Woche 9.pdf': '' }, Hausarbeit: { 'Gliederung.txt': '1 Einleitung\n2 Stand der Forschung\n3 Methode\n4 Ergebnisse\n5 Fazit' }, 'Mitschrift Psychologie.odt': 'Mitschrift, Woche 9\n\nGedächtnis: Kurzzeit, Langzeit, Vergessenskurve', 'Lernplan.ods': '', 'Praktikum Bewerbung.odt': 'Sehr geehrte Damen und Herren,' }, Downloads: { 'Vom Handy': B(['Tafel 1.svg', 'graphit'], ['Buchseite.svg', 'papier']) }, Bilder: B(['Milchlicht.svg', 'milchglas'], ['Balkon.svg', 'glas']), Musik: { 'Lernmusik.ogg': '' }, Videos: {} } },
+  spieler: { name: 'Jonas', skin: 'kommando', grund: 'bg/spiel.webp', farben: { gd: '50%', fk: 'rgba(22,24,40,.8)' }, leiste: ['steam', 'heroic', 'discord', 'firefox', 'dateien'], start: ['steam', 'heroic', 'kart', 'discord', 'firefox', 'dateien', 'fresser', 'terminal', 'skins'], auf: [['dateien', 'Bilder/Screenshots']], spiel: 1,
     tipp: [['Win', 'F'], 'gibt volle Kraft zum Spielen, und nichts stört'],
-    fs: { Schreibtisch: { 'Serverregeln.txt': 'Kein Friendly Fire\nVoice ab 20 Uhr\nWer zuletzt kommt, heilt.' }, Dokumente: { Spielstände: { 'Karriere.zip': '', 'Insel.zip': '' }, 'Tastenbelegung.txt': 'W A S D  laufen\nLeertaste springen\nE        benutzen' }, Downloads: { 'Mod-Paket.zip': '', 'Launcher.exe': '' }, Bilder: { Screenshots: B(['Planet.svg', 'kommando'], ['Nordlicht.svg', 'nordlicht'], ['Lichtwelle.svg', 'lichtkante'], ['Blaue Stunde.svg', 'lichtblau']), 'Wappen.png': '' }, Musik: { 'Bossfight.ogg': '' }, Videos: { 'Letzte Runde.mp4': '', 'Clutch.mkv': '' } } },
-  profis: { name: 'Alex', skin: 'graphit', leiste: ['terminal', 'dateien', 'code', 'firefox', 'fresser'], start: ['terminal', 'dateien', 'code', 'firefox', 'thunderbird', 'fresser', 'backup', 'verschluesseln', 'editor'], auf: [['dateien', 'Projekte/webseite', 'links'], ['terminal', 'Projekte', 'rechts']], tippe: ['ls', 'cat server.conf'],
+    fs: { Schreibtisch: { 'Serverregeln.txt': 'Kein Friendly Fire\nVoice ab 20 Uhr\nWer zuletzt kommt, heilt.' }, Dokumente: { Spielstände: { 'Karriere.zip': '', 'Insel.zip': '' }, 'Tastenbelegung.txt': 'W A S D  laufen\nLeertaste springen\nE        benutzen' }, Downloads: { 'Mod-Paket.zip': '', 'Launcher.exe': '' }, Bilder: { Screenshots: B(['Arena.svg', 'spiel.webp'], ['Blaue Halle.svg', 'spiel2.webp'], ['Dach.svg', 'spiel3.webp'], ['Lavaturm.svg', 'spiel4.webp']), 'Wappen.png': '' }, Musik: { 'Bossfight.ogg': '' }, Videos: { 'Letzte Runde.mp4': '', 'Clutch.mkv': '' } } },
+  nerds: { name: 'Alex', skin: 'graphit', grund: 'bg/matrix.webp', nerd: 1, leiste: ['terminal', 'dateien', 'code', 'firefox', 'fresser'], start: ['terminal', 'dateien', 'code', 'firefox', 'thunderbird', 'fresser', 'backup', 'verschluesseln', 'editor'],
+    farben: { gd: '78%', bar: 'linear-gradient(#020a05,#020a05)', bart: '#d3ffe2', bara: '#3dff7c', barr: '#1c7a43', sfl: 'linear-gradient(#5dff95,#17b34d)', kg: '#020a05', kf: '#0a2114', kt: '#d3ffe2', kn: '#7fc79a', ka: '#3dff7c', kat: '#001f0b', kr: '#1c7a43', krad: '0px', tf: '#0a2114', tt: '#d3ffe2', tk: '#3dff7c', tkt: '#001f0b', fr: '#030c07', fk: 'rgba(3,16,9,.86)', ft: '#c9ffdb', fn: '#7fc79a', fl: '#14502d', fa: '#3dff7c', fat: '#001f0b', fw: '#0d4a26', fh: '#0b2c19', fo: '#1fae55', ecke: '0px', frad: '0px', frand: '#1c7a43' },
+    auf: [['dateien', 'Projekte/webseite', 'A'], ['editor', 'Projekte/werkzeuge/regen.py', 'S'], ['terminal', 'Dokumente', 'W', ['cmatrix']], ['terminal', 'Projekte', 'Q', ['ls', 'cat server.conf']]],
     server: ['werkstatt', 'musik', 'foto'], tipp: [['Win', 'Strg', '1'], 'öffnet den ersten Server im Terminal'],
-    fs: { Schreibtisch: { 'Offen.txt': '- Zertifikate prüfen\n- Backup testen\n- Doku nachziehen' }, Dokumente: { 'Architektur.md': '# Architektur\n\nEin Reverse Proxy, drei Dienste, ein Backup.', 'Vertrag.pdf': '' }, Downloads: { 'debian-13.zip': '' }, Projekte: { webseite: { 'index.html': '<!doctype html>\n<title>Hallo</title>\n<h1>Hallo Welt</h1>', 'compose.yml': 'services:\n  web:\n    image: caddy\n    ports: ["8080:80"]', 'README.md': '# Webseite\n\nStarten mit: docker compose up' }, werkzeuge: { 'sichern.sh': '#!/bin/sh\nrsync -a ~/Projekte /mnt/sicherung/', 'zaehlen.py': 'print(sum(range(101)))' }, 'server.conf': 'Host werkstatt\n  HostName werkstatt.example\n  User alex' }, Bilder: B(['Höhenlinien.svg', 'graphit']), Musik: {}, Videos: {} } },
-  andere: { name: 'Inge', skin: 'weitblick', leiste: ['firefox', 'thunderbird', 'dateien', 'fotos'], start: ['firefox', 'thunderbird', 'fotos', 'dateien', 'writer', 'handy', 'backup', 'rechner'], auf: [['dateien', '']],
+    fs: { Schreibtisch: { 'Offen.txt': '- Zertifikate prüfen\n- Backup testen\n- Doku nachziehen' }, Dokumente: { 'Architektur.md': '# Architektur\n\nEin Reverse Proxy, drei Dienste, ein Backup.', 'Vertrag.pdf': '' }, Downloads: { 'debian-13.zip': '' }, Projekte: { webseite: { 'index.html': '<!doctype html>\n<title>Hallo</title>\n<h1>Hallo Welt</h1>', 'compose.yml': 'services:\n  web:\n    image: caddy\n    ports: ["8080:80"]', 'README.md': '# Webseite\n\nStarten mit: docker compose up' }, werkzeuge: { 'sichern.sh': '#!/bin/sh\nrsync -a ~/Projekte /mnt/sicherung/', 'regen.py': 'import random, time\n\nZEICHEN = "01<>+*=#"\n\nwhile True:\n    print("".join(random.choice(ZEICHEN + " " * 9)\n                  for _ in range(100)))\n    time.sleep(.04)' }, 'server.conf': 'Host werkstatt\n  HostName werkstatt.example\n  User alex' }, Bilder: B(['Regen.svg', 'matrix.webp'], ['Höhenlinien.svg', 'graphit']), Musik: {}, Videos: {} } },
+  buero: { name: 'Karim', skin: 'feinschliff', leiste: ['dateien', 'calc', 'writer', 'kalender', 'thunderbird'], start: ['writer', 'calc', 'dateien', 'kalender', 'thunderbird', 'firefox', 'musik', 'editor', 'handy'], auf: [],
+    setups: { Arbeit: [['kalender', null, 'S'], ['writer', null, 'A', 'tief'], ['calc', null, 'W', 'hoch'], ['dateien', 'Dokumente/Angebote', 'Q']], Freizeit: [['dateien', 'Bilder', 'S'], ['musik', null, 'W', 'tief'], ['fotos', null, 'links', 'hoch']] }, tipp: [['Win', 'Z'], 'teilt den Bildschirm für zwei oder vier Fenster'],
+    fs: { Schreibtisch: { 'Heute.txt': '9:30   Angebot abschicken\n11:00  Lieferung klären\n15:00  Rechnungen\n\nFeierabend: 17 Uhr' }, Dokumente: { Angebote: { 'Café am Markt.odt': 'Angebot für das Café am Markt', 'Kalkulation.ods': '', 'Lieferplan.pdf': '', 'Notizen.txt': 'Farbe der Stühle klären' }, Rechnungen: { 'Dezember.pdf': '' } }, Downloads: { 'Grundriss.pdf': '' }, Bilder: B(['Strand.svg', 'feinschliff'], ['Segeln.svg', 'weitblick'], ['Berge.svg', 'vertraut'], ['Abendrot.svg', 'glas']), Musik: { 'Feierabend.ogg': '' }, Videos: {} } },
+  jedermann: { name: 'Inge', skin: 'weitblick', leiste: ['firefox', 'thunderbird', 'dateien', 'fotos'], start: ['firefox', 'thunderbird', 'fotos', 'dateien', 'writer', 'handy', 'backup', 'rechner'], auf: [['dateien', '']],
     tipp: [['Win', 'V'], 'zeigt alles, was du kopiert hast'],
     fs: { Schreibtisch: { 'Telefonliste.txt': 'Arztpraxis   auf dem Kühlschrank\nEnkel        im Handy\nNachbarin    klingeln' }, Dokumente: { 'Rezept Apfelkuchen.txt': '1 kg Äpfel\n250 g Mehl\n125 g Butter\n100 g Zucker\n\n180 Grad, 50 Minuten', 'Brief an die Kasse.odt': 'Sehr geehrte Damen und Herren,', 'Garantie Waschmaschine.pdf': '' }, Downloads: { 'Fahrplan.pdf': '' }, Bilder: B(['Am See.svg', 'weitblick'], ['Urlaub.svg', 'feinschliff'], ['Herbst.svg', 'werkbank']), Musik: { 'Walzer.ogg': '' }, Videos: { 'Enkel läuft.mp4': '' } } }
 };
@@ -59,9 +70,25 @@ const istOrdner = v => v && typeof v === 'object';
 const sortiert = o => Object.keys(o).sort((a, b) => istOrdner(o[b]) - istOrdner(o[a]) || a.localeCompare(b, 'de', { numeric: true }));
 const zahl = n => n === 1 ? '1 Element' : `${n} Elemente`;
 
+/* Zeichenregen: läuft nur, solange er zu sehen ist, und steht still, wenn jemand weniger Bewegung wünscht */
+const blatt_ = new Image(); blatt_.src = 'bg/zeichen.webp';
+const getoent = f => { const c = document.createElement('canvas'); c.width = blatt_.width; c.height = 20; const x = c.getContext('2d'); x.drawImage(blatt_, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = f; x.fillRect(0, 0, c.width, 20); return c; };
+window.OFARegen = function (c, g = 16) {
+  let w = 0, h = 0, y = [], v = [], bild = 0, zuletzt = 0, aus = false, da = true, gruen, hell; const x = c.getContext('2d'), ruhe = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const io = new IntersectionObserver(e => da = e.at(-1).isIntersecting); io.observe(c);
+  const mass = () => { const a = c.clientWidth, b = c.clientHeight; if (a === w && b === h || !a) return; w = c.width = a; h = c.height = b; const n = Math.ceil(w / g); y = Array.from({ length: n }, () => Math.random() * -h / g); v = y.map(() => .45 + Math.random() * .55); };
+  const zeichen = (q, i, z) => x.drawImage(q, (Math.random() * 40 | 0) * 20, 0, 20, 20, i * g, z * g, g, g);
+  const schritt = () => { mass(); if (!w) return; x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.075)'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
+    y.forEach((z, i) => { const a = Math.floor(z), n = Math.floor(z + v[i]); if (n > a) { x.clearRect(i * g, a * g, g, g); zeichen(gruen, i, a); zeichen(hell, i, n); } y[i] = z + v[i]; if (n * g > h && Math.random() > .96) y[i] = -4; }); };
+  const lauf = t => { if (aus) return; bild = requestAnimationFrame(lauf); if (!da || t - zuletzt < 55) return; zuletzt = t; schritt(); };
+  const los = () => { if (aus) return; gruen = getoent('#2ee56b'); hell = getoent('#e2ffeb'); for (let i = 0; i < (ruhe ? 90 : 40); i++) schritt(); if (!ruhe) bild = requestAnimationFrame(lauf); };
+  blatt_.complete && blatt_.width ? requestAnimationFrame(los) : blatt_.addEventListener('load', los, { once: true });
+  return () => { aus = true; cancelAnimationFrame(bild); io.disconnect(); };
+};
+
 window.OFADesk = function (wurzel, beiSkin) {
   const dk = document.createElement('div'); dk.className = 'dk'; wurzel.append(dk);
-  let W = 1280, H = 760, mass = 1, eng = false, skin, s, profil, P, fs, fenster = [], startAuf = false, gekonnt = false, spiel = false, zMax = 10;
+  let W = 1280, H = 760, mass = 1, eng = false, skin, s, profil, P, fs, fenster = [], startAuf = false, gekonnt = false, spiel = false, zMax = 10, eigen = false, setup = '', wink = false, flaeche = 1, post = [], wartet = [], uhren = [], plan = null;
   const $ = q => dk.querySelector(q);
   const el = (h, k) => { const d = document.createElement('div'); d.className = k || ''; d.innerHTML = h; return d; };
 
@@ -79,12 +106,12 @@ window.OFADesk = function (wurzel, beiSkin) {
     const r = wurzel.getBoundingClientRect(), w = wurzel.clientWidth, h = wurzel.clientHeight; if (!w) return;
     const warEng = eng; W = w >= 900 ? Math.max(w, 1240) : w >= 620 ? 960 : 460; mass = w / W; H = h / mass; eng = W < 700;
     dk.style.width = W + 'px'; dk.style.height = H + 'px'; dk.style.transform = `scale(${mass})`; dk.classList.toggle('eng', eng);
-    if (skin) { if (warEng !== eng) { fenster.forEach(f => { if (eng) f.platz = 'oben'; }); } leiste(); const b = bereich(); fenster.forEach(f => { f.y = Math.max(b.y, Math.min(f.y, b.y + b.h - f.h)); lege(f); if (!f.platz) { f.y = Math.max(b.y, Math.min(f.y, b.y + b.h - f.h)); lege(f); } }); if (startAuf) startmenue(); }
+    if (skin) { if (warEng !== eng) { if (setup) setzeSetup(setup, true); else fenster.forEach(f => { if (eng) f.platz = 'oben'; }); } leiste(); const b = bereich(); fenster.forEach(f => { f.y = Math.max(b.y, Math.min(f.y, b.y + b.h - f.h)); lege(f); if (!f.platz) { f.y = Math.max(b.y, Math.min(f.y, b.y + b.h - f.h)); lege(f); } }); if (startAuf) startmenue(); }
   }
 
   /* ---- Fenster */
   function neuesFenster(app, w, h, opt = {}) {
-    const f = { app, el: el('', 'fe'), w, h, id: ++nr, platz: opt.platz || (eng && w > 420 ? 'oben' : ''), klein: false };
+    const f = { app, el: el('', 'fe'), w, h, id: ++nr, platz: opt.platz || (eng && w > 420 ? 'oben' : ''), klein: false, fl: flaeche };
     const b = bereich(), n = fenster.length; f.w = Math.min(w, b.w - 16); f.h = Math.min(h, b.h - 16);
     if (opt.ecke) { opt.x = b.x + b.w - f.w - 26 - (n % 4) * 14; opt.y = b.y + b.h - f.h - 22 - (n % 4) * 14; }
     f.x = opt.x ?? b.x + Math.max(8, Math.min((b.w - f.w) * (app === 'dateien' ? .36 : .5) + (n % 4) * 34 - 20, b.w - f.w - 8)); f.y = opt.y ?? b.y + Math.max(8, Math.min((b.h - f.h) / 2.4 + (n % 4) * 30 - 30, b.h - f.h - 8));
@@ -92,16 +119,16 @@ window.OFADesk = function (wurzel, beiSkin) {
     f.el.addEventListener('pointerdown', () => vorn(f), true);
     f.griff = el('', 'griff'); f.el.append(f.griff); dk.append(f.el); fenster.push(f); ziehen(f); vorn(f); lege(f); return f;
   }
-  const plaetze = { Q: [0, 0, .5, .5], W: [.5, 0, .5, .5], A: [0, .5, .5, .5], S: [.5, .5, .5, .5], links: [0, 0, .5, 1], rechts: [.5, 0, .5, 1], oben: [0, 0, 1, 1] };
+  const plaetze = { Q: [0, 0, .5, .5], W: [.5, 0, .5, .5], A: [0, .5, .5, .5], S: [.5, .5, .5, .5], links: [0, 0, .5, 1], rechts: [.5, 0, .5, 1], oben: [0, 0, 1, 1], hoch: [0, 0, 1, .5], tief: [0, .5, 1, .5] };
   const rechteck = p => { const b = bereich(), q = plaetze[p]; return { x: b.x + b.w * q[0], y: b.y + b.h * q[1], w: b.w * q[2], h: b.h * q[3] }; };
   function lege(f) {
     const r = f.platz ? rechteck(f.platz) : f; if (!f.platz) { const b = bereich(); f.w = Math.min(f.w, Math.max(300, b.w - 8)); f.h = Math.min(f.h, Math.max(200, b.h - 8)); f.x = Math.min(Math.max(f.x, b.x - f.w + 90), b.x + b.w - 90); f.y = Math.min(Math.max(f.y, b.y), b.y + b.h - 50); }
-    Object.assign(f.el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', display: f.klein ? 'none' : '' }); f.el.classList.toggle('max', f.platz === 'oben');
+    Object.assign(f.el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', display: f.klein || f.fl !== flaeche ? 'none' : '' }); f.el.classList.toggle('max', f.platz === 'oben');
   }
-  const aktiv = () => fenster.filter(f => !f.klein).sort((a, b) => b.z - a.z)[0];
-  function vorn(f) { if (startAuf) startZu(); f.klein = false; f.z = ++zMax; f.el.style.zIndex = f.z; f.el.style.display = ''; malVorn(); }
+  const aktiv = () => fenster.filter(f => !f.klein && f.fl === flaeche).sort((a, b) => b.z - a.z)[0];
+  function vorn(f) { if (startAuf) startZu(); f.klein = false; f.fl = flaeche; f.z = ++zMax; f.el.style.zIndex = f.z; f.el.style.display = ''; malVorn(); }
   function malVorn() { const a = aktiv(); fenster.forEach(f => f.el.classList.toggle('vorn', f === a)); leisteStand(); }
-  function schliesse(f) { f.el.remove(); fenster = fenster.filter(x => x !== f); malVorn(); }
+  function schliesse(f) { f.ende && f.ende(); f.el.remove(); fenster = fenster.filter(x => x !== f); malVorn(); }
   function schieb(p, f = aktiv()) { if (!f) return melde('Öffne zuerst ein Fenster.'); if (p === 'unten') { if (f.platz) f.platz = ''; else f.klein = true; } else f.platz = p; if (!f.klein) vorn(f); lege(f); malVorn(); }
   function ziehen(f) {
     const los = (e, tu, ende) => { const x0 = e.clientX, y0 = e.clientY; const m = ev => tu((ev.clientX - x0) / mass, (ev.clientY - y0) / mass, ev), u = () => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); f.el.classList.remove('zieht'); ende && ende(); }; addEventListener('pointermove', m); addEventListener('pointerup', u); addEventListener('pointercancel', u); };
@@ -126,7 +153,7 @@ window.OFADesk = function (wurzel, beiSkin) {
   dk.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; const f = fenster.find(f => f.el.contains(b)); if (!f) return; const t = b.dataset.f; if (t === 'zu') schliesse(f); else if (t === 'klein') { f.klein = true; lege(f); malVorn(); } else { f.platz = f.platz === 'oben' ? '' : 'oben'; lege(f); } });
   const inhalt = (f, h) => { f.el.innerHTML = h; f.el.append(f.griff); };
   const teiler = n => `<button class="kb tl${n === 2 ? ' an' : ''}" data-t="2" aria-label="Halbieren" title="Halbieren">${ic('geteilt')}</button><button class="kb tl${n === 4 ? ' an' : ''}" data-t="4" aria-label="Vierteln" title="Vierteln">${ic('gitter4')}</button>`;
-  Z.gitter4 = '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/>';
+  Z.glocke = '<path d="M6 17h12c-1.500-1.500-2-3.500-2-6a4 4 0 00-8 0c0 2.500-.5 4.500-2 6zM10.500 20h3M12 5V4"/>'; Z.gitter4 = '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/>';
 
   /* ---- Dateien */
   function dateien(pfad, platz) {
@@ -193,7 +220,7 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
   /* ---- Terminal */
   function terminal(pfad, platz, tippe) {
     const f = neuesFenster('terminal', 640, 380, { platz, ecke: 1 }), nutzer = P.name.toLowerCase(); let reiter = [], r = 0;
-    const HILFE = 'Zum Ausprobieren:\n  ls            zeigt, was im Ordner liegt\n  cd Dokumente  wechselt in den Ordner, cd .. zurück\n  cat DATEI     zeigt eine Datei\n  mkdir NAME    legt einen Ordner an (schau in „Dateien“!)\n  touch NAME    legt eine Datei an\n  rm NAME       entfernt eine Datei\n  tree, pwd, date, whoami, echo, history, clear\n  open NAME     öffnet Datei oder Ordner\nTab ergänzt Namen, ↑ holt frühere Befehle zurück.';
+    const HILFE = 'Zum Ausprobieren:\n  ls            zeigt, was im Ordner liegt\n  cd Dokumente  wechselt in den Ordner, cd .. zurück\n  cat DATEI     zeigt eine Datei\n  mkdir NAME    legt einen Ordner an (schau in „Dateien“!)\n  touch NAME    legt eine Datei an\n  rm NAME       entfernt eine Datei\n  tree, pwd, date, whoami, echo, history, clear\n  open NAME     öffnet Datei oder Ordner\n  cmatrix       lässt es regnen, ein Klick hört auf\nTab ergänzt Namen, ↑ holt frühere Befehle zurück.';
     const blatt = p => {
       const b = { p: p || [], el: el('', 'sh'), alt: [], i: 0, host: 'ofa' }; b.titel = 'Terminal';
       const ort = () => '~' + b.p.map(x => '/' + x).join(''), pr = () => `${nutzer}@${b.host}:${ort()}$ `;
@@ -222,6 +249,7 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
           case 'tree': { const o = []; const t = (x, v) => sortiert(x).forEach((k, i, l) => { const e = i === l.length - 1; o.push(v + (e ? '└── ' : '├── ') + k); istOrdner(x[k]) && t(x[k], v + (e ? '    ' : '│   ')); }); sag('.'); t(hol(p), ''); sag(o.join('\n')); return true; }
           case 'open': case 'xdg-open': case 'mousepad': if (v === undefined) return fehlt(); oeffne(p); return true;
           case 'ssh': sag('In OFA wärst du jetzt auf deinem Server. Dieser Nachbau baut keine Verbindungen auf.'); return true;
+          case 'cmatrix': case 'matrix': { const c = document.createElement('canvas'), d = el('', 'mx'), kante = b.el.parentElement; d.append(c); b.el.append(d); b.el.classList.add('voll'); const halt = window.OFARegen(c), zu = () => { halt(); d.remove(); b.el.classList.remove('voll'); b.mx = null; b.in.focus({ preventScroll: true }); }; b.mx = zu; d.addEventListener('click', e => { e.stopPropagation(); zu(); }); return true; }
           case 'exit': schluss(b); return true;
           case 'sudo': sag('Hier gibt es nichts zu verwalten. Schön, dass du fragst.'); return true;
           default: return fehl(`${c}: Befehl nicht gefunden. „help“ zeigt, was hier geht.`);
@@ -230,7 +258,7 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
       b.tu = z => { aus(`<span class="pr">${esc(pr())}</span>${esc(z)}`); if (z.trim()) b.alt.push(z); b.i = b.alt.length; z.split(';').forEach(y => y.split('&&').every(x => lauf(x.trim()))); prmal(); };
       b.zeile = el('<span class="pr"></span><input autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Befehl eingeben">', 'ein'); b.el.append(b.zeile); b.in = b.zeile.lastChild;
       const prmal = () => { b.zeile.firstChild.textContent = pr(); requestAnimationFrame(() => b.el.scrollTop = 1e6); }; prmal();
-      b.in.addEventListener('keydown', e => { e.stopPropagation();
+      b.in.addEventListener('keydown', e => { e.stopPropagation(); if (b.mx) { e.preventDefault(); return b.mx(); }
         if (e.key === 'Enter') { const z = b.in.value; b.in.value = ''; b.tu(z); }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); b.i = Math.max(0, Math.min(b.alt.length, b.i + (e.key === 'ArrowUp' ? -1 : 1))); b.in.value = b.alt[b.i] || ''; }
         else if (e.key === 'Tab' && !e.shiftKey && b.in.value.trim()) { e.preventDefault(); const m = b.in.value.match(/^(.*?)(\S*)$/), i = m[2].lastIndexOf('/') + 1, o = hol(pfade(m[2].slice(0, i), b.p)), x = istOrdner(o) ? sortiert(o).filter(k => k.toLowerCase().startsWith(m[2].slice(i).toLowerCase())) : [];
@@ -260,12 +288,12 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
 
   /* ---- Kleine Fenster */
   const titel = (n, t) => `<div class="kopf">${ampel()}<span class="ti">${esc(n)}</span><div class="luft"></div>${t || ''}${knoepfe()}</div>`;
-  function fensterText(p) {
-    const f = neuesFenster('editor', 520, 400), n = p ? p.at(-1) : 'Ohne Titel.txt'; f.neu2 = () => { const t = f.el.querySelector('textarea').value; mal(t); };
+  function fensterText(p, platz) {
+    const f = neuesFenster('editor', 520, 400, { platz }), n = p ? p.at(-1) : 'Ohne Titel.txt'; f.neu2 = () => { const t = f.el.querySelector('textarea').value; mal(t); };
     const mal = t => { inhalt(f, titel(n) + '<textarea class="tx" spellcheck="false" aria-label="Text"></textarea>'); const a = f.el.querySelector('textarea'); a.value = t; a.addEventListener('input', () => { if (p) { const o = hol(p.slice(0, -1)); if (o && Object.hasOwn(o, n)) o[n] = a.value; } }); };
     mal(p ? hol(p) : 'Schreib los …'); return f;
   }
-  function fensterBild(n, v) { const f = neuesFenster('fotos', 640, 440); (f.neu2 = () => inhalt(f, titel(n) + `<div class="bi" role="img" aria-label="${esc(n)}" style="background-image:url(${v})"></div>`))(); return f; }
+  function fensterBild(n, v, platz) { const f = neuesFenster('fotos', 640, 440, { platz }); (f.neu2 = () => inhalt(f, titel(n) + `<div class="bi" role="img" aria-label="${esc(n)}" style="background-image:url(${v})"></div>`))(); return f; }
   function hinweis(n, app, t) { const f = neuesFenster(app, 400, 300); (f.neu2 = () => inhalt(f, titel(n) + `<div class="no"><img src="sym/${APPS[app][1]}.svg" alt=""><b>${esc(n)}</b><p>${t}</p></div>`))(); return f; }
   function fensterRechner() {
     const f = neuesFenster('rechner', 300, 420); let a = '0', links = null, op = '', neu = true; const T = '7 8 9 ÷ 4 5 6 × 1 2 3 − 0 , = +'.split(' ');
@@ -281,10 +309,53 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
     (f.neu2 = () => { const y = f.el.querySelector('.sk')?.scrollTop || 0; inhalt(f, titel('Skins') + `<div class="sk">${Object.keys(SK).map(k => `<button data-skin="${k}" class="${k === skin ? 'an' : ''}"><i style="--b:url(bg/${k}.svg)"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`); f.el.querySelector('.sk').scrollTop = y; })();
     f.el.addEventListener('click', e => { const b = e.target.closest('[data-skin]'); b && setzeSkin(b.dataset.skin, true); }); return f;
   }
+  /* Handy: dieselben drei Wege wie im echten Fenster */
+  function fensterHandy(seite = '') {
+    const f = neuesFenster('handy', 620, 590, eng ? {} : { x: bereich().x + 130, y: bereich().y + 18 });
+    const karte = (z, n, x, k) => `<section><i>${ic(z)}</i><div><b>${n}</b><p>${x}</p>${k}</div></section>`;
+    const mal = () => inhalt(f, titel('Handy') + (seite === 'code' ? `<div class="ha"><h4>Lies den Code mit der Kamera deines Handys</h4><div class="qr"><img src="bg/qr.svg" alt="QR-Code, der auf cullmanns.de führt"><ol><li>Handy ins selbe WLAN wie der Rechner bringen.</li><li>Kamera auf den Code halten und den Link antippen.</li><li>Auf dem Handy Fotos oder Dateien aussuchen.</li></ol></div><p>In OFA öffnet der Code eine Seite, die nur läuft, solange dieses Fenster offen ist. Hier im Nachbau führt er zu dieser Website.</p><button data-ha="">Zurück</button></div>`
+      : `<div class="ha"><h4>Was möchtest du mit deinem Handy machen?</h4>${karte('bild', 'Fotos und Dateien schicken', 'Geht mit jedem Handy und ohne App, in beide Richtungen.', '<button class="gl" data-ha="code">Code zeigen</button>')}${karte('glocke', 'Meldungen vom Handy hier lesen', 'Nachrichten und Anrufe erscheinen auf dem Bildschirm des Rechners.', '<button data-ha="iphone">Ich habe ein iPhone</button><button data-ha="android">Ich habe Android</button>')}${karte('monitor', 'Mit dem Kabel', 'Für viele Fotos auf einmal. Handy anstecken und entsperren.', '')}</div>`));
+    f.neu2 = mal; mal();
+    f.el.addEventListener('click', e => { const b = e.target.closest('[data-ha]'); if (!b) return; const w = b.dataset.ha;
+      if (w === 'iphone') { melde('In OFA koppelst du dein iPhone hier einmal über Bluetooth. So sieht es danach aus:'); spaeter(1500, () => melden('Mama', 'Nachrichten', 'Bist du schon zu Hause?')); spaeter(4200, () => melden('Jana', 'Telefon', 'Eingehender Anruf', 1)); }
+      else if (w === 'android') { melde('Mit der App „KDE Connect“ kommen Meldungen über das WLAN an den Rechner.'); spaeter(1500, () => melden('Tim', 'Nachrichten', 'Hast du kurz Zeit?')); }
+      else { seite = w; mal(); } }); return f;
+  }
+  const spaeter = (ms, tu) => uhren.push(setTimeout(tu, ms));
+  function melden(wer, was, text, anruf) {
+    if (spiel) return wartet.push([wer, was, text, anruf]); let k = $('.post'); if (!k) { k = el('', 'post'); k.setAttribute('role', 'log'); dk.append(k); } const b = bereich(); k.style.bottom = H - b.y - b.h + 14 + 'px';
+    const m = el(`<img src="sym/handy.svg" alt=""><div><b>${esc(wer)} · ${was}</b><time>${zeit()}</time><button data-po="x" aria-label="Meldung schließen">${ic('zu')}</button><p>${esc(text)}</p>${anruf ? '<button data-po="ja">Annehmen</button><button data-po="nein">Ablehnen</button>' : '<button data-po="x">Löschen</button>'}</div>`, 'mel'); k.prepend(m); while (k.children.length > 3) k.lastChild.remove();
+    const weg = setTimeout(() => m.remove(), anruf ? 20000 : 14000);
+    m.addEventListener('click', e => { const w = e.target.closest('[data-po]')?.dataset.po; if (!w) return; e.stopPropagation(); if (w === 'x') { clearTimeout(weg); m.remove(); } else { m.querySelector('p').textContent = w === 'ja' ? 'Angenommen. Sprich einfach am Handy weiter.' : 'Abgelehnt.'; m.querySelectorAll('[data-po=ja],[data-po=nein]').forEach(x => x.remove()); setTimeout(() => m.remove(), 3500); } });
+  }
+  function fensterTabelle(platz) {
+    const f = neuesFenster('calc', 620, 400, { platz }), z = [['Regal', 12, 49], ['Lampe', 30, 19], ['Tisch', 6, 120], ['Stuhl', 24, 45], ['Lieferung', 1, 90]], E = n => n.toLocaleString('de-DE') + ' €';
+    const summen = () => { const s = z.map(r => (+r[1] || 0) * (+r[2] || 0)); f.el.querySelectorAll('[data-su]').forEach((o, i) => o.textContent = E(s[i])); f.el.querySelector('[data-ge]').textContent = E(s.reduce((a, b) => a + b, 0)); };
+    (f.neu2 = () => { inhalt(f, titel('Kalkulation.ods') + `<div class="ta"><table><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr><tr><th>1</th><td><b>Angebot</b></td><td><b>Menge</b></td><td><b>Preis</b></td><td><b>Summe</b></td></tr>${z.map((r, i) => `<tr><th>${i + 2}</th><td>${r[0]}</td><td><input inputmode="numeric" data-z="${i}" data-s="1" value="${r[1]}" aria-label="Menge ${r[0]}"></td><td><input inputmode="numeric" data-z="${i}" data-s="2" value="${r[2]}" aria-label="Preis ${r[0]}"></td><td data-su></td></tr>`).join('')}<tr><th>7</th><td><b>Gesamt</b></td><td></td><td></td><td><b data-ge></b></td></tr></table></div>`); summen(); })();
+    f.el.addEventListener('input', e => { const i = e.target.dataset; if (i.z) { z[i.z][i.s] = e.target.value.replace(',', '.'); summen(); } }); return f;
+  }
+  function fensterBrief(platz) { const f = neuesFenster('writer', 620, 460, { platz }); let h = '<h4>Angebot für das Café am Markt</h4><p>Guten Tag,</p><p>gern richten wir den neuen Gastraum ein: zwölf Regale, dreißig Lampen, sechs Tische und vierundzwanzig Stühle.</p><p>Die Lieferung ist in der zweiten Januarwoche möglich.</p><p>Freundliche Grüße<br>Karim</p>';
+    (f.neu2 = () => { const a = f.el.querySelector('.blatt'); if (a) h = a.innerHTML; inhalt(f, titel('Café am Markt.odt') + `<div class="pa"><div class="blatt" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Brief" spellcheck="false">${h}</div></div>`); })(); return f; }
+  function fensterKalender(platz) { const f = neuesFenster('kalender', 560, 440, { platz }), d = new Date(), j = d.getFullYear(), m = d.getMonth(), leer = (new Date(j, m, 1).getDay() + 6) % 7, n = new Date(j, m + 1, 0).getDate(), T = { [d.getDate()]: 'Angebot', [Math.min(n, d.getDate() + 1)]: 'Lieferung', 5: 'Steuer', 12: 'Team', 19: 'Zahnarzt' };
+    (f.neu2 = () => inhalt(f, titel(d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })) + `<div class="kal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<b>${x}</b>`).join('')}${'<i></i>'.repeat(leer)}${Array.from({ length: n }, (_, i) => `<span class="${i + 1 === d.getDate() ? 'an' : ''}">${i + 1}${T[i + 1] ? `<small>${T[i + 1]}</small>` : ''}</span>`).join('')}</div>`))(); return f; }
+  function fensterMusik(platz) { const f = neuesFenster('musik', 520, 400, { platz }), L = [['Feierabend', '3:12'], ['Sonntag am See', '4:05'], ['Letzte Bahn', '2:48'], ['Küchentanz', '3:31']]; let i = 0, an = false;
+    (f.neu2 = () => inhalt(f, titel('Musik') + `<div class="mu"><div class="pl"><i class="cov"></i><div><b>${L[i][0]}</b><small>Im Nachbau ohne Ton</small><span class="lauf${an ? ' an' : ''}"></span><button class="gl" data-mu="an" aria-label="${an ? 'Pause' : 'Abspielen'}">${an ? 'Pause' : 'Abspielen'}</button></div></div>${L.map((x, k) => `<button data-mu="${k}" class="${k === i ? 'an' : ''}"><span>${x[0]}</span><small>${x[1]}</small></button>`).join('')}</div>`))();
+    f.el.addEventListener('click', e => { const b = e.target.closest('[data-mu]'); if (!b) return; if (b.dataset.mu === 'an') an = !an; else { i = +b.dataset.mu; an = true; } f.neu2(); }); return f; }
+
+  /* ---- Setups: dieselbe Arbeitsfläche, andere Anordnung (in OFA geplant) */
+  function setzeSetup(n, still) {
+    const erst = !setup; setup = n; flaeche = 1; const l = P.setups[n].filter(x => !eng || x[3]); dk.classList.add('ordnet'); setTimeout(() => dk.classList.remove('ordnet'), 700);
+    const da = l.map(([app]) => fenster.find(f => f.app === app)); fenster.forEach(f => { if (!da.includes(f)) { f.klein = true; lege(f); } });
+    l.forEach(([app, pfad, p, pe], i) => { let f = da[i]; const platz = eng ? pe : p, w = pfad ? pfad.split('/') : null; if (!f) f = starte(app, w, platz); else { f.platz = platz; vorn(f); lege(f); if (w && f.geh) f.geh(w); } });
+    leiste(); if (!erst && !still) melde(`<b>${n}</b><br>Gleiche Arbeitsfläche, andere Anordnung. In OFA ist das geplant.`);
+  }
+  function zeigFlaeche(n) { flaeche = n; startZu(); fenster.forEach(lege); leiste(); malVorn(); melde(n === 1 ? '<b>Arbeitsfläche 1</b>' : `<b>Arbeitsfläche ${n}</b><br>Frei für ein anderes Thema. Mit der 1 geht es zurück.`); }
+  dk.addEventListener('click', e => { const s = e.target.closest('[data-setup]'), z = e.target.closest('[data-flaeche]'); if (s) { wink = true; if (s.dataset.setup !== setup || flaeche !== 1) setzeSetup(s.dataset.setup); else leiste(); } else if (z) zeigFlaeche(+z.dataset.flaeche); else if (e.target.closest('[data-wink]')) { wink = true; leiste(); } });
+
   function starte(app, pfad = null, platz, tippe) {
     startZu(); if (app === 'dateien') return dateien(pfad, platz); if (app === 'terminal') { const f = terminal(pfad, platz, tippe); return f; }
-    if (app === 'editor') return fensterText(); if (app === 'rechner') return fensterRechner(); if (app === 'skins') return fensterSkins(); if (app === 'fotos') { const b = Object.keys(fs.Bilder).find(n => istBild(fs.Bilder[n])); if (b) return fensterBild(b, fs.Bilder[b]); }
-    return hinweis(APPS[app][0], app, TUT[app] ? TUT[app] + ' In diesem Nachbau bleibt es bei der Beschreibung.' : `In OFA startet jetzt ${APPS[app][0]}, sofern es auf dem Rechner eingerichtet ist. Hier öffnen sich Dateien, Terminal, Texteditor, Rechner und Skins.`);
+    if (app === 'editor') return fensterText(pfad, platz); if (app === 'handy') return fensterHandy(); if (app === 'calc') return fensterTabelle(platz); if (app === 'writer') return fensterBrief(platz); if (app === 'kalender') return fensterKalender(platz); if (app === 'musik') return fensterMusik(platz); if (app === 'rechner') return fensterRechner(); if (app === 'skins') return fensterSkins(); if (app === 'fotos') { const b = Object.keys(fs.Bilder).find(n => istBild(fs.Bilder[n])); if (b) return fensterBild(b, fs.Bilder[b], platz); }
+    return hinweis(APPS[app][0], app, TUT[app] ? TUT[app] + ' In diesem Nachbau bleibt es bei der Beschreibung.' : `In OFA startet jetzt ${APPS[app][0]}, sofern es auf dem Rechner eingerichtet ist. Im Nachbau öffnen sich zum Beispiel Dateien, Terminal, Handy, Tabelle und Musik.`);
   }
   function appKlick(app) { const l = fenster.filter(f => f.app === app); if (!l.length) { const f = starte(app); f.fokus && f.fokus(); return; } const a = aktiv(); if (l.includes(a)) { if (l.length > 1) vorn(l.sort((x, y) => x.z - y.z)[0]); else { a.klein = true; lege(a); malVorn(); } } else { const f = l.sort((x, y) => y.z - x.z)[0]; vorn(f); lege(f); } }
 
@@ -294,23 +365,26 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
   const gruss = () => { const h = new Date().getHours(); return h > 4 && h < 11 ? 'Guten Morgen' : h >= 18 || h < 5 ? 'Guten Abend' : 'Hallo'; };
   const startzeichen = () => `<svg viewBox="0 0 24 24" aria-hidden="true">${window.OFA_START[s.zeichen].replaceAll('AAA', s.zf[0]).replaceAll('BBB', s.zf[1])}</svg>`;
   function leiste() {
-    dk.querySelectorAll('.bar,.top').forEach(x => x.remove()); const li = s.seite === 'links', zeigTipp = !gekonnt && !s.inhalt && P.tipp;
+    dk.querySelectorAll('.bar,.top,.setz.frei,.sprech').forEach(x => x.remove()); const li = s.seite === 'links', zeigTipp = !gekonnt && !s.inhalt && P.tipp, inLeiste = P.setups && !li && !s.inhalt && !eng;
+    const setz = !P.setups ? '' : Object.keys(P.setups).map(n => `<button data-setup="${n}" aria-pressed="${n === setup}">${n}</button>`).join(''), ziff = inLeiste ? `<div class="ziff" role="group" aria-label="Arbeitsflächen">${[1, 2, 3, 4].map(n => `<button data-flaeche="${n}" aria-pressed="${n === flaeche}" aria-label="Arbeitsfläche ${n}">${n}</button>`).join('')}</div>` : '';
     const kl = ['bar', s.seite, s.form, s.aktiv === 'feld' ? 'afeld' : s.aktiv, s.schwebend && 'schw', s.inhalt && 'inhalt', s.inseln && 'insel', s.inhalt && 'punkt insel', s.grau && 'grau', s.spiegel && 'spiegel', s.linien && !li && 'linien'].filter(Boolean).join(' ');
     const lage = `<div class="lage" title="Im Nachbau ohne Netz und Ton">${spiel ? ic('spielgeraet') : ''}${ic('keinnetz')}${ic('stumm')}</div>`, uhr = `<div class="uhr"><span>${zeit()}</span><small>${tag()}</small></div>`;
-    const b = el(`<button class="st" aria-label="Startmenü" aria-expanded="${startAuf}">${startzeichen()}</button>${s.suche === 'feld' && !li ? `<button class="such" data-such>${ic('lupe')}Suchen</button>` : s.suche === 'symbol' ? `<button class="such nur" data-such aria-label="Suchen">${ic('lupe')}</button>` : ''}<div class="apps"></div>${s.korb ? `<i class="trenn"></i><button class="app" data-korb aria-label="Papierkorb">${korbbild()}</button>` : ''}${s.inhalt ? '' : `<div class="luft"></div>${s.figur && !li ? '<img class="funki" src="sym/funki.svg" alt="Funki, die Figur dieses Skins">' : ''}${zeigTipp ? li ? `<button class="birne" data-birne aria-label="Tipp zeigen">${ic('tipp')}</button>` : `<div class="tip">${ic('tipp')}${P.tipp[0].map(t => `<b>${t}</b>`).join('')}${P.tipp[1]}<button data-kann>Kann ich</button></div><div class="luft"></div>` : ''}${lage}${uhr}${li ? '' : '<button class="rand" data-frei aria-label="Schreibtisch zeigen"></button>'}`}`, kl);
+    const b = el(`<button class="st" aria-label="Startmenü" aria-expanded="${startAuf}">${startzeichen()}</button>${s.suche === 'feld' && !li ? `<button class="such" data-such>${ic('lupe')}Suchen</button>` : s.suche === 'symbol' ? `<button class="such nur" data-such aria-label="Suchen">${ic('lupe')}</button>` : ''}<div class="apps"></div>${s.korb ? `<i class="trenn"></i><button class="app" data-korb aria-label="Papierkorb">${korbbild()}</button>` : ''}${s.inhalt ? '' : `<div class="luft"></div>${s.figur && !li ? '<img class="funki" src="sym/funki.svg" alt="Funki, die Figur dieses Skins">' : ''}${inLeiste ? `<div class="setz" role="group" aria-label="Setup">${setz}</div><div class="luft"></div>` : zeigTipp ? li ? `<button class="birne" data-birne aria-label="Tipp zeigen">${ic('tipp')}</button>` : `<div class="tip">${ic('tipp')}${P.tipp[0].map(t => `<b>${t}</b>`).join('')}${P.tipp[1]}<button data-kann>Kann ich</button></div><div class="luft"></div>` : ''}${ziff}${lage}${uhr}${li ? '' : '<button class="rand" data-frei aria-label="Schreibtisch zeigen"></button>'}`}`, kl);
     b.style.cssText = `--bh:${s.hoehe}px;--ab:${s.abstand}px;--sg:${s.groesse}px;--sb:${s.form === 'glanz' ? Math.round(s.groesse * .74) : s.groesse >= 40 ? Math.round(s.groesse * .84) : s.groesse}px`;
     dk.append(b); if (s.oben) dk.append(el(`<b></b>${lage}<span class="uz">${tag()}&nbsp; ${zeit()}</span>`, 'top')); leisteStand(); symbole();
+    if (P.setups) { const g = bereich(); if (!inLeiste) { const q = el(setz, 'setz frei'); q.style.bottom = H - g.y - g.h + 12 + 'px'; dk.append(q); }
+      if (!wink && !eng) { const q = el(`<button data-wink aria-label="Hinweis schließen">${ic('zu')}</button><b>Feierabend?</b> Klick auf „Freizeit“, und deine Programme liegen anders.<em>Geplant, noch nicht in OFA</em><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 4c-4 22 6 38 28 48M40 52l-15 1M40 52l-6-14"/></svg>`, 'sprech'); dk.append(q); const z = dk.querySelector('.setz').getBoundingClientRect(), r0 = dk.getBoundingClientRect(); q.style.left = (z.left - r0.left) / mass - 235 + 'px'; q.style.bottom = H - (z.top - r0.top) / mass + 40 + 'px'; } }
   }
   function leisteStand() {
     const box = $('.bar .apps'); if (!box) return; const a = aktiv(); let l = [...P.leiste]; if (!l.includes('terminal')) l.push('terminal'); fenster.forEach(f => l.includes(f.app) || l.push(f.app));
-    if (eng) { const auf = l.filter(x => fenster.some(f => f.app === x)), fest = ['dateien', 'terminal']; const passt = Math.floor((s.seite === 'links' ? H - 330 : s.inhalt ? W - 170 : W - 170) / Math.max(52, s.seite === 'links' ? 60 : s.groesse * .84 + 14)); l = [...new Set([...fest, ...auf, ...l])].slice(0, Math.max(3, passt)); }
+    if (eng) { const auf = l.filter(x => fenster.some(f => f.app === x)), fest = ['dateien', 'terminal']; const passt = Math.floor((s.seite === 'links' ? H - 330 : W - 170) / Math.max(52, s.seite === 'links' ? 60 : s.groesse * .84 + 14)); l = [...new Set([...fest, ...auf, ...l])].slice(0, Math.max(3, passt)); }
     box.innerHTML = l.map(x => { const o = fenster.some(f => f.app === x); return `<button class="app${o ? ' offen' : ''}${a && a.app === x ? ' akt' : ''}" data-app="${x}" aria-label="${APPS[x][0]}" title="${APPS[x][0]}"${s.v.bara && skin !== 'nordlicht' ? ` style="--glut:${APPS[x][2]}"` : ''}><img src="sym/${APPS[x][1]}.svg" alt="" draggable="false">${s.namen ? `<span>${APPS[x][0].split(' ').pop().slice(0, 12)}</span>` : ''}</button>`; }).join('');
     const t = $('.top b'); if (t) t.textContent = a ? APPS[a.app][0] : 'Schreibtisch';
   }
   dk.addEventListener('click', e => { const t = q => e.target.closest(q); let b;
     if (t('.bar .st') || t('[data-such]')) startAuf ? startZu() : startmenue(true); else if (b = t('.bar [data-app]')) appKlick(b.dataset.app);
     else if (t('[data-korb]')) melde('Der Papierkorb ist leer.'); else if (t('[data-kann]')) { gekonnt = true; leiste(); melde('Gemerkt. Dieser Tipp kommt nicht wieder.'); }
-    else if (t('[data-birne]')) melde(P.tipp[0].map(x => `<span class="taste">${x}</span>`).join(' ') + ' ' + P.tipp[1]); else if (t('[data-frei]')) { const o = fenster.some(f => !f.klein); fenster.forEach(f => { f.klein = o; lege(f); }); malVorn(); }
+    else if (t('[data-birne]')) melde(P.tipp[0].map(x => `<span class="taste">${x}</span>`).join(' ') + ' ' + P.tipp[1]); else if (t('[data-frei]')) { const h = fenster.filter(f => f.fl === flaeche), o = h.some(f => !f.klein); h.forEach(f => { f.klein = o; lege(f); }); malVorn(); }
     else if (startAuf && !t('.sm')) startZu(); });
   function symbole() { $('.auf')?.remove(); const b = bereich(), o = fs.Schreibtisch, d = el(sortiert(o).slice(0, 5).map(n => `<button data-auf="${esc(n)}">${istOrdner(o[n]) ? ordnerbild('#4a8fe7') : blattbild(n)}<span>${esc(n).replace(/\.(?=[^.]*$)/, '<wbr>.')}</span></button>`).join(''), 'auf'); d.style.cssText = `left:${b.x + 12}px;top:${b.y + 12}px`; dk.prepend(d); }
   dk.addEventListener('dblclick', e => { const b = e.target.closest('[data-auf]'); b && oeffne(['Schreibtisch', b.dataset.auf]); });
@@ -338,24 +412,27 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
   }
   let mu; function melde(h) { $('.meld')?.remove(); const m = el(h, 'meld'); m.setAttribute('role', 'status'); const b = bereich(); m.style.bottom = H - b.y - b.h + 16 + 'px'; dk.append(m); clearTimeout(mu); mu = setTimeout(() => m.remove(), 4200); }
   function sperre(r) { const m = el(`<b>${zeit()}</b><span>${r === 'Ausschalten' ? 'So leicht wirst du uns nicht los.' : P.name + ' ist gesperrt.'}</span><button>${r === 'Ausschalten' ? 'Wieder einschalten' : 'Weitermachen'}</button>`, 'sperr'); dk.append(m); const b = m.querySelector('button'); b.onclick = () => m.remove(); b.focus({ preventScroll: true }); }
-  function spielmodus() { spiel = !spiel; dk.classList.toggle('ruhig', spiel); leiste(); melde(spiel ? '<b>Spielmodus an</b><br>Effekte sind aus, Meldungen warten.' : '<b>Spielmodus aus</b><br>Alles wieder wie vorher.'); }
+  function spielmodus() { spiel = !spiel; dk.classList.toggle('ruhig', spiel); leiste(); melde(spiel ? '<b>Spielmodus an</b><br>Effekte sind aus, Meldungen warten.' : '<b>Spielmodus aus</b><br>Alles wieder wie vorher.'); if (!spiel) wartet.splice(0).forEach(m => melden(...m)); }
 
   /* ---- Skin und Profil */
-  function setzeSkin(id, melden) {
-    skin = id; s = SK[id]; const v = s.v, hell = !s.dunkel;
+  function setzeSkin(id, sag, mitProfil) {
+    eigen = !!mitProfil; skin = id; s = SK[id]; const v = s.v, hell = !s.dunkel;
     const auft = ['milchglas', 'papier', 'weitblick', 'abenteuer', 'feinschliff', 'kacheln', 'tastenkarte', 'werkbank'].includes(id);
-    dk.style.cssText = `width:${W}px;height:${H}px;transform:scale(${mass});` + Object.entries(v).map(([k, x]) => `--${k}:${x}`).join(';') + `;--dbg:url(bg/${id}.svg);--auft:${auft ? '#16202a' : '#fff'};--aufs:${auft ? '0 0 6px #fffb' : '0 1px 3px #000c'};--k1:${hell ? '20%' : '34%'};--k2:${hell ? '7%' : '15%'};--m1:${s.dunkel || id === 'kacheln' ? '55%' : '48%'};--m2:${s.dunkel || id === 'kacheln' ? '34%' : '36%'};--tb:${hell ? '#1f5fc4' : '#61a8ff'};--tr:${hell ? '#c4232f' : '#ff8b94'};--tg:${hell ? '#1d7a3a' : '#7bd88f'};color-scheme:${hell ? 'light' : 'dark'}`;
-    startZu(); leiste(); fenster.forEach(f => { (f.neu2 || f.neu)(); lege(f); }); malVorn(); if (melden && beiSkin) beiSkin(id);
+    dk.style.cssText = `width:${W}px;height:${H}px;transform:scale(${mass});` + Object.entries({ ...v, ...(eigen && P.farben) }).map(([k, x]) => `--${k}:${x}`).join(';') + `;--dbg:url(${eigen && P.grund || `bg/${id}.svg`});--auft:${auft ? '#16202a' : '#fff'};--aufs:${auft ? '0 0 6px #fffb' : '0 1px 3px #000c'};--k1:${hell ? '20%' : '34%'};--k2:${hell ? '7%' : '15%'};--m1:${s.dunkel || id === 'kacheln' ? '55%' : '48%'};--m2:${s.dunkel || id === 'kacheln' ? '34%' : '36%'};--tb:${hell ? '#1f5fc4' : eigen && P.nerd ? '#5dff95' : '#61a8ff'};--tr:${hell ? '#c4232f' : '#ff8b94'};--tg:${hell ? '#1d7a3a' : '#7bd88f'};color-scheme:${hell ? 'light' : 'dark'}`;
+    dk.classList.toggle('nerd', !!(eigen && P.nerd)); startZu(); leiste(); fenster.forEach(f => { (f.neu2 || f.neu)(); lege(f); }); malVorn(); if (sag && beiSkin) beiSkin(id);
   }
-  function setzeProfil(id, mitSkin = true) {
-    profil = id; P = PROFILE[id]; fs = structuredClone(P.fs); fenster.forEach(f => f.el.remove()); fenster = []; startZu(); gekonnt = false; spiel = false; dk.classList.remove('ruhig'); $('.meld')?.remove();
-    if (mitSkin || !skin) { skin = P.skin; } setzeSkin(skin); P.auf.slice(eng ? -1 : 0).forEach(([a, p, pl]) => starte(a, p === '' ? null : p.split('/'), eng ? 'oben' : pl, P.tippe));
+  function setzeProfil(id) {
+    profil = id; P = PROFILE[id]; fs = structuredClone(P.fs); fenster.forEach(f => { f.ende && f.ende(); f.el.remove(); }); fenster = []; startZu(); gekonnt = spiel = wink = false; setup = ''; flaeche = 1; wartet = []; uhren.forEach(clearTimeout); uhren = []; dk.classList.remove('ruhig'); $('.meld')?.remove(); $('.post')?.remove();
+    skin = P.skin; setzeSkin(skin, false, true); P.auf.slice(eng ? -1 : 0).forEach(([a, p, pl, tippe]) => starte(a, p ? p.split('/') : null, eng ? 'oben' : pl, tippe)); if (P.setups) setzeSetup('Arbeit'); plan = P.post || null; if (sichtbar) post_();
   }
+  /* Meldungen erst schicken, wenn jemand hinsieht */
+  let sichtbar = false; const post_ = () => { plan?.forEach(([ms, ...m]) => spaeter(ms, () => melden(...m))); plan = null; };
+  new IntersectionObserver(e => { sichtbar = e.at(-1).isIntersecting; if (sichtbar) post_(); }, { threshold: .45 }).observe(wurzel);
   const taste = k => { const t = { Q: 'Q', W: 'W', A: 'A', S: 'S', ARROWLEFT: 'links', ARROWRIGHT: 'rechts', ARROWUP: 'oben', ARROWDOWN: 'unten' }[k.toUpperCase()]; if (t) { schieb(t); return true; } if (k.toUpperCase() === 'F') { spielmodus(); return true; } if (k.toUpperCase() === 'E') { starte('dateien'); return true; } if (k.toUpperCase() === 'T') { starte('terminal').fokus(); return true; } if (k.toUpperCase() === 'Y') { starte('skins'); return true; } };
   dk.addEventListener('keydown', e => { if (e.key === 'Escape') { if (startAuf) { startZu(); e.stopPropagation(); } return; } if (e.target.matches('input,textarea') || e.ctrlKey || e.altKey || e.metaKey) return; if (taste(e.key)) { e.preventDefault(); e.stopPropagation(); } });
   dk.tabIndex = -1; dk.addEventListener('pointerdown', e => { if (!e.target.closest('button,input,textarea,.sh')) dk.focus({ preventScroll: true }); });
   new ResizeObserver(messe).observe(wurzel); messe(); setInterval(() => { const u = $('.bar .uhr span'), t = $('.uz'); if (u) u.textContent = zeit(); if (t) t.innerHTML = tag() + '&nbsp; ' + zeit(); }, 5000);
-  return { skin: setzeSkin, profil: setzeProfil, starte, startmenue: () => startAuf ? startZu() : startmenue(true), taste, spielmodus, messe, zahl: () => fenster.length, get aktuell() { return skin; } };
+  return { skin: setzeSkin, profil: setzeProfil, starte, startmenue: () => startAuf ? startZu() : startmenue(true), taste, spielmodus, messe, zahl: () => fenster.length, melden, setup: n => P.setups && setzeSetup(n), get aktuell() { return skin; } };
 };
 window.OFADesk.PROFILE = PROFILE;
 })();
