@@ -238,8 +238,26 @@ class Dateien(unittest.TestCase):
     def test_knopfbilder(self):
         for f in (1, 2):
             for n, m in design.knopfbilder(f).items():
-                self.assertEqual({len(z) for z in m}, {18 * f}, n)
-                self.assertIn(f"#define {n}_width {18 * f}", design.xbm(n, m))
+                self.assertEqual({len(z) for z in m}, {10 * f}, n)
+                self.assertIn(f"#define {n}_width {10 * f}", design.xbm(n, m))
+        kreuz = design.knopfbilder(1)["close"]
+        self.assertEqual(kreuz, kreuz[::-1], "Das Kreuz ist oben und unten gleich")
+        self.assertEqual(kreuz, [z[::-1] for z in kreuz])
+
+    def test_fensterknoepfe_sind_gross_und_liegen_nicht_in_der_rundung(self):
+        """Openbox misst den Knopf an der Schrift samt Schatten. Die Höhe der Titelleiste bleibt dabei, wie sie eingestellt ist."""
+        for s in SKINS:
+            for hoehe in (2, 8, 20):
+                neu = skins.fertig(s, {"titelhoehe": hoehe, "knopfstil": "zeichen"})
+                w = dict(z.split(": ", 1) for z in design.openbox_design(neu).splitlines())
+                schatten = int(w["window.active.label.text.font"].split("shadowoffset=")[1])
+                self.assertIn("shadowtint=0:", w["window.active.label.text.font"])
+                self.assertEqual(int(w["padding.height"]) * 2 + schatten, 2 * hoehe)
+                if hoehe == 8:
+                    knopf, seite, oben = 18 - 2 + schatten, int(w["padding.width"]) + 1, int(w["padding.height"]) + 1
+                    self.assertGreaterEqual(knopf, 24)
+                    r = s["fenster"]["radius"]
+                    self.assertLessEqual(max(r - seite, 0) ** 2 + max(r - oben, 0) ** 2, r * r, s["id"])
 
     def test_einstellungen_ueberstehen_unsinn(self):
         with tempfile.TemporaryDirectory() as t:
