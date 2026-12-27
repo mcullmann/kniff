@@ -196,6 +196,57 @@ def ablage_trifft_ausklappterminal():
         vorn.unlink(missing_ok=True)
 
 
+ALTES_PROGRAMM = """
+import sys
+from Xlib import X, display
+from Xlib.protocol import event
+d = display.Display()
+s = d.screen()
+w = s.root.create_window(0, 0, 16, 16, 0, s.root_depth, background_pixmap=X.ParentRelative, event_mask=X.ExposureMask | X.ButtonPressMask)
+w.set_wm_class("altes", "Altes")
+o = d.get_selection_owner(d.intern_atom("_NET_SYSTEM_TRAY_S0"))
+o.send_event(event.ClientMessage(window=o, client_type=d.intern_atom("_NET_SYSTEM_TRAY_OPCODE"), data=(32, [0, 0, w.id, 0, 0])))
+farbe = w.create_gc(foreground=0xFF00FE)
+d.flush()
+while True:
+    e = d.next_event()
+    if e.type == X.Expose:
+        w.fill_rectangle(farbe, 0, 0, 32, 32)
+        d.flush()
+    elif e.type == X.ButtonPress:
+        print(e.detail, flush=True)
+"""
+
+
+@probe
+def altes_symbol_neben_der_uhr():
+    """Ein Programm mit altem Symbol (XEmbed): Es erscheint in der Leiste, nimmt Klicks an und geht mit dem Programm."""
+    def fleck():
+        g = x.wurzel.get_geometry()
+        roh = x.wurzel.get_image(0, 0, g.width, g.height, 2, 0xFFFFFFFF).data
+        i = -1
+        while (i := roh.find(b"\xfe\x00\xff", i + 1)) >= 0:
+            if i % 4 == 0:
+                return i // 4 % g.width, i // 4 // g.width
+        return None
+    with tempfile.TemporaryFile("w+") as aus:
+        p = subprocess.Popen([sys.executable, "-c", ALTES_PROGRAMM], stdout=aus)
+        try:
+            assert warte(fleck, 6), "das Symbol fehlt"
+            time.sleep(.5)
+            links, oben = fleck()
+            for knopf in ("1", "3"):
+                subprocess.run(["xdotool", "mousemove", str(links + 5), str(oben + 5), "click", knopf], check=True)
+                time.sleep(.6)
+            aus.seek(0)
+            assert aus.read().split() == ["1", "3"], "Klicks kommen nicht an"
+        finally:
+            p.kill()
+            p.wait()
+            subprocess.run(["xdotool", "mousemove", "400", "300"], check=False)
+    assert warte(lambda: not fleck()), "das Symbol bleibt stehen"
+
+
 class Schreibfeld:
     """Ein Terminal, in das Kniff einfügt. gelesen() liefert, was bis dahin ankam."""
     def __enter__(self):

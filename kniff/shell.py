@@ -23,6 +23,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, system, tasten, webseiten  # noqa: E402
+from .altsymbole import Altsymbole  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
 from .aufnehmen import Aufnehmer  # noqa: E402
@@ -62,7 +63,6 @@ KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "
 WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
             "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
-TERMINALS = ("Terminal", "Xfce4-terminal", "Konsole", "kitty", "Alacritty", "XTerm", "Tilix", "Terminator", "Uxterm", "Ghostty", "Wezterm", "Guake")
 
 
 def eigenschaft(typ, name, melder):
@@ -131,7 +131,7 @@ class Kern(QObject):
         self.ordne_ablage()
         self.info_ = Zeilen(["id", "bild", "name", "text", "ruft"], self)
         self.meldungen_ = dienste.Benachrichtigungen(self.bus, bilder, self)
-        self.infobereich = dienste.Infobereich(self.bus, bilder, self)
+        self.infobereich = dienste.Infobereich(self.bus, bilder, self, self.altsymbole())
         self.system_ = dienste.System(self.befehle, self)
         self.skin_ = None
         self.speichern = QTimer(self, singleShot=True, interval=400)
@@ -370,6 +370,13 @@ class Kern(QObject):
             self.x.vorhang_auf()
         else:
             QTimer.singleShot(15, self.pruefe_vorhang)
+
+    def altsymbole(self):
+        try:
+            return Altsymbole(32 * self.faktor, self)
+        except Exception:       # ohne diese Symbole ist alles Übrige trotzdem brauchbar
+            traceback.print_exc()
+            return None
 
     def neuer_bildstand(self):
         self._w["bildstand"] += 1
@@ -722,6 +729,8 @@ class Kern(QObject):
         self.lade_hintergrund()
         self.bilder.stand += 1
         self.richte_leisten()
+        if self.infobereich.alt:
+            self.infobereich.alt.faerbe(QColor(self.skin_["leiste"]["text"]).name())
         self.skinGeaendert.emit()
         grund = self.fensterobjekte.get("grund")
         if grund:
@@ -1797,13 +1806,10 @@ class Kern(QObject):
             return
         if self.x.aktiv != n:
             self.x.aktiviere(n)
-        if f["klasse"] in TERMINALS or "terminal" in f["klasse"].lower() or f["klasse"].startswith(server.VORNE):
-            if f["klasse"] in ("XTerm", "UXTerm") and self.zwischenablage.text():     # die fügen nur die "Auswahl" ein
-                self.zwischenablage.setText(self.zwischenablage.text(), QClipboard.Mode.Selection)
-            QTimer.singleShot(60, lambda: self.x.tippe("Shift_L", "Insert") if f["klasse"] in ("XTerm", "UXTerm")
-                              else self.x.tippe("Control_L", "Shift_L", "v"))
-        else:
-            QTimer.singleShot(60, lambda: self.x.tippe("Control_L", "v"))
+        tasten = ("Control_L", "Shift_L", "v") if f["klasse"].startswith(server.VORNE) else ablage.einfuegetasten(f["klasse"])
+        if tasten == ablage.AUSWAHLTASTEN and self.zwischenablage.text():       # diese Terminals fügen nur die „Auswahl“ ein
+            self.zwischenablage.setText(self.zwischenablage.text(), QClipboard.Mode.Selection)
+        QTimer.singleShot(60, lambda: self.x.tippe(*tasten))
 
     @pyqtSlot()
     def leereAblage(self):

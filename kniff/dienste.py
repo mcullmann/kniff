@@ -159,9 +159,10 @@ class Infobereich(QObject):
     geaendert = pyqtSignal()
     menue = pyqtSignal(object)
 
-    def __init__(self, bus, bildablage, eltern=None):
+    def __init__(self, bus, bildablage, eltern=None, alt=None):
         super().__init__(eltern)
         self.bus, self.ablage = bus, bildablage
+        self.alt = alt          # Symbole älterer Programme, siehe altsymbole.py
         self.eintraege = {}
         info = Gio.DBusNodeInfo.new_for_xml(WAECHTER).interfaces[0]
         bus.register_object("/StatusNotifierWatcher", info, self.ruf, self.eigenschaft, None)
@@ -176,6 +177,9 @@ class Infobereich(QObject):
              lambda v: [self.xapp(n) for n in (v[0] if v else [])])
         self.sammler = QTimer(self, singleShot=True, interval=80)
         self.sammler.timeout.connect(self.geaendert)
+        if alt:
+            alt.geaendert.connect(self.sammler.start)
+            self.sammler.start()
 
     def eigenschaft(self, _b, _w, _p, _s, name):
         return {"RegisteredStatusNotifierItems": GLib.Variant("as", [k for k, e in self.eintraege.items() if e["art"] == "sni"]),
@@ -261,10 +265,16 @@ class Infobereich(QObject):
             tipp = v.get("ToolTip")
             aus.append({"id": k, "bild": bild or "application-x-executable", "text": "", "ruft": ruft,
                         "name": nur_text((tipp[2] if tipp and len(tipp) > 2 else "") or v.get("Title") or v.get("Id") or "")})
+        for n, name, klasse, (g, bild) in self.alt.zeilen() if self.alt else ():
+            if not any(x in klasse.lower() for x in EIGENE):
+                aus.append({"id": f"alt:{n}", "bild": self.ablage.merke_argb(f"info-alt-{n}", g, g, bild), "name": klasse if not name or name == "JavaEmbeddedFrame" else name, "text": "", "ruft": False})
         return aus
 
     def klick(self, k, taste, x, y):
         """taste: 1 links, 2 Mitte, 3 rechts"""
+        if k.startswith("alt:"):
+            self.alt.klick(int(k[4:]), taste)
+            return
         e = self.eintraege.get(k)
         if not e:
             return

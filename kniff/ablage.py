@@ -81,3 +81,20 @@ def finde(zeilen, wort):
     if not worte:
         return zeilen
     return [z for z in zeilen if all(w in (z["name"] + "\n" + (z["text"] or "bild")).casefold() for w in worte)]
+
+
+# ---------------------------------------------------------------- Einfügen
+# Fensterklassen von Terminals ohne „terminal“ im Namen, klein geschrieben. Dort bedeutet Strg+V etwas anderes.
+TERMINALS = {"konsole", "yakuake", "guake", "tilda", "tilix", "terminator", "kitty", "alacritty", "ghostty", "com.mitchellh.ghostty",
+             "wezterm", "org.wezfurlong.wezterm", "kgx", "org.gnome.console", "org.gnome.ptyxis", "cool-retro-term", "terminology",
+             "sakura", "termite", "roxterm", "st", "st-256color"}
+ALTE_TERMINALS = {"xterm", "uxterm", "urxvt", "rxvt", "rxvt-unicode"}
+AUSWAHLTASTEN = ("Shift_L", "Insert")
+
+
+def einfuegetasten(klasse):
+    """Womit das Programm eines Fensters einfügt, je nach Fensterklasse."""
+    k = klasse.casefold()
+    if k in ALTE_TERMINALS:
+        return AUSWAHLTASTEN
+    return ("Control_L", "Shift_L", "v") if k in TERMINALS or "terminal" in k else ("Control_L", "v")
