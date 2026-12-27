@@ -176,6 +176,8 @@
     {"titel": "Weitere Umbauten", "fein": true, "liste": "tastatur.mehr"}]},
   {"id": "handy", "gruppe": "Geräte", "name": "Handy", "bild": "handy", "text": "Fotos, Dateien und Meldungen", "worte": "iphone android smartphone telefon kde connect qr code fotos übertragen airdrop whatsapp benachrichtigungen",
    "teile": [{"titel": "Verbinden", "liste": "handy"},
+    {"titel": "KDE Connect", "fein": true, "optionen": [
+      {"id": "handy.halten", "name": "Verbindung am Leben halten", "hilfe": "Verbindet Handys und andere Rechner nach dem Aufwachen und nach einem Netzwechsel von selbst neu.", "art": "schalter", "vor": true, "worte": "kde connect zwischenablage teilen windows wiederverbinden"}]},
     {"titel": "iPhone", "optionen": [
       {"id": "handy.iphone", "name": "Meldungen vom iPhone zeigen", "hilfe": "Kommt über Bluetooth, ohne App. Koppeln kannst du oben unter „Handy verbinden“.", "art": "schalter", "vor": false, "worte": "ancs benachrichtigungen bluetooth"},
       {"id": "handy.musik", "name": "Musik auf dem iPhone steuern", "hilfe": "Medientasten und das Musik-Widget wirken dann auch auf das iPhone. Der Ton bleibt dort.", "art": "schalter", "vor": true, "worte": "lied spotify apple music medien pause weiter"}]}]},

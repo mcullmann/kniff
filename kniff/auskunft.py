@@ -684,13 +684,14 @@ class Auskunft(QObject):
     def l_handy(self, gib):
         gib([{"id": "start", "name": "Handy verbinden", "hilfe": "Fotos und Dateien schicken, Meldungen am Rechner lesen. Für iPhone und Android.", "art": "knopf", "wert": "Öffnen", "bild": "handy"},
              {"id": "teilen", "name": "Fotos und Dateien schicken", "hilfe": "Ohne App: QR-Code mit der Kamera lesen, fertig.", "art": "knopf", "wert": "QR-Code zeigen", "bild": "bild"},
+             {"id": "rechner", "name": "Mit einem anderen Rechner teilen", "hilfe": "Auf dem einen kopieren, auf dem anderen einfügen. Auch mit Windows.", "art": "knopf", "wert": "Öffnen", "bild": "monitor"},
              {"id": "suche", "name": "Etwas klappt nicht", "hilfe": "Kniff sieht nach, woran es liegt.", "art": "knopf", "wert": "Fehler suchen", "bild": "lupe"}])
 
     def t_handy(self, k, _v):
         if k == "suche":
             self.kern.starte_kniff("fehlersuche", "handy")
         else:
-            self.kern.starte_kniff("handy", *(["--teilen"] if k == "teilen" else []))
+            self.kern.starte_kniff("handy", *(["--" + k] if k in ("teilen", "rechner") else []))
 
     def l_fehlersuche(self, gib):
         gib([{"id": "start", "name": "Etwas klappt nicht", "hilfe": "Handy, Internet, Ton, Drucker und mehr: Kniff sieht nach, woran es liegt.", "art": "knopf", "wert": "Fehler suchen", "bild": "lupe"}])

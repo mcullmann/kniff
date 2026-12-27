@@ -23,6 +23,7 @@ Oben steht der wahrscheinlichste Grund, darunter folgen Hinweise auf Umstände, 
 | Handy, QR-Code | kein Netz, keine Adresse vom Router, Gäste-WLAN, VPN, Kabel und WLAN zugleich, Firewall des Rechners, belegte Anschlüsse, Schreibrecht, freier Platz; dazu der Test mit dem Handy (Abschnitt 3) |
 | Handy, iPhone | Bluetooth fehlt, gesperrt, aus oder zu alt; Dienst; Kniff nicht aktiv; Funktion aus; nicht gekoppelt, nicht verbunden, keine Erlaubnis für Mitteilungen; „Nicht stören“; stumme Apps |
 | Handy, Android | KDE Connect fehlt oder antwortet nicht, Anschluss von anderem Programm belegt, kein Handy in Sicht, nicht gekoppelt, nicht erreichbar, Meldungen abgeschaltet |
+| Anderer Rechner | wie Android; zusätzlich: Gegenstelle meldet sich, nimmt aber keine Verbindung an (Firewall, meist Windows), Zwischenablage abgeschaltet |
 | Handy, Kabel | kein Gerät am USB, Handy lädt nur, fehlendes Vertrauen, fehlende Bausteine, gesperrtes Handy |
 | Internet | Funk aus, keine Verbindung, keine Adresse, kein Router, Router ohne Internet, Namensauflösung, Anmeldeseite des WLANs, Proxy (antwortet nicht, verlangt eine Anmeldung, sperrt, ohne Internet), VPN, falsche Uhrzeit |
 | Ton und Mikrofon | Dienst, kein Gerät, stumm, zu leise, Ausgabe über den Bildschirm |
@@ -59,7 +60,7 @@ Die vorletzte Stufe beruht darauf, dass Linux jedes Gerät einträgt, das nach d
 | Funktion | Richtung | Anschlüsse | Erläuterung |
 |---|---|---|---|
 | Handy | herein | TCP 1717–1738 | Handy → Rechner, nur solange der QR-Code zu sehen ist. Aus dem Internet nie nötig |
-| Handy | beide Richtungen | UDP 1716, TCP 1716–1764 | KDE Connect (Android), nur im Heimnetz |
+| Handy | beide Richtungen | UDP 1716, TCP 1716–1764 | KDE Connect (Android, weitere Rechner), nur im Heimnetz |
 | Internet | hinaus | TCP 443, TCP 80 | Webseiten, Updates, Wetter, Kalender, Programme laden |
 | Internet | hinaus | UDP und TCP 53 | Namen auflösen (DNS), meist nur bis zum Router |
 | Internet | hinaus | UDP 123 | Uhr stellen (NTP) |

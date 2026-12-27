@@ -7,6 +7,7 @@
 
 Der obere Teil braucht keinen Bildschirm.
 """
+import ipaddress
 import json
 import os
 import re
@@ -23,24 +24,25 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import eigenfenster, einstellungen, handyweb, iphone, qr, system  # noqa: E402
+from . import eigenfenster, einstellungen, handyweb, iphone, qr, system, verbindung  # noqa: E402
 
 DIENST, WURZEL = "org.kde.kdeconnect", "/modules/kdeconnect"
 RUFNAME = DIENST + ".daemon"
 GERAET = DIENST + ".device"
 EINRICHTEN, FIREWALL = Path("/usr/share/kniff/handy-holen"), Path("/usr/share/kniff/handy-firewall")
+RECHNER = "desktop", "laptop"
 LAEDEN = {"android": "https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp", "fdroid": "https://f-droid.org/packages/org.kde.kdeconnect_tp/",
           "iphone": "https://apps.apple.com/app/kde-connect/id1580245991"}
 # Was das Handy darf: (Baustein von KDE Connect, Wort, Erklärung)
-RECHTE = (("kdeconnect_notifications", "Meldungen vom Handy zeigen", ""),
+RECHTE = (("kdeconnect_notifications", "Meldungen von dort hier zeigen", ""),
           ("kdeconnect_telephony", "Anrufe anzeigen", ""),
           ("kdeconnect_share", "Dateien und Links annehmen", "Sie landen im Ordner Downloads."),
           ("kdeconnect_clipboard", "Zwischenablage teilen", "Was du auf einem Gerät kopierst, kannst du auf dem anderen einfügen."),
-          ("kdeconnect_sendnotifications", "Meldungen vom Rechner ans Handy schicken", ""),
+          ("kdeconnect_sendnotifications", "Meldungen von hier dorthin schicken", ""),
           ("kdeconnect_pausemusic", "Musik anhalten, wenn das Handy klingelt", ""),
-          ("kdeconnect_mpriscontrol", "Handy steuert die Musik", ""),
-          ("kdeconnect_mousepad", "Handy ist Maus und Tastatur", "Wer das Handy entsperrt hat, kann damit den Rechner bedienen."),
-          ("kdeconnect_runcommand", "Handy startet Befehle", "Nur Befehle, die du vorher in KDE Connect angelegt hast."))
+          ("kdeconnect_mpriscontrol", "Musik hier steuern", ""),
+          ("kdeconnect_mousepad", "Maus und Tastatur steuern", "Wer das andere Gerät in der Hand hat, kann damit diesen Rechner bedienen."),
+          ("kdeconnect_runcommand", "Befehle hier starten", "Nur Befehle, die du vorher in KDE Connect angelegt hast."))
 
 
 # ------------------------------------------------------------ KDE Connect
@@ -84,7 +86,7 @@ def geraete(bus):
         if not w:
             continue
         g = {"id": k, "name": str(w.get("name", "")), "art": str(w.get("type", "")), "nah": w.get("isReachable") is True, "gekoppelt": w.get("isPaired") is True,
-             "fragt": w.get("isPairRequestedByPeer") is True, "wartet": w.get("isPairRequested") is True and w.get("isPairRequestedByPeer") is not True, "code": "", "akku": -1, "laedt": False, "foto": False, "sms": False}
+             "fragt": w.get("isPairRequestedByPeer") is True, "wartet": w.get("isPairRequested") is True and w.get("isPairRequestedByPeer") is not True, "code": "", "akku": -1, "laedt": False, "foto": False, "sms": False, "rechner": str(w.get("type", "")) in RECHNER}
         if g["fragt"] or g["wartet"]:
             g["code"] = schluessel(bus, p, w)
         if not (g["nah"] or g["gekoppelt"]):
@@ -93,7 +95,7 @@ def geraete(bus):
             a = alles(bus, p + "/battery", GERAET + ".battery")
             g |= {"foto": "kdeconnect_photo" in w.get("supportedPlugins", []), "sms": "kdeconnect_sms" in w.get("supportedPlugins", []), "akku": a.get("charge", -1), "laedt": a.get("isCharging") is True}
         aus.append(g)
-    return sorted(aus, key=lambda g: (not g["gekoppelt"], not g["nah"], g["art"] not in ("phone", "tablet", "smartphone"), g["name"].casefold()))
+    return sorted(aus, key=lambda g: (not g["gekoppelt"], not g["nah"], g["art"] in RECHNER, g["name"].casefold()))
 
 
 def fotografiere(bus, k, ziel, frist=180):
@@ -128,15 +130,29 @@ def rechte(bus, k):
 
 
 def schone_passwoerter(k):
-    """Ab Werk schickt KDE Connect auch Kopiertes ans Handy, das ein Passwortverwalter als geheim kennzeichnet. Wer selbst gewählt hat, behält seine Wahl."""
+    """Wahr, wenn dabei etwas geändert wurde. Ab Werk schickt KDE Connect auch Kopiertes ans Handy, das ein Passwortverwalter als geheim kennzeichnet. Wer selbst gewählt hat, behält seine Wahl."""
     d = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kdeconnect" / k / "kdeconnect_clipboard/config"
     try:
         alt = d.read_text("utf-8") if d.exists() else ""
         if "sendPassword" not in alt:
             d.parent.mkdir(parents=True, exist_ok=True)
             d.write_text(re.sub(r"(?m)^\[General\]$", "[General]\nsendPassword=false", alt, count=1) if "[General]" in alt else alt + "[General]\nsendPassword=false\n", "utf-8")
+            return True
     except (OSError, ValueError) as f:
         print("kniff:", f, file=sys.stderr)
+    return False
+
+
+def richte_geraet(bus, k):
+    """Vorgaben für ein neu gekoppeltes Gerät, auch wenn das Koppeln außerhalb dieses Fensters geschah. Läuft je Gerät nur einmal, danach zählt die eigene Wahl."""
+    if not schone_passwoerter(k):
+        return
+    p = "/devices/" + k
+    if alles(bus, p, GERAET).get("type") in RECHNER:        # Ein anderer Rechner soll Kopiertes teilen, nicht Maus und Tastatur übernehmen.
+        rufe(bus, p, GERAET, "setPluginEnabled", GLib.Variant("(sb)", ("kdeconnect_mousepad", False)))
+    if rufe(bus, p, GERAET, "isPluginEnabled", GLib.Variant("(s)", ("kdeconnect_clipboard",)))[0]:
+        for an in (False, True):        # Der Baustein liest seine Einstellung nur beim Laden.
+            rufe(bus, p, GERAET, "setPluginEnabled", GLib.Variant("(sb)", ("kdeconnect_clipboard", an)))
 
 
 # ------------------------------------------------------------ Firewall
@@ -220,7 +236,9 @@ def helfer_klasse():
                            "ziel": "", "rechte": [], "bluetooth": {"bluetooth": "fehlt", "rechner": "", "name": "", "verbunden": False, "meldet": False, "akku": -1, "musik": False}, "iphonean": False, "koppelt": False,
                            "codetext": "", "codebild": "", "rechner": os.uname().nodename, "geoeffnet": marke().exists()}
             self.werte_ |= {"smsda": shutil.which("kdeconnect-sms") is not None, "fotografiert": False, "musikan": True, "apps": [], "link": False}
+            self.werte_ |= {"gesperrt": []}
             self.geraete_, self.runde = [], 0
+            self.eingerichtet, self.gehoert, self.ohr = set(), {}, None
             self.lies_kabel()
             self.uhr = QTimer(self, interval=3000)
             self.uhr.timeout.connect(self.lies)
@@ -232,6 +250,9 @@ def helfer_klasse():
             self.lies()
             if seite == "code":
                 self.zeigeCode(text or self.kopiertes())
+                return
+            if seite == "rechner":
+                self.waehle(seite)
                 return
             self.oeffne("teilen" if dateien else seite if seite in ("teilen", "kde", "iphone") else "start")
 
@@ -256,12 +277,16 @@ def helfer_klasse():
             kde = self.werte_["dienst"] and (self.werte_["seite"] == "kde" or self.laeuft_schon())
 
             def arbeit():
-                liste, blau = None, None
+                liste, blau, zu = None, None, None
                 if kde:
                     try:
                         if ruf:
                             rufe(self.bus, "", RUFNAME, "forceOnNetworkChange", None, 15000)
                         liste = geraete(self.bus)
+                        for k in {g["id"] for g in liste if g["gekoppelt"] and g["nah"]} - self.eingerichtet:
+                            self.eingerichtet.add(k)
+                            richte_geraet(self.bus, k)
+                        zu = self.sieh_hin(liste)
                     except GLib.Error as f:
                         print("kniff: KDE Connect:", f.message, file=sys.stderr)
                 if self.sysbus:
@@ -272,11 +297,13 @@ def helfer_klasse():
                 e = einstellungen.Einstellungen()["system"]
                 stumm = e.get("handy.stumm") or []
                 apps = [{"id": k, "name": n, "an": k not in stumm} for k, n in sorted(iphone.bekannte_apps().items(), key=lambda a: a[1].casefold())]
-                return liste, blau, e.get("handy.iphone") is True, e.get("handy.musik") is not False, apps
+                return liste, blau, e.get("handy.iphone") is True, e.get("handy.musik") is not False, apps, zu
 
             def da(e):
                 self.liest = False
-                liste, blau, an, musik, apps = e
+                liste, blau, an, musik, apps, zu = e
+                if zu is not None:
+                    self.setze(gesperrt=zu)
                 if liste is not None and liste != self.geraete_:
                     self.geraete_ = liste
                     self.geraeteGeaendert.emit()
@@ -287,6 +314,15 @@ def helfer_klasse():
                     self.nochmal = False
                     self.bald.start()
             self.hinten(arbeit, da)
+
+        def sieh_hin(self, liste):
+            """Namen von Geräten, die sich gerade gemeldet haben, den Rechner aber nicht hereinlassen. Läuft im Hintergrundfaden."""
+            if self.werte_["seite"] != "kde":
+                return []
+            self.ohr = self.ohr or verbindung.horcher()
+            jetzt = time.monotonic()
+            self.gehoert = {k: a for k, a in self.gehoert.items() if jetzt - a["wann"] < 180}
+            return verbindung.wer_sperrt(self.ohr, self.gehoert)
 
         def laeuft_schon(self):
             """Der Dienst startet nur, wenn jemand ihn braucht, nicht schon beim Öffnen des Fensters."""
@@ -309,6 +345,25 @@ def helfer_klasse():
                 self.setze(ip=next((a for _, a in handyweb.adressen()), ""))
                 self.hinten(firewall, lambda f: self.setze(firewall=f or ""))
                 self.lies()
+
+        @pyqtSlot(str)
+        def rufeAn(self, adresse):
+            """Ein Gerät gezielt ansprechen, das der Rundruf nicht erreicht."""
+            try:
+                a = str(ipaddress.IPv4Address(adresse.strip()))
+            except ValueError:
+                self.setze(zeile="So sieht keine Adresse aus. Sie besteht aus vier Zahlen mit Punkten, zum Beispiel 192.168.1.20.")
+                return
+            self.setze(zeile="Ruft an …")
+
+            def arbeit():
+                try:
+                    verbindung.stosse_an(self.bus, [a])
+                    return True
+                except GLib.Error as f:
+                    print("kniff:", f.message, file=sys.stderr)
+                    return False
+            self.hinten(arbeit, lambda gut: self.setze(zeile="" if gut else "KDE Connect antwortet nicht. Melde dich ab und wieder an."))
 
         @pyqtSlot(str)
         def waehle(self, welches):
@@ -500,7 +555,7 @@ def helfer_klasse():
             self.hinten(lambda: self.mit_rechten(str(FIREWALL), was), da)
 
         # ---- KDE Connect
-        def geraet(self, k, was, schnitt=GERAET, teil="", werte=None, sonst="Das Handy antwortet nicht. Ist es im selben WLAN?", danach=""):
+        def geraet(self, k, was, schnitt=GERAET, teil="", werte=None, sonst="Das Gerät antwortet nicht. Ist es im selben WLAN?", danach=""):
             def arbeit():
                 try:
                     return rufe(self.bus, f"/devices/{k}{teil}", schnitt, was, werte, 30000)
@@ -517,13 +572,10 @@ def helfer_klasse():
 
         @pyqtSlot(str)
         def kopple(self, k):
-            schone_passwoerter(k)
             self.geraet(k, "requestPairing")
 
         @pyqtSlot(str, bool)
         def antworte(self, k, ja):
-            if ja:
-                schone_passwoerter(k)
             self.geraet(k, "acceptPairing" if ja else "cancelPairing")
 
         @pyqtSlot(str)
@@ -537,12 +589,12 @@ def helfer_klasse():
 
         @pyqtSlot(str)
         def schicke(self, k):
-            self.waehle_dateien(lambda p: p and self.schicke_alle(k, p.split("\n")), "--multiple", "--separator=\n", "--title=Was soll aufs Handy?")
+            self.waehle_dateien(lambda p: p and self.schicke_alle(k, p.split("\n")), "--multiple", "--separator=\n", "--title=Was möchtest du schicken?")
 
         def schicke_alle(self, k, pfade):
             for p in pfade:
                 self.geraet(k, "shareUrl", GERAET + ".share", "/share", GLib.Variant("(s)", (GLib.filename_to_uri(p, None),)))
-            self.setze(zeile="Wird geschickt. Dein Handy zeigt, wenn es fertig ist.")
+            self.setze(zeile="Wird geschickt. Das andere Gerät zeigt, wenn es fertig ist.")
 
         @pyqtSlot(str)
         def durchsuche(self, k):
@@ -595,7 +647,7 @@ def helfer_klasse():
             if not (t := self.kopiertes()):
                 self.setze(zeile="Kopiere zuerst einen Text, zum Beispiel mit Strg + C.")
                 return
-            self.geraet(k, "sendClipboard", GERAET + ".clipboard", "/clipboard", GLib.Variant("(s)", (t,)), danach="Geschickt. Am Handy kannst du es jetzt einfügen.")
+            self.geraet(k, "sendClipboard", GERAET + ".clipboard", "/clipboard", GLib.Variant("(s)", (t,)), danach="Geschickt. Dort kannst du es jetzt einfügen.")
 
         @pyqtSlot(str)
         def leseSms(self, k):
@@ -706,7 +758,7 @@ def helfer_klasse():
 
 
 def main(a):
-    seite = a[0][2:] if a and a[0] in ("--teilen", "--kde", "--iphone", "--code") else "start"
+    seite = a[0][2:] if a and a[0] in ("--teilen", "--kde", "--rechner", "--iphone", "--code") else "start"
     # Der Text kommt über die Eingabe: Als Argument könnten ihn andere Personen am Rechner in der Liste der Vorgänge lesen.
     text = sys.stdin.read(handyweb.TEXTGRENZE) if a == ["--code", "-"] else ""
     if a == ["--code", "-"]:

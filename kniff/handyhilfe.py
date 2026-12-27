@@ -15,13 +15,13 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import einstellungen, handy, handyweb, iphone, netzlage  # noqa: E402
+from . import einstellungen, handy, handyweb, iphone, netzlage, verbindung  # noqa: E402
 
 GUT, ACHTUNG, SCHLECHT, INFO = "gut", "achtung", "schlecht", "info"
 APPLE = "05ac"
 VON, BIS = handyweb.PORTS[0], handyweb.PORTS[-1]
 GAST = re.compile(r"\bg(ae|ä|a)ste?|guest|gast", re.I)
-VARIANTEN = (("teilen", "Fotos und Dateien mit dem QR-Code"), ("iphone", "Meldungen vom iPhone"), ("android", "Android mit der App KDE Connect"), ("kabel", "Handy am Kabel"))
+VARIANTEN = (("teilen", "Fotos und Dateien mit dem QR-Code"), ("iphone", "Meldungen vom iPhone"), ("android", "Android mit der App KDE Connect"), ("rechner", "Zwischenablage mit einem anderen Rechner"), ("kabel", "Handy am Kabel"))
 
 
 def p(stand, name, text="", schritte=(), tun=None, befehl=""):
@@ -48,6 +48,16 @@ def regeln_netz(netze, vpn, wlan, firewall):
     aus.append(p(SCHLECHT, "Die Firewall am Rechner lässt das Handy nicht herein", "Sie schützt den Rechner und kennt dein Handy noch nicht.", ["Öffne „Handy“ und klicke dort auf „Für Handys öffnen“."], ("Handy öffnen", ["handy", "--teilen"]))
                if firewall else p(GUT, "Keine Firewall am Rechner steht im Weg"))
     return aus
+
+
+def neutral(ergebnisse):
+    """Dieselben Netzregeln, wenn es um einen zweiten Rechner statt um ein Handy geht"""
+    def um(t):
+        for a, b in (("Für Rechner und Handy", "Für beide"), ("für Rechner und Handy", "für beide"), ("das Handy", "das andere Gerät"), ("dein Handy", "das andere Gerät"), ("Für Handys öffnen", "Firewall öffnen")):
+            t = t.replace(a, b)
+        return t
+    return [{**e, "name": um(e["name"]), "text": um(e["text"]), "schritte": [um(s) for s in e["schritte"]],
+             "tun": {**e["tun"], "was": ["handy", "--rechner"]} if e["tun"] and e["tun"]["was"][0] == "handy" else e["tun"]} for e in ergebnisse]
 
 
 def regeln_teilen(ports_frei, ordner_gut, platz):
@@ -113,7 +123,8 @@ def angaben_netz(netze, handy_ip="", android=False):
         aus += [("Zwischen zwei Netzen (Router)", f"{von} → {wohin}: TCP {VON}–{BIS}, Antworten zulassen (established)"),
                 ("Im selben Netz mit Geräteisolation", f"Zusätzlich ARP (EtherType 0x0806) in beide Richtungen. Filter ohne Gedächtnis (Switch, Access Point) brauchen auch den Rückweg: {wohin} → {von}, TCP Quellport {VON}–{BIS}"),
                 ("Wenn Port-Regeln dort nicht reichen", "Zwei Regeln nach MAC-Adresse, Handy → Rechner und zurück. Sie gelten für alle Anschlüsse; danach prüfen, ob sie so weit reichen sollen")]
-    aus.append(("Am Handy", "Feste MAC für dieses WLAN einstellen („Private WLAN-Adresse“: Fest oder Aus), sonst passt die Regel später nicht mehr"))
+    if handy_ip != "anderer Rechner":
+        aus.append(("Am Handy", "Feste MAC für dieses WLAN einstellen („Private WLAN-Adresse“: Fest oder Aus), sonst passt die Regel später nicht mehr"))
     if d := netzlage.doppelt(eigene):
         aus.append(("Achtung", f"{d[0]['name']} und {d[1]['name']} sind im selben Netz. Regeln nach MAC müssen beide nennen, oder einer von beiden bleibt aus"))
     return aus + [("Aus dem Internet", "keine Freigabe, keine Portweiterleitung")]
@@ -200,9 +211,40 @@ def regeln_android(dienst, geraete, port_fremd, rechte):
     else:
         aus.append(p(GUT, f"„{next(g for g in eigene if g['nah'])['name']}“ ist verbunden"))
         if rechte.get("kdeconnect_notifications") is False:
-            aus.append(p(SCHLECHT, "Meldungen sind am Rechner abgeschaltet", "", ["Schalte in „Handy“ beim Handy „Meldungen vom Handy zeigen“ ein."], knopf))
+            aus.append(p(SCHLECHT, "Meldungen sind am Rechner abgeschaltet", "", ["Schalte in „Handy“ beim Handy „Meldungen von dort hier zeigen“ ein."], knopf))
         else:
             aus.append(p(INFO, "Kommen keine Meldungen an?", "Das kann nur am Handy nachgesehen werden.", ["Öffne in der App dein Rechner-Symbol und erlaube den Zugriff auf Benachrichtigungen.", "Erlaube der App, im Hintergrund zu laufen."]))
+    return aus
+
+
+def regeln_rechner(dienst, geraete, port_fremd, rechte, gesperrt=()):
+    """Wie regeln_android, für einen zweiten Rechner. gesperrt: Namen oder Adressen, die sich melden, aber niemanden hereinlassen"""
+    knopf = ("Rechner verbinden", ["handy", "--rechner"])
+    if not dienst:
+        return [p(SCHLECHT, "KDE Connect ist hier noch nicht eingerichtet", "", ["Klicke auf „Rechner verbinden“ und dann auf „Einrichten“."], knopf)]
+    aus = [p(GUT, "KDE Connect ist hier eingerichtet")]
+    if port_fremd:
+        aus.append(p(SCHLECHT, "Ein anderes Programm belegt den Anschluss von KDE Connect", "Das kann zum Beispiel „GSConnect“ sein.", ["Beende das andere Programm oder melde dich einmal ab und wieder an."]))
+    if geraete is None:
+        return aus + [p(SCHLECHT, "Der Dienst von KDE Connect antwortet nicht", "", ["Melde dich ab und wieder an."])]
+    eigene = [g for g in geraete if g["gekoppelt"]]
+    if any(g["nah"] for g in eigene):
+        aus.append(p(GUT, f"„{next(g for g in eigene if g['nah'])['name']}“ ist verbunden"))
+        if rechte.get("kdeconnect_clipboard") is False:
+            aus.append(p(SCHLECHT, "Die Zwischenablage wird nicht geteilt", "", ["Öffne „Handy“, klicke beim anderen Rechner auf „Mehr“ und schalte „Zwischenablage teilen“ ein."], knopf))
+        else:
+            aus.append(p(INFO, "Kommt Kopiertes nicht an?", "Geteilt wird Text, keine Bilder und keine Passwörter.", ["Sieh am anderen Rechner nach, ob dort „Zwischenablage“ eingeschaltet ist."]))
+        return aus
+    if gesperrt:
+        aus.append(p(SCHLECHT, f"„{gesperrt[0]}“ ist da, lässt diesen Rechner aber nicht herein", "Meistens ist das die Firewall am anderen Rechner.",
+                     ["Windows: Stelle dein Netz unter „Netzwerk und Internet“ auf „Privates Netzwerk“.", "Suche im Startmenü nach „Firewall“, wähle „App durch die Firewall zulassen“ und setze bei „KDE Connect“ das Häkchen unter „Privat“.",
+                      "Linux mit Kniff: Öffne dort „Handy“ und klicke auf den Knopf, der die Firewall öffnet."], knopf))
+    elif eigene:
+        aus.append(p(SCHLECHT, f"„{eigene[0]['name']}“ ist gerade nicht erreichbar", "", ["Ist der andere Rechner an und im selben Netz?", "Öffne dort „KDE Connect“, bei Kniff „Handy“.", "Bei Windows sperrt oft die Firewall. Stelle dort dein Netz auf „Privates Netzwerk“."], knopf))
+    elif geraete:
+        aus.append(p(SCHLECHT, f"„{geraete[0]['name']}“ ist da, aber noch nicht verbunden", "", ["Klicke auf „Verbinden“ und nimm die Anfrage am anderen Rechner an."], knopf))
+    else:
+        aus.append(p(SCHLECHT, "Kein anderer Rechner ist zu sehen", "", ["Öffne am anderen Rechner „KDE Connect“, bei Kniff „Handy“ und dann „Rechner verbinden“.", "Prüfe, ob beide im selben Netz sind.", "Bei Windows sperrt oft die Firewall. Stelle dort dein Netz auf „Privates Netzwerk“."], knopf))
     return aus
 
 
@@ -295,30 +337,36 @@ def pruefe(variante):
             kniff = False
         stumme = e.get("handy.stumm")
         return regeln_iphone(bluez(), gesperrter_funk(), e.get("handy.iphone") is True, kniff, e.get("meldung.still") is not True, len(stumme) if isinstance(stumme, list) else 0)
-    if variante == "android":
-        dienst, liste, rechte, fremd = handy.dienst_da(), None, {}, False
+    if variante in ("android", "rechner"):
+        dienst, liste, rechte, fremd, gesperrt = handy.dienst_da(), None, {}, False, []
+        ohr = verbindung.horcher() if dienst and variante == "rechner" else None
         if dienst:
             try:
                 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-                fremd = not name_da(bus, handy.DIENST) and not port_frei(1716, socket.SOCK_DGRAM)
+                fremd = not name_da(bus, handy.DIENST) and not port_frei(verbindung.HAFEN)
                 handy.rufe(bus, "", handy.RUFNAME, "forceOnNetworkChange", None, 15000)
                 GLib.usleep(2_500_000)      # bis sich Handys in der Nähe gemeldet haben
-                liste = handy.geraete(bus)
+                liste = [g for g in handy.geraete(bus) if g["rechner"] == (variante == "rechner")]
+                gesperrt = verbindung.wer_sperrt(ohr)
                 k = next((g["id"] for g in liste if g["gekoppelt"] and g["nah"]), "")
                 rechte = {r["id"]: r["an"] for r in handy.rechte(bus, k)} if k else {}
             except GLib.Error:
                 pass
-        aus = regeln_android(dienst, liste, fremd, rechte)
+            finally:
+                if ohr:
+                    ohr.close()
+        aus = regeln_rechner(dienst, liste, fremd, rechte, gesperrt) if variante == "rechner" else regeln_android(dienst, liste, fremd, rechte)
         nah = any(g["nah"] and g["gekoppelt"] for g in liste or [])
-        return ([] if nah else regeln_netz(netzlage.netze(), netzlage.vpn_an(), netzlage.wlanname(), handy.firewall())) + aus
+        netz = [] if nah else regeln_netz(netzlage.netze(), netzlage.vpn_an(), netzlage.wlanname(), handy.firewall())
+        return (neutral(netz) if variante == "rechner" else netz) + aus
     mounts = Path("/usr/share/gvfs/mounts")
     muxd = shutil.which("usbmuxd", path=os.environ.get("PATH", "") + ":/usr/sbin:/usr/bin:/sbin")
     return regeln_kabel(am_usb(), [n for n, _ in handy.am_kabel(Gio.VolumeMonitor.get())], {x for x in ("mtp", "gphoto2", "afc") if (mounts / f"{x}.mount").exists()}, bool(muxd))
 
 
 def angaben(variante, handy_ip=""):
-    if variante in ("teilen", "android"):
-        return angaben_netz(netzlage.netze(), handy_ip, variante == "android")
+    if variante in ("teilen", "android", "rechner"):
+        return angaben_netz(netzlage.netze(), handy_ip or ("anderer Rechner" if variante == "rechner" else ""), variante != "teilen")
     if variante == "iphone":
         return [("Netz", "keine Freigabe nötig, alles läuft über Bluetooth Low Energy"), ("Dienst am iPhone", f"ANCS {iphone.DIENST}"), ("Voraussetzung", "Bluetooth 4.0, BlueZ mit LEAdvertisingManager1, gekoppelt und „Systemmitteilungen teilen“ an")]
     return [("Netz", "keine Freigabe nötig"), ("Bausteine", "gvfs mit mtp, gphoto2 und afc; für iPhones dazu usbmuxd")]

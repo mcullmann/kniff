@@ -34,6 +34,7 @@ from .gesten import Gesten  # noqa: E402
 from .grund import Grund, ist_bewegt  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .iphone import IPhone  # noqa: E402
+from .verbindung import Halter  # noqa: E402
 from .korb import Korb  # noqa: E402
 from .kinder import Kinder  # noqa: E402
 from .kistelle import KI  # noqa: E402
@@ -200,6 +201,7 @@ class Kern(QObject):
         self.meldungen_.geaendert.connect(self.meldungenGeaendert)
         self.menueort = (0, 0)
         self.zwischenablage = app.clipboard()
+        self.zu_teilen = 0, ""
         self.zwischenablage.dataChanged.connect(self.kopiert)
         self.ablagenummer, self.eigene_ablage = 0, False
         self.programmwache = Gio.AppInfoMonitor.get()
@@ -227,6 +229,8 @@ class Kern(QObject):
         self.ki = KI(self)
         self.bildtext = bildtext.Wache(self)
         self.iphone = IPhone(self, self.system_.dbus)
+        self.verbindung = Halter(lambda: self.regelung("handy.halten") is not False, lambda: "org.kde.kdeconnect.daemon.desktop" not in self.regelung.gemerkt.get("autostart.aus", []), self.frisch_kopiert)
+        self.verbindung.start()
         self.rundgang = Rundgang(self)
         self.kinder = Kinder(self)
         self.setups = setupwerk.Setups(self)
@@ -1673,7 +1677,13 @@ class Kern(QObject):
             self.zuletzt = None
         self.ordne_ablage()
 
+    def frisch_kopiert(self):
+        """Text der letzten zwei Minuten, der beim Stillstand einer Verbindung verloren gegangen sein kann. Passwörter und Ausgenommenes nie. Läuft auch aus anderen Fäden."""
+        wann, text = self.zu_teilen
+        return text if time.monotonic() - wann < 120 else ""
+
     def kopiert(self):
+        self.zu_teilen = 0, ""
         if self.eigene_ablage:
             self.eigene_ablage = False
             return
@@ -1697,6 +1707,7 @@ class Kern(QObject):
             text = m.text()
             if len(text) > 2_000_000:
                 return
+            self.zu_teilen = time.monotonic(), text
             fest = next((z for z in self.ablagezeilen if z["fest"] and z["text"] == text), None)
             if fest:        # liegt schon auf seinem Platz
                 self.zuletzt = fest

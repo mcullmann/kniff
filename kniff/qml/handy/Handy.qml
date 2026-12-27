@@ -12,6 +12,11 @@ Window {
     readonly property var gekoppelt: geraete.filter(g => g.gekoppelt)
     readonly property var geraet: geraete.find(g => g.id === w.ziel) || null
     readonly property bool apfel: w.welches === "iphone"
+    readonly property bool rechner: w.welches === "rechner"
+    // Auf der Seite zum Verbinden zählt nur, worum es dort geht: Handys oder andere Rechner
+    readonly property var passende: geraete.filter(g => g.rechner === rechner)
+    readonly property bool steht: passende.some(g => g.gekoppelt && g.nah)
+    readonly property string fuerWindows: ["TCP", "UDP"].map(p => "New-NetFirewallRule -DisplayName 'KDE Connect " + p + "' -Direction Inbound -Protocol " + p + " -LocalPort 1714-1764 -Profile Private -RemoteAddress LocalSubnet -Action Allow").join("; ")
     property bool trennen: false
     title: "Handy"
     width: 660
@@ -101,9 +106,9 @@ Window {
     component Firewallkarte: Karte {
         visible: w.firewall !== ""
         wichtig: true
-        Fett { text: "Die Firewall lässt dein Handy noch nicht herein" }
-        Absatz { text: "Soll Kniff sie dafür öffnen? Das gilt nur für die Verbindung mit dem Handy, aber in jedem WLAN, auch im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen." }
-        Row { spacing: 10; Knopf { text: "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
+        Fett { text: "Die Firewall lässt " + (fenster.seite === "kde" && fenster.rechner ? "den anderen Rechner" : "dein Handy") + " noch nicht herein" }
+        Absatz { text: "Soll Kniff sie dafür öffnen? Das gilt nur für die Verbindung mit Handys und anderen Rechnern, aber in jedem WLAN, auch im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen." }
+        Row { spacing: 10; Knopf { text: fenster.seite === "kde" && fenster.rechner ? "Firewall öffnen" : "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
     }
 
     component Hilfekarte: Karte {
@@ -166,7 +171,7 @@ Window {
                     required property var modelData
                     RowLayout {
                         spacing: 12
-                        Z { width: 26; height: 26; zeichen: "handy"; farbe: F.akzentwort; Layout.preferredWidth: 26; Layout.preferredHeight: 26 }
+                        Z { width: 26; height: 26; zeichen: eigen.modelData.rechner ? "monitor" : "handy"; farbe: F.akzentwort; Layout.preferredWidth: 26; Layout.preferredHeight: 26 }
                         ColumnLayout {
                             spacing: 1
                             Fett { text: eigen.modelData.name }
@@ -184,7 +189,7 @@ Window {
                     required property var modelData
                     wichtig: true
                     Fett { text: "„" + anfrage.modelData.name + "“ möchte sich verbinden" }
-                    Absatz { text: anfrage.modelData.code ? "Steht auf dem Handy derselbe Code?" : "Ist das dein Handy?" }
+                    Absatz { text: anfrage.modelData.code ? (anfrage.modelData.rechner ? "Steht auf dem anderen Rechner derselbe Code?" : "Steht auf dem Handy derselbe Code?") : anfrage.modelData.rechner ? "Gehört der Rechner dir?" : "Ist das dein Handy?" }
                     T { visible: text !== ""; text: anfrage.modelData.code; font.pixelSize: 26; font.weight: Font.Bold; font.letterSpacing: 3 }
                     Row {
                         spacing: 10
@@ -204,6 +209,12 @@ Window {
                 zeichen: "glocke"; name: "Meldungen vom Handy hier lesen"
                 text: "Nachrichten und Anrufe erscheinen auf dem Bildschirm des Rechners."
                 knoepfe: [Knopf { text: "Ich habe ein iPhone"; onClicked: D.oeffne("iphone") }, Knopf { text: "Ich habe Android"; onClicked: D.waehle("android") }]
+            }
+            Weg {
+                visible: fenster.seite === "start"
+                zeichen: "monitor"; name: "Mit einem anderen Rechner teilen"
+                text: "Auf dem einen kopieren, auf dem anderen einfügen. Dateien gehen auch. Der andere kann auch Windows haben."
+                knoepfe: [Knopf { text: "Rechner verbinden"; onClicked: D.waehle("rechner") }]
             }
             Weg {
                 visible: fenster.seite === "start"
@@ -328,9 +339,10 @@ Window {
             }
 
             // ==================================================== App KDE Connect
-            Titel { visible: fenster.seite === "kde"; text: fenster.apfel ? "iPhone mit der App „KDE Connect“" : "Android mit dem Rechner verbinden" }
+            Titel { visible: fenster.seite === "kde"; text: fenster.rechner ? "Zwei Rechner verbinden" : fenster.apfel ? "iPhone mit der App „KDE Connect“" : "Android mit dem Rechner verbinden" }
             Neben { visible: fenster.seite === "kde" && fenster.apfel; text: "Die App teilt Dateien und Zwischenablage, aber nur, solange sie auf dem iPhone offen ist. Meldungen kann sie nicht weitergeben, das erlaubt Apple Apps nicht." }
-            Neben { visible: fenster.seite === "kde" && !fenster.apfel; text: "Danach siehst du Meldungen am Rechner, schickst Dateien hin und her und teilst die Zwischenablage. Die App ist kostenlos und ohne Werbung." }
+            Neben { visible: fenster.seite === "kde" && fenster.rechner; text: "Danach teilen sie sich die Zwischenablage: Was du hier kopierst, kannst du dort einfügen, und umgekehrt. Kopierte Passwörter schickt dieser Rechner nicht mit." }
+            Neben { visible: fenster.seite === "kde" && !fenster.apfel && !fenster.rechner; text: "Danach siehst du Meldungen am Rechner, schickst Dateien hin und her und teilst die Zwischenablage. Die App ist kostenlos und ohne Werbung." }
             Schritt {
                 visible: fenster.seite === "kde"
                 nr: 1; text: "Hilfsprogramm am Rechner einrichten"; getan: w.dienst
@@ -339,8 +351,12 @@ Window {
             }
             Schritt {
                 visible: fenster.seite === "kde"
-                nr: 2; text: "App „KDE Connect“ auf dem Handy holen. Der Code führt dich hin."
+                nr: 2; getan: fenster.rechner && fenster.steht
+                text: fenster.rechner ? "Am anderen Rechner dasselbe machen" : "App „KDE Connect“ auf dem Handy holen. Der Code führt dich hin."
+                Neben { visible: fenster.rechner; text: "Mit diesem Programm: Öffne dort „Handy“ und klicke auch auf „Rechner verbinden“." }
+                Neben { visible: fenster.rechner; text: "Mit Windows: Hole im Microsoft Store das Programm „KDE Connect“ und öffne es. Fragt Windows nach der Firewall, erlaube private Netzwerke." }
                 RowLayout {
+                    visible: !fenster.rechner
                     spacing: 14
                     Code { implicitWidth: 150; source: D.laeden[fenster.apfel ? "iphone" : "android"].bild }
                     Neben { text: fenster.apfel ? "App Store" : "Google Play. Ohne Google gibt es sie auch bei F-Droid." }
@@ -349,9 +365,9 @@ Window {
             Firewallkarte { visible: fenster.seite === "kde" && w.dienst && w.firewall !== "" }
             Schritt {
                 visible: fenster.seite === "kde" && w.dienst
-                nr: 3; text: "App öffnen. Dein Handy erscheint hier, sobald es im selben WLAN ist."; getan: fenster.gekoppelt.some(g => g.nah)
+                nr: 3; text: fenster.rechner ? "Lass diese Seite offen. Der andere Rechner erscheint hier, sobald er im selben Netz ist." : "App öffnen. Dein Handy erscheint hier, sobald es im selben WLAN ist."; getan: fenster.steht
                 Repeater {
-                    model: fenster.geraete.filter(g => !g.fragt)
+                    model: fenster.passende.filter(g => !g.fragt)
                     Karte {
                         id: nachbar
                         required property var modelData
@@ -362,22 +378,50 @@ Window {
                             Knopf { visible: !nachbar.modelData.gekoppelt && !nachbar.modelData.wartet; text: "Verbinden"; betont: true; Accessible.name: "Mit " + nachbar.modelData.name + " verbinden"; onClicked: D.kopple(nachbar.modelData.id) }
                             Knopf { visible: nachbar.modelData.wartet; text: "Abbrechen"; onClicked: D.antworte(nachbar.modelData.id, false) }
                         }
-                        Absatz { visible: nachbar.modelData.wartet; text: "Nimm die Anfrage jetzt auf dem Handy an." + (nachbar.modelData.code ? " Dort muss derselbe Code stehen:" : "") }
+                        Absatz { visible: nachbar.modelData.wartet; text: (nachbar.modelData.rechner ? "Nimm die Anfrage jetzt am anderen Rechner an." : "Nimm die Anfrage jetzt auf dem Handy an.") + (nachbar.modelData.code ? " Dort muss derselbe Code stehen:" : "") }
                         T { visible: nachbar.modelData.wartet && text !== ""; text: nachbar.modelData.code; font.pixelSize: 26; font.weight: Font.Bold; font.letterSpacing: 3 }
                     }
                 }
             }
+            Karte {
+                visible: fenster.seite === "kde" && w.dienst && !fenster.steht && w.gesperrt.length > 0
+                wichtig: true
+                Fett { text: "„" + (w.gesperrt[0] || "") + "“ ist da, lässt diesen Rechner aber nicht herein" }
+                Absatz { text: "Meistens ist das die Firewall am anderen Gerät." }
+                Absatz { text: "Windows: Öffne „Einstellungen“ und „Netzwerk und Internet“. Stelle dein Netz auf „Privates Netzwerk“. Suche danach im Startmenü nach „Firewall“, wähle „App durch die Firewall zulassen“ und setze bei „KDE Connect“ das Häkchen unter „Privat“." }
+                Absatz { text: "Linux mit diesem Programm: Öffne dort „Handy“ und klicke auf den Knopf, der die Firewall öffnet." }
+                RowLayout {
+                    visible: D.erweitert
+                    Neben { text: "Für Windows in der PowerShell als Administrator, nur für private Netze:\n" + fenster.fuerWindows }
+                    Knopf { text: "Kopieren"; onClicked: D.kopiere(fenster.fuerWindows) }
+                }
+            }
+            Karte {
+                visible: fenster.seite === "kde" && fenster.rechner && fenster.steht
+                Fett { text: "Fertig" }
+                Absatz { text: "Kopiere hier etwas mit Strg + C und füge es am anderen Rechner mit Strg + V ein. Das geht mit Text, nicht mit Bildern." }
+            }
+            Karte {
+                visible: fenster.seite === "kde" && w.dienst && !fenster.steht && D.erweitert
+                T { text: "Für Experten"; color: F.neben }
+                Neben { text: "Findet ihr euch nicht, zum Beispiel über ein VPN oder zwischen zwei Netzen, rufe das andere Gerät direkt an." + (w.ip ? " Dieser Rechner hat die Adresse " + w.ip + "." : "") }
+                RowLayout {
+                    spacing: 10
+                    Feld { id: ziel; Layout.fillWidth: true; placeholderText: "Adresse, zum Beispiel 192.168.1.20"; Accessible.name: "Adresse des anderen Geräts"; onAccepted: D.rufeAn(text) }
+                    Knopf { text: "Anrufen"; onClicked: D.rufeAn(ziel.text) }
+                }
+            }
             Schritt {
-                visible: fenster.seite === "kde" && w.dienst && !fenster.apfel && fenster.gekoppelt.length > 0
+                visible: fenster.seite === "kde" && w.dienst && !fenster.apfel && !fenster.rechner && fenster.passende.some(g => g.gekoppelt)
                 nr: 4; text: "Damit Meldungen ankommen: Öffne in der App dein Rechner-Symbol und erlaube dort den Zugriff auf Benachrichtigungen."
             }
 
             Freigabekarte {
-                visible: fenster.seite === "kde" && w.dienst && !fenster.gekoppelt.some(g => g.nah)
+                visible: fenster.seite === "kde" && w.dienst && !fenster.steht
                 wohin: D.freigabe("android")
             }
 
-            Hilfekarte { visible: fenster.seite === "kde" && w.dienst && !fenster.gekoppelt.some(g => g.nah); variante: "android" }
+            Hilfekarte { visible: fenster.seite === "kde" && w.dienst && !fenster.steht; variante: fenster.rechner ? "rechner" : "android" }
 
             // ==================================================== iPhone
             Titel { visible: fenster.seite === "iphone"; text: "Meldungen vom iPhone" }
@@ -459,13 +503,19 @@ Window {
                 Layout.fillWidth: true
                 spacing: 10
                 Knopf { text: "Datei schicken"; betont: true; onClicked: D.schicke(w.ziel) }
-                Knopf { text: "Dateien auf dem Handy ansehen"; onClicked: D.durchsuche(w.ziel) }
+                Knopf { visible: !(fenster.geraet?.rechner ?? false); text: "Dateien auf dem Handy ansehen"; onClicked: D.durchsuche(w.ziel) }
                 Knopf { text: "Kopiertes schicken"; onClicked: D.gibKopiertes(w.ziel) }
                 Knopf { visible: fenster.geraet?.foto ?? false; text: w.fotografiert ? "Wartet auf das Foto …" : "Foto mit dem Handy machen"; enabled: !w.fotografiert; onClicked: D.macheFoto(w.ziel) }
                 Knopf { visible: w.smsda && (fenster.geraet?.sms ?? false); text: "SMS lesen und schreiben"; onClicked: D.leseSms(w.ziel) }
-                Knopf { text: "Handy klingeln lassen"; onClicked: D.klingle(w.ziel) }
+                Knopf { visible: !(fenster.geraet?.rechner ?? false); text: "Handy klingeln lassen"; onClicked: D.klingle(w.ziel) }
             }
-            Neben { visible: fenster.seite === "geraet" && fenster.geraet !== null && !fenster.geraet.nah; text: "Gerade nicht erreichbar. Ist das Handy im selben WLAN?" }
+            Neben { visible: fenster.seite === "geraet" && fenster.geraet !== null && !fenster.geraet.nah; text: fenster.geraet?.rechner ? "Gerade nicht erreichbar. Ist der andere Rechner an und im selben Netz? Sobald er sich meldet, verbindet Kniff euch wieder." : "Gerade nicht erreichbar. Ist das Handy im selben WLAN? Sobald es sich meldet, verbindet Kniff euch wieder." }
+            Karte {
+                visible: fenster.seite === "geraet" && fenster.geraet !== null && !fenster.geraet.rechner && fenster.geraet.art !== "" && !fenster.apfel
+                Fett { text: "Am Handy kopieren, hier einfügen" }
+                Absatz { text: "Android erlaubt das nur mit einem Tipp: Kopiere am Handy. Ziehe dann die Leiste von oben herunter und tippe bei „KDE Connect“ auf „Zwischenablage senden“. Von hier zum Handy geht es von selbst." }
+                Neben { visible: D.erweitert; text: "Ganz ohne Tipp geht es nach einer Freischaltung mit dem Kabel. Die Anleitung steht im Handbuch unter „Handy“." }
+            }
             Karte {
                 visible: fenster.seite === "geraet" && w.rechte.length > 0
                 Fett { text: "Was es darf" }
@@ -486,7 +536,7 @@ Window {
             }
             Karte {
                 visible: fenster.seite === "geraet"
-                Absatz { text: fenster.trennen ? "Wirklich trennen? Danach müsst ihr euch neu verbinden." : "Dieses Handy soll nicht mehr verbunden sein." }
+                Absatz { text: fenster.trennen ? "Wirklich trennen? Danach müsst ihr euch neu verbinden." : fenster.geraet?.rechner ? "Dieser Rechner soll nicht mehr verbunden sein." : "Dieses Handy soll nicht mehr verbunden sein." }
                 Row {
                     spacing: 10
                     Knopf { text: "Trennen"; rot: true; betont: fenster.trennen; onClicked: { if (fenster.trennen) D.trenne(w.ziel); else fenster.trennen = true; } }

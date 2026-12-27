@@ -531,7 +531,7 @@ AUSGANG = "hinaus"
 # Funktion, Richtung, Anschlüsse, Erläuterung. Eingehend hört nur „Handy“ zu; test/test_fehlersuche.py vergleicht die Zahlen mit dem Programm.
 ANSCHLUESSE = (
     ("handy", "herein", f"TCP {handyweb.PORTS[0]}–{handyweb.PORTS[-1]}", "Handy → Rechner, nur solange der QR-Code zu sehen ist. Aus dem Internet nie nötig"),
-    ("handy", "beide", "UDP 1716, TCP 1716–1764", "KDE Connect (Android), nur im Heimnetz"),
+    ("handy", "beide", "UDP 1716, TCP 1716–1764", "KDE Connect (Android, weitere Rechner), nur im Heimnetz"),
     ("internet", AUSGANG, "TCP 443, TCP 80", "Webseiten, Updates, Wetter, Kalender, Programme laden"),
     ("internet", AUSGANG, "UDP und TCP 53", "Namen auflösen (DNS), meist nur bis zum Router"),
     ("internet", AUSGANG, "UDP 123", "Uhr stellen (NTP)"),

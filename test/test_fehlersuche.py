@@ -119,6 +119,16 @@ class Handy(unittest.TestCase):
         del gut["/org/bluez/hci0"][iphone.WERBUNG]
         self.assertEqual(e(gut), "Dieses Bluetooth ist sehr alt")
 
+    def test_anderer_rechner(self):
+        g = {"id": "a", "name": "PC", "art": "desktop", "nah": True, "gekoppelt": True, "rechner": True}
+        self.assertEqual(erstes(h.regeln_rechner(True, [g], False, {"kdeconnect_clipboard": True})), "")
+        self.assertEqual(erstes(h.regeln_rechner(True, [g], False, {"kdeconnect_clipboard": False})), "Die Zwischenablage wird nicht geteilt")
+        self.assertEqual(erstes(h.regeln_rechner(True, [], False, {})), "Kein anderer Rechner ist zu sehen")
+        self.assertIn("lässt diesen Rechner aber nicht herein", erstes(h.regeln_rechner(True, [g | {"nah": False}], False, {}, ["PC"])))
+        self.assertIn("nicht erreichbar", erstes(h.regeln_rechner(True, [g | {"nah": False}], False, {})))
+        texte = str(h.neutral(h.regeln_netz([], "", "", "ufw") + h.regeln_netz([netz()], "tun0", "Gast", "ufw")))
+        self.assertNotRegex(texte, "Handy(?! öffnen)(?!“)")
+
     def test_android(self):
         g = {"id": "a", "name": "Handy", "gekoppelt": True, "nah": True}
         self.assertEqual(erstes(h.regeln_android(False, None, False, {})), "KDE Connect ist am Rechner noch nicht eingerichtet")

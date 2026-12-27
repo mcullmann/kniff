@@ -1,6 +1,6 @@
 # Handy und Rechner verbinden
 
-Kniff verbindet Android-Handys und iPhones mit dem Rechner. Dieses Dokument beschreibt Bedienung, technische Umsetzung, Sicherheit, Grenzen und Prüfstand.
+Kniff verbindet Android-Handys, iPhones und weitere Rechner (Linux, Windows) mit dem eigenen. Dieses Dokument beschreibt Bedienung, technische Umsetzung, Sicherheit, Grenzen und Prüfstand.
 
 ![Startseite, QR-Code und Meldungen vom iPhone](bilder/handy.png)
 
@@ -37,6 +37,7 @@ Die Unterschiede beruhen auf Vorgaben von Apple: iOS erlaubt Apps weder das Lese
 | Link vom Handy am Rechner öffnen | auf der Seite im Handy als Text schicken, am Rechner „Link öffnen“ |
 | Kopiertes, SMS, Foto (Android) | „Mehr“ neben dem verbundenen Handy |
 | Etwas klappt nicht | „Fehler suchen“ im Fenster, siehe [Fehlersuche](fehlersuche.md) |
+| Zwischenablage mit einem anderen Rechner teilen | „Rechner verbinden“ auf beiden Geräten; unter Windows das Programm „KDE Connect“ |
 | Kabel | Handy anstecken, entsperren, „Vertrauen“ (iPhone) oder „Dateien übertragen“ (Android) wählen |
 
 Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für Experten“ erscheinen zusätzlich die Wahl von Ordner und Netzwerkschnittstelle, die Adresse im Klartext sowie weitere Rechte des verbundenen Handys.
@@ -46,6 +47,27 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für E
 **Übertragung ohne App.** Kniff stellt eine Seite im Heimnetz bereit, solange das Fenster den Code zeigt. Der Dienst ist an genau eine private IPv4-Adresse gebunden und nutzt einen Anschluss zwischen 1717 und 1738. Dateien werden zunächst unter einem vorläufigen Namen geschrieben und erst nach vollständigem Empfang umbenannt; vorhandene Dateien werden nicht überschrieben. Beim Schließen der Seite enden auch bereits bestehende Verbindungen; eine laufende Übertragung wird verworfen. Höchstens 32 Verbindungen sind gleichzeitig möglich, solche ohne Schlüssel enden nach 10 Sekunden ohne Daten und weichen bei Bedarf neuen. Die Aufnahmezeit bleibt erhalten, sofern das Handy sie mitteilt.
 
 **KDE Connect.** Die Verbindung hält der Dienst `kdeconnectd`. Kniff richtet ihn auf Knopfdruck aus den Quellen der Distribution ein und bedient ihn über D-Bus. Der Dienst startet danach in jeder Oberfläche beim Anmelden, auch neben Kniff; abschalten lässt er sich unter „Autostart“.
+
+**Verbindung halten.** `kdeconnectd` macht sich beim Start und bei erkannten Netzwechseln durch einen Rundruf bemerkbar (UDP 1716 an 255.255.255.255). Wer ihn empfängt, baut die TCP-Verbindung auf. Geht der Rundruf verloren, bleibt die Verbindung aus. Kniff (`verbindung.py`) ergänzt das um vier Maßnahmen, solange mindestens ein Gerät gekoppelt ist:
+
+1. *Erneuter Ruf* nach dem Aufwachen und nach einem Adresswechsel (2, 10 und 30 Sekunden danach), bei fehlenden Geräten in wachsenden Abständen (30 Sekunden bis 15 Minuten; alle 30 Sekunden, solange die letzte Kopie keine zwei Minuten alt ist) sowie bei Stillstand. Als Stillstand gilt eine Verbindung, auf der das System mindestens fünfmal vergeblich wiederholt gesendet hat (`/proc/net/tcp`). Text, der in den zwei Minuten davor kopiert wurde, wird danach erneut gesendet.
+2. *Gezielter Ruf* an die zuletzt bekannte Adresse jedes gekoppelten Geräts, da manche WLANs Rundrufe verwerfen. Die Adressen stehen in `~/.cache/kniff/geraete.json` und in der Geräteliste von KDE Connect (`customDevices`).
+3. *Antwort auf Rundrufe* gekoppelter Geräte, zu denen keine Verbindung besteht. Die Windows-Firewall lässt nach einem eigenen Rundruf [für drei Sekunden gezielte Antworten](https://learn.microsoft.com/en-us/windows/win32/api/netfw/nf-netfw-inetfwpolicy2-get_unicastresponsestomulticastbroadcastdisabled) zu, sofern das nicht abgeschaltet ist. Windows baut die Verbindung daraufhin selbst auf; eingehende Verbindungen müssen dafür nicht erlaubt sein.
+4. *Neustart des Dienstes*, wenn er abgestürzt ist (höchstens dreimal je Stunde) oder auf drei Anfragen nicht antwortet. Unterbleibt, wenn KDE Connect unter „Autostart“ abgeschaltet ist.
+
+Mit „Für Experten“ lässt sich das unter „Handy“ abschalten. Die dritte Maßnahme setzt voraus, dass Windows nach dem Start von Kniff ruft. Zuverlässig ist daher nur eine Freigabe in der Windows-Firewall (Abschnitt 4).
+
+**Zwischenablage.** Zwischen zwei Rechnern läuft der Abgleich von Text in beide Richtungen selbsttätig; Bilder werden nicht übertragen. Als geheim gekennzeichnete Inhalte sendet der eigene Rechner nicht; ob die Gegenstelle ebenso verfährt, hängt von deren Einstellung ab. Einem gekoppelten Rechner entzieht Kniff beim ersten Verbinden das Recht, Maus und Tastatur zu steuern; unter „Mehr“ lässt es sich erteilen.
+
+Android erlaubt das Lesen der Zwischenablage seit Fassung 10 [nur der sichtbaren App und der Tastatur](https://developer.android.com/about/versions/10/privacy/changes). Vom Handy zum Rechner ist deshalb ein Tipp auf „Zwischenablage senden“ nötig. Das KDE-Projekt beschreibt eine [Umgehung über das Systemprotokoll](https://userbase.kde.org/KDEConnect). Sie erlaubt der App, das Protokoll **aller** Apps zu lesen, und verlangt eingeschaltetes USB-Debugging. Am Rechner, mit angeschlossenem Handy:
+
+```sh
+adb -d shell pm grant org.kde.kdeconnect_tp android.permission.READ_LOGS
+adb -d shell appops set org.kde.kdeconnect_tp SYSTEM_ALERT_WINDOW allow
+adb -d shell am force-stop org.kde.kdeconnect_tp
+```
+
+Kniff führt diese Befehle nicht selbst aus; sie sind nicht erprobt.
 
 **Meldungen vom iPhone.** Kniff nutzt den [Apple Notification Center Service](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Appendix/Appendix.html) (ANCS), über den auch Uhren anderer Hersteller Mitteilungen erhalten. Der Rechner macht sich über Bluetooth Low Energy bemerkbar, das iPhone stellt die Verbindung her. Entfernt man eine Mitteilung am iPhone, verschwindet sie auch am Rechner. Bricht die Verbindung ab, bleiben Nachrichten ohne Knöpfe lesbar; ein Anruf wird entfernt, weil sein Zustand dann unbekannt ist. Mitteilungen, die beim Verbinden bereits vorlagen, und lautlose erscheinen nur in der Liste, nicht als Einblendung. Die Funktion ist ab Werk ausgeschaltet.
 
@@ -62,6 +84,7 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für E
 - Die Übertragung per QR-Code ist **unverschlüsselt** (HTTP). Ein Zertifikat, dem Handys ohne Warnung vertrauen, ist für einen Rechner im Heimnetz nicht erhältlich. Schutz bietet ein zufälliger Schlüssel von 128 Bit in der Adresse, der bei jedem Öffnen wechselt. In einem fremden oder offenen WLAN können Dritte mitlesen; dort ist das Kabel oder KDE Connect vorzuziehen.
 - KDE Connect verschlüsselt mit TLS. Beim Koppeln zeigen beide Geräte denselben Code.
 - Kniff stellt vor dem Koppeln ein, dass KDE Connect Inhalte, die ein Passwortverwalter als geheim kennzeichnet, nicht an das Handy sendet. Eine selbst getroffene Wahl bleibt bestehen.
+- Ein gemerkter Rundruf enthält nur Name, Art und Kennung des Geräts. Er ist nicht fälschungssicher und löst daher höchstens alle zehn Sekunden einen erneuten Ruf aus; über das Vertrauen entscheidet allein die Kopplung mit Zertifikat.
 - Ein gekoppeltes Handy darf ab Werk Maus und Tastatur des Rechners steuern. Das lässt sich unter „Mehr“ abschalten.
 - Einen vom Handy geschickten Link öffnet der Rechner nur auf Knopfdruck und nur, wenn er mit `http` oder `https` beginnt.
 - Mitteilungen vom iPhone können Einmalcodes enthalten. Bei gesperrtem Bildschirm blendet Kniff sie nicht ein.
@@ -70,6 +93,13 @@ Empfangenes liegt im Ordner „Vom Handy“ unter „Downloads“. Mit „Für E
 
 ```sh
 sudo /usr/share/kniff/handy-firewall zu
+```
+
+**Windows-Firewall.** Meldet sich ein Gerät, nimmt aber keine Verbindung an, nennt das Fenster es beim Namen. Unter Windows genügt in der Regel das Netzwerkprofil „Privat“ und die Freigabe von „KDE Connect“ für private Netze. Gleichwertig in der PowerShell als Administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName 'KDE Connect TCP' -Direction Inbound -Protocol TCP -LocalPort 1714-1764 -Profile Private -RemoteAddress LocalSubnet -Action Allow
+New-NetFirewallRule -DisplayName 'KDE Connect UDP' -Direction Inbound -Protocol UDP -LocalPort 1714-1764 -Profile Private -RemoteAddress LocalSubnet -Action Allow
 ```
 
 ## 5 Freigaben im Netz
@@ -108,6 +138,8 @@ Im Fenster steht die Kurzfassung unter „Muss ich am Router etwas freigeben?“
 | Übertragung per QR-Code | geprüft mit Chromium in der Größe eines Handys: mehrere Dateien, Text, Herunterladen; dazu Abbruch, volle Platte, unzulässige Namen und Zugriffe ohne Schlüssel |
 | QR-Codes | mit zbar in allen Größen gelesen, auch vom Bildschirmfoto |
 | KDE Connect | geprüft gegen den echten Dienst 23.08.5 (Ubuntu 24.04) mit einer zweiten Instanz als Gegenstelle: Finden, Koppeln, gleicher Code, Dateien in beide Richtungen, Rechte |
+| Zwei Rechner, Verbindung halten | geprüft mit zwei Instanzen von `kdeconnectd` 23.08.5 in getrennten Netzwerk-Namensräumen, ohne NetworkManager. Ohne Kniff kam nach neuer Adresse (60 s), nach 200 s Schlaf (90 s) und bei gesperrter Firewall der Gegenstelle nichts an. Mit Kniff auf nur einer der beiden Seiten kam Kopiertes nach neuer Adresse in 10 s an, nach Schlaf der Gegenstelle spätestens 32 s nach dem Aufwachen und bei gesperrter Firewall der Gegenstelle nach deren Start; ein abgestürzter Dienst wurde ersetzt. Der Schlaf wurde durch Anhalten des Dienstes und Trennen der Leitung nachgestellt |
+| Echtes Windows, neuere Fassungen von KDE Connect | **nicht geprüft**; die Firewall von Windows wurde mit Linux-Regeln nachgestellt |
 | Meldungen vom iPhone | geprüft gegen ein nachgebautes BlueZ mit nachgebautem iPhone; am 27.12.2026 zusätzlich aus der Praxis über echtes Bluetooth als funktionierend gemeldet, Gerät und iOS-Fassung sind nicht festgehalten |
 | Akkustand, Einmalcodes, stumme Apps, Musik vom iPhone | geprüft gegen das nachgebaute iPhone einschließlich abgeschnittener Titel und Abbruch der Verbindung; mit echtem iPhone **nicht geprüft** |
 | ZIP-Datei | mit Python und `unzip` geöffnet; auf einem Handy **nicht geprüft** |
