@@ -1,0 +1,161 @@
+#!/usr/bin/python3
+"""Legt die laufende Fassung in die Paketquelle, aus der sich Kniff mit den Linux-Updates aktualisiert: paket/paketquelle-bauen ORDNER
+
+ORDNER ist der bisherige Inhalt der Quelle (Zweig „pakete“) oder leer. Danach liegen darin:
+  apt/   für Linux Mint, Ubuntu und Debian
+  rpm/   für Fedora (rpm/fedora) und openSUSE (rpm/suse)
+  arch/  für Arch Linux
+  kniff.asc  der öffentliche Schlüssel
+Unterschrieben wird mit dem einzigen geheimen Schlüssel in GNUPGHOME. Braucht dpkg-deb, rpmbuild, rpmsign, createrepo_c und bsdtar.
+Eine schon vorhandene Fassung bleibt, wie sie ist. Ältere Fassungen bis auf die letzten drei fallen heraus.
+Gedacht für .github/workflows/paketquelle.yml; Einzelheiten: docs/updates.md
+"""
+import base64
+import gzip
+import hashlib
+import io
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from email.utils import formatdate
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+BEHALTEN = 3
+PROZESSOREN = ("amd64", "arm64", "armhf", "i386")
+README = """# Paketquelle von Kniff
+
+Dieser Zweig entsteht von selbst (`paket/paketquelle-bauen`) und wird bei jeder Fassung neu geschrieben. Bitte hier nichts ändern.
+Beschreibung: https://github.com/mcullmann/kniff/blob/main/docs/updates.md
+"""
+
+
+def lauf(*befehl, **mehr):
+    return subprocess.run([str(b) for b in befehl], check=True, stdout=subprocess.PIPE, **mehr).stdout
+
+
+def summe(daten, art="sha256"):
+    return hashlib.new(art, daten).hexdigest()
+
+
+def schluessel():
+    aus = lauf("gpg", "--batch", "--list-secret-keys", "--with-colons").decode()
+    alle = re.findall(r"^sec:.*?^fpr:+([0-9A-F]+):", aus, re.M | re.S)
+    if len(alle) != 1:
+        sys.exit(f"Es muss genau ein geheimer Schlüssel da sein, gefunden: {len(alle)}")
+    return alle[0]
+
+
+def nummer(pfad):
+    return tuple(int(t) for t in re.search(r"kniff[-_](\d+(?:\.\d+)*)", pfad.name)[1].split("."))
+
+
+def neueste(ordner, muster):
+    """Räumt alte Fassungen weg und gibt die übrigen zurück, die neueste zuerst."""
+    alle = sorted(ordner.glob(muster), key=nummer, reverse=True)
+    for p in alle[BEHALTEN:]:
+        p.unlink()
+        Path(f"{p}.sig").unlink(missing_ok=True)
+    return alle[:BEHALTEN]
+
+
+def apt(ort, neu, fpr):
+    lager, dist = ort / "pool", ort / "dists/stabil"
+    lager.mkdir(parents=True, exist_ok=True)
+    shutil.copy(neu, lager)
+    teile = []
+    for p in neueste(lager, "*.deb"):
+        d = p.read_bytes()
+        teile.append(lauf("dpkg-deb", "-f", p).decode().rstrip("\n") + f"\nFilename: pool/{p.name}\nSize: {len(d)}\nSHA256: {summe(d)}\n")
+    liste = "\n".join(teile).encode()
+    inhalt = {"Packages": liste, "Packages.gz": gzip.compress(liste, mtime=0)}
+    # GitHub liefert Dateien bis zu fünf Minuten lang aus dem Zwischenspeicher. Wer noch das alte Verzeichnis sieht, findet
+    # die Listen dazu unter ihrer Prüfsumme; deshalb bleiben die der vorigen Fassung stehen.
+    alt = dist / "InRelease"
+    bleibt = {summe(d) for d in inhalt.values()} | (set(re.findall(r"^ ([0-9a-f]{64}) ", alt.read_text(), re.M)) if alt.exists() else set())
+    summen = []
+    for a in PROZESSOREN:
+        o = dist / f"main/binary-{a}"
+        nach = o / "by-hash/SHA256"
+        nach.mkdir(parents=True, exist_ok=True)
+        for name, d in inhalt.items():
+            (o / name).write_bytes(d)
+            (nach / summe(d)).write_bytes(d)
+            summen.append(f" {summe(d)} {len(d)} main/binary-{a}/{name}")
+        for p in nach.iterdir():
+            if p.name not in bleibt:
+                p.unlink()
+    release = "\n".join(["Origin: Kniff", "Label: Kniff", "Suite: stabil", "Codename: stabil", f"Date: {formatdate(usegmt=True)}", f"Architectures: {' '.join(PROZESSOREN)}",
+                         "Components: main", "Description: Kniff, die Arbeitsumgebung", "Acquire-By-Hash: yes", "SHA256:", *summen, ""])
+    (dist / "Release").write_text(release)
+    for ziel, art in (("InRelease", ["--clearsign"]), ("Release.gpg", ["--armor", "--detach-sign"])):
+        lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--digest-algo", "SHA256", *art, "--output", dist / ziel, dist / "Release")
+
+
+def rpm(ort, neu, fpr):
+    ort.mkdir(parents=True, exist_ok=True)
+    lauf("rpmsign", "--define", f"__gpg {shutil.which('gpg')}", "--define", f"_gpg_name {fpr}", "--addsign", neu)
+    shutil.copy(neu, ort)
+    neueste(ort, "*.rpm")
+    # Wie bei apt: Die Listen, auf die das vorige Verzeichnis zeigt, bleiben noch eine Fassung lang liegen.
+    verzeichnis = ort / "repodata/repomd.xml"
+    alt = {p: p.read_bytes() for p in (ort / "repodata").glob("*") if verzeichnis.exists() and p.name in verzeichnis.read_text()}
+    lauf("createrepo_c", "--quiet", "--no-database", "--general-compress-type", "gz", ort)
+    for p, d in alt.items():
+        p.write_bytes(d)
+
+
+def arch(ort, neu, fpr):
+    ort.mkdir(parents=True, exist_ok=True)
+    shutil.copy(neu, ort)
+    p = neueste(ort, "*.pkg.tar.gz")[0]
+    lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--detach-sign", "--output", f"{p}.sig", p)
+    d = p.read_bytes()
+    info = {}
+    for z in lauf("bsdtar", "-xOf", p, ".PKGINFO").decode().splitlines():
+        if " = " in z:
+            k, w = z.split(" = ", 1)
+            info.setdefault(k, []).append(w)
+    felder = {"FILENAME": [p.name], "NAME": info["pkgname"], "BASE": info["pkgbase"], "VERSION": info["pkgver"], "DESC": info["pkgdesc"], "CSIZE": [str(len(d))],
+              "ISIZE": info["size"], "SHA256SUM": [summe(d)], "PGPSIG": [base64.b64encode(Path(f"{p}.sig").read_bytes()).decode()], "URL": info["url"],
+              "LICENSE": info["license"], "ARCH": info["arch"], "BUILDDATE": info["builddate"], "PACKAGER": info["packager"], "DEPENDS": info["depend"],
+              "OPTDEPENDS": info.get("optdepend", [])}
+    text = "".join(f"%{k}%\n" + "\n".join(w) + "\n\n" for k, w in felder.items() if w).encode()
+    with tarfile.open(ort / "kniff.db", "w:gz") as t:
+        name = f"kniff-{info['pkgver'][0]}"
+        o = tarfile.TarInfo(name)
+        o.type, o.mode = tarfile.DIRTYPE, 0o755
+        t.addfile(o)
+        f = tarfile.TarInfo(f"{name}/desc")
+        f.size, f.mode = len(text), 0o644
+        t.addfile(f, io.BytesIO(text))
+
+
+def main(ziel):
+    fassung = (HIER / "fassung").read_text().strip()
+    if (ziel / f"apt/pool/kniff_{fassung}_all.deb").exists():
+        print(f"{fassung} liegt schon in der Paketquelle.")
+        return
+    fpr = schluessel()
+    with tempfile.TemporaryDirectory() as o:
+        o = Path(o)
+        lauf("sh", HIER / "deb-bauen", o)
+        lauf("sh", HIER / "pacman-bauen", o)
+        for f in ("fedora", "suse"):
+            (o / f).mkdir()
+            lauf("sh", HIER / "rpm-bauen", f, o / f)
+            rpm(ziel / "rpm" / f, next((o / f).glob("*.rpm")), fpr)
+        apt(ziel / "apt", next(o.glob("*.deb")), fpr)
+        arch(ziel / "arch", next(o.glob("*.pkg.tar.gz")), fpr)
+    (ziel / "kniff.asc").write_bytes(lauf("gpg", "--batch", "--armor", "--export", fpr))
+    (ziel / "README.md").write_text(README, "utf-8")
+    print(f"{fassung} liegt jetzt in der Paketquelle, unterschrieben mit {fpr}.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(Path(sys.argv[1]).resolve())

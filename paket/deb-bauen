@@ -96,4 +96,4 @@ ENDE
 chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/prerm" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
 find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name backup-holen ! -name rueckweg -exec chmod 644 {} +
-dpkg-deb --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"
+dpkg-deb -Zxz --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"
