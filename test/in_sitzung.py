@@ -2433,6 +2433,33 @@ def handy_und_code():
 
 
 @probe
+def fehlersuche_fenster():
+    """Die Fehlersuche öffnet sich auf Zuruf und beim gewünschten Thema; Esc führt erst zur Übersicht und schließt dann."""
+    fenster(0)
+
+    def offen_():
+        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-fehlersuche"]
+    try:
+        subprocess.run(["kniff", "tue", "fehlersuche"], check=True)
+        assert warte(offen_, 8), "das Fenster öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(.5)
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+        subprocess.Popen(["kniff", "fehlersuche", "handy", "teilen"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert warte(offen_, 8), "das Thema öffnet sich nicht"
+        assert warte(lambda: x.aktiv == offen_()[0])
+        time.sleep(1)
+        taste("Escape")
+        time.sleep(.7)
+        assert offen_(), "Esc überspringt die Übersicht"
+        taste("Escape")
+        assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
+    finally:
+        subprocess.run(["pkill", "-f", "kniff fehlersuche"], check=False)
+
+
+@probe
 def backup_fenster():
     """Das Fenster „Backup“ öffnet sich auf Zuruf, ein zweiter Aufruf nimmt dasselbe Fenster, Esc schließt es."""
     fenster(0)

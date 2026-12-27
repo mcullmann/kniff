@@ -176,7 +176,8 @@
   {"id": "handy", "gruppe": "Geräte", "name": "Handy", "bild": "handy", "text": "Fotos, Dateien und Meldungen", "worte": "iphone android smartphone telefon kde connect qr code fotos übertragen airdrop whatsapp benachrichtigungen",
    "teile": [{"titel": "Verbinden", "liste": "handy"},
     {"titel": "iPhone", "optionen": [
-      {"id": "handy.iphone", "name": "Meldungen vom iPhone zeigen", "hilfe": "Kommt über Bluetooth, ohne App. Koppeln kannst du oben unter „Handy verbinden“.", "art": "schalter", "vor": false, "worte": "ancs benachrichtigungen bluetooth"}]}]},
+      {"id": "handy.iphone", "name": "Meldungen vom iPhone zeigen", "hilfe": "Kommt über Bluetooth, ohne App. Koppeln kannst du oben unter „Handy verbinden“.", "art": "schalter", "vor": false, "worte": "ancs benachrichtigungen bluetooth"},
+      {"id": "handy.musik", "name": "Musik auf dem iPhone steuern", "hilfe": "Medientasten und das Musik-Widget wirken dann auch auf das iPhone. Der Ton bleibt dort.", "art": "schalter", "vor": true, "worte": "lied spotify apple music medien pause weiter"}]}]},
   {"id": "drucker", "gruppe": "Geräte", "name": "Drucker", "bild": "drucker", "text": "Hinzufügen, Standard, Aufträge",
    "worte": "drucken scanner papier duplex beidseitig papier schwarzweiß farbe auflösung schacht",
    "teile": [
@@ -359,11 +360,12 @@
    "worte": "tastenkürzel shortcut tastenkombination lernen hinweise",
    "teile": [{"block": "Tasten"}]},
   {"id": "info", "gruppe": "Kniff", "name": "Über diesen Rechner", "bild": "info", "text": "Gerät, System, Version",
-   "worte": "name hostname prozessor speicher ram grafikkarte version kernel system bios uefi temperatur mesa treiber xorg",
+   "worte": "fehlersuche problem kaputt problembehandlung troubleshooter ports firewall name hostname prozessor speicher ram grafikkarte version kernel system bios uefi temperatur mesa treiber xorg",
    "teile": [
     {"titel": "Einstellungen", "optionen": [
       {"id": "kniff.erweitert", "name": "Für Experten: alles zeigen", "hilfe": "Blendet in jedem Bereich viele weitere Einstellungen ein.", "art": "schalter", "vor": false, "worte": "bastler experten profi erweitert advanced profi experte alle optionen"}]},
-    {"titel": "Gerät", "liste": "info.geraet", "mehr": true},
+    {"titel": "Hilfe", "liste": "fehlersuche"},
+     {"titel": "Gerät", "liste": "info.geraet", "mehr": true},
     {"titel": "System", "liste": "info.system", "mehr": true}]},
   {"id": "foto", "gruppe": "Für Experten", "fein": true, "name": "Bildschirmfoto", "bild": "bild", "text": "Ordner, Name, Format, Wartezeit",
    "worte": "screenshot aufnahme ausschnitt snipping",

@@ -6,6 +6,7 @@ Braucht keinen Bildschirm.
 """
 import fcntl
 import hmac
+import io
 import ipaddress
 import json
 import mimetypes
@@ -16,7 +17,9 @@ import shutil
 import socket
 import struct
 import threading
+import time
 import urllib.parse
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -96,9 +99,11 @@ class Dienst(ThreadingHTTPServer):
     def __init__(self, *a):
         super().__init__(*a)
         self.wache, self.zu = threading.Lock(), False
+        self.klopft = lambda _was: None
         self.offen = {}         # Verbindung -> hat sie schon den richtigen Schlüssel gezeigt? Die älteste steht vorn.
 
     def process_request(self, request, client_address):
+        self.klopft("klopf")
         with self.wache:
             fremd = next((v for v, bekannt in self.offen.items() if not bekannt), None) if len(self.offen) >= GLEICHZEITIG else None
             if fremd:           # Wer nur dasteht, macht Platz. So sperrt niemand das Handy aus.
@@ -139,10 +144,13 @@ class Dienst(ThreadingHTTPServer):
 
 
 class Briefkasten:
-    """melde(was, wert) kommt aus Hintergrundfäden: da, beginn, stand, datei, abbruch, text"""
+    """melde(was, wert) kommt aus Hintergrundfäden: da, beginn, stand, datei, abbruch, text, voll, geholt.
 
-    def __init__(self, ordner, name="Rechner", akzent="#0067c0", akzenttext="#ffffff", melde=lambda *_: None):
+    Für die Fehlersuche außerdem klopft(was): klopf (jemand hat sich verbunden), tls (der Browser verlangt https), falsch (Adresse ohne gültigen Schlüssel)."""
+
+    def __init__(self, ordner, name="Rechner", akzent="#0067c0", akzenttext="#ffffff", melde=lambda *_: None, klopft=lambda _was: None):
         self.ordner, self.name, self.akzent, self.akzenttext, self.melde = Path(ordner), name, akzent, akzenttext, melde
+        self.klopft = klopft
         self.schluessel = secrets.token_urlsafe(16)
         self.gaben, self.text = [], ""      # was für das Handy bereitliegt
         self.dienst, self.adresse = None, ""
@@ -155,6 +163,7 @@ class Briefkasten:
         for port in ports:
             try:
                 self.dienst = Dienst((ip, port), Anfrage)
+                self.dienst.klopft = self.klopft
                 break
             except OSError as f:
                 letzter = f
@@ -198,6 +207,27 @@ class Briefkasten:
         return aus
 
 
+class Stuecke(io.RawIOBase):
+    """Schreibt, was hereinkommt, als „chunked“ weiter. Lässt sich nicht zurückspulen, darauf stellt sich zipfile ein."""
+
+    def __init__(self, ziel):
+        self.ziel, self.rest = ziel, bytearray()
+
+    def writable(self):
+        return True
+
+    def write(self, b):
+        self.rest += b
+        if len(self.rest) >= 128 * 1024:
+            self.flush()
+        return len(b)
+
+    def flush(self):
+        if self.rest:
+            self.ziel.write(b"%x\r\n%b\r\n" % (len(self.rest), self.rest))
+            self.rest = bytearray()
+
+
 class Seite(BaseHTTPRequestHandler):
     kasten = None
     protocol_version = "HTTP/1.1"
@@ -207,6 +237,17 @@ class Seite(BaseHTTPRequestHandler):
 
     def log_message(self, *_):
         pass
+
+    def handle(self):
+        # Eine verschlüsselte Verbindung beginnt mit 0x16 0x03. Nur ansehen: Auf eine Zeile wie bei http wartete der Rechner vergeblich.
+        try:
+            tls = self.request.recv(2, socket.MSG_PEEK) == b"\x16\x03"
+        except OSError:
+            return
+        if tls:
+            self.kasten.klopft("tls")
+        else:
+            super().handle()
 
     def weg(self):
         """Der Teil der Adresse hinter dem Schlüssel; None, wenn die Anfrage nicht vom QR-Code stammt."""
@@ -239,6 +280,8 @@ class Seite(BaseHTTPRequestHandler):
 
     def do_GET(self):
         w, k = self.weg(), self.kasten
+        if w is None and self.path != "/favicon.ico":
+            k.klopft("falsch")
         if w == "":
             marke = secrets.token_urlsafe(12)
             seite = (DATEN / "handy.html").read_text("utf-8").replace("@MARKE@", marke).replace("@AKZENT@", k.akzent).replace("@AKZENTTEXT@", k.akzenttext)
@@ -247,6 +290,8 @@ class Seite(BaseHTTPRequestHandler):
                           Content_Security_Policy=f"default-src 'none'; style-src 'nonce-{marke}'; script-src 'nonce-{marke}'; connect-src 'self'; base-uri 'none'; form-action 'none'")
         elif w == "stand":
             self.antworte(200, json.dumps({"name": k.name, "dateien": k.angebot(), "text": k.text, "frei": k.frei()}).encode())
+        elif w == "alles.zip" and self.request_version != "HTTP/1.0" and k.angebot():
+            self.gib_alles()
         elif w and re.fullmatch(r"datei/\d{1,6}", w):
             self.gib(int(w[6:]))
         else:
@@ -280,6 +325,42 @@ class Seite(BaseHTTPRequestHandler):
             if n:       # die Datei wurde unterwegs kürzer
                 self.close_connection = True
         self.kasten.melde("geholt", p.name)
+
+    def gib_alles(self):
+        """Alle Dateien in einer ZIP-Datei, die beim Senden entsteht: Sie braucht am Rechner keinen Platz, ihre Größe steht deshalb vorher nicht fest."""
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(f"Vom Rechner ({len(self.kasten.angebot())}).zip", safe=""))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        self.close_connection = True        # bricht es mittendrin ab, erkennt das Handy das am fehlenden Schluss
+        namen, geholt = set(), []
+        with zipfile.ZipFile(Stuecke(self.wfile), "w", zipfile.ZIP_DEFLATED) as z:
+            for p in [p for p in self.kasten.gaben if p]:
+                try:
+                    d = open(p, "rb")
+                except OSError:         # inzwischen verschoben oder gelöscht
+                    continue
+                with d:
+                    name, i = p.name.encode("utf-8", "replace").decode(), 1
+                    while name.casefold() in namen:
+                        i += 1
+                        name = f"{p.stem} ({i}){p.suffix}".encode("utf-8", "replace").decode()
+                    namen.add(name.casefold())
+                    s = os.fstat(d.fileno())
+                    info = zipfile.ZipInfo(name, time.localtime(max(s.st_mtime, 315619200))[:6])        # ZIP kennt nichts vor 1980
+                    # Stufe 0: Fotos und Filme sind schon gepackt. Ganz ohne Packverfahren könnten manche Programme eine gesendete ZIP-Datei nicht lesen.
+                    info.compress_type, info._compresslevel, info.external_attr = zipfile.ZIP_DEFLATED, 0, 0o644 << 16
+                    with z.open(info, "w", force_zip64=s.st_size > 1 << 31) as ziel:
+                        shutil.copyfileobj(d, ziel, 256 * 1024)
+                geholt.append(p.name)
+        self.wfile.write(b"0\r\n\r\n")
+        for n in geholt:
+            self.kasten.melde("geholt", n)
 
     def laenge(self):
         t = self.headers.get("Content-Length", "")

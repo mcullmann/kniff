@@ -31,7 +31,7 @@ VORGABEN = {
     "bildschirme": {},      # lagen: Anordnung je Zusammenstellung, dazu farben, werte, eigene, profile, namen
 }
 # Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
-SYSTEMLISTEN = ("meldung.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner")
+SYSTEMLISTEN = ("meldung.stumm", "handy.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner")
 SYSTEMTEXTE = ("terminal", "sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}

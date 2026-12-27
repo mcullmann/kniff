@@ -132,7 +132,11 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Webseiten als Programme.** „Webseite als Programm“ im Startmenü gibt einer Webseite ein eigenes Fenster ohne Adresszeile, ihr Symbol und einen Platz in der Leiste. Dargestellt wird sie vom vorhandenen Browser (Firefox, Chromium und Verwandte). Verfahren, Grenzen und Prüfstand: [Webseiten als eigene Programme](docs/webseiten.md).
 
-**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher nur die Meldungen vom iPhone erprobt): [Handy und Rechner verbinden](docs/handy.md).
+**Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Am iPhone laufende Musik lässt sich vom Rechner aus steuern, Einmalcodes aus Nachrichten sind mit einem Klick kopiert. Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher Übertragung und Meldungen des iPhones erprobt): [Handy und Rechner verbinden](docs/handy.md).
+
+**Fehlersuche.** Arbeitet eine Funktion nicht, ermittelt „Fehlersuche“ die Ursache und nennt die nächsten Schritte. Abgedeckt sind Handy, Internet, Ton, Bluetooth, Drucker, Netzlaufwerke, Diktieren, Aufnahme, Windows-Programme, Server, Backup, KI-Helfer und Kniff selbst; für das Handy gibt es einen Test, der erkennt, wie weit es im Netz gelangt. Für Fachleute führt sie sämtliche Netzwerkanschlüsse auf (`kniff fehlersuche ports`). Verfahren und Grenzen: [Fehlersuche](docs/fehlersuche.md).
+
+![Fehlersuche: Übersicht, Test mit dem Handy, Ergebnis](docs/bilder/fehlersuche.png)
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
@@ -604,7 +608,9 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
 | `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
 | `kniff/handy.py`, `kniff/handyweb.py`, `kniff/qr.py`, `kniff/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
-| `kniff/iphone.py` | Meldungen vom iPhone über Bluetooth (ANCS), läuft in der Oberfläche |
+| `kniff/iphone.py`, `kniff/iphonemusik.py` | Meldungen (ANCS) und Musik (AMS) vom iPhone über Bluetooth, läuft in der Oberfläche |
+| `kniff/fehlersuche.py`, `kniff/handyhilfe.py`, `kniff/netzlage.py`, `kniff/fehlerfenster.py`, `kniff/qml/fehlersuche/` | Fehlersuche (eigener Vorgang): Regeln je Funktion, Handy, Lage im Netz, Fenster |
+| `kniff/eigenfenster.py` | gemeinsamer Unterbau für Fenster in eigenen Vorgängen (Handy, Fehlersuche) |
 | `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
 | `kniff/verschluesseln.py`, `kniff/geheim.py`, `kniff/laufwerke.py`, `kniff/rettung.py`, `kniff/qml/verschluesseln/`, `paket/laufwerk-schloss` | „Verschlüsseln“ (eigener Vorgang); Geheimfächer mit gocryptfs; Laufwerke lesen und öffnen; Rettungsschlüssel und Zettel; Helfer mit Verwaltungsrechten für LUKS |
 | `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |

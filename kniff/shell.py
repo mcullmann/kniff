@@ -1380,6 +1380,8 @@ class Kern(QObject):
             self.starte_kniff("backup", *([rest] if rest == "rueckweg" else []))
         elif aktion == "handy":
             self.starte_kniff("handy")
+        elif aktion == "fehlersuche":
+            self.starte_kniff("fehlersuche")
         elif aktion == "qr":
             self.zeigeCode(0)
         elif aktion == "iphone-koppeln":
@@ -1671,6 +1673,13 @@ class Kern(QObject):
             b.neu.emit(m)
         b.geaendert.emit()
         return alt
+
+    def kopiere_geheim(self, text):
+        """Für Einmalcodes: lässt sich einfügen, bleibt aber wie ein Passwort aus dem Verlauf der Zwischenablage."""
+        d = QMimeData()
+        d.setText(text)
+        d.setData("x-kde-passwordManagerHint", b"secret")
+        QGuiApplication.clipboard().setMimeData(d)
 
     def meldung_ohne_knoepfe(self, n):
         if self.eigene_knoepfe.pop(n, None) is not None:

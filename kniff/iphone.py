@@ -5,13 +5,19 @@ Meldungen teilen darf. Danach erscheinen drei Merkmale (GATT) am Gerät: eins k�
 Beschreibung von Apple: „Apple Notification Center Service (ANCS) Specification“.
 Der obere Teil braucht weder Bluetooth noch Bildschirm.
 """
+import json
+import os
+import re
 import struct
 import time
+from pathlib import Path
 
 import gi
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
+
+from . import einstellungen, iphonemusik  # noqa: E402
 
 DIENST = "7905f431-b5ce-4e99-a40f-4b1e122d00d0"
 ANKUENDIGUNG = "9fbf120d-6301-42d9-8c58-25e699a21dbd"
@@ -22,6 +28,8 @@ APP, TITEL, UNTERTITEL, TEXT, JAWORT, NEINWORT = 0, 1, 2, 3, 6, 7
 VERLANGT = ((APP, 0), (TITEL, 200), (UNTERTITEL, 200), (TEXT, 1000), (JAWORT, 0), (NEINWORT, 0))
 ANRUF = 1
 BLUEZ, GERAET, ADAPTER, MERKMAL, WERBUNG = "org.bluez", "org.bluez.Device1", "org.bluez.Adapter1", "org.bluez.GattCharacteristic1", "org.bluez.LEAdvertisingManager1"
+AKKU = "org.bluez.Battery1"
+AKKU_LEER = 15      # Prozent, ab denen Kniff einmal Bescheid sagt
 SCHILD = "/io/github/mcullmann/Kniff/Handy"
 SCHILDXML = """<node><interface name="org.bluez.LEAdvertisement1"><method name="Release"/>
 <property name="Type" type="s" access="read"/><property name="SolicitUUIDs" type="as" access="read"/>
@@ -76,6 +84,45 @@ def app_name(kennung):
     return letzter[:1].upper() + letzter[1:] or "iPhone"
 
 
+CODEWORT = re.compile(r"\b(code|codes|pin|m?tan|otp|passcode|einmal\w*|bestätigungs\w*|sicherheits(code|zahl|nummer)|verifi\w+|freigabecode|anmeldecode|login)\b|\w+code\b", re.I)
+
+
+def einmalcode(text):
+    """Der Einmalcode aus einer Nachricht wie „Dein Code lautet 123 456“, sonst "". Lieber keiner als ein falscher: Preise, Uhrzeiten, Daten und Telefonnummern zählen nicht."""
+    if not (wort := CODEWORT.search(text)):
+        return ""
+    funde = []
+    for m in re.finditer(r"(?<![\w+.,:/€$-])(?:[A-Z]{1,3}-)?(\d{3}[ -]\d{3}|\d{4,8})(?![\w:/€$%]|[.,-]\d|\s?(?:€|EUR|Euro|Uhr|Minuten|Stunden|Prozent|%))", text):
+        z = re.sub(r"\D", "", m[1])
+        if not (len(z) == 4 and re.match(r"(19|20)\d\d$", z) and re.search(r"[.\s](19|20)\d\d$", text[:m.end()][-6:]) and re.search(r"\d\.\s?\w*\s?$", text[:m.start()])):     # 24. Dezember 2026
+            funde.append((min(abs(m.start() - wort.end()), abs(wort.start() - m.end())), z))
+    return min(funde)[1] if funde else ""
+
+
+# ------------------------------------------------------------ Apps, die sich schon gemeldet haben
+def appdatei():
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "kniff/iphone-apps.json"
+
+
+def bekannte_apps():
+    """{Kennung: Name} – das iPhone verrät nur die Apps, von denen schon eine Meldung kam."""
+    try:
+        d = json.loads(appdatei().read_text("utf-8"))
+        return {k: v for k, v in d.items() if isinstance(v, str)} if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def merke_app(kennung, name):
+    alle = bekannte_apps()
+    if kennung and alle.get(kennung) != name:
+        try:
+            appdatei().parent.mkdir(parents=True, exist_ok=True)
+            einstellungen.sichere(appdatei(), {**alle, kennung: name})
+        except OSError as f:
+            print("kniff:", f)
+
+
 def ist_iphone(g):
     """Hat dieses Bluetooth-Gerät den Dienst von Apple, oder ist es ein gekoppeltes Handy von Apple?"""
     return DIENST in [u.lower() for u in g.get("UUIDs", [])] or bool(g.get("Paired")) and g.get("Icon") == "phone" and str(g.get("Modalias", "")).lower().startswith("bluetooth:v004c")
@@ -85,12 +132,14 @@ def lage(objekte):
     """Was das Fenster „Handy“ wissen will: {bluetooth: fehlt|aus|an, name, verbunden, meldet}"""
     adapter = [o[ADAPTER] for o in objekte.values() if ADAPTER in o]
     aus = {"bluetooth": "an" if any(a.get("Powered") for a in adapter) else "aus" if adapter else "fehlt", "rechner": next((a.get("Alias", "") for a in adapter), ""),
-           "name": "", "verbunden": False, "meldet": False}
+           "name": "", "verbunden": False, "meldet": False, "akku": -1, "musik": False}
     for p, o in objekte.items():
         g = o.get(GERAET)
         if g and g.get("Paired") and ist_iphone(g) and not aus["meldet"]:
             meldet = any(q.startswith(p + "/") and x.get(MERKMAL, {}).get("UUID", "").lower() == ANKUENDIGUNG and x[MERKMAL].get("Notifying") for q, x in objekte.items())
-            aus |= {"name": g.get("Alias") or "iPhone", "verbunden": bool(g.get("Connected")), "meldet": meldet}
+            aus |= {"name": g.get("Alias") or "iPhone", "verbunden": bool(g.get("Connected")), "meldet": meldet,
+                    "akku": o.get(AKKU, {}).get("Percentage", -1) if g.get("Connected") else -1,
+                    "musik": any(q.startswith(p + "/") and x.get(MERKMAL, {}).get("UUID", "").lower() == iphonemusik.NEUES and x[MERKMAL].get("Notifying") for q, x in objekte.items())}
     return aus
 
 
@@ -172,6 +221,7 @@ class IPhone:
         self.k, self.bus = kern, bus
         self.laeuft, self.koppelt, self.wirbt = False, 0, ""
         self.sitzungen, self.nummern, self.abos = {}, {}, []
+        self.musik, self.gewarnt = {}, set()        # Gerät -> Musik; Geräte, deren leerer Akku schon gemeldet ist
         self.wartet = self.takt = 0
         if bus:
             info = Gio.DBusNodeInfo.new_for_xml(SCHILDXML).interfaces[0]
@@ -182,6 +232,8 @@ class IPhone:
     def richte(self):
         soll = bool(self.bus and self.k.regelung("handy.iphone"))
         if soll == self.laeuft:
+            if soll:
+                self.bald()         # die Musik lässt sich einzeln abschalten
             return
         self.laeuft = soll
         if soll:
@@ -195,6 +247,8 @@ class IPhone:
             self.bus.signal_unsubscribe(a)
         self.abos = []
         GLib.source_remove(self.takt)
+        for g in list(self.musik):
+            self.musik.pop(g).schliesse(True)
         for s in list(self.sitzungen.values()):
             for u in (ANKUENDIGUNG, ANTWORTEN):
                 self.rufe(s.orte[u], MERKMAL, "StopNotify")
@@ -285,6 +339,12 @@ class IPhone:
                         s.ankuendigung(bytes(neu["Value"]))
                     elif pfad == s.orte[ANTWORTEN]:
                         s.antwort(bytes(neu["Value"]))
+                for m in self.musik.values():
+                    if pfad in m.orte.values():
+                        m.signal(pfad, bytes(neu["Value"]))
+                return
+            if schnitt == AKKU:
+                self.bald()
                 return
             if schnitt == GERAET and not {"Connected", "ServicesResolved", "Paired", "UUIDs"} & set(neu) or schnitt not in (GERAET, ADAPTER, MERKMAL):
                 return
@@ -317,6 +377,12 @@ class IPhone:
                 da.add(p)
                 if p not in self.sitzungen:
                     self.beginne(p, orte)
+                spielt = bool(self.k.regelung("handy.musik")) and {iphonemusik.BEFEHLE, iphonemusik.NEUES} <= set(orte)
+                if spielt and p not in self.musik:
+                    self.musik[p] = iphonemusik.Musik(self.rufe, orte, self.k.bus, MERKMAL)
+                elif not spielt and p in self.musik:
+                    self.musik.pop(p).schliesse(True)
+                self.sieh_akku(p, g.get("Alias") or "iPhone", o.get(AKKU, {}).get("Percentage", -1))
             elif objekte.get(g.get("Adapter"), {}).get(ADAPTER, {}).get("Powered"):
                 wartend = g["Adapter"]      # Das iPhone verbindet sich nur, wenn es den Rechner bemerkt.
             if not g.get("Trusted"):
@@ -341,7 +407,17 @@ class IPhone:
                 self.rufe(orte[ANKUENDIGUNG], MERKMAL, "StartNotify", None, angemeldet)
         self.rufe(orte[ANTWORTEN], MERKMAL, "StartNotify", None, antworten_bereit)
 
+    def sieh_akku(self, geraet, name, prozent):
+        """Einmal je Entladung Bescheid sagen"""
+        if prozent > AKKU_LEER + 10:
+            self.gewarnt.discard(geraet)
+        elif 0 <= prozent <= AKKU_LEER and geraet not in self.gewarnt:
+            self.gewarnt.add(geraet)
+            self.k.selbstmeldung("Akku fast leer", f"„{name}“ hat noch {prozent} %.", bild="kniff-handy")
+
     def beende(self, geraet):
+        if geraet in self.musik:
+            self.musik.pop(geraet).schliesse()
         s = self.sitzungen.pop(geraet, None)
         for (g, nr), n in list(self.nummern.items()):
             if s and g == geraet:       # Die Meldung bleibt lesbar, ihre Knöpfe erreichen das iPhone aber nicht mehr.
@@ -360,12 +436,18 @@ class IPhone:
         f, app = m["felder"], m["felder"].get(APP, "")
         m["gezeigt"] = True
         name = s.namen.get(app, "iPhone")
+        merke_app(app, name)
+        if app in self.k.regelung.gemerkt.get("handy.stumm", []):
+            return
         text = "\n".join(t for t in (f.get(UNTERTITEL, ""), f.get(TEXT, "")) if t)
         knoepfe = [(f.get(feld) or notwort, ja) for merkmal, feld, notwort, ja in ((JA, JAWORT, "Annehmen", True), (NEIN, NEINWORT, "Weg", False)) if m["merkmale"] & merkmal]
+        aktionen = [(wort, lambda ja=ja: self.schreibe(s, tu(nr, ja))) for wort, ja in knoepfe]
+        if code := einmalcode(f"{f.get(TITEL, '')}\n{text}"):
+            aktionen.insert(0, (f"Code {code} kopieren", lambda: self.k.kopiere_geheim(code)))
         still = bool(m["merkmale"] & (LAUTLOS | SCHON_DA))
         nr = m["nr"]
         self.nummern[s.geraet, nr] = self.k.handymeldung(
-            self.nummern.get((s.geraet, nr)), name, " · ".join(dict.fromkeys(t for t in (f.get(TITEL, ""), name) if t)), text, [(wort, lambda ja=ja: self.schreibe(s, tu(nr, ja))) for wort, ja in knoepfe],
+            self.nummern.get((s.geraet, nr)), name, " · ".join(dict.fromkeys(t for t in (f.get(TITEL, ""), name) if t)), text, aktionen,
             still, m["art"] == ANRUF)
 
     def schliesse(self, s, nr):

@@ -11,10 +11,10 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -23,7 +23,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, handyweb, iphone, qr, system  # noqa: E402
+from . import eigenfenster, einstellungen, handyweb, iphone, qr, system  # noqa: E402
 
 DIENST, WURZEL = "org.kde.kdeconnect", "/modules/kdeconnect"
 RUFNAME = DIENST + ".daemon"
@@ -84,16 +84,38 @@ def geraete(bus):
         if not w:
             continue
         g = {"id": k, "name": str(w.get("name", "")), "art": str(w.get("type", "")), "nah": w.get("isReachable") is True, "gekoppelt": w.get("isPaired") is True,
-             "fragt": w.get("isPairRequestedByPeer") is True, "wartet": w.get("isPairRequested") is True and w.get("isPairRequestedByPeer") is not True, "code": "", "akku": -1, "laedt": False}
+             "fragt": w.get("isPairRequestedByPeer") is True, "wartet": w.get("isPairRequested") is True and w.get("isPairRequestedByPeer") is not True, "code": "", "akku": -1, "laedt": False, "foto": False, "sms": False}
         if g["fragt"] or g["wartet"]:
             g["code"] = schluessel(bus, p, w)
         if not (g["nah"] or g["gekoppelt"]):
             continue
         if g["gekoppelt"] and g["nah"]:
             a = alles(bus, p + "/battery", GERAET + ".battery")
-            g |= {"akku": a.get("charge", -1), "laedt": a.get("isCharging") is True}
+            g |= {"foto": "kdeconnect_photo" in w.get("supportedPlugins", []), "sms": "kdeconnect_sms" in w.get("supportedPlugins", []), "akku": a.get("charge", -1), "laedt": a.get("isCharging") is True}
         aus.append(g)
     return sorted(aus, key=lambda g: (not g["gekoppelt"], not g["nah"], g["art"] not in ("phone", "tablet", "smartphone"), g["name"].casefold()))
+
+
+def fotografiere(bus, k, ziel, frist=180):
+    """Bittet das Handy um ein Foto. Es öffnet seine Kamera; das Bild kommt nach ziel. Wahr, sobald es da ist."""
+    schnitt, ort = GERAET + ".photo", f"/devices/{k}/photo"
+    kreis = GLib.MainContext.new()
+    kreis.push_thread_default()         # eigene Schleife, damit das Warten nur diesen Hintergrundfaden aufhält
+    try:
+        schleife, da = GLib.MainLoop.new(kreis, False), []
+        n = bus.signal_subscribe(DIENST, schnitt, "photoReceived", WURZEL + ort, None, 0, lambda *_: (da.append(1), schleife.quit()))
+        uhr = GLib.timeout_source_new_seconds(frist)
+        uhr.set_callback(lambda *_: schleife.quit())
+        uhr.attach(kreis)
+        try:
+            rufe(bus, ort, schnitt, "requestPhoto", GLib.Variant("(s)", (str(ziel),)))
+            schleife.run()
+        finally:
+            uhr.destroy()
+            bus.signal_unsubscribe(n)
+    finally:
+        kreis.pop_thread_default()
+    return bool(da) and ziel.is_file()
 
 
 def rechte(bus, k):
@@ -175,22 +197,15 @@ def zielordner():
 
 
 def helfer_klasse():
-    from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+    from PyQt6.QtCore import QTimer, pyqtProperty, pyqtSignal, pyqtSlot
     from PyQt6.QtGui import QGuiApplication
 
-    from . import dateiverwalter, skins
-
-    class Helfer(QObject):
+    class Helfer(eigenfenster.grundklasse()):
         """Die Seiten: start, teilen, kde, iphone, geraet, code."""
-        geaendert = pyqtSignal()
         geraeteGeaendert = pyqtSignal()
-        _ruf = pyqtSignal(object)
 
         def __init__(self, dateien=(), seite="start", text=""):
             super().__init__()
-            self._ruf.connect(lambda f: f())
-            self.schrift = design.schriftart()
-            self.farben_ = self.lies_skin()
             self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
             try:
                 self.sysbus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
@@ -202,8 +217,9 @@ def helfer_klasse():
                 self.wache.connect(s, lambda *_: self.lies_kabel())
             self.werte_ = {"seite": "start", "zeile": "", "dienst": dienst_da(), "holt": False, "befehl": "", "firewall": "", "netz": True, "adresse": "", "code": "", "orte": [], "ip": "",
                            "da": False, "laeuft": "", "anteil": 0.0, "angekommen": [], "text": "", "gaben": [], "gabetext": "", "ordner": str(zielordner()), "kabel": [], "welches": "android",
-                           "ziel": "", "rechte": [], "bluetooth": {"bluetooth": "fehlt", "rechner": "", "name": "", "verbunden": False, "meldet": False}, "iphonean": False, "koppelt": False,
+                           "ziel": "", "rechte": [], "bluetooth": {"bluetooth": "fehlt", "rechner": "", "name": "", "verbunden": False, "meldet": False, "akku": -1, "musik": False}, "iphonean": False, "koppelt": False,
                            "codetext": "", "codebild": "", "rechner": os.uname().nodename, "geoeffnet": marke().exists()}
+            self.werte_ |= {"smsda": shutil.which("kdeconnect-sms") is not None, "fotografiert": False, "musikan": True, "apps": [], "link": False}
             self.geraete_, self.runde = [], 0
             self.lies_kabel()
             self.uhr = QTimer(self, interval=3000)
@@ -220,42 +236,11 @@ def helfer_klasse():
             self.oeffne("teilen" if dateien else seite if seite in ("teilen", "kde", "iphone") else "start")
 
         # ---- Grundlagen
-        def rufe(self, f):
-            self._ruf.emit(f)
+        @pyqtSlot(str, result=str)
+        def freigabe(self, variante):
+            from . import handyhilfe
+            return "\n".join(f"{a}: {b}." for a, b in handyhilfe.angaben(variante))
 
-        def hinten(self, arbeit, danach=None):
-            """Führt arbeit() in einem Hintergrundfaden aus und danach(Ergebnis) wieder hier."""
-            def los():
-                try:
-                    e = arbeit()
-                except GLib.Error as f:
-                    print("kniff:", f.message, file=sys.stderr)
-                    e = None
-                if danach:
-                    self.rufe(lambda: danach(e))
-            threading.Thread(target=los, daemon=True).start()
-
-        def setze(self, **neu):
-            if any(self.werte_.get(k) != v for k, v in neu.items()):
-                self.werte_ = {**self.werte_, **neu}
-                self.geaendert.emit()
-
-        def lies_skin(self):
-            e = einstellungen.Einstellungen()
-            alle = skins.alle_skins()
-            grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
-            try:
-                s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
-            except (ValueError, TypeError, KeyError):
-                s = skins.fertig(grund, {})
-            self.bastler = e["system"].get("kniff.erweitert") is True
-            f = dateiverwalter.farben(s)
-            return {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
-
-        farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
-        w = pyqtProperty("QVariant", lambda s: s.werte_, notify=geaendert)
-        erweitert = pyqtProperty(bool, lambda s: s.bastler, constant=True)
-        ports = pyqtProperty(str, lambda s: f"{handyweb.PORTS[0]} bis {handyweb.PORTS[-1]}", constant=True)
         geraete = pyqtProperty(str, lambda s: json.dumps(s.geraete_), notify=geraeteGeaendert)
         laeden = pyqtProperty("QVariant", lambda s: {k: {"adresse": a, "bild": bilddaten(a)} for k, a in LAEDEN.items()}, constant=True)
 
@@ -284,15 +269,18 @@ def helfer_klasse():
                         blau = iphone.lage(self.sysbus.call_sync("org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", None, None, Gio.DBusCallFlags.NONE, 3000).unpack()[0])
                     except GLib.Error:
                         pass
-                return liste, blau, einstellungen.Einstellungen()["system"].get("handy.iphone") is True
+                e = einstellungen.Einstellungen()["system"]
+                stumm = e.get("handy.stumm") or []
+                apps = [{"id": k, "name": n, "an": k not in stumm} for k, n in sorted(iphone.bekannte_apps().items(), key=lambda a: a[1].casefold())]
+                return liste, blau, e.get("handy.iphone") is True, e.get("handy.musik") is not False, apps
 
             def da(e):
                 self.liest = False
-                liste, blau, an = e
+                liste, blau, an, musik, apps = e
                 if liste is not None and liste != self.geraete_:
                     self.geraete_ = liste
                     self.geraeteGeaendert.emit()
-                self.setze(iphonean=an, bluetooth=blau or {**self.werte_["bluetooth"], "bluetooth": "fehlt"})
+                self.setze(iphonean=an, musikan=musik, apps=apps, bluetooth=blau or {**self.werte_["bluetooth"], "bluetooth": "fehlt"})
                 if self.werte_["koppelt"] and blau and blau["name"]:
                     self.setze(koppelt=False)
                 if self.nochmal:
@@ -370,7 +358,13 @@ def helfer_klasse():
             elif was == "voll":
                 self.setze(laeuft="", zeile="Auf dem Rechner ist zu wenig Platz frei.")
             elif was == "text":
-                self.setze(da=True, text=wert)
+                self.setze(da=True, text=wert, link=bool(re.fullmatch(r"https?://[^\s\"<>]+", wert.strip())))
+
+        @pyqtSlot()
+        def oeffneLink(self):
+            """Nur auf Knopfdruck und nur http oder https: Das Handy soll am Rechner nichts von selbst öffnen."""
+            if self.werte_["link"]:
+                Gio.AppInfo.launch_default_for_uri(self.werte_["text"].strip(), None)
 
         @pyqtSlot(str)
         def anderesNetz(self, ip):
@@ -460,11 +454,7 @@ def helfer_klasse():
 
         @pyqtSlot()
         def oeffneOrdner(self):
-            self.starte("dateien", *(self.empfangen[-1:] and [str(Path(self.empfangen[-1]).parent)] or [self.werte_["ordner"]]))
-
-        @staticmethod
-        def starte(*a):
-            subprocess.Popen([shutil.which("kniff") or "/usr/bin/kniff", *a], cwd=Path.home(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            eigenfenster.starte("dateien", *(self.empfangen[-1:] and [str(Path(self.empfangen[-1]).parent)] or [self.werte_["ordner"]]))
 
         # ---- Verwaltungsaufgaben
         def mit_rechten(self, *befehl):
@@ -510,7 +500,7 @@ def helfer_klasse():
             self.hinten(lambda: self.mit_rechten(str(FIREWALL), was), da)
 
         # ---- KDE Connect
-        def geraet(self, k, was, schnitt=GERAET, teil="", werte=None, sonst="Das Handy antwortet nicht. Ist es im selben WLAN?"):
+        def geraet(self, k, was, schnitt=GERAET, teil="", werte=None, sonst="Das Handy antwortet nicht. Ist es im selben WLAN?", danach=""):
             def arbeit():
                 try:
                     return rufe(self.bus, f"/devices/{k}{teil}", schnitt, was, werte, 30000)
@@ -519,8 +509,8 @@ def helfer_klasse():
                     return None
 
             def da(e):
-                if e is None:
-                    self.setze(zeile=sonst)
+                if e is None or danach:
+                    self.setze(zeile=sonst if e is None else danach)
                 self.bald.start()
             self.setze(zeile="")
             self.hinten(arbeit, da)
@@ -574,7 +564,7 @@ def helfer_klasse():
                     print("kniff: Handy öffnen:", fehler, file=sys.stderr)
                 self.setze(zeile="" if ort else "Das ging nicht. Erlaube in der App am Handy unter „Dateisystem freigeben“ einen Ordner.")
                 if ort:
-                    self.starte("dateien", ort)
+                    eigenfenster.starte("dateien", ort)
             self.hinten(arbeit, da)
 
         @pyqtSlot(str)
@@ -599,16 +589,73 @@ def helfer_klasse():
                 return True
             self.hinten(arbeit, lambda _e: self.zeigeRechte(k))
 
+        @pyqtSlot(str)
+        def gibKopiertes(self, k):
+            """Schickt das Kopierte an ein Android-Handy; dort lässt es sich gleich einfügen."""
+            if not (t := self.kopiertes()):
+                self.setze(zeile="Kopiere zuerst einen Text, zum Beispiel mit Strg + C.")
+                return
+            self.geraet(k, "sendClipboard", GERAET + ".clipboard", "/clipboard", GLib.Variant("(s)", (t,)), danach="Geschickt. Am Handy kannst du es jetzt einfügen.")
+
+        @pyqtSlot(str)
+        def leseSms(self, k):
+            try:
+                subprocess.Popen(["kdeconnect-sms", "--device", k], cwd=Path.home(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                self.setze(zeile="Dafür fehlt das Programm „kdeconnect-sms“.")
+
+        @pyqtSlot(str)
+        def macheFoto(self, k):
+            if self.werte_["fotografiert"]:
+                return
+            self.setze(fotografiert=True, zeile="Nimm das Handy und mache das Foto. Es erscheint dann hier.")
+
+            def arbeit():
+                o = zielordner()
+                name = time.strftime("Foto %Y-%m-%d %H-%M-%S.jpg")
+                try:
+                    o.mkdir(parents=True, exist_ok=True)
+                    return str(o / name) if fotografiere(self.bus, k, o / name) else ""
+                except (GLib.Error, OSError) as f:
+                    print("kniff: Foto:", f, file=sys.stderr)
+                    return ""
+
+            def da(p):
+                self.setze(fotografiert=False, zeile="" if p else "Es ist kein Foto angekommen. Erlaube der App am Handy, die Kamera zu benutzen.")
+                if p:
+                    eigenfenster.starte("dateien", "--zeige", p)
+            self.hinten(arbeit, da)
+
         # ---- iPhone über Bluetooth
-        @pyqtSlot(bool)
-        def iphoneAn(self, an):
+        def merke(self, **neu):
+            """Ändert Einstellungen und sagt der Oberfläche Bescheid; None stellt die Vorgabe wieder her."""
             e = einstellungen.Einstellungen()
-            if an:
-                e["system"]["handy.iphone"] = True
-            else:
-                e["system"].pop("handy.iphone", None)
+            for k, v in neu.items():
+                k = "handy." + k
+                e["system"].pop(k, None)
+                if v is not None:
+                    e["system"][k] = v
             e.speichern()
             self.sage("NeuLesen")
+
+        @pyqtSlot(bool)
+        def musikAn(self, an):
+            self.merke(musik=None if an else False)
+            self.setze(musikan=an)
+
+        @pyqtSlot(str, bool)
+        def appAn(self, k, an):
+            stumm = [s for s in einstellungen.Einstellungen()["system"].get("handy.stumm") or [] if s != k] + ([] if an else [k])
+            self.merke(stumm=stumm or None)
+            self.setze(apps=[{**a, "an": an} if a["id"] == k else a for a in self.werte_["apps"]])
+
+        @pyqtSlot(str)
+        def suche(self, variante):
+            eigenfenster.starte("fehlersuche", *(["handy", variante] if variante else ["handy"]))
+
+        @pyqtSlot(bool)
+        def iphoneAn(self, an):
+            self.merke(iphone=an or None)
             self.setze(iphonean=an, koppelt=False)
 
         @pyqtSlot()
@@ -634,7 +681,7 @@ def helfer_klasse():
 
             def zeige(m):
                 if m:
-                    self.starte("dateien", m.get_root().get_uri())
+                    eigenfenster.starte("dateien", m.get_root().get_uri())
             if isinstance(v, Gio.Mount):
                 zeige(v)
                 return
@@ -651,6 +698,10 @@ def helfer_klasse():
                 zeige(v.get_mount())
             v.mount(Gio.MountMountFlags.NONE, None, None, da)
 
+        def ende(self):
+            if self.kasten:
+                self.kasten.halte()
+
     return Helfer
 
 
@@ -664,42 +715,4 @@ def main(a):
     if fehlt := [p for p in dateien if not p.is_file()]:
         print(f"Keine Datei: {fehlt[0]}", file=sys.stderr)
         return 1
-    from PyQt6.QtCore import QTimer, QUrl
-    from PyQt6.QtGui import QGuiApplication, QIcon
-    from PyQt6.QtQml import QQmlApplicationEngine
-
-    from . import bilder, dateibilder
-    from .shell import fehler
-    sys.excepthook = fehler
-    for v in [v for v in os.environ if v.startswith("QT_") and v != "QT_QPA_PLATFORM"]:
-        del os.environ[v]
-    os.environ.update(design.qt_masse())
-    os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
-    app = QGuiApplication([sys.argv[0], "-name", "kniff-handy"])
-    bilder.ohne_grafikkarte()
-    for v in ("QT_SCALE_FACTOR", "QT_FONT_DPI", "QT_QUICK_CONTROLS_STYLE"):
-        os.environ.pop(v, None)
-    app.setApplicationName("kniff-handy")
-    app.setDesktopFileName("kniff-handy")
-    symbol = next((p for p in (Path("/usr/share/icons/hicolor/scalable/apps/kniff-handy.svg"), Path(__file__).parent.parent / "paket/kniff-handy.svg") if p.exists()), "")
-    app.setWindowIcon(QIcon(str(symbol)))
-    for s in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(s, lambda *_: app.quit())
-    puls = QTimer(interval=500)         # damit Python Signale bemerkt
-    puls.timeout.connect(lambda: None)
-    puls.start()
-    h = helfer_klasse()(dateien, seite, text)
-    schrift = app.font()
-    schrift.setFamily(h.schrift)
-    app.setFont(schrift)
-    maschine = QQmlApplicationEngine()
-    maschine.addImageProvider("datei", dateibilder.Dateibilder())
-    maschine.rootContext().setContextProperty("D", h)
-    maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/handy/Handy.qml")))
-    if not maschine.rootObjects():
-        return 3
-    code = app.exec()
-    if h.kasten:
-        h.kasten.halte()
-    del maschine        # vor dem Helfer, auf den die Oberfläche zugreift
-    return code
+    return eigenfenster.zeige("kniff-handy", "handy/Handy.qml", lambda: helfer_klasse()(dateien, seite, text))

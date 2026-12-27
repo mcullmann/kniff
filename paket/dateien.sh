@@ -27,6 +27,8 @@ install -m 644 "$q/paket/kniff-verschluesseln.desktop" "$z/usr/share/application
 install -m 644 "$q/paket/kniff-verschluesseln.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-verschluesseln.svg"
 install -m 644 "$q/paket/kniff-handy.desktop" "$z/usr/share/applications/kniff-handy.desktop"
 install -m 644 "$q/paket/kniff-handy.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-handy.svg"
+install -m 644 "$q/paket/kniff-fehlersuche.desktop" "$z/usr/share/applications/kniff-fehlersuche.desktop"
+install -m 644 "$q/paket/kniff-fehlersuche.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-fehlersuche.svg"
 install -m 644 "$q/paket/kniff-backup.desktop" "$z/usr/share/applications/kniff-backup.desktop"
 install -m 644 "$q/paket/kniff-backup.svg" "$z/usr/share/icons/hicolor/scalable/apps/kniff-backup.svg"
 install -m 755 "$q/paket/backup-holen" "$z/usr/share/kniff/backup-holen"
