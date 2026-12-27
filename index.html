@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>OFA one for all</title>
+<meta name="claude:search" content="Website für OFA one for all, eine kostenlose Linux-Oberfläche für die ganze Familie: Umsteiger, Kinder, Spieler und Profis. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von achtzehn Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, sechs Profile), Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
+<meta name="description" content="OFA one for all: eine Linux-Oberfläche für alle, die an deinem Rechner sitzen. Kostenlos und quelloffen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="font/onest.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="desk.css">
+<style>
+:root{color-scheme:dark;--fenster:#1a232b;--flaeche:#11181e;--text:#eef4f7;--nebentext:#a9b9c4;--linie:#34424d;--akzent:#70e8da;--akzenttext:#04211d;--bar:linear-gradient(#5b6d72,#172127,#0b1216);--bt:#eef4f7;--ba:#70e8da;--bg:url(bg/lichtkante.svg)}
+@font-face{font-family:Onest;src:url(font/onest.woff2) format("woff2");font-weight:400 800;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--flaeche);color:var(--text);font:17px/1.55 Onest,Ubuntu,system-ui,sans-serif;overflow-x:clip;padding-bottom:64px}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+h2{font-size:clamp(30px,4.4vw,48px);line-height:1.06;font-weight:750;letter-spacing:-.025em;text-wrap:balance}
+h3{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--akzent);outline-offset:3px}
+.in{width:min(1240px,100% - 40px);margin-inline:auto}
+.band{padding-block:clamp(56px,8vw,112px)}
+.weiss{background:var(--fenster)}
+.vor{max-width:62ch;margin-top:16px;color:var(--nebentext);font-size:18px}
+.knopf{display:inline-flex;align-items:center;min-height:48px;padding:10px 22px;background:var(--akzent);color:var(--akzenttext);font-weight:700;text-decoration:none;border-radius:8px}
+.leer{background:none;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--nebentext)}
+
+/* Fenster */
+.fen{background:var(--fenster);color:var(--text);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #0003,0 24px 60px -12px #0009}
+.titel{display:flex;align-items:center;gap:10px;height:38px;padding-inline:14px;background:var(--flaeche);border-bottom:1px solid var(--linie);font-size:14px;color:var(--nebentext)}
+.titel svg{margin-left:auto;flex:none}
+
+/* Erster Bildschirm */
+#start{background:var(--bg) center/cover;min-height:calc(100svh - 64px);display:grid;align-items:center;padding-block:clamp(28px,5vw,64px)}
+#start .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:end}
+#haupt .inhalt{padding:clamp(24px,4vw,52px)}
+h1{line-height:.9;letter-spacing:-.05em;font-weight:800;font-size:clamp(84px,14vw,176px)}
+h1 span{display:block;font-size:.262em;letter-spacing:-.03em;line-height:1.1;margin-top:.25em}
+#haupt p{font-size:clamp(18px,1.9vw,22px);line-height:1.45;margin-top:22px;max-width:34ch}
+.tun{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+#wer .liste{padding:10px}
+#wer button{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;width:100%;min-height:58px;padding:7px 10px;text-align:left;border-radius:7px;font-weight:650;line-height:1.25}
+#wer button small{display:block;font-size:14px;font-weight:400;color:var(--nebentext)}
+#wer button i{height:36px;border-radius:5px;background:var(--b) center/cover;box-shadow:0 0 0 1px #0003}
+#wer button:hover{background:var(--flaeche)}
+#wer button[aria-pressed=true]{background:var(--akzent);color:var(--akzenttext)}
+#wer button[aria-pressed=true] small{color:inherit}
+
+/* Sechs Leute */
+#leute .k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.p{background:var(--bg) center/cover;display:grid;grid-template-rows:auto 1fr;gap:28px;padding:clamp(20px,3.4vw,52px);padding-bottom:0;overflow:hidden}
+.p>div{background:var(--fenster);color:var(--text);border-radius:10px;padding:24px 26px;box-shadow:0 0 0 1px #0002,0 14px 34px -14px #0007}
+.p p{margin-top:8px}
+.p img{width:100%;aspect-ratio:16/9;align-self:end;border-radius:8px 8px 0 0;box-shadow:0 0 0 1px #0004,0 0 50px #0006}
+
+/* Ausprobieren */
+.wahl{display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 26px}
+.wahl button{min-height:44px;padding:8px 18px;border-radius:8px;font-weight:650;box-shadow:inset 0 0 0 1.5px var(--nebentext)}
+.wahl button[aria-pressed=true]{background:var(--akzent);color:var(--akzenttext);box-shadow:none}
+.tun2{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:30px;align-items:center;justify-content:space-between}
+.tasten{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tasten button{width:48px;height:46px;border-radius:9px;background:var(--flaeche);font-size:18px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--nebentext),0 4px 0 var(--linie)}
+.tasten button:active{background:var(--akzent);color:var(--akzenttext);transform:translateY(3px);box-shadow:none}
+.wort button{width:auto;padding-inline:14px;font-size:16px}
+.tasten span{margin-right:8px;font-weight:650}
+#dv{position:fixed;z-index:51;left:50%;top:10px;transform:translateX(-50%);display:none;min-height:44px;padding:8px 20px;border-radius:99px;background:#111c;color:#fff;font-weight:700;box-shadow:0 0 0 1.5px #fff8}
+.desk.voll+#dv{display:block}
+.hin{margin-top:26px;color:var(--nebentext);font-size:15px;max-width:80ch}
+kbd{font:inherit;font-weight:700;font-size:.88em;padding:2px 8px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--nebentext);white-space:nowrap}
+
+/* Skins */
+#gal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 16px;margin-top:40px}
+#gal button{padding:0;text-align:left;font-weight:650;border-radius:8px}
+#gal img{width:100%;aspect-ratio:16/9;border-radius:8px;box-shadow:0 0 0 1px var(--linie);margin-bottom:8px}
+#gal button[aria-pressed=true] img{box-shadow:0 0 0 4px var(--akzent)}
+#skinsatz{margin-top:26px;min-height:3.1em}
+
+/* Drin */
+.drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px;margin-top:44px}
+.drei img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:left top;border-radius:10px;margin-bottom:18px;box-shadow:0 0 0 1px var(--linie)}
+.drei p,.mehr dd{color:var(--nebentext)}
+.drei p{margin-top:6px}
+.mehr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:52px;padding-top:36px;border-top:1px solid var(--linie);font-size:16px}
+.mehr dt{font-weight:700;margin-bottom:4px}
+
+/* Holen */
+.holen{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:40px}
+.befehl{background:#0d1114;color:#eef4f7;border-radius:10px;overflow:hidden}
+.befehl div{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 18px;font-size:14px;color:#b9c4cb;border-bottom:1px solid #2b343a}
+.befehl button{min-height:44px;padding-inline:16px;font-weight:700;color:#fff;border-radius:7px}
+.befehl button:hover{background:#2b343a}
+.befehl code{display:block;padding:20px 18px;font:15px/1.6 "Ubuntu Mono",ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.schritte{padding-left:1.3em;margin-top:26px;display:grid;gap:12px}
+.schritte li::marker{font-weight:800}
+.sys{list-style:none;padding:0;margin-top:16px}
+.sys li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--linie);font-weight:650}
+.sys span{font-weight:400;color:var(--nebentext);text-align:right}
+.fragen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,5vw,72px);margin-top:40px}
+.fragen p{margin-top:8px;color:var(--nebentext)}
+
+#ende{background:var(--bg) center/cover;padding-block:clamp(56px,9vw,120px)}
+#ende .fen{max-width:720px;padding:clamp(26px,4vw,48px)}
+footer{padding-block:32px;font-size:15px;color:var(--nebentext)}
+footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom:4px}footer .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px}
+
+/* Taskleiste = Navigation */
+#leiste{position:fixed;inset:auto 0 0;height:64px;z-index:9;display:flex;background:var(--bar);color:var(--bt);box-shadow:0 -1px 0 #0004,0 -10px 30px #0003;font-size:15px}
+#leiste a{display:flex;align-items:center;padding-inline:18px;text-decoration:none;font-weight:600;white-space:nowrap}
+#leiste a:hover{background:color-mix(in srgb,var(--bt) 14%,transparent)}
+#leiste a.da{box-shadow:inset 0 -4px 0 var(--ba)}
+#leiste :focus-visible{outline-offset:-4px;outline-color:var(--ba)}
+#leiste .st{background:var(--akzent);color:var(--akzenttext);width:68px;justify-content:center;padding:0}
+#leiste .st:hover{background:var(--akzent)}
+#tipp{margin-left:auto;display:flex;align-items:center;gap:10px;padding-inline:18px}
+#tipp kbd{box-shadow:inset 0 0 0 1.5px currentColor}
+#uhr{display:grid;place-content:center;text-align:center;padding-inline:18px;line-height:1.25;font-variant-numeric:tabular-nums}
+#uhr small{font-size:13px}
+
+@media(max-width:1000px){#tipp{display:none}#uhr{margin-left:auto}#gal{grid-template-columns:repeat(3,minmax(0,1fr))}.mehr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}h1{font-size:clamp(84px,25vw,176px)}}
+@media(max-width:620px){#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}.mehr{grid-template-columns:minmax(0,1fr);gap:20px}#leiste{font-size:13px}#leiste a{flex:1;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 58px}.in{width:calc(100% - 32px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+
+<main>
+<section id="start"><div class="in">
+  <div class="fen" id="haupt"><div class="titel">Willkommen<svg width="58" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M0 6h10M24 1h10v10H24zM48 1l10 10M58 1L48 11"/></svg></div>
+    <div class="inhalt"><h1>OFA<span>one for all</span></h1>
+    <p>Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Jeder bekommt seinen Schreibtisch, und alle bedienen dasselbe System.</p>
+    <div class="tun"><a class="knopf" href="#holen">Kostenlos holen</a><a class="knopf leer" href="#probieren">Gleich hier ausprobieren</a></div></div></div>
+  <div class="fen" id="wer"><div class="titel">Wer sitzt gerade davor?</div><div class="liste" role="group" aria-label="Wer sitzt gerade davor?"></div></div>
+</div></section>
+
+<section id="probieren" class="weiss band"><div class="in"><h2>Setz dich einfach davor</h2><p class="vor">Das hier ist kein Bild. Öffne das Startmenü, klick dich durch die Ordner, tippe im Terminal „help“, zieh Fenster an den Rand.</p>
+<div class="wahl" role="group" aria-label="Wessen Schreibtisch?"></div></div>
+<div class="in"><div class="desk" id="desk"></div><button id="dv">Vollbild beenden</button>
+<div class="tun2"><div class="tasten" id="kb"></div><div class="tasten wort" id="oe"><span>Öffnen:</span><button data-o="start">Startmenü</button><button data-o="dateien">Dateien</button><button data-o="terminal">Terminal</button><button data-o="spiel">Spielmodus</button></div><button class="knopf" id="voll">Im Vollbild ausprobieren</button></div>
+<p class="hin">Q, W, A und S liegen auf der Tastatur wie die vier Ecken auf dem Bildschirm. In OFA hältst du dazu die <kbd>Win</kbd>-Taste, hier reicht der Buchstabe, sobald du den Schreibtisch angeklickt hast. Der Nachbau läuft nur in deinem Browser. Er zeigt Leiste, Startmenü, Dateien und Terminal, das echte OFA kann mehr.</p></div></section>
+
+<section id="leute"><div class="weiss band"><div class="in"><h2>Sechs Leute, sechs Schreibtische, ein OFA</h2><p class="vor">Sonst muss sich die Familie auf ein Aussehen einigen. OFA passt sich dem an, der sich anmeldet, vom ersten Klick bis zum eigenen Server.</p></div></div><div class="k"></div></section>
+
+
+<section id="skins" class="band"><div class="in"><h2>Achtzehn Skins, und jeder darf anders sein</h2><p class="vor">Ein Skin ändert Farben, Leiste, Startmenü und Fenster auf einmal. Klick einen an, diese Seite zieht mit um.</p><div id="gal"></div><p id="skinsatz" aria-live="polite"></p></div></section>
+
+<section id="drin" class="weiss band"><div class="in"><h2>Alles drin, für jeden dosiert</h2><p class="vor">Zuerst siehst du nur, was man wirklich braucht. Der Schalter „Für Experten“ holt den Rest hervor.</p>
+<div class="drei">
+<figure><img src="img/exe.webp" alt="Assistent führt durch die Installation von Notepad++" loading="lazy"><div><h3>Windows-Programme per Doppelklick</h3><p>Ein Assistent erkennt die .exe, nennt vorhandene Linux-Fassungen und führt sonst Schritt für Schritt durch die Installation. Nicht jedes Programm läuft.</p></div></figure>
+<figure><img src="img/handy.webp" alt="Fenster zum Verbinden eines Handys mit QR-Code" loading="lazy"><div><h3>Das Handy gehört dazu</h3><p>Fotos und Dateien wandern per QR-Code hin und her, beim iPhone wie bei Android und ganz ohne App.</p></div></figure>
+<figure><img src="img/widgets.webp" alt="Widgets mit Uhr, Wetter, Kalender, Timer und Taschenrechner" loading="lazy"><div><h3>Der Tag hinter der Uhr</h3><p>Ein Klick auf die Uhr zeigt Wetter, Termine, Aufgaben, Timer und die letzten Änderungen aus deinen Online-Speichern.</p></div></figure>
+</div>
+<dl class="mehr">
+<div><dt>Umzug von Windows</dt><dd>Holt Dateien und Lesezeichen. Die Windows-Platte wird nur gelesen, nie verändert.</dd></div>
+<div><dt>Backup und Rückweg</dt><dd>Sichert deine Dateien und merkt sich vor Updates den alten Stand.</dd></div>
+<div><dt>Verschlüsseln</dt><dd>Geheimfächer und USB-Sticks mit Passwort, dazu ein Rettungszettel zum Ausdrucken.</dd></div>
+<div><dt>Diktieren</dt><dd><kbd>Win</kbd> + <kbd>H</kbd> halten und sprechen. Erkannt wird auf deinem Rechner, nicht im Netz.</dd></div>
+<div><dt>Mehrere Zwischenablagen</dt><dd><kbd>Win</kbd> + <kbd>V</kbd>, dann eine Ziffer: Schon ist das Richtige eingefügt.</dd></div>
+<div><dt>Text in Bildern finden</dt><dd>Die Suche liest auch Fotos und gescannte Briefe.</dd></div>
+<div><dt>Aufnehmen und bemalen</dt><dd>Bildschirm filmen, Fotos beschriften, Stellen unkenntlich machen.</dd></div>
+<div><dt>KI nur auf Wunsch</dt><dd>Ab Werk aus. Du bestimmst, was ein Helfer sehen darf, und <kbd>Win</kbd> + <kbd>Esc</kbd> beendet alles.</dd></div>
+</dl></div></section>
+
+<section id="holen" class="band"><div class="in"><h2>Ein Befehl für viele Linux-Systeme</h2><p class="vor">OFA zieht neben deiner jetzigen Oberfläche ein. Die bleibt, wie sie ist, und du wählst bei jeder Anmeldung neu.</p>
+<div class="holen"><div>
+<div class="befehl"><div>Im Terminal deines Linux-Rechners<button id="kopie">Kopieren</button></div><code id="bef">wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh</code></div>
+<ol class="schritte"><li>Der Assistent fragt: Express oder selbst auswählen? Jede Wahl ist erklärt.</li><li>Abmelden und im Anmeldebild die Sitzung „Kniff“ wählen. Unter diesem Namen führt das Programm OFA im Moment.</li><li>Anmelden. Ein kurzer Rundgang zeigt Skins und erste Tasten, „Überspringen“ geht immer.</li></ol>
+<p style="margin-top:24px"><a href="https://github.com/mcullmann/kniff">Quelltext auf GitHub</a> · <a href="https://github.com/mcullmann/kniff/blob/main/docs/installation.md">Handbuch zu jedem Paket</a></p>
+</div><div><h3>Wo es schon geprüft ist</h3><ul class="sys"></ul><p style="margin-top:16px;color:var(--nebentext);font-size:15px">Geprüft heißt: in Testumgebungen mit virtuellem Bildschirm eingerichtet, bedient und wieder entfernt, zuletzt mit unterschiedlichen Fassungen. Eine systematische Prüfung auf echten Rechnern steht noch aus.</p></div></div></div></section>
+
+<section class="weiss band"><div class="in"><h2>Was alle zuerst fragen</h2><div class="fragen">
+<div><h3>Was kostet OFA?</h3><p>Nichts. OFA ist freie Software unter der GPL 3 oder neuer. Jeder darf es nutzen, ansehen, ändern und weitergeben.</p></div>
+<div><h3>Muss ich mein Linux neu installieren?</h3><p>Nein. OFA ist eine Oberfläche, kein eigenes Betriebssystem. Es kommt als Paket dazu und lässt sich genauso wieder entfernen.</p></div>
+<div><h3>Ich habe noch Windows. Geht das?</h3><p>Du brauchst zuerst ein Linux, zum Beispiel Linux Mint. Sichere vorher deine Dateien. Danach holt der Umzugshelfer sie von der Windows-Platte.</p></div>
+<div><h3>Ist es schon fertig?</h3><p>OFA steht bei Fassung 0.47 und wächst schnell. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
+</div></div></section>
+
+<section id="ende"><div class="in"><div class="fen"><h2>Und wer sitzt bei dir davor?</h2><p class="vor">Richte OFA einmal ein und lass alle selbst wählen.</p><div class="tun"><a class="knopf" href="#holen">OFA holen</a><a class="knopf leer" href="#start">Noch einmal umschalten</a></div></div></div></section>
+</main>
+<footer class="weiss"><div class="in"><p>OFA one for all ist ein unabhängiges Projekt. Windows, macOS und andere genannte Namen gehören ihren Inhabern, es besteht keine Verbindung zu ihnen.</p><p>Bilder: OFA in der Testumgebung, die Konten sind erfunden. Programmsymbole: <a href="https://github.com/PapirusDevelopmentTeam/papirus-icon-theme">Papirus</a>, GPL 3.</p>
+<div id="impressum"><h3>Impressum</h3><p>Michael Cullmann<br>Anschrift folgt</p></div><div><h3>Datenschutz</h3><p>Keine Cookies, keine Zählung, keine fremden Dienste auf der Seite. Dein gewählter Skin bleibt in deinem Browser gespeichert. Unter cullmanns.de liefert GitHub Pages die Seite aus und verarbeitet dabei technische Daten wie deine IP-Adresse.</p></div></div></footer>
+
+<nav id="leiste" aria-label="Hauptnavigation"><a class="st" href="#start" aria-label="Zum Anfang"><svg width="28" height="28" fill="currentColor" aria-hidden="true"><rect width="12.5" height="17" rx="2.5"/><rect x="15" width="13" height="10" rx="2.5"/><rect y="19.5" width="12.5" height="8.5" rx="2.5"/><rect x="15" y="12.5" width="13" height="15.5" rx="2.5"/></svg></a><a href="#probieren">Probieren</a><a href="#leute">Für wen</a><a href="#skins">Skins</a><a href="#drin">Drin</a><a href="#holen">Holen</a><div id="tipp"><kbd>Q</kbd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd> schieben unter „Probieren“ das Fenster</div><div id="uhr"></div></nav>
+
+<script src="desk-daten.js"></script><script src="desk.js"></script>
+<script>
+{
+const S=[
+{"id": "vertraut", "n": "Vertraut", "b": "Am nächsten an Windows 10: eckig, dunkle Leiste, Suchfeld links.", "d": false, "bar": "linear-gradient(#10161d,#10161d)", "bt": "#ffffff", "ba": "#5fb0ff", "fenster": "#ffffff", "flaeche": "#f1f3f5", "text": "#1b1f24", "nebentext": "#59626d", "linie": "#dfe3e8", "akzent": "#0a64c2", "akzenttext": "#ffffff"},
+{"id": "feinschliff", "n": "Feinschliff", "b": "Hell, runde Ecken. Tipp und Zwischenablage sitzen still in der Leiste.", "d": false, "bar": "linear-gradient(#f6fafb,#f6fafb)", "bt": "#1b1f24", "ba": "#00808b", "fenster": "#ffffff", "flaeche": "#f1f6f7", "text": "#1b1f24", "nebentext": "#59626d", "linie": "#e1e8ea", "akzent": "#00707a", "akzenttext": "#ffffff"},
+{"id": "graphit", "n": "Graphit", "b": "Dunkel und konzentriert, wenig Ablenkung.", "d": true, "bar": "linear-gradient(#0f1215,#0f1215)", "bt": "#eceff2", "ba": "#46c2b3", "fenster": "#1d2126", "flaeche": "#15181c", "text": "#eceff2", "nebentext": "#a3adb8", "linie": "#343b43", "akzent": "#46c2b3", "akzenttext": "#06211e"},
+{"id": "glas", "n": "Glas", "b": "Milchglas und kräftige Farben.", "d": false, "bar": "linear-gradient(#ffffff,#ffffff)", "bt": "#2a1620", "ba": "#c2185b", "fenster": "#fffafb", "flaeche": "#fbeae6", "text": "#2a1620", "nebentext": "#65535a", "linie": "#ecd9d6", "akzent": "#c2185b", "akzenttext": "#ffffff"},
+{"id": "kacheln", "n": "Kacheln", "b": "Flache, kräftige Farbflächen im Plakatstil.", "d": false, "bar": "linear-gradient(#1b2a6b,#1b2a6b)", "bt": "#ffffff", "ba": "#ffcf3f", "fenster": "#ffffff", "flaeche": "#eef1f7", "text": "#1b1f24", "nebentext": "#59626d", "linie": "#dfe3e8", "akzent": "#1d4fd8", "akzenttext": "#ffffff"},
+{"id": "tastenkarte", "n": "Tastenkarte", "b": "Waldgrün; die Farben folgen der Tastaturkarte.", "d": false, "bar": "linear-gradient(#102a1b,#102a1b)", "bt": "#e9f1e6", "ba": "#a8d672", "fenster": "#ffffff", "flaeche": "#f2f5ee", "text": "#1b1f24", "nebentext": "#59626d", "linie": "#dfe5d8", "akzent": "#2f6b3f", "akzenttext": "#ffffff"},
+{"id": "abenteuer", "n": "Abenteuer", "b": "Große, fröhliche Flächen für Kinder.", "d": false, "bar": "linear-gradient(#fff6e8,#fff6e8)", "bt": "#3c1d08", "ba": "#d1431a", "fenster": "#ffffff", "flaeche": "#fff6e8", "text": "#3c1d08", "nebentext": "#7c5a40", "linie": "#f3dfc3", "akzent": "#d1431a", "akzenttext": "#ffffff"},
+{"id": "papier", "n": "Papier", "b": "Schwarz, Weiß, ein Rot. Keine Effekte.", "d": false, "bar": "linear-gradient(#ffffff,#ffffff)", "bt": "#111111", "ba": "#d3122a", "fenster": "#ffffff", "flaeche": "#f6f6f6", "text": "#111111", "nebentext": "#5a5a5a", "linie": "#dcdcdc", "akzent": "#d3122a", "akzenttext": "#ffffff"},
+{"id": "werkbank", "n": "Werkbank", "b": "Leiste links mit Namen, für breite Bildschirme.", "d": false, "bar": "linear-gradient(#32160c,#32160c)", "bt": "#ffffff", "ba": "#f0a35e", "fenster": "#ffffff", "flaeche": "#f7f1ec", "text": "#2b1a12", "nebentext": "#6d5546", "linie": "#e6d9ce", "akzent": "#8c3b1f", "akzenttext": "#ffffff"},
+{"id": "kommando", "n": "Kommando", "b": "Tiefe Nacht mit warmem Akzent.", "d": true, "bar": "linear-gradient(#10121f,#10121f)", "bt": "#eef0fa", "ba": "#ff9d7a", "fenster": "#1a1d2e", "flaeche": "#131524", "text": "#eef0fa", "nebentext": "#a9b0cc", "linie": "#30354f", "akzent": "#ff9d7a", "akzenttext": "#2a0d02"},
+{"id": "lichtkante", "n": "Lichtkante", "b": "Dunkles Glas mit Lichtkante; Glastasten wachsen aus dem Bildschirmrand und leuchten.", "d": true, "bar": "linear-gradient(#5b6d72,#172127,#0b1216)", "bt": "#eef4f7", "ba": "#70e8da", "fenster": "#1a232b", "flaeche": "#11181e", "text": "#eef4f7", "nebentext": "#a9b9c4", "linie": "#34424d", "akzent": "#70e8da", "akzenttext": "#04211d"},
+{"id": "ampel", "n": "Ampel", "b": "Im Stil von macOS: helles Glas, Dock in der Mitte, Leiste oben und bunte Fensterknöpfe links.", "d": false, "bar": "linear-gradient(#ffffff,#f4f5fa)", "bt": "#111114", "ba": "#0f5fd0", "fenster": "#ffffff", "flaeche": "#f3f3f6", "text": "#1d1d21", "nebentext": "#5f5f69", "linie": "#dddde3", "akzent": "#1668dc", "akzenttext": "#ffffff"},
+{"id": "lichtblau", "n": "Lichtblau", "b": "Wie Lichtkante, aber in den Farben von Windows: Blau, Schwarz und Grau.", "d": true, "bar": "linear-gradient(#5c6977,#171d25,#0c0e12)", "bt": "#f3f5f8", "ba": "#4cc2ff", "fenster": "#202124", "flaeche": "#18191c", "text": "#f3f5f8", "nebentext": "#b0b5bd", "linie": "#3a3d43", "akzent": "#4cc2ff", "akzenttext": "#00192b"},
+{"id": "nordlicht", "n": "Nordlicht", "b": "Fast schwarze Leiste ohne Glanz und Kante; dafür leuchten offene Programme kräftig in Grün und Violett.", "d": true, "bar": "linear-gradient(#0c0c10,#090a14)", "bt": "#f1f0fb", "ba": "#7cf5b4", "fenster": "#15162a", "flaeche": "#0d0e1c", "text": "#f1f0fb", "nebentext": "#b0aecb", "linie": "#30314f", "akzent": "#7cf5b4", "akzenttext": "#04241a"},
+{"id": "milchglas", "n": "Milchglas", "b": "Eine schwebende Leiste aus hellem Milchglas mit weichem Schatten; nichts leuchtet, nichts spiegelt.", "d": false, "bar": "linear-gradient(#fcfbff,#fbfaff)", "bt": "#1d1930", "ba": "#5a30c0", "fenster": "#fdfcff", "flaeche": "#f3f1f9", "text": "#25213a", "nebentext": "#625d7a", "linie": "#dedaea", "akzent": "#6a3fd0", "akzenttext": "#ffffff"},
+{"id": "samt", "n": "Samt", "b": "Matt und ruhig wie Stoff: kein Glas, kein Leuchten, kein Spiegeln, nur warme Töne und eine feine Linie.", "d": true, "bar": "linear-gradient(#251e21,#251e21)", "bt": "#f7eee9", "ba": "#f2a582", "fenster": "#2a2326", "flaeche": "#201a1d", "text": "#f7eee9", "nebentext": "#c4b2ac", "linie": "#463b3f", "akzent": "#f2a582", "akzenttext": "#33150a"},
+{"id": "klavierlack", "n": "Klavierlack", "b": "Tiefschwarzer, polierter Lack: Symbole mit viel 3D-Glanz und klarem Spiegelbild, aber ohne Lichtschein.", "d": true, "bar": "linear-gradient(#3f3f43,#161618,#060607,#0f0f11)", "bt": "#f6f4f0", "ba": "#e9bd6a", "fenster": "#1b1b1d", "flaeche": "#111112", "text": "#f6f4f0", "nebentext": "#b8b4ac", "linie": "#3a3936", "akzent": "#e9bd6a", "akzenttext": "#2a1c02"},
+{"id": "weitblick", "n": "Weitblick", "b": "Eigenständig und hell: schmale, runde Leiste links am Rand, viel Luft, ruhige Flächen in Meergrün und Koralle.", "d": false, "bar": "linear-gradient(#fffcf6,#f8f4eb)", "bt": "#17302f", "ba": "#b8432b", "fenster": "#fffdf9", "flaeche": "#f4f1e9", "text": "#17302f", "nebentext": "#556a67", "linie": "#dcd9cd", "akzent": "#0b6b60", "akzenttext": "#ffffff"}];
+const P=[
+ ['vertraut','Umsteiger','kommen von Windows 10','Startknopf unten links, Taskleiste, Infobereich: Alles liegt da, wo die Hand es sucht. Dateien und Lesezeichen kommen mit um.','p-umsteiger','Skin Vertraut: offenes Startmenü unten links, daneben der Ordner Dokumente'],
+ ['ampel','Mac-Fans','wollen ihr Dock behalten','Dock in der Mitte, Leiste oben, Fensterknöpfe links, umgekehrtes Scrollen. Der Skin bringt die gewohnte Bedienung gleich mit.','p-mac','Skin Ampel: Fotos im Dateimanager, Dock unten, Leiste oben, Fensterknöpfe links'],
+ ['abenteuer','Kinder','ab dem ersten eigenen Konto','Große, fröhliche Flächen und Sterne für jeden gelernten Trick. Eltern legen Minuten je Tag und Schlafenszeit fest.','p-kinder','Skin Abenteuer: bunte Kacheln für Tux Paint, SuperTux und Rechner'],
+ ['kommando','Spieler','brauchen jedes Bild pro Sekunde','Win + F schaltet Effekte ab, hält Meldungen zurück und fordert volle Leistung an. Steam oder Discord starten auf Wunsch mit.','p-spieler','Skin Kommando: Einstellungen zum Spielmodus mit Steam, Heroic, Lutris und Discord als Vorschlag'],
+ ['graphit','Profis','leben im Terminal','Ordner, Terminal und Browser in einem Fenster, halbiert oder geviertelt. Server öffnen sich mit Win + Strg + Ziffer.','p-profis','Skin Graphit: links der Ordner einer Webseite, rechts das Terminal'],
+ ['weitblick','Alle anderen','wollen, dass es einfach geht','Klare Flächen, wenige Knöpfe, Einstellungen in ganzen Sätzen. Sicherung und Hilfe sind nur ein paar Klicks entfernt.','p-andere','Skin Weitblick: schmale Leiste links und das Startmenü mit wenigen großen Kacheln']];
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],R=document.documentElement;
+const KEYS=['fenster','flaeche','text','nebentext','linie','akzent','akzenttext','bar','bt','ba'];
+const by=id=>S.find(s=>s.id===id);
+const vars=s=>KEYS.map(k=>`--${k}:${s[k]}`).join(';')+`;--bg:url(bg/${s.id}.svg)`;
+$('#wer .liste').innerHTML=P.map((p,i)=>`<button data-p="${i}" style="--b:url(bg/${p[0]}.svg)"><i></i><span>${p[1]}<small>${p[2]}</small></span></button>`).join('');
+$('#leute .k').innerHTML=P.map((p,i)=>`<article class="p" style="${vars(by(p[0]))}"><div><h3>${p[1]}</h3><p>${p[3]}</p><button class="knopf" style="margin-top:16px" data-p="${i}" data-hin="1">Diesen Schreibtisch ausprobieren</button></div><img src="img/${p[4]}.webp" alt="${p[5]}" loading="lazy"></article>`).join('');
+$('#gal').innerHTML=S.map(s=>`<button data-s="${s.id}"><img src="img/${s.id}.webp" alt="" loading="lazy">${s.n}</button>`).join('');
+$('.sys').innerHTML=[['Ubuntu 24.04','geprüft'],['Linux Mint 22.3','Grundsystem geprüft'],['Debian 13','geprüft'],['Fedora 45','geprüft'],['Arch Linux','geprüft'],['Void Linux','geprüft'],['Alpine Linux 3.25','geprüft'],['openSUSE','vorbereitet, ungeprüft']].map(x=>`<li>${x[0]}<span>${x[1]}</span></li>`).join('');
+const skin=(id,merke)=>{const s=by(id)||by('lichtkante');const o=R.style.overflow;R.style.cssText=vars(s)+`;color-scheme:${s.d?'dark':'light'}`;R.style.overflow=o;
+ $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s.id));
+ $('#skinsatz').textContent=`${s.n}: ${s.b}`;
+ if(merke)try{localStorage.ofaSkin=s.id}catch{}};
+let alt;try{alt=localStorage.ofaSkin}catch{}
+skin(alt||'vertraut');
+$$('[data-s]').forEach(b=>b.addEventListener('click',()=>skin(b.dataset.s,1)));
+
+const PR=[['umsteiger','vertraut'],['mac','ampel'],['kinder','abenteuer'],['spieler','kommando'],['profis','graphit'],['andere','weitblick']];
+const desk=OFADesk($('#desk'),id=>skin(id,1));
+$('.wahl').innerHTML=P.map((p,i)=>`<button data-p="${i}">${p[1]}</button>`).join('');
+const person=(i,merke)=>{desk.profil(PR[i][0]);skin(PR[i][1],merke);$$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===i))};
+{const i=PR.findIndex(p=>p[1]===alt);person(i<0?0:i);if(i<0&&by(alt)){desk.skin(alt);skin(alt)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;person(+b.dataset.p,1);if(b.dataset.hin)$('#probieren').scrollIntoView()});
+$$('#gal [data-s]').forEach(b=>b.addEventListener('click',()=>desk.skin(b.dataset.s)));
+$('#kb').innerHTML='<span>Fenster schieben:</span>'+[['Q','oben links'],['W','oben rechts'],['A','unten links'],['S','unten rechts'],['ArrowLeft','linke Hälfte','←'],['ArrowRight','rechte Hälfte','→'],['ArrowUp','ganz groß','↑'],['ArrowDown','kleiner','↓']].map(t=>`<button data-t="${t[0]}" aria-label="Fenster: ${t[1]}" title="${t[1]}">${t[2]||t[0]}</button>`).join('');
+$('#kb').addEventListener('click',e=>{const b=e.target.closest('button');b&&desk.taste(b.dataset.t)});
+$('#oe').addEventListener('click',e=>{const o=e.target.closest('button')?.dataset.o;if(!o)return;e.stopPropagation();o==='start'?desk.startmenue():o==='spiel'?desk.spielmodus():desk.starte(o)});
+const voll=an=>{$('#desk').classList.toggle('voll',an);R.style.overflow=an?'hidden':'';desk.messe();(an?$('#dv'):$('#voll')).focus({preventScroll:true})};
+$('#voll').addEventListener('click',()=>voll(true));$('#dv').addEventListener('click',()=>voll(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#desk').classList.contains('voll'))voll(false)});
+
+$('#kopie').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('#bef').textContent);b.textContent='Kopiert'}catch{getSelection().selectAllChildren($('#bef'));b.textContent='Markiert, jetzt Strg + C'}setTimeout(()=>b.textContent='Kopieren',2500)});
+const L=$$('#leiste a:not(.st)');
+const nav=new IntersectionObserver(es=>es.forEach(e=>{const a=L.find(a=>a.hash==='#'+e.target.id);a&&a.classList.toggle('da',e.isIntersecting)}),{rootMargin:'-45% 0px -50%'});
+L.forEach(a=>nav.observe($(a.hash)));
+const uhr=()=>{const d=new Date();$('#uhr').innerHTML=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+`<small>${d.toLocaleDateString('de-DE')}</small>`};uhr();setInterval(uhr,10000);
+}
+</script></body></html>

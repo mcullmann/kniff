@@ -1,0 +1,361 @@
+/* Bedienbarer Nachbau von OFA im Browser. Alles spielt sich nur in dieser Seite ab: keine Verbindung nach außen, nichts wird gespeichert. */
+(() => {
+const SK = window.OFA_SKINS, Z = window.OFA_ZEICHEN, ARTEN = window.OFA_ARTEN;
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${(Z[n] || '').replaceAll('FARBE', 'currentColor')}</svg>`;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mix = (a, b) => `color-mix(in srgb,${a} ${100 - b}%,`;
+let nr = 0;
+
+/* Bilder für Ordner und Dateien, gezeichnet wie in dateibilder.py */
+function ordnerbild(f, z) {
+  const i = 'o' + ++nr;
+  return `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="${i}h" x2="0" y2="1"><stop stop-color="${mix(f, 16)}#000)"/><stop offset="1" stop-color="${mix(f, 30)}#000)"/></linearGradient><linearGradient id="${i}v" x2="0" y2="1"><stop stop-color="${mix(f, 22)}#fff)"/><stop offset=".55" stop-color="${f}"/><stop offset="1" stop-color="${mix(f, 12)}#000)"/></linearGradient></defs><path d="M7 24a7 7 0 017-7h20c2.300 0 4.300 1 5.800 2.700L44 25h38a7 7 0 017 7v42a7 7 0 01-7 7H14a7 7 0 01-7-7z" fill="url(#${i}h)"/><rect x="14" y="28" width="68" height="30" rx="3" fill="#fff" fill-opacity=".85"/><rect x="5" y="35" width="86" height="47" rx="8" fill="url(#${i}v)"/>${z ? `<g transform="translate(35.500 46) scale(1.050)" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">${Z[z] || ''}</g>` : ''}</svg>`;
+}
+const ENDUNG = { txt: 'text', md: 'text', odt: 'dokument', pdf: 'pdf', ods: 'tabelle', odp: 'folien', jpg: 'bild', png: 'bild', svg: 'bild', ogg: 'musik', mp3: 'musik', flac: 'musik', mp4: 'film', mkv: 'film', zip: 'archiv', py: 'code', sh: 'code', yml: 'code', conf: 'code', html: 'code', exe: 'programm' };
+const endung = n => n.includes('.') ? n.split('.').pop().toLowerCase() : '';
+const art = n => ENDUNG[endung(n)] || 'sonst';
+function blattbild(n) {
+  const [f, z] = ARTEN[art(n)], e = endung(n).toUpperCase(), i = 'b' + ++nr, b = Math.max(30, 11 + 7.6 * e.length);
+  return `<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="${i}" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="${mix('#eef2f6', 10)}${f})"/></linearGradient></defs><path d="M19 11a7 7 0 017-7h30l22 22v56a7 7 0 01-7 7H26a7 7 0 01-7-7z" fill="url(#${i})" stroke="#000" stroke-opacity=".16" stroke-width=".8"/><path d="M56 4l22 22H63a7 7 0 01-7-7z" fill="${mix(f, 45)}#fff)"/><g transform="translate(31 27) scale(1.450)" fill="none" stroke="${f}" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round">${Z[z] || ''}</g>${e ? `<rect x="12" y="66" width="${b}" height="17" rx="5" fill="${f}"/><text x="${12 + b / 2}" y="78.700" font-size="11.500" font-weight="bold" fill="#fff" text-anchor="middle">${esc(e)}</text>` : ''}</svg>`;
+}
+const korbbild = () => `<svg class="bild" viewBox="0 0 64 64" aria-hidden="true">${window.OFA_KORB}</svg>`;
+
+/* Programme: Name, Bild, Farbe des Leuchtens; die mit 1 gehen im Nachbau wirklich auf */
+const APPS = {
+  dateien: ['Dateien', 'dateien', '#3b8cff', 1], terminal: ['Terminal', 'terminal', '#7f8dff', 1], editor: ['Texteditor', 'editor', '#e0a81e', 1], rechner: ['Rechner', 'rechner', '#e6743c', 1], skins: ['Skins', 'bemalen', '#d8568e', 1],
+  einstellungen: ['Einstellungen', 'einstellungen', '#23a094', 0], firefox: ['Firefox', 'firefox', '#ff8a2a', 0], thunderbird: ['Thunderbird', 'thunderbird', '#2f8fe8', 0], writer: ['LibreOffice Writer', 'libreoffice-writer', '#1f83c9', 0], calc: ['LibreOffice Calc', 'libreoffice-calc', '#2fa24c', 0],
+  steam: ['Steam', 'steam', '#3f6fae', 0], discord: ['Discord', 'discord', '#5865f2', 0], heroic: ['Heroic', 'heroic', '#4a8fd8', 0], kart: ['SuperTuxKart', 'supertuxkart', '#d84b3a', 0], vlc: ['VLC', 'vlc', '#f28a1c', 0], gimp: ['GIMP', 'gimp', '#8a7a5c', 0], code: ['VS Code', 'code', '#2a8ad4', 0],
+  tuxpaint: ['Tux Paint', 'tuxpaint', '#e05a8a', 0], gcompris: ['GCompris', 'gcompris', '#4aa84a', 0], fotos: ['Fotos', 'shotwell', '#3a9ad0', 0], musik: ['Musik', 'rhythmbox', '#d8a01e', 0],
+  fresser: ['Fresser', 'fresser', '#e07a2a', 0], handy: ['Handy', 'handy', '#2f8fe0', 0], umzug: ['Umzug von Windows', 'umzug', '#3b8cff', 0], backup: ['Backup', 'backup', '#2f9e62', 0], verschluesseln: ['Verschlüsseln', 'verschluesseln', '#8a5cf0', 0]
+};
+const TUT = { einstellungen: 'Alle Einstellungen in ganzen Sätzen. „Für Experten“ blendet den Rest ein.', fresser: 'Zeigt als Bild, was Speicherplatz, Arbeitsspeicher und Prozessor belegt.', handy: 'Verbindet iPhone oder Android per QR-Code, ohne App.', umzug: 'Holt Dateien und Lesezeichen von der Windows-Platte.', backup: 'Sichert deine Dateien und merkt sich vor Updates den alten Stand.', verschluesseln: 'Legt Geheimfächer und verschlüsselte USB-Sticks an.' };
+const GRUND = ['dateien', 'terminal', 'editor', 'rechner', 'skins', 'einstellungen', 'fresser', 'handy', 'umzug', 'backup', 'verschluesseln'];
+
+/* Sechs vollständige Profile. Text = Inhalt einer Datei, Objekt = Ordner, 'bg/…' = Bild */
+const B = (...n) => Object.fromEntries(n.map(x => [x[0].replace('.svg', '.jpg'), 'bg/' + x[1] + '.svg']));
+const PROFILE = {
+  umsteiger: { name: 'Thomas', skin: 'vertraut', leiste: ['firefox', 'dateien', 'writer', 'thunderbird', 'editor'], start: ['firefox', 'dateien', 'thunderbird', 'writer', 'calc', 'umzug', 'editor', 'terminal'], auf: [['dateien', 'Dokumente']],
+    tipp: [['Win', '←'], 'schiebt das Fenster nach links'],
+    fs: { Schreibtisch: { 'Von Windows': { 'Lesezeichen.html': 'Lesezeichen aus dem alten Browser', 'Eigene Notizen.txt': 'WLAN-Drucker steht im Flur.\nAuto: TÜV im März.' }, 'Erste Schritte.txt': 'Willkommen, Thomas!\n\nDer Startknopf ist unten links, wie du es kennst.\nWin + E öffnet deine Dateien.\nWin + V zeigt alles, was du kopiert hast.' }, Dokumente: { Briefe: { 'Kündigung Fitnessstudio.odt': 'Sehr geehrte Damen und Herren,\n\nhiermit kündige ich fristgerecht.' }, Rechnungen: { 'Strom 2026.pdf': '', 'Handy Dezember.pdf': '' }, 'Haushalt 2026.ods': '', 'Lebenslauf.odt': 'Lebenslauf Thomas', 'Einkaufszettel.txt': 'Milch\nBrot\nÄpfel\nKaffee' }, Downloads: { 'Formular.pdf': '', 'Fotos.zip': '' }, Bilder: B(['Berge.svg', 'vertraut'], ['Küste.svg', 'feinschliff'], ['Abendrot.svg', 'glas']), Musik: { 'Autofahrt.ogg': '' }, Videos: {} } },
+  mac: { name: 'Lena', skin: 'ampel', leiste: ['dateien', 'firefox', 'thunderbird', 'fotos', 'musik', 'terminal'], start: ['firefox', 'dateien', 'fotos', 'musik', 'thunderbird', 'writer', 'gimp', 'terminal', 'skins'], auf: [['dateien', 'Bilder']],
+    tipp: [['Win', '↑'], 'macht das Fenster ganz groß'],
+    fs: { Schreibtisch: { Moodboard: B(['Violett.svg', 'ampel'], ['Milchig.svg', 'milchglas']), 'Ideen.txt': 'Logo in zwei Farben\nMehr Weißraum\nSchrift: nur eine' }, Dokumente: { 'Angebot Café.odt': 'Angebot für das Café am Markt', 'Präsentation.odp': '', 'Rechnung 014.pdf': '' }, Downloads: { 'Schriften.zip': '' }, Bilder: B(['Abendhimmel.svg', 'ampel'], ['Milchlicht.svg', 'milchglas'], ['Nordlicht.svg', 'nordlicht'], ['Koralle.svg', 'glas'], ['Strand.svg', 'feinschliff'], ['Meergrün.svg', 'weitblick']), Musik: { 'Arbeitsmusik.flac': '', 'Sonntag.flac': '' }, Videos: { 'Showreel.mp4': '' } } },
+  kinder: { name: 'Mia', skin: 'abenteuer', leiste: ['tuxpaint', 'gcompris', 'kart', 'dateien', 'rechner'], start: ['tuxpaint', 'gcompris', 'kart', 'dateien', 'rechner', 'editor', 'skins', 'musik'], auf: [['dateien', '']],
+    tipp: [['Win'], 'drücken und lostippen: So findest du alles'],
+    fs: { Schreibtisch: { 'Mein Geheimplan.txt': 'Baumhaus!\n\n1. Bretter\n2. Seil\n3. Papa fragen\n4. Kekse' }, Dokumente: { Schule: { 'Referat Vulkane.odt': 'Vulkane\n\nEin Vulkan ist ein Berg, der Feuer spuckt.', 'Vokabeln.txt': 'tree = Baum\nhouse = Haus\nsun = Sonne' }, 'Wunschzettel.txt': 'Ein Teleskop\nRollschuhe\nEin Hund (bitte!)' }, Downloads: { 'Ausmalbild.png': '' }, Bilder: B(['Sonne und Wellen.svg', 'abenteuer'], ['Weltall.svg', 'kommando'], ['Berge.svg', 'tastenkarte']), Musik: { 'Tanzlied.ogg': '' }, Videos: { 'Schwimmbad.mp4': '' } } },
+  spieler: { name: 'Jonas', skin: 'kommando', leiste: ['steam', 'heroic', 'discord', 'firefox', 'dateien'], start: ['steam', 'heroic', 'kart', 'discord', 'firefox', 'dateien', 'fresser', 'terminal', 'skins'], auf: [['dateien', 'Bilder/Screenshots']], spiel: 1,
+    tipp: [['Win', 'F'], 'gibt volle Kraft zum Spielen, und nichts stört'],
+    fs: { Schreibtisch: { 'Serverregeln.txt': 'Kein Friendly Fire\nVoice ab 20 Uhr\nWer zuletzt kommt, heilt.' }, Dokumente: { Spielstände: { 'Karriere.zip': '', 'Insel.zip': '' }, 'Tastenbelegung.txt': 'W A S D  laufen\nLeertaste springen\nE        benutzen' }, Downloads: { 'Mod-Paket.zip': '', 'Launcher.exe': '' }, Bilder: { Screenshots: B(['Planet.svg', 'kommando'], ['Nordlicht.svg', 'nordlicht'], ['Lichtwelle.svg', 'lichtkante'], ['Blaue Stunde.svg', 'lichtblau']), 'Wappen.png': '' }, Musik: { 'Bossfight.ogg': '' }, Videos: { 'Letzte Runde.mp4': '', 'Clutch.mkv': '' } } },
+  profis: { name: 'Alex', skin: 'graphit', leiste: ['terminal', 'dateien', 'code', 'firefox', 'fresser'], start: ['terminal', 'dateien', 'code', 'firefox', 'thunderbird', 'fresser', 'backup', 'verschluesseln', 'editor'], auf: [['dateien', 'Projekte/webseite', 'links'], ['terminal', 'Projekte', 'rechts']], tippe: ['ls', 'cat server.conf'],
+    server: ['werkstatt', 'musik', 'foto'], tipp: [['Win', 'Strg', '1'], 'öffnet den ersten Server im Terminal'],
+    fs: { Schreibtisch: { 'Offen.txt': '- Zertifikate prüfen\n- Backup testen\n- Doku nachziehen' }, Dokumente: { 'Architektur.md': '# Architektur\n\nEin Reverse Proxy, drei Dienste, ein Backup.', 'Vertrag.pdf': '' }, Downloads: { 'debian-13.zip': '' }, Projekte: { webseite: { 'index.html': '<!doctype html>\n<title>Hallo</title>\n<h1>Hallo Welt</h1>', 'compose.yml': 'services:\n  web:\n    image: caddy\n    ports: ["8080:80"]', 'README.md': '# Webseite\n\nStarten mit: docker compose up' }, werkzeuge: { 'sichern.sh': '#!/bin/sh\nrsync -a ~/Projekte /mnt/sicherung/', 'zaehlen.py': 'print(sum(range(101)))' }, 'server.conf': 'Host werkstatt\n  HostName werkstatt.example\n  User alex' }, Bilder: B(['Höhenlinien.svg', 'graphit']), Musik: {}, Videos: {} } },
+  andere: { name: 'Inge', skin: 'weitblick', leiste: ['firefox', 'thunderbird', 'dateien', 'fotos'], start: ['firefox', 'thunderbird', 'fotos', 'dateien', 'writer', 'handy', 'backup', 'rechner'], auf: [['dateien', '']],
+    tipp: [['Win', 'V'], 'zeigt alles, was du kopiert hast'],
+    fs: { Schreibtisch: { 'Telefonliste.txt': 'Arztpraxis   auf dem Kühlschrank\nEnkel        im Handy\nNachbarin    klingeln' }, Dokumente: { 'Rezept Apfelkuchen.txt': '1 kg Äpfel\n250 g Mehl\n125 g Butter\n100 g Zucker\n\n180 Grad, 50 Minuten', 'Brief an die Kasse.odt': 'Sehr geehrte Damen und Herren,', 'Garantie Waschmaschine.pdf': '' }, Downloads: { 'Fahrplan.pdf': '' }, Bilder: B(['Am See.svg', 'weitblick'], ['Urlaub.svg', 'feinschliff'], ['Herbst.svg', 'werkbank']), Musik: { 'Walzer.ogg': '' }, Videos: { 'Enkel läuft.mp4': '' } } }
+};
+const ORTE = [['Schreibtisch', 'monitor', '#17a2a8'], ['Dokumente', 'blatt', '#3b7ff0'], ['Downloads', 'runterladen', '#2f9e62'], ['Bilder', 'bild', '#e0559a'], ['Musik', 'note', '#f0872c'], ['Videos', 'film', '#8a5cf0']];
+const istBild = v => typeof v === 'string' && v.startsWith('bg/');
+const istOrdner = v => v && typeof v === 'object';
+const sortiert = o => Object.keys(o).sort((a, b) => istOrdner(o[b]) - istOrdner(o[a]) || a.localeCompare(b, 'de', { numeric: true }));
+const zahl = n => n === 1 ? '1 Element' : `${n} Elemente`;
+
+window.OFADesk = function (wurzel, beiSkin) {
+  const dk = document.createElement('div'); dk.className = 'dk'; wurzel.append(dk);
+  let W = 1280, H = 760, mass = 1, eng = false, skin, s, profil, P, fs, fenster = [], startAuf = false, gekonnt = false, spiel = false, zMax = 10;
+  const $ = q => dk.querySelector(q);
+  const el = (h, k) => { const d = document.createElement('div'); d.className = k || ''; d.innerHTML = h; return d; };
+
+  /* ---- Dateisystem, von „Dateien“ und Terminal gemeinsam benutzt */
+  const hol = p => p.reduce((o, n) => istOrdner(o) && Object.hasOwn(o, n) ? o[n] : undefined, fs);
+  const frisch = () => { fenster.forEach(f => f.neu && f.neu()); symbole(); };
+  const freierName = (o, n) => { const [a, b] = n.includes('.') ? [n.slice(0, n.lastIndexOf('.')), n.slice(n.lastIndexOf('.'))] : [n, '']; let i = 1, x = n; while (Object.hasOwn(o, x)) x = `${a} ${++i}${b}`; return x; };
+  const oeffne = (p) => { const v = hol(p), n = p.at(-1); if (istOrdner(v)) return starte('dateien', p); if (istBild(v)) return fensterBild(n, v); const a = art(n);
+    if (['text', 'code', 'dokument'].includes(a)) return fensterText(p); hinweis(n, a === 'tabelle' ? 'calc' : a === 'pdf' ? 'firefox' : a === 'film' || a === 'musik' ? 'vlc' : 'dateien', 'Diese Datei ist hier nur ein Platzhalter. In OFA öffnet sie das passende Programm.'); };
+
+  /* ---- Maße */
+  const bereich = () => { const a = s.abstand, h = s.hoehe, l = s.oben ? 28 : 0; const g = s.schwebend && !s.inhalt ? a : 0;
+    return s.seite === 'links' ? { x: a + h + g, y: g, w: W - a - h - 2 * g, h: H - 2 * g } : { x: g, y: l + g, w: W - 2 * g, h: H - l - h - a * (s.schwebend ? 1 : 0) - (s.schwebend ? 6 : 0) - 2 * g }; };
+  function messe() {
+    const r = wurzel.getBoundingClientRect(), w = wurzel.clientWidth, h = wurzel.clientHeight; if (!w) return;
+    const warEng = eng; W = w >= 900 ? Math.max(w, 1240) : w >= 620 ? 960 : 460; mass = w / W; H = h / mass; eng = W < 700;
+    dk.style.width = W + 'px'; dk.style.height = H + 'px'; dk.style.transform = `scale(${mass})`; dk.classList.toggle('eng', eng);
+    if (skin) { if (warEng !== eng) { fenster.forEach(f => { if (eng) f.platz = 'oben'; }); } leiste(); fenster.forEach(lege); if (startAuf) startmenue(); }
+  }
+
+  /* ---- Fenster */
+  function neuesFenster(app, w, h, opt = {}) {
+    const f = { app, el: el('', 'fe'), w, h, id: ++nr, platz: opt.platz || (eng && w > 420 ? 'oben' : ''), klein: false };
+    const b = bereich(), n = fenster.length; f.w = Math.min(w, b.w - 16); f.h = Math.min(h, b.h - 16);
+    if (opt.ecke) { opt.x = b.x + b.w - f.w - 26 - (n % 4) * 14; opt.y = b.y + b.h - f.h - 22 - (n % 4) * 14; }
+    f.x = opt.x ?? b.x + Math.max(8, Math.min((b.w - f.w) * (app === 'dateien' ? .36 : .5) + (n % 4) * 34 - 20, b.w - f.w - 8)); f.y = opt.y ?? b.y + Math.max(8, Math.min((b.h - f.h) / 2.4 + (n % 4) * 30 - 30, b.h - f.h - 8));
+    f.el.setAttribute('role', 'dialog'); f.el.setAttribute('aria-label', APPS[app][0]);
+    f.el.addEventListener('pointerdown', () => vorn(f), true);
+    f.griff = el('', 'griff'); f.el.append(f.griff); dk.append(f.el); fenster.push(f); ziehen(f); vorn(f); lege(f); return f;
+  }
+  const plaetze = { Q: [0, 0, .5, .5], W: [.5, 0, .5, .5], A: [0, .5, .5, .5], S: [.5, .5, .5, .5], links: [0, 0, .5, 1], rechts: [.5, 0, .5, 1], oben: [0, 0, 1, 1] };
+  const rechteck = p => { const b = bereich(), q = plaetze[p]; return { x: b.x + b.w * q[0], y: b.y + b.h * q[1], w: b.w * q[2], h: b.h * q[3] }; };
+  function lege(f) {
+    const r = f.platz ? rechteck(f.platz) : f; if (!f.platz) { const b = bereich(); f.x = Math.min(Math.max(f.x, b.x - f.w + 90), b.x + b.w - 90); f.y = Math.min(Math.max(f.y, b.y), b.y + b.h - 50); }
+    Object.assign(f.el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', display: f.klein ? 'none' : '' }); f.el.classList.toggle('max', f.platz === 'oben');
+  }
+  const aktiv = () => fenster.filter(f => !f.klein).sort((a, b) => b.z - a.z)[0];
+  function vorn(f) { if (startAuf) startZu(); f.klein = false; f.z = ++zMax; f.el.style.zIndex = f.z; f.el.style.display = ''; malVorn(); }
+  function malVorn() { const a = aktiv(); fenster.forEach(f => f.el.classList.toggle('vorn', f === a)); leisteStand(); }
+  function schliesse(f) { f.el.remove(); fenster = fenster.filter(x => x !== f); malVorn(); }
+  function schieb(p, f = aktiv()) { if (!f) return melde('Öffne zuerst ein Fenster.'); if (p === 'unten') { if (f.platz) f.platz = ''; else f.klein = true; } else f.platz = p; if (!f.klein) vorn(f); lege(f); malVorn(); }
+  function ziehen(f) {
+    const los = (e, tu, ende) => { const x0 = e.clientX, y0 = e.clientY; const m = ev => tu((ev.clientX - x0) / mass, (ev.clientY - y0) / mass, ev), u = () => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); removeEventListener('pointercancel', u); f.el.classList.remove('zieht'); ende && ende(); }; addEventListener('pointermove', m); addEventListener('pointerup', u); addEventListener('pointercancel', u); };
+    f.griff.addEventListener('pointerdown', e => { e.preventDefault(); if (f.platz) { Object.assign(f, rechteck(f.platz)); f.platz = ''; } const w = f.w, h = f.h; f.el.classList.add('zieht'); los(e, (dx, dy) => { f.w = Math.max(320, w + dx); f.h = Math.max(220, h + dy); lege(f); }); });
+    f.el.addEventListener('pointerdown', e => {
+      if (e.button || !e.target.closest('.kopf') || e.target.closest('button,input')) return;
+      let x = f.x, y = f.y, ziel = '', bewegt = false; const v = el('', 'vors');
+      const r0 = dk.getBoundingClientRect(), px = (e.clientX - r0.left) / mass, py = (e.clientY - r0.top) / mass;
+      los(e, (dx, dy, ev) => {
+        if (!bewegt && Math.hypot(dx, dy) < 5) return;
+        if (!bewegt) { bewegt = true; f.el.classList.add('zieht'); if (f.platz) { const r = rechteck(f.platz); x = px - f.w * (px - r.x) / r.w; y = py - 20; f.platz = ''; } }
+        f.x = x + dx; f.y = y + dy; lege(f);
+        const r = dk.getBoundingClientRect(), mx = (ev.clientX - r.left) / mass, my = (ev.clientY - r.top) / mass, b = bereich(), li = mx < b.x + 18, re = mx > b.x + b.w - 18, ob = my < b.y + 14, un = my > b.y + b.h - 60;
+        ziel = li ? (ob || my < b.y + b.h * .2 ? 'Q' : un ? 'A' : 'links') : re ? (ob || my < b.y + b.h * .2 ? 'W' : un ? 'S' : 'rechts') : ob ? 'oben' : '';
+        if (ziel) { const q = rechteck(ziel); Object.assign(v.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); dk.append(v); } else v.remove();
+      }, () => { v.remove(); if (ziel) { f.platz = ziel; lege(f); } });
+    });
+    f.el.addEventListener('dblclick', e => { if (e.target.closest('.kopf') && !e.target.closest('button')) { f.platz = f.platz === 'oben' ? '' : 'oben'; lege(f); } });
+  }
+  const knoepfe = () => s.ampel ? '' : `<button class="kb" data-f="klein" aria-label="Verkleinern">${ic('klein')}</button><button class="kb" data-f="gross" aria-label="Ganz groß">${ic('gross')}</button><button class="kb x" data-f="zu" aria-label="Schließen">${ic('zu')}</button>`;
+  const ampel = () => s.ampel ? `<div class="amp"><button data-f="zu" aria-label="Schließen">${ic('zu')}</button><button data-f="klein" aria-label="Verkleinern">${ic('minus')}</button><button data-f="gross" aria-label="Ganz groß">${ic('plus')}</button></div>` : '';
+  dk.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; const f = fenster.find(f => f.el.contains(b)); if (!f) return; const t = b.dataset.f; if (t === 'zu') schliesse(f); else if (t === 'klein') { f.klein = true; lege(f); malVorn(); } else { f.platz = f.platz === 'oben' ? '' : 'oben'; lege(f); } });
+  const inhalt = (f, h) => { f.el.innerHTML = h; f.el.append(f.griff); };
+  const teiler = n => `<button class="kb tl${n === 2 ? ' an' : ''}" data-t="2" aria-label="Halbieren" title="Halbieren">${ic('geteilt')}</button><button class="kb tl${n === 4 ? ' an' : ''}" data-t="4" aria-label="Vierteln" title="Vierteln">${ic('gitter4')}</button>`;
+  Z.gitter4 = '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/>';
+
+  /* ---- Dateien */
+  function dateien(pfad, platz) {
+    const f = neuesFenster('dateien', 900, 590, { platz }); const feld = p => ({ p, vor: [], nach: [], such: '', wahl: '' });
+    let reiter = [{ felder: [feld(pfad)], an: 0 }], r = 0, tipp = false, liste = false, blick = true, ab = false;
+    const F = () => reiter[r].felder[reiter[r].an];
+    const name = p => p === null ? 'Start' : p.length ? p.at(-1) : 'Persönlicher Ordner';
+    const zeichen = p => p === null ? 'heim' : (ORTE.find(o => p.length === 1 && o[0] === p[0]) || [, p.length ? 'ordner' : 'person'])[1];
+    const farbe = p => (ORTE.find(o => p.length === 1 && o[0] === p[0]) || [, , s.v.fo])[2];
+    const geh = (p, x = F()) => { x.nach = []; x.vor.push(x.p); x.p = p; x.such = ''; x.wahl = ''; mal(); };
+    const ordne = (o, x) => { const l = sortiert(o).filter(n => n.toLowerCase().includes(x.such.toLowerCase())); return ab ? l.reverse() : l; };
+    const bildchen = (o, p, n) => istOrdner(o[n]) ? ordnerbild(p.length ? s.v.fo : farbe([n]), p.length ? '' : (ORTE.find(q => q[0] === n) || [, ''])[1]) : istBild(o[n]) ? `<img src="${o[n]}" alt="">` : blattbild(n);
+    const artnamen = (o, n) => istOrdner(o[n]) ? zahl(Object.keys(o[n]).length) : istBild(o[n]) ? 'Bild' : ARTEN[art(n)][2];
+    function vorschau(x) {
+      const o = hol(x.p), n = x.wahl && Object.hasOwn(o, x.wahl) ? x.wahl : '', v = n ? o[n] : o, wort = typeof v === 'string' && !istBild(v) && v;
+      return `<div class="vb"><div class="vg">${n ? bildchen(o, x.p, n) : ordnerbild(farbe(x.p), '')}</div><b>${esc(n || name(x.p))}</b>${wort ? `<pre>${esc(wort.slice(0, 260))}</pre>` : `<dl><dt>Art</dt><dd>${istOrdner(v) ? 'Ordner' : artnamen(o, n)}</dd>${istOrdner(v) ? `<dt>Inhalt</dt><dd>${zahl(Object.keys(v).length)}</dd>` : ''}<dt>Ort</dt><dd>${esc(n ? name(x.p) : x.p.length > 1 ? x.p.at(-2) : 'Persönlicher Ordner')}</dd></dl>`}</div>`;
+    }
+    function koerper(x, i) {
+      const viele = reiter[r].felder.length > 1, an = i === reiter[r].an;
+      if (x.p === null) return `<div class="ka${an ? ' an' : ''}" data-i="${i}"><div class="ro"><h4>${gruss()}, ${P.name}!</h4><p class="sub">Womit möchtest du weitermachen?</p><div class="krt">${ORTE.map(o => { const n = Object.keys(fs[o[0]] || {}).length; return `<button data-geh="${o[0]}" style="--c:${o[2]}">${ordnerbild(o[2], o[1])}${o[0]}<small>${n ? zahl(n) : 'Leer'}</small></button>`; }).join('')}</div>${viele ? '' : `<h5>Laufwerke</h5><div class="lw"><i>${ic('platte')}</i><div>Dieser Computer<span class="bal"></span><small>63,2 GB frei von 271 GB</small></div></div>`}</div></div>`;
+      const o = hol(x.p); if (!istOrdner(o)) { x.p = []; return koerper(x, i); }
+      const alle = ordne(o, x);
+      const bild = n => bildchen(o, x.p, n), artname = n => artnamen(o, n);
+      return `<div class="ka${an ? ' an' : ''}" data-i="${i}">${viele ? `<div class="wzo"><b>${esc(name(x.p))}</b></div>` : ''}<div class="ro"><div class="${liste ? 'li' : 'ga'}">${alle.map(n => `<button data-n="${esc(n)}" class="${n === x.wahl ? 'an' : ''}">${bild(n)}<span>${esc(n).replace(/\.(?=[^.]*$)/, '<wbr>.')}</span>${liste ? `<small>${artname(n)}</small>` : ''}</button>`).join('')}</div>${alle.length ? '' : `<p class="leer">${x.such ? 'Nichts gefunden' : 'Dieser Ordner ist leer'}</p>`}</div></div>`;
+    }
+    const pfadtext = p => p === null ? '~' : '~' + p.map(x => '/' + x).join('');
+    function mal() {
+      F().p !== null && !istOrdner(hol(F().p)) && (F().p = []); if (F().p !== null && F().wahl && !Object.hasOwn(hol(F().p), F().wahl)) F().wahl = '';
+      const x = F(), n = reiter[r].felder.length, scroll = f.el.querySelector('.sl')?.scrollTop;
+      inhalt(f, `<div class="kopf">${ampel()}<div class="rei">${reiter.map((t, i) => `<div class="rt${i === r ? ' an' : ''}" data-r="${i}">${ic(zeichen(t.felder[t.an].p))}<span>${esc(name(t.felder[t.an].p))}</span><button data-rz="${i}" aria-label="Reiter schließen">${ic('zu')}</button></div>`).join('')}</div><button class="kb" data-rn aria-label="Neuer Reiter">${ic('plus')}</button><div class="luft"></div>${teiler(n)}${knoepfe()}</div>
+<div class="wz"><button class="kb" data-w="z" aria-label="Zurück" ${x.vor.length ? '' : 'disabled'}>${ic('links')}</button><button class="kb" data-w="v" aria-label="Vor" ${x.nach.length ? '' : 'disabled'}>${ic('rechts')}</button><button class="kb" data-w="h" aria-label="Eine Ebene höher" ${x.p === null ? 'disabled' : ''}>${ic('aufwaerts')}</button>
+<div class="adr">${ic(zeichen(x.p))}${tipp ? `<input value="${esc(pfadtext(x.p))}" aria-label="Pfad eingeben" spellcheck="false">` : x.p === null ? '<span>Start</span>' : `<button data-kr="0">Persönlicher Ordner</button>${x.p.map((k, i) => `›<button data-kr="${i + 1}">${esc(k)}</button>`).join('')}`}</div>
+<div class="um" role="group" aria-label="Adresse"><button data-um="0" class="${tipp ? '' : 'an'}">Ordner</button><button data-um="1" class="${tipp ? 'an' : ''}">Pfad</button></div><label class="suf">${ic('lupe')}<input placeholder="Suchen" value="${esc(x.such)}" aria-label="In diesem Ordner suchen"></label></div>
+${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="neu" data-neu>${ic('plus')}Neu</button><span class="luft"></span><button class="so" data-so>${ic('sortieren')}<span>${ab ? 'Z bis A' : 'A bis Z'}</span></button><button class="kb${liste ? '' : ' an'}" data-an="0" aria-label="Kacheln">${ic('kacheln')}</button><button class="kb${liste ? ' an' : ''}" data-an="1" aria-label="Liste">${ic('liste')}</button><button class="kb bl${blick ? ' an' : ''}" data-bl aria-label="Vorschau">${ic('seitenblick')}</button></div>`}
+<div class="leib"><div class="sl">${[['Start', 'heim', s.v.fa, null], ['Persönlicher Ordner', 'person', '#64748b', []], ...ORTE.map(o => [...o, [o[0]]]), ...(fs.Projekte ? [['Projekte', 'stern', '#e9b320', ['Projekte']]] : [])].map(o => `<button data-sl='${esc(JSON.stringify(o[3]))}' class="${JSON.stringify(o[3]) === JSON.stringify(x.p) ? 'an' : ''}" style="--c:${o[2]}" title="${o[0]}"><i>${ic(o[1])}</i><span>${o[0]}</span></button>`).join('')}<p>Laufwerke</p><button data-sl="[]" style="--c:#64748b" title="Dieser Computer"><i>${ic('platte')}</i><span style="flex:1;padding-right:10px">Dieser Computer<b class="bal" style="margin-top:4px"></b></span></button></div><div class="fel ${n === 1 ? 'e' : n === 2 ? 'z' : 'v'}">${reiter[r].felder.map(koerper).join('')}</div>${blick && n === 1 && x.p !== null ? vorschau(x) : ''}</div>${x.p === null ? '' : `<div class="fu">${x.wahl ? esc(x.wahl) + ', ' + artnamen(hol(x.p), x.wahl) : zahl(ordne(hol(x.p), x).length)}</div>`}`);
+      if (scroll) f.el.querySelector('.sl').scrollTop = scroll;
+    }
+    const grenze = matchMedia('(pointer:coarse)');
+    f.el.addEventListener('click', e => {
+      const t = q => e.target.closest(q), k = t('.ka'); let b;
+      if (k && +k.dataset.i !== reiter[r].an) { reiter[r].an = +k.dataset.i; if (!t('button')) return mal(); }
+      const x = F();
+      if (b = t('[data-rz]')) { reiter.splice(+b.dataset.rz, 1); if (!reiter.length) return schliesse(f); r = Math.min(r, reiter.length - 1); mal(); }
+      else if (b = t('[data-r]')) { r = +b.dataset.r; mal(); }
+      else if (t('[data-rn]')) { reiter.push({ felder: [feld(null)], an: 0 }); r = reiter.length - 1; mal(); }
+      else if (b = t('[data-t]')) { const n = +b.dataset.t, q = reiter[r]; if (q.felder.length === n) { q.felder = [q.felder[q.an]]; q.an = 0; } else { const extra = [['Dokumente'], ['Downloads'], ['Bilder'], null]; while (q.felder.length < n) q.felder.push(feld(extra[q.felder.length - 1])); q.felder.length = n; q.an = Math.min(q.an, n - 1); } mal(); }
+      else if (b = t('[data-geh]')) geh([b.dataset.geh]);
+      else if (b = t('[data-sl]')) geh(JSON.parse(b.dataset.sl));
+      else if (b = t('[data-kr]')) geh(x.p.slice(0, +b.dataset.kr));
+      else if (b = t('[data-um]')) { tipp = b.dataset.um === '1'; mal(); if (tipp) f.el.querySelector('.adr input').select(); }
+      else if (b = t('[data-an]')) { liste = b.dataset.an === '1'; mal(); }
+      else if (b = t('[data-w]')) { const w = b.dataset.w; if (w === 'h') geh(x.p.length ? x.p.slice(0, -1) : null); else { const [a, c] = w === 'z' ? [x.vor, x.nach] : [x.nach, x.vor]; c.push(x.p); x.p = a.pop(); x.wahl = ''; mal(); } }
+      else if (t('[data-bl]')) { blick = !blick; mal(); }
+      else if (t('[data-so]')) { ab = !ab; mal(); }
+      else if (t('[data-neu]')) { const o = hol(x.p), n = freierName(o, 'Neuer Ordner'); o[n] = {}; x.wahl = n; frisch(); }
+      else if (b = t('[data-n]')) { const n = b.dataset.n, p = [...x.p, n]; if (x.wahl === n && Date.now() - (x.wann || 0) < 600 || grenze.matches || e.detail === 0) { x.wahl = ''; istOrdner(hol(p)) ? geh(p) : oeffne(p); } else { x.wahl = n; x.wann = Date.now(); mal(); } }
+    });
+    f.el.addEventListener('input', e => { if (!e.target.closest('.suf')) return; const x = F(); if (x.p === null) x.p = []; x.such = e.target.value; mal(); const i = f.el.querySelector('.suf input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
+    f.el.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.closest('.adr')) return; const p = pfade(e.target.value, []); if (istOrdner(hol(p))) geh(p); else if (hol(p) !== undefined) oeffne(p); else melde('Diesen Ordner gibt es hier nicht.'); });
+    f.neu = () => { const a = dk.ownerDocument.activeElement; if (!f.el.contains(a) || a.tagName !== 'INPUT') mal(); }; f.geh = p => geh(p); mal(); return f;
+  }
+  const pfade = (t, von) => { const heim = /^(~|\/home\/[^/]+)(?=\/|$)/; let p = heim.test(t) || t.startsWith('/') ? [] : [...von]; for (const x of t.replace(heim, '').split('/')) { if (!x || x === '.') continue; x === '..' ? p.pop() : p.push(x); } return p; };
+
+  /* ---- Terminal */
+  function terminal(pfad, platz, tippe) {
+    const f = neuesFenster('terminal', 640, 380, { platz, ecke: 1 }), nutzer = P.name.toLowerCase(); let reiter = [], r = 0;
+    const HILFE = 'Zum Ausprobieren:\n  ls            zeigt, was im Ordner liegt\n  cd Dokumente  wechselt in den Ordner, cd .. zurück\n  cat DATEI     zeigt eine Datei\n  mkdir NAME    legt einen Ordner an (schau in „Dateien“!)\n  touch NAME    legt eine Datei an\n  rm NAME       entfernt eine Datei\n  tree, pwd, date, whoami, echo, history, clear\n  open NAME     öffnet Datei oder Ordner\nTab ergänzt Namen, ↑ holt frühere Befehle zurück.';
+    const blatt = p => {
+      const b = { p: p || [], el: el('', 'sh'), alt: [], i: 0, host: 'ofa' }; b.titel = 'Terminal';
+      const ort = () => '~' + b.p.map(x => '/' + x).join(''), pr = () => `${nutzer}@${b.host}:${ort()}$ `;
+      const aus = h => { const d = el(h); b.zeile.before(d); }; const sag = (t, k) => aus(k ? `<span class="${k}">${esc(t)}</span>` : esc(t));
+      const teile = t => (t.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(x => x.replace(/^(["'])(.*)\1$/, '$2'));
+      const lauf = zeile => {
+        const [c, ...a] = teile(zeile); const ziel = a.filter(x => !x.startsWith('-')), n = ziel.join(' '), p = pfade(n, b.p), v = hol(p); const fehl = t => { sag(t, 'fe1'); return false; };
+        const fehlt = () => fehl(`${c}: ${n}: Datei oder Verzeichnis nicht gefunden`);
+        const zeigname = x => /\s/.test(x) ? `'${x}'` : x;
+        switch (c) {
+          case undefined: return true;
+          case 'help': case 'hilfe': sag(HILFE); return true;
+          case 'ls': case 'll': case 'dir': { const o = n ? v : hol(b.p); if (o === undefined) return fehlt(); if (!istOrdner(o)) { sag(n); return true; } aus(sortiert(o).map(x => istOrdner(o[x]) ? `<span class="or">${esc(zeigname(x))}</span>` : esc(zeigname(x))).join(c === 'll' || a.includes('-l') || a.includes('-la') ? '\n' : '   ')); return true; }
+          case 'cd': { if (!n) { b.p = []; return true; } if (v === undefined) return fehl(`bash: cd: ${n}: Datei oder Verzeichnis nicht gefunden`); if (!istOrdner(v)) return fehl(`bash: cd: ${n}: Ist kein Verzeichnis`); b.p = p; return true; }
+          case 'cat': case 'less': case 'more': if (!n) return fehl(`${c}: Welche Datei?`); if (v === undefined) return fehlt(); if (istOrdner(v)) return fehl(`${c}: ${n}: Ist ein Verzeichnis`); sag(istBild(v) ? '(Ein Bild. Mit „open“ siehst du es.)' : v || '(Platzhalter ohne Text)'); return true;
+          case 'pwd': sag('/home/' + nutzer + b.p.map(x => '/' + x).join('')); return true;
+          case 'whoami': sag(nutzer); return true;
+          case 'hostname': sag(b.host); return true;
+          case 'uname': sag('Linux'); return true;
+          case 'date': sag(new Date().toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr'); return true;
+          case 'echo': sag(a.join(' ')); return true;
+          case 'history': sag(b.alt.map((x, i) => `${String(i + 1).padStart(4)}  ${x}`).join('\n')); return true;
+          case 'clear': b.el.replaceChildren(b.zeile); return true;
+          case 'mkdir': case 'touch': { if (!n) return fehl(`${c}: Welcher Name?`); const o = hol(p.slice(0, -1)); if (!istOrdner(o) || !p.length) return fehlt(); if (v !== undefined) return c === 'touch' || fehl(`mkdir: ${n}: Existiert bereits`); o[p.at(-1)] = c === 'mkdir' ? {} : ''; frisch(); return true; }
+          case 'rm': case 'rmdir': { if (!n) return fehl(`${c}: Was soll weg?`); if (v === undefined) return fehlt(); if (istOrdner(v) && Object.keys(v).length && !a.some(x => /^-\w*r/.test(x))) return fehl(`${c}: ${n}: Ordner ist nicht leer`); if (!p.length) return fehl('Nein, das machen wir lieber nicht.'); delete hol(p.slice(0, -1))[p.at(-1)]; while (hol(b.p) === undefined) b.p.pop(); frisch(); return true; }
+          case 'tree': { const o = []; const t = (x, v) => sortiert(x).forEach((k, i, l) => { const e = i === l.length - 1; o.push(v + (e ? '└── ' : '├── ') + k); istOrdner(x[k]) && t(x[k], v + (e ? '    ' : '│   ')); }); sag('.'); t(hol(p), ''); sag(o.join('\n')); return true; }
+          case 'open': case 'xdg-open': case 'mousepad': if (v === undefined) return fehlt(); oeffne(p); return true;
+          case 'ssh': sag('In OFA wärst du jetzt auf deinem Server. Dieser Nachbau baut keine Verbindungen auf.'); return true;
+          case 'exit': schluss(b); return true;
+          case 'sudo': sag('Hier gibt es nichts zu verwalten. Schön, dass du fragst.'); return true;
+          default: return fehl(`${c}: Befehl nicht gefunden. „help“ zeigt, was hier geht.`);
+        }
+      };
+      b.tu = z => { aus(`<span class="pr">${esc(pr())}</span>${esc(z)}`); if (z.trim()) b.alt.push(z); b.i = b.alt.length; z.split(';').forEach(y => y.split('&&').every(x => lauf(x.trim()))); prmal(); };
+      b.zeile = el('<span class="pr"></span><input autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Befehl eingeben">', 'ein'); b.el.append(b.zeile); b.in = b.zeile.lastChild;
+      const prmal = () => { b.zeile.firstChild.textContent = pr(); requestAnimationFrame(() => b.el.scrollTop = 1e6); }; prmal();
+      b.in.addEventListener('keydown', e => { e.stopPropagation();
+        if (e.key === 'Enter') { const z = b.in.value; b.in.value = ''; b.tu(z); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); b.i = Math.max(0, Math.min(b.alt.length, b.i + (e.key === 'ArrowUp' ? -1 : 1))); b.in.value = b.alt[b.i] || ''; }
+        else if (e.key === 'Tab' && !e.shiftKey && b.in.value.trim()) { e.preventDefault(); const m = b.in.value.match(/^(.*?)(\S*)$/), i = m[2].lastIndexOf('/') + 1, o = hol(pfade(m[2].slice(0, i), b.p)), x = istOrdner(o) ? sortiert(o).filter(k => k.toLowerCase().startsWith(m[2].slice(i).toLowerCase())) : [];
+          if (x.length === 1) b.in.value = m[1] + (/\s/.test(x[0]) ? `"${m[2].slice(0, i)}${x[0]}"` : m[2].slice(0, i) + x[0]) + (istOrdner(o[x[0]]) && !/\s/.test(x[0]) ? '/' : ''); else if (x.length > 1) sag(x.join('   ')); }
+        else if (e.key === 'c' && e.ctrlKey && !getSelection().toString()) { aus(`<span class="pr">${esc(pr())}</span>${esc(b.in.value)}^C`); b.in.value = ''; }
+        else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); b.el.replaceChildren(b.zeile); }
+        else if (e.key === 'Escape') b.in.blur(); });
+      b.el.addEventListener('click', () => { const t = reiter[r]; t.an = t.felder.indexOf(b); rahmen(); if (!getSelection().toString()) b.in.focus({ preventScroll: true }); });
+      if (!tippe) sag('Tippe „help“ und drück die Eingabetaste.', 'gu'); return b;
+    };
+    const schluss = b => { const t = reiter[r]; t.felder = t.felder.filter(x => x !== b); t.an = 0; if (t.felder.length) return mal(); reiter.splice(r, 1); r = 0; reiter.length ? mal() : schliesse(f); };
+    const rahmen = () => reiter[r].felder.forEach((b, i) => b.el.classList.toggle('an', i === reiter[r].an));
+    const mal = fokus => {
+      const n = reiter[r].felder.length;
+      inhalt(f, `<div class="kopf">${ampel()}<div class="rei">${reiter.map((t, i) => `<div class="rt${i === r ? ' an' : ''}" data-r="${i}">${ic('terminal')}<span>${t.felder[0]?.titel || 'Terminal'}</span><button data-rz="${i}" aria-label="Reiter schließen">${ic('zu')}</button></div>`).join('')}</div><button class="kb" data-rn aria-label="Neuer Reiter">${ic('plus')}</button><div class="luft"></div>${teiler(n)}${knoepfe()}</div><div class="srv">${(P.server || []).map(x => `<button data-srv="${x}">${x}</button> `).join('')}<button data-srv="">+ Server eintragen</button></div>`);
+      const t = el('', 'fel te ' + (n === 1 ? 'e' : n === 2 ? 'z' : 'v')); t.append(...reiter[r].felder.map(b => b.el)); f.griff.before(t); rahmen(); reiter[r].felder.forEach(b => b.el.scrollTop = 1e6);
+      if (fokus) reiter[r].felder[reiter[r].an].in.focus({ preventScroll: true });
+    };
+    f.el.addEventListener('click', e => { const t = q => e.target.closest(q); let b;
+      if (b = t('[data-rz]')) { reiter.splice(+b.dataset.rz, 1); r = 0; reiter.length ? mal() : schliesse(f); }
+      else if (b = t('[data-r]')) { r = +b.dataset.r; mal(1); }
+      else if (t('[data-rn]')) { tippe = 0; reiter.push({ felder: [blatt()], an: 0 }); r = reiter.length - 1; mal(1); }
+      else if (b = t('[data-t]')) { const n = +b.dataset.t, q = reiter[r]; tippe = 0; if (q.felder.length === n) { q.felder = [q.felder[q.an]]; q.an = 0; } else { while (q.felder.length < n) q.felder.push(blatt()); q.felder.length = n; q.an = Math.min(q.an, n - 1); } mal(1); }
+      else if (b = t('[data-srv]')) melde(b.dataset.srv ? `In OFA öffnet dieser Knopf eine Verbindung zum Server „${b.dataset.srv}“. Hier ist er nur ein Beispiel.` : 'In OFA trägst du hier einen Server ein und öffnest ihn danach mit einem Klick.'); });
+    reiter = [{ felder: [blatt(pfad)], an: 0 }]; mal(); (tippe || []).forEach(z => reiter[0].felder[0].tu(z)); f.fokus = () => reiter[r].felder[reiter[r].an].in.focus({ preventScroll: true }); f.neu2 = () => mal(); return f;
+  }
+
+  /* ---- Kleine Fenster */
+  const titel = (n, t) => `<div class="kopf">${ampel()}<span class="ti">${esc(n)}</span><div class="luft"></div>${t || ''}${knoepfe()}</div>`;
+  function fensterText(p) {
+    const f = neuesFenster('editor', 520, 400), n = p ? p.at(-1) : 'Ohne Titel.txt'; f.neu2 = () => { const t = f.el.querySelector('textarea').value; mal(t); };
+    const mal = t => { inhalt(f, titel(n) + '<textarea class="tx" spellcheck="false" aria-label="Text"></textarea>'); const a = f.el.querySelector('textarea'); a.value = t; a.addEventListener('input', () => { if (p) { const o = hol(p.slice(0, -1)); if (o && Object.hasOwn(o, n)) o[n] = a.value; } }); };
+    mal(p ? hol(p) : 'Schreib los …'); return f;
+  }
+  function fensterBild(n, v) { const f = neuesFenster('fotos', 640, 440); (f.neu2 = () => inhalt(f, titel(n) + `<div class="bi" role="img" aria-label="${esc(n)}" style="background-image:url(${v})"></div>`))(); return f; }
+  function hinweis(n, app, t) { const f = neuesFenster(app, 400, 300); (f.neu2 = () => inhalt(f, titel(n) + `<div class="no"><img src="sym/${APPS[app][1]}.svg" alt=""><b>${esc(n)}</b><p>${t}</p></div>`))(); return f; }
+  function fensterRechner() {
+    const f = neuesFenster('rechner', 300, 420); let a = '0', links = null, op = '', neu = true; const T = '7 8 9 ÷ 4 5 6 × 1 2 3 − 0 , = +'.split(' ');
+    const rechne = (x, y) => ({ '+': x + y, '−': x - y, '×': x * y, '÷': x / y }[op]);
+    const druck = t => { const w = () => parseFloat(a.replace(',', '.'));
+      if (/\d/.test(t)) { a = neu ? t : (a + t).slice(0, 12); neu = false; } else if (t === ',') { if (neu) a = '0'; if (!a.includes(',')) a += ','; neu = false; } else if (t === 'C') { a = '0'; links = null; op = ''; neu = true; }
+      else { if (op && !neu) { const e = rechne(links, w()); a = Number.isFinite(e) ? String(+e.toPrecision(10)).replace('.', ',') : 'geht nicht'; } links = w() || 0; op = t === '=' ? '' : t; neu = true; } f.el.querySelector('output').textContent = a; };
+    (f.neu2 = () => inhalt(f, titel('Rechner', `<button class="kb" data-k="C" aria-label="Löschen">C</button>`) + `<div class="re"><output>${a}</output><div>${T.map(t => `<button data-k="${t}"${t === '=' ? ' class="gl"' : ''}>${t}</button>`).join('')}</div></div>`))();
+    f.el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); b && druck(b.dataset.k); }); return f;
+  }
+  function fensterSkins() {
+    const f = neuesFenster('skins', 640, 480);
+    (f.neu2 = () => { const y = f.el.querySelector('.sk')?.scrollTop || 0; inhalt(f, titel('Skins') + `<div class="sk">${Object.keys(SK).map(k => `<button data-skin="${k}" class="${k === skin ? 'an' : ''}"><i style="--b:url(bg/${k}.svg)"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`); f.el.querySelector('.sk').scrollTop = y; })();
+    f.el.addEventListener('click', e => { const b = e.target.closest('[data-skin]'); b && setzeSkin(b.dataset.skin, true); }); return f;
+  }
+  function starte(app, pfad = null, platz, tippe) {
+    startZu(); if (app === 'dateien') return dateien(pfad, platz); if (app === 'terminal') { const f = terminal(pfad, platz, tippe); return f; }
+    if (app === 'editor') return fensterText(); if (app === 'rechner') return fensterRechner(); if (app === 'skins') return fensterSkins(); if (app === 'fotos') { const b = Object.keys(fs.Bilder).find(n => istBild(fs.Bilder[n])); if (b) return fensterBild(b, fs.Bilder[b]); }
+    return hinweis(APPS[app][0], app, TUT[app] ? TUT[app] + ' In diesem Nachbau bleibt es bei der Beschreibung.' : `In OFA startet jetzt ${APPS[app][0]}, sofern es auf dem Rechner eingerichtet ist. Hier öffnen sich Dateien, Terminal, Texteditor, Rechner und Skins.`);
+  }
+  function appKlick(app) { const l = fenster.filter(f => f.app === app); if (!l.length) { const f = starte(app); f.fokus && f.fokus(); return; } const a = aktiv(); if (l.includes(a)) { if (l.length > 1) vorn(l.sort((x, y) => x.z - y.z)[0]); else { a.klein = true; lege(a); malVorn(); } } else { const f = l.sort((x, y) => y.z - x.z)[0]; vorn(f); lege(f); } }
+
+  /* ---- Leiste */
+  const zeit = () => new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const tag = () => s.tag ? new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) : new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const gruss = () => { const h = new Date().getHours(); return h > 4 && h < 11 ? 'Guten Morgen' : h >= 18 || h < 5 ? 'Guten Abend' : 'Hallo'; };
+  const startzeichen = () => `<svg viewBox="0 0 24 24" aria-hidden="true">${window.OFA_START[s.zeichen].replaceAll('AAA', s.zf[0]).replaceAll('BBB', s.zf[1])}</svg>`;
+  function leiste() {
+    dk.querySelectorAll('.bar,.top').forEach(x => x.remove()); const li = s.seite === 'links', zeigTipp = !gekonnt && !s.inhalt && P.tipp;
+    const kl = ['bar', s.seite, s.form, s.aktiv === 'feld' ? 'afeld' : s.aktiv, s.schwebend && 'schw', s.inhalt && 'inhalt', s.inseln && 'insel', s.inhalt && 'punkt insel', s.grau && 'grau', s.spiegel && 'spiegel', s.linien && !li && 'linien'].filter(Boolean).join(' ');
+    const lage = `<div class="lage" title="Im Nachbau ohne Netz und Ton">${spiel ? ic('spielgeraet') : ''}${ic('keinnetz')}${ic('stumm')}</div>`, uhr = `<div class="uhr"><span>${zeit()}</span><small>${tag()}</small></div>`;
+    const b = el(`<button class="st" aria-label="Startmenü" aria-expanded="${startAuf}">${startzeichen()}</button>${s.suche === 'feld' && !li ? `<button class="such" data-such>${ic('lupe')}Suchen</button>` : s.suche === 'symbol' ? `<button class="such nur" data-such aria-label="Suchen">${ic('lupe')}</button>` : ''}<div class="apps"></div>${s.korb ? `<i class="trenn"></i><button class="app" data-korb aria-label="Papierkorb">${korbbild()}</button>` : ''}${s.inhalt ? '' : `<div class="luft"></div>${s.figur && !li ? '<img class="funki" src="sym/funki.svg" alt="Funki, die Figur dieses Skins">' : ''}${zeigTipp ? li ? `<button class="birne" data-birne aria-label="Tipp zeigen">${ic('tipp')}</button>` : `<div class="tip">${ic('tipp')}${P.tipp[0].map(t => `<b>${t}</b>`).join('')}${P.tipp[1]}<button data-kann>Kann ich</button></div><div class="luft"></div>` : ''}${lage}${uhr}${li ? '' : '<button class="rand" data-frei aria-label="Schreibtisch zeigen"></button>'}`}`, kl);
+    b.style.cssText = `--bh:${s.hoehe}px;--ab:${s.abstand}px;--sg:${s.groesse}px;--sb:${s.form === 'glanz' ? Math.round(s.groesse * .74) : s.groesse >= 40 ? Math.round(s.groesse * .84) : s.groesse}px`;
+    dk.append(b); if (s.oben) dk.append(el(`<b></b>${lage}<span class="uz">${tag()}&nbsp; ${zeit()}</span>`, 'top')); leisteStand(); symbole();
+  }
+  function leisteStand() {
+    const box = $('.bar .apps'); if (!box) return; const a = aktiv(); let l = [...P.leiste]; if (!l.includes('terminal')) l.push('terminal'); fenster.forEach(f => l.includes(f.app) || l.push(f.app));
+    if (eng) { const auf = l.filter(x => fenster.some(f => f.app === x)), fest = ['dateien', 'terminal']; const passt = Math.floor((s.seite === 'links' ? H - 330 : s.inhalt ? W - 170 : W - 170) / Math.max(52, s.seite === 'links' ? 60 : s.groesse * .84 + 14)); l = [...new Set([...fest, ...auf, ...l])].slice(0, Math.max(3, passt)); }
+    box.innerHTML = l.map(x => { const o = fenster.some(f => f.app === x); return `<button class="app${o ? ' offen' : ''}${a && a.app === x ? ' akt' : ''}" data-app="${x}" aria-label="${APPS[x][0]}" title="${APPS[x][0]}"${s.v.bara && skin !== 'nordlicht' ? ` style="--glut:${APPS[x][2]}"` : ''}><img src="sym/${APPS[x][1]}.svg" alt="" draggable="false">${s.namen ? `<span>${APPS[x][0].split(' ').pop().slice(0, 12)}</span>` : ''}</button>`; }).join('');
+    const t = $('.top b'); if (t) t.textContent = a ? APPS[a.app][0] : 'Schreibtisch';
+  }
+  dk.addEventListener('click', e => { const t = q => e.target.closest(q); let b;
+    if (t('.bar .st') || t('[data-such]')) startAuf ? startZu() : startmenue(true); else if (b = t('.bar [data-app]')) appKlick(b.dataset.app);
+    else if (t('[data-korb]')) melde('Der Papierkorb ist leer.'); else if (t('[data-kann]')) { gekonnt = true; leiste(); melde('Gemerkt. Dieser Tipp kommt nicht wieder.'); }
+    else if (t('[data-birne]')) melde(P.tipp[0].map(x => `<span class="taste">${x}</span>`).join(' ') + ' ' + P.tipp[1]); else if (t('[data-frei]')) { const o = fenster.some(f => !f.klein); fenster.forEach(f => { f.klein = o; lege(f); }); malVorn(); }
+    else if (startAuf && !t('.sm')) startZu(); });
+  function symbole() { $('.auf')?.remove(); const b = bereich(), o = fs.Schreibtisch, d = el(sortiert(o).slice(0, 5).map(n => `<button data-auf="${esc(n)}">${istOrdner(o[n]) ? ordnerbild('#4a8fe7') : blattbild(n)}<span>${esc(n).replace(/\.(?=[^.]*$)/, '<wbr>.')}</span></button>`).join(''), 'auf'); d.style.cssText = `left:${b.x + 12}px;top:${b.y + 12}px`; dk.prepend(d); }
+  dk.addEventListener('dblclick', e => { const b = e.target.closest('[data-auf]'); b && oeffne(['Schreibtisch', b.dataset.auf]); });
+  dk.addEventListener('click', e => { const b = e.target.closest('[data-auf]'); if (b && (matchMedia('(pointer:coarse)').matches || e.detail === 0)) oeffne(['Schreibtisch', b.dataset.auf]); });
+
+  /* ---- Startmenü */
+  const startZu = () => { if (!startAuf) return; startAuf = false; $('.sm')?.remove(); $('.bar .st')?.setAttribute('aria-expanded', 'false'); };
+  function startmenue(fokus) {
+    $('.sm')?.remove(); startAuf = true; $('.bar .st').setAttribute('aria-expanded', 'true'); const b = bereich(), a = s.schwebend ? 8 : 0;
+    const alle = [...new Set([...P.leiste, ...P.start, ...GRUND])].sort((x, y) => APPS[x][0].localeCompare(APPS[y][0], 'de'));
+    const m = el(`<div class="rail">${[['person', 'Konto'], ['ordner', 'Dateien'], ['zahnrad', 'Einstellungen'], ['schloss', 'Sperren'], ['aus', 'Ausschalten']].map(x => `<button data-rail="${x[1]}">${ic(x[0])}${x[1]}</button>`).join('')}</div><input class="fi" placeholder="Lostippen und finden" aria-label="Programme und Dateien suchen" spellcheck="false" autocomplete="off"><div class="az"></div><div class="ks"><h4>${gruss() === 'Hallo' ? 'Guten Tag' : gruss()}</h4><p>${P.name}, heute ist ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p><div class="kg">${P.start.map(x => `<button data-app="${x}" style="--c:${APPS[x][2]}"><img src="sym/${APPS[x][1]}.svg" alt=""><span>${APPS[x][0]}</span></button>`).join('')}</div></div>`, `sm${s.bunt ? ' bu' : ''}${s.gross ? ' gr' : ''}`);
+    const br = eng ? b.w - 2 * a : Math.min(s.gross ? 1080 : 804, b.w - 2 * a), ho = Math.min(s.gross ? 720 : 600, b.h - 2 * a);
+    const eb = s.inhalt || s.seite === 'links' ? b.y + b.h : H - s.hoehe - s.abstand; Object.assign(m.style, { width: br + 'px', height: ho + 'px', left: (s.seite === 'links' ? b.x + (s.schwebend ? 8 - s.abstand : 0) : b.x + (s.inhalt ? 8 : 0)) + 'px', top: eb - ho - a + 'px', borderRadius: s.schwebend ? 'var(--krad)' : `0 ${s.seite === 'links' ? '0' : 'var(--krad)'} 0 0` });
+    dk.append(m); const az = m.querySelector('.az'), fi = m.querySelector('.fi'); let wahl = 0, treffer = [];
+    const suche = () => { const q = fi.value.trim().toLowerCase(); let h = '', bu = ''; const ks = m.querySelector('.ks'); treffer = [];
+      if (!q) for (const x of alle) { const c = APPS[x][0][0].toUpperCase(); if (c !== bu) h += `<p>${bu = c}</p>`; h += `<button data-app="${x}">${`<img src="sym/${APPS[x][1]}.svg" alt="">`}${APPS[x][0]}</button>`; }
+      else { const l = alle.filter(x => APPS[x][0].toLowerCase().includes(q)), d = []; const s2 = (o, p) => { for (const k in o) { if (k.toLowerCase().includes(q)) d.push([...p, k]); istOrdner(o[k]) && s2(o[k], [...p, k]); } }; s2(fs, []);
+        treffer = [...l.map(x => ({ app: x })), ...d.slice(0, 8).map(p => ({ p }))]; wahl = Math.min(wahl, Math.max(0, treffer.length - 1)); h = treffer.length ? treffer.map((t, i) => (i === 0 && t.app ? '<p>Programme</p>' : t.p && !treffer[i - 1]?.p ? '<p>Dateien</p>' : '') + `<button data-tr="${i}" class="${i === wahl ? 'an' : ''}">${t.app ? `<img src="sym/${APPS[t.app][1]}.svg" alt="">${APPS[t.app][0]}` : `<span style="width:25px;flex:none">${istOrdner(hol(t.p)) ? ordnerbild(s.v.fo) : blattbild(t.p.at(-1))}</span>${esc(t.p.at(-1))}`}</button>`).join('') : '<p>Nichts gefunden</p>'; }
+      az.innerHTML = h; };
+    const auf = t => { startZu(); if (t.app) { const f = starte(t.app); f.fokus && f.fokus(); } else oeffne(t.p); };
+    fi.addEventListener('input', () => { wahl = 0; suche(); }); fi.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { startZu(); $('.bar .st').focus({ preventScroll: true }); } else if (e.key === 'Enter' && treffer.length) auf(treffer[wahl]); else if (/^Arrow(Up|Down)$/.test(e.key) && treffer.length) { e.preventDefault(); wahl = (wahl + (e.key === 'ArrowDown' ? 1 : -1) + treffer.length) % treffer.length; suche(); } });
+    m.addEventListener('click', e => { e.stopPropagation(); let x; if (x = e.target.closest('[data-tr]')) auf(treffer[+x.dataset.tr]); else if (x = e.target.closest('[data-app]')) auf({ app: x.dataset.app });
+      else if (x = e.target.closest('[data-rail]')) { const r = x.dataset.rail; startZu(); r === 'Dateien' ? starte('dateien') : r === 'Einstellungen' ? starte('einstellungen') : r === 'Konto' ? melde(`Du bist als ${P.name} angemeldet. Oben auf der Seite wechselst du die Person.`) : sperre(r); } });
+    suche(); if (fokus && !matchMedia('(pointer:coarse)').matches) fi.focus({ preventScroll: true });
+  }
+  let mu; function melde(h) { $('.meld')?.remove(); const m = el(h, 'meld'); m.setAttribute('role', 'status'); const b = bereich(); m.style.bottom = H - b.y - b.h + 16 + 'px'; dk.append(m); clearTimeout(mu); mu = setTimeout(() => m.remove(), 4200); }
+  function sperre(r) { const m = el(`<b>${zeit()}</b><span>${r === 'Ausschalten' ? 'So leicht wirst du uns nicht los.' : P.name + ' ist gesperrt.'}</span><button>${r === 'Ausschalten' ? 'Wieder einschalten' : 'Weitermachen'}</button>`, 'sperr'); dk.append(m); const b = m.querySelector('button'); b.onclick = () => m.remove(); b.focus({ preventScroll: true }); }
+  function spielmodus() { spiel = !spiel; dk.classList.toggle('ruhig', spiel); leiste(); melde(spiel ? '<b>Spielmodus an</b><br>Effekte sind aus, Meldungen warten.' : '<b>Spielmodus aus</b><br>Alles wieder wie vorher.'); }
+
+  /* ---- Skin und Profil */
+  function setzeSkin(id, melden) {
+    skin = id; s = SK[id]; const v = s.v, hell = !s.dunkel;
+    const auft = ['milchglas', 'papier', 'weitblick', 'abenteuer', 'feinschliff', 'kacheln', 'tastenkarte', 'werkbank'].includes(id);
+    dk.style.cssText = `width:${W}px;height:${H}px;transform:scale(${mass});` + Object.entries(v).map(([k, x]) => `--${k}:${x}`).join(';') + `;--dbg:url(bg/${id}.svg);--auft:${auft ? '#16202a' : '#fff'};--aufs:${auft ? '0 0 6px #fffb' : '0 1px 3px #000c'};--k1:${hell ? '20%' : '34%'};--k2:${hell ? '7%' : '15%'};--m1:${s.dunkel || id === 'kacheln' ? '55%' : '48%'};--m2:${s.dunkel || id === 'kacheln' ? '34%' : '36%'};--tb:${hell ? '#1f5fc4' : '#61a8ff'};--tr:${hell ? '#c4232f' : '#ff8b94'};--tg:${hell ? '#1d7a3a' : '#7bd88f'};color-scheme:${hell ? 'light' : 'dark'}`;
+    startZu(); leiste(); fenster.forEach(f => { (f.neu2 || f.neu)(); lege(f); }); malVorn(); if (melden && beiSkin) beiSkin(id);
+  }
+  function setzeProfil(id, mitSkin = true) {
+    profil = id; P = PROFILE[id]; fs = structuredClone(P.fs); fenster.forEach(f => f.el.remove()); fenster = []; startZu(); gekonnt = false; spiel = false; dk.classList.remove('ruhig'); $('.meld')?.remove();
+    if (mitSkin || !skin) { skin = P.skin; } setzeSkin(skin); P.auf.slice(eng ? -1 : 0).forEach(([a, p, pl]) => starte(a, p === '' ? null : p.split('/'), eng ? 'oben' : pl, P.tippe));
+  }
+  const taste = k => { const t = { Q: 'Q', W: 'W', A: 'A', S: 'S', ARROWLEFT: 'links', ARROWRIGHT: 'rechts', ARROWUP: 'oben', ARROWDOWN: 'unten' }[k.toUpperCase()]; if (t) { schieb(t); return true; } if (k.toUpperCase() === 'F') { spielmodus(); return true; } if (k.toUpperCase() === 'E') { starte('dateien'); return true; } if (k.toUpperCase() === 'T') { starte('terminal').fokus(); return true; } if (k.toUpperCase() === 'Y') { starte('skins'); return true; } };
+  dk.addEventListener('keydown', e => { if (e.key === 'Escape') { if (startAuf) { startZu(); e.stopPropagation(); } return; } if (e.target.matches('input,textarea') || e.ctrlKey || e.altKey || e.metaKey) return; if (taste(e.key)) { e.preventDefault(); e.stopPropagation(); } });
+  dk.tabIndex = -1; dk.addEventListener('pointerdown', e => { if (!e.target.closest('button,input,textarea,.sh')) dk.focus({ preventScroll: true }); });
+  new ResizeObserver(messe).observe(wurzel); messe(); setInterval(() => { const u = $('.bar .uhr span'), t = $('.uz'); if (u) u.textContent = zeit(); if (t) t.innerHTML = tag() + '&nbsp; ' + zeit(); }, 5000);
+  return { skin: setzeSkin, profil: setzeProfil, starte, startmenue: () => startAuf ? startZu() : startmenue(true), taste, spielmodus, messe, zahl: () => fenster.length, get aktuell() { return skin; } };
+};
+window.OFADesk.PROFILE = PROFILE;
+})();
