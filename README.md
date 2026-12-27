@@ -7,7 +7,7 @@ Statische Seite für die Linux-Oberfläche [Kniff](https://github.com/mcullmann/
 - `sym/`: Programmsymbole aus [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) und aus Kniff. Logos gehören ihren Inhabern.
 - `font/`: Onest (SIL Open Font License 1.1).
 
-Neun Profile stehen in `PROFILE` (`desk.js`) und `P`/`E` (`index.html`). Der Wechsel zwischen „Arbeit“ und „Freizeit“ bei den Bürohelden ist eine Vorschau auf eine geplante Funktion und so gekennzeichnet.
+Neun Profile stehen in `PROFILE` (`desk.js`) und `P`/`E` (`index.html`). Der Wechsel zwischen „Arbeit“ und „Freizeit“ bei den Bürohelden zeigt die Setups aus Fassung 0.53 (`docs/setups.md`).
 
 `desk-optionen.js` enthält die Seiten und Namen der Einstellungen, erzeugt aus `kniff/daten/system.json` und `optionen.json`; sie wird erst beim Öffnen der Einstellungen geladen. Die Antworten des KI-Helfers in der Vorführung stehen fest, es ist kein KI-Dienst angebunden.
 
