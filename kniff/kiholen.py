@@ -129,6 +129,8 @@ def einrichten(kennung):
     sag(f"Ab jetzt startest du {z['name']} mit Win + J. Den Rechner musst du nicht neu starten.\n")
     if not frage(f"{z['name']} jetzt starten{'' if s['angemeldet'] == 'ja' or z['anmelden'] else ' und anmelden'}?"):
         return 0
+    if s["angemeldet"] != "ja":
+        os.environ["KNIFF_KI_ANMELDUNG"] = "1"      # manche fragen erst jetzt danach
     os.execv(sys.executable, kniff())
 
 
@@ -147,7 +149,7 @@ def main(a):
     if a == ["anmelden"]:
         e = ki.einstellung()
         z = ki.HELFER.get(e["helfer"], {})
-        return ki.starte(z.get("anmelden") or ())
+        return ki.starte(z.get("anmelden") or (), True)
     if len(a) == 2 and a[0] == "einrichten" and a[1] in ki.HELFER:
         if not os.isatty(0):
             raise ki.Nein("Das Einrichten stellt Fragen. Starte es in einem Terminal.")

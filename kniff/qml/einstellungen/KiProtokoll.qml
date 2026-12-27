@@ -11,12 +11,13 @@ Karte {
     readonly property var p: JSON.parse(Ki.protokollzeilen)
     titel: "Zuletzt"
     rand: 14
-    Timer { id: uhr; interval: 2000; running: karte.visible; repeat: true; triggeredOnStart: true; onTriggered: Ki.liesProtokoll(karte.anzahl) }
+    Timer { id: uhr; interval: 2000; running: karte.visible; repeat: true; triggeredOnStart: true; onTriggered: Ki.liesProtokoll(karte.anzahl, wichtig.checked) }
     onAnzahlChanged: uhr.restart()      // nicht sofort lesen: Die Zeilen werden gerade erst neu gebunden
     Column {
         width: parent.width
         spacing: 7
         Schrift { visible: karte.p.zeilen.length === 0; width: parent.width; wrapMode: Text.WordWrap; color: Thema.neben; text: "Hier steht noch nichts. Sobald ein Helfer läuft, siehst du, was er tut." }
+        Umschalter { id: wichtig; text: "Nur das Wichtigste"; onToggled: uhr.restart() }
         Repeater {
             model: karte.p.zeilen.slice(0, karte.anzahl)
             Item {

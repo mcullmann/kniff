@@ -236,9 +236,9 @@ class KI(QObject):
         """JSON: {zeilen: [{zeit, text, art}], mitschnitte: [Name]}"""
         return self.zeilen or '{"zeilen": [], "mitschnitte": []}'
 
-    @pyqtSlot(int)
-    def liesProtokoll(self, anzahl):
-        neu = json.dumps({"zeilen": ki.protokollzeilen(anzahl), "mitschnitte": [m["name"] for m in ki.mitschnitte()]})
+    @pyqtSlot(int, bool)
+    def liesProtokoll(self, anzahl, wichtig=False):
+        neu = json.dumps({"zeilen": ki.protokollzeilen(anzahl, wichtig), "mitschnitte": [m["name"] for m in ki.mitschnitte()]})
         if neu != self.zeilen:
             self.zeilen = neu
             self.protokollGeaendert.emit()
