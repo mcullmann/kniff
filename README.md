@@ -257,6 +257,8 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 
 **Aufteilung mit der Maus.** Wird ein Fenster an den oberen Bildschirmrand gezogen, erscheinen dort bis zu sechs verkleinerte Aufteilungen (Hälften, Drittel, zwei Drittel, Viertel und Mischformen; auf hochkant stehenden Bildschirmen drei). Wird das Fenster auf einem Feld losgelassen, nimmt es diesen Platz ein; eine Vorschau zeigt ihn vorher in voller Größe. Am äußersten Rand losgelassen, wird es wie bisher ganz groß. Der Schalter dafür steht unter Einstellungen → Fenster → Andocken. Solange sich Fenster selbst ordnen, entfällt die Auswahl für sie.
 
+**Reiter aus dem Browser.** Ein aus dem Browser herausgezogener Reiter wird noch während des Ziehens zu einem eigenen Fenster. Kniff behandelt es sofort wie jedes andere: In derselben Bewegung lässt es sich auf einen anderen Bildschirm führen und dort am Rand oder auf einem Feld der Auswahl ablegen. Zeigt die Maus auf die Reiter eines anderen Fensters desselben Browsers, hat das Einfügen Vorrang vor der Auswahl.
+
 ![Auswahl der Aufteilungen beim Ziehen eines Fensters](docs/bilder/platzwahl.png)
 
 **Selbstordnende Fenster.** Win + O oder der Schalter „Neue Fenster bekommen einen Platz“ (Einstellungen → Fenster) teilt den Bildschirm lückenlos unter allen Fenstern auf; ab Werk ist die Funktion ausgeschaltet. Ein neues Fenster übernimmt die Hälfte des zuletzt aktiven, nach dem Schließen fällt der Platz an den Nachbarn zurück. Beim Ausschalten kehren die Fenster an ihre vorherige Lage zurück.
@@ -781,6 +783,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.
+- Das Ziehen von Reitern ist mit Chromium 159 und simulierter Maus auf zwei nachgebildeten Bildschirmen (Xorg mit Dummy-Treiber) geprüft. Ungeprüft sind Brave, Firefox und echte Bildschirme. Bekannte Grenze: Ändert ein Browserfenster kurz nach dem Ziehen eines Reiters seine Größe, etwa durch Maximieren, nehmen andere Fenster von Chromium einige Sekunden lang keinen Reiter an. Das geschieht auch unter Openbox ohne Kniff.
 - Selbstordnende Fenster sind auf virtuellem Bildschirm mit Terminals und GTK-Fenstern geprüft, zwei Bildschirme als geteilte virtuelle Fläche. Ungeprüft sind echte Bildschirme sowie Programme, die ihre Lage selbst bestimmen. Programme mit gerundeten Größen, etwa Terminals, füllen ihren Platz nicht ganz.
 - Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
 - Der Milchglas-Effekt der Leiste zeigt das Hintergrundbild, nicht die Fenster dahinter.

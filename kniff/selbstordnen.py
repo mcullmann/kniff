@@ -139,7 +139,7 @@ class Selbstordner(QObject):
         self.frei_ = {}
         da = {n for p in self.plaene.values() for n in p.fenster()}
         for n in reversed(x.stapel):
-            if n in machen_mit and n not in da and not machen_mit[n]["minimiert"]:
+            if n in machen_mit and n not in da and n != x.abgerissen and not machen_mit[n]["minimiert"]:
                 r = x.rahmen(n)
                 self.nimm_auf(n, (machen_mit[n]["flaeche"], x.schirm_von(r)), r)
         self.lege()

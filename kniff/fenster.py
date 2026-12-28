@@ -183,6 +183,9 @@ class Fenster(QObject):
         self.wache.connect(self.maus)
         self.gezogen = None
         self.gezogen_start = (0, 0, 0, 0)
+        self.vor_dem_druck = frozenset()    # Fenster, die es beim Drücken der Maustaste schon gab
+        self.bewegt_sich = set()            # Fenster, die ihr Programm selbst bewegt; zieht Openbox, meldet es das erst am Ende
+        self.abgerissen = 0                 # Fenster, das gerade aus einem Reiter entstanden ist und an der Maus hängt
         self.wunsch = {}
         self.wachposten = None
         self.schublade = 0          # Fenster in der Schublade; es nimmt am Anordnen nicht teil
@@ -258,6 +261,8 @@ class Fenster(QObject):
             if self.liste[n].pop("neu", False):
                 self.lies_fenster(self.liste[n])
         self.reihe = offen
+        if self.zieher.isActive() and self.abgerissen not in self.liste:
+            self.abgerissen = next((n for n in offen if self.haengt_an_maus(n)), 0)
         neu_vorn = aktiv != self.aktiv
         if aktiv in self.liste and self.liste[aktiv]["klasse"] != "kniff":
             self.liste[aktiv]["zuletzt"] = time.monotonic()
@@ -361,6 +366,8 @@ class Fenster(QObject):
                     neu = True
             elif e.type == X.ConfigureNotify:
                 neue_lage = True
+                if self.gezogen and self.gezogen["zieht"]:
+                    self.bewegt_sich.add(e.window.id)
                 if self.ordner:
                     self.ordner.bewegt(e.window.id)
                 g = self.gruppe(e.window.id)
@@ -901,7 +908,7 @@ class Fenster(QObject):
     def ordne_band(self):
         """Alle Fenster liegen in einer langen Reihe; zu sehen ist immer der Teil mit dem aktiven Fenster.
         Was links oder rechts davon liegt, wartet verdeckt unter dem äußersten Fenster."""
-        da = [n for n in reversed(self.sichtbare(0)) if self.liste[n]["art"] == "_NET_WM_WINDOW_TYPE_NORMAL"]
+        da = [n for n in reversed(self.sichtbare(0)) if n != self.abgerissen and self.liste[n]["art"] == "_NET_WM_WINDOW_TYPE_NORMAL"]
         reihe = [n for n in self.bandreihe if n in da]
         for n in da:
             if n not in reihe:
@@ -959,23 +966,51 @@ class Fenster(QObject):
             self.gezogen = None
             if self.ordner:
                 self.ordner.gezogen = None
-            if self.andocken or self.ordner and self.ordner.an:
+            self.vor_dem_druck, self.abgerissen = frozenset(self.liste), 0
+            self.bewegt_sich.clear()
+            if self.andocken or self.band or self.ordner and self.ordner.an:
                 self.zieher.start()
         elif was == "maus-oben" and self.zieher.isActive():
+            if self.gezogen:
+                self.ziehen()       # ein schneller Wurf an den Rand läge sonst zwischen zwei Blicken
             self.zieher.stop()
-            if self.gezogen and self.gezogen.get("wahl"):
-                self.platzwahl.emit(None)
-            if self.gezogen and self.gezogen.get("ziel"):
-                self.kante.emit(None)
-            if self.gezogen and self.gezogen.get("platz"):
-                n, p = self.gezogen["nr"], self.gezogen["platz"]
-                self.kante.emit(None)
-                QTimer.singleShot(60, lambda: self.am_rand(n, p))
-            self.gezogen = None
+            g, lose = self.gezogen, self.abgerissen
+            self.lass_ab()
+            self.gezogen, self.abgerissen = None, 0
+            if g and g["platz"]:
+                QTimer.singleShot(60, lambda: self.am_rand(g["nr"], g["platz"]))
+            if lose:                # erst jetzt bekommt es seinen Platz beim Ordnen
+                self.merker.start()
+
+    def lass_ab(self):
+        """Nimmt alle Vorschauen weg, die beim Ziehen erschienen sind."""
+        g = self.gezogen or {}
+        if g.get("wahl"):
+            self.platzwahl.emit(None)
+        if g.get("ziel") or g.get("platz"):
+            self.kante.emit(None)
+
+    def haengt_an_maus(self, n):
+        """Browser machen aus einem herausgezogenen Reiter noch während des Ziehens ein neues Fenster und bewegen es selbst.
+        Es gehört demselben Programm wie ein Fenster von vorher, und die Maus hält es oben fest."""
+        e = self.liste.get(n)
+        if not e or n in self.vor_dem_druck or not e["pid"] or not self.normal(e):
+            return False
+        if not any(self.liste[v]["pid"] == e["pid"] for v in self.vor_dem_druck if v in self.liste):
+            return False
+        p = self.wurzel.query_pointer()
+        x, y, b, _ = self.rahmen(n)
+        return bool(p.mask & X.Button1Mask) and x <= p.root_x < x + b and y <= p.root_y < y + 3 * self.reiterhoehe
 
     def am_rand(self, n, platz):
+        if n not in list(self.lese(self.wurzel, "_NET_CLIENT_LIST") or []):
+            return      # der Browser hat das Fenster inzwischen als Reiter in ein anderes gesteckt
         if platz == "gross":
             self.vorher[n] = self.gezogen_start
+            x, y, b, h = self.rahmen(n)
+            oben = self.frei(self.schirm_von((x, y, b, h)))[1]
+            if y < oben and not self.gruppe(n):     # sonst läge die Titelleiste nach dem Verkleinern außerhalb des Bildschirms
+                self.setze(n, (x, oben, b, h))
             self.mache_gross(n)
         elif n in self.liste:
             i, p = platz
@@ -984,16 +1019,24 @@ class Fenster(QObject):
             self.abgelegt.emit(n, p)
 
     def ziehen(self):
+        # Frisch nachsehen: Der Klick macht das Fenster vielleicht gerade erst aktiv, und mitten im Ziehen
+        # wechselt es, wenn ein Browser einen Reiter herauslöst oder in ein anderes Fenster steckt.
+        aktiv = (self.lese(self.wurzel, "_NET_ACTIVE_WINDOW") or [0])[0]
+        if aktiv in self.liste and self.normal(self.liste[aktiv]) and aktiv != (self.gezogen or {}).get("nr"):
+            self.lass_ab()
+            ab = (self.gezogen or {}).get("ab", self.wurzel.query_pointer().root_y)
+            self.gezogen = {"nr": aktiv, "start": self.rahmen(aktiv), "platz": None, "zieht": False, "ab": ab}
+            if aktiv != self.abgerissen:
+                return
         if self.gezogen is None:
-            if self.aktiv not in self.liste or not self.normal(self.liste[self.aktiv]):
-                return      # der Klick macht das Fenster vielleicht gerade erst aktiv
-            self.gezogen = {"nr": self.aktiv, "start": self.rahmen(self.aktiv), "platz": None, "zieht": False,
-                            "ab": self.wurzel.query_pointer().root_y}
             return
         g = self.gezogen
         p = self.wurzel.query_pointer()
         x, y = p.root_x, p.root_y
         g["ab"] = max(g["ab"], y)       # tiefster Punkt; von dort zählt der Weg nach oben
+        if g["nr"] == self.abgerissen and not g["zieht"]:
+            g["zieht"] = True
+            self.gezogen_start = g["start"]
         if not g["zieht"]:
             r = self.rahmen(g["nr"])
             if r[2:] != g["start"][2:]:         # Größe ändern ist kein Ziehen
@@ -1025,10 +1068,24 @@ class Fenster(QObject):
             platz = (i, "obenrechts" if y < sy + ecke else "untenrechts" if y > sy + h - ecke else "rechts")
         elif y <= sy + 2:
             platz = "gross"
-        platz = self.waehle_platz(g, i, x, y) or platz
+        if (g["nr"] == self.abgerissen or g["nr"] in self.bewegt_sich) and platz is None and self.ueber_reitern(g["nr"], x, y):
+            if g.get("wahl"):
+                g["wahl"] = None
+                self.platzwahl.emit(None)
+        else:
+            platz = self.waehle_platz(g, i, x, y) or platz
         if platz != g["platz"]:
             g["platz"] = platz
             self.kante.emit(None if platz is None else self.frei(i) if platz == "gross" else platz_in(platz[1], self.frei(i)))
+
+    def ueber_reitern(self, n, x, y):
+        """Zeigt die Maus auf die Reiter eines anderen Fensters desselben Programms? Dann soll der Reiter dort hinein."""
+        for f in self.sichtbare(alle=True):
+            if f != n:
+                fx, fy, fb, fh = self.rahmen(f)
+                if fx <= x < fx + fb and fy <= y < fy + fh:
+                    return self.liste[f]["pid"] == self.liste[n]["pid"] and y < fy + 1.5 * self.reiterhoehe
+        return False
 
     def waehle_platz(self, g, i, x, y):
         """Zeigt oben am Bildschirm die Aufteilungen und nennt den Platz unter der Maus."""

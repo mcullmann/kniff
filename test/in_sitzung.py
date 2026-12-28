@@ -637,6 +637,73 @@ def platz_mit_der_maus_waehlen():
 
 
 @probe
+def reiter_eines_browsers_ziehen():
+    """Ein Browser macht aus einem Reiter noch beim Ziehen ein Fenster und bewegt es selbst. Es dockt in derselben Bewegung an,
+    verschwindet es unterwegs in einem anderen Fenster, bleibt alles liegen."""
+    fenster(0)
+    browser = subprocess.Popen([sys.executable, "-c", """
+import os
+from Xlib import X, Xatom, display
+d = display.Display()
+w = d.screen().root
+def neu(name, x, y):
+    f = w.create_window(x, y, 600, 400, 0, d.screen().root_depth, event_mask=X.ButtonPressMask | X.ButtonReleaseMask | X.ButtonMotionMask)
+    f.set_wm_name(name)
+    f.set_wm_class('probe', 'Probebrowser')
+    f.set_wm_normal_hints(flags=1, min_width=0, min_height=0)
+    f.change_property(d.intern_atom('_NET_WM_PID'), Xatom.CARDINAL, 32, [os.getpid()])
+    f.change_property(d.intern_atom('_MOTIF_WM_HINTS'), d.intern_atom('_MOTIF_WM_HINTS'), 32, [2, 0, 0, 0, 0])
+    f.map()
+    return f
+haupt, zug = neu('haupt', 300, 300), None
+while True:
+    e = d.next_event()
+    if e.type == X.MotionNotify:
+        p = w.query_pointer()
+        if zug is None and p.root_y > 420:
+            zug = neu('reiter', p.root_x - 60, p.root_y - 15)
+            d.sync()
+            d.set_input_focus(zug, X.RevertToParent, X.CurrentTime) if zug.get_attributes().map_state == X.IsViewable else None
+        elif zug and p.root_y == 333:       # hier nimmt das andere Fenster den Reiter auf
+            zug.destroy()
+            zug = 0
+        elif zug:
+            zug.configure(x=p.root_x - 60, y=p.root_y - 15)
+        d.flush()
+    elif e.type == X.ButtonRelease:
+        zug = None
+"""])
+
+    def finde(name):
+        return next((f["nr"] for f in x.programme() if f["titel"] == name), None)
+
+    def zieh(*punkte):
+        r = x.rahmen(finde("haupt"))
+        subprocess.run(["xdotool", "mousemove", str(r[0] + 100), str(r[1] + 15), "sleep", ".1", "mousedown", "1", "sleep", ".2"], check=True)
+        for px, py in punkte:
+            subprocess.run(["xdotool", "mousemove", str(px), str(py), "sleep", ".4"], check=True)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+    try:
+        assert warte(lambda: finde("haupt"))
+        x.setze(finde("haupt"), (300, 300, 600, 400))
+        assert warte(lambda: x.rahmen(finde("haupt"))[:2] == (300, 300))
+        b = x.flaechenmass()[0]
+        zieh((500, 500), (520, 520), (b - 1, 500))
+        assert warte(lambda: finde("reiter"))
+        erwarte(finde("reiter"), "rechts")
+        x.schliesse(finde("reiter"))
+        x.fenster(finde("reiter")).destroy()
+        x.d.flush()
+        assert warte(lambda: not finde("reiter"))
+        vorher = x.rahmen(finde("haupt"))
+        zieh((500, 500), (520, 520), (b // 2, 0), (500, 333), (500, 334))
+        time.sleep(.5)
+        assert not finde("reiter") and x.rahmen(finde("haupt")) == vorher, "Der eingefügte Reiter lässt ein Fenster springen"
+    finally:
+        browser.kill()
+
+
+@probe
 def ordnen_sich_selbst():
     """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
     a, = fenster(1)
