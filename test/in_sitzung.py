@@ -6,6 +6,7 @@ Aufruf in der Sitzung:  python3 test/in_sitzung.py [NAME …]
 Braucht: xterm, xdotool, xclip und den Befehl kniff
 """
 import json
+import math
 import os
 import shutil
 import socket
@@ -1306,12 +1307,15 @@ def vorschau_ueber_der_leiste():
     assert warte(lambda: not vorschaufenster()), "Vorschau bleibt stehen"
 
 
-def fahre(von, nach, dauer=.45):
-    """Die Maus fährt gerade von einem Punkt zum anderen, wie mit der Hand geführt."""
-    schritte = round(dauer / .015)
-    for i in range(1, schritte + 1):
-        maus(von[0] + (nach[0] - von[0]) * i / schritte, von[1] + (nach[1] - von[1]) * i / schritte)
+def fahre(von, nach, dauer=.45, bogen=(0, 0)):
+    """Die Maus fährt von einem Punkt zum anderen, wie mit der Hand geführt; mit `bogen` weicht sie unterwegs so weit aus und fährt sanft an."""
+    beginn = time.monotonic()
+    while (t := min(1, (time.monotonic() - beginn) / dauer)) < 1:
+        if any(bogen):
+            t = t * t * (3 - 2 * t)
+        maus(*(a + (b - a) * t + um * math.sin(math.pi * t) for a, b, um in zip(von, nach, bogen)))
         time.sleep(.012)
+    maus(*nach)
 
 
 @probe
@@ -1343,6 +1347,18 @@ def schraeg_zur_vorschau():
                         fahre(wo, ziel, dauer)
                         time.sleep(.5)
                         assert vorschaufenster() == da, f"springt weg: {seite}, {'dahinter' if hinten else 'davor'}, {dauer} s"
+                # Langsame Bögen: erst flach an der Leiste entlang über ein geschlossenes Programm oder leere Leiste, dann zu den Bildern
+                for dauer in (1.6, 2.6):
+                    maus(sx + sb // 2, sy + sh // 2)
+                    assert warte(lambda: not vorschaufenster()), "Vorschau bleibt stehen"
+                    maus(*wo)
+                    assert warte(vorschaufenster), "keine Vorschau"
+                    time.sleep(.3)
+                    vx, vy, vb, vh = da = vorschaufenster()
+                    ziel = {"unten": (vx + 60, vy + vh - 70), "oben": (vx + 60, vy + 70), "links": (vx + 70, vy + 60), "rechts": (vx + vb - 70, vy + 60)}[seite]
+                    fahre(wo, ziel, dauer, {"unten": (0, 30), "oben": (0, -30), "links": (-30, 0), "rechts": (30, 0)}[seite])
+                    time.sleep(.5)
+                    assert vorschaufenster() == da, f"springt im Bogen weg: {seite}, {dauer} s"
                 # Wer an der Leiste entlangfährt, will den Nachbarn sehen; wer dort stehen bleibt, auch.
                 maus(sx + sb // 2, sy + sh // 2)
                 assert warte(lambda: not vorschaufenster())

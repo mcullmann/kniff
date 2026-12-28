@@ -62,12 +62,12 @@ Window {
     // ---- Der direkte Weg vom Knopf zu einem Bild: Solange die Maus auf die Bilder zufährt, bleiben sie da.
     property Item naechster: null       // Knopf, über dem die Maus inzwischen steht
     readonly property bool unterwegs: folger.running
-    property point zuletzt
+    property var spur: []               // letzte Orte der Maus, älteste zuerst; über rund 0,12 s gemittelt stört kein Zittern
     property int steht: 0               // Millisekunden ohne Bewegung
     property int abseits: 0             // Millisekunden, in denen sie woandershin fuhr
     function folge() {
         if (folger.running) return;
-        zuletzt = K.mausort();
+        spur = [K.mausort()];
         steht = abseits = 0;
         folger.start();
     }
@@ -90,16 +90,18 @@ Window {
         interval: 30
         repeat: true
         onTriggered: {
-            const p = K.mausort();
-            if (Math.hypot(p.x - vorschau.zuletzt.x, p.y - vorschau.zuletzt.y) < 3) {
+            const p = K.mausort(), a = vorschau.spur[0], k = vorschau.naechster;
+            if (Math.hypot(p.x - a.x, p.y - a.y) < 3) {
                 vorschau.steht += interval;
             } else {
                 vorschau.steht = 0;
-                vorschau.abseits = vorschau.zielt(vorschau.zuletzt, p) ? 0 : vorschau.abseits + interval;
-                vorschau.zuletzt = p;
+                vorschau.abseits = vorschau.zielt(a, p) ? 0 : vorschau.abseits + interval;
             }
-            if (vorschau.steht < 300 && vorschau.abseits < 90) return;
-            const k = vorschau.naechster;
+            vorschau.spur = vorschau.spur.concat([p]).slice(-4);
+            // Hat der Nachbar selbst Bilder, kommt er bald dran. Sonst gibt es dort nichts zu sehen, und ein langsamer Bogen
+            // unter den Bildern entlang darf dauern; erst wer sie seitlich verlässt, will sicher weg.
+            const neben = vorschau.quer ? p.x > vorschau.x && p.x < vorschau.x + vorschau.width : p.y > vorschau.y && p.y < vorschau.y + vorschau.height;
+            if (vorschau.steht < 300 && vorschau.abseits < (k && k.nummern.length > 0 ? 90 : neben ? 900 : 250)) return;
             if (k) vorschau.wechsle(k, k.nummern); else vorschau.zu();
         }
     }
