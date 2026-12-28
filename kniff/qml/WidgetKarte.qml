@@ -111,7 +111,9 @@ Item {
                             onCanceled: ende(null)
                             onReleased: {
                                 const m = mitte(), p = K.mausort();
-                                if (draussen) Widgets.lege(karte.kennung, Object.assign({ ebene: "tisch" }, Lage.ecke(Qt.rect(p.x - 60, p.y - 20, Widgets.allgemein.breite, flaeche.height), K.lage.tisch, K.lage.schirmnr)));
+                                const s = Lage.schirmVon(p.x, p.y, K.lage.tisch, K.lage.schirmnr), rand = Lage.randVon(Qt.rect(s.echtx + 99, 0, 1, 1), p, s, K.lage.tisch);
+                                if (draussen && rand) { Widgets.lege(karte.kennung, { schirm: s.name }); Widgets.docke(karte.kennung, rand); }
+                                else if (draussen) Widgets.lege(karte.kennung, Object.assign({ ebene: "tisch" }, Lage.ecke(Qt.rect(p.x - 60, p.y - 20, Widgets.allgemein.breite, flaeche.height), K.lage.tisch, K.lage.schirmnr)));
                                 ende(karte.gezogen ? karte.zeit.ort(karte.kennung, m.x, m.y) : null);
                             }
                             function ende(ziel) {
@@ -150,7 +152,7 @@ Item {
                         elide: Text.ElideRight
                         color: karte.text
                     }
-                    Item { visible: zahnrad.visible; implicitWidth: 26; implicitHeight: 1 }
+                    Item { visible: zahnrad.visible; implicitWidth: nadel.visible ? 54 : 26; implicitHeight: 1 }
                 }
                 Loader {
                     id: lader
@@ -201,6 +203,18 @@ Item {
                     Rectangle { required property int modelData; x: parent.width - 4 - modelData; y: parent.height - 5; width: modelData * 1.41; height: 1.5; color: Qt.alpha(karte.text, .5); rotation: -45; transformOrigin: Item.Left; antialiasing: true }
                 }
             }
+        }
+        Bildknopf {
+            id: nadel
+            readonly property bool vorn: karte.o.immer && karte.o.ebene !== "tisch"
+            visible: zahnrad.visible && !karte.einstellen && !(karte.o.immer && karte.o.ebene === "platz") && (maus.hovered || activeFocus || zahnrad.activeFocus)
+            anchors { right: zahnrad.left; top: parent.top; topMargin: 8 }
+            farbe: vorn ? Thema.akzent : karte.text
+            bild: "nadel"
+            groesse: 16
+            padding: 7
+            text: vorn ? "Wieder hinter die Fenster" : "Immer im Vordergrund"
+            onClicked: Widgets.docke(karte.kennung, vorn ? "tisch" : "vorn")
         }
         Bildknopf {
             id: zahnrad

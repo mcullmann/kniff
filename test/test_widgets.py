@@ -631,6 +631,13 @@ class Vorschriften(unittest.TestCase):
         self.assertEqual(r(f'raste({{x:300,y:300,width:395,height:50}}, "r", {l})'), {"x": 300, "y": 300, "width": 400, "height": 50}, "beim Ziehen an der Kante bleibt die andere stehen")
         self.assertEqual(r('zieh({x:0,y:0,width:300,height:200}, "l", 1000, 0, 140, 60)'), {"x": 160, "y": 0, "width": 140, "height": 200})
 
+    def test_andocken_beim_beruehren_des_randes(self):
+        r = js("Lage.js")
+        rand = lambda x, maus, i=0: r(f'randVon({{x:{x},y:300,width:300,height:200}}, {{x:{maus},y:310}}, {self.S}[{i}], {self.S})')     # noqa: E731
+        self.assertEqual((rand(3, 100), rand(-40, 60), rand(20, 100)), ("links", "links", ""))
+        self.assertEqual((rand(1700, 1800), rand(1500, 1918)), ("", "rechts"), "Zum zweiten Bildschirm hinüber zählt nur die Maus")
+        self.assertEqual((rand(2900, 3000, 1), rand(1900, 2100, 1)), ("rechts", ""))
+
     def test_von_allein_ohne_ueberdecken(self):
         r = js("Lage.js")
         aus = list(r('vonAllein([["a",300,400],["b",420,400],["c",300,400],["d",300,900]], [{x:1600,y:0,width:300,height:300}], {x:0,y:0,width:1920,height:1030}, 12)').values())

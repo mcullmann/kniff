@@ -30,9 +30,9 @@ Item {
     function zieh(dx, dy, maus, frei) {
         const alle = zug.seiten === "lrou", s = Lage.schirmVon(maus.x, maus.y, schirme, haupt), a = zug.start;
         let r = alle ? Qt.rect(a.x + dx, a.y + dy, a.width, a.height) : Lage.zieh(a, zug.seiten, dx, dy, 140, 60);
-        // Mit Alt rastet nichts ein. Bis ganz an den Rand gezogen, dockt es dort an.
+        // Mit Alt rastet nichts ein, und nur die Maus selbst dockt an. Sonst genügt es, den Rand zu berühren.
+        const rand = !alle ? "" : Lage.randVon(frei ? Qt.rect(s.echtx + 99, r.y, 1, 1) : r, maus, s, schirme);
         if (!frei) r = Lage.raste(r, zug.seiten, Lage.linien(andere(), s.frei, Widgets.allgemein.abstand));
-        const rand = !alle ? "" : maus.x <= s.echtx + 2 ? "links" : maus.x >= s.echtx + s.width - 3 ? "rechts" : "";
         if (rand !== zug.rand || rand) K.zeigeKante(rand ? { x: rand === "links" ? s.frei.x : s.frei.x + s.frei.width - a.width - 16, y: s.frei.y, width: a.width + 16, height: s.frei.height } : null);
         zug = Object.assign({}, zug, { r: r, rand: rand, schirm: s.name });
     }
@@ -43,11 +43,14 @@ Item {
         if (z.rand) {
             Widgets.lege(karte.kennung, { schirm: z.schirm });
             Widgets.docke(karte.kennung, z.rand);
+            // Auf der Höhe, auf der es losgelassen wurde; andere am selben Rand machen Platz.
+            const f = Lage.schirmVon(z.r.x + z.r.width / 2, z.r.y + z.r.height / 2, schirme, haupt).frei;
+            Widgets.lege(karte.kennung, { dy: Math.max(8, Math.round(z.r.y - f.y)) });
         } else {
             if (z.seiten.match(/[lr]/) && z.seiten !== "lrou") neu.kbreite = Math.round(z.r.width);
             if (z.seiten.match(/[ou]/) && z.seiten !== "lrou") neu.khoehe = Math.round(z.r.height);
             // Vom Rand weggezogen, macht es dort keinen Platz mehr frei.
-            if (z.seiten === "lrou" && o.ebene === "platz" && neu.dx > 30) neu.ebene = "tisch";
+            if (z.seiten === "lrou" && o.ebene === "platz" && neu.dx > 30) neu.ebene = "vorn";
             Widgets.lege(karte.kennung, neu);
         }
         zug = null;

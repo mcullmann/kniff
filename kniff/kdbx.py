@@ -29,6 +29,10 @@ class Fehler(Exception):
     """Der Text sagt der Person, was los ist."""
 
 
+class Falsch(Fehler):
+    """Passwort, Schlüsseldatei und Stick gehören nicht zusammen zu dieser Datei. Was davon nicht passt, verrät KeePassXC nicht."""
+
+
 def flatpak_da():
     return any(os.path.isdir(os.path.join(o, "app", FLATPAK)) for o in ("/var/lib/flatpak", os.path.expanduser("~/.local/share/flatpak")))
 
@@ -55,14 +59,14 @@ def verschliesse():
 def deute(meldung):
     """Aus der englischen Meldung von keepassxc-cli wird ein Satz. Der Wortlaut selbst geht nicht weiter."""
     m = meldung.casefold()
-    if "invalid credentials" in m or "wrong key" in m or "hmac mismatch" in m:
-        return "Das Passwort passt nicht. Bitte noch einmal eintippen."
     if "yubikey" in m or "hardware key" in m or "challenge" in m:
         return "Der Sicherheitsstick antwortet nicht. Steckt er, und hast du ihn berührt?"
     if "key file" in m:
         return "Die Schlüsseldatei lässt sich nicht lesen."
     if "not a keepass" in m or "signature" in m or "unsupported" in m or "corrupt" in m or "read database file" in m:
         return "Das ist keine Datei von KeePassXC, oder sie ist beschädigt."
+    if "bwrap" in m or "not installed" in m:
+        return "KeePassXC ist als Flatpak eingerichtet und startet nicht."
     return "KeePassXC konnte die Datei nicht öffnen."
 
 
@@ -88,7 +92,10 @@ def hole_xml(a):
     except (OSError, ValueError):
         raise Fehler("KeePassXC lässt sich nicht starten.") from None
     if p.returncode:
-        raise Fehler(deute(p.stderr.decode("utf-8", "replace")))
+        meldung = p.stderr.decode("utf-8", "replace")
+        if any(t in meldung.casefold() for t in ("invalid credentials", "wrong key", "hmac mismatch")):
+            raise Falsch("Das Passwort passt nicht.")
+        raise Fehler(deute(meldung))
     return p.stdout
 
 
@@ -165,6 +172,10 @@ def seite(adresse):
     return a if a.startswith(("https://", "http://")) else ""
 
 
+class Zu(Fehler):
+    """Danach endet der Vorgang; es gibt nichts mehr, was gelten dürfte."""
+
+
 class Brett:
     """Der Inhalt einer aufgeschlossenen Datenbank."""
 
@@ -182,8 +193,22 @@ class Brett:
 
     def lies(self):
         self.gelesen = self.stand()
-        self.alle, self.sichtbar = eintraege(hole_xml(self.auftrag))
+        self.alle, self.sichtbar = eintraege(self.entschluessle())
         self.sichtbar.sort(key=lambda nr: wert(self.alle, nr, "Title").casefold())
+
+    def entschluessle(self):
+        """Versucht der Reihe nach, was zum Passwort dazugehören könnte. Was passt, gilt danach für jedes neue Lesen."""
+        versuche = self.auftrag.get("versuche") or [{}]
+        fehler = None
+        for v in versuche:
+            try:
+                xml = hole_xml({**self.auftrag, **v})
+            except Fehler as f:
+                fehler = fehler if fehler and not isinstance(f, Falsch) else f
+                continue
+            self.auftrag = {**self.auftrag, **v, "versuche": [v]}
+            return xml
+        raise fehler
 
     def nachsehen(self):
         """Hat jemand die Datei geändert, etwa KeePassXC oder die Cloud? Mit Sicherheitsstick nicht: Der müsste jedes Mal berührt werden."""
@@ -191,8 +216,10 @@ class Brett:
         if neu and neu != self.gelesen and not self.auftrag.get("stick"):
             try:
                 self.lies()
-            except Fehler:          # gerade halb geschrieben oder mit neuem Passwort: Das Alte gilt weiter, beim nächsten Mal wird neu gelesen
-                self.gelesen = None
+            except Falsch:
+                raise Zu("Diese Datei hat jetzt ein anderes Passwort. Bitte schließe sie neu auf.") from None
+            except Fehler:          # gerade halb geschrieben: Das Alte gilt weiter, bis sich die Datei wieder ändert
+                self.gelesen = neu
 
     def suche(self, text, hoechstens):
         self.nachsehen()
@@ -242,10 +269,11 @@ def main():
             else:
                 antwort = brett.gib(a["nr"], a["feld"])
         except Fehler as f:
-            antwort = {"fehler": str(f)}
+            antwort = {"fehler": str(f), "falsch": isinstance(f, Falsch)}
+            brett = None if isinstance(f, Zu) else brett
         except Exception as f:      # noqa: BLE001  Nur die Art des Fehlers: Der Text könnte Inhalt der Datenbank enthalten
             antwort = {"fehler": "Das hat nicht geklappt. (" + type(f).__name__ + ")"}
-        print(json.dumps(antwort | {"was": a.get("was", "")}), flush=True)
+        print(json.dumps(antwort | {"was": a.get("was", ""), "nr": a.get("nr", ""), "feld": a.get("feld", "")}), flush=True)
         if brett is None:
             return
 

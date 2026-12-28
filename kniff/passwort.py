@@ -5,6 +5,7 @@ geht erst auf Knopfdruck durch, als geheim gekennzeichnet und direkt in die Zwis
 """
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -38,6 +39,25 @@ def zuletzt_benutzt():
     return list(dict.fromkeys(aus))
 
 
+def gemerktes(datei):
+    """Schlüsseldatei und Sicherheitsstick, die KeePassXC für diese Datenbank beim letzten Öffnen benutzt hat und von selbst wieder einsetzt."""
+    schluessel = stick = ""
+    ziel = os.path.realpath(datei)
+    for d in einstellungsdateien():
+        s = QSettings(str(d), QSettings.Format.IniFormat)
+        for k in ("LastKeyFiles", "LastChallengeResponse"):
+            v = s.value(k)
+            for pfad, wert in v.items() if isinstance(v, dict) else []:
+                if not isinstance(wert, str) or os.path.realpath(pfad) != ziel:
+                    continue
+                if k == "LastKeyFiles":
+                    schluessel = schluessel or (wert if os.path.isfile(wert) else "")
+                elif re.fullmatch(r"\d+:[12]", wert) and not stick:      # dort Seriennummer:Steckplatz, auf der Befehlszeile umgekehrt
+                    nummer, platz = wert.split(":")
+                    stick = platz + ":" + nummer
+    return schluessel, stick
+
+
 def gefundene():
     """Datenbanken dort, wo man sie ablegt: persönlicher Ordner, Dokumente, Schreibtisch, Downloads und abgeglichene Ordner. Nicht tiefer."""
     orte = [str(Path.home()), *(holen.ordner_namens(n) for n in ("DOCUMENTS", "DESKTOP", "DOWNLOAD")), *(q["pfad"] for q in holen.gefundene_ordner() if q.get("pfad"))]
@@ -58,6 +78,7 @@ class Passwoerter(QObject):
         super().__init__(widgets)
         self.w, self.k = widgets, widgets.k
         self.offene, self.fehler, self.kopiert = {}, {}, {}
+        self.falsch = set()                         # Widgets, bei denen das Passwort allein nicht gepasst hat
         self.uhr = QTimer(self, interval=5000)      # vergleicht mit der Uhrzeit: Nach dem Aufwachen aus dem Schlaf ist die Frist um
         self.uhr.timeout.connect(self.sieh_nach)
         widgets.aufbauGeaendert.connect(self.sieh_nach)
@@ -73,6 +94,11 @@ class Passwoerter(QObject):
     def datei(self, o):
         return o["datei"] or next(iter(zuletzt_benutzt()), "")
 
+    def dazu(self, o, datei):
+        """Schlüsseldatei und Stick: die eigene Wahl, sonst das, was KeePassXC sich gemerkt hat."""
+        schluessel, stick = gemerktes(datei) if datei else ("", "")
+        return o["schluessel"] or schluessel, o["stick"].strip() or stick
+
     # ------------------------------------------------------------ Was das Widget zeigt
     @pyqtSlot(str, result=str)
     def stand(self, kennung):
@@ -81,7 +107,9 @@ class Passwoerter(QObject):
             return "{}"
         z = self.offene.get(kennung)
         datei = z["datei"] if z else self.datei(o)
-        aus = {"da": bool(kdbx.werkzeug()), "datei": datei, "name": os.path.basename(datei).removesuffix(ENDUNG), "gibts": bool(datei) and os.path.isfile(datei), "schluessel": os.path.basename(o["schluessel"]),
+        schluessel, stick = self.dazu(o, datei)
+        aus = {"da": bool(kdbx.werkzeug()), "datei": datei, "name": os.path.basename(datei).removesuffix(ENDUNG), "gibts": bool(datei) and os.path.isfile(datei), "ordner": os.path.basename(os.path.dirname(datei)), "schluessel": os.path.basename(schluessel), "eigener": bool(o["schluessel"]), "stick": stick,
+               "falsch": kennung in self.falsch,
                "stand": z["stand"] if z else "zu", "fehler": self.fehler.get(kennung, ""), "kopiert": self.kopiert.get(kennung, {}), "ki": self.ki_am_steuer() and not o["trotzki"],
                "liste": z["liste"] if z else [], "zahl": z["zahl"] if z else 0, "alle": z["alle"] if z else 0}
         return json.dumps(aus)
@@ -103,10 +131,15 @@ class Passwoerter(QObject):
         if self.ki_am_steuer() and not o["trotzki"]:
             self.melde(kennung)
             return
-        if not passwort and not o["schluessel"] and not o["stick"].strip():
+        datei = self.datei(o)
+        schluessel, stick = self.dazu(o, datei)
+        if not passwort and not schluessel and not stick:
             self.melde(kennung, "Bitte tippe dein Passwort ein.")
             return
-        datei = self.datei(o)
+        versuche = [{"schluessel": schluessel, "stick": stick}]
+        if passwort and (schluessel or stick) and not o["schluessel"] and not o["stick"].strip():
+            versuche.append({"schluessel": "", "stick": ""})        # nur gemerkt, nicht selbst gewählt: vielleicht braucht es das nicht mehr
+        self.falsch.discard(kennung)
         p = QProcess(self)
         z = {"p": p, "datei": datei, "stand": "geht auf", "liste": [], "zahl": 0, "alle": 0, "text": "", "rest": b"", "bis": 0}
         self.offene[kennung] = z
@@ -116,7 +149,7 @@ class Passwoerter(QObject):
         p.finished.connect(lambda *_: self.zu_ende(kennung, z))
         p.errorOccurred.connect(lambda f: f == QProcess.ProcessError.FailedToStart and self.zu_ende(kennung, z))
         p.start(sys.executable, ["-I", kdbx.__file__])
-        self.schicke(z, was="auf", datei=datei, passwort=passwort, schluessel=o["schluessel"], stick=o["stick"].strip())
+        self.schicke(z, was="auf", datei=datei, passwort=passwort, versuche=versuche)
         self.beruehre(kennung, z)
         self.uhr.start()
         self.melde(kennung)
@@ -169,6 +202,8 @@ class Passwoerter(QObject):
 
     def ki_geaendert(self):
         self.sieh_nach()
+        if self.ki_am_steuer() and not any(w["o"]["trotzki"] for w in self.w.alle() if w["art"] == "passwort"):
+            self.k.raeume_geheimes()        # auch was schon kopiert war
         self.geaendert.emit("")
 
     # ------------------------------------------------------------ Suchen und kopieren
@@ -186,7 +221,6 @@ class Passwoerter(QObject):
         z = self.offene.get(kennung)
         if z and z["stand"] == "offen" and feld in ("nutzer", "passwort", "code", "seite"):
             self.beruehre(kennung, z)
-            z["wunsch"] = (nr, feld)
             self.schicke(z, was="gib", nr=nr, feld=feld)
 
     def lies(self, kennung, z):
@@ -198,6 +232,8 @@ class Passwoerter(QObject):
 
     def antwort(self, kennung, z, a):
         if a.get("fehler"):
+            if a.get("falsch"):
+                self.falsch.add(kennung)
             self.melde(kennung, a["fehler"])
             return
         if a["was"] == "auf":
@@ -207,11 +243,11 @@ class Passwoerter(QObject):
             return
         if a["was"] == "suche":
             z.update(liste=a["liste"], zahl=a["zahl"], alle=a["alle"])
-        elif z.get("wunsch", ("", ""))[1] == "seite":
+        elif a["feld"] == "seite":
             self.w.oeffne("", a["text"])
         else:
             o = self.optionen(kennung)
-            nr, feld = z["wunsch"]
+            nr, feld = a["nr"], a["feld"]
             self.k.kopiere_geheim(a["text"], o["weg"])
             self.kopiert = {kennung: {"nr": nr, "feld": feld, "bis": round((time.time() + o["weg"]) * 1000), "rest": a["rest"]}}
         self.melde(kennung)
@@ -233,6 +269,7 @@ class Passwoerter(QObject):
     def nimm(self, kennung, was, pfad):
         if was in ("datei", "schluessel") and self.optionen(kennung) is not None:
             self.sperre(kennung)
+            self.falsch.discard(kennung)
             self.w.setze(kennung, was, pfad)
             self.melde(kennung)
 

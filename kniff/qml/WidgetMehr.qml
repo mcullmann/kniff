@@ -12,12 +12,13 @@ ColumnLayout {
     Auswahl {
         visible: feld.karte.o.immer
         Layout.fillWidth: true
-        readonly property var orte: [["tisch", "Hinter den Fenstern"], ["vorn", "Immer vor den Fenstern"], ["links", "Am linken Rand, Fenster rücken"], ["rechts", "Am rechten Rand, Fenster rücken"]]
+        readonly property var orte: [["tisch", "Hinter den Fenstern"], ["vorn", "Immer im Vordergrund"], ["links", "Am linken Rand, Fenster daneben"], ["rechts", "Am rechten Rand, Fenster daneben"]]
         Accessible.name: "Wo es liegt"
         model: orte.map(o => o[1])
         currentIndex: orte.findIndex(o => o[0] === feld.ort)
         onActivated: i => Widgets.docke(feld.karte.kennung, orte[i][0])
     }
+    Schrift { visible: feld.karte.o.immer; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Oder zieh das Widget mit der Maus an den linken oder rechten Bildschirmrand. Fenster legen sich dann daneben." }
     Knopf { text: "Für Experten"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
     Loader {
         Layout.fillWidth: true

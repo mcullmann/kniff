@@ -249,7 +249,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
 
-**Widgets auf dem Schreibtisch.** Jedes Widget lässt sich über die Nadel, durch Ziehen aus der Fläche oder über „Widget hinzufügen“ im Menü des Schreibtischs dauerhaft ablegen. Dort wird es an jeder freien Stelle angefasst und verschoben, an Kanten und Ecken in der Größe verändert; Kanten rasten am Bildschirmrand und aneinander ein, mit gedrückter Alt-Taste nicht. Je nach Inhalt vergrößert sich die Darstellung oder die Zahl der Einträge. Ein Rechtsklick bietet vier Lagen an: hinter den Fenstern, immer vor den Fenstern sowie angedockt am linken oder rechten Rand. Angedockte Widgets belegen einen Streifen, den große und angeordnete Fenster frei lassen; dieselbe Wirkung hat das Ziehen bis an den Rand. „Alle Widgets festhalten“ sperrt Lage und Größe. Gespeichert werden Bildschirm, nächstgelegene Ecke und Abstand, sodass ein Widget nach einem Wechsel der Auflösung erreichbar bleibt.
+**Widgets auf dem Schreibtisch.** Jedes Widget lässt sich über die Nadel, durch Ziehen aus der Fläche oder über „Widget hinzufügen“ im Menü des Schreibtischs dauerhaft ablegen. Dort wird es an jeder freien Stelle angefasst und verschoben, an Kanten und Ecken in der Größe verändert; Kanten rasten am Bildschirmrand und aneinander ein, mit gedrückter Alt-Taste nicht. Je nach Inhalt vergrößert sich die Darstellung oder die Zahl der Einträge. Ein Rechtsklick bietet vier Lagen an: hinter den Fenstern, immer im Vordergrund sowie angedockt am linken oder rechten Rand. Angedockte Widgets belegen einen Streifen, den große und angeordnete Fenster frei lassen; dieselbe Wirkung hat das Ziehen, bis das Widget den Rand berührt. Vom Rand gelöst, bleibt es im Vordergrund. Die Nadel neben dem Zahnrad wechselt zwischen Vordergrund und Hintergrund. „Alle Widgets festhalten“ sperrt Lage und Größe. Gespeichert werden Bildschirm, nächstgelegene Ecke und Abstand, sodass ein Widget nach einem Wechsel der Auflösung erreichbar bleibt.
 
 ![Widgets auf dem Schreibtisch, rechts angedockt](docs/bilder/widgets-schreibtisch.png)
 
@@ -650,14 +650,15 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 
 | Gegenstand | Verhalten |
 |---|---|
-| Masterpasswort | wird bei jedem Aufschließen eingegeben, weder gespeichert noch protokolliert und nie als Teil einer Befehlszeile übergeben; bis zum Abschließen verbleibt es im Arbeitsspeicher eines eigenen Vorgangs (`kniff/kdbx.py`), damit geänderte Dateien neu gelesen werden können |
-| Schutz des Vorgangs | andere Programme desselben Kontos dürfen seinen Speicher nicht lesen, ein Speicherabzug nach Abstürzen unterbleibt (`PR_SET_DUMPABLE`); er endet mit der Oberfläche |
+| Masterpasswort | wird bei jedem Aufschließen eingegeben, weder gespeichert noch protokolliert und nie als Teil einer Befehlszeile übergeben; bis zum Abschließen verbleibt es im Arbeitsspeicher eines eigenen Vorgangs (`kniff/kdbx.py`), damit geänderte Dateien neu gelesen werden können. Eingabefeld und Zwischenablage gehören zur Oberfläche; Reste der Eingabe und kopierter Werte können deshalb bis zu deren Ende in ihrem Arbeitsspeicher verbleiben |
+| Schlüsseldatei und Sicherheitsstick | werden aus den Einstellungen von KeePassXC (`LastKeyFiles`, `LastChallengeResponse`) übernommen, sofern im Widget nichts anderes gewählt ist |
+| Schutz des eigenen Vorgangs | andere Programme desselben Kontos dürfen seinen Speicher nicht lesen, ein Speicherabzug nach Abstürzen unterbleibt (`PR_SET_DUMPABLE`); er endet mit der Oberfläche |
 | Anzeige | Titel, Nutzername und auf Wunsch die Gruppe; Passwörter werden nie angezeigt. Notizen, frühere Fassungen und der Papierkorb bleiben außen vor |
 | Zwischenablage | kopierte Werte tragen die Kennzeichnung `x-kde-passwordManagerHint`, erscheinen nicht unter Win + V und werden nach 20 Sekunden entfernt, sofern nichts anderes kopiert wurde. KDE Connect überträgt sie nicht, solange die von Kniff gesetzte Vorgabe `sendPassword=false` gilt |
 | Abschließen | auf Knopfdruck, 5 Minuten nach der letzten Benutzung, beim Sperren des Bildschirms und beim Entfernen des Widgets |
-| KI-Helfer | arbeitet ein Helfer mit der Freigabe „alles“, schließt das Widget ab und lässt sich bis zu dessen Ende nicht öffnen |
+| KI-Helfer | arbeitet ein Helfer mit der Freigabe „alles“, schließt das Widget ab, entfernt einen kopierten Wert sofort und lässt sich bis zum Ende des Helfers nicht öffnen |
 
-Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beide Fristen, die angezeigten Felder und das gleichzeitige Sperren von KeePassXC. Grenzen: Unter X11 kann jedes Programm desselben Kontos Tastatureingaben und Zwischenablage mitlesen; dies gilt für KeePassXC in gleicher Weise. Der Arbeitsspeicher kann ohne verschlüsselte Auslagerungsdatei auf die Festplatte gelangen.
+Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beide Fristen, die angezeigten Felder und das gleichzeitige Sperren von KeePassXC. Grenzen: Unter X11 kann jedes Programm desselben Kontos Tastatureingaben und Zwischenablage mitlesen; dies gilt für KeePassXC in gleicher Weise. Der Arbeitsspeicher kann ohne verschlüsselte Auslagerungsdatei auf die Festplatte gelangen, bei eingerichtetem `systemd-coredump` auch durch einen Absturz der Oberfläche.
 
 **Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/kniff/widgets.json`, zuletzt abgerufene Daten in `~/.cache/kniff`. Beide Orte sind nur für die angemeldete Person lesbar.
 
@@ -675,7 +676,7 @@ Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beid
 | Schlagzeilen | mehrere Adressen, Wortfilter, Zahl der Einträge, Abrufabstand |
 | Mein Rechner | Verlauf, einzelne Kerne, Temperatur, Netz, Laufzeit und Last, Prozesse, weitere Laufwerke, Messabstand |
 | Einkaufszettel, Lernzeit, Karteikarten, Stempeluhr | Sortierung und Vorschläge; Dauer der Abschnitte; Abstände der Wiederholung und Abfragerichtung; Sollzeit und Aufgaben |
-| Internet, Läuft alles? | Gegenstelle, Messabstand, Datenverkehr, Meldungen |
+| Internet, Läuft alles? | Reihenfolge der Ziele (mit der Maus oder Pfeilen), Gegenstelle, Messabstand, Datenverkehr, Meldungen |
 | Passwörter | Fristen für Abschließen und Zwischenablage, Schlüsseldatei, Sicherheitsstick, Zahl und Felder der Treffer |
 | Eigener Befehl | beliebiger Shell-Befehl, Abstand, Zeilenzahl |
 

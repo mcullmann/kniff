@@ -7,7 +7,7 @@ ColumnLayout {
     required property var karte
     readonly property var p: Widgets.passwoerter
     property int nr: 0
-    readonly property var s: { nr; Widgets.richtetEin; karte.o.datei; karte.o.schluessel; return JSON.parse(p.stand(karte.kennung)); }
+    readonly property var s: { nr; Widgets.richtetEin; karte.o.datei; karte.o.schluessel; karte.o.stick; return JSON.parse(p.stand(karte.kennung)); }
     readonly property bool offen: s.stand === "offen"
     readonly property string titel: offen ? s.name : "Passwörter"
     property string gewaehlt: ""
@@ -47,7 +47,7 @@ ColumnLayout {
             Knopf { padding: 5; bild: "ordner"; text: "Datei suchen"; onClicked: feld.p.waehle(feld.karte.kennung, "datei") }
             Knopf { visible: !feld.s.gibts; padding: 5; bild: "plus"; text: "Neue anlegen"; onClicked: feld.p.programm(feld.karte.kennung) }
             Knopf { visible: feld.karte.einstellen; padding: 5; bild: "schloss"; text: feld.s.schluessel || "Schlüsseldatei"; onClicked: feld.p.waehle(feld.karte.kennung, "schluessel") }
-            Bildknopf { visible: feld.karte.einstellen && feld.s.schluessel !== ""; bild: "zu"; groesse: 12; padding: 7; text: "Ohne Schlüsseldatei"; onClicked: feld.p.nimm(feld.karte.kennung, "schluessel", "") }
+            Bildknopf { visible: feld.karte.einstellen && feld.s.eigener; bild: "zu"; groesse: 12; padding: 7; text: "Ohne Schlüsseldatei"; onClicked: feld.p.nimm(feld.karte.kennung, "schluessel", "") }
         }
     }
 
@@ -56,7 +56,8 @@ ColumnLayout {
         visible: feld.s.da && feld.s.gibts && !feld.offen && !feld.karte.einstellen
         spacing: 7
         Satz { visible: feld.s.ki; text: "Gerade bedient eine KI deinen Rechner. Solange bleibt der Tresor zu, damit sie nichts mitliest." }
-        Satz { visible: !feld.s.ki; text: "Tippe das Passwort für „" + feld.s.name + "“ ein." }
+        Satz { visible: !feld.s.ki; text: "Tippe das Passwort für „" + feld.s.name + "“ ein." + (feld.s.falsch ? " Die Datei liegt im Ordner „" + feld.s.ordner + "“." : "") }
+        Satz { visible: feld.s.schluessel !== "" && !feld.s.ki; font.pixelSize: 12; text: "Dazu nehme ich deine Schlüsseldatei „" + feld.s.schluessel + "“." }
         RowLayout {
             visible: !feld.s.ki
             spacing: 6
@@ -74,7 +75,19 @@ ColumnLayout {
             Knopf { visible: feld.s.stand === "zu"; betont: true; padding: 7; text: "Öffnen"; onClicked: feld.auf() }
             Knopf { visible: feld.s.stand !== "zu"; padding: 7; text: "Abbrechen"; onClicked: feld.p.sperre(feld.karte.kennung) }
         }
-        Satz { visible: feld.karte.o.stick !== "" && feld.s.stand !== "zu"; text: "Berühre jetzt deinen Sicherheitsstick." }
+        Satz { visible: feld.s.stick !== "" && feld.s.stand !== "zu"; text: "Berühre jetzt deinen Sicherheitsstick." }
+    }
+
+    Schrift { visible: text !== "" && !feld.offen && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; font.weight: Font.DemiBold; text: feld.s.fehler; Accessible.role: Accessible.AlertMessage }
+    // Das Passwort stimmt oft, und trotzdem fehlt etwas: KeePassXC setzt Schlüsseldatei und Stick von selbst ein.
+    Satz { visible: feld.s.falsch && !feld.offen && !feld.karte.einstellen; text: "Stimmt das Passwort sicher? Dann braucht deine Datei vielleicht noch eine Schlüsseldatei oder einen Sicherheitsstick, oder es ist die falsche Datei." }
+    Flow {
+        visible: feld.s.falsch && !feld.offen && !feld.karte.einstellen
+        Layout.fillWidth: true
+        spacing: 6
+        Knopf { padding: 5; bild: "schloss"; text: "Schlüsseldatei wählen"; onClicked: feld.p.waehle(feld.karte.kennung, "schluessel") }
+        Knopf { visible: feld.s.stick === ""; padding: 5; bild: "chip"; text: "Ich habe einen Stick"; onClicked: { feld.karte.setze("stick", "2"); feld.karte.einstellen = false; } }
+        Knopf { padding: 5; bild: "ordner"; text: "Andere Datei"; onClicked: feld.karte.einstellen = true }
     }
 
     // ---- Offen
@@ -152,6 +165,6 @@ ColumnLayout {
         color: Thema.text
         text: "Kopiert. Klicke in das Feld, in das es soll, und drücke Strg + V. In " + feld.rest + " s ist es wieder weg." + (feld.s.kopiert.feld === "code" && feld.s.kopiert.rest < 8 ? " Beeil dich: Der Code wechselt gleich." : "")
     }
-    Schrift { visible: text !== "" && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; font.weight: Font.DemiBold; text: feld.s.fehler; Accessible.role: Accessible.AlertMessage }
+    Schrift { visible: text !== "" && feld.offen && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; font.weight: Font.DemiBold; text: feld.s.fehler; Accessible.role: Accessible.AlertMessage }
     Knopf { visible: feld.s.da && feld.s.gibts && !feld.karte.einstellen; padding: 5; bild: "fenster"; text: "KeePassXC öffnen"; onClicked: feld.p.programm(feld.karte.kennung) }
 }

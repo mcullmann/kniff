@@ -42,6 +42,14 @@ function naechste(kante, linien) {
     return beste;
 }
 
+// An welchem Rand es beim Loslassen andockt: Die Maus ist ganz außen, oder das Widget berührt den Rand. Liegt dort ein weiterer Bildschirm, zählt nur die Maus.
+function randVon(r, maus, s, schirme) {
+    const re = s.echtx + s.width, daneben = x => schirme.some(a => (a.echtx !== s.echtx || a.echty !== s.echty) && (a.echtx + a.width === x || a.echtx === x) && a.echty < s.echty + s.height && s.echty < a.echty + a.height);
+    if (maus.x <= s.echtx + 2 || r.x <= s.echtx + 4 && !daneben(s.echtx)) return "links";
+    if (maus.x >= re - 3 || r.x + r.width >= re - 4 && !daneben(re)) return "rechts";
+    return "";
+}
+
 // Linien, an denen Kanten einrasten: der Rand des Bildschirms und die Kanten der anderen Widgets, bündig oder mit Abstand daneben.
 function linien(andere, f, abstand) {
     const x = { a: [f.x, f.x + RAND], e: [f.x + f.width, f.x + f.width - RAND] }, y = { a: [f.y, f.y + RAND], e: [f.y + f.height, f.y + f.height - RAND] };

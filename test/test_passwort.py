@@ -70,6 +70,20 @@ class Lesen(unittest.TestCase):
                 gib(i, was)
         self.assertEqual(b.suche("", 9)["liste"][0]["nr"], hexnr(NR[1]))        # zuletzt Benutztes steht vorn
 
+    def test_neues_passwort_schliesst_ab(self):
+        with tempfile.TemporaryDirectory() as o:
+            d = Path(o) / "a.kdbx"
+            d.write_text("1")
+            with mock.patch.object(kdbx, "hole_xml", return_value=XML):
+                b = kdbx.Brett({"datei": str(d)})
+            d.write_text("22")
+            with mock.patch.object(kdbx, "hole_xml", side_effect=kdbx.Fehler("halb")) as lauf:
+                self.assertEqual([b.suche("bank", 9)["zahl"] for _ in range(3)], [2, 2, 2])
+                self.assertEqual(lauf.call_count, 1, "nicht bei jedem Buchstaben neu")
+            d.write_text("333")
+            with mock.patch.object(kdbx, "hole_xml", side_effect=kdbx.Falsch("x")), self.assertRaises(kdbx.Zu):
+                b.suche("bank", 9)
+
     def test_verweis_im_kreis(self):
         alle = {hexnr(NR[1]): {"Password": "{REF:P@I:" + hexnr(NR[1]) + "}"}}
         self.assertIn("{REF:", kdbx.wert(alle, hexnr(NR[1]), "Password"))
@@ -121,6 +135,18 @@ class Echt(unittest.TestCase):
         self.assertIn("passt nicht", antworten[0]["fehler"])
         self.assertNotIn("falsch geraten", json.dumps(antworten) + fehler)
 
+    def test_schluesseldatei(self):
+        """KeePassXC setzt eine gemerkte Schlüsseldatei von selbst ein; ohne sie sähe das richtige Passwort falsch aus."""
+        schluessel = os.path.join(self.o.name, "s.key")
+        Path(schluessel).write_bytes(b"x" * 32)
+        neu = os.path.join(self.o.name, "k.kdbx")
+        p = subprocess.run(["keepassxc-cli", "db-create", "-p", "-k", schluessel, neu], input=(self.WORT + "\n") * 2, text=True, encoding="utf-8", capture_output=True, check=False, env={**os.environ, "LC_ALL": "C.UTF-8"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        mit, ohne = {"schluessel": schluessel, "stick": ""}, {"schluessel": "", "stick": ""}
+        self.assertTrue(self.rede({**self.auf(), "datei": neu, "versuche": [ohne]})[0][0]["falsch"])
+        for datei, versuche in ((neu, [mit]), (neu, [ohne, mit]), (self.datei, [mit, ohne])):
+            self.assertTrue(self.rede({**self.auf(), "datei": datei, "versuche": versuche})[0][0].get("offen"), versuche)
+
     def test_keine_datenbank(self):
         Path(self.datei).write_text("kein Tresor")
         self.assertIn("keine Datei von KeePassXC", self.rede(self.auf())[0][0]["fehler"])
@@ -131,6 +157,28 @@ class Echt(unittest.TestCase):
         with mock.patch.object(subprocess, "run", return_value=mock.Mock(returncode=0, stdout=XML)) as lauf:
             kdbx.hole_xml(self.auf())
         self.assertNotIn(self.WORT, " ".join(lauf.call_args[0][0]))
+
+
+class Gemerkt(unittest.TestCase):
+    def test_was_keepassxc_dazu_nimmt(self):
+        """Der Wortlaut stammt aus einer echten keepassxc.ini von KeePassXC 2.7.6."""
+        from kniff import passwort
+        with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": o, "XDG_CONFIG_HOME": o + "/leer", "HOME": o}):
+            from PyQt6.QtCore import QSettings
+            datei, schluessel, ini = o + "/k.kdbx", o + "/k.keyx", o + "/keepassxc/keepassxc.ini"
+            for d in (datei, schluessel):
+                Path(d).touch()
+            s = QSettings(ini, QSettings.Format.IniFormat)
+            s.setValue("LastActiveDatabase", datei)
+            s.setValue("LastKeyFiles", {datei: schluessel, o + "/andere.kdbx": "/nix"})
+            s.setValue("LastChallengeResponse", {datei: "1234567:2"})
+            s.sync()
+            self.assertEqual(passwort.zuletzt_benutzt(), [datei])
+            self.assertEqual(passwort.gemerktes(datei), (schluessel, "2:1234567"))
+            self.assertEqual(passwort.gemerktes(o + "/andere.kdbx"), ("", ""), "die Schlüsseldatei gibt es nicht mehr")
+            Path(ini).write_text("[General]\nLastKeyFiles=@Variant(\\0\\0\\0\\x1c\\0\\0\\0\\x1\\0\\0\\0\\x4\\0/\\0x\\0\\0\\0\\n\\0\\0\\0\\x4\\0/\\0y)\n")
+            with mock.patch("os.path.isfile", return_value=True):
+                self.assertEqual(passwort.gemerktes("/x"), ("/y", ""))
 
 
 class Rahmen(unittest.TestCase):
@@ -153,6 +201,8 @@ class Rahmen(unittest.TestCase):
         self.k.ki.stufe.return_value = "alles"
         vorgabe = next(a for a in json.loads((Path(passwort.__file__).parent / "daten/widgets.json").read_text("utf-8")) if a["art"] == "passwort")["vorgabe"]
         self.eines = {"id": "a", "art": "passwort", "o": {**vorgabe, "datei": "/x.kdbx"}}
+        self.k.raeume_geheimes = mock.Mock()
+        self.w.alle = lambda: [self.eines]
         self.w.finde = lambda k: (0, 0, self.eines if k == "a" else None)
         self.p = passwort.Passwoerter(self.w)
         self.lauf = mock.Mock()
@@ -173,10 +223,10 @@ class Rahmen(unittest.TestCase):
         self.k.ki.laeuft = [{"pid": 1}]
         self.eines["o"]["trotzki"] = True
         self.p.ki_geaendert()
-        self.assertFalse(self.zu())
+        self.assertFalse(self.zu() or self.k.raeume_geheimes.called)
         self.eines["o"]["trotzki"] = False
         self.p.ki_geaendert()
-        self.assertTrue(self.zu())
+        self.assertTrue(self.zu() and self.k.raeume_geheimes.called)
         self.p.schliesse_auf("a", "egal")
         self.assertFalse(self.p.offene)
 
@@ -191,8 +241,7 @@ class Rahmen(unittest.TestCase):
         self.assertTrue(self.zu())
 
     def test_kopieren(self):
-        self.z["wunsch"] = ("01", "passwort")
-        self.p.antwort("a", self.z, {"was": "gib", "text": "GANZ-GEHEIM", "rest": 0})
+        self.p.antwort("a", self.z, {"was": "gib", "nr": "01", "feld": "passwort", "text": "GANZ-GEHEIM", "rest": 0})
         self.k.kopiere_geheim.assert_called_once_with("GANZ-GEHEIM", 20)
         with mock.patch("kniff.kdbx.werkzeug", return_value=["x"]):
             self.assertNotIn("GANZ-GEHEIM", self.p.stand("a"))      # nach QML geht nur, dass kopiert wurde
