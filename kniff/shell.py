@@ -222,11 +222,14 @@ class Kern(QObject):
         app.screenRemoved.connect(lambda *_: self.neue_lage.start())
         app.primaryScreenChanged.connect(lambda *_: self.neue_lage.start())
         self.lies_schreibtisch()
+        self.geheimuhr = QTimer(self, singleShot=True)
+        self.geheimuhr.timeout.connect(self.raeume_geheimes)
         self.widgets = Widgets(self)
         self.downloads = Downloads(self)
         self.backupwache = Backupwache(self)
         self.korb = Korb(self)
         self.ki = KI(self)
+        self.ki.geaendert.connect(self.widgets.passwoerter_.ki_geaendert)
         self.bildtext = bildtext.Wache(self)
         self.iphone = IPhone(self, self.system_.dbus)
         self.verbindung = Halter(lambda: self.regelung("handy.halten") is not False, lambda: "org.kde.kdeconnect.daemon.desktop" not in self.regelung.gemerkt.get("autostart.aus", []), self.frisch_kopiert)
@@ -1922,12 +1925,23 @@ class Kern(QObject):
         b.geaendert.emit()
         return alt
 
-    def kopiere_geheim(self, text):
-        """Für Einmalcodes: lässt sich einfügen, bleibt aber wie ein Passwort aus dem Verlauf der Zwischenablage."""
+    def kopiere_geheim(self, text, sekunden=0):
+        """Für Passwörter und Einmalcodes: lässt sich einfügen, bleibt aber aus dem Verlauf der Zwischenablage. sekunden: danach ist es wieder weg."""
+        self.geheimuhr.stop()
         d = QMimeData()
         d.setText(text)
         d.setData("x-kde-passwordManagerHint", b"secret")
         QGuiApplication.clipboard().setMimeData(d)
+        if sekunden:
+            self.geheimuhr.start(sekunden * 1000)
+
+    def raeume_geheimes(self):
+        """Nimmt nur weg, was Kniff selbst als geheim hineingelegt hat; inzwischen anderes Kopiertes bleibt."""
+        z = self.zwischenablage
+        if self.geheimuhr.isActive():
+            self.geheimuhr.stop()
+        if z.ownsClipboard() and z.mimeData().hasFormat("x-kde-passwordManagerHint"):
+            z.clear()
 
     def meldung_ohne_knoepfe(self, n):
         if self.eigene_knoepfe.pop(n, None) is not None:
@@ -2063,6 +2077,8 @@ class Kern(QObject):
         if self.regelung("ablage.sperre"):
             self.leereAblage()
             self.zwischenablage.clear()
+        self.widgets.passwoerter_.sperre_alle()
+        self.raeume_geheimes()
         self.werk.geschieht("sperren")
         if any(f["beim_sperren"] and f["offen"] for f in geheim.liste()):
             self.starte_kniff("verschluesseln", "--sperren")

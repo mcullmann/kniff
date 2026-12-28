@@ -73,6 +73,15 @@
   {"id": "nur", "name": "Zeigen", "art": "wahl", "werte": {"alles": "Festes und Kopiertes", "fest": "nur feste Texte", "kopiert": "nur Kopiertes"}},
   {"id": "anzahl", "name": "Einträge", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
   {"id": "zeilen", "name": "Zeilen je Eintrag", "art": "regler", "von": 1, "bis": 6, "schritt": 1, "einheit": ""}]},
+ {"art": "passwort", "name": "Passwörter", "bild": "schloss", "fuer": ["arbeit", "zuhause", "technik"], "waechst": "liste", "hilfe": "Aus KeePassXC suchen und kopieren, ohne das große Fenster", "einstellbar": true, "vorgabe": {"datei": "", "schluessel": "", "stick": "", "sperren": 5, "weg": 20, "anzahl": 5, "nutzer": true, "gruppen": false, "mitsperren": false, "trotzki": false}, "mehr": [
+  {"id": "sperren", "name": "Von allein abschließen nach", "art": "regler", "von": 1, "bis": 240, "schritt": 1, "einheit": "min", "hilfe": "Gezählt wird, seit du das Widget zuletzt benutzt hast. Mit dem Bildschirm wird immer mitgesperrt."},
+  {"id": "weg", "name": "Kopiertes verschwindet nach", "art": "regler", "von": 5, "bis": 120, "schritt": 5, "einheit": "s"},
+  {"id": "anzahl", "name": "Einträge", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "nutzer", "name": "Nutzernamen zeigen", "art": "schalter"},
+  {"id": "gruppen", "name": "Gruppen zeigen", "art": "schalter"},
+  {"id": "stick", "name": "Sicherheitsstick (YubiKey)", "art": "text", "platz": "2 oder 2:1234567", "hilfe": "Steckplatz und, bei mehreren Sticks, die Seriennummer."},
+  {"id": "mitsperren", "name": "KeePassXC mit abschließen", "art": "schalter"},
+  {"id": "trotzki", "name": "Öffnen trotz KI am Steuer", "art": "schalter", "hilfe": "Die KI kann dann mitlesen, was du kopierst."}]},
  {"art": "starter", "name": "Schnellstart", "bild": "stern", "fuer": ["zuhause", "schule", "arbeit", "spielen"], "waechst": "liste", "hilfe": "Große Knöpfe für Programme, Webseiten und Ordner", "einstellbar": true, "listen": {"liste": {"ziel": "", "art": "", "text": "", "bild": ""}}, "vorgabe": {"liste": [], "groesse": 40, "namen": true}, "mehr": [
   {"id": "groesse", "name": "Größe der Bilder", "art": "regler", "von": 20, "bis": 96, "schritt": 4, "einheit": "Punkte"},
   {"id": "namen", "name": "Namen darunter zeigen", "art": "schalter"}]},

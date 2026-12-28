@@ -21,7 +21,7 @@ from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, py
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, erreichbar, holen, messen, programme, rechnen, widgetwerk  # noqa: E402
+from . import design, einstellungen, erreichbar, holen, messen, passwort, programme, rechnen, widgetwerk  # noqa: E402
 from .dienste import rufe  # noqa: E402
 from .kalender import LAENDER, feiertage  # noqa: E402
 from .modell import Zeilen  # noqa: E402
@@ -230,6 +230,7 @@ class Widgets(QObject):
         self.freie = Zeilen(["id", "art", "o"], self)       # jedes in einem eigenen Fenster, vor den Programmen
         self.fenster, self.masse, self.fuer_tisch = {}, {}, False
         self.richtet = False
+        self.passwoerter_ = passwort.Passwoerter(self)
         self.laeuft, self.zuletzt = {}, {}
         self.versucht = {}
         self.entfernt = None
@@ -283,6 +284,10 @@ class Widgets(QObject):
     @pyqtProperty(QObject, constant=True)
     def aufSchreibtisch(self):
         return self.grund
+
+    @pyqtProperty(QObject, constant=True)
+    def passwoerter(self):
+        return self.passwoerter_
 
     @pyqtProperty(bool, notify=aufbauGeaendert)
     def draussen(self):
@@ -879,7 +884,7 @@ class Widgets(QObject):
     def richteEin(self, paket):
         """Holt ein freiwilliges Programm aus den Paketquellen; das System fragt vorher nach dem Passwort."""
         befehl = next((b for b in EINRICHTEN if shutil.which(b[0])), None)
-        if paket not in ("rclone", "gnome-online-accounts-gtk") or self.richtet:
+        if paket not in ("rclone", "gnome-online-accounts-gtk", "keepassxc") or self.richtet:
             return
         if not befehl or not shutil.which("pkexec"):
             self.k.selbstmeldung("Einrichten", f"Das geht hier nicht von allein. Bitte das Paket {paket} über die Programmverwaltung holen.")
@@ -891,7 +896,7 @@ class Widgets(QObject):
             if code == 0:
                 self.lies_quellen()
             if code or not self.offen:
-                self.k.selbstmeldung("Einrichten", "Das hat nicht geklappt." if code else "Fertig. Bei der Uhr kannst du den Speicher jetzt verbinden.")
+                self.k.selbstmeldung("Einrichten", "Das hat nicht geklappt." if code else "Fertig. Bei der Uhr geht es weiter.")
         self.richtet = True
         self.quellenGeaendert.emit()
         self.k.befehle.los(["pkexec", *befehl, paket], da)

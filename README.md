@@ -224,13 +224,14 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 
-**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser, Taschenrechner und Zwischenablage sowie die vierzehn Arten der folgenden Tabelle; jede Art ist mehrfach möglich. Die Auswahl lässt sich nach Zuhause, Schule, Arbeit, Spielen und Technik eingrenzen und durchsuchen. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser, Taschenrechner und Zwischenablage sowie die weiteren Arten der folgenden Tabelle; jede Art ist mehrfach möglich. Die Auswahl lässt sich nach Zuhause, Schule, Arbeit, Spielen und Technik eingrenzen und durchsuchen. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
 
 | Widget | Funktion |
 |---|---|
 | Zwischenablage | zuletzt Kopiertes und feste Texte; ein Klick fügt in das zuletzt benutzte Fenster ein |
+| Passwörter | Suche in der Datenbank von [KeePassXC](https://keepassxc.org/), Kopieren von Nutzername, Passwort und Einmalcode, Öffnen der zugehörigen Seite |
 | Schnellstart | Programme, Webseiten, Ordner und Dateien als Schaltflächen |
 | Einkaufszettel | Eingabe mehrerer Dinge mit Komma, Sortierung nach Regalen, Vorschläge aus früheren Einkäufen, Übergabe an das Handy als QR-Code |
 | Essensplan | Gerichte je Tag, Vorschläge aus bereits eingetragenen |
@@ -643,6 +644,21 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Kniff. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
+**Passwörter aus KeePassXC.** Das Widget setzt ein eingerichtetes KeePassXC voraus und schlägt die dort zuletzt geöffnete Datenbank (`.kdbx`) vor. Zum Entschlüsseln dient ausschließlich dessen Kommandozeilenprogramm `keepassxc-cli`; die Datenbank wird nur gelesen. Angelegt und geändert werden Einträge in KeePassXC selbst; Änderungen an der Datei übernimmt das Widget bei der nächsten Suche.
+
+![Widget „Passwörter“ mit Beispieldaten](docs/bilder/passwoerter.png)
+
+| Gegenstand | Verhalten |
+|---|---|
+| Masterpasswort | wird bei jedem Aufschließen eingegeben, weder gespeichert noch protokolliert und nie als Teil einer Befehlszeile übergeben; bis zum Abschließen verbleibt es im Arbeitsspeicher eines eigenen Vorgangs (`kniff/kdbx.py`), damit geänderte Dateien neu gelesen werden können |
+| Schutz des Vorgangs | andere Programme desselben Kontos dürfen seinen Speicher nicht lesen, ein Speicherabzug nach Abstürzen unterbleibt (`PR_SET_DUMPABLE`); er endet mit der Oberfläche |
+| Anzeige | Titel, Nutzername und auf Wunsch die Gruppe; Passwörter werden nie angezeigt. Notizen, frühere Fassungen und der Papierkorb bleiben außen vor |
+| Zwischenablage | kopierte Werte tragen die Kennzeichnung `x-kde-passwordManagerHint`, erscheinen nicht unter Win + V und werden nach 20 Sekunden entfernt, sofern nichts anderes kopiert wurde. KDE Connect überträgt sie nicht, solange die von Kniff gesetzte Vorgabe `sendPassword=false` gilt |
+| Abschließen | auf Knopfdruck, 5 Minuten nach der letzten Benutzung, beim Sperren des Bildschirms und beim Entfernen des Widgets |
+| KI-Helfer | arbeitet ein Helfer mit der Freigabe „alles“, schließt das Widget ab und lässt sich bis zu dessen Ende nicht öffnen |
+
+Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beide Fristen, die angezeigten Felder und das gleichzeitige Sperren von KeePassXC. Grenzen: Unter X11 kann jedes Programm desselben Kontos Tastatureingaben und Zwischenablage mitlesen; dies gilt für KeePassXC in gleicher Weise. Der Arbeitsspeicher kann ohne verschlüsselte Auslagerungsdatei auf die Festplatte gelangen.
+
 **Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/kniff/widgets.json`, zuletzt abgerufene Daten in `~/.cache/kniff`. Beide Orte sind nur für die angemeldete Person lesbar.
 
 **Feiertage.** Gesetzliche Feiertage der deutschen Länder und Österreichs werden berechnet und nicht abgerufen. Regelungen einzelner Gemeinden bleiben unberücksichtigt.
@@ -660,13 +676,14 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Mein Rechner | Verlauf, einzelne Kerne, Temperatur, Netz, Laufzeit und Last, Prozesse, weitere Laufwerke, Messabstand |
 | Einkaufszettel, Lernzeit, Karteikarten, Stempeluhr | Sortierung und Vorschläge; Dauer der Abschnitte; Abstände der Wiederholung und Abfragerichtung; Sollzeit und Aufgaben |
 | Internet, Läuft alles? | Gegenstelle, Messabstand, Datenverkehr, Meldungen |
+| Passwörter | Fristen für Abschließen und Zwischenablage, Schlüsseldatei, Sicherheitsstick, Zahl und Felder der Treffer |
 | Eigener Befehl | beliebiger Shell-Befehl, Abstand, Zeilenzahl |
 
 ![Widgets mit Optionen für Experten](docs/bilder/widgets-bastler.png)
 
 Ein eigener Befehl läuft mit den Rechten der angemeldeten Person, nur solange das Widget sichtbar ist und höchstens 20 Sekunden. Seine Ausgabe wird nicht gespeichert. Befehle aus einem geladenen Aufbau werden angezeigt und erst nach ausdrücklicher Erlaubnis ausgeführt. Gespeicherte Aufbauten enthalten Notizen, Aufgaben und eigene Termine, jedoch keine Zugangsdaten.
 
-**Freiwillige Bausteine.** `rclone` (Dropbox) und `gnome-online-accounts-gtk` (Google Drive, OneDrive) werden genutzt, wenn sie vorhanden sind, und sind keine Voraussetzung. Fehlt eines davon, bietet das Widget die Einrichtung über die Paketverwaltung an.
+**Freiwillige Bausteine.** `rclone` (Dropbox) und `gnome-online-accounts-gtk` (Google Drive, OneDrive) sowie `keepassxc` (Passwörter) werden genutzt, wenn sie vorhanden sind, und sind keine Voraussetzung. Fehlt eines davon, bietet das Widget die Einrichtung über die Paketverwaltung an.
 
 ## Aufbau
 
@@ -701,6 +718,7 @@ Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openb
 | `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
 | `kniff/widgets.py`, `kniff/widgetwerk.py`, `kniff/holen.py`, `kniff/erreichbar.py`, `kniff/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
 | `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
+| `kniff/passwort.py`, `kniff/kdbx.py` | Widget „Passwörter“; Lesen der Datenbank von KeePassXC in einem eigenen Vorgang |
 | `kniff/kinderzeit.py`, `kniff/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Kniff); Anzeige und Aufträge |
 | `kniff/programme.py` | installierte Programme, Suche, Autostart |
 | `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |

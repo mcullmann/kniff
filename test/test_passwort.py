@@ -1,0 +1,209 @@
+"""Das Widget „Passwörter“: Lesen der Datenbank, Einmalcodes und was nie nach außen darf."""
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from kniff import kdbx  # noqa: E402
+
+NR = [base64.b64encode(bytes([i + 1] * 16)).decode() for i in range(8)]
+
+
+def feld(k, v):
+    v = v.replace("&", "&amp;").replace("<", "&lt;")
+    return f"<String><Key>{k}</Key><Value>{v}</Value></String>"
+
+
+def eintrag(nr, titel, nutzer="", passwort="", mehr=""):
+    return f"<Entry><UUID>{nr}</UUID>{feld('Title', titel)}{feld('UserName', nutzer)}{feld('Password', passwort)}{mehr}</Entry>"
+
+
+def hexnr(nr):
+    return base64.b64decode(nr).hex()
+
+
+OTP = feld("otp", "otpauth://totp/x:y?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&period=30&digits=8")
+XML = f"""<?xml version="1.0" encoding="UTF-8"?><KeePassFile><Meta><RecycleBinEnabled>True</RecycleBinEnabled><RecycleBinUUID>{NR[7]}</RecycleBinUUID></Meta><Root><Group><UUID>{NR[0]}</UUID><Name>Root</Name>
+{eintrag(NR[1], "Bank", "mia", 'a ä<"', feld("URL", "bank.example/login") + OTP + feld("Notes", "streng vertraulich") + "<History>" + eintrag(NR[1], "Uralt", "", "vorher") + "</History>")}
+{eintrag(NR[2], "Bank", "tom", " mit leer ")}
+{eintrag(NR[3], "Verweis", "{REF:U@I:" + hexnr(NR[2]).upper() + "}", "{REF:P@I:" + hexnr(NR[2]).upper() + "}")}
+<Group><UUID>{NR[4]}</UUID><Name>Büro</Name>{eintrag(NR[5], "Mail", "b@x.example", "pw", feld("URL", "javascript:alert(1)"))}</Group>
+<Group><UUID>{NR[7]}</UUID><Name>Papierkorb</Name>{eintrag(NR[6], "Bank weg", "", "alt")}</Group>
+</Group></Root></KeePassFile>""".encode()
+
+
+class Lesen(unittest.TestCase):
+    def brett(self):
+        with tempfile.NamedTemporaryFile() as d, mock.patch.object(kdbx, "hole_xml", return_value=XML):
+            b = kdbx.Brett({"datei": d.name})
+        b.nachsehen = lambda: None
+        return b
+
+    def test_suche(self):
+        b = self.brett()
+        self.assertEqual([e["titel"] for e in b.suche("", 9)["liste"]], ["Bank", "Bank", "Mail", "Verweis"])
+        self.assertEqual([e["nutzer"] for e in b.suche("bank TOM", 9)["liste"]], ["tom"])
+        self.assertEqual([e["titel"] for e in b.suche("büro", 9)["liste"]], ["Mail"])
+        self.assertEqual(b.suche("bank", 1)["zahl"], 2)
+        for wort in ("uralt", "weg", "vertraulich", "leer"):       # frühere Fassungen, Papierkorb, Notizen, Passwörter
+            self.assertEqual(b.suche(wort, 9)["zahl"], 0, wort)
+
+    def test_treffer_nennen_nie_ein_passwort(self):
+        text = json.dumps(self.brett().suche("", 99), ensure_ascii=False)
+        for geheim in ('a ä', "mit leer", "otpauth", "GEZD", "vertraulich", "vorher"):
+            self.assertNotIn(geheim, text)
+
+    def test_geben(self):
+        b = self.brett()
+        gib = lambda i, was: b.gib(hexnr(NR[i]), was)["text"]       # noqa: E731
+        self.assertEqual((gib(1, "passwort"), gib(2, "passwort"), gib(3, "passwort"), gib(3, "nutzer")), ('a ä<"', " mit leer ", " mit leer ", "tom"))
+        self.assertEqual(gib(1, "seite"), "https://bank.example/login")
+        for i, was in ((5, "seite"), (6, "passwort"), (2, "code"), (2, "seite")):       # kein Webziel, Papierkorb, nicht eingetragen
+            with self.assertRaises(kdbx.Fehler):
+                gib(i, was)
+        self.assertEqual(b.suche("", 9)["liste"][0]["nr"], hexnr(NR[1]))        # zuletzt Benutztes steht vorn
+
+    def test_verweis_im_kreis(self):
+        alle = {hexnr(NR[1]): {"Password": "{REF:P@I:" + hexnr(NR[1]) + "}"}}
+        self.assertIn("{REF:", kdbx.wert(alle, hexnr(NR[1]), "Password"))
+
+    def test_einmalcodes(self):
+        """Prüfwerte aus RFC 6238, Anhang B."""
+        adresse = "otpauth://totp/x?secret={}&digits=8&algorithm={}"
+        for art, geheim, soll in (("SHA1", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "94287082"), ("SHA256", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA", "46119246")):
+            self.assertEqual(kdbx.einmalcode({"otp": adresse.format(geheim, art)}, 59), (soll, 1))
+        self.assertEqual(kdbx.einmalcode({"otp": "", "TOTP Seed": "gezd gnbv gy3t qojq gezd gnbv gy3t qojq", "TOTP Settings": "30;6"}, 59)[0], "287082")
+        with self.assertRaises(kdbx.Fehler):
+            kdbx.einmalcode({"otp": "otpauth://totp/x?secret=!!"}, 59)
+
+    def test_unlesbares(self):
+        with self.assertRaises(kdbx.Fehler):
+            kdbx.eintraege(b"<kaputt")
+
+
+@unittest.skipUnless(shutil.which("keepassxc-cli"), "KeePassXC fehlt")
+class Echt(unittest.TestCase):
+    """Mit dem echten Programm und einer Datenbank, die nur für den Test entsteht."""
+    WORT = "nur für den Test ä"
+
+    def setUp(self):
+        self.o = tempfile.TemporaryDirectory()
+        self.addCleanup(self.o.cleanup)
+        self.datei = os.path.join(self.o.name, "a b.kdbx")
+        xml = os.path.join(self.o.name, "x.xml")
+        Path(xml).write_bytes(XML)
+        subprocess.run(["keepassxc-cli", "import", "-p", xml, self.datei], input=(self.WORT + "\n") * 2, text=True, encoding="utf-8", capture_output=True, check=True, env={**os.environ, "LC_ALL": "C.UTF-8"})
+
+    def rede(self, *auftraege):
+        ein = "".join(json.dumps(a) + "\n" for a in auftraege)
+        p = subprocess.run([sys.executable, "-I", kdbx.__file__], input=ein, capture_output=True, text=True, timeout=60, check=False)
+        return [json.loads(z) for z in p.stdout.splitlines()], p.stderr
+
+    def auf(self, wort=WORT, **mehr):
+        return {"was": "auf", "datei": self.datei, "passwort": wort, **mehr}
+
+    def test_ganzer_weg(self):
+        vorher = Path(self.datei).read_bytes()
+        (auf, treffer, wort), fehler = self.rede(self.auf(), {"was": "suche", "text": "mia", "zahl": 5}, {"was": "gib", "nr": hexnr(NR[1]), "feld": "passwort"})
+        self.assertEqual((auf["offen"], [e["titel"] for e in treffer["liste"]], wort["text"], fehler), (True, ["Bank"], 'a ä<"', ""))
+        self.assertEqual(Path(self.datei).read_bytes(), vorher)     # nur gelesen
+
+    def test_falsches_passwort(self):
+        antworten, fehler = self.rede(self.auf("falsch geraten"), {"was": "suche", "text": "", "zahl": 5})
+        self.assertEqual(len(antworten), 1)         # der Vorgang endet
+        self.assertIn("passt nicht", antworten[0]["fehler"])
+        self.assertNotIn("falsch geraten", json.dumps(antworten) + fehler)
+
+    def test_keine_datenbank(self):
+        Path(self.datei).write_text("kein Tresor")
+        self.assertIn("keine Datei von KeePassXC", self.rede(self.auf())[0][0]["fehler"])
+        self.datei += "x"
+        self.assertIn("nicht mehr da", self.rede(self.auf())[0][0]["fehler"])
+
+    def test_passwort_nie_in_der_befehlszeile(self):
+        with mock.patch.object(subprocess, "run", return_value=mock.Mock(returncode=0, stdout=XML)) as lauf:
+            kdbx.hole_xml(self.auf())
+        self.assertNotIn(self.WORT, " ".join(lauf.call_args[0][0]))
+
+
+class Rahmen(unittest.TestCase):
+    """Wann von allein abgeschlossen wird und wohin ein Passwort gehen darf."""
+
+    def setUp(self):
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        from kniff import passwort
+
+        class Widgets(QObject):
+            aufbauGeaendert = pyqtSignal()
+            offen = True
+
+        class Kern(QObject):
+            pass
+        self.w, self.k = Widgets(), Kern()
+        self.w.k, self.k.kopiere_geheim = self.k, mock.Mock()
+        self.k.ki = mock.Mock(laeuft=[])
+        self.k.ki.stufe.return_value = "alles"
+        vorgabe = next(a for a in json.loads((Path(passwort.__file__).parent / "daten/widgets.json").read_text("utf-8")) if a["art"] == "passwort")["vorgabe"]
+        self.eines = {"id": "a", "art": "passwort", "o": {**vorgabe, "datei": "/x.kdbx"}}
+        self.w.finde = lambda k: (0, 0, self.eines if k == "a" else None)
+        self.p = passwort.Passwoerter(self.w)
+        self.lauf = mock.Mock()
+        self.p.offene["a"] = self.z = {"p": self.lauf, "datei": "/x.kdbx", "stand": "offen", "liste": [], "zahl": 0, "alle": 0, "text": "", "rest": b"", "bis": 0}
+        self.p.beruehre("a", self.z)
+
+    def zu(self):
+        return self.lauf.kill.called and not self.p.offene
+
+    def test_frist(self):
+        self.p.sieh_nach()
+        self.assertFalse(self.zu())
+        with mock.patch("time.time", return_value=self.z["bis"] + 1):
+            self.p.sieh_nach()
+        self.assertTrue(self.zu())
+
+    def test_ki_am_steuer(self):
+        self.k.ki.laeuft = [{"pid": 1}]
+        self.eines["o"]["trotzki"] = True
+        self.p.ki_geaendert()
+        self.assertFalse(self.zu())
+        self.eines["o"]["trotzki"] = False
+        self.p.ki_geaendert()
+        self.assertTrue(self.zu())
+        self.p.schliesse_auf("a", "egal")
+        self.assertFalse(self.p.offene)
+
+    def test_widget_weg(self):
+        self.eines = None
+        self.w.aufbauGeaendert.emit()
+        self.assertTrue(self.zu())
+
+    def test_andere_datei(self):
+        self.eines["o"]["datei"] = "/y.kdbx"
+        self.w.aufbauGeaendert.emit()
+        self.assertTrue(self.zu())
+
+    def test_kopieren(self):
+        self.z["wunsch"] = ("01", "passwort")
+        self.p.antwort("a", self.z, {"was": "gib", "text": "GANZ-GEHEIM", "rest": 0})
+        self.k.kopiere_geheim.assert_called_once_with("GANZ-GEHEIM", 20)
+        with mock.patch("kniff.kdbx.werkzeug", return_value=["x"]):
+            self.assertNotIn("GANZ-GEHEIM", self.p.stand("a"))      # nach QML geht nur, dass kopiert wurde
+        self.assertNotIn("GANZ-GEHEIM", repr((self.p.offene, self.p.kopiert, self.p.fehler)))
+
+    def test_antwort_nach_dem_sperren(self):
+        self.lauf.readAllStandardOutput.return_value = b'{"was": "gib", "text": "GEHEIM", "rest": 0}\n'
+        self.p.sperre("a")
+        self.p.lies("a", self.z)
+        self.k.kopiere_geheim.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
