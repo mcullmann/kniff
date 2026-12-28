@@ -971,8 +971,8 @@ class Fenster(QObject):
             if self.andocken or self.band or self.ordner and self.ordner.an:
                 self.zieher.start()
         elif was == "maus-oben" and self.zieher.isActive():
-            if self.gezogen:
-                self.ziehen()       # ein schneller Wurf an den Rand läge sonst zwischen zwei Blicken
+            if self.gezogen and not (self.ordner and self.ordner.wo(self.gezogen["nr"])):
+                self.ziehen()       # ein schneller Wurf an den Rand läge sonst zwischen zwei Blicken; das Ordnen sieht selbst nach
             self.zieher.stop()
             g, lose = self.gezogen, self.abgerissen
             self.lass_ab()
@@ -1005,22 +1005,27 @@ class Fenster(QObject):
     def am_rand(self, n, platz):
         if n not in list(self.lese(self.wurzel, "_NET_CLIENT_LIST") or []):
             return      # der Browser hat das Fenster inzwischen als Reiter in ein anderes gesteckt
-        if platz == "gross":
-            self.vorher[n] = self.gezogen_start
-            x, y, b, h = self.rahmen(n)
-            oben = self.frei(self.schirm_von((x, y, b, h)))[1]
-            if y < oben and not self.gruppe(n):     # sonst läge die Titelleiste nach dem Verkleinern außerhalb des Bildschirms
-                self.setze(n, (x, oben, b, h))
-            self.mache_gross(n)
-        elif n in self.liste:
-            i, p = platz
-            self.vorher[n] = self.gezogen_start
+        i, p = platz
+        self.vorher[n] = self.gezogen_start
+        if p != "gross":
             self.setze(n, platz_in(p, self.frei(i)))
             self.abgelegt.emit(n, p)
+        elif self.gruppe(n):
+            self.setze(n, self.frei(i))
+        else:
+            # Openbox nimmt den Bildschirm, auf dem das meiste vom Fenster liegt; gemeint ist der mit der Maus.
+            # Oben darf nichts hinausragen, sonst läge die Titelleiste nach dem Verkleinern außerhalb.
+            r, (fx, fy, fb, fh) = self.rahmen(n), self.frei(i)
+            if self.schirm_von(r) != i or r[1] < fy:
+                b, h = min(r[2], fb), min(r[3], fh)
+                self.setze(n, (min(max(r[0], fx), fx + fb - b), min(max(r[1], fy), fy + fh - h), b, h))
+            self.mache_gross(n)
 
     def ziehen(self):
         # Frisch nachsehen: Der Klick macht das Fenster vielleicht gerade erst aktiv, und mitten im Ziehen
         # wechselt es, wenn ein Browser einen Reiter herauslöst oder in ein anderes Fenster steckt.
+        # Ereignisse, die beim Nachsehen mit eintreffen, liegen schon in der Warteschlange; der Horcher meldet sie nicht mehr.
+        QTimer.singleShot(0, self.ereignisse)
         aktiv = (self.lese(self.wurzel, "_NET_ACTIVE_WINDOW") or [0])[0]
         if aktiv in self.liste and self.normal(self.liste[aktiv]) and aktiv != (self.gezogen or {}).get("nr"):
             self.lass_ab()
@@ -1067,7 +1072,7 @@ class Fenster(QObject):
         elif x >= sx + b - 3 and not any(o[0] == sx + b for o in s):
             platz = (i, "obenrechts" if y < sy + ecke else "untenrechts" if y > sy + h - ecke else "rechts")
         elif y <= sy + 2:
-            platz = "gross"
+            platz = (i, "gross")
         if (g["nr"] == self.abgerissen or g["nr"] in self.bewegt_sich) and platz is None and self.ueber_reitern(g["nr"], x, y):
             if g.get("wahl"):
                 g["wahl"] = None
@@ -1076,7 +1081,7 @@ class Fenster(QObject):
             platz = self.waehle_platz(g, i, x, y) or platz
         if platz != g["platz"]:
             g["platz"] = platz
-            self.kante.emit(None if platz is None else self.frei(i) if platz == "gross" else platz_in(platz[1], self.frei(i)))
+            self.kante.emit(None if platz is None else self.frei(i) if platz[1] == "gross" else platz_in(platz[1], self.frei(i)))
 
     def ueber_reitern(self, n, x, y):
         """Zeigt die Maus auf die Reiter eines anderen Fensters desselben Programms? Dann soll der Reiter dort hinein."""

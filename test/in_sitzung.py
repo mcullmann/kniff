@@ -705,6 +705,33 @@ while True:
 
 
 @probe
+def gross_auf_dem_bildschirm_der_maus():
+    """Oben nahe der Grenze losgelassen, wird ein Fenster dort groß, wo die Maus ist, auch wenn das meiste von ihm nebenan liegt."""
+    b, h = x.flaechenmass()
+    m = b // 2
+    subprocess.run(["xrandr", "--setmonitor", "L", f"{m}/300x{h}/200+0+0", "screen"], check=True)
+    subprocess.run(["xrandr", "--setmonitor", "R", f"{b - m}/300x{h}/200+{m}+0", "none"], check=True)
+    try:
+        assert warte(lambda: len(x.schirme()) == 2)
+        time.sleep(1)
+        a, = fenster(1)
+        for start, griff, ziel, links in ((m + 100, 60, m - 60, 0), (100, 340, m + 60, m)):
+            x.setze(a, (start, 300, 500, 300))
+            assert warte(lambda: not x.liste[a]["gross"] and abs(x.rahmen(a)[0] - start) < 5)
+            r = x.rahmen(a)
+            subprocess.run(["xdotool", "mousemove", str(r[0] + griff), str(r[1] + 12), "mousedown", "1", "sleep", ".25"], check=True)
+            for px, py in ((r[0] + griff, 400), (ziel, 400), (ziel, 200), (ziel, 0)):
+                subprocess.run(["xdotool", "mousemove", str(px), str(py), "sleep", ".2"], check=True)
+            subprocess.run(["xdotool", "mouseup", "1"], check=True)
+            assert warte(lambda: x.liste[a]["gross"]), f"wird nicht groß: {x.rahmen(a)}, Maus bei {ziel}"
+            assert warte(lambda: abs(x.rahmen(a)[0] - links) < 5), f"groß auf dem falschen Bildschirm: {x.rahmen(a)}, Maus bei {ziel}"
+    finally:
+        for n in "RL":
+            subprocess.run(["xrandr", "--delmonitor", n], check=False)
+        warte(lambda: len(x.schirme()) == 1)
+
+
+@probe
 def ordnen_sich_selbst():
     """Aufgehen, schließen, verkleinern, groß machen, Tasten, wieder ausschalten."""
     a, = fenster(1)
