@@ -78,7 +78,7 @@ class Passwoerter(QObject):
         super().__init__(widgets)
         self.w, self.k = widgets, widgets.k
         self.offene, self.fehler, self.kopiert = {}, {}, {}
-        self.falsch = set()                         # Widgets, bei denen das Passwort allein nicht gepasst hat
+        self.falsch = set()                         # Widgets, bei denen das Aufschließen nicht geklappt hat
         self.uhr = QTimer(self, interval=5000)      # vergleicht mit der Uhrzeit: Nach dem Aufwachen aus dem Schlaf ist die Frist um
         self.uhr.timeout.connect(self.sieh_nach)
         widgets.aufbauGeaendert.connect(self.sieh_nach)
@@ -137,8 +137,8 @@ class Passwoerter(QObject):
             self.melde(kennung, "Bitte tippe dein Passwort ein.")
             return
         versuche = [{"schluessel": schluessel, "stick": stick}]
-        if passwort and (schluessel or stick) and not o["schluessel"] and not o["stick"].strip():
-            versuche.append({"schluessel": "", "stick": ""})        # nur gemerkt, nicht selbst gewählt: vielleicht braucht es das nicht mehr
+        if passwort:        # vielleicht braucht es den Stick nicht, und eine nur gemerkte Schlüsseldatei auch nicht mehr
+            versuche += [{"schluessel": s, "stick": ""} for s in dict.fromkeys((schluessel, o["schluessel"])) if (s, "") != (schluessel, stick)]
         self.falsch.discard(kennung)
         p = QProcess(self)
         z = {"p": p, "datei": datei, "stand": "geht auf", "liste": [], "zahl": 0, "alle": 0, "text": "", "rest": b"", "bis": 0}
@@ -232,13 +232,15 @@ class Passwoerter(QObject):
 
     def antwort(self, kennung, z, a):
         if a.get("fehler"):
-            if a.get("falsch"):
+            if a["was"] == "auf":
                 self.falsch.add(kennung)
             self.melde(kennung, a["fehler"])
             return
         if a["was"] == "auf":
             z["stand"] = "offen"
             self.beruehre(kennung, z)
+            if self.optionen(kennung)["stick"] and not a["stick"]:
+                self.w.setze(kennung, "stick", "")      # es ging ohne: Der Stick war ein Irrtum
             self.suche(kennung, "")
             return
         if a["was"] == "suche":

@@ -87,6 +87,7 @@ ColumnLayout {
         spacing: 6
         Knopf { padding: 5; bild: "schloss"; text: "Schlüsseldatei wählen"; onClicked: feld.p.waehle(feld.karte.kennung, "schluessel") }
         Knopf { visible: feld.s.stick === ""; padding: 5; bild: "chip"; text: "Ich habe einen Stick"; onClicked: { feld.karte.setze("stick", "2"); feld.karte.einstellen = false; } }
+        Knopf { visible: feld.karte.o.stick !== ""; padding: 5; bild: "widerruf"; text: "Doch ohne Stick"; onClicked: feld.karte.setze("stick", "") }
         Knopf { padding: 5; bild: "ordner"; text: "Andere Datei"; onClicked: feld.karte.einstellen = true }
     }
 

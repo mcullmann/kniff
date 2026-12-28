@@ -204,7 +204,7 @@ class Brett:
             try:
                 xml = hole_xml({**self.auftrag, **v})
             except Fehler as f:
-                fehler = fehler if fehler and not isinstance(f, Falsch) else f
+                fehler = fehler or f         # der erste Versuch ist der gewollte, also zählt seine Meldung
                 continue
             self.auftrag = {**self.auftrag, **v, "versuche": [v]}
             return xml
@@ -263,7 +263,7 @@ def main():
             a = json.loads(zeile)
             if a["was"] == "auf":
                 brett = Brett(a)
-                antwort = {"offen": True}
+                antwort = {"offen": True, "stick": brett.auftrag.get("stick", "")}
             elif a["was"] == "suche":
                 antwort = brett.suche(a["text"], a["zahl"])
             else:

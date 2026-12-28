@@ -247,6 +247,24 @@ class Rahmen(unittest.TestCase):
             self.assertNotIn("GANZ-GEHEIM", self.p.stand("a"))      # nach QML geht nur, dass kopiert wurde
         self.assertNotIn("GANZ-GEHEIM", repr((self.p.offene, self.p.kopiert, self.p.fehler)))
 
+    def test_doch_kein_stick(self):
+        """Wer versehentlich „Ich habe einen Stick“ gewählt hat, kommt mit dem richtigen Passwort trotzdem hinein."""
+        from kniff import passwort
+        self.p.sperre("a")
+        self.eines["o"].update(stick="2", schluessel="")
+        self.k.ki.laeuft = []
+        self.w.setze = lambda k, was, wert: self.eines["o"].update({was: wert})
+        with mock.patch.object(passwort, "QProcess") as prozess, mock.patch.object(passwort, "gemerktes", return_value=("/s", "")):
+            self.p.schliesse_auf("a", "wort")
+            auftrag = json.loads(prozess.return_value.write.call_args_list[0][0][0])
+        self.assertEqual([(v["schluessel"], v["stick"]) for v in auftrag["versuche"]], [("/s", "2"), ("/s", ""), ("", "")])
+        z = self.p.offene["a"]
+        self.p.antwort("a", z, {"was": "auf", "fehler": "Der Sicherheitsstick antwortet nicht."})
+        with mock.patch("kniff.kdbx.werkzeug", return_value=["x"]):
+            self.assertTrue(json.loads(self.p.stand("a"))["falsch"], "die Hilfeknöpfe bleiben")
+        self.p.antwort("a", z, {"was": "auf", "offen": True, "stick": ""})
+        self.assertEqual(self.eines["o"]["stick"], "")
+
     def test_antwort_nach_dem_sperren(self):
         self.lauf.readAllStandardOutput.return_value = b'{"was": "gib", "text": "GEHEIM", "rest": 0}\n'
         self.p.sperre("a")
