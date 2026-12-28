@@ -1239,6 +1239,58 @@ def vorschau_ueber_der_leiste():
     assert warte(lambda: not vorschaufenster()), "Vorschau bleibt stehen"
 
 
+def fahre(von, nach, dauer=.45):
+    """Die Maus fährt gerade von einem Punkt zum anderen, wie mit der Hand geführt."""
+    schritte = round(dauer / .015)
+    for i in range(1, schritte + 1):
+        maus(von[0] + (nach[0] - von[0]) * i / schritte, von[1] + (nach[1] - von[1]) * i / schritte)
+        time.sleep(.012)
+
+
+@probe
+def schraeg_zur_vorschau():
+    """Der direkte Weg vom Knopf zum äußersten Bild streift die Nachbarknöpfe; die Bilder bleiben trotzdem stehen."""
+    fenster(3)
+    n = [i for i, k in enumerate(eintraege()) if "xterm" in k.lower()]
+    n = n[0] if n else len(eintraege())
+    nachbar = subprocess.Popen(["xterm", "-class", "Nachbar", "-name", "nachbar", "-T", "nachbar", "-e", "cat"], stderr=subprocess.DEVNULL)
+    try:
+        assert warte(lambda: any(f["titel"] == "nachbar" for f in x.programme())), "kein Nachbar"
+        sx, sy, sb, sh = x.schirme()[0]
+        entlang = leiste()(n)[0]
+        for seite in ("unten", "oben", "links", "rechts"):
+            quer = seite in ("unten", "oben")
+            with Leistenwerte(seite=seite):
+                wo = {"unten": (entlang, sy + sh - 30), "oben": (entlang, sy + 30), "links": (sx + 30, sy + 37 + 74 * n), "rechts": (sx + sb - 30, sy + 37 + 74 * n)}[seite]
+                daneben = lambda um: (wo[0] + um, wo[1]) if quer else (wo[0], wo[1] + um)
+                for hinten in (False, True):        # davor steht ein geschlossenes Programm, dahinter ein offenes
+                    for dauer in (.25, .6, 1.2):
+                        maus(sx + sb // 2, sy + sh // 2)
+                        assert warte(lambda: not vorschaufenster()), "Vorschau bleibt stehen"
+                        maus(*wo)
+                        assert warte(vorschaufenster), "keine Vorschau"
+                        time.sleep(.3)
+                        vx, vy, vb, vh = da = vorschaufenster()
+                        ziel = {"unten": (vx + (vb - 40 if hinten else 40), vy + vh - 40), "oben": (vx + (vb - 40 if hinten else 40), vy + 40),
+                                "links": (vx + 40, vy + (vh - 30 if hinten else 30)), "rechts": (vx + vb - 40, vy + (vh - 30 if hinten else 30))}[seite]
+                        fahre(wo, ziel, dauer)
+                        time.sleep(.5)
+                        assert vorschaufenster() == da, f"springt weg: {seite}, {'dahinter' if hinten else 'davor'}, {dauer} s"
+                # Wer an der Leiste entlangfährt, will den Nachbarn sehen; wer dort stehen bleibt, auch.
+                maus(sx + sb // 2, sy + sh // 2)
+                assert warte(lambda: not vorschaufenster())
+                maus(*wo)
+                assert warte(vorschaufenster)
+                time.sleep(.3)
+                breit = vorschaufenster()[2]
+                fahre(wo, daneben(74), .15)
+                assert warte(lambda: (vorschaufenster() or (0, 0, breit))[2] < breit, 1), "der Nachbar kommt nicht dran"
+                fahre(daneben(74), daneben(-74), .2)
+                assert warte(lambda: not vorschaufenster(), 1), "über einem geschlossenen Programm bleiben Bilder stehen"
+    finally:
+        nachbar.kill()
+
+
 @probe
 def leiste_versteckt_sich():
     fenster(1)

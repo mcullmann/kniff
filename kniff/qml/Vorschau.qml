@@ -29,8 +29,16 @@ Window {
     y: !quer ? Math.max(lage.schirm.y - 24, Math.min(ort.y - height / 2, lage.schirm.y + lage.schirm.height - height + 24))
              : lage.seite === "oben" ? lage.frei.y - 18 + ueber : lage.frei.y + lage.frei.height - height + 18 - ueber
 
+    // Sind schon Bilder zu sehen und die Maus streift einen anderen Knopf, ist sie vielleicht nur schräg zu einem Bild unterwegs.
+    // Dann bleiben sie stehen, bis klar ist, wohin sie will.
     function zeige(knopf, nummern) {
+        if (visible && wo && wo !== knopf) { weg.stop(); naechster = knopf; folge(); } else wechsle(knopf, nummern);
+    }
+    function wechsle(knopf, nummern) {
         weg.stop();
+        folger.stop();
+        naechster = null;
+        if (nummern.length === 0) { zu(); return; }
         aufKnopf = true;
         wo = knopf;
         fenster = Array.from(nummern);  // Kopie: Qt 6.8 gibt sonst die lebende Liste des Modells weiter, und erneuere() sähe keinen Unterschied
@@ -39,12 +47,61 @@ Window {
     // Ein Klick will die Bilder gleich sehen; liegen sie schon da, gehen sie wieder zu.
     function sofort(knopf, nummern) {
         if (visible && wo === knopf) { zu(); return; }
-        zeige(knopf, nummern);
+        wechsle(knopf, nummern);
         bald.stop();
         oeffne();
     }
     function verlasse(knopf) {
-        if (knopf === wo) { aufKnopf = false; bald.stop(); weg.restart(); }
+        if (knopf === naechster) naechster = null;
+        if (knopf !== wo) return;
+        aufKnopf = false;
+        bald.stop();
+        if (visible) folge();
+    }
+
+    // ---- Der direkte Weg vom Knopf zu einem Bild: Solange die Maus auf die Bilder zufährt, bleiben sie da.
+    property Item naechster: null       // Knopf, über dem die Maus inzwischen steht
+    readonly property bool unterwegs: folger.running
+    property point zuletzt
+    property int steht: 0               // Millisekunden ohne Bewegung
+    property int abseits: 0             // Millisekunden, in denen sie woandershin fuhr
+    function folge() {
+        if (folger.running) return;
+        zuletzt = K.mausort();
+        steht = abseits = 0;
+        folger.start();
+    }
+    // Trifft der Strahl von a durch b die Bilder? Das gilt für jede Seite, an der die Leiste liegen kann.
+    function zielt(a, b) {
+        const luft = 12;
+        let von = 0, bis = Infinity;
+        for (const [o, d, anfang, ende] of [[a.x, b.x - a.x, x + 24 - luft, x + width - 24 + luft], [a.y, b.y - a.y, y + 24 - luft, y + height - 24 + luft]]) {
+            if (d === 0) {
+                if (o < anfang || o > ende) return false;
+            } else {
+                von = Math.max(von, Math.min((anfang - o) / d, (ende - o) / d));
+                bis = Math.min(bis, Math.max((anfang - o) / d, (ende - o) / d));
+            }
+        }
+        return von <= bis;
+    }
+    Timer {
+        id: folger
+        interval: 30
+        repeat: true
+        onTriggered: {
+            const p = K.mausort();
+            if (Math.hypot(p.x - vorschau.zuletzt.x, p.y - vorschau.zuletzt.y) < 3) {
+                vorschau.steht += interval;
+            } else {
+                vorschau.steht = 0;
+                vorschau.abseits = vorschau.zielt(vorschau.zuletzt, p) ? 0 : vorschau.abseits + interval;
+                vorschau.zuletzt = p;
+            }
+            if (vorschau.steht < 300 && vorschau.abseits < 90) return;
+            const k = vorschau.naechster;
+            if (k) vorschau.wechsle(k, k.nummern); else vorschau.zu();
+        }
     }
     // Ein Fenster kam dazu oder ging zu, während die Bilder zu sehen sind
     function erneuere(nummern) {
@@ -53,7 +110,7 @@ Window {
         fenster = neu;
         if (neu.length === 0) zu(); else if (visible) oeffne();
     }
-    function zu() { aufKnopf = false; bald.stop(); weg.stop(); visible = false; karten = []; wo = null; }
+    function zu() { aufKnopf = false; bald.stop(); weg.stop(); folger.stop(); naechster = null; visible = false; karten = []; wo = null; }
     function oeffne() {
         if (!wo || K.modus !== "") return;
         karten = Ideen.vorschauen(fenster);
@@ -69,7 +126,7 @@ Window {
     Kasten {
         anchors.fill: parent
         anchors.margins: 24
-        HoverHandler { id: drin; onHoveredChanged: if (hovered) weg.stop(); else weg.restart() }
+        HoverHandler { id: drin; onHoveredChanged: if (hovered) { weg.stop(); folger.stop(); vorschau.naechster = null; } else weg.restart() }
         Row {
             id: reihe
             x: 6; y: 6

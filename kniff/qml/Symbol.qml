@@ -430,7 +430,7 @@ Item {
                 if (symbol.vorschaufenster && !containsMouse) symbol.vorschaufenster.verlasse(symbol);
                 return;
             }
-            if (containsMouse && symbol.offen && K.modus === "") symbol.vorschau.zeige(symbol, symbol.model.fenster);
+            if (containsMouse && K.modus === "") symbol.vorschau.zeige(symbol, symbol.nummern);
             else if (containsMouse) symbol.vorschau.zu();
             else symbol.vorschau.verlasse(symbol);
         }
@@ -469,7 +469,7 @@ Item {
     Hinweis {
         wo: symbol
         ueber: symbol.ueber
-        zeigen: zeiger.containsMouse && !zeiger.pressed && !(symbol.vorschau && symbol.offen)
+        zeigen: zeiger.containsMouse && !zeiger.pressed && !(symbol.vorschau && (symbol.offen || symbol.vorschau.unterwegs))
         text: symbol.model.name + (symbol.offen && symbol.model.titel !== symbol.model.name ? "\n" + (symbol.model.titelliste.length > 1 ? symbol.model.titelliste.join("\n") : symbol.model.titel) : "")
     }
 
