@@ -1252,6 +1252,55 @@ def diktieren():
 
 
 @probe
+def diktieren_mit_antippen():
+    """Einmal drücken nimmt auf, auch nach dem Loslassen; noch einmal drücken beendet. Eine gehaltene Taste zählt nur einmal."""
+    from rastona import diktat
+    if not any(diktat.bereit(m["id"]) for m in diktat.modelle()) or not all(map(shutil.which, ("espeak-ng", "pactl", "paplay"))):
+        print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
+        return
+    nimmt_auf = lambda: not subprocess.run(["pgrep", "-x", diktat.AUFNAHME[0]], capture_output=True).returncode     # noqa: E731
+    ablage = lambda: subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout     # noqa: E731
+    modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=probe"], capture_output=True, text=True, check=True).stdout.strip()
+    vorher = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
+    ziel = Path(tempfile.gettempdir()) / "rastona-diktat.txt"
+    ziel.unlink(missing_ok=True)
+    try:
+        subprocess.run(["pactl", "set-default-source", "probe.monitor"], check=True)
+        subprocess.run(["rastona", "einstellen", "diktat.taste=tippen"], check=True)
+        fenster(0)
+        subprocess.Popen(["xterm", "-T", "Brief", "-e", f"cat > {ziel}"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Brief")
+        subprocess.run(["xclip", "-selection", "clipboard"], input="leer", text=True, check=True)
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["espeak-ng", "-v", "de", "-s", "140", "-w", t + "/s.wav", "Hallo Oma, wir kommen am Sonntag."], check=True)
+            subprocess.run(["xdotool", "keydown", "super", "keydown", "h"], check=True)
+            time.sleep(1.5)             # lang genug, dass sich die Taste von selbst wiederholt
+            assert nimmt_auf(), "Die gehaltene Taste beendet die Aufnahme"
+            subprocess.run(["xdotool", "keyup", "h", "keyup", "super"], check=True)
+            time.sleep(.6)
+            assert nimmt_auf(), "Loslassen beendet die Aufnahme"
+            subprocess.run(["paplay", "--device=probe", t + "/s.wav"], check=True)
+            subprocess.run(["xdotool", "keydown", "super", "keydown", "h"], check=True)
+            assert warte(lambda: ablage() != "leer", 25), "Das zweite Drücken beendet nicht"
+            time.sleep(1)
+            assert not nimmt_auf(), "Die gehaltene Taste beginnt eine neue Aufnahme"
+            subprocess.run(["xdotool", "keyup", "h", "keyup", "super"], check=True)
+        assert "Hallo Oma" in ablage(), ablage()
+        time.sleep(.8)
+        taste("Return")
+        assert warte(lambda: "Hallo Oma" in ziel.read_text("utf-8")), "Der Text kommt nicht im Fenster an"
+        for soll in (True, False):      # ohne Taste, wie von einer Ecke oder einem Mausknopf aus
+            subprocess.run(["rastona", "tue", "diktieren"], check=True)
+            assert warte(lambda: nimmt_auf() == soll), "Ohne Taste beginnt oder endet die Aufnahme nicht"
+    finally:
+        subprocess.run(["xdotool", "keyup", "h", "keyup", "super"], check=False)
+        subprocess.run(["rastona", "einstellen", "diktat.taste="], check=False)
+        subprocess.run(["pactl", "set-default-source", vorher], check=False)
+        subprocess.run(["pactl", "unload-module", modul], check=False)
+        ziel.unlink(missing_ok=True)
+
+
+@probe
 def diktieren_aus():
     """Ausgeschaltet fragt Win+H nicht mehr, die Taste ist frei, und nach dem Einschalten geht alles wieder."""
     from rastona import diktat

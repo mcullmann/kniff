@@ -115,7 +115,8 @@
    "teile": [
     {"titel": "Spracherkennung", "optionen": [
       {"id": "diktat.an", "name": "Diktieren", "hilfe": "Aus heißt: Win und H tut nichts mehr, und Rastona fragt nicht mehr danach.", "art": "schalter", "vor": true, "worte": "ausschalten abschalten weglassen"},
-      {"id": "diktat.modell", "name": "Damit schreibt Rastona mit", "hilfe": "Halte Win und H gedrückt und sprich. Deine Stimme bleibt auf diesem Rechner.", "art": "wahl", "werte": [["", "Automatisch"], ["parakeet", "Parakeet"], ["whisper", "Whisper"]], "vor": "", "wenn": "diktat.an", "worte": "modell"},
+      {"id": "diktat.taste", "name": "Win und H", "hilfe": "Beim Drücken hast du die Hände frei, bis zu 10 Minuten lang.", "art": "wahl", "werte": [["halten", "Halten, solange ich spreche"], ["tippen", "Drücken: an, noch mal: aus"]], "vor": "halten", "wenn": "diktat.an", "worte": "taste aufnahme start stopp starten beenden umschalten antippen"},
+      {"id": "diktat.modell", "name": "Damit schreibt Rastona mit", "hilfe": "Deine Stimme bleibt auf diesem Rechner.", "art": "wahl", "werte": [["", "Automatisch"], ["parakeet", "Parakeet"], ["whisper", "Whisper"]], "vor": "", "wenn": "diktat.an", "worte": "modell"},
       {"id": "diktat.behalten", "fein": true, "name": "Parakeet bereithalten", "hilfe": "So viele Minuten bleibt es nach dem Diktieren im Arbeitsspeicher. Das nächste Diktat geht dann schneller. Bei 0 ist der Speicher sofort wieder frei.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "min", "vor": 2, "wenn": "diktat.an", "worte": "ram arbeitsspeicher"}]},
     {"titel": "Zur Auswahl", "liste": "diktat"}]},
   {"id": "bluetooth", "gruppe": "Geräte", "name": "Bluetooth", "bild": "bluetooth", "text": "Kopfhörer, Maus, Handy verbinden", "worte": "funk kopfhörer koppeln pairing headset controller", "teile": [{"block": "Bluetooth"}]},

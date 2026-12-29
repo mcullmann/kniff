@@ -1,6 +1,6 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Rastona einrichtet. Stand: Fassung 0.50.0, 27. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Rastona einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Rastona einrichtet. Stand: Fassung 0.65.0, 29. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Rastona einrichten](einrichten.md).
 
 ## Kurzfassung
 

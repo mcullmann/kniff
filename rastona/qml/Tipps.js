@@ -27,6 +27,7 @@ var alle = [
     { id: "entstapeln", tasten: ["Win", "Umschalt", "G"], name: "Fenster vom Stapel nehmen", text: "nimmt das Fenster vom Stapel", ab: 99, aktion: "entstapeln" },
     { id: "text", tasten: ["Win", "Umschalt", "T"], name: "Text aus einem Bild kopieren", text: "kopiert Text aus einem Bild", ab: 1, aktion: "text" },
     { id: "diktieren", tasten: ["Win", "H"], name: "Sprechen statt tippen", text: "gedrückt halten und sprechen: Rastona schreibt mit", ab: 1 },
+    { id: "diktiertippen", tasten: ["Win", "H"], name: "Sprechen statt tippen", text: "drücken, sprechen, noch einmal drücken: Rastona schreibt es auf", ab: 1 },
     { id: "paare", tasten: ["Win", "←"], name: "Zwei Fenster als Paar", text: "fragt danach, welches Fenster daneben soll", ab: 2, nurSelbst: true },
     { id: "schreibtisch", tasten: ["Win", "D"], name: "Schreibtisch zeigen", text: "zeigt den Schreibtisch", ab: 2, aktion: "schreibtisch" },
     { id: "suche", tasten: ["Win"], name: "Startmenü öffnen und lostippen", text: "drücken und lostippen: So findest du alles", ab: 0 },
@@ -68,7 +69,7 @@ var alle = [
 ];
 
 // Tricks ohne eigene Aktion im Befehlsfeld, deren Taste sich trotzdem ändern lässt
-var tastenwie = { nummer: "programm-1", befehle: "befehle", diktieren: "diktieren", paare: "links",
+var tastenwie = { nummer: "programm-1", befehle: "befehle", diktieren: "diktat:halten", diktiertippen: "diktat:tippen", paare: "links",
     wischflaeche: "geste:flaeche-vor", wischalle: "geste:ueberblick", wischfenster: "geste:links" };       // nur mit passendem Touchpad (gesten.py)
 
 // Alle Tricks mit den Tasten, die gerade gelten (Werk.tasten: Aktion -> Tasten). Ohne Taste kein Lerntipp.

@@ -83,7 +83,7 @@ Window {
                     // Immer abwechselnd Taste und Wirkung. Die Liste bleibt fest und Unbelegtes nur unsichtbar: Tauscht ein Repeater
                     // Zeilen im verschachtelten Layout eines versteckten Fensters aus, greift Qt 6.4 später auf gelöschte zu und stürzt ab.
                     model: [["links", "Fenster auf die halbe Seite", "← →"], ["zwei-vier", "2 oder 4 Fenster nebeneinander"], ["programm-1", "Programm in der Leiste öffnen", "1 – 9"],
-                            ["ablage", "Alles, was du kopiert hast"], ["ueberblick", "Alle Fenster auf einmal"], ["schublade", "Schublade von oben"], ["stapeln", "Fenster stapeln"], ["diktieren", "Halten und diktieren"],
+                            ["ablage", "Alles, was du kopiert hast"], ["ueberblick", "Alle Fenster auf einmal"], ["schublade", "Schublade von oben"], ["stapeln", "Fenster stapeln"], ["diktat:halten", "Halten und diktieren"], ["diktat:tippen", "Diktieren: los und fertig"],
                             ["schreibtisch", "Schreibtisch zeigen"], ["befehle", "Befehl eintippen"], ["karte", "Alle Tasten auf einer Karte"], ["skins", "Skin wechseln"]]
                         .reduce((l, z) => l.concat([z, z]), [])
                     Loader {

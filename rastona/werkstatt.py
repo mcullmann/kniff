@@ -79,6 +79,7 @@ class Werkstatt(QObject):
         self.versuch = 0
         self.nochmal = QTimer(self, singleShot=True)
         self.nochmal.timeout.connect(lambda: self.melde_tasten(self.versuch))
+        self.diktierweise = self.r("diktat.taste")
         self.fang_ = {}
         self.x.gefangen.connect(self.gefangen)
         self.gesehen = set(self.x.liste)
@@ -110,6 +111,9 @@ class Werkstatt(QObject):
         if self.r.ohne_diktat != bool(self.fehlt):
             self.lies()
             self.melde_tasten()
+            self.tastenGeaendert.emit()
+        elif self.r("diktat.taste") != self.diktierweise:
+            self.diktierweise = self.r("diktat.taste")
             self.tastenGeaendert.emit()
 
     def wirksam(self):
@@ -267,7 +271,10 @@ class Werkstatt(QObject):
     @pyqtProperty("QVariant", notify=tastenGeaendert)
     def tasten(self):
         """Aktion -> Tasten, wie sie in Tipps und Hilfen stehen."""
-        return tasten.tipptasten(self.wirksam()) | self.k.gesten.tipps()
+        aus = tasten.tipptasten(self.wirksam()) | self.k.gesten.tipps()
+        if "diktieren" in aus:      # Halten und Antippen erklären sich verschieden
+            aus["diktat:" + self.r("diktat.taste")] = aus["diktieren"]
+        return aus
 
     @pyqtProperty(int, notify=tastenGeaendert)
     def eigeneTasten(self):

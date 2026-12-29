@@ -28,6 +28,16 @@ Window {
                 NumberAnimation { to: 1; duration: 500; easing.type: Easing.InOutSine }
             }
         }
-        Schrift { x: 66; anchors.verticalCenter: parent.verticalCenter; text: hoert ? "Ich höre dir zu …" : "Ich schreibe es auf …"; font.pixelSize: 17 }
+        Column {
+            x: 66; anchors.verticalCenter: parent.verticalCenter
+            Schrift { text: hoert ? "Ich höre dir zu …" : "Ich schreibe es auf …"; font.pixelSize: 17 }
+            Schrift {
+                readonly property var tasten: Werk.tasten["diktat:tippen"] || []
+                visible: hoert && tasten.length > 0
+                text: "Fertig? " + tasten.join(" + ") + " drücken"
+                font.pixelSize: 13
+                color: Thema.neben
+            }
+        }
     }
 }

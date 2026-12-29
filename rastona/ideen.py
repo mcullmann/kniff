@@ -48,8 +48,10 @@ class Ideen(QObject):
         self.aufnahme = None
         self.ton = b""
         self.ausklang = QTimer(self, singleShot=True, interval=90)
-        self.ausklang.timeout.connect(self.aufnahme_ende)
-        self.hoechstens = QTimer(self, singleShot=True, interval=120_000)
+        self.ausklang.timeout.connect(self.taste_los)
+        self.taste_unten = False    # wurde das Diktieren mit einer Taste gerufen, die noch gedrückt ist?
+        self.fuegt_ein = False      # fertiger Text wartet auf das Loslassen
+        self.hoechstens = QTimer(self, singleShot=True)
         self.hoechstens.timeout.connect(self.aufnahme_ende)
         self.x.ordner = Selbstordner(self.x)
         self.x.ordner.regel = k.werk.hat_platz
@@ -428,7 +430,7 @@ class Ideen(QObject):
         leser = "tesseract" if shutil.which("tesseract") else "tesseract-ocr"      # so heißt es auf Void
         self.k.befehle.los([leser, "--list-langs"], sprachen)
 
-    # ------------------------------------------------------------ Diktieren (Win+H halten)
+    # ------------------------------------------------------------ Diktieren (Win+H halten, oder einmal für Anfang und Ende)
     @pyqtProperty("QVariant", notify=diktatGeaendert)
     def diktat(self):
         return self.d
@@ -492,8 +494,22 @@ class Ideen(QObject):
         self.merke_diktat()
         self.diktat_neu()
 
+    @property
+    def antippen(self):
+        """Einmal drücken fängt an, noch einmal hört auf. Sonst läuft die Aufnahme, solange die Taste unten ist."""
+        return self.k.regelung("diktat.taste") == "tippen"
+
+    def diktiertasten(self):
+        return {c for (c, _), a in self.x.belegt.items() if a == "diktieren"}
+
     def diktiere(self):
         self.ausklang.stop()        # gehaltene Tasten melden sich ständig neu
+        noch, self.taste_unten = self.taste_unten, self.x.ist_unten(self.diktiertasten())
+        if noch and self.taste_unten:
+            return
+        if self.aufnahme and self.d["lage"] == "hoert":     # auch beim Halten: Eine Ecke oder Maustaste lässt nie los
+            self.aufnahme_ende()
+            return
         if self.aufnahme or self.d["lage"] in ("schreibt", "laedt"):
             if self.d["lage"] == "laedt" and self.k.modus != "diktat":
                 self.k.zeige("diktat")
@@ -509,7 +525,7 @@ class Ideen(QObject):
         p.finished.connect(lambda *_: self.schreibe(p))
         self.aufnahme = p
         p.start(diktat.AUFNAHME[0], diktat.AUFNAHME[1:])
-        self.hoechstens.start()
+        self.hoechstens.start(600_000 if self.antippen else 120_000)
         self.merke_diktat(lage="hoert")
         self.helfer_her()           # das Laden läuft schon, während die Person spricht
 
@@ -564,10 +580,13 @@ class Ideen(QObject):
             print("rastona: Diktieren:", antwort["fehler"][-400:])
             self.k.selbstmeldung("Diktieren klappt nicht", "Die Spracherkennung meldet einen Fehler.")
         elif not antwort["text"]:
-            self.k.selbstmeldung("Diktieren", "Ich habe nichts verstanden. Halte Win und H, solange du sprichst.")
+            self.k.selbstmeldung("Diktieren", "Ich habe nichts verstanden. " + ("Drücke erst, sprich dann, und drücke noch einmal." if self.antippen else "Halte die Tasten, solange du sprichst."))
         else:
             self.k.zwischenablage.setText(antwort["text"])
-            self.k.druecke_einfuegen()
+            if self.taste_unten and self.x.ist_unten(self.diktiertasten()):
+                self.fuegt_ein = True       # erst nach dem Loslassen, sonst mischt sich die Taste ein
+            else:
+                self.k.druecke_einfuegen()
         self.diktat_neu()
 
     def kein_ton(self):
@@ -580,8 +599,16 @@ class Ideen(QObject):
         self.ton += bytes(p.readAllStandardOutput())
 
     def losgelassen(self, was):
-        if self.aufnahme and was == f"los:{self.x.code('h')}":
+        if (self.taste_unten or not self.antippen) and was.startswith("los:") and int(was[4:]) in self.diktiertasten():
             self.ausklang.start()
+
+    def taste_los(self):
+        self.taste_unten = False
+        if self.fuegt_ein:
+            self.fuegt_ein = False
+            self.k.druecke_einfuegen()
+        if not self.antippen:
+            self.aufnahme_ende()
 
     def aufnahme_ende(self):
         self.hoechstens.stop()

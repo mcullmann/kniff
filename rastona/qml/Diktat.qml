@@ -17,7 +17,8 @@ FocusScope {
         Schrift {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: feld.d.lage === "bereit" ? "Klick in ein Textfeld, halte Win und H gedrückt und sprich. Lässt du los, steht der Text da."
+            text: feld.d.lage === "bereit" ? R.werte["diktat.taste"] === "tippen" ? "Klick in ein Textfeld, drücke Win und H und sprich. Drückst du noch einmal, steht der Text da."
+                : "Klick in ein Textfeld, halte Win und H gedrückt und sprich. Lässt du los, steht der Text da."
                 : !feld.jetzt ? "Für diesen Rechner gibt es noch keine Spracherkennung."
                 : "Dafür lädt Rastona einmal eine Spracherkennung aus dem Internet. Danach geht alles auf diesem Rechner; deine Stimme bleibt hier."
         }

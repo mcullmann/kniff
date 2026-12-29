@@ -1,6 +1,6 @@
 # Diktieren: Spracherkennungen, Auswahl und Messwerte
 
-Win + H halten, sprechen, loslassen: Der erkannte Text erscheint an der Schreibmarke und liegt in der Zwischenablage. Aufnahme und Erkennung laufen vollständig auf dem eigenen Rechner. Eine Verbindung ins Internet besteht nur beim einmaligen Laden der Spracherkennung. Stand: 27. Dezember 2026.
+Win + H halten, sprechen, loslassen: Der erkannte Text erscheint an der Schreibmarke und liegt in der Zwischenablage. Aufnahme und Erkennung laufen vollständig auf dem eigenen Rechner. Eine Verbindung ins Internet besteht nur beim einmaligen Laden der Spracherkennung. Stand: 29. Dezember 2026.
 
 ## 1 Zwei Spracherkennungen
 
@@ -53,6 +53,18 @@ Beim Drücken der Tasten startet ein eigener Vorgang, der das Modell bereits wä
 
 Aufnahmen über 30 s teilt Rastona für Parakeet an der leisesten Stelle zwischen der 20. und der 30. Sekunde. Ungeteilt stieg der Speicherbedarf bei 120 s auf 2,1 GB und die Rechenzeit auf 10 s, geteilt blieb es bei 1,4 GB und 4 bis 5 s. Die Wortfehlerrate zusammengesetzter Aufnahmen von 71 bis 164 s entsprach mit 4,6 % jener der einzelnen Sätze.
 
+### 3.1 Halten oder Antippen
+
+Die Einstellung „Win und H“ (Win + I, „Diktieren“) legt fest, wie Anfang und Ende der Aufnahme bestimmt werden.
+
+| | Halten (Vorgabe) | Antippen |
+|---|---|---|
+| Beginn | Drücken | erstes Drücken |
+| Ende | Loslassen | zweites Drücken |
+| längste Aufnahme | 2 Minuten | 10 Minuten |
+
+Beim Antippen nennt die Anzeige während der Aufnahme die Tasten zum Beenden. Nach Ablauf der längsten Aufnahme endet sie von selbst, und das bis dahin Gesprochene wird geschrieben. Der Text erscheint in dem Fenster, das nach der Erkennung den Tastaturfokus hat. Wiederholungen einer gehaltenen Taste gelten als ein einziger Druck. Beides richtet sich nach der tatsächlichen Belegung, nicht nur nach Win + H. Auslöser ohne Loslassen, etwa eine Bildschirmecke, ein Mausknopf oder `rastona tue diktieren`, beginnen und beenden die Aufnahme in beiden Einstellungen durch zweimaliges Auslösen.
+
 ## 4 Messwerte
 
 **Umgebung.** Virtuelle Maschine mit vier Kernen (Intel Xeon, 2,1 GHz) und 16 GB Arbeitsspeicher. Um einfachere Prozessoren nachzubilden, wurden Befehlssatzerweiterungen vor den Programmen verborgen; Takt und Speicheranbindung blieben unverändert. Die Zeiten sind Mediane aus drei Läufen und gelten nicht für andere Rechner.
@@ -87,6 +99,8 @@ Geprüft: Laden, Auswahl, Wechsel, Löschen und Diktieren mit beiden Spracherken
 
 Verzicht auf das Diktieren (Abschnitt 2.1), in derselben Umgebung: Ausschalten und Wiedereinschalten, freie Tastenkombination, Abbruch eines Downloads samt Entfernen des Rests, Löschen im ausgeschalteten Zustand sowie Abwahl mit `installieren --ohne diktat`. Der Assistent im Fenster wurde dafür nicht erneut durchlaufen.
 
+Antippen (Abschnitt 3.1), in derselben Umgebung mit Whisper: Beginn und Ende per Tastendruck, Wiederholungen einer gehaltenen Taste, Auslösen ohne Taste sowie Halten mit selbst belegter Tastenkombination. Nicht geprüft ist das selbsttätige Ende nach 10 Minuten.
+
 Nicht geprüft: echte Mikrofone, einzelne Wörter und sehr kurze Diktate, aarch64, Rechner mit wenig Arbeitsspeicher, andere Sprachen als Deutsch.
 
 ## 6 Befehle
@@ -96,6 +110,7 @@ Ort: Terminal in der Rastona-Sitzung.
 ```
 rastona einstellen diktat.modell=parakeet     # oder whisper; leer bedeutet: automatisch
 rastona einstellen diktat.an=aus               # Diktieren ganz ausschalten; „an“ schaltet es wieder ein
+rastona einstellen diktat.taste=tippen          # einmal drücken beginnt, noch einmal beendet; „halten“ ist die Vorgabe
 rastona einstellen diktat.behalten=10         # Minuten, die Parakeet bereitliegt
 python3 -I /usr/share/rastona/rastona/diktat.py modelle     # was es gibt, was geladen ist, was empfohlen wird
 ```

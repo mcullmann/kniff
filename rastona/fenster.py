@@ -496,6 +496,11 @@ class Fenster(QObject):
             self.wurzel.grab_button(k, X.AnyModifier, False, X.ButtonPressMask, X.GrabModeAsync, X.GrabModeAsync, X.NONE, X.NONE)
         self.d.flush()
 
+    def ist_unten(self, codes):
+        """Ist eine dieser Tasten gerade gedrückt?"""
+        gedrueckt = self.d.query_keymap()
+        return any(gedrueckt[c // 8] & (1 << (c % 8)) for c in codes)
+
     def code(self, sym):
         return self.d.keysym_to_keycode(XK.string_to_keysym(sym))
 

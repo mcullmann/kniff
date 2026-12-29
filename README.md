@@ -60,7 +60,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/
 | Win + G | Fensterstapel: weitere Fenster als Reiter an denselben Platz legen |
 | Win + Bild ab / auf, Win + Umschalt + G | im Stapel blättern, Fenster vom Stapel nehmen |
 | Win + Umschalt + T | Text aus einem Bildschirmbereich kopieren |
-| Win + H halten | diktieren |
+| Win + H halten | diktieren (wahlweise: einmal drücken beginnt, noch einmal beendet) |
 | Win + D, Win + M | Schreibtisch zeigen |
 | Win + V, dann 1 … 9 | kopierten Inhalt oder festen Text auswählen und einfügen |
 | Win halten, V mehrmals | durch die Zwischenablage blättern; Loslassen von Win fügt ein |
