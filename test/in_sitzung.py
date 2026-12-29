@@ -3202,7 +3202,7 @@ QTimer.singleShot(1200, app.quit)
 app.exec()
 sys.exit(x.liste[{a}]["gtk"] != "Nachgeholt")
 """
-    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15)
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parent.parent)})
     assert r.returncode == 0, "die Meldung blieb liegen " + r.stderr[-300:]
 
 
