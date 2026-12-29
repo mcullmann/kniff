@@ -443,6 +443,7 @@ def widget_am_rand():
     finally:
         neu(alt)
     assert warte(lambda: x.frei(0)[2] == breit, 8), ("Der Rand bleibt belegt", x.frei(0))
+    warte(lambda: False, 3)     # erst dann hat die neu gestartete Oberfläche auch ihre Tasten wieder
 
 
 def titel(n):
@@ -3202,8 +3203,59 @@ QTimer.singleShot(1200, app.quit)
 app.exec()
 sys.exit(x.liste[{a}]["gtk"] != "Nachgeholt")
 """
-    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15)
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15, cwd=Path(__file__).resolve().parent.parent)
     assert r.returncode == 0, "die Meldung blieb liegen " + r.stderr[-300:]
+
+
+@probe
+def neues_fenster_mit_alter_nummer():
+    """X gibt die Nummer eines geschlossenen Fensters gleich weiter. Das neue erbt nichts vom alten, und seine Änderungen kommen an."""
+    fenster(0)
+    code = """
+import sys, time
+from PyQt6.QtCore import QCoreApplication
+from Xlib import X, display
+from Xlib.protocol import request
+from rastona.fenster import Fenster
+app = QCoreApplication([])
+x, d = Fenster(), display.Display()
+nr = d.display.allocate_resource_id()
+def oeffne(titel):
+    request.CreateWindow(display=d.display, depth=X.CopyFromParent, wid=nr, parent=d.screen().root.id, x=100, y=100, width=400, height=300,
+                         border_width=0, window_class=X.InputOutput, visual=X.CopyFromParent, attrs={})
+    w = d.create_resource_object("window", nr)
+    w.set_wm_name(titel)
+    w.map()
+    d.sync()
+    time.sleep(.6)      # der Fensterverwalter nimmt es auf, ohne dass x etwas liest
+    return w
+def lies():
+    x.d.sync()
+    x.ereignisse()
+    x.lies()
+    return x.liste.get(nr, {})
+w = oeffne("alt")
+lies()
+x.mache_gross(nr)
+time.sleep(.5)
+e = lies()
+bild = e["bildstand"]
+assert e["titel"] == "alt" and e["gross"], e
+x.vorher[nr] = (1, 2, 3, 4)
+w.destroy()
+d.sync()
+time.sleep(.3)
+w = oeffne("neu")
+e = lies()
+assert e["titel"] == "neu" and not e["gross"] and nr not in x.vorher, e
+assert e["bildstand"] != bild, "es behält das Symbol des alten"
+w.set_wm_name("neuer")
+d.sync()
+time.sleep(.3)
+assert lies()["titel"] == "neuer", "Änderungen am neuen Fenster kommen nicht an"
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=20, cwd=Path(__file__).resolve().parent.parent)
+    assert r.returncode == 0, r.stderr[-300:]
 
 
 @probe

@@ -165,6 +165,8 @@ class Fenster(QObject):
         self.liste = {}         # Fensternummer -> Eigenschaften
         self.reihe = []         # nach Öffnen
         self.stapel = []        # unten nach oben
+        self.geschlossen = set()    # seit dem letzten Lesen geschlossene Fenster; X vergibt ihre Nummern gleich wieder
+        self.bildzahl = 0           # zählt die Symbole, die Fenster mitbrachten; so trägt keines den Namen eines früheren
         self.aktiv = 0
         self.flaeche = 0
         self.belegt = {}
@@ -248,6 +250,10 @@ class Fenster(QObject):
     def lies(self):
         w = self.wurzel
         offen = list(self.lese(w, "_NET_CLIENT_LIST") or [])
+        # Trägt schon ein neues Fenster die Nummer eines geschlossenen? Dann erst das alte ganz vergessen, sonst erbt das neue dessen
+        # Zustand und Platz, und seine Änderungen bemerkte niemand.
+        ersetzt, self.geschlossen = self.geschlossen.intersection(offen, self.liste), set()
+        offen = [n for n in offen if n not in ersetzt]
         self.stapel = list(self.lese(w, "_NET_CLIENT_LIST_STACKING") or offen)
         aktiv = (self.lese(w, "_NET_ACTIVE_WINDOW") or [0])[0]
         self.flaeche = (self.lese(w, "_NET_CURRENT_DESKTOP") or [0])[0]
@@ -259,7 +265,8 @@ class Fenster(QObject):
         for n in offen:
             if n not in self.liste:
                 self.fenster(n).change_attributes(event_mask=X.PropertyChangeMask | X.StructureNotifyMask)
-                self.liste[n] = {"nr": n, "neu": True, "bildstand": 0}
+                self.bildzahl += 1
+                self.liste[n] = {"nr": n, "neu": True, "bildstand": self.bildzahl}
             if self.liste[n].pop("neu", False):
                 self.lies_fenster(self.liste[n])
         self.reihe = offen
@@ -281,6 +288,8 @@ class Fenster(QObject):
         if self.innenraender:
             self.halte_frei()
         self.geaendert.emit()
+        if ersetzt:
+            self.lies()
 
     def lies_fenster(self, e):
         w = self.fenster(e["nr"])
@@ -370,7 +379,12 @@ class Fenster(QObject):
                                                          "_NET_WM_WINDOW_TYPE", "_NET_WM_ICON", "_GTK_APPLICATION_ID"):
                     self.liste[e.window.id]["neu"] = True
                     if n == "_NET_WM_ICON":
-                        self.liste[e.window.id]["bildstand"] += 1
+                        self.bildzahl += 1
+                        self.liste[e.window.id]["bildstand"] = self.bildzahl
+                    neu = True
+            elif e.type == X.DestroyNotify:
+                if e.window.id in self.liste:
+                    self.geschlossen.add(e.window.id)
                     neu = True
             elif e.type == X.ConfigureNotify:
                 neue_lage = True
