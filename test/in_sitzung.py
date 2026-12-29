@@ -24,6 +24,8 @@ from PyQt6.QtCore import QCoreApplication  # noqa: E402
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio  # noqa: E402
+from Xlib import X  # noqa: E402
+from Xlib.protocol import event  # noqa: E402
 
 from rastona.dateien import merke_bastler  # noqa: E402
 from rastona.einstellungen import Einstellungen, ordner  # noqa: E402
@@ -3466,6 +3468,44 @@ def rechenzeit(dauer=2.5):
     a = verbraucht()
     time.sleep(dauer)
     return (verbraucht() - a) / dauer
+
+
+def leistenbild():
+    """Die untere Leiste ohne die Uhr am rechten Rand."""
+    sx, sy, sb, sh = x.schirme()[0]
+    return bytes(x.wurzel.get_image(sx, sy + sh - 60, sb // 2, 60, 2, 0xffffffff).data)
+
+
+@probe
+def leiste_ruht():
+    """Wenn nichts geschieht, zeichnet die Leiste nicht. Ruft ein Programm, leuchtet sein Knopf, danach ist wieder Ruhe."""
+    nr = fenster(2)[0]
+    sx, sy, sb, sh = x.schirme()[0]
+    maus(sx + sb // 2, sy + sh // 3)
+
+    def ruft(an):
+        x.wurzel.send_event(event.ClientMessage(window=x.d.create_resource_object("window", nr), client_type=x.d.intern_atom("_NET_WM_STATE"),
+                                                data=(32, [an, x.d.intern_atom("_NET_WM_STATE_DEMANDS_ATTENTION"), 0, 1, 0])),
+                            event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+        x.d.sync()
+
+    def leuchtet():
+        a = leistenbild()
+        time.sleep(.3)
+        return leistenbild() != a
+    with Leistenwerte(ruf="leuchten"):
+        try:
+            time.sleep(2)
+            assert (last := rechenzeit(4)) < .1, f"zeichnet ohne Anlass: {last:.0%} eines Kerns"
+            ruft(1)
+            assert warte(leuchtet), "der Knopf eines rufenden Programms leuchtet nicht"
+            time.sleep(1.5)
+            assert leuchtet(), "das Leuchten hört von selbst auf"
+        finally:
+            ruft(0)
+        time.sleep(1.5)
+        assert not leuchtet(), "leuchtet weiter, obwohl niemand mehr ruft"
+        assert (last := rechenzeit(4)) < .1, f"kommt nach dem Leuchten nicht zur Ruhe: {last:.0%} eines Kerns"
 
 
 @probe

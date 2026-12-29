@@ -352,12 +352,13 @@ Item {
 
     // Ruft ein Programm, leuchtet auf Wunsch der ganze Knopf
     Rectangle {
+        id: ruflicht
         anchors.fill: parent
         z: -1
         color: "#ff6a3d"
         visible: symbol.model.ruft && symbol.w !== null && symbol.w.ruf === "leuchten" && !symbol.ruhig
         SequentialAnimation on opacity {
-            running: visible
+            running: ruflicht.visible       // bloßes visible meint den ganzen Knopf, und die Leiste zeichnete ohne Ende neu
             loops: Animation.Infinite
             NumberAnimation { from: .15; to: .7; duration: 700; easing.type: Easing.InOutSine }
             NumberAnimation { from: .7; to: .15; duration: 700; easing.type: Easing.InOutSine }
