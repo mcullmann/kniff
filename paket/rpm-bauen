@@ -17,7 +17,7 @@ Version: $fassung
 Release: 1
 Summary: Oberfläche im Stil von Windows 10 mit klugen Tasten
 License: GPL-3.0-or-later
-URL: https://github.com/mcullmann/kniff
+URL: https://github.com/mcullmann/rastona
 BuildArch: noarch
 AutoReqProv: no
 Provides: kniff = %{version}

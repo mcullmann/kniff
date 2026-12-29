@@ -7,7 +7,7 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
 hier=$(cd "$(dirname "$0")" && pwd)
 schluessel=$hier/paketquelle.asc
-netz=${RASTONA_PAKETQUELLE:-https://raw.githubusercontent.com/mcullmann/kniff/pakete}
+netz=${RASTONA_PAKETQUELLE:-https://raw.githubusercontent.com/mcullmann/rastona/pakete}
 apt_ort=/etc/apt/sources.list.d/rastona.list
 apt_schluessel=/etc/apt/keyrings/rastona.asc
 rpm_schluessel=/etc/pki/rpm-gpg/RPM-GPG-KEY-rastona
@@ -105,7 +105,7 @@ aus|weg)
     fi
     rm -f "$ort" $apt_schluessel $rpm_schluessel
     case $system in
-        debian) rm -f /var/lib/apt/lists/*_mcullmann_kniff_pakete_apt_* ;;
+        debian) rm -f /var/lib/apt/lists/*_mcullmann_rastona_pakete_apt_* ;;
         arch) rm -f /var/lib/pacman/sync/rastona.db
             if [ -r "$schluessel" ]; then pacman-key --delete $(abdruck) >/dev/null 2>&1 || true; fi ;;
         # Während die Paketverwaltung Rastona entfernt, ist ihre Datenbank gesperrt; dann erledigt das „installieren --zurueck“.

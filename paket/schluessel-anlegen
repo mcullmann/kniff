@@ -3,7 +3,7 @@
 # Der geheime Teil entsteht auf diesem Rechner, landet in einer Datei, die nur du lesen kannst, und gehört danach in ein Feld auf GitHub.
 set -e
 datei=$HOME/rastona-schluessel.txt
-seite=https://github.com/mcullmann/kniff/settings/secrets/actions/new
+seite=https://github.com/mcullmann/rastona/settings/secrets/actions/new
 command -v gpg >/dev/null || { echo "Es fehlt das Programm gpg:  sudo apt install gnupg" >&2; exit 1; }
 if [ -e "$datei" ]; then echo "Es gibt schon einen Schlüssel: $datei" >&2; echo "Er bleibt unverändert." >&2
 else

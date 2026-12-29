@@ -7,11 +7,11 @@ Einrichtung von Rastona nach Distribution, Prüfstand und Fehlersuche.
 Im Terminal des Rechners, je nachdem, ob `wget` oder `curl` vorhanden ist:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
+wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh
 ```
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
+curl -fsSL https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh
 ```
 
 Ein Assistent bietet zuerst „Express“ mit der empfohlenen Auswahl oder das Abwählen einzelner Funktionen an; deren Pakete kommen dann nicht mit. Was jedes Paket leistet und was ohne es fehlt, beschreibt das [Handbuch zur Installation](installation.md).
@@ -21,7 +21,7 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 Wer das Skript vorher lesen möchte, was grundsätzlich zu empfehlen ist:
 
 ```sh
-wget -qO- https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz | tar xz
+wget -qO- https://github.com/mcullmann/rastona/archive/refs/heads/main.tar.gz | tar xz
 less *-main/installieren
 *-main/installieren
 ```

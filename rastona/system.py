@@ -12,9 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-HANDBUCH = "https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
-AENDERN = "wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh -s -- --auswahl"
-ANLEITUNG = "https://github.com/mcullmann/kniff/blob/main/docs/software-installieren.md"
+HANDBUCH = "https://github.com/mcullmann/rastona/blob/main/docs/installation.md"
+AENDERN = "wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --auswahl"
+ANLEITUNG = "https://github.com/mcullmann/rastona/blob/main/docs/software-installieren.md"
 DATEN = Path(__file__).resolve().parent / "daten"
 AUSWAHL = Path("/etc/rastona/abgewaehlt")
 QUELLE = DATEN.parent.parent / "paketquelle"

@@ -29,7 +29,7 @@ PROZESSOREN = ("amd64", "arm64", "armhf", "i386")
 README = """# Paketquelle von Rastona
 
 Dieser Zweig entsteht von selbst (`paket/paketquelle-bauen`) und wird bei jeder Fassung neu geschrieben. Bitte hier nichts ändern.
-Beschreibung: https://github.com/mcullmann/kniff/blob/main/docs/updates.md
+Beschreibung: https://github.com/mcullmann/rastona/blob/main/docs/updates.md
 """
 
 

@@ -29,7 +29,7 @@ Architecture: all
 Maintainer: mcullmann <mcullmann@users.noreply.github.com>
 Section: x11
 Priority: optional
-Homepage: https://github.com/mcullmann/kniff
+Homepage: https://github.com/mcullmann/rastona
 Installed-Size: $(du -sk "$bau/usr" | cut -f1)
 Depends: $noetig
 Recommends: $empfohlen

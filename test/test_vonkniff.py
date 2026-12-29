@@ -138,7 +138,7 @@ class Paket(unittest.TestCase):
         """Der alte Name darf nur stehen, wo ihn der Übergang braucht."""
         darf = {"rastona/vonkniff.py", "rastona/__init__.py", "paket/von-kniff", "paket/kniff.desktop"}
         for p in [*(WURZEL / "rastona/qml").rglob("*.qml"), *(WURZEL / "rastona/daten").rglob("*.json")]:
-            t = p.read_text("utf-8").replace("kniff-passwort", "").replace("kniff-rettung", "").replace("mcullmann/kniff", "").replace('"kniff": "Rastona"', "").replace('"vor": "kniff"', "").replace('"startzeichen": "kniff"', "")
+            t = p.read_text("utf-8").replace("kniff-passwort", "").replace("kniff-rettung", "").replace('"kniff": "Rastona"', "").replace('"vor": "kniff"', "").replace('"startzeichen": "kniff"', "")
             if str(p.relative_to(WURZEL)) not in darf:
                 self.assertNotIn("kniff", t.lower(), p)
 

@@ -9,7 +9,7 @@ Rastona ist eine Oberfläche mit eigenen Programmen. Viele Aufgaben übernehmen 
 Im Terminal des Rechners:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
+wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh
 ```
 
 ## 1 Assistent
@@ -45,7 +45,7 @@ Rastona merkt sich die Auswahl in `/etc/rastona`. Bei der nächsten Fassung schl
 **Nachträglich ändern.** Im Terminal des Rechners:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh -s -- --auswahl
+wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --auswahl
 ```
 
 Neu Gewähltes wird nachgeholt. Neu Abgewähltes verschwindet aus dem Startmenü, seine Pakete bleiben installiert; unter Linux Mint, Ubuntu und Debian schlägt `sudo apt autoremove` sie danach zum Entfernen vor, soweit kein anderes Programm sie braucht. Den Stand zeigen `rastona funktionen` und die Einstellungen (Win + I) → „Updates und Programme“ → „Das hat Rastona mitgebracht“.
@@ -171,7 +171,7 @@ Die bisherige Oberfläche, ihre Einstellungen und das Anmeldebild bleiben sonst 
 **Entfernen.** Im Terminal des Rechners:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh -s -- --zurueck
+wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --zurueck
 ```
 
 Mitinstallierte Pakete bleiben zunächst. Unter Linux Mint, Ubuntu und Debian nennt `sudo apt autoremove` diejenigen, die kein anderes Programm mehr braucht. Vor der Bestätigung empfiehlt sich ein Blick auf die Liste.

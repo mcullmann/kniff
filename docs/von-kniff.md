@@ -7,7 +7,7 @@ Bis Fassung 0.62 hieß die Arbeitsumgebung „Kniff“, seit Fassung 0.63 „Ras
 Im Terminal des Rechners, auf dem Kniff eingerichtet ist:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
+wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh
 ```
 
 Danach abmelden und wieder anmelden. Das neue Paket `rastona` löst das Paket `kniff` ab. Eine laufende Sitzung von Kniff arbeitet bis zum Abmelden weiter. Wer sich zuletzt mit „Kniff“ angemeldet hat, gelangt weiterhin in dieselbe Oberfläche.
@@ -31,7 +31,7 @@ Der Umzug der Konten geschieht je Konto beim ersten Befehl oder bei der ersten A
 - Der Befehl `kniff` führt weiterhin `rastona` aus, damit eigene Tastenbefehle und Skripte gültig bleiben. Ebenso gelten Umgebungsvariablen mit `KNIFF_` weiter.
 - Vorhandene Backups tragen im Inneren die Marke `kniff`, ungeschützte zudem das Passwort `kniff`. Beides bleibt, auch für neue Backups, damit jede Fassung sie öffnen kann. Neue Ordner heißen „Rastona-Backup“.
 - Mit LUKS verschlüsselte Laufwerke kennzeichnen Passwort und Rettungszettel weiterhin mit `kniff-passwort` und `kniff-rettung`.
-- Die Adresse des Repositorys lautet bis zu dessen Umbenennung `mcullmann/kniff`.
+- Das Repository heißt seit dem 29. Dezember 2026 `mcullmann/rastona`. GitHub leitet die frühere Adresse `mcullmann/kniff` weiter, solange dort kein neues Repository gleichen Namens angelegt wird.
 
 ## 4 Prüfstand
 

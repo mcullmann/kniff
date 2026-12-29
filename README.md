@@ -21,7 +21,7 @@ Rastona wird neben der vorhandenen Oberfläche installiert und im Anmeldebild al
 Ein Befehl genügt auf allen unterstützten Distributionen. Im Terminal des Rechners:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh
+wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh
 ```
 
 Ein Assistent bietet „Express“ mit der empfohlenen Auswahl oder das Abwählen einzelner Funktionen an, deren Pakete dann nicht mitkommen. Das [Handbuch zur Installation](docs/installation.md) nennt jedes Paket mit Zweck und Folgen des Weglassens.

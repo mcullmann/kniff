@@ -10,7 +10,7 @@
 # Die bisherige Oberfläche bleibt unverändert; Rastona steht danach zusätzlich im Anmeldebild zur Wahl.
 # Geht auch ohne vorheriges Herunterladen; dann holt sich das Skript den Rest selbst.
 set -e
-quelle=https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz
+quelle=https://github.com/mcullmann/rastona/archive/refs/heads/main.tar.gz
 
 hat() { command -v "$1" >/dev/null 2>&1; }
 stopp() { printf '%s\n' "$@" >&2; exit 1; }
@@ -103,10 +103,10 @@ fi
 
 if [ -e /run/ostree-booted ] || awk '($2 == "/" || $2 == "/usr") && $4 ~ /^ro(,|$)/ { r = 1 } END { exit !r }' /proc/mounts || [ "$(. /etc/os-release 2>/dev/null; echo "$ID")" = steamos ]; then
     stopp "Auf $name ist das Grundsystem schreibgeschützt; dieses Skript kann es nicht erweitern. Es wurde nichts verändert." \
-        "Was stattdessen geht, steht in docs/einrichten.md: https://github.com/mcullmann/kniff/blob/main/docs/einrichten.md"
+        "Was stattdessen geht, steht in docs/einrichten.md: https://github.com/mcullmann/rastona/blob/main/docs/einrichten.md"
 fi
 [ -n "$system" ] || stopp "Die Paketverwaltung von $name kennt Rastona nicht. Es wurde nichts verändert." \
-    "Wie es von Hand geht, steht in docs/einrichten.md: https://github.com/mcullmann/kniff/blob/main/docs/einrichten.md"
+    "Wie es von Hand geht, steht in docs/einrichten.md: https://github.com/mcullmann/rastona/blob/main/docs/einrichten.md"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

@@ -1,6 +1,6 @@
 [Unit]
 Description=Bildschirmzeit für Kinder (Rastona)
-Documentation=https://github.com/mcullmann/kniff/blob/main/docs/kinderzeit.md
+Documentation=https://github.com/mcullmann/rastona/blob/main/docs/kinderzeit.md
 After=systemd-logind.service
 
 [Service]

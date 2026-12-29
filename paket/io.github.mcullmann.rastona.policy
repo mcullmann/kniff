@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>Rastona</vendor>
-  <vendor_url>https://github.com/mcullmann/kniff</vendor_url>
+  <vendor_url>https://github.com/mcullmann/rastona</vendor_url>
   <action id="io.github.mcullmann.rastona.windows">
     <description>Wine einrichten, damit Windows-Programme laufen</description>
     <message>Rastona möchte „Wine“ einrichten, damit Windows-Programme laufen. Dafür braucht es dein Passwort.</message>

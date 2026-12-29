@@ -104,7 +104,7 @@ uebersicht() {      # alles, was installiert würde, mit Zweck
     if [ -n "$(modellzeilen)" ]; then echo "ZUM DIKTIEREN, erst beim ersten Mal"; fi
     modellzeilen | while IFS='|' read -r k n text mb ram _; do echo "  $n: $(modelltext "$k" "$text" "$mb" "$ram" ' ')"; done
     echo
-    echo "Das ganze Handbuch: https://github.com/mcullmann/kniff/blob/main/docs/installation.md"
+    echo "Das ganze Handbuch: https://github.com/mcullmann/rastona/blob/main/docs/installation.md"
 }
 pakete() {
     awk -F' *[|] *' -v f="$system" -v nur="$1" '
