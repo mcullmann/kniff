@@ -15,10 +15,10 @@ from zoneinfo import ZoneInfo
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import erreichbar, holen, kalender, widgetwerk  # noqa: E402
+from rastona import erreichbar, holen, kalender, widgetwerk  # noqa: E402
 
 try:
-    from kniff import widgets
+    from rastona import widgets
 except (ImportError, ValueError):
     widgets = None
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -59,7 +59,7 @@ class Kalender(unittest.TestCase):
                          "Die Uhrzeit bleibt auch nach der Zeitumstellung gleich")
 
     def test_feiertage(self):
-        from kniff.kalender import LAENDER, feiertage, ostern
+        from rastona.kalender import LAENDER, feiertage, ostern
         self.assertEqual([str(ostern(j)) for j in (2000, 2026, 2027, 2038)], ["2000-04-23", "2026-04-05", "2027-03-28", "2038-04-25"])
         zahl = {k: len(feiertage(k, 2026)) for k in LAENDER}
         self.assertEqual((zahl[""], zahl["DE"], zahl["NW"], zahl["BB"], zahl["SN"], zahl["AT"]), (0, 9, 11, 12, 11, 13))
@@ -323,7 +323,7 @@ class Holen(unittest.TestCase):
                 mock.patch.object(holen, "json_von", lambda a, **_: (gefragt.append(a), seiten.pop(0))[1]):
             self.assertEqual([f["name"] for f in holen.onedrive("goa:1", "x")], ["c.txt", "a.txt"])
             self.assertEqual([f["name"] for f in holen.onedrive("goa:1", "x")], ["c.txt"])
-            self.assertEqual(os.stat(Path(o, "kniff/onedrive-goa1.json")).st_mode & 0o77, 0)
+            self.assertEqual(os.stat(Path(o, "rastona/onedrive-goa1.json")).st_mode & 0o77, 0)
         self.assertEqual(gefragt[1:], ["https://g.example/2", "https://g.example/neu"])
 
     def test_dateien_auf_diesem_rechner(self):
@@ -365,7 +365,7 @@ class Holen(unittest.TestCase):
 
 class Rechnen(unittest.TestCase):
     def test_aufgaben(self):
-        from kniff.rechnen import antwort
+        from rastona.rechnen import antwort
         for frage, wert in {"3,5 x (2+1)": "10,5", "15% von 80": "12", "1.000*2": "2.000", "0,1+0,2": "0,3", "10:4": "2,5", "√16": "4", "max(1;2,5)": "2,5",
                             "007+1": "8", "−3+3": "0", "1234567,891": "1.234.567,891", "2^10": "1.024", "200+10%": "220", "100−10%": "90", "200*2+10%": "440", "200*10%": "20", "10%+1": "1,1", "2(3+4)": "14", "(1+1)(2+3)": "10",
                             "2π": "6,28318531", "log2(8)": "3", "3√16": "12", "100+15% von 80": "112"}.items():
@@ -373,7 +373,7 @@ class Rechnen(unittest.TestCase):
         self.assertEqual(antwort("0xff & 15", 8, True)["basis"], "0xf   0b1111")
 
     def test_nichts_ausfuehren_und_nichts_aufblasen(self):
-        from kniff.rechnen import antwort
+        from rastona.rechnen import antwort
         for frage in ("__import__('os')", "(1).real", "9**9**9**9", "1/0", "[1]*9", "lambda: 1", "wurzel(-1)", "(" * 200, "1" * 400, "1e99999", "2**"):
             a = antwort(frage)
             self.assertTrue(a["fehler"] and not a["wert"], frage)
@@ -389,12 +389,12 @@ class Aufbau(unittest.TestCase):
         self.assertEqual(widgets.gueltig({"spalten": [[], [], []]})["spalten"], [[]] * 5, "Wer alles wegnimmt, bekommt es nicht zurück")
 
     def test_jede_art_hat_bild_und_datei(self):
-        from kniff.bilder import ZEICHEN
+        from rastona.bilder import ZEICHEN
         for a in widgets.ARTEN:
             self.assertIn(a["bild"], ZEICHEN)
             self.assertTrue(a["fuer"], a["art"])
             self.assertIn(a["waechst"], ("bild", "liste", "raum", ""))
-            self.assertTrue((WURZEL / f"kniff/qml/W{a['art'].capitalize()}.qml").is_file(), a["art"])
+            self.assertTrue((WURZEL / f"rastona/qml/W{a['art'].capitalize()}.qml").is_file(), a["art"])
 
     def test_optionen_passen_zur_vorgabe(self):
         for a in widgets.ARTEN:
@@ -429,7 +429,7 @@ class Aufbau(unittest.TestCase):
     def test_fremde_befehle_warten_auf_erlaubnis(self):
         with tempfile.TemporaryDirectory() as o:
             datei = Path(o, "aufbau.json")
-            datei.write_text(json.dumps({"kniff-widgets": 1, "spalten": [[{"id": "b", "art": "befehl", "o": {"befehl": "id", "an": True}}]]}))
+            datei.write_text(json.dumps({"rastona-widgets": 1, "spalten": [[{"id": "b", "art": "befehl", "o": {"befehl": "id", "an": True}}]]}))
             w = mock.MagicMock(datei=Path(o, "widgets.json"), d={**widgets.gueltig({}), "speicher": [{"id": "s"}]}, alle=lambda: [])
             widgets.Widgets.uebernimm(w, datei)
             self.assertEqual((w.d["spalten"][0][0]["o"]["befehl"], w.d["spalten"][0][0]["o"]["an"]), ("id", False))
@@ -585,7 +585,7 @@ def js(datei):
         if w.isError():
             raise AssertionError(w.toString())
         return json.loads(w.toString()) if not w.isUndefined() else None
-    a = e.evaluate((WURZEL / "kniff/qml" / datei).read_text("utf-8").replace(".pragma library", ""))
+    a = e.evaluate((WURZEL / "rastona/qml" / datei).read_text("utf-8").replace(".pragma library", ""))
     assert not a.isError(), a.toString()
     return rufe
 

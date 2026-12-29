@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prüft die Bedienung in einer laufenden Kniff-Sitzung mit echten Tastendrücken.
+"""Prüft die Bedienung in einer laufenden Rastona-Sitzung mit echten Tastendrücken.
 
 Nur in einer Testumgebung starten: Das Programm öffnet und schließt Fenster und tippt selbst.
 Aufruf in der Sitzung:  python3 test/in_sitzung.py [NAME …]
-Braucht: xterm, xdotool, xclip und den Befehl kniff
+Braucht: xterm, xdotool, xclip und den Befehl rastona
 """
 import json
 import math
@@ -25,10 +25,10 @@ from PyQt6.QtCore import QCoreApplication  # noqa: E402
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio  # noqa: E402
 
-from kniff.dateien import merke_bastler  # noqa: E402
-from kniff.einstellungen import Einstellungen, ordner  # noqa: E402
-from kniff.fenster import Fenster, platz_in, welcher_platz  # noqa: E402
-from kniff.regelung import OPTIONEN  # noqa: E402
+from rastona.dateien import merke_bastler  # noqa: E402
+from rastona.einstellungen import Einstellungen, ordner  # noqa: E402
+from rastona.fenster import Fenster, platz_in, welcher_platz  # noqa: E402
+from rastona.regelung import OPTIONEN  # noqa: E402
 
 app = QCoreApplication([])
 x = Fenster()
@@ -83,8 +83,8 @@ def erwarte(n, p):
 
 
 def offen(titel):
-    """Ist ein Fenster von Kniff mit diesem Titel zu sehen?"""
-    return any(f["klasse"] == "kniff" and f["titel"] == titel and not f["minimiert"] for f in x.liste.values())
+    """Ist ein Fenster von Rastona mit diesem Titel zu sehen?"""
+    return any(f["klasse"] == "rastona" and f["titel"] == titel and not f["minimiert"] for f in x.liste.values())
 
 
 @probe
@@ -144,7 +144,7 @@ def schreibtisch_und_programme():
 @probe
 def ablage_fuegt_ein():
     fenster(1)
-    ziel = Path("/tmp/kniff-ablage.txt")
+    ziel = Path("/tmp/rastona-ablage.txt")
     ziel.unlink(missing_ok=True)
     subprocess.run(["pkill", "-x", "xterm"], check=False)
     warte(lambda: not x.programme())
@@ -170,7 +170,7 @@ def ablage_trifft_ausklappterminal():
     if not shutil.which("guake"):
         print("ausgelassen: Guake fehlt")
         return
-    vorn = Path(tempfile.mkstemp(prefix="kniff-guake-")[1])
+    vorn = Path(tempfile.mkstemp(prefix="rastona-guake-")[1])
 
     def guake():
         return next((n for n, f in x.liste.items() if f["klasse"] == "Guake" and f["ohne_leiste"]), 0)
@@ -249,9 +249,9 @@ def altes_symbol_neben_der_uhr():
 
 
 class Schreibfeld:
-    """Ein Terminal, in das Kniff einfügt. gelesen() liefert, was bis dahin ankam."""
+    """Ein Terminal, in das Rastona einfügt. gelesen() liefert, was bis dahin ankam."""
     def __enter__(self):
-        self.ziel = Path(tempfile.mkstemp(prefix="kniff-ablage-")[1])
+        self.ziel = Path(tempfile.mkstemp(prefix="rastona-ablage-")[1])
         subprocess.run(["pkill", "-x", "xterm"], check=False)
         warte(lambda: not x.programme())
         subprocess.Popen(["xterm", "-T", "ablage", "-xrm", "XTerm*VT100.Translations: #override Shift <Key>Insert: insert-selection(CLIPBOARD)",
@@ -280,7 +280,7 @@ def kopiere(*texte):
 
 
 def klappe_offen():
-    return x.aktiv in x.liste and x.liste[x.aktiv]["klasse"] == "kniff"
+    return x.aktiv in x.liste and x.liste[x.aktiv]["klasse"] == "rastona"
 
 
 def festtexte():
@@ -316,7 +316,7 @@ def ablage_haelt_fest():
     finally:
         if festtexte():     # sonst lägen sie den übrigen Proben im Weg
             (ordner() / "ablage.json").unlink()
-            subprocess.run(["kniff", "tue", "neustart"], check=False)
+            subprocess.run(["rastona", "tue", "neustart"], check=False)
             time.sleep(6)
 
 
@@ -357,7 +357,7 @@ def ablage_sucht():
 def win_allein_oeffnet_start():
     a, = fenster(1)
     taste("Super_L")
-    assert warte(lambda: x.aktiv in x.liste and x.liste[x.aktiv]["klasse"] == "kniff"), "Startmenü hat keinen Fokus"
+    assert warte(lambda: x.aktiv in x.liste and x.liste[x.aktiv]["klasse"] == "rastona"), "Startmenü hat keinen Fokus"
     taste("Super_L")
     assert warte(lambda: x.aktiv == a), "Startmenü geht nicht zu oder Fokus fehlt"
     taste("super+Left")     # Win mit anderer Taste darf es nicht öffnen
@@ -378,13 +378,13 @@ def skinwechsel_rueckt_nach():
     try:
         for skin in (("werkbank", "lichtkante")):
             alt = x.frei(0)
-            subprocess.run(["kniff", "setze", skin], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(["rastona", "setze", skin], check=True, stdout=subprocess.DEVNULL)
             assert warte(lambda: x.frei(0) != alt), "Die Leiste hat sich nicht verändert"
             for n, p in ((b, "links"), (a, "obenrechts")):
                 # xterm wächst nur in ganzen Zeichen, daher das Spiel bei Breite und Höhe
                 assert warte(lambda: all(abs(i - j) <= g for i, j, g in zip(x.rahmen(n), platz_in(p, x.frei(0)), (0, 0, 20, 20)))), (skin, x.rahmen(n), platz_in(p, x.frei(0)))
     finally:
-        subprocess.run(["kniff", "setze", "lichtkante"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["rastona", "setze", "lichtkante"], check=True, stdout=subprocess.DEVNULL)
 
 
 @probe
@@ -405,7 +405,7 @@ def ziehen_an_den_rand():
 def widgets_hinter_der_uhr():
     a, = fenster(1)
     taste("super+c")
-    assert warte(lambda: offen("Kniff") and x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "Win+C öffnet die Widgets nicht"
+    assert warte(lambda: offen("Rastona") and x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "Win+C öffnet die Widgets nicht"
     breit = x.rahmen(x.aktiv)[2]
     assert breit > 380, f"Die Fläche ist zu schmal: {breit}"
     taste("Escape")
@@ -424,9 +424,9 @@ def widget_am_rand():
             datei.unlink(missing_ok=True)
         else:
             datei.write_bytes(inhalt)
-        vorher = subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split()
-        subprocess.run(["kniff", "neustart"], check=True)
-        assert warte(lambda: subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split() not in (vorher, []), 6)
+        vorher = subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split()
+        subprocess.run(["rastona", "neustart"], check=True)
+        assert warte(lambda: subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split() not in (vorher, []), 6)
 
     a, = fenster(1)
     breit = x.frei(0)[2]
@@ -448,9 +448,9 @@ def titel(n):
 
 
 def wahl_offen(ja=True):
-    assert warte(lambda: offen("Kniff-Fensterwahl") == ja), f"Fensterwahl offen: {not ja}"
+    assert warte(lambda: offen("Rastona-Fensterwahl") == ja), f"Fensterwahl offen: {not ja}"
     if ja:
-        assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Kniff-Fensterwahl"), "Fensterwahl hat keinen Fokus"
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Rastona-Fensterwahl"), "Fensterwahl hat keinen Fokus"
 
 
 @probe
@@ -497,7 +497,7 @@ def fensterpaare():
     taste("super+Left")
     erwarte(c, "links")
     time.sleep(.4)
-    assert not offen("Kniff-Fensterwahl"), "Liegt rechts schon ein Fenster, fragt Kniff nicht"
+    assert not offen("Rastona-Fensterwahl"), "Liegt rechts schon ein Fenster, fragt Rastona nicht"
 
 
 @probe
@@ -514,28 +514,28 @@ def fensterstapel():
     wahl_offen()
     taste("1")
     assert warte(lambda: x.aktiv == b), "Das neue Fenster liegt vorn"
-    assert warte(lambda: offen("Kniff-Reiter")), "Reiter fehlen"
+    assert warte(lambda: offen("Rastona-Reiter")), "Reiter fehlen"
     oben = lage[1] + 34
     assert warte(lambda: x.eigener_rahmen(b)[:2] == (lage[0], oben) and x.eigener_rahmen(c)[:2] == (lage[0], oben)), (x.eigener_rahmen(b), lage)
     taste("super+Next")
     assert warte(lambda: x.aktiv == c), "Bild ab blättert"
     taste("super+Right")
     assert warte(lambda: x.eigener_rahmen(c)[0] == x.eigener_rahmen(b)[0] >= x.schirme()[0][2] // 2 - 20), "Der ganze Stapel zieht um"
-    warte(lambda: offen("Kniff-Fensterwahl"), 1)
+    warte(lambda: offen("Rastona-Fensterwahl"), 1)
     taste("Escape")
     x.aktiviere(c)
     assert warte(lambda: x.aktiv == c)
     subprocess.run(["xdotool", "windowsize", str(c), "500", "400"], check=True)
     assert warte(lambda: abs(x.eigener_rahmen(b)[2] - x.eigener_rahmen(c)[2]) < 12 and x.eigener_rahmen(b)[2] < 520), "Andere folgen der Größe"
     taste("super+shift+g")
-    assert warte(lambda: not offen("Kniff-Reiter")), "Zwei weniger eins ist kein Stapel mehr"
+    assert warte(lambda: not offen("Rastona-Reiter")), "Zwei weniger eins ist kein Stapel mehr"
 
 
 @probe
 def schublade():
     a, b = fenster(2)
     taste("super+shift+49")
-    assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff")
+    assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona")
     time.sleep(.2)
     taste("Return")     # "Dieses Fenster"
     s = x.schirme()[0]
@@ -550,14 +550,14 @@ def schublade():
 @probe
 def text_aus_bild():
     fenster(1)
-    zeige = subprocess.Popen(["xterm", "-T", "schrift", "-fa", "DejaVu Sans Mono", "-fs", "20", "-geometry", "40x6+100+100", "-e", "echo; echo ' Kniff kann lesen 123'; sleep 9"])
+    zeige = subprocess.Popen(["xterm", "-T", "schrift", "-fa", "DejaVu Sans Mono", "-fs", "20", "-geometry", "40x6+100+100", "-e", "echo; echo; echo '    Rastona kann lesen 123'; sleep 9"])
     try:
         assert warte(lambda: any(f["titel"] == "schrift" for f in x.programme()))
         n = next(f["nr"] for f in x.programme() if f["titel"] == "schrift")
         time.sleep(.5)
         rx, ry, rb, rh = x.rahmen(n)
         taste("super+shift+t")
-        assert warte(lambda: offen("Kniff-Aufnahme"))
+        assert warte(lambda: offen("Rastona-Aufnahme"))
         time.sleep(.4)
         for t in (["mousemove", str(rx + 6), str(ry + 40), "mousedown", "1"], ["mousemove", str(rx + rb // 2), str(ry + 90)],
                   ["mousemove", str(rx + rb - 6), str(ry + rh - 6), "mouseup", "1"]):
@@ -568,7 +568,7 @@ def text_aus_bild():
         while "lesen" not in text and time.monotonic() < ende:
             time.sleep(.3)
             text = subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout
-        assert "Kniff kann lesen 123" in text, repr(text)
+        assert "Rastona kann lesen 123" in text, repr(text)
     finally:
         zeige.kill()
 
@@ -576,7 +576,7 @@ def text_aus_bild():
 @probe
 def endlosband():
     try:
-        subprocess.run(["kniff", "anpassen", "band=2"], check=True)
+        subprocess.run(["rastona", "anpassen", "band=2"], check=True)
         a, b, c = fenster(3)
         assert warte(lambda: x.auf_platz(b) == "links" and x.auf_platz(c) == "rechts"), (x.rahmen(b), x.rahmen(c))
         taste("super+Left")
@@ -586,7 +586,7 @@ def endlosband():
         taste("super+shift+Right")
         assert warte(lambda: x.auf_platz(a) == "rechts" and x.auf_platz(b) == "links")
     finally:
-        subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", "band"], check=True)
 
 
 def daneben(*n):
@@ -602,7 +602,7 @@ def daneben(*n):
 
 
 def geordnet(an=True, *mehr):
-    subprocess.run(["kniff", "einstellen", f"fenster.ordnen={'an' if an else ''}", *mehr], check=True)
+    subprocess.run(["rastona", "einstellen", f"fenster.ordnen={'an' if an else ''}", *mehr], check=True)
     time.sleep(.3)
 
 
@@ -613,8 +613,8 @@ def platz_mit_der_maus_waehlen():
     a, = fenster(1)
     x.setze(a, (300, 300, 600, 400))
     assert warte(lambda: x.rahmen(a)[1] == 300)
-    from kniff import platzwahl
-    from kniff.fenster import PLAETZE
+    from rastona import platzwahl
+    from rastona.fenster import PLAETZE
     wahl = platzwahl.auswahl(x.frei(0), PLAETZE)
     mitte = wahl["lage"][0] + wahl["lage"][2] // 2
     for karte, platz_ in ((1, "zweidrittel-links"), (3, "drittel-mitte"), (5, "untenrechts")):
@@ -816,10 +816,10 @@ def ordnen_arten_und_ausnahmen():
         daneben((a, "drittel-links"), (b, "drittel-mitte"), (c, "drittel-rechts"))
         geordnet(True, "fenster.ordnen_art=", "fenster.ordnen_ohne=xterm")
         assert warte(lambda: x.auf_platz(a) is None), "ausgenommenes Programm wird geordnet"
-        subprocess.run(["kniff", "anpassen", "band=2"], check=True)
-        assert warte(lambda: "an" not in subprocess.run(["kniff", "einstellen", "fenster.ordnen"], capture_output=True, text=True).stdout.split()), "Band und Ordnen zugleich an"
+        subprocess.run(["rastona", "anpassen", "band=2"], check=True)
+        assert warte(lambda: "an" not in subprocess.run(["rastona", "einstellen", "fenster.ordnen"], capture_output=True, text=True).stdout.split()), "Band und Ordnen zugleich an"
     finally:
-        subprocess.run(["kniff", "zuruecksetzen", "band"], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", "band"], check=True)
         geordnet(False, "fenster.ordnen_ohne=", "fenster.ordnen_art=")
 
 
@@ -845,13 +845,13 @@ def ordnen_und_stapel():
 @probe
 def terminal_verliert_nichts():
     """Kurz nach einem Befehl speichert die Oberfläche. Der nächste Befehl darf dabei nicht untergehen, gleich wie eng er folgt."""
-    datei = Path.home() / ".config/kniff/einstellungen.json"
+    datei = Path.home() / ".config/rastona/einstellungen.json"
     for an, aus in ((["anpassen", "tippminuten=7"], ["zuruecksetzen", "tippminuten"]), (["einstellen", "foto.art=jpg"], ["einstellen", "foto.art="])):
         name = an[1].partition("=")[0]
         for ms in range(280, 430, 10):
-            subprocess.run(["kniff", *an], check=True)
+            subprocess.run(["rastona", *an], check=True)
             time.sleep(ms / 1000)
-            subprocess.run(["kniff", *aus], check=True)
+            subprocess.run(["rastona", *aus], check=True)
             time.sleep(.55)
             assert f'"{name}"' not in datei.read_text("utf-8"), f"{' '.join(aus)} ging nach {ms} ms verloren"
 
@@ -863,7 +863,7 @@ def startknopf_in_der_ecke():
     sx, sy, sb, sh = x.schirme()[0]
 
     def start_offen():
-        return x.liste.get(x.aktiv, {}).get("klasse") == "kniff"
+        return x.liste.get(x.aktiv, {}).get("klasse") == "rastona"
 
     def pruefe(wo, ex=0, ey=1):
         time.sleep(1)
@@ -877,14 +877,14 @@ def startknopf_in_der_ecke():
         assert warte(lambda: not start_offen(), 2), f"{wo}: Startmenü bleibt offen"
     try:
         for nummer in range(1, 12):
-            subprocess.run(["kniff", "setze", str(nummer)], check=True)
+            subprocess.run(["rastona", "setze", str(nummer)], check=True)
             pruefe(f"Skin {nummer}")
         for seite, ex, ey in (("oben", 0, 0), ("rechts", 1, 1), ("links", 0, 1)):
-            subprocess.run(["kniff", "anpassen", f"seite={seite}"], check=True)
+            subprocess.run(["rastona", "anpassen", f"seite={seite}"], check=True)
             pruefe(f"Lichtkante {seite}", ex, ey)
     finally:
-        subprocess.run(["kniff", "zuruecksetzen", "seite"], check=True)
-        subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", "seite"], check=True)
+        subprocess.run(["rastona", "setze", "lichtkante"], check=True)
 
 
 @probe
@@ -895,7 +895,7 @@ def leiste_an_jeder_kante():
     namen = ("seite", "zweitleiste", "zweithoehe", "hoehe", "schwebend", "leistenabstand", "leistenlaenge", "fensterplatz")
 
     def stelle(**w):
-        subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in w.items())], check=True)
+        subprocess.run(["rastona", "anpassen", *(f"{k}={v}" for k, v in w.items())], check=True)
     try:
         x.aktiviere(b)
         assert warte(lambda: x.aktiv == b)
@@ -922,7 +922,7 @@ def leiste_an_jeder_kante():
         assert warte(lambda: x.rahmen(a) == (sx, sy, sb, sh)), "das große Fenster lässt noch Platz"
     finally:
         for n in namen:
-            subprocess.run(["kniff", "zuruecksetzen", n], check=True)
+            subprocess.run(["rastona", "zuruecksetzen", n], check=True)
 
 
 @probe
@@ -937,33 +937,33 @@ def leiste_verdeckt_keine_titelleiste():
             time.sleep(.6)
             fern, da = x.rahmen(b), x.rahmen(a)
             assert da[:2] == (sx, sy), da
-            subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+            subprocess.run(["rastona", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
             assert warte(lambda: x.rahmen(a) == (sx + ort[0], sy + ort[1], *da[2:])), f"{werte}: Fenster auf {x.rahmen(a)}"
             assert x.rahmen(b) == fern, "ein freies Fenster hat sich bewegt"
-            subprocess.run(["kniff", "zuruecksetzen", *werte], check=True)
+            subprocess.run(["rastona", "zuruecksetzen", *werte], check=True)
             time.sleep(.6)
         # Mit zweiter Leiste oben muss die senkrechte Leiste trotzdem in der Ecke beginnen.
-        subprocess.run(["kniff", "anpassen", "zweitleiste=oben"], check=True)
+        subprocess.run(["rastona", "anpassen", "zweitleiste=oben"], check=True)
         time.sleep(.6)
-        subprocess.run(["kniff", "anpassen", "seite=links"], check=True)
+        subprocess.run(["rastona", "anpassen", "seite=links"], check=True)
 
         def senkrechte():
-            aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Leiste$", "getwindowgeometry", "--shell", "%@"], capture_output=True, text=True).stdout
+            aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Rastona-Leiste$", "getwindowgeometry", "--shell", "%@"], capture_output=True, text=True).stdout
             lagen = [dict(z.split("=") for z in teil.split() if "=" in z) for teil in aus.split("WINDOW=")[1:]]
             return [(int(w["X"]), int(w["Y"])) for w in lagen if int(w["HEIGHT"]) > int(w["WIDTH"])]
         assert warte(lambda: senkrechte() == [(sx, sy)]), f"die senkrechte Leiste steht bei {senkrechte()}"
     finally:
         for n in ("seite", "hoehe", "zweitleiste", "zweithoehe"):
-            subprocess.run(["kniff", "zuruecksetzen", n], check=True)
+            subprocess.run(["rastona", "zuruecksetzen", n], check=True)
 
 
 @probe
 def programme_enden_im_dock():
     """Eine Leiste, die so lang ist wie ihr Inhalt, wächst und schrumpft mit den Programmen, ohne dass die Oberfläche abstürzt."""
     def shell():
-        return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "kniff.shell"], capture_output=True, text=True).stdout
+        return subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "rastona.shell"], capture_output=True, text=True).stdout
     vorher = shell()
-    subprocess.run(["kniff", "anpassen", "leistenlaenge=inhalt"], check=True)
+    subprocess.run(["rastona", "anpassen", "leistenlaenge=inhalt"], check=True)
     try:
         for runde in range(5):
             for i in range(3):
@@ -974,7 +974,7 @@ def programme_enden_im_dock():
             time.sleep(.6)
         assert shell() == vorher, "die Oberfläche ist abgestürzt"
     finally:
-        subprocess.run(["kniff", "zuruecksetzen", "leistenlaenge"], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", "leistenlaenge"], check=True)
 
 
 @probe
@@ -992,13 +992,13 @@ def schreibtisch_in_der_ecke():
 def dateimanager():
     """Win+E öffnet „Dateien“; anlegen, umbenennen, löschen und zurücknehmen wirken auf echte Dateien."""
     def unserer():
-        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-dateien"), None)
+        return next((n for n, e in x.liste.items() if e["klasse"] == "rastona-dateien"), None)
     taste("super+e")
     assert warte(unserer, 10), "Dateien geht nicht auf"
     with tempfile.TemporaryDirectory() as t:
         wo = Path(t)
         (wo / "alt.txt").write_text("1")
-        subprocess.run(["kniff", "dateien", t], check=True)
+        subprocess.run(["rastona", "dateien", t], check=True)
         assert warte(lambda: any(e["titel"] == wo.name for e in x.liste.values()), 6), "Ordner geht nicht auf"
         time.sleep(1)
         taste("ctrl+shift+n")
@@ -1029,7 +1029,7 @@ def fresser():
     with tempfile.TemporaryDirectory(dir=Path.home()) as t:     # im eigenen Ordner, sonst gibt es keinen Papierkorb
         dick = Path(t) / "dick.bin"
         dick.write_bytes(b"x" * 3_000_000)
-        subprocess.Popen(["kniff", "fresser", "platte", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["rastona", "fresser", "platte", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         assert warte(unserer, 10), "Fresser geht nicht auf"
         assert warte(lambda: x.aktiv == unserer()), "Fresser ist nicht vorn"
         time.sleep(2)
@@ -1055,7 +1055,7 @@ def fresser():
         taste("ctrl+z")
         assert warte(lambda: dick.exists() and zweites.exists(), 6), "nicht beide zurückgeholt"
         assert dick.stat().st_size == 3_000_000
-        subprocess.run(["kniff", "tue", "fresser-cpu"], check=True)
+        subprocess.run(["rastona", "tue", "fresser-cpu"], check=True)
         time.sleep(1.5)
         assert sum(e["titel"] == "Fresser" for e in x.liste.values()) == 1, "zweites Fenster statt des ersten"
         taste("alt+2")
@@ -1068,10 +1068,10 @@ def fresser():
 def dateimanager_erweitert():
     """Werkzeuge für Experten: Fenster teilen, in die andere Hälfte kopieren, Befehlspalette, Befehlszeile."""
     def unserer():
-        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-dateien"), None)
-    datei = Path.home() / ".config/kniff/dateien.json"
+        return next((n for n, e in x.liste.items() if e["klasse"] == "rastona-dateien"), None)
+    datei = Path.home() / ".config/rastona/dateien.json"
     vorher = datei.read_text("utf-8") if datei.exists() else "{}"
-    bastler = Einstellungen()["system"].get("kniff.erweitert") is True
+    bastler = Einstellungen()["system"].get("rastona.erweitert") is True
     try:
         time.sleep(1)       # der letzte Vorgang schreibt beim Beenden noch
         datei.write_text(json.dumps({**json.loads(vorher), "bastler": True, "befehlszeile": False, "ansicht": "liste", "tasten": {}}), "utf-8")
@@ -1079,7 +1079,7 @@ def dateimanager_erweitert():
             wo = Path(t)
             (wo / "ziel").mkdir()
             (wo / "zettel.txt").write_text("1")
-            subprocess.Popen(["kniff", "dateien", t], stderr=subprocess.DEVNULL)      # der erste Aufruf bleibt offen
+            subprocess.Popen(["rastona", "dateien", t], stderr=subprocess.DEVNULL)      # der erste Aufruf bleibt offen
             assert warte(lambda: any(e["titel"] == wo.name for e in x.liste.values()), 10), "Ordner geht nicht auf"
             time.sleep(1)
             taste("F3")         # rechte Hälfte ist jetzt vorn
@@ -1092,7 +1092,7 @@ def dateimanager_erweitert():
             taste("End")
             taste("shift+F5")
             assert warte(lambda: (wo / "ziel/zettel.txt").exists()), "nicht in die andere Hälfte kopiert"
-            assert Einstellungen()["system"].get("kniff.erweitert") is True, "gemeinsamer Schalter nicht gesetzt"
+            assert Einstellungen()["system"].get("rastona.erweitert") is True, "gemeinsamer Schalter nicht gesetzt"
             taste("ctrl+shift+p")
             time.sleep(.6)
             subprocess.run(["xdotool", "type", "befehlszeile"], check=True)
@@ -1119,10 +1119,10 @@ def einstellungsfenster():
     fenster(1)
 
     def offene():
-        return [f for f in x.programme() if f["klasse"] == "kniff-einstellungen"]
+        return [f for f in x.programme() if f["klasse"] == "rastona-einstellungen"]
     taste("super+i")
     assert warte(lambda: offene() and x.aktiv == offene()[0]["nr"]), "Win+I öffnet die Einstellungen nicht"
-    subprocess.run(["kniff", "tue", "einstellungen-ton"], check=True)
+    subprocess.run(["rastona", "tue", "einstellungen-ton"], check=True)
     time.sleep(.5)
     lies()
     assert len(offene()) == 1
@@ -1135,22 +1135,22 @@ def einstellungsfenster():
 @probe
 def rundgang():
     """Beim ersten Start von selbst offen; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
-    datei = Path.home() / ".config/kniff/einstellungen.json"
-    protokoll = Path.home() / ".cache/kniff/sitzung.log"
+    datei = Path.home() / ".config/rastona/einstellungen.json"
+    protokoll = Path.home() / ".cache/rastona/sitzung.log"
     vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
     skin = json.loads(datei.read_text("utf-8"))["skin"]
 
     def da():
-        return next((f["nr"] for f in x.programme() if f["klasse"] == "kniff-rundgang"), 0)
+        return next((f["nr"] for f in x.programme() if f["klasse"] == "rastona-rundgang"), 0)
 
     def merkt(k, wert):
         return warte(lambda: json.loads(datei.read_text("utf-8"))[k] == wert)
     fenster(0)
-    subprocess.run(["kniff", "tue", "rundgang"], check=True)
+    subprocess.run(["rastona", "tue", "rundgang"], check=True)
     assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich nicht"
     n, r = da(), x.rahmen(da())
     try:
-        subprocess.run(["kniff", "setze", "papier"], check=True)
+        subprocess.run(["rastona", "setze", "papier"], check=True)
         time.sleep(1.5)
         lies()
         assert da() == n, "der Rundgang übersteht den Skinwechsel nicht"
@@ -1163,7 +1163,7 @@ def rundgang():
         taste("super+Right")
         assert warte(lambda: x.auf_platz(n) == "rechts"), "Win + → bewegt den Rundgang nicht"
         taste("Super_L")
-        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "das Startmenü bleibt zu"
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "das Startmenü bleibt zu"
         taste("Super_L")
         assert warte(lambda: x.aktiv == n), "der Rundgang ist nach dem Startmenü nicht mehr vorn"
         for _ in range(5):
@@ -1173,15 +1173,15 @@ def rundgang():
                 lies()
         assert warte(lambda: not da()), "der Rundgang endet nicht"
         assert merkt("rundgang", "fertig"), "das Ende ist nicht gemerkt"
-        subprocess.run(["kniff", "tue", "rundgang"], check=True)
+        subprocess.run(["rastona", "tue", "rundgang"], check=True)
         assert warte(lambda: da() and x.aktiv == da()), "der Rundgang öffnet sich kein zweites Mal"
         neu = x.rahmen(da())       # senkrecht hängt alles an der Leiste des Skins, der inzwischen ein anderer ist
         assert all(abs(neu[i] - r[i]) < 6 for i in (0, 2)), f"steht nicht wieder in der Mitte: {neu} statt {r}"
         taste("alt+F4")
         assert warte(lambda: not da()), "der Rundgang lässt sich nicht schließen"
     finally:
-        subprocess.run(["kniff", "tue", "rundgang-zu"], check=True)
-        subprocess.run(["kniff", "setze", skin], check=True)
+        subprocess.run(["rastona", "tue", "rundgang-zu"], check=True)
+        subprocess.run(["rastona", "setze", skin], check=True)
     if protokoll.exists():
         assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
 
@@ -1192,32 +1192,32 @@ def einstellen_im_terminal():
     def verzug():
         return subprocess.run(["xset", "q"], capture_output=True, text=True).stdout
     try:
-        subprocess.run(["kniff", "einstellen", "tastatur.verzug=300"], check=True)
+        subprocess.run(["rastona", "einstellen", "tastatur.verzug=300"], check=True)
         assert warte(lambda: "repeat delay:  300" in verzug()), "Der Verzug der Tastatur ändert sich nicht"
-        assert subprocess.run(["kniff", "einstellen", "tastatur.verzug=1"], capture_output=True).returncode == 1
+        assert subprocess.run(["rastona", "einstellen", "tastatur.verzug=1"], capture_output=True).returncode == 1
     finally:
-        subprocess.run(["kniff", "einstellen", "tastatur.verzug="], check=True)
+        subprocess.run(["rastona", "einstellen", "tastatur.verzug="], check=True)
 
 
 @probe
 def diktieren():
     """Spielt gesprochenen Text in ein stummes Tongerät, dessen Mitschnitt als Mikrofon dient. Prüft jede geladene Spracherkennung."""
-    from kniff import diktat
+    from rastona import diktat
     da = [m["id"] for m in diktat.modelle() if diktat.bereit(m["id"])]
     if not (da and all(map(shutil.which, ("espeak-ng", "pactl", "paplay")))):
         print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
         return
     helfer = lambda: subprocess.run(["pgrep", "-fa", "diktat.py bleibe"], capture_output=True, text=True).stdout     # noqa: E731
-    vorgabe = subprocess.run(["kniff", "einstellen", "diktat.modell"], capture_output=True, text=True).stdout.strip()
+    vorgabe = subprocess.run(["rastona", "einstellen", "diktat.modell"], capture_output=True, text=True).stdout.strip()
     modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=probe"], capture_output=True, text=True, check=True).stdout.strip()
     vorher = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
-    ziel = Path(tempfile.gettempdir()) / "kniff-diktat.txt"
+    ziel = Path(tempfile.gettempdir()) / "rastona-diktat.txt"
     try:
         subprocess.run(["pactl", "set-default-source", "probe.monitor"], check=True)
         for modell in da:
             fenster(1)
             ziel.unlink(missing_ok=True)
-            subprocess.run(["kniff", "einstellen", f"diktat.modell={modell}"], check=True)
+            subprocess.run(["rastona", "einstellen", f"diktat.modell={modell}"], check=True)
             time.sleep(.5)
             subprocess.Popen(["xterm", "-T", "Brief", "-e", f"cat > {ziel}"], stderr=subprocess.DEVNULL)
             assert warte(lambda: x.liste.get(x.aktiv, {}).get("titel") == "Brief")
@@ -1239,10 +1239,10 @@ def diktieren():
             assert ("parakeet" in helfer()) == (modell == "parakeet"), "Nur Parakeet bleibt bereit"
             taste("Return")
             assert warte(lambda: "Hallo Oma" in ziel.read_text("utf-8")), "Der Text kommt nicht im Fenster an"
-        subprocess.run(["kniff", "einstellen", "diktat.modell=whisper"], check=True)
+        subprocess.run(["rastona", "einstellen", "diktat.modell=whisper"], check=True)
         assert warte(lambda: not helfer()), "Nach dem Wechsel liegt Parakeet noch im Arbeitsspeicher"
     finally:
-        subprocess.run(["kniff", "einstellen", f"diktat.modell={vorgabe if vorgabe in da else ''}"], check=False)
+        subprocess.run(["rastona", "einstellen", f"diktat.modell={vorgabe if vorgabe in da else ''}"], check=False)
         subprocess.run(["pactl", "set-default-source", vorher], check=False)
         subprocess.run(["pactl", "unload-module", modul], check=False)
         ziel.unlink(missing_ok=True)
@@ -1251,31 +1251,31 @@ def diktieren():
 @probe
 def diktieren_aus():
     """Ausgeschaltet fragt Win+H nicht mehr, die Taste ist frei, und nach dem Einschalten geht alles wieder."""
-    from kniff import diktat
+    from rastona import diktat
     if any(diktat.bereit(m["id"]) for m in diktat.modelle()):
         print("        ausgelassen: Mit geladener Spracherkennung öffnet sich keine Nachfrage")
         return
     fenster(1)
-    auf = lambda: offen("Kniff")       # noqa: E731
+    auf = lambda: offen("Rastona")       # noqa: E731
     try:
         taste("super+h")
         assert warte(auf), "Keine Nachfrage beim ersten Win+H"
-        subprocess.run(["kniff", "einstellen", "diktat.an=aus"], check=True)
+        subprocess.run(["rastona", "einstellen", "diktat.an=aus"], check=True)
         assert warte(lambda: not auf()), "Die Nachfrage bleibt offen"
         time.sleep(.5)
         taste("super+h")
-        subprocess.run(["kniff", "tue", "diktieren"], check=False)
+        subprocess.run(["rastona", "tue", "diktieren"], check=False)
         assert not warte(auf, 1.5), "Win+H fragt noch"
         vergeben = x.anmelden({"Win+h": "probe"})
         x.anmelden({})
         assert not vergeben, "Win+H ist nicht frei"
-        subprocess.run(["kniff", "einstellen", "diktat.an="], check=True)
+        subprocess.run(["rastona", "einstellen", "diktat.an="], check=True)
         time.sleep(.8)
         taste("super+h")
         assert warte(auf), "Nach dem Einschalten keine Nachfrage"
         taste("Escape")
     finally:
-        subprocess.run(["kniff", "einstellen", "diktat.an="], check=False)
+        subprocess.run(["rastona", "einstellen", "diktat.an="], check=False)
 
 
 def maus(px, py, *mehr):
@@ -1291,12 +1291,12 @@ def leiste():
 
 
 def eintraege():
-    return json.loads((Path.home() / ".config/kniff/einstellungen.json").read_text("utf-8"))["leiste"]
+    return json.loads((Path.home() / ".config/rastona/einstellungen.json").read_text("utf-8"))["leiste"]
 
 
 def vorschaufenster():
     """Lage der Vorschau. Sie läuft am Fensterverwalter vorbei und steht deshalb nicht in dessen Liste."""
-    aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Vorschau$", "getwindowgeometry", "--shell"], capture_output=True, text=True).stdout
+    aus = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Rastona-Vorschau$", "getwindowgeometry", "--shell"], capture_output=True, text=True).stdout
     w = dict(z.split("=") for z in aus.split() if "=" in z)
     return tuple(int(w[k]) for k in ("X", "Y", "WIDTH", "HEIGHT")) if "WIDTH" in w else None
 
@@ -1407,16 +1407,16 @@ def leiste_versteckt_sich():
     sx, sy, sb, sh = x.schirme()[0]
     try:
         maus(sx + sb // 2, sy + sh // 3)
-        subprocess.run(["kniff", "anpassen", "verstecken=an"], check=True)
+        subprocess.run(["rastona", "anpassen", "verstecken=an"], check=True)
         assert warte(lambda: x.frei(0)[3] >= sh - 3, 5), f"Fenster bekommen den Platz nicht: {x.frei(0)}"
         time.sleep(1)
         maus(sx, sy + sh - 1)
         time.sleep(.6)
         subprocess.run(["xdotool", "click", "1"], check=True)
-        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "Die Leiste kommt nicht hervor"
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "Die Leiste kommt nicht hervor"
         taste("Escape")
     finally:
-        subprocess.run(["kniff", "zuruecksetzen", "verstecken"], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", "verstecken"], check=True)
         assert warte(lambda: x.frei(0)[3] < sh - 20), "Die Leiste nimmt ihren Platz nicht zurück"
 
 
@@ -1430,12 +1430,12 @@ class Leistenwerte:
 
     def setze(self, **werte):
         self.werte.update(werte)
-        subprocess.run(["kniff", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+        subprocess.run(["rastona", "anpassen", *(f"{k}={v}" for k, v in werte.items())], check=True)
         time.sleep(1.2)
 
     def __exit__(self, *_):
         taste("Escape")
-        subprocess.run(["kniff", "zuruecksetzen", *self.werte], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", *self.werte], check=True)
         time.sleep(1)
 
 
@@ -1455,7 +1455,7 @@ def leiste_umordnen():
         klick((sx + 12, y))
         assert warte(lambda: all(f["minimiert"] for f in x.programme())), "der Knopf links zeigt nicht den Schreibtisch"
         klick((sx + 90, y))
-        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "die Uhr steht nicht daneben"
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "die Uhr steht nicht daneben"
         taste("Escape")
         time.sleep(.4)
         klick((sx + sb - 35, y))
@@ -1483,25 +1483,25 @@ def zweite_leiste_bestuecken():
 def papierkorb_fragt_nach():
     """Ein Doppelklick auf „Papierkorb leeren“ öffnet nur die Rückfrage und beantwortet sie nicht gleich mit."""
     korb = Path.home() / ".local/share/Trash"
-    neu = [korb / "files/kniff-probe", korb / "info/kniff-probe.trashinfo"]
+    neu = [korb / "files/rastona-probe", korb / "info/rastona-probe.trashinfo"]
     for f in neu:
         f.parent.mkdir(parents=True, exist_ok=True)
     neu[0].write_text("Probe")
-    neu[1].write_text("[Trash Info]\nPath=/tmp/kniff-probe\nDeletionDate=2026-01-01T00:00:00\n")
+    neu[1].write_text("[Trash Info]\nPath=/tmp/rastona-probe\nDeletionDate=2026-01-01T00:00:00\n")
     sx, sy, sb, sh = x.schirme()[0]
     y = leiste()(0)[1]
     try:
         with Leistenwerte(inhalt="papierkorb,luft,programme"):
             klick((sx + 30, y), "3")
-            assert warte(lambda: offen("Kniff-Menü")), "kein Menü"
+            assert warte(lambda: offen("Rastona-Menü")), "kein Menü"
             time.sleep(.4)
-            n = next(f["nr"] for f in x.liste.values() if f["titel"] == "Kniff-Menü")
+            n = next(f["nr"] for f in x.liste.values() if f["titel"] == "Rastona-Menü")
             mx, my, mb, mh = x.rahmen(n)
             maus(mx + mb // 2, my + mh - 24 - 6 - 17)       # die letzte Zeile
             time.sleep(.2)
             subprocess.run(["xdotool", "click", "--repeat", "2", "--delay", "180", "1"], check=True)
             time.sleep(.6)
-            assert offen("Kniff-Menü"), "der Doppelklick hat die Rückfrage beantwortet"
+            assert offen("Rastona-Menü"), "der Doppelklick hat die Rückfrage beantwortet"
             assert neu[0].exists(), "der Papierkorb ist leer"
     finally:
         for f in neu:
@@ -1546,7 +1546,7 @@ def mausrad_auf_programm():
         lies()
         assert x.aktiv != vorn, "vier Rasten bei drei Fenstern stehen am Anfang"
         a, b = fenster(2)
-        subprocess.run(["kniff", "anpassen", "radprogramm=klein"], check=True)
+        subprocess.run(["rastona", "anpassen", "radprogramm=klein"], check=True)
         time.sleep(1)
         klick(wo, "5")
         assert warte(lambda: all(x.liste[n]["minimiert"] for n in (a, b))), "verkleinert nicht"
@@ -1581,7 +1581,7 @@ def leiste_weicht_aus():
 
     def da():       # Klickt man auf den Startknopf, geht nur bei sichtbarer Leiste das Startmenü auf.
         klick((sx + 20, sy + sh - 20))
-        auf = warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff", 1)
+        auf = warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona", 1)
         if auf:
             taste("Escape")
         maus(sx + sb // 2, sy + sh // 3)
@@ -1612,7 +1612,7 @@ def viele_programme():
     maus(sx + sb - 50, y)
     time.sleep(.2)
     subprocess.run(["xdotool", "click", "1"], check=True)
-    assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "kniff"), "Die Uhr ist nicht erreichbar"
+    assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "Die Uhr ist nicht erreichbar"
     taste("Escape")
     time.sleep(.5)
     # Der Knopf „Mehr“ liegt links neben dem Infobereich; der Reihe nach suchen, bis das Menü aufgeht.
@@ -1620,15 +1620,15 @@ def viele_programme():
         maus(px, y)
         time.sleep(.1)
         subprocess.run(["xdotool", "click", "1"], check=True)
-        if warte(lambda: offen("Kniff-Menü"), .6):
+        if warte(lambda: offen("Rastona-Menü"), .6):
             break
         taste("Escape")
         time.sleep(.3)
-    assert offen("Kniff-Menü"), "„Mehr“ fehlt"
+    assert offen("Rastona-Menü"), "„Mehr“ fehlt"
 
     def menue_bei():
         lies()
-        n = next((n for n, f in x.liste.items() if f["klasse"] == "kniff" and f["titel"] == "Kniff-Menü" and not f["minimiert"]), None)
+        n = next((n for n, f in x.liste.items() if f["klasse"] == "rastona" and f["titel"] == "Rastona-Menü" and not f["minimiert"]), None)
         return x.eigener_rahmen(n)[0] + 24 if n else None
     # Abwechselnd mit einem zweiten Menü anderer Breite: Jedes gehört an seinen Knopf.
     for wo, knopf in ((leiste()(6)[0], "3"), (px, "1"), (leiste()(8)[0], "3"), (px, "1")):
@@ -1694,18 +1694,18 @@ def luecke_zwischen_fenstern():
     taste("super+Left")
     erwarte(a, "links")
     try:
-        subprocess.run(["kniff", "anpassen", "luecke=20"], check=True)
+        subprocess.run(["rastona", "anpassen", "luecke=20"], check=True)
         fx, fy, *_ = x.frei(0)
         assert warte(lambda: tuple(x.rahmen(a)[:2]) == (fx + 20, fy + 20)), x.rahmen(a)
     finally:
-        subprocess.run(["kniff", "zuruecksetzen", "luecke"], check=True)
+        subprocess.run(["rastona", "zuruecksetzen", "luecke"], check=True)
     assert warte(lambda: tuple(x.rahmen(a)[:2]) == tuple(x.frei(0)[:2])), "rückt nicht zurück"
 
 
 @probe
 def smiley_einsetzen():
     fenster(0)
-    ziel = Path(tempfile.gettempdir()) / "kniff-smiley.txt"
+    ziel = Path(tempfile.gettempdir()) / "rastona-smiley.txt"
     ziel.unlink(missing_ok=True)
     subprocess.run(["xclip", "-selection", "clipboard"], input="vorher", text=True, check=True)
     subprocess.Popen(["xterm", "-u8", "-T", "Brief", "-xrm", "XTerm*VT100.Translations: #override Shift <Key>Insert: insert-selection(CLIPBOARD)",
@@ -1725,12 +1725,12 @@ def smiley_einsetzen():
 
 @probe
 def neu_laden():
-    """„kniff neustart“ lädt die Oberfläche neu; Fenster und Sitzung bleiben."""
+    """„rastona neustart“ lädt die Oberfläche neu; Fenster und Sitzung bleiben."""
     a, = fenster(1)
-    alt = subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split()
-    subprocess.run(["kniff", "neustart"], check=True)
-    assert warte(lambda: subprocess.run(["pgrep", "-f", "kniff.shell"], capture_output=True, text=True).stdout.split() not in (alt, []), 6), "nicht neu gestartet"
-    assert warte(lambda: subprocess.run(["kniff", "tue", "gibtsnicht"], capture_output=True, text=True).stderr.startswith("Diese Aktion"), 12), "Oberfläche meldet sich nicht"
+    alt = subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split()
+    subprocess.run(["rastona", "neustart"], check=True)
+    assert warte(lambda: subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split() not in (alt, []), 6), "nicht neu gestartet"
+    assert warte(lambda: subprocess.run(["rastona", "tue", "gibtsnicht"], capture_output=True, text=True).stderr.startswith("Diese Aktion"), 12), "Oberfläche meldet sich nicht"
     lies()
     assert a in x.liste
     time.sleep(1.5)
@@ -1740,18 +1740,18 @@ def neu_laden():
 
 @probe
 def eigene_belegung():
-    """Eigene Tasten, Fensterregeln und Automatik gelten sofort nach „kniff laden“, und der alte Stand kommt vollständig zurück."""
+    """Eigene Tasten, Fensterregeln und Automatik gelten sofort nach „rastona laden“, und der alte Stand kommt vollständig zurück."""
     def oberflaeche():
-        return subprocess.run(["pgrep", "-f", "kniff[.]shell"], capture_output=True, text=True).stdout
+        return subprocess.run(["pgrep", "-f", "rastona[.]shell"], capture_output=True, text=True).stdout
     vorher = oberflaeche()
     with tempfile.TemporaryDirectory() as t:
         alt, neu, spur = Path(t) / "alt.json", Path(t) / "neu.json", Path(t) / "spur"
-        subprocess.run(["kniff", "sichern", str(alt)], check=True)
+        subprocess.run(["rastona", "sichern", str(alt)], check=True)
         stand = json.loads(alt.read_text("utf-8"))
         neu.write_text(json.dumps({**stand, "tasten": {"Win+j": "links", "Win+Left": "", "Win+b": f"befehl:touch {spur}"},
                                    "regeln": [{"klasse": "XTerm", "titel": "zwei", "lage": "rechts"}]}), "utf-8")
         try:
-            subprocess.run(["kniff", "laden", str(neu), "--mit-befehlen"], check=True)
+            subprocess.run(["rastona", "laden", str(neu), "--mit-befehlen"], check=True)
             time.sleep(1.5)
             a, b = fenster(2)
             erwarte(b, "rechts")
@@ -1765,9 +1765,9 @@ def eigene_belegung():
             taste("super+b")
             assert warte(spur.exists), "der Befehl läuft nicht"
         finally:
-            subprocess.run(["kniff", "laden", str(alt)], check=True)
+            subprocess.run(["rastona", "laden", str(alt)], check=True)
             time.sleep(1.5)
-        assert json.loads((Path.home() / ".config/kniff/einstellungen.json").read_text("utf-8"))["tasten"] == stand["tasten"]
+        assert json.loads((Path.home() / ".config/rastona/einstellungen.json").read_text("utf-8"))["tasten"] == stand["tasten"]
         c, = fenster(1)
         taste("super+Left")
         erwarte(c, "links")
@@ -1781,46 +1781,46 @@ def eigene_belegung():
 def skin_bringt_bedienung_mit():
     """Skin 12 setzt die Fensterknöpfe nach links und dreht das Rollen um; der nächste Skin nimmt beides zurück, die eigene Wahl bleibt."""
     def wert(k):
-        return subprocess.run(["kniff", "einstellen", k], capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["rastona", "einstellen", k], capture_output=True, text=True, check=True).stdout.strip()
 
     def leiste_ist(folge):
-        rc = Path.home() / ".cache/kniff/openbox.xml"
+        rc = Path.home() / ".cache/rastona/openbox.xml"
         assert warte(lambda: f"<titleLayout>{folge}</titleLayout>" in rc.read_text("utf-8")), f"Fensterknöpfe nicht {folge}"
     vorher = {k: Einstellungen()["system"].get(k) for k in ("fenster.knoepfe", "maus.natuerlich", "skin.bedienung")}
     skin = Einstellungen()["skin"]
     try:
-        subprocess.run(["kniff", "einstellen", *(f"{k}=" for k in vorher)], check=True)
-        subprocess.run(["kniff", "setze", "ampel"], check=True)
+        subprocess.run(["rastona", "einstellen", *(f"{k}=" for k in vorher)], check=True)
+        subprocess.run(["rastona", "setze", "ampel"], check=True)
         leiste_ist("CIML")
         assert wert("maus.natuerlich") == "an"
         a, = fenster(1)
         r = x.rahmen(a)
         maus(r[0] + 18, r[1] + 15, "click", "1")
         assert warte(lambda: a not in x.liste), "der linke Punkt schließt nicht"
-        subprocess.run(["kniff", "einstellen", "fenster.knoepfe=rechts"], check=True)
+        subprocess.run(["rastona", "einstellen", "fenster.knoepfe=rechts"], check=True)
         leiste_ist("LIMC")
-        subprocess.run(["kniff", "einstellen", "fenster.knoepfe=", "skin.bedienung=aus"], check=True)
+        subprocess.run(["rastona", "einstellen", "fenster.knoepfe=", "skin.bedienung=aus"], check=True)
         leiste_ist("LIMC")
         assert wert("maus.natuerlich") == "aus"
-        subprocess.run(["kniff", "einstellen", "skin.bedienung="], check=True)
+        subprocess.run(["rastona", "einstellen", "skin.bedienung="], check=True)
         leiste_ist("CIML")
-        subprocess.run(["kniff", "setze", "vertraut"], check=True)
+        subprocess.run(["rastona", "setze", "vertraut"], check=True)
         leiste_ist("NLIMC")
         assert wert("maus.natuerlich") == "aus"
     finally:
-        subprocess.run(["kniff", "setze", skin], check=True)
-        subprocess.run(["kniff", "einstellen", *(f"{k}=" + ("" if v is None else {True: "an", False: "aus"}.get(v, v)) for k, v in vorher.items())], check=True)
+        subprocess.run(["rastona", "setze", skin], check=True)
+        subprocess.run(["rastona", "einstellen", *(f"{k}=" + ("" if v is None else {True: "an", False: "aus"}.get(v, v)) for k, v in vorher.items())], check=True)
         time.sleep(1.5)
 
 
 @probe
 def jede_seite_der_einstellungen():
     """Jeder Bereich öffnet sich und bleibt stehen, auch wenn Expertenseiten verborgen sind."""
-    katalog = json.loads((Path(__file__).resolve().parent.parent / "kniff/daten/system.json").read_text("utf-8"))
-    protokoll = Path.home() / ".cache/kniff/sitzung.log"
+    katalog = json.loads((Path(__file__).resolve().parent.parent / "rastona/daten/system.json").read_text("utf-8"))
+    protokoll = Path.home() / ".cache/rastona/sitzung.log"
     vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
     for s in katalog:
-        subprocess.run(["kniff", "tue", "einstellungen-" + s["id"]], check=True)
+        subprocess.run(["rastona", "tue", "einstellungen-" + s["id"]], check=True)
         time.sleep(.5)
     assert warte(lambda: any(f["titel"] == "Einstellungen" for f in x.liste.values())), "Einstellungen gehen nicht auf"
     if protokoll.exists():
@@ -1847,7 +1847,7 @@ def skinwechsel_ohne_schwarz():
     vorher, grund_vorher = schattenzeichner(), grund()
     try:
         for i, nummer in enumerate((8, 9, 8, 9, 4, 11, 1, 2, 11)):
-            subprocess.run(["kniff", "setze", str(nummer)], check=True)
+            subprocess.run(["rastona", "setze", str(nummer)], check=True)
             ende, bilder = time.monotonic() + (1.8 if i % 3 else .6), 0         # mal in Ruhe, mal dicht hintereinander
             while time.monotonic() < ende:
                 fx, fy, fb, fh = x.frei(0)
@@ -1857,12 +1857,12 @@ def skinwechsel_ohne_schwarz():
                 bilder += 1
             assert bilder > 20, f"zu wenige Aufnahmen: {bilder}"
         assert not leer, f"{leer} schwarze Bildpunkte beim Wechsel"
-        rest = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Kniff-Vorhang$"], capture_output=True, text=True).stdout.split()
+        rest = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Rastona-Vorhang$"], capture_output=True, text=True).stdout.split()
         assert not rest, "Das Standbild bleibt stehen"
         assert grund() == grund_vorher, "Das Standbild bleibt als Hintergrund eingetragen"
         assert vorher and schattenzeichner() == vorher, "picom ist beim Wechsel abgestürzt"
     finally:
-        subprocess.run(["kniff", "setze", "lichtkante"], check=True)
+        subprocess.run(["rastona", "setze", "lichtkante"], check=True)
 
 
 @probe
@@ -1872,11 +1872,11 @@ def windows_programm():
     fenster(0)
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / "Mein Spiel & $(x).exe"
-        p.write_bytes(exe(werte={"ProductName": "Kniffprobe"}))
-        subprocess.Popen(["gio", "open", str(p)], env={**os.environ, "XDG_CURRENT_DESKTOP": "Kniff:GTK"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        p.write_bytes(exe(werte={"ProductName": "Rastonaprobe"}))
+        subprocess.Popen(["gio", "open", str(p)], env={**os.environ, "XDG_CURRENT_DESKTOP": "Rastona:GTK"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         def da():
-            return [f for f in x.programme() if f["klasse"] == "kniff-windows"]
+            return [f for f in x.programme() if f["klasse"] == "rastona-windows"]
         assert warte(da, 8), "der Assistent öffnet sich nicht"
         n = da()[0]["nr"]
         assert warte(lambda: x.aktiv == n)
@@ -1891,17 +1891,17 @@ def windows_programm():
 @probe
 def geheimfach():
     """Ein Geheimfach öffnet sich mit dem Passwort, zeigt sich in „Dateien“, behält Gelöschtes und Vorschauen bei sich und schließt sich beim Sperren."""
-    from kniff import geheim
+    from rastona import geheim
     fenster(0)
-    p = "Kniff Probe 4711"
+    p = "Rastona Probe 4711"
     with tempfile.TemporaryDirectory() as t:
-        ort = geheim.lege_an("Kniffprobe", p, wo=t)
+        ort = geheim.lege_an("Rastonaprobe", p, wo=t)
         try:
             geheim.merke(ort, beim_sperren=True)
-            los = subprocess.Popen(["kniff", "verschluesseln", "--oeffne", ort], stderr=subprocess.DEVNULL)
+            los = subprocess.Popen(["rastona", "verschluesseln", "--oeffne", ort], stderr=subprocess.DEVNULL)
 
             def da():
-                return [f for f in x.programme() if f["klasse"] == "kniff-verschluesseln"]
+                return [f for f in x.programme() if f["klasse"] == "rastona-verschluesseln"]
             assert warte(da, 8), "das Fenster öffnet sich nicht"
             assert warte(lambda: x.aktiv == da()[0]["nr"])
             time.sleep(1)
@@ -1915,16 +1915,16 @@ def geheimfach():
             assert warte(lambda: geheim.finde(ort)["offen"], 10), "das richtige Passwort öffnet nicht"
             offen = Path(geheim.finde(ort)["offen"])
             assert warte(lambda: los.poll() == 0, 6), "nach dem Öffnen bleibt das Fenster stehen"
-            assert warte(lambda: any(f["klasse"] == "kniff-dateien" for f in x.programme()), 8), "„Dateien“ zeigt das Fach nicht"
+            assert warte(lambda: any(f["klasse"] == "rastona-dateien" for f in x.programme()), 8), "„Dateien“ zeigt das Fach nicht"
             (offen / "geheim.txt").write_text("x")
             Gio.File.new_for_path(str(offen / "geheim.txt")).trash(None)
             assert list(offen.glob(".Trash-*/files/geheim.txt")), "Gelöschtes verlässt das Fach"
-            from kniff.dateibilder import vorschau
+            from rastona.dateibilder import vorschau
             bild = Path(__file__).resolve().parent.parent / "docs/bilder"
             shutil.copy(next(bild.glob("*.png")), offen / "bild.png")
             v = vorschau((offen / "bild.png").as_uri(), str(offen / "bild.png"), 1, "image/png")
             assert v.startswith(os.environ["XDG_RUNTIME_DIR"]), f"die Vorschau liegt auf der Festplatte: {v}"
-            subprocess.run(["kniff", "verschluesseln", "--sperren"], check=True)
+            subprocess.run(["rastona", "verschluesseln", "--sperren"], check=True)
             assert not geheim.finde(ort)["offen"] and not offen.exists() and not Path(v).exists(), "beim Sperren bleibt es offen"
         finally:
             o = (geheim.finde(ort) or {}).get("offen")
@@ -1940,17 +1940,17 @@ def umzug_von_windows():
     """Der Umzugshelfer holt mit der Tastatur Dateien aus der Kopie eines Windows-Kontos und ersetzt dabei nichts."""
     fenster(0)
     with tempfile.TemporaryDirectory() as t:
-        for w in ("Users/Probe/NTUSER.DAT", "Users/Probe/Kniffprobe/a.txt"):
+        for w in ("Users/Probe/NTUSER.DAT", "Users/Probe/Rastonaprobe/a.txt"):
             (Path(t) / w).parent.mkdir(parents=True, exist_ok=True)
             (Path(t) / w).write_text("neu")
-        ziel = Path.home() / "Von Windows/Kniffprobe"
+        ziel = Path.home() / "Von Windows/Rastonaprobe"
         ziel.mkdir(parents=True)
         (ziel / "a.txt").write_text("alt")
         try:
-            subprocess.Popen(["kniff", "umzug", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["rastona", "umzug", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
             def da():
-                return [f for f in x.programme() if f["klasse"] == "kniff-umzug"]
+                return [f for f in x.programme() if f["klasse"] == "rastona-umzug"]
             assert warte(da, 8), "der Umzugshelfer öffnet sich nicht"
             assert warte(lambda: x.aktiv == da()[0]["nr"])
             time.sleep(1)
@@ -1967,20 +1967,20 @@ def umzug_von_windows():
 
 
 def terminals():
-    return [f for f in x.programme() if f["klasse"].startswith(("kniff-terminal", "kniff-server-"))]
+    return [f for f in x.programme() if f["klasse"].startswith(("rastona-terminal", "rastona-server-"))]
 
 
 class Tippe:
-    """Tippt im Terminal von Kniff und liest, was die Shell darin sieht."""
+    """Tippt im Terminal von Rastona und liest, was die Shell darin sieht."""
     def __enter__(self):
-        subprocess.run(["pkill", "-f", "m kniff terminal"], check=False)
+        subprocess.run(["pkill", "-f", "m rastona terminal"], check=False)
         fenster(0)
         assert warte(lambda: not terminals()), "altes Terminal bleibt offen"
         self.ort = tempfile.TemporaryDirectory()
         return self
 
     def __exit__(self, *_):
-        subprocess.run(["pkill", "-f", "m kniff terminal"], check=False)
+        subprocess.run(["pkill", "-f", "m rastona terminal"], check=False)
         warte(lambda: not terminals())
         self.ort.cleanup()
 
@@ -2110,7 +2110,7 @@ def terminal_mit_der_maus():
 
 
 def dateifenster():
-    return [f for f in x.programme() if f["klasse"] == "kniff-dateien"]
+    return [f for f in x.programme() if f["klasse"] == "rastona-dateien"]
 
 
 def ziehe(a, b):
@@ -2123,14 +2123,14 @@ def ziehe(a, b):
 
 class Gemischt(Tippe):
     """Ein Fenster von „Dateien“ für gemischte Reiter, dazu ein Browser aus Pappe: ein xterm, das sich als Browser ausgibt."""
-    EINTRAG = Path.home() / ".local/share/applications/kniffprobe-browser.desktop"
+    EINTRAG = Path.home() / ".local/share/applications/rastonaprobe-browser.desktop"
     ART = "x-scheme-handler/https"
 
     def __enter__(self):
         super().__enter__()
         self.zu()
         self.EINTRAG.parent.mkdir(parents=True, exist_ok=True)
-        self.EINTRAG.write_text("[Desktop Entry]\nType=Application\nName=Probebrowser\nExec=xterm -class Kniffprobe -T \"Wetter - Probebrowser\"\nStartupWMClass=Kniffprobe\n"
+        self.EINTRAG.write_text("[Desktop Entry]\nType=Application\nName=Probebrowser\nExec=xterm -class Rastonaprobe -T \"Wetter - Probebrowser\"\nStartupWMClass=Rastonaprobe\n"
                                 f"Categories=Network;WebBrowser;\nMimeType={self.ART};\n")
         self.vorher = Gio.AppInfo.get_default_for_type(self.ART, False)
         Gio.DesktopAppInfo.new_from_filename(str(self.EINTRAG)).set_as_default_for_type(self.ART)
@@ -2146,12 +2146,12 @@ class Gemischt(Tippe):
 
     @staticmethod
     def zu():
-        subprocess.run(["pkill", "-f", "m kniff dateien"], check=False)
+        subprocess.run(["pkill", "-f", "m rastona dateien"], check=False)
         assert warte(lambda: not dateifenster()), "altes Fenster von „Dateien“ bleibt offen"
         subprocess.run(["pkill", "-x", "xterm"], check=False)
 
     def oeffne(self):
-        subprocess.Popen(["kniff", "dateien", self.ort.name], stderr=subprocess.DEVNULL)
+        subprocess.Popen(["rastona", "dateien", self.ort.name], stderr=subprocess.DEVNULL)
         assert warte(lambda: len(dateifenster()) == 1, 8), "„Dateien“ öffnet sich nicht"
         n = dateifenster()[0]["nr"]
         assert warte(lambda: x.aktiv == n)
@@ -2167,7 +2167,7 @@ class Gemischt(Tippe):
     def browser_dazu(self, n):
         taste("ctrl+shift+b")           # im Terminal; vor einem Ordner wäre es Alt+B
         assert warte(lambda: x.liste[n]["titel"] == "Wetter", 8), f"kein Browser im Reiter: {x.liste[n]['titel']}"
-        assert warte(lambda: not any(f["klasse"] == "Kniffprobe" for f in x.programme())), "der Browser steht noch daneben"
+        assert warte(lambda: not any(f["klasse"] == "Rastonaprobe" for f in x.programme())), "der Browser steht noch daneben"
         time.sleep(.5)
         return self.frage("echo $$")
 
@@ -2242,8 +2242,8 @@ def reiter_ziehen():
         netz = t.browser_dazu(n)
         k = 3
         ziehe(reiter(2), (rx + rb + 200, ry + rh + 60))
-        assert warte(lambda: any(f["klasse"] == "Kniffprobe" for f in x.programme())), "der Browser wird kein eigenes Fenster"
-        x.aktiviere(next(f["nr"] for f in x.programme() if f["klasse"] == "Kniffprobe"))
+        assert warte(lambda: any(f["klasse"] == "Rastonaprobe" for f in x.programme())), "der Browser wird kein eigenes Fenster"
+        x.aktiviere(next(f["nr"] for f in x.programme() if f["klasse"] == "Rastonaprobe"))
         assert t.frage("echo $$") == netz
         # Das Terminal ist der letzte Reiter und zieht in ein zweites Fenster um; das erste verschwindet.
         x.aktiviere(n)
@@ -2251,7 +2251,7 @@ def reiter_ziehen():
         taste("alt+1")
         time.sleep(.2)      # sonst geht Strg+W noch ins Terminal
         taste("ctrl+w")
-        subprocess.run(["kniff", "dateien", "/"], check=True)
+        subprocess.run(["rastona", "dateien", "/"], check=True)
         assert warte(lambda: len(dateifenster()) == 2 and x.aktiv in [f["nr"] for f in dateifenster() if f["nr"] != n]), "kein zweites Fenster"
         m = x.aktiv
         taste("super+s")
@@ -2295,7 +2295,7 @@ def browser_auf_terminalfenster():
         taste("alt+1")
         time.sleep(.3)      # sonst geht Strg+W noch in den Browser
         taste("ctrl+w")
-        subprocess.Popen(["kniff", "terminal"], stderr=subprocess.DEVNULL)
+        subprocess.Popen(["rastona", "terminal"], stderr=subprocess.DEVNULL)
         assert warte(lambda: len(terminals()) == 1 and x.aktiv == terminals()[0]["nr"], 8)
         taste("super+s")
         erwarte(x.aktiv, "untenrechts")
@@ -2432,7 +2432,7 @@ def ordner_neben_terminal():
         shell = t.frage("echo $$")
         f = terminals()[0]["nr"]
         r = x.rahmen(f)
-        subprocess.Popen(["kniff", "dateien", "--mische", str(f), "daneben-ordner", Path(t.ort.name).as_uri(), *map(str, r)], stderr=subprocess.DEVNULL)
+        subprocess.Popen(["rastona", "dateien", "--mische", str(f), "daneben-ordner", Path(t.ort.name).as_uri(), *map(str, r)], stderr=subprocess.DEVNULL)
         assert warte(lambda: len(dateifenster()) == 1 and not terminals(), 10), "kein gemeinsames Fenster"
         n = dateifenster()[0]["nr"]
         assert warte(lambda: x.aktiv == n)
@@ -2451,9 +2451,9 @@ def gaeste_ueberleben_absturz():
     with Gemischt() as t:
         n = t.oeffne()
         shell, netz = t.terminal_dazu(n), t.browser_dazu(n)
-        subprocess.run(["pkill", "-9", "-f", "m kniff dateien"], check=True)
-        assert warte(lambda: terminals() and any(f["klasse"] == "Kniffprobe" for f in x.programme())), "ein Gast ist verschwunden"
-        for f, wer in ((terminals()[0], shell), (next(f for f in x.programme() if f["klasse"] == "Kniffprobe"), netz)):
+        subprocess.run(["pkill", "-9", "-f", "m rastona dateien"], check=True)
+        assert warte(lambda: terminals() and any(f["klasse"] == "Rastonaprobe" for f in x.programme())), "ein Gast ist verschwunden"
+        for f, wer in ((terminals()[0], shell), (next(f for f in x.programme() if f["klasse"] == "Rastonaprobe"), netz)):
             x.aktiviere(f["nr"])
             assert warte(lambda: x.aktiv == f["nr"])
             assert t.frage("echo $$") == wer
@@ -2462,7 +2462,7 @@ def gaeste_ueberleben_absturz():
 def stand_von(wer):
     """Was „Terminal“ oder „Dateien“ über ihre Fenster sagen."""
     from gi.repository import GLib
-    from kniff.zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL
+    from rastona.zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL
     name, pfad = {"terminal": (TERMINAL, GASTPFAD), "dateien": (DATEIEN, DATEIENPFAD)}[wer]
     try:
         return json.loads(Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(name, pfad, name, "Stand", None, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None).unpack()[0])
@@ -2473,7 +2473,7 @@ def stand_von(wer):
 class Setupprobe(Gemischt):
     """Räumt gemerkte Setups vorher und nachher weg."""
     def __enter__(self):
-        from kniff import setups
+        from rastona import setups
         self.setups = setups
         self.alt = setups.datei().read_bytes() if setups.datei().exists() else None
         setups.schreibe([])
@@ -2482,7 +2482,7 @@ class Setupprobe(Gemischt):
     def __exit__(self, *a):
         super().__exit__(*a)
         subprocess.run(["pkill", "-x", "xterm"], check=False)
-        subprocess.run(["kniff", "setup", "--zurueck"], check=False)       # beendet auch, was noch auf ein Fenster wartet
+        subprocess.run(["rastona", "setup", "--zurueck"], check=False)       # beendet auch, was noch auf ein Fenster wartet
         self.setups.schreibe([])
         time.sleep(6)       # bis die letzte Meldung weg ist; sie läge der nächsten Probe im Weg
         if self.alt:
@@ -2490,13 +2490,13 @@ class Setupprobe(Gemischt):
         x.gehe(0)
 
     def merke(self, name):
-        subprocess.run(["kniff", "setup", "--merke", name], check=True)
+        subprocess.run(["rastona", "setup", "--merke", name], check=True)
         assert warte(lambda: self.setups.finde(name), 5), f"„{name}“ ist nicht gemerkt"
         return self.setups.finde(name)
 
     def stelle_her(self, name, frist=30):
         """Öffnet ein Setup und wartet, bis die Oberfläche fertig ist: Dann ist das letzte Fenster aktiv und nichts rückt mehr."""
-        subprocess.run(["kniff", "setup", name], check=True)
+        subprocess.run(["rastona", "setup", name], check=True)
         soll = self.setups.finde(name)["fenster"]
         assert warte(lambda: all(self.wo(f["marke"]) for f in soll), frist), f"Es fehlt: {[f['name'] for f in soll if not self.wo(f['marke'])]}"
         time.sleep(3)
@@ -2506,7 +2506,7 @@ class Setupprobe(Gemischt):
     @staticmethod
     def wo(marke):
         """Das Fenster, das diese Marke trägt; zwei wären ein Fehler."""
-        da = [n for n in x.liste if marke in x.text(x.fenster(n), "_KNIFF_SETUP").split()]
+        da = [n for n in x.liste if marke in x.text(x.fenster(n), "_RASTONA_SETUP").split()]
         assert len(da) < 2, f"zwei Fenster für einen Eintrag: {[x.liste[n]['titel'] for n in da]}"
         return da[0] if da else 0
 
@@ -2521,11 +2521,11 @@ def setup_stellt_alles_wieder_her():
         eins, zwei = fenster(2)
         x.lege(eins, "obenlinks")
         x.lege(zwei, "untenlinks")
-        subprocess.Popen(["kniff", "dateien", str(wo / "eins")])
+        subprocess.Popen(["rastona", "dateien", str(wo / "eins")])
         assert warte(lambda: len(dateifenster()) == 1, 10)
         ordner = dateifenster()[0]["nr"]
         x.lege(ordner, "rechts")
-        subprocess.Popen(["kniff", "terminal"], cwd=wo / "zwei")
+        subprocess.Popen(["rastona", "terminal"], cwd=wo / "zwei")
         assert warte(lambda: len(terminals()) == 1, 10)
         konsole = terminals()[0]["nr"]
         time.sleep(1)
@@ -2558,7 +2558,7 @@ def setup_stellt_alles_wieder_her():
         # Jetzt alles geschlossen und etwas anderes offen.
         for n in (ordner, zwei):
             x.schliesse(n)
-        subprocess.run(["pkill", "-f", "m kniff terminal"], check=False)     # vor dem Schließen zweier Felder fragt es
+        subprocess.run(["pkill", "-f", "m rastona terminal"], check=False)     # vor dem Schließen zweier Felder fragt es
         assert warte(lambda: not terminals() and not dateifenster() and zwei not in x.liste, 8), f"schließt nicht: {[f['titel'] for f in x.programme()]}"
         subprocess.Popen(["xterm", "-name", "fremd", "-class", "Fremd", "-T", "fremd", "-e", "cat"], stderr=subprocess.DEVNULL)
         assert warte(lambda: any(f["titel"] == "fremd" for f in x.programme()))
@@ -2576,7 +2576,7 @@ def setup_stellt_alles_wieder_her():
         assert [Path(b["ordner"]).name for b in t.setups.blaetter(baum)] == ["zwei", "zwei"], baum
         assert stand_von("dateien")[str(nach["dateien"])]["reiter"] == [{"art": "ordner", "uri": (wo / "eins").as_uri()}]
 
-        subprocess.run(["kniff", "setup", "--zurueck"], check=True)
+        subprocess.run(["rastona", "setup", "--zurueck"], check=True)
         assert warte(lambda: not x.liste[fremd]["minimiert"] and platz(eins) == "rechts"), "„Zurück“ stellt den Stand davor nicht her"
 
 
@@ -2595,7 +2595,7 @@ def setups_wechseln():
         x.minimiere(eins)
         x.lege(zwei, "links")
         warte(lambda: platz(zwei) == "links" and x.liste[eins]["minimiert"])
-        subprocess.Popen(["kniff", "dateien", t.ort.name])
+        subprocess.Popen(["rastona", "dateien", t.ort.name])
         assert warte(lambda: len(dateifenster()) == 1, 10)
         ordner = dateifenster()[0]["nr"]
         x.lege(ordner, "rechts")
@@ -2612,18 +2612,18 @@ def setups_wechseln():
                 assert warte(lambda: Einstellungen()["skin"] == anders), f"{name}: falscher Skin"
             # Win+U und die Ziffer
             taste("super+u")
-            assert warte(lambda: offen("Kniff")), "Win+U zeigt nichts"
+            assert warte(lambda: offen("Rastona")), "Win+U zeigt nichts"
             time.sleep(.5)
             taste("2")
             assert warte(lambda: not x.liste[ordner]["minimiert"] and x.liste[eins]["minimiert"], 8), "die Ziffer öffnet das zweite Setup nicht"
         finally:
             time.sleep(2)
-            subprocess.run(["kniff", "setze", skin], check=True)
+            subprocess.run(["rastona", "setze", skin], check=True)
 
 
 @probe
 def sitzung_geht_weiter():
-    """„Mit allem, was zuletzt offen war“: Kniff merkt sich den Stand von selbst und überschreibt ihn nicht, wenn alles zu ist."""
+    """„Mit allem, was zuletzt offen war“: Rastona merkt sich den Stand von selbst und überschreibt ihn nicht, wenn alles zu ist."""
     with Setupprobe() as t, Eingestellt(setup_anmelden="weiter"):
         t.setups.sitzungsdatei().unlink(missing_ok=True)
         eins, zwei = fenster(2)
@@ -2633,7 +2633,7 @@ def sitzung_geht_weiter():
         fenster(0)
         time.sleep(8)
         assert len(t.setups.letzte()["fenster"]) >= 1, "der leere Schreibtisch überschreibt die Sitzung"
-        subprocess.run(["kniff", "tue", "setup:setup--"], check=True)
+        subprocess.run(["rastona", "tue", "setup:setup--"], check=True)
         assert warte(lambda: len(x.programme()) >= 1, 15), "die Sitzung kommt nicht wieder"
         t.setups.sitzungsdatei().unlink(missing_ok=True)
 
@@ -2642,7 +2642,7 @@ def sitzung_geht_weiter():
 def foto_bemalen():
     """Win+Umschalt+M: Bereich markieren, Pfeil malen, zuschneiden, speichern; danach „Gleich bemalen“ für jedes Foto."""
     def unserer():
-        return next((n for n, e in x.liste.items() if e["klasse"] == "kniff-bemalen"), None)
+        return next((n for n, e in x.liste.items() if e["klasse"] == "rastona-bemalen"), None)
 
     def zieh(a, b):
         maus(*a, "mousedown", "1")
@@ -2655,11 +2655,11 @@ def foto_bemalen():
     from PyQt6.QtGui import QImage
     fenster(0)
     with tempfile.TemporaryDirectory(dir=Path.home()) as t:
-        subprocess.run(["kniff", "einstellen", f"foto.ordner={t}"], check=True)
+        subprocess.run(["rastona", "einstellen", f"foto.ordner={t}"], check=True)
         try:
             time.sleep(1)
             taste("super+shift+m")
-            assert warte(lambda: offen("Kniff-Aufnahme")), "das Markieren beginnt nicht"
+            assert warte(lambda: offen("Rastona-Aufnahme")), "das Markieren beginnt nicht"
             time.sleep(.5)
             zieh((200, 150), (800, 550))
             assert warte(unserer, 12), "Bemalen geht nicht auf"
@@ -2685,15 +2685,15 @@ def foto_bemalen():
             assert foto.read_bytes() == vorher, "das Original hat sich geändert"
             taste("ctrl+w")
             assert warte(lambda: not unserer()), "Fenster bleibt offen"
-            subprocess.run(["kniff", "einstellen", "foto.bemalen=an"], check=True)
+            subprocess.run(["rastona", "einstellen", "foto.bemalen=an"], check=True)
             time.sleep(1)
-            subprocess.run(["kniff", "tue", "foto"], check=True)
+            subprocess.run(["rastona", "tue", "foto"], check=True)
             assert warte(unserer, 12), "„Gleich bemalen“ wirkt nicht"
             time.sleep(1)
             taste("ctrl+w")
             assert warte(lambda: not unserer()), "Fenster ohne Änderung fragt nach"
         finally:
-            subprocess.run(["kniff", "einstellen", "foto.ordner=", "foto.bemalen="], check=True)
+            subprocess.run(["rastona", "einstellen", "foto.ordner=", "foto.bemalen="], check=True)
 
 
 def sichtbar(titel):
@@ -2723,12 +2723,12 @@ def auf_dem_bildschirm_malen():
     time.sleep(1)       # Fenster blenden ein
 
     def bus():
-        return subprocess.run(["pgrep", "-f", "kniff schirmmalen"], capture_output=True).returncode == 0
+        return subprocess.run(["pgrep", "-f", "rastona schirmmalen"], capture_output=True).returncode == 0
     fx, fy, fb, fh = x.rahmen(a)
     mx, my = fx + fb / 2, fy + fh / 2 + 30
     vorher = bildpunkt(mx, my)
     taste("super+shift+p")
-    assert warte(lambda: sichtbar("Kniff-Malen"), 12), "die Malfläche erscheint nicht"
+    assert warte(lambda: sichtbar("Rastona-Malen"), 12), "die Malfläche erscheint nicht"
     time.sleep(1)
     taste("s")      # Stift
     maus(mx - 80, my, "mousedown", "1")
@@ -2764,20 +2764,20 @@ def zeiger_beim_schuetteln():
             time.sleep(.012)
 
     def riesig():
-        return sichtbar("Kniff-Zeiger")
+        return sichtbar("Rastona-Zeiger")
     maus(640, 420)
     time.sleep(1)
     schuettle()
     assert warte(riesig, 2), "der Zeiger wird nicht riesig"
     time.sleep(.25)
     assert warte(lambda: not riesig(), 3), "der Zeiger bleibt riesig"
-    subprocess.run(["kniff", "einstellen", "maus.schuetteln=aus"], check=True)
+    subprocess.run(["rastona", "einstellen", "maus.schuetteln=aus"], check=True)
     try:
         time.sleep(1)
         schuettle()
         assert not warte(riesig, 1), "abgeschaltet und trotzdem riesig"
     finally:
-        subprocess.run(["kniff", "einstellen", "maus.schuetteln="], check=True)
+        subprocess.run(["rastona", "einstellen", "maus.schuetteln="], check=True)
 
 
 def film_laeuft():
@@ -2803,7 +2803,7 @@ def bildschirm_aufnehmen():
         ordner, kamera = Path(t) / "filme", f"{t}/kamera.mkv"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=0x00ff00:s=320x240:d=2", "-c:v", "ffv1", kamera], check=True)
         werte = {"film.ordner": str(ordner), "film.warten": "1", "film.kamera": "an", "film.geraet": kamera, "film.ton": "aus", "film.mikrofon": "aus"}
-        subprocess.run(["kniff", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+        subprocess.run(["rastona", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
         try:
             time.sleep(1)
             taste("super+shift+r")
@@ -2822,26 +2822,26 @@ def bildschirm_aufnehmen():
             gruen = sum(bild[i] < 60 and bild[i + 1] > 200 and bild[i + 2] < 60 for i in range(0, len(bild), 3 * 97))
             assert gruen > 200, f"das Kamerabild fehlt im Video ({gruen})"
             film.unlink()
-            subprocess.run(["kniff", "einstellen", "film.kamera=aus"], check=True)
+            subprocess.run(["rastona", "einstellen", "film.kamera=aus"], check=True)
             time.sleep(.5)
             x.aktiviere(a)
             rb, rh = x.rahmen(a)[2:]
-            subprocess.run(["kniff", "tue", "film-fenster"], check=True)
+            subprocess.run(["rastona", "tue", "film-fenster"], check=True)
             assert warte(film_laeuft, 12), "das Fenster wird nicht aufgenommen"
             time.sleep(2)
-            subprocess.run(["kniff", "tue", "film"], check=True)
+            subprocess.run(["rastona", "tue", "film"], check=True)
             assert warte(lambda: ordner.exists() and [p for p in ordner.iterdir() if p.suffix != ".mkv"] and not list(ordner.glob("*.mkv")), 12), "kein Video vom Fenster"
             b, h = filmdaten(next(ordner.iterdir()))[:2]
             assert (b, h) == (rb // 2 * 2, rh // 2 * 2), (b, h, rb, rh)
         finally:
-            subprocess.run(["kniff", "einstellen", *(f"{k}=" for k in werte)], check=True)
+            subprocess.run(["rastona", "einstellen", *(f"{k}=" for k in werte)], check=True)
 
 
 @probe
 def server_mit_einer_taste():
     """Ein eigener Server steht als Programm bereit; Win+Strg+Ziffer öffnet ihn und holt ihn wieder nach vorn."""
-    from kniff import server
-    k = server.merke("Kniffprobe", "niemand@127.0.0.1:1")
+    from rastona import server
+    k = server.merke("Rastonaprobe", "niemand@127.0.0.1:1")
     try:
         nummer = [s["id"] for s in server.liste()].index(k) + 1
         assert nummer < 10, "zu viele Server für diese Probe"
@@ -2850,7 +2850,7 @@ def server_mit_einer_taste():
             taste(f"super+ctrl+{nummer}")
             assert warte(lambda: any(f["klasse"] == server.VORNE + k for f in terminals()), 8), "kein Fenster für den Server"
             n = terminals()[0]["nr"]
-            assert warte(lambda: x.liste[n]["titel"] == "Kniffprobe"), x.liste[n]["titel"]
+            assert warte(lambda: x.liste[n]["titel"] == "Rastonaprobe"), x.liste[n]["titel"]
             subprocess.Popen(["xterm", "-T", "davor", "-e", "cat"], stderr=subprocess.DEVNULL)
             assert warte(lambda: any(f["titel"] == "davor" and x.aktiv == f["nr"] for f in x.programme()))
             taste(f"super+ctrl+{nummer}")
@@ -2865,16 +2865,16 @@ def server_mit_einer_taste():
 @probe
 def server_teilen_und_ordner():
     """Neben einem Server fragt ein neues Feld, was hinein soll. Im eigenen Ordner bestimmt die Datei, welche Server es gibt."""
-    from kniff import design, server
+    from rastona import design, server
     vorher = server.lies()
     with tempfile.TemporaryDirectory() as ordner, Tippe() as t:
         server.schreibe({**vorher, "ordner": ""})
         try:
-            k = server.merke("Kniffprobe", "niemand@127.0.0.1:1")
+            k = server.merke("Rastonaprobe", "niemand@127.0.0.1:1")
             server.nutze_ordner(ordner)
             taste("super+t")
             assert warte(lambda: len(terminals()) == 1, 8)
-            subprocess.Popen(["kniff", "terminal", "--server", k])
+            subprocess.Popen(["rastona", "terminal", "--server", k])
             assert warte(lambda: any(f["klasse"] == server.VORNE + k for f in terminals()), 8), "kein Fenster für den Server"
             n = next(f["nr"] for f in terminals() if f["klasse"] == server.VORNE + k)
             assert warte(lambda: x.aktiv == n)
@@ -2893,7 +2893,7 @@ def server_teilen_und_ordner():
             assert t.frage("echo $$") == shell, "es blieb mehr als ein Reiter übrig"
             starter = design.ordner() / "daten/applications" / f"{server.VORNE}{k}.desktop"
             assert warte(lambda: starter.exists())
-            os.rename(f"{ordner}/Kniffprobe.desktop", f"{ordner}/Anders.desktop")
+            os.rename(f"{ordner}/Rastonaprobe.desktop", f"{ordner}/Anders.desktop")
             assert warte(lambda: "Name=Anders" in starter.read_text("utf-8")), "der neue Dateiname kommt nicht an"
             os.unlink(f"{ordner}/Anders.desktop")
             assert warte(lambda: not starter.exists()), "die gelöschte Datei bleibt ein Server"
@@ -2904,20 +2904,20 @@ def server_teilen_und_ordner():
 @probe
 def arbeitsplatz_mit_einem_klick():
     """„Beginnt mit“ teilt das neue Fenster; ein Arbeitsplatz öffnet seine Felder am gemerkten Ort und kommt beim zweiten Mal nur nach vorn."""
-    from kniff import arbeitsplatz, server
+    from rastona import arbeitsplatz, server
     vorher = arbeitsplatz.liste()
     with tempfile.TemporaryDirectory() as ordner, Tippe() as t:
         k = ""
         try:
-            subprocess.run(["kniff", "einstellen", "terminal.start=zwei"], check=True)
+            subprocess.run(["rastona", "einstellen", "terminal.start=zwei"], check=True)
             taste("super+t")
             assert warte(lambda: len(terminals()) == 1, 8)
             erste = t.frage("echo $$")
             taste("alt+Right")
             assert t.frage("echo $$") != erste, "beginnt nicht halbiert"
             feld = {"art": "terminal", "ordner": ordner, "befehl": "", "weiter": False}
-            k = arbeitsplatz.merke("Kniffprobe", [{"teil": "rechts", "bei": .3, "a": feld, "b": {**feld, "ordner": "/", "befehl": "PROBE=da"}}])
-            subprocess.run(["kniff", "einstellen", "terminal.start=" + k], check=True)
+            k = arbeitsplatz.merke("Rastonaprobe", [{"teil": "rechts", "bei": .3, "a": feld, "b": {**feld, "ordner": "/", "befehl": "PROBE=da"}}])
+            subprocess.run(["rastona", "einstellen", "terminal.start=" + k], check=True)
             time.sleep(1)
             taste("super+t")
             klasse = server.VORNE + k
@@ -2927,11 +2927,11 @@ def arbeitsplatz_mit_einem_klick():
             assert os.path.realpath(t.frage("pwd")) == os.path.realpath(ordner)
             taste("alt+Right")
             assert t.frage("echo $PWD $PROBE") == "/ da", "das zweite Feld beginnt anders als gespeichert"
-            subprocess.run(["kniff", "terminal", "--arbeitsplatz", "kniffprobe"], check=True)
+            subprocess.run(["rastona", "terminal", "--arbeitsplatz", "rastonaprobe"], check=True)
             time.sleep(1)
             assert len(terminals()) == 2, "der offene Arbeitsplatz öffnet sich doppelt"
         finally:
-            subprocess.run(["kniff", "einstellen", "terminal.start="], check=True)
+            subprocess.run(["rastona", "einstellen", "terminal.start="], check=True)
             if k:
                 arbeitsplatz.entferne(k)
             assert arbeitsplatz.liste() == vorher
@@ -2941,15 +2941,15 @@ def arbeitsplatz_mit_einem_klick():
 def webseite_als_programm():
     """Adresse angeben, zweimal Eingabe: Die Seite steht in der Leiste und öffnet sich in einem Fenster, das zu ihrem Eintrag gehört."""
     from http.server import BaseHTTPRequestHandler, HTTPServer
-    from kniff import design, webseiten
-    umgebung = {**os.environ, "XDG_CURRENT_DESKTOP": "Kniff:GTK", "XDG_DATA_DIRS": f"{design.ordner()}/daten:/usr/local/share:/usr/share"}     # wie in der Sitzung
+    from rastona import design, webseiten
+    umgebung = {**os.environ, "XDG_CURRENT_DESKTOP": "Rastona:GTK", "XDG_DATA_DIRS": f"{design.ordner()}/daten:/usr/local/share:/usr/share"}     # wie in der Sitzung
 
     class Seite(BaseHTTPRequestHandler):
         def do_GET(self):
             self.send_response(200 if self.path == "/probe/" else 404)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<title>Start - Kniffprobe</title><meta name='application-name' content='Kniffprobe'>Hallo")
+            self.wfile.write(b"<title>Start - Rastonaprobe</title><meta name='application-name' content='Rastonaprobe'>Hallo")
 
         def log_message(self, *_):
             pass
@@ -2962,9 +2962,9 @@ def webseite_als_programm():
         return [s for s in webseiten.liste() if s["id"] not in vorher]
 
     def helfer():
-        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-webseiten"]
+        return [f["nr"] for f in x.programme() if f["klasse"] == "rastona-webseiten"]
     try:
-        subprocess.Popen(["kniff", "webseite", f"localhost:{dienst.server_port}/probe/"], env=umgebung, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["rastona", "webseite", f"localhost:{dienst.server_port}/probe/"], env=umgebung, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         assert warte(helfer, 8), "der Assistent öffnet sich nicht"
         n = helfer()[0]
         assert warte(lambda: x.aktiv == n)
@@ -2972,16 +2972,16 @@ def webseite_als_programm():
         taste("Return")
         assert warte(neue, 5), "nichts angelegt"
         s = neue()[0]
-        assert (s["name"], s["adresse"]) == ("Kniffprobe", f"http://localhost:{dienst.server_port}/probe/"), s
+        assert (s["name"], s["adresse"]) == ("Rastonaprobe", f"http://localhost:{dienst.server_port}/probe/"), s
         k = webseiten.VORNE + s["id"]
         assert warte(lambda: k in eintraege(), 5), "steht nicht in der Leiste"
         taste("Return")
         assert warte(lambda: not helfer(), 5), "der Assistent bleibt offen"
-        assert warte(lambda: any("Kniffprobe" in f["titel"] for f in x.programme()), 40), "die Seite öffnet sich nicht"
+        assert warte(lambda: any("Rastonaprobe" in f["titel"] for f in x.programme()), 40), "die Seite öffnet sich nicht"
         time.sleep(1)
         lies()
-        f = next(f for f in x.programme() if "Kniffprobe" in f["titel"])
-        frage = "import json, sys; from kniff.programme import Programme; print(Programme().zu_fenster(json.loads(sys.argv[1])))"
+        f = next(f for f in x.programme() if "Rastonaprobe" in f["titel"])
+        frage = "import json, sys; from rastona.programme import Programme; print(Programme().zu_fenster(json.loads(sys.argv[1])))"
         wer = subprocess.run([sys.executable, "-c", frage, json.dumps({w: f[w] for w in ("gtk", "klasse", "instanz", "nr")})], env={**umgebung, "PYTHONPATH": sys.path[0]},
                              capture_output=True, text=True).stdout.strip()
         assert wer == k, f"das Fenster gehört zu {wer}"
@@ -2994,7 +2994,7 @@ def webseite_als_programm():
             webseiten.entferne(s["id"])
         webseiten.raeume_bilder()
         dienst.shutdown()
-        subprocess.run(["pkill", "-f", "kniff webseite"], check=False)
+        subprocess.run(["pkill", "-f", "rastona webseite"], check=False)
 
 
 @probe
@@ -3003,9 +3003,9 @@ def handy_und_code():
     fenster(0)
 
     def offen_():
-        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-handy"]
+        return [f["nr"] for f in x.programme() if f["klasse"] == "rastona-handy"]
     try:
-        subprocess.run(["kniff", "tue", "handy"], check=True)
+        subprocess.run(["rastona", "tue", "handy"], check=True)
         assert warte(offen_, 8), "das Fenster öffnet sich nicht"
         assert warte(lambda: x.aktiv == offen_()[0])
         time.sleep(.5)
@@ -3018,7 +3018,7 @@ def handy_und_code():
         taste("q")
         assert warte(offen_, 8), "Q zeigt keinen Code"
     finally:
-        subprocess.run(["pkill", "-f", "kniff handy"], check=False)
+        subprocess.run(["pkill", "-f", "rastona handy"], check=False)
 
 
 @probe
@@ -3027,15 +3027,15 @@ def fehlersuche_fenster():
     fenster(0)
 
     def offen_():
-        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-fehlersuche"]
+        return [f["nr"] for f in x.programme() if f["klasse"] == "rastona-fehlersuche"]
     try:
-        subprocess.run(["kniff", "tue", "fehlersuche"], check=True)
+        subprocess.run(["rastona", "tue", "fehlersuche"], check=True)
         assert warte(offen_, 8), "das Fenster öffnet sich nicht"
         assert warte(lambda: x.aktiv == offen_()[0])
         time.sleep(.5)
         taste("Escape")
         assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
-        subprocess.Popen(["kniff", "fehlersuche", "handy", "teilen"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["rastona", "fehlersuche", "handy", "teilen"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         assert warte(offen_, 8), "das Thema öffnet sich nicht"
         assert warte(lambda: x.aktiv == offen_()[0])
         time.sleep(1)
@@ -3045,7 +3045,7 @@ def fehlersuche_fenster():
         taste("Escape")
         assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
     finally:
-        subprocess.run(["pkill", "-f", "kniff fehlersuche"], check=False)
+        subprocess.run(["pkill", "-f", "rastona fehlersuche"], check=False)
 
 
 @probe
@@ -3054,56 +3054,56 @@ def backup_fenster():
     fenster(0)
 
     def offen_():
-        return [f["nr"] for f in x.programme() if f["klasse"] == "kniff-backup"]
+        return [f["nr"] for f in x.programme() if f["klasse"] == "rastona-backup"]
     try:
-        subprocess.run(["kniff", "tue", "backup"], check=True)
+        subprocess.run(["rastona", "tue", "backup"], check=True)
         assert warte(offen_, 8), "das Fenster öffnet sich nicht"
         assert warte(lambda: x.aktiv == offen_()[0])
-        subprocess.run(["kniff", "backup", "rueckweg"], check=True, timeout=10)
+        subprocess.run(["rastona", "backup", "rueckweg"], check=True, timeout=10)
         time.sleep(1)
         assert len(offen_()) == 1, "zweites Fenster statt des ersten"
         taste("Escape")
         assert warte(lambda: not offen_(), 5), "Esc schließt nicht"
     finally:
-        subprocess.run(["pkill", "-f", "kniff backup"], check=False)
+        subprocess.run(["pkill", "-f", "rastona backup"], check=False)
 
 
 @probe
 def terminal_kommt_nach_vorn():
     """Auch wenn eben noch in ein anderes Fenster geklickt wurde, liegt ein neues Terminal vorn und hat die Tastatur."""
     vorn = lambda: x.liste.get(x.aktiv, {}).get("klasse")     # noqa: E731
-    neu = lambda: subprocess.Popen(["kniff", "terminal"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)      # noqa: E731
+    neu = lambda: subprocess.Popen(["rastona", "terminal"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)      # noqa: E731
     try:
         neu()       # Der Vorgang läuft danach schon, das nächste Fenster kommt schnell.
-        assert warte(lambda: vorn() == "kniff-terminal", 12), "kein Terminal"
+        assert warte(lambda: vorn() == "rastona-terminal", 12), "kein Terminal"
         nr, = fenster(1)
         assert warte(lambda: x.aktiv == nr), "das andere Fenster kommt nicht nach vorn"
         g = x.rahmen(nr)
         klick((g[0] + g[2] // 2, g[1] + g[3] // 2))
         neu()
-        assert warte(lambda: vorn() == "kniff-terminal", 6), "das Terminal bleibt hinten"
+        assert warte(lambda: vorn() == "rastona-terminal", 6), "das Terminal bleibt hinten"
     finally:
-        subprocess.run(["pkill", "-f", "kniff terminal"], check=False)
+        subprocess.run(["pkill", "-f", "rastona terminal"], check=False)
 
 
 @probe
 def ki_starten_und_not_aus():
     """Win+J startet den Helfer abgeschottet, Win+Esc beendet auch, was er im Hintergrund laufen lässt."""
-    from kniff import ki
+    from rastona import ki
     if ki.kasten_geht():
         print("        ausgelassen: " + ki.kasten_geht())
         return
     marke = "7391.25"       # so lange schläft nur diese Probe
     lebt = lambda: subprocess.run(["pgrep", "-xf", f"sleep {marke}"], capture_output=True).returncode == 0  # noqa: E731
-    geheim = Path.home() / "kniff-probe-geheim.txt"
+    geheim = Path.home() / "rastona-probe-geheim.txt"
     geheim.write_text("geheim")
     try:
-        subprocess.run(["kniff", "einstellen", "ki.helfer=eigener", f"ki.befehl=sh -c 'ls {geheim} && exit; sleep {marke} & wait'"], check=True)
+        subprocess.run(["rastona", "einstellen", "ki.helfer=eigener", f"ki.befehl=sh -c 'ls {geheim} && exit; sleep {marke} & wait'"], check=True)
         taste("super+j")        # noch ist die KI aus
         time.sleep(1)
         assert not lebt() and not ki.laufende(), "startet, obwohl die KI aus ist"
         taste("Escape")
-        subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+        subprocess.run(["rastona", "ki", "stufe", "reden"], check=True)
         time.sleep(.5)
         taste("super+j")
         assert warte(lebt, 8), "der Helfer startet nicht oder sieht persönliche Dateien"
@@ -3114,7 +3114,7 @@ def ki_starten_und_not_aus():
         taste("Escape")
         assert warte(lambda: not terminals()), "das Fenster bleibt offen"
         # Ein offenes Menü hat die Tastatur für sich; der Not-Aus gilt trotzdem.
-        subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+        subprocess.run(["rastona", "ki", "stufe", "reden"], check=True)
         time.sleep(.5)
         taste("super+j")
         assert warte(lebt, 8), "der Helfer startet kein zweites Mal"
@@ -3132,14 +3132,14 @@ def ki_starten_und_not_aus():
         assert warte(lambda: not terminals()), "das Fenster bleibt offen"
     finally:
         geheim.unlink()
-        subprocess.run(["kniff", "ki", "aus"], check=False)
-        subprocess.run(["kniff", "einstellen", "ki.helfer=", "ki.befehl="], check=True)
+        subprocess.run(["rastona", "ki", "aus"], check=False)
+        subprocess.run(["rastona", "einstellen", "ki.helfer=", "ki.befehl="], check=True)
 
 
 @probe
 def ki_dazu_fragen():
     """Rechtsklick auf markierten Text im Terminal, „KI dazu fragen“: Erst die Frage verschickt ihn. Bei ausgeschalteter KI fehlt der Eintrag."""
-    from kniff import ki
+    from rastona import ki
     if ki.kasten_geht():
         print("        ausgelassen: " + ki.kasten_geht())
         return
@@ -3148,8 +3148,8 @@ def ki_dazu_fragen():
         with Tippe() as t:
             taste("super+t")
             assert warte(lambda: len(terminals()) == 1, 8), "Win+T öffnet kein Terminal"
-            subprocess.run(["kniff", "einstellen", "ki.helfer=claude", "ki.protokoll=normal"], check=True)
-            subprocess.run(["kniff", "ki", "stufe", "reden"], check=True)
+            subprocess.run(["rastona", "einstellen", "ki.helfer=claude", "ki.protokoll=normal"], check=True)
+            subprocess.run(["rastona", "ki", "stufe", "reden"], check=True)
             ki.leere_protokoll()
             t.frage("echo Kuchen")
             g = x.rahmen(x.aktiv)
@@ -3158,7 +3158,7 @@ def ki_dazu_fragen():
             klick(wo, "3")
             time.sleep(.6)
             taste("Down", "Return")
-            assert warte(lambda: offen("Kniff"), 8), "die Klappe geht nicht auf"
+            assert warte(lambda: offen("Rastona"), 8), "die Klappe geht nicht auf"
             time.sleep(1)
             assert not steht("eine Frage"), "schon verschickt, ohne zu fragen"
             if shutil.which("claude", path=ki.suchpfad()):
@@ -3166,24 +3166,24 @@ def ki_dazu_fragen():
                 taste("Return")
                 assert warte(lambda: steht("eine Frage zu markiertem Text"), 10), "die Frage geht nicht hinaus"
             taste("Escape")
-            assert warte(lambda: not offen("Kniff")), "Esc schließt nicht"
-            subprocess.run(["kniff", "ki", "stufe", "aus"], check=True)
+            assert warte(lambda: not offen("Rastona")), "Esc schließt nicht"
+            subprocess.run(["rastona", "ki", "stufe", "aus"], check=True)
             klick(wo, "3")
             time.sleep(.6)
             taste("Down", "Return")     # jetzt steht hier „Einfügen“
             time.sleep(1.5)
-            assert not offen("Kniff"), "der Eintrag ist trotz ausgeschalteter KI da"
+            assert not offen("Rastona"), "der Eintrag ist trotz ausgeschalteter KI da"
     finally:
         taste("Escape")
-        subprocess.run(["kniff", "ki", "aus"], check=False)
-        subprocess.run(["kniff", "einstellen", "ki.helfer="], check=False)
+        subprocess.run(["rastona", "ki", "aus"], check=False)
+        subprocess.run(["rastona", "einstellen", "ki.helfer="], check=False)
 
 
 @probe
 def spielmodus_und_zurueck():
     """Win+F schaltet Effekte und Bildschirmschoner ab und leiht die Leistungsstufe; danach steht alles wieder wie vorher."""
     from Xlib import X, display
-    from kniff import design
+    from rastona import design
 
     def stand():
         schoner = subprocess.run(["xset", "q"], capture_output=True, text=True).stdout.partition("Screen Saver:")[2].partition("Colors:")[0]
@@ -3219,7 +3219,7 @@ def spielmodus_und_zurueck():
         d.ungrab_keyboard(X.CurrentTime)
         d.sync()
         assert (datei.read_bytes() if datei.exists() else b"") == gemerkt, "der Spielmodus hat Einstellungen verändert"
-        subprocess.run(["kniff", "einstellen", "spiel.selbst=an"], check=True)
+        subprocess.run(["rastona", "einstellen", "spiel.selbst=an"], check=True)
         time.sleep(.5)
         subprocess.Popen(["xterm", "-class", "steam_app_1", "-fullscreen", "-e", "cat"], stderr=subprocess.DEVNULL)
         assert warte(an, 10), "ein Spiel im Vollbild schaltet ihn nicht ein"
@@ -3228,18 +3228,18 @@ def spielmodus_und_zurueck():
         assert warte(lambda: stand() == vorher, 12), "nach dem Spiel bleibt er an"
     finally:
         d.close()
-        subprocess.run(["kniff", "einstellen", "spiel.selbst="], check=True)
-        subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
+        subprocess.run(["rastona", "einstellen", "spiel.selbst="], check=True)
+        subprocess.run(["rastona", "tue", "spiel-aus"], check=False)
 
 
 @probe
 def spielmodus_skin_und_programme():
     """Der Skin zum Spielen liegt nur darüber, eine eigene Wahl geht vor, und ein gemerktes Programm startet einmal mit."""
-    from kniff.__main__ import rufe
+    from rastona.__main__ import rufe
     fenster(0)
     ordner = Path.home() / ".local/share/applications"
     ordner.mkdir(parents=True, exist_ok=True)
-    eintrag = ordner / "kniff-probespiel.desktop"
+    eintrag = ordner / "rastona-probespiel.desktop"
 
     def bildschirm():
         """Ein Stück Hintergrund und eins vom Rand der Leiste, ohne die Uhr."""
@@ -3253,23 +3253,23 @@ def spielmodus_skin_und_programme():
     try:
         eintrag.write_text("[Desktop Entry]\nType=Application\nName=Probespiel\nExec=xterm -class Probespiel -e cat\nStartupWMClass=Probespiel\n", "utf-8")
         time.sleep(2)
-        subprocess.run(["kniff", "einstellen", f"spiel.skin={neu}", "spiel.zu=an"], check=True)
+        subprocess.run(["rastona", "einstellen", f"spiel.skin={neu}", "spiel.zu=an"], check=True)
         e = Einstellungen()
-        e["system"]["spiel.programme"] = ["kniff-probespiel"]
+        e["system"]["spiel.programme"] = ["rastona-probespiel"]
         e.speichern()
         rufe("NeuLesen")
         time.sleep(1.5)
         vorher, gemerkt = bildschirm(), e.datei.read_bytes()
-        subprocess.run(["kniff", "tue", "spiel-an"], check=True)
+        subprocess.run(["rastona", "tue", "spiel-an"], check=True)
         assert warte(lambda: len(proben()) == 1, 8), "das Programm startet nicht mit"
         time.sleep(1.5)
         assert bildschirm() != vorher, "der Skin zum Spielen erscheint nicht"
         assert Einstellungen()["skin"] == alt and e.datei.read_bytes() == gemerkt, "der Spielmodus hat Einstellungen verändert"
-        subprocess.run(["kniff", "tue", "spiel-aus"], check=True)
+        subprocess.run(["rastona", "tue", "spiel-aus"], check=True)
         assert warte(lambda: not proben(), 8), "das Programm bleibt offen"
         assert warte(lambda: bildschirm() == vorher, 8), "danach sieht nicht alles aus wie vorher"
     finally:
-        subprocess.run(["kniff", "tue", "spiel-aus"], check=False)
+        subprocess.run(["rastona", "tue", "spiel-aus"], check=False)
         eintrag.unlink(missing_ok=True)
         e = Einstellungen()
         for k in ("spiel.programme", "spiel.skin", "spiel.zu"):
@@ -3281,7 +3281,7 @@ def spielmodus_skin_und_programme():
 @probe
 def text_in_bildern_finden():
     """Die Oberfläche liest ein neues Bild ein, findet das Wort darauf und vergisst beim Ausschalten alles."""
-    from kniff import bildtext
+    from rastona import bildtext
     if not shutil.which("tesseract"):
         return
     ordner = Path(tempfile.mkdtemp(prefix="bildtext-", dir=Path.home()))
@@ -3298,13 +3298,13 @@ b.save({str(ordner / 'zettel.png')!r})
 """
     try:
         subprocess.run([sys.executable, "-c", maler], check=True, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
-        subprocess.run(["kniff", "einstellen", "bildtext.an=an", "bildtext.wo=heim"], check=True)
+        subprocess.run(["rastona", "einstellen", "bildtext.an=an", "bildtext.wo=heim"], check=True)
         assert warte(lambda: bildtext.finde(["wunderkerze"], str(ordner)), 40), "das Wort auf dem Bild wird nicht gefunden"
-        subprocess.run(["kniff", "einstellen", "bildtext.an=aus"], check=True)
+        subprocess.run(["rastona", "einstellen", "bildtext.an=aus"], check=True)
         assert warte(lambda: not bildtext.ordner().exists(), 5), "das Verzeichnis bleibt nach dem Ausschalten liegen"
     finally:
         shutil.rmtree(ordner)
-        subprocess.run(["kniff", "einstellen", "bildtext.an=", "bildtext.wo="], check=True)
+        subprocess.run(["rastona", "einstellen", "bildtext.an=", "bildtext.wo="], check=True)
 
 
 class Touchpad:
@@ -3332,7 +3332,7 @@ class Touchpad:
 @probe
 def gesten():
     """Nur unter Xorg mit test/touchpad.conf; Xvfb kennt keine Touchpads."""
-    pfad = os.environ.get("KNIFF_PROBE_TOUCHPAD", "/tmp/kniff-touchpad")
+    pfad = os.environ.get("RASTONA_PROBE_TOUCHPAD", "/tmp/rastona-touchpad")
     if not Path(pfad).is_socket() or "Touchpad" not in subprocess.run(["xinput", "list", "--name-only"], capture_output=True, text=True).stdout.splitlines():
         print("        ausgelassen: kein nachgebautes Touchpad")
         return
@@ -3385,18 +3385,18 @@ def gesten():
     finally:
         d.close()
     try:
-        subprocess.run(["kniff", "einstellen", "pad.gesten=aus"], check=True)
+        subprocess.run(["rastona", "einstellen", "pad.gesten=aus"], check=True)
         time.sleep(1)
         pad.wische(3, -400, 0)
         time.sleep(.5)
         lies()
         assert x.flaeche == 0, "abgeschaltet und wirkt doch"
-        subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links=flaeche-3"], check=True)
+        subprocess.run(["rastona", "einstellen", "pad.gesten=", "pad.wisch3links=flaeche-3"], check=True)
         time.sleep(1)
         pad.wische(3, -400, 0)
         assert warte(lambda: x.flaeche == 2), "eigene Belegung wirkt nicht"
     finally:
-        subprocess.run(["kniff", "einstellen", "pad.gesten=", "pad.wisch3links="], check=True)
+        subprocess.run(["rastona", "einstellen", "pad.gesten=", "pad.wisch3links="], check=True)
         x.gehe(0)
 
 
@@ -3404,7 +3404,7 @@ def gesten():
 def tastaturkarte_erklaert_jede_ziffer():
     """Beim Weitergehen von Taste zu Taste ändert sich jedes Mal die Erklärung."""
     fenster(0)
-    subprocess.run(["kniff", "tue", "karte"], check=True)
+    subprocess.run(["rastona", "tue", "karte"], check=True)
     time.sleep(1)
     l, o, b, h = x.frei(0)
     gesehen = set()
@@ -3434,12 +3434,12 @@ class Eingestellt:
     def __call__(self, **werte):
         werte = {k.replace("_", ".", 1): v for k, v in werte.items()}
         self.angefasst |= set(werte)
-        subprocess.run(["kniff", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
+        subprocess.run(["rastona", "einstellen", *(f"{k}={v}" for k, v in werte.items())], check=True)
 
     def __exit__(self, *_):
         alt = {k: self.vorher.get(k, OPTIONEN[k]["vor"]) for k in self.angefasst}
         self(**{k.replace(".", "_", 1): {True: "an", False: "aus"}[v] if isinstance(v, bool) else v for k, v in alt.items()})
-        subprocess.run(["kniff", "setze", self.skin], check=True)
+        subprocess.run(["rastona", "setze", self.skin], check=True)
 
 
 def tischbild():
@@ -3457,7 +3457,7 @@ def bewegt_sich(dauer=1.2):
 
 def rechenzeit(dauer=2.5):
     """Wie viel vom Prozessor die Oberfläche braucht, 1 ist ein ganzer Kern."""
-    nr = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "m kniff[.]shell"], capture_output=True, text=True, check=True).stdout.split()[0]
+    nr = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "m rastona[.]shell"], capture_output=True, text=True, check=True).stdout.split()[0]
 
     def verbraucht():
         return sum(map(int, Path(f"/proc/{nr}/stat").read_text().rpartition(")")[2].split()[11:13])) / os.sysconf("SC_CLK_TCK")
@@ -3501,13 +3501,13 @@ def skin_nach_tageszeit():
     vor, nach = (f"{(jetzt.tm_hour + d) % 24:02}:00" for d in (-2, 3))
     skin = lambda: (time.sleep(.5), Einstellungen()["skin"])[1]
     with Eingestellt(skin_wann="uhr", skin_von=nach, skin_bis=vor, skin_tag="papier", skin_nacht="graphit") as stelle:
-        subprocess.run(["kniff", "setze", "graphit"], check=True)
+        subprocess.run(["rastona", "setze", "graphit"], check=True)
         stelle(skin_tageszeit="an")
         time.sleep(1)
         assert skin() == "graphit", "abends nicht der dunkle Skin"
         stelle(skin_von=vor, skin_bis=nach)
         assert warte(lambda: skin() == "papier", 9), "tagsüber nicht der helle Skin"
-        subprocess.run(["kniff", "setze", "ampel"], check=True)      # selbst gewählt: gilt ab jetzt für den Tag
+        subprocess.run(["rastona", "setze", "ampel"], check=True)      # selbst gewählt: gilt ab jetzt für den Tag
         time.sleep(7)
         assert skin() == "ampel" and Einstellungen()["system"]["skin.tag"] == "ampel", "die eigene Wahl zählt nicht"
         stelle(skin_von=nach, skin_bis=vor)
@@ -3518,8 +3518,8 @@ def skin_nach_tageszeit():
 def farben_aus_dem_bild():
     """Ein neues Foto färbt die Oberfläche; wer selbst eine Farbe wählt, behält das letzte Wort."""
     from PyQt6.QtGui import QColor, QImage
-    from kniff import bildfarben
-    from kniff.__main__ import rufe
+    from rastona import bildfarben
+    from rastona.__main__ import rufe
     fenster(0)
     e = Einstellungen()
     vorher, eigenes = e["anpassungen"], e["eigenesBild"]
@@ -3537,7 +3537,7 @@ def farben_aus_dem_bild():
                 e.speichern()
                 rufe("NeuLesen")
                 assert warte(lambda: "akzent" in vom_bild() and bildfarben.abstand(winkel(vom_bild()["akzent"]), winkel(farbe)) < 12, 6), f"{farbe} kommt nicht an: {vom_bild()}"
-            subprocess.run(["kniff", "anpassen", "akzent=#118833"], check=True)
+            subprocess.run(["rastona", "anpassen", "akzent=#118833"], check=True)
             assert warte(lambda: not vom_bild(), 6), "das Bild überstimmt die eigene Wahl"
             e = Einstellungen()
             assert e["anpassungen"][e["skin"]]["akzent"] == "#118833" and "grund.farben" not in e["system"], "die eigene Farbe gilt nicht"
@@ -3550,7 +3550,7 @@ def farben_aus_dem_bild():
 
 if __name__ == "__main__":
     schlecht = 0
-    subprocess.run(["kniff", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem
+    subprocess.run(["rastona", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem
     for f in proben:
         if sys.argv[1:] and f.__name__ not in sys.argv[1:]:
             continue

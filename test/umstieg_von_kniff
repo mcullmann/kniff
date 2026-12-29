@@ -1,0 +1,34 @@
+#!/bin/sh
+# Prüft den Umstieg von „Kniff“ (bis 0.62) auf Rastona über das Skript „installieren“, mit abgewählten Funktionen und eigenen Einstellungen.
+# Nur in einem Wegwerf-Container als root; ALT ist ein ausgepackter alter Stand, zum Beispiel:
+#   docker run --rm -v "$PWD:/quelle:ro" -v /tmp/alt:/alt:ro fedora sh /quelle/test/umstieg_von_kniff /alt
+set -u
+quelle=$(cd "$(dirname "$0")/.." && pwd)
+alt=$1
+fehler=0
+schritt() { echo "== $1"; shift; if "$@"; then echo "-- gut"; else echo "-- FEHLER ($?)"; fehler=$((fehler + 1)); fi; }
+export LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive
+leise() { "$@" >/tmp/aus.log 2>&1 || { r=$?; tail -25 /tmp/aus.log; return $r; }; }
+als() { su emil -s /bin/sh -c "HOME=/home/emil $1"; }
+konto() {
+    useradd -m emil 2>/dev/null || adduser -D emil
+    als 'mkdir -p ~/.config/kniff ~/.local/share/kniff && echo "{\"skin\": \"kacheln\", \"optionen\": {\"startzeichen\": \"kniff\"}}" > ~/.config/kniff/einstellungen.json && echo merke > ~/.local/share/kniff/eigenes.txt'
+    mkdir -p /etc/kniff && echo '{"probe": 1}' > /etc/kniff/ki.json
+}
+schritt "Kniff einrichten, mit Abwahl" leise sh "$alt/installieren" --ohne ki,backup --diktat whisper --ja
+schritt "Kniff ist da" sh -c 'command -v kniff && ! command -v rastona && ! command -v restic'
+schritt "Konto mit eigenen Einstellungen" konto
+schritt "Rastona darüber einrichten" leise sh "$quelle/installieren" --ja
+schritt "Fassung, unter beiden Befehlen" sh -c 'v="Rastona $(cat "$1/paket/fassung")"; [ "$(rastona --version)" = "$v" ] && [ "$(kniff --version)" = "$v" ]' sh "$quelle"
+schritt "Abwahl gilt weiter" sh -c '[ "$(sort /etc/rastona/abgewaehlt | xargs)" = "backup ki" ] && [ "$(cat /etc/rastona/diktatmodell)" = whisper ] && ! command -v restic'
+schritt "Angaben für den ganzen Rechner" grep -q probe /etc/rastona/ki.json
+schritt "Bausteine vollständig" leise rastona pruefen
+schritt "Beide Sitzungen im Anmeldebild" sh -c 'ls /usr/share/xsessions/rastona.desktop /usr/share/xsessions/kniff.desktop'
+schritt "Altes Programm ist weg" sh -c '! { [ -d /usr/share/kniff ] && find /usr/share/kniff -type f | grep .; }'
+schritt "Einstellungen des Kontos" als 'rastona pruefen >/dev/null 2>&1; grep -q kacheln ~/.config/rastona/einstellungen.json && grep -q merke ~/.local/share/rastona/eigenes.txt && grep -q kacheln ~/.config/kniff/einstellungen.json'
+schritt "Noch einmal einrichten" leise sh "$quelle/installieren" --ja
+schritt "Entfernen" leise sh "$quelle/installieren" --zurueck --ja
+# Was für den ganzen Rechner eingestellt war, bleibt beim Entfernen absichtlich liegen (/etc/kniff, /etc/rastona, /var/lib).
+schritt "Vom Programm bleibt nichts übrig" sh -c '! find /usr /etc \( -name "*rastona*" -o -name "*kniff*" \) ! -name "*.von-*-abgeschaltet" ! -path "/etc/kniff*" ! -path "/etc/rastona*" | grep .'
+echo "ergebnis: $([ $fehler = 0 ] && echo gut || echo "$fehler Fehler")"
+[ $fehler = 0 ]

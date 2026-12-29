@@ -10,7 +10,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import system  # noqa: E402
+from rastona import system  # noqa: E402
 
 
 class Erkennung(unittest.TestCase):
@@ -27,7 +27,7 @@ class Erkennung(unittest.TestCase):
 
 class Bausteine(unittest.TestCase):
     def test_tabelle(self):
-        for z in (WURZEL / "kniff/daten/bausteine.txt").read_text("utf-8").splitlines():
+        for z in (WURZEL / "rastona/daten/bausteine.txt").read_text("utf-8").splitlines():
             if z and not z.startswith("#"):
                 self.assertEqual(len(z.split("|")), 4 + len(system.FAMILIEN), z)
         for b in system.bausteine():
@@ -54,21 +54,21 @@ class Bausteine(unittest.TestCase):
             if b["funktion"] != "kern":
                 self.assertEqual(b["rang"], "gut", b["probe"])
         for f in system.FAMILIEN:
-            aus = subprocess.run(["sh", str(WURZEL / "paket/bausteine"), f], capture_output=True, text=True, check=True, env={**os.environ, "KNIFF_OHNE": " ".join(kennungen)}).stdout.split()
+            aus = subprocess.run(["sh", str(WURZEL / "paket/bausteine"), f], capture_output=True, text=True, check=True, env={**os.environ, "RASTONA_OHNE": " ".join(kennungen)}).stdout.split()
             self.assertEqual(aus, list(dict.fromkeys(p for b in system.bausteine() if b["funktion"] == "kern" for p in b["pakete"][f])))
 
     def test_assistent_empfiehlt_passend_zum_rechner(self):
         """Ein nachgemachtes df gibt den freien Platz vor."""
         skript = (WURZEL / "paket/assistent").read_text("utf-8").replace('hier=$(cd "$(dirname "$0")" && pwd)', f"hier={WURZEL}/paket")
         self.assertIn(f"hier={WURZEL}/paket", skript)
-        zeilen = [[t.strip() for t in z.split("|")] for z in (WURZEL / "kniff/daten/funktionen.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]
+        zeilen = [[t.strip() for t in z.split("|")] for z in (WURZEL / "rastona/daten/funktionen.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]
         for frei in (1, 1000):
             with self.subTest(frei=frei), tempfile.TemporaryDirectory() as o:
                 (Path(o) / "assistent").write_text(skript, "utf-8")
                 (Path(o) / "df").write_text(f"#!/bin/sh\necho Kopf\necho a 1 1 {frei * 1048576} 1% /\n")
                 (Path(o) / "df").chmod(0o755)
                 subprocess.run(["sh", f"{o}/assistent", "debian", f"{o}/aus", "--empfehlung"], check=True,
-                               env={"PATH": f"{o}:{os.environ['PATH']}", "KNIFF_OHNE": "terminal", "KNIFF_DIKTAT": "whisper"})
+                               env={"PATH": f"{o}:{os.environ['PATH']}", "RASTONA_OHNE": "terminal", "RASTONA_DIKTAT": "whisper"})
                 aus = (Path(o) / "aus").read_text().split()
                 if frei > 1:        # auf Alpine läuft keine Spracherkennung, dort fehlt „diktat“ auch bei viel Platz
                     aus = [k for k in aus if k != "diktat"]
@@ -77,7 +77,7 @@ class Bausteine(unittest.TestCase):
 
     def test_diktatmodelle(self):
         """Der Assistent nimmt die erste Zeile, deren Grenze der Rechner erreicht; die letzte muss deshalb überall passen."""
-        m = [[t.strip() for t in z.split("|")] for z in (WURZEL / "kniff/daten/diktatmodelle.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]
+        m = [[t.strip() for t in z.split("|")] for z in (WURZEL / "rastona/daten/diktatmodelle.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]
         self.assertTrue(all(len(z) == 6 for z in m))
         grenzen = [int(z[5]) for z in m]
         self.assertEqual(grenzen, sorted(grenzen, reverse=True))
@@ -91,7 +91,7 @@ class Bausteine(unittest.TestCase):
         for a, b in ersatz.items():
             self.assertIn(a, s)
             s = s.replace(a, b)
-        z = Path(o) / "usr/share/kniff" / name
+        z = Path(o) / "usr/share/rastona" / name
         z.parent.mkdir(parents=True, exist_ok=True)
         z.write_text(s, "utf-8")
         return z
@@ -100,29 +100,29 @@ class Bausteine(unittest.TestCase):
         """Die Starter abgewählter Funktionen verschwinden, Eigenes bleibt, und --weg hinterlässt nichts."""
         with tempfile.TemporaryDirectory() as o:
             s = self.umgelenkt("auswahl-merken", o)
-            (s.parent / "kniff").mkdir()
-            (s.parent / "kniff/daten").symlink_to(WURZEL / "kniff/daten")
+            (s.parent / "rastona").mkdir()
+            (s.parent / "rastona/daten").symlink_to(WURZEL / "rastona/daten")
             merke = lambda *was: subprocess.run(["sh", str(s), *was], check=True)       # noqa: E731
-            starter, wahl = Path(o) / "usr/local/share/applications", Path(o) / "etc/kniff"
+            starter, wahl = Path(o) / "usr/local/share/applications", Path(o) / "etc/rastona"
             starter.mkdir(parents=True)
-            (starter / "kniff-backup.desktop").write_text("[Desktop Entry]\nName=Meins\n")
+            (starter / "rastona-backup.desktop").write_text("[Desktop Entry]\nName=Meins\n")
             merke("terminal ki backup updates", "whisper")
             merke()         # so ruft es jede neue Fassung auf
             self.assertEqual((wahl / "abgewaehlt").read_text().split(), ["terminal", "ki", "backup", "updates"])
             self.assertEqual((wahl / "diktatmodell").read_text().strip(), "whisper")
-            self.assertIn("Hidden=true", (starter / "kniff-terminal.desktop").read_text())
-            self.assertIn("Meins", (starter / "kniff-backup.desktop").read_text())
+            self.assertIn("Hidden=true", (starter / "rastona-terminal.desktop").read_text())
+            self.assertIn("Meins", (starter / "rastona-backup.desktop").read_text())
             merke("", "")
-            self.assertEqual([d.name for d in starter.iterdir()], ["kniff-backup.desktop"])
+            self.assertEqual([d.name for d in starter.iterdir()], ["rastona-backup.desktop"])
             merke("terminal")
             merke("--weg")
-            self.assertEqual([d.name for d in starter.iterdir()], ["kniff-backup.desktop"])
+            self.assertEqual([d.name for d in starter.iterdir()], ["rastona-backup.desktop"])
             self.assertFalse(wahl.exists())
 
     def test_paketquelle(self):
         """Ein- und Austragen; pacman.conf ist danach Zeichen für Zeichen wie vorher, und ein „aus“ bleibt gemerkt."""
-        arten = {"debian": ("ID=debian", "apt-get", "etc/apt/sources.list.d/kniff.list"), "fedora": ("ID=fedora", "dnf", "etc/yum.repos.d/kniff.repo"),
-                 "suse": ("ID=opensuse-leap\nID_LIKE='suse opensuse'", "zypper", "etc/zypp/repos.d/kniff.repo"), "arch": ("ID=arch", "pacman", "etc/pacman.d/kniff.conf")}
+        arten = {"debian": ("ID=debian", "apt-get", "etc/apt/sources.list.d/rastona.list"), "fedora": ("ID=fedora", "dnf", "etc/yum.repos.d/rastona.repo"),
+                 "suse": ("ID=opensuse-leap\nID_LIKE='suse opensuse'", "zypper", "etc/zypp/repos.d/rastona.repo"), "arch": ("ID=arch", "pacman", "etc/pacman.d/rastona.conf")}
         for art, (kennung, verwaltung, ort) in arten.items():
             with self.subTest(art=art), tempfile.TemporaryDirectory() as o:
                 befehle = Path(o) / "befehle"
@@ -135,21 +135,21 @@ class Bausteine(unittest.TestCase):
                 (befehle / "pacman-key").write_text(f'#!/bin/sh\necho "$@" >> {o}/schluesselbund\n')
                 q = self.umgelenkt("paketquelle", o, **{"PATH=/usr/sbin": f"PATH={befehle}:/usr/sbin"})
                 self.umgelenkt("auswahl-merken", o)
-                (q.parent / "kniff").mkdir()
-                (q.parent / "kniff/daten").symlink_to(WURZEL / "kniff/daten")
+                (q.parent / "rastona").mkdir()
+                (q.parent / "rastona/daten").symlink_to(WURZEL / "rastona/daten")
                 (Path(o) / "etc/pacman.d/gnupg").mkdir(parents=True)
                 (Path(o) / "etc/os-release").write_text(kennung + "\n")
                 conf = "[options]\nX = 1\n\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n"
                 (Path(o) / "etc/pacman.conf").write_text(conf)
-                tue = lambda was: subprocess.run(["sh", str(q), was], capture_output=True, env={k: w for k, w in os.environ.items() if k != "KNIFF_PAKETQUELLE"}).returncode       # noqa: E731,B023
-                merk = Path(o) / "etc/kniff/abgewaehlt"
+                tue = lambda was: subprocess.run(["sh", str(q), was], capture_output=True, env={k: w for k, w in os.environ.items() if k != "RASTONA_PAKETQUELLE"}).returncode       # noqa: E731,B023
+                merk = Path(o) / "etc/rastona/abgewaehlt"
                 self.assertEqual(tue("stand"), 3, "ohne Schlüssel gibt es die Quelle nicht")
                 (q.parent / "paketquelle.asc").write_text("Schlüssel")
                 self.assertEqual(tue("stand"), 1)
                 self.assertEqual([tue("an"), tue("an"), tue("stand")], [0, 0, 0])
                 self.assertIn("/pakete/", (Path(o) / ort).read_text())
                 self.assertEqual((Path(o) / "etc/pacman.conf").read_text().count("Include = "), 2 if art == "arch" else 1)
-                orte = {"debian": "etc/apt/keyrings/kniff.asc", "fedora": "etc/pki/rpm-gpg/RPM-GPG-KEY-kniff", "suse": "etc/pki/rpm-gpg/RPM-GPG-KEY-kniff"}
+                orte = {"debian": "etc/apt/keyrings/rastona.asc", "fedora": "etc/pki/rpm-gpg/RPM-GPG-KEY-rastona", "suse": "etc/pki/rpm-gpg/RPM-GPG-KEY-rastona"}
                 (q.parent / "paketquelle.asc").write_text("Neuer Schlüssel")
                 self.assertEqual(tue("schluessel"), 0)
                 if art == "arch":
@@ -164,7 +164,7 @@ class Bausteine(unittest.TestCase):
                 self.assertEqual(tue("an"), 0)
                 self.assertFalse(merk.exists())
                 self.assertEqual(tue("weg"), 0)
-                self.assertEqual([d for d in (Path(o) / "etc").rglob("*kniff*")], [])
+                self.assertEqual([d for d in (Path(o) / "etc").rglob("*rastona*")], [])
 
     def test_handbuch_nennt_jedes_paket(self):
         """docs/installation.md erklärt alles, was dazukommt, und seine Tabellen stimmen mit den Daten überein."""
@@ -178,16 +178,16 @@ class Bausteine(unittest.TestCase):
     def test_fremdes_python(self):
         """Ein Modul, das da ist, aber nicht zum Python passt, ist kein fehlendes Paket."""
         with tempfile.TemporaryDirectory() as o:
-            (Path(o) / "kniffprobe").mkdir()
-            (Path(o) / "kniffprobe/__init__.py").write_text("")
-            (Path(o) / "kniffprobe/kern.py").write_text("import kniffprobe.sip")
+            (Path(o) / "rastonaprobe").mkdir()
+            (Path(o) / "rastonaprobe/__init__.py").write_text("")
+            (Path(o) / "rastonaprobe/kern.py").write_text("import rastonaprobe.sip")
             sys.path.insert(0, o)
             try:
-                self.assertIn("kniffprobe.sip", system.ladefehler("kniffprobe.kern"))
-                self.assertEqual(system.ladefehler("kniffprobe.gibtsnicht"), "")
-                self.assertEqual(system.ladefehler("kniffgibtsnicht"), "")
-                self.assertFalse(system.vorhanden("py:kniffprobe.kern"))
-                b = {"probe": "py:kniffprobe.kern", "rang": "muss"}
+                self.assertIn("rastonaprobe.sip", system.ladefehler("rastonaprobe.kern"))
+                self.assertEqual(system.ladefehler("rastonaprobe.gibtsnicht"), "")
+                self.assertEqual(system.ladefehler("rastonagibtsnicht"), "")
+                self.assertFalse(system.vorhanden("py:rastonaprobe.kern"))
+                b = {"probe": "py:rastonaprobe.kern", "rang": "muss"}
                 self.assertIn("mit diesem Python", system.falsches_python([b]))
             finally:
                 sys.path.remove(o)
@@ -210,8 +210,8 @@ class Wege(unittest.TestCase):
         self.assertNotIn("datei", [w["id"] for w in system.wege("arch")])
 
     def test_zeichen_gibt_es(self):
-        bilder = (WURZEL / "kniff/bilder.py").read_text("utf-8")
-        for w in json.loads((WURZEL / "kniff/daten/software.json").read_text("utf-8")):
+        bilder = (WURZEL / "rastona/bilder.py").read_text("utf-8")
+        for w in json.loads((WURZEL / "rastona/daten/software.json").read_text("utf-8")):
             self.assertIn(f'    "{w["bild"]}":', bilder)
 
     def test_updates_zaehlen(self):

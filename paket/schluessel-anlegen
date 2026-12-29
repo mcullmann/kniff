@@ -1,8 +1,8 @@
 #!/bin/sh
-# Legt einmalig den Schlüssel an, mit dem GitHub neue Fassungen von Kniff unterschreibt. Nur für den Eigentümer des Repositorys.
+# Legt einmalig den Schlüssel an, mit dem GitHub neue Fassungen von Rastona unterschreibt. Nur für den Eigentümer des Repositorys.
 # Der geheime Teil entsteht auf diesem Rechner, landet in einer Datei, die nur du lesen kannst, und gehört danach in ein Feld auf GitHub.
 set -e
-datei=$HOME/kniff-schluessel.txt
+datei=$HOME/rastona-schluessel.txt
 seite=https://github.com/mcullmann/kniff/settings/secrets/actions/new
 command -v gpg >/dev/null || { echo "Es fehlt das Programm gpg:  sudo apt install gnupg" >&2; exit 1; }
 if [ -e "$datei" ]; then echo "Es gibt schon einen Schlüssel: $datei" >&2; echo "Er bleibt unverändert." >&2
@@ -11,7 +11,7 @@ else
     export GNUPGHOME
     trap 'gpgconf --kill all 2>/dev/null; rm -rf "$GNUPGHOME"' EXIT
     echo "Der Schlüssel entsteht, das dauert ein paar Sekunden …"
-    gpg --batch --quiet --passphrase '' --quick-generate-key "Kniff Paketquelle" rsa4096 sign never 2>/dev/null
+    gpg --batch --quiet --passphrase '' --quick-generate-key "Rastona Paketquelle" rsa4096 sign never 2>/dev/null
     (umask 077; gpg --batch --armor --export-secret-keys > "$datei")
     [ -s "$datei" ] || { rm -f "$datei"; echo "Das hat nicht geklappt." >&2; exit 1; }
 fi
@@ -23,10 +23,10 @@ Fertig. Jetzt noch auf GitHub eintragen:
      $datei
      $seite
   2. In der Datei alles markieren und kopieren (Strg + A, Strg + C).
-  3. Auf GitHub bei „Name“ eintragen:   KNIFF_SCHLUESSEL
+  3. Auf GitHub bei „Name“ eintragen:   RASTONA_SCHLUESSEL
      Bei „Secret“ einfügen (Strg + V), dann „Add secret“.
   4. Den Text in KeePass oder an einem anderen sicheren Ort aufheben.
-  5. Die Zwischenablage leeren, denn dort steht der Text noch. In Kniff: Win + V, den Eintrag löschen.
+  5. Die Zwischenablage leeren, denn dort steht der Text noch. In Rastona: Win + V, den Eintrag löschen.
      In anderen Oberflächen auch in deren Verlauf der Zwischenablage nachsehen.
   6. Die Datei endgültig löschen, nicht nur in den Papierkorb legen. Hier im Terminal:
      rm "$datei"

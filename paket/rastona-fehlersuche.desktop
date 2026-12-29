@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fehlersuche
+GenericName=Findet heraus, warum etwas nicht klappt
+Comment=Handy, Internet, Ton, Drucker und mehr prüfen
+Exec=/usr/bin/rastona fehlersuche
+Icon=rastona-fehlersuche
+Categories=System;Utility;
+Keywords=Fehler;Problem;Hilfe;Problembehandlung;Troubleshooter;kaputt;geht nicht;Internet;WLAN;Ton;Drucker;Handy;Ports;Firewall;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-fehlersuche

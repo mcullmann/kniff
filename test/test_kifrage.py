@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from kniff import ki, kifrage  # noqa: E402
+from rastona import ki, kifrage  # noqa: E402
 
 
 class Text(unittest.TestCase):
@@ -91,9 +91,9 @@ class Text(unittest.TestCase):
 
     def test_namen_aus_dem_geheimfach_bleiben_geheim(self):
         p = self.datei("fach/Scheidung.txt", "abc")
-        with mock.patch("kniff.geheim.mounts", return_value={str(self.o / "fach"): "x"}):
+        with mock.patch("rastona.geheim.mounts", return_value={str(self.o / "fach"): "x"}):
             self.assertEqual(kifrage.protokollname(kifrage.sammle([str(p)])), "Dateien aus einem Geheimfach")
-        with mock.patch("kniff.geheim.mounts", return_value={}):
+        with mock.patch("rastona.geheim.mounts", return_value={}):
             self.assertEqual(kifrage.protokollname(kifrage.sammle([str(p)])), "Scheidung.txt")
 
     def test_was_die_ki_nie_bekommt(self):

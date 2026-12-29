@@ -1,16 +1,16 @@
-# Software installieren unter Kniff
+# Software installieren unter Rastona
 
 Verfahren der Softwareinstallation in Abhängigkeit von der zugrunde liegenden Linux-Distribution. Stand: 26. Dezember 2026.
 
 ## Kurzfassung
 
-Kniff ist eine Arbeitsumgebung, keine Distribution. Welche Programme verfügbar sind und wie sie eingerichtet werden, bestimmt das darunterliegende System. Für den Alltag genügt eine feste Reihenfolge:
+Rastona ist eine Arbeitsumgebung, keine Distribution. Welche Programme verfügbar sind und wie sie eingerichtet werden, bestimmt das darunterliegende System. Für den Alltag genügt eine feste Reihenfolge:
 
 1. **Programmladen** des Systems öffnen, Namen suchen, installieren.
 2. Fehlt das Programm dort oder ist es zu alt: **[Flathub](https://flathub.org/de)**, möglichst mit Prüfzeichen am Herstellernamen.
 3. Erst danach: **Paketdatei** (`.deb`, `.rpm`) oder **AppImage** von der Seite des Herstellers.
 
-In Kniff steht derselbe Einstieg unter Einstellungen (Win + I) → „Updates und Programme“ → „So kommst du an neue Programme“. Dort erscheinen nur die Wege, die zum erkannten System passen. Welches System das ist, zeigt `kniff pruefen` in der ersten Zeile.
+In Rastona steht derselbe Einstieg unter Einstellungen (Win + I) → „Updates und Programme“ → „So kommst du an neue Programme“. Dort erscheinen nur die Wege, die zum erkannten System passen. Welches System das ist, zeigt `rastona pruefen` in der ersten Zeile.
 
 ## 1 Begriffe und Bewertungsmaßstab
 
@@ -36,10 +36,10 @@ Pakete dürfen bei der Einrichtung Skripte mit Verwaltungsrechten ausführen. We
 Im Terminal des Rechners:
 
 ```sh
-kniff pruefen
+rastona pruefen
 ```
 
-Ohne Kniff liefert `cat /etc/os-release` dieselbe Angabe; maßgeblich sind `ID` und `ID_LIKE`.
+Ohne Rastona liefert `cat /etc/os-release` dieselbe Angabe; maßgeblich sind `ID` und `ID_LIKE`.
 
 | Familie | Beispiele | Paketverwaltung | Paketformat |
 |---|---|---|---|
@@ -105,7 +105,7 @@ Grenzen: höherer Speicherbedarf durch mitgelieferte Laufzeitumgebungen; Program
 
 ## 5 Snap
 
-Snap ist auf Ubuntu vorinstalliert. Linux Mint sperrt die Einrichtung durch die Datei `/etc/apt/preferences.d/nosnap.pref`; das Aufheben der Sperre ist im Handbuch von Snap beschrieben [2]. Auf anderen Systemen ist Snap nachrüstbar, wegen der Abhängigkeit von `systemd` jedoch nicht auf Void und Alpine. Wo ein Programm auch auf Flathub vorliegt, besteht unter Kniff kein Grund für einen zweiten Weg dieser Art.
+Snap ist auf Ubuntu vorinstalliert. Linux Mint sperrt die Einrichtung durch die Datei `/etc/apt/preferences.d/nosnap.pref`; das Aufheben der Sperre ist im Handbuch von Snap beschrieben [2]. Auf anderen Systemen ist Snap nachrüstbar, wegen der Abhängigkeit von `systemd` jedoch nicht auf Void und Alpine. Wo ein Programm auch auf Flathub vorliegt, besteht unter Rastona kein Grund für einen zweiten Weg dieser Art.
 
 ## 6 Fremde Paketquellen
 
@@ -152,7 +152,7 @@ chmod +x Programm.AppImage
 
 ## 9 Werkzeuge für Entwicklung und Bastelei
 
-- **Python.** `pip install` ohne virtuelle Umgebung wird von aktuellen Distributionen abgelehnt, weil es Dateien der Paketverwaltung überschreiben kann (PEP 668 [6]). Für Programme eignet sich `pipx install NAME`, für Bibliotheken `python3 -m venv`. Die Option `--break-system-packages` ist zu vermeiden: Kniff selbst verwendet das Python des Systems.
+- **Python.** `pip install` ohne virtuelle Umgebung wird von aktuellen Distributionen abgelehnt, weil es Dateien der Paketverwaltung überschreiben kann (PEP 668 [6]). Für Programme eignet sich `pipx install NAME`, für Bibliotheken `python3 -m venv`. Die Option `--break-system-packages` ist zu vermeiden: Rastona selbst verwendet das Python des Systems.
 - **Node, Rust, Go.** Einrichtung in das eigene Benutzerverzeichnis, ohne `sudo`.
 - **Distrobox, Toolbx.** Stellen eine andere Distribution als Container im eigenen Konto bereit. Damit lassen sich etwa AUR-Pakete auf Linux Mint verwenden, ohne das Grundsystem zu verändern.
 - **Homebrew, Nix.** Eigenständige Paketverwaltungen neben der des Systems; geeignet für Kommandozeilenprogramme in aktueller Fassung.
@@ -170,14 +170,14 @@ Dateien mit der Endung `.exe` oder `.msi` sind für Windows übersetzt und unter
 
 Zuerst ist daher zu prüfen, ob eine Linux-Fassung oder ein gleichwertiges Programm vorliegt. Für Spiele eignet sich vorrangig Steam mit Proton.
 
-### 11.2 Der Assistent in Kniff
+### 11.2 Der Assistent in Rastona
 
 1. Datei von der Seite des Herstellers herunterladen. Liegt sie im Ordner „Downloads“, bietet eine Meldung die Schaltfläche „Öffnen“ an; ein Doppelklick auf die Datei bewirkt dasselbe.
 2. Der Assistent zeigt Name und Hersteller laut Datei. Für rund 200 verbreitete Programme nennt er eine Linux-Fassung, ein gleichwertiges Programm, den Weg über den Browser oder den Grund, weshalb die Windows-Fassung hier nicht arbeitet (etwa Treiber).
 3. Beim ersten Mal richtet er Wine aus den Quellen der Distribution ein. Dies erfordert das Passwort des Rechners und eine Übertragung von etwa 0,7 bis 1 GB.
 4. Das Programm startet. Bei einer Installation begleitet eine Anleitung die Schritte; danach steht das Programm im Startmenü.
 
-Programme ohne Installation starten beim nächsten Doppelklick sofort, sofern der Schalter „Beim nächsten Doppelklick sofort starten“ eingeschaltet war. Kniff erkennt sie an der SHA-256-Prüfsumme; eine veränderte Datei fragt erneut.
+Programme ohne Installation starten beim nächsten Doppelklick sofort, sofern der Schalter „Beim nächsten Doppelklick sofort starten“ eingeschaltet war. Rastona erkennt sie an der SHA-256-Prüfsumme; eine veränderte Datei fragt erneut.
 
 | Vorgang | Weg |
 |---|---|
@@ -185,15 +185,15 @@ Programme ohne Installation starten beim nächsten Doppelklick sofort, sofern de
 | Programm entfernen | dort „Programme entfernen“ |
 | Einstellungen von Wine | dort „Wine einstellen“ (mit „Für Experten“) |
 | Meldung nach dem Herunterladen abschalten | Einstellungen → „Updates und Programme“ → „Hilfe nach dem Herunterladen“ |
-| Protokoll | `~/.cache/kniff/windows.log` |
+| Protokoll | `~/.cache/rastona/windows.log` |
 
 ### 11.3 Technische Angaben
 
-- **Ablage.** Alle Programme liegen in `~/.local/share/kniff/windows`. Ein vorhandenes `~/.wine` bleibt unberührt. Dateizuordnungen von Wine sind abgeschaltet, damit Textdateien nicht im Notepad von Wine aufgehen.
-- **Einrichtung von Hand.** Im Terminal des Rechners: `sudo /usr/share/kniff/windows-holen` (Alpine: `doas`).
+- **Ablage.** Alle Programme liegen in `~/.local/share/rastona/windows`. Ein vorhandenes `~/.wine` bleibt unberührt. Dateizuordnungen von Wine sind abgeschaltet, damit Textdateien nicht im Notepad von Wine aufgehen.
+- **Einrichtung von Hand.** Im Terminal des Rechners: `sudo /usr/share/rastona/windows-holen` (Alpine: `doas`).
 - **32 Bit.** Viele Installationsprogramme sind für 32 Bit gebaut. Unter Debian, Ubuntu und Mint aktiviert das Skript deshalb die Architektur `i386` und richtet `wine64` und `wine32` gemeinsam ein. Neuere Fassungen von Wine (Fedora, Arch, Alpine, Void) führen 32-Bit-Programme ohne diesen Zusatz aus.
-- **Liste der Programme.** Die Zuordnung steht in `kniff/daten/windows.json` und ist für dieses Projekt zusammengestellt. Die Kennungen auf Flathub wurden am 26. Dezember 2026 mit den Quellablagen unter github.com/flathub abgeglichen; für Firefox und Thunderbird, die dort keine Ablage haben, über eine Websuche.
-- **.NET.** Programme für .NET benötigen „Mono“. Fehlt es in der Distribution, lädt Kniff die zu Wine passende Fassung von dl.winehq.org, ersatzweise von GitHub; Wine prüft deren Prüfsumme vor der Einrichtung.
+- **Liste der Programme.** Die Zuordnung steht in `rastona/daten/windows.json` und ist für dieses Projekt zusammengestellt. Die Kennungen auf Flathub wurden am 26. Dezember 2026 mit den Quellablagen unter github.com/flathub abgeglichen; für Firefox und Thunderbird, die dort keine Ablage haben, über eine Websuche.
+- **.NET.** Programme für .NET benötigen „Mono“. Fehlt es in der Distribution, lädt Rastona die zu Wine passende Fassung von dl.winehq.org, ersatzweise von GitHub; Wine prüft deren Prüfsumme vor der Einrichtung.
 - **Schreibgeschützte Systeme.** Der Assistent verweist auf [Bottles](https://flathub.org/de/apps/com.usebottles.bottles) (Flatpak).
 
 ### 11.4 Grenzen und Sicherheit
@@ -204,19 +204,19 @@ Wine ist keine Schutzhülle: Ein Windows-Programm hat Zugriff auf alle Dateien d
 
 ### 11.5 Schriften für Dokumente aus Word
 
-Fehlt eine Schrift, die ein Dokument verlangt, setzt das Programm eine andere mit abweichenden Breiten ein; Zeilen- und Seitenumbrüche verschieben sich. Die Schriften von Microsoft dürfen nicht mitgeliefert werden. Kniff verwendet deshalb *maßgleiche* freie Schriften: Ihre Buchstaben sind anders gezeichnet, aber gleich breit.
+Fehlt eine Schrift, die ein Dokument verlangt, setzt das Programm eine andere mit abweichenden Breiten ein; Zeilen- und Seitenumbrüche verschieben sich. Die Schriften von Microsoft dürfen nicht mitgeliefert werden. Rastona verwendet deshalb *maßgleiche* freie Schriften: Ihre Buchstaben sind anders gezeichnet, aber gleich breit.
 
 | Umfang | Schriften | Herkunft |
 |---|---|---|
-| Aus der Distribution | Calibri, Cambria, Arial, Times New Roman, Courier New | Carlito, Caladea, Liberation; mit Kniff eingerichtet (Alpine: ohne Caladea) |
+| Aus der Distribution | Calibri, Cambria, Arial, Times New Roman, Courier New | Carlito, Caladea, Liberation; mit Rastona eingerichtet (Alpine: ohne Caladea) |
 | Im Paket enthalten | Aptos, Aptos Display (Standard in Word seit 2023) | Morrow Sans aus [Open Metric Fonts](https://github.com/open-metric-fonts/open-metric-fonts), SIL Open Font License 1.1 |
 | Auf Wunsch, 40 MB | rund 40 weitere, etwa Verdana, Tahoma, Garamond, Century Gothic, Consolas | dieselbe Sammlung und Lizenz |
 
 ![Schriften für Word-Dokumente in den Einstellungen](bilder/schriften.png)
 
-Die weiteren Schriften holt und entfernt „Einstellungen → Schrift und Programme → Schriften für Word-Dokumente“ oder im Terminal des Rechners `kniff schriften holen` und `kniff schriften entfernen`. Sie liegen in `~/.local/share/fonts/kniff-office`; Fassung und SHA-256-Prüfsummen sind in `kniff/daten/schriften.json` festgelegt. Unter „Erweitert“ steht, welche Schrift welche vertritt.
+Die weiteren Schriften holt und entfernt „Einstellungen → Schrift und Programme → Schriften für Word-Dokumente“ oder im Terminal des Rechners `rastona schriften holen` und `rastona schriften entfernen`. Sie liegen in `~/.local/share/fonts/rastona-office`; Fassung und SHA-256-Prüfsummen sind in `rastona/daten/schriften.json` festgelegt. Unter „Erweitert“ steht, welche Schrift welche vertritt.
 
-Die Zuordnung in `/etc/fonts/conf.d/30-kniff-schriften.conf` gilt wie bei Schriftpaketen der Distribution für das ganze System, wirkt aber nur, wenn die verlangte Schrift fehlt. Sind weitere Schriften geholt, verwenden auch Webseiten sie, die etwa Verdana verlangen. In Windows-Programmen unter Wine gilt dieselbe Zuordnung. Nicht abgedeckt sind unter anderem Georgia, Segoe UI und Comic Sans MS. Programme aus Flatpak lesen die Zuordnung möglicherweise nicht.
+Die Zuordnung in `/etc/fonts/conf.d/30-rastona-schriften.conf` gilt wie bei Schriftpaketen der Distribution für das ganze System, wirkt aber nur, wenn die verlangte Schrift fehlt. Sind weitere Schriften geholt, verwenden auch Webseiten sie, die etwa Verdana verlangen. In Windows-Programmen unter Wine gilt dieselbe Zuordnung. Nicht abgedeckt sind unter anderem Georgia, Segoe UI und Comic Sans MS. Programme aus Flatpak lesen die Zuordnung möglicherweise nicht.
 
 ### 11.6 Prüfstand
 

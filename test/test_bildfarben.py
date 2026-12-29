@@ -8,12 +8,12 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import skins  # noqa: E402
+from rastona import skins  # noqa: E402
 
 try:
     from PyQt6.QtGui import QColor, QImage
 
-    from kniff import bildfarben as bf
+    from rastona import bildfarben as bf
 except ImportError:
     bf = None
 SKINS = skins.lade_skins()

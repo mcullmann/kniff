@@ -10,7 +10,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import messen  # noqa: E402
+from rastona import messen  # noqa: E402
 
 
 class Kacheln(unittest.TestCase):
@@ -219,7 +219,7 @@ class Zurueckholen(unittest.TestCase):
     def test_namen_die_kein_text_sind(self):
         from unittest import mock
 
-        from kniff import dateiarbeit
+        from rastona import dateiarbeit
         for text, roh in ((r"/t/b\xff\x0a<b>x", b"/t/b\xff\n<b>x"), (r"/t/Gr\xc3\xb6\xc3\x9fe", "/t/Größe".encode()), (r"/t/a\x5cx41 b", b"/t/a\\x41 b"), (None, b"")):
             i = mock.Mock(**{"get_attribute_as_string.return_value": text})
             self.assertEqual(dateiarbeit.alter_platz(i), os.fsdecode(roh))
@@ -229,7 +229,7 @@ class Zurueckholen(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=Path.home()) as t:
             code = """if 1:
                 import os, sys
-                from kniff import dateiarbeit as d
+                from rastona import dateiarbeit as d
                 t = os.fsencode(sys.argv[1])
                 for roh in (b"b\\xff %41<b>x", "Größe".encode(), b"ordner"):
                     p = os.path.join(t, roh)
@@ -253,7 +253,7 @@ class Zurueckholen(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_ausgetauscht_wird_nicht_weggeworfen(self):
-        from kniff import fresser
+        from rastona import fresser
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / "a"
             p.mkdir()
@@ -274,7 +274,7 @@ class Zurueckholen(unittest.TestCase):
             self.assertIn("inzwischen etwas anderes", probleme[0])
 
     def test_belegter_platz_wird_genannt(self):
-        from kniff import dateiarbeit
+        from rastona import dateiarbeit
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / "korb").mkdir()
             (Path(t) / "korb/profil").write_text("alt")
@@ -292,9 +292,9 @@ class Programme(unittest.TestCase):
         for (comm, exe, zeile), soll in {
                 ("firefox-bin", "/usr/lib/firefox/firefox-bin", ("/usr/lib/firefox/firefox-bin",)): "firefox",
                 ("Isolated Web Co", "/usr/lib/firefox/firefox-bin", ("/usr/lib/firefox/firefox-bin", "-contentproc")): "firefox",
-                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "kniff", "dateien")): "kniff-dateien",
-                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "kniff.shell")): "kniff",
-                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "kniff", "sitzung")): "kniff",
+                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "rastona", "dateien")): "rastona-dateien",
+                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "rastona.shell")): "rastona",
+                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "rastona", "sitzung")): "rastona",
                 ("mintinstall", "/usr/bin/python3.12", ("/usr/bin/python3", "/usr/lib/linuxmint/mintinstall/mintinstall.py")): "mintinstall",
                 ("node", "/usr/bin/node", ("node", "/opt/werkzeug/index.js")): "werkzeug",
                 ("java", "/usr/bin/java", ("java", "-Xmx2G", "-jar", "/spiele/minecraft.jar")): "minecraft",
@@ -336,17 +336,17 @@ class Programme(unittest.TestCase):
             self.assertNotIn(p.pid, [t["nr"] for g in messen.Vorgaenge().miss() for t in g["teile"]])
 
     def test_system_wird_nicht_beendet(self):
-        for n in ("openbox", "Xorg", "picom", "systemd-logind", "pipewire-pulse", "kniff", "gvfsd-trash", "xdg-desktop-portal-gtk", "ibus-daemon", "fcitx5", "nm-applet", "blueman-applet", "obexd", "goa-daemon",
+        for n in ("openbox", "Xorg", "picom", "systemd-logind", "pipewire-pulse", "rastona", "gvfsd-trash", "xdg-desktop-portal-gtk", "ibus-daemon", "fcitx5", "nm-applet", "blueman-applet", "obexd", "goa-daemon",
                   "evolution-source-registry", "dunst", "lightdm-session", "Xsession", "cinnamon", "cinnamon-session-binary", "gnome-shell", "plasmashell", "kwin_x11", "csd-power"):
             self.assertTrue(messen.SYSTEM.match(n), n)
-        for n in ("firefox", "kniff-dateien", "kniff-terminal", "loginator", "initiative", "cinnamon-settings", "fcitx5-configtool", "blueman-manager", "gnome-terminal-server", "evolution"):
+        for n in ("firefox", "rastona-dateien", "rastona-terminal", "loginator", "initiative", "cinnamon-settings", "fcitx5-configtool", "blueman-manager", "gnome-terminal-server", "evolution"):
             self.assertFalse(messen.SYSTEM.match(n), n)
 
 
 class Paket(unittest.TestCase):
     def test_dateien(self):
         s = (WURZEL / "paket/dateien.sh").read_text("utf-8")
-        for d in ("kniff-fresser.desktop", "kniff-fresser.svg"):
+        for d in ("rastona-fresser.desktop", "rastona-fresser.svg"):
             self.assertTrue((WURZEL / "paket" / d).exists())
             self.assertIn("paket/" + d, s)
 

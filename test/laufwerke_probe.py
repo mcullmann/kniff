@@ -8,14 +8,14 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import laufwerke, rettung  # noqa: E402
+from rastona import laufwerke, rettung  # noqa: E402
 
 assert Path("/sys/class/dmi/id/sys_vendor").read_text().startswith("QEMU") and os.getuid() == 1234, "Nur in der Testmaschine starten."
 schlecht, NUR = 0, sys.argv[1:]
 
 
 def stick(n):
-    return next(k for k in laufwerke.liste() if k["seriennummer"] == f"KNIFF{n}")
+    return next(k for k in laufwerke.liste() if k["seriennummer"] == f"RASTONA{n}")
 
 
 def tu(was, n, geraet=None, **w):
@@ -78,9 +78,9 @@ def schuetzt_das_system():
         scheitert(lambda: tu("formatiere", 2, passwort="ein langes passwort", **falsch), "nicht mehr dasselbe")
     als_root("mkswap", g)
     als_root("swapon", g)
-    scheitert(lambda: tu("formatiere", 2, passwort="ein langes passwort"), "Kniff fasst es nicht an")
+    scheitert(lambda: tu("formatiere", 2, passwort="ein langes passwort"), "Rastona fasst es nicht an")
     als_root("swapoff", g)
-    scheitert(lambda: tu("formatiere", 2, passwort="ein langes passwort", dateisystem="fat"), "kennt Kniff nicht")
+    scheitert(lambda: tu("formatiere", 2, passwort="ein langes passwort", dateisystem="fat"), "kennt Rastona nicht")
     scheitert(lambda: tu("formatiere", 2, geraet="/dev/null", passwort="x"), "kein Laufwerk")
     assert stick(2)["inhalt"][0]["art"] == "swap", "etwas wurde gelöscht"
 
@@ -191,7 +191,7 @@ def vertauschter_datentraeger():
 
 @probe
 def abbruch_beim_ueberschreiben():
-    a = laufwerke.Auftrag("formatiere", stick(3)["geraet"], lambda z: z["schritt"].startswith("Alte") and a.halt(), groesse=stick(3)["groesse"], seriennummer="KNIFF3", kennung=stick(3)["kennung"], name="x",
+    a = laufwerke.Auftrag("formatiere", stick(3)["geraet"], lambda z: z["schritt"].startswith("Alte") and a.halt(), groesse=stick(3)["groesse"], seriennummer="RASTONA3", kennung=stick(3)["kennung"], name="x",
                           passwort="ein langes passwort", ueberschreiben=True, zeit=200, speicher=32)
     scheitert(a.lauf, "Abgebrochen")
     tu("formatiere", 3, passwort="ein langes passwort")      # danach geht es wieder

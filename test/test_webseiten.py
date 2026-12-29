@@ -9,8 +9,8 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import holen, webseiten as web  # noqa: E402
-from kniff.programme import Programme, starter  # noqa: E402
+from rastona import holen, webseiten as web  # noqa: E402
+from rastona.programme import Programme, starter  # noqa: E402
 
 FUCHS = {"id": "firefox", "name": "Firefox", "art": "fuchs", "befehl": ["firefox"]}
 CHROM = {"id": "chromium", "name": "Chromium", "art": "chrom", "befehl": ["/usr/bin/chromium"]}
@@ -58,10 +58,10 @@ class Liste(Heim):
         self.assertEqual((a, b), ("mein-wiki", "mein-wiki-2"))
         web.merke("Wiki", "wiki.de", id=a)
         self.assertEqual([s["name"] for s in web.liste()], ["Wiki", "Mein Wiki"])
-        o = self.o / "k/kniff/daten/applications"
+        o = self.o / "k/rastona/daten/applications"
         self.assertEqual(len(list(o.glob("*.desktop"))), 2)
         self.assertTrue(web.entferne(b))
-        self.assertEqual([p.name for p in o.glob("*.desktop")], ["kniff-web-mein-wiki.desktop"])
+        self.assertEqual([p.name for p in o.glob("*.desktop")], ["rastona-web-mein-wiki.desktop"])
 
     def test_liegengebliebenes_profil_gehoert_keiner_neuen_seite(self):
         (web.ablage() / "wiki").mkdir(parents=True)
@@ -75,21 +75,21 @@ class Liste(Heim):
 
     def test_starter_nimmt_nichts_fremdes_auf(self):
         id = web.merke("Böse\nExec=xterm \\n", "a.de")
-        p = self.o / f"k/kniff/daten/applications/kniff-web-{id}.desktop"
+        p = self.o / f"k/rastona/daten/applications/rastona-web-{id}.desktop"
         self.assertEqual(sum(z.startswith("Exec=") for z in p.read_text("utf-8").splitlines()), 1)
 
     def test_fenster_finden_ihr_programm(self):
         eins, zwei = web.merke("Post", "post.de/a"), web.merke("Post zwei", "post.de/a", getrennt=True)
-        with mock.patch("kniff.programme.Gio.AppInfo.get_all", return_value=[]):
+        with mock.patch("rastona.programme.Gio.AppInfo.get_all", return_value=[]):
             p = Programme()
-        o = self.o / "k/kniff/daten/applications"
+        o = self.o / "k/rastona/daten/applications"
         alle = [mock.Mock(wraps=starter(f)) for f in sorted(o.glob("*.desktop"))]
         for i, f in zip(alle, sorted(o.glob("*.desktop"))):
             i.get_id.return_value = f.name
-        with mock.patch("kniff.programme.Gio.AppInfo.get_all", return_value=alle), mock.patch("kniff.programme.Gio.DesktopAppInfo", mock.Mock):
+        with mock.patch("rastona.programme.Gio.AppInfo.get_all", return_value=alle), mock.patch("rastona.programme.Gio.DesktopAppInfo", mock.Mock):
             p.lies()
-        for klasse, instanz, wer in (("Chromium", "post.de__a", eins), ("kniff-web-" + zwei, "post.de__a", zwei), ("kniff-web-" + eins, "Navigator", eins)):
-            self.assertEqual(p.zu_fenster({"gtk": "", "klasse": klasse, "instanz": instanz, "nr": 1}), "kniff-web-" + wer)
+        for klasse, instanz, wer in (("Chromium", "post.de__a", eins), ("rastona-web-" + zwei, "post.de__a", zwei), ("rastona-web-" + eins, "Navigator", eins)):
+            self.assertEqual(p.zu_fenster({"gtk": "", "klasse": klasse, "instanz": instanz, "nr": 1}), "rastona-web-" + wer)
         self.assertEqual(p.zu_fenster({"gtk": "", "klasse": "Chromium", "instanz": "chromium", "nr": 1}), "klasse:Chromium")
 
 
@@ -105,12 +105,12 @@ class Browser(Heim):
 
     def test_heimat(self):
         h = Path.home()
-        self.assertEqual(web.heimat("x", ["/usr/bin/flatpak", "run", "--branch=stable", "org.mozilla.firefox"]), h / ".var/app/org.mozilla.firefox/kniff-webseiten")
-        self.assertEqual(web.heimat("firefox_firefox", ["env", "B=/var/lib/snapd/desktop/applications/firefox_firefox.desktop", "/snap/bin/firefox"]), h / "snap/firefox/common/kniff-webseiten")
+        self.assertEqual(web.heimat("x", ["/usr/bin/flatpak", "run", "--branch=stable", "org.mozilla.firefox"]), h / ".var/app/org.mozilla.firefox/rastona-webseiten")
+        self.assertEqual(web.heimat("firefox_firefox", ["env", "B=/var/lib/snapd/desktop/applications/firefox_firefox.desktop", "/snap/bin/firefox"]), h / "snap/firefox/common/rastona-webseiten")
         self.assertEqual(web.heimat("x", ["/gibt/es/nicht"]), web.ablage())
         skript = self.o / "chromium"
         skript.write_text("#!/bin/sh\nexec /snap/bin/chromium \"$@\"\n")
-        self.assertEqual(web.heimat("x", [str(skript)]), h / "snap/chromium/common/kniff-webseiten")
+        self.assertEqual(web.heimat("x", [str(skript)]), h / "snap/chromium/common/rastona-webseiten")
 
     def test_startbefehl(self):
         s = {"id": "wiki", "adresse": "https://wiki.de/", "browser": "", "getrennt": False}
@@ -118,7 +118,7 @@ class Browser(Heim):
         self.assertEqual((c, o), (["/usr/bin/chromium", "--app=https://wiki.de/"], None))
         c, o = web.startbefehl({**s, "getrennt": True}, CHROM)
         self.assertIn(f"--user-data-dir={o}", c)
-        self.assertIn("--class=kniff-web-wiki", c)
+        self.assertIn("--class=rastona-web-wiki", c)
         c, o = web.startbefehl(s, FUCHS)
         self.assertEqual(c[:3], ["firefox", "--profile", str(o)])
         web.richte_fuchs_ein(o)

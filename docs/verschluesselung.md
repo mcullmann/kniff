@@ -1,6 +1,6 @@
 # Verschlüsselung
 
-Dieses Dokument beschreibt das Verschlüsselungskonzept von Kniff: Bedienung, Verfahren, Verhalten bei vergessenem Passwort, Bedrohungsmodell, Grenzen und Prüfstand.
+Dieses Dokument beschreibt das Verschlüsselungskonzept von Rastona: Bedienung, Verfahren, Verhalten bei vergessenem Passwort, Bedrohungsmodell, Grenzen und Prüfstand.
 
 ![Überblick, Rettungszettel, Geheimfach in „Dateien“](bilder/verschluesselung.png)
 
@@ -13,7 +13,7 @@ Dieses Dokument beschreibt das Verschlüsselungskonzept von Kniff: Bedienung, Ve
 | USB-Stick, Speicherkarte, externe Platte | ja | **das Laufwerk wird geleert**; Inhalt vorher sichern |
 | Systemplatte, auf der Linux läuft | nein, nur bei der Neuinstallation | die Platte wird dabei geleert; Backup erforderlich |
 
-Technisch existiert für die Systemplatte ein Weg ohne Neuinstallation (`cryptsetup reencrypt --encrypt --reduce-device-size 32M`, auszuführen von einem Livesystem, mit anschließender Anpassung von `/etc/crypttab`, Initramfs und Bootlader). Die Handbuchseite von cryptsetup verlangt dafür ausdrücklich eine verlässliche Sicherung. Kniff bietet diesen Weg nicht an, weil ein Fehler zum Verlust sämtlicher Daten führen kann.
+Technisch existiert für die Systemplatte ein Weg ohne Neuinstallation (`cryptsetup reencrypt --encrypt --reduce-device-size 32M`, auszuführen von einem Livesystem, mit anschließender Anpassung von `/etc/crypttab`, Initramfs und Bootlader). Die Handbuchseite von cryptsetup verlangt dafür ausdrücklich eine verlässliche Sicherung. Rastona bietet diesen Weg nicht an, weil ein Fehler zum Verlust sämtlicher Daten führen kann.
 
 ## 2 Bedienung
 
@@ -31,22 +31,22 @@ Ein geöffnetes Fach schließt sich nach einer Stunde ohne Zugriff (einstellbar)
 Terminal:
 
 ```sh
-kniff verschluesseln                      # Fenster
-kniff verschluesseln DATEI …              # Dateien verschlüsseln
-kniff verschluesseln --oeffne FACH
-kniff verschluesseln --schliesse [FACH]   # ohne Namen: alle
-kniff verschluesseln --rechner            # Zustand der Systemplatte: ja, teils, nein, unklar
+rastona verschluesseln                      # Fenster
+rastona verschluesseln DATEI …              # Dateien verschlüsseln
+rastona verschluesseln --oeffne FACH
+rastona verschluesseln --schliesse [FACH]   # ohne Namen: alle
+rastona verschluesseln --rechner            # Zustand der Systemplatte: ja, teils, nein, unklar
 ```
 
 ## 3 Vergessenes Passwort
 
-Zu jedem Fach und Laufwerk entsteht ein **Rettungsschlüssel** aus acht Gruppen zu vier Zeichen. Er ist ein vollwertiger zweiter Schlüssel: „Passwort vergessen?“ nimmt ihn entgegen und setzt ein neues Passwort. Der Zettel bleibt danach gültig. Ein neu ausgestellter Zettel macht den vorherigen von Kniff ungültig.
+Zu jedem Fach und Laufwerk entsteht ein **Rettungsschlüssel** aus acht Gruppen zu vier Zeichen. Er ist ein vollwertiger zweiter Schlüssel: „Passwort vergessen?“ nimmt ihn entgegen und setzt ein neues Passwort. Der Zettel bleibt danach gültig. Ein neu ausgestellter Zettel macht den vorherigen von Rastona ungültig.
 
 Sind Passwort **und** Zettel verloren, sind die Daten unwiederbringlich verloren. Es existiert keine Hintertür.
 
-Der Schlüssel ist zufällig (etwa 118 Bit). Das vierte Zeichen jeder Gruppe ist ein Prüfzeichen; Tippfehler werden der betroffenen Gruppe zugeordnet. Die Zeichen 0, 1, I, O, Y und Z kommen nicht vor. Kniff speichert den Schlüssel nicht. Beim Drucken liegt das Dokument nur im Arbeitsspeicher; das Drucksystem und manche Drucker können jedoch eine Kopie des Auftrags aufbewahren. Abschreiben vermeidet dies.
+Der Schlüssel ist zufällig (etwa 118 Bit). Das vierte Zeichen jeder Gruppe ist ein Prüfzeichen; Tippfehler werden der betroffenen Gruppe zugeordnet. Die Zeichen 0, 1, I, O, Y und Z kommen nicht vor. Rastona speichert den Schlüssel nicht. Beim Drucken liegt das Dokument nur im Arbeitsspeicher; das Drucksystem und manche Drucker können jedoch eine Kopie des Auftrags aufbewahren. Abschreiben vermeidet dies.
 
-### 3.1 Öffnen ohne Kniff
+### 3.1 Öffnen ohne Rastona
 
 ```sh
 # Geheimfach mit Passwort bzw. mit Rettungsschlüssel (große Buchstaben, ohne Striche)
@@ -83,7 +83,7 @@ Mit dem Schalter „Für Experten“ in den Einstellungen erscheinen:
 - **Schlüssel eines Laufwerks:** Schlüsselplätze ansehen, hinzufügen, entfernen; Kopf (Header) sichern
 - **Verschicken:** 7z oder ZIP
 
-LUKS1 speichert nicht, welcher Schlüsselplatz zu welchem Zweck gehört. Für dieses Format bietet Kniff deshalb keinen Rettungszettel an; als Ersatz dient ein weiterer Schlüssel. Fassungen vor 0.35.2 stellten auch für LUKS1 Zettel aus: Ein dort ersetzter Zettel kann weiterhin gültig sein. Überzählige Schlüsselplätze lassen sich unter „Schlüssel ansehen“ entfernen.
+LUKS1 speichert nicht, welcher Schlüsselplatz zu welchem Zweck gehört. Für dieses Format bietet Rastona deshalb keinen Rettungszettel an; als Ersatz dient ein weiterer Schlüssel. Fassungen vor 0.35.2 stellten auch für LUKS1 Zettel aus: Ein dort ersetzter Zettel kann weiterhin gültig sein. Überzählige Schlüsselplätze lassen sich unter „Schlüssel ansehen“ entfernen.
 
 Nicht über die Oberfläche, aber mit den erzeugten Laufwerken vereinbar:
 
@@ -121,7 +121,7 @@ Vollständig vermeidet diese Spuren nur die Verschlüsselung der gesamten System
 
 1. Sicherung auf ein anderes Laufwerk anlegen und durch Zurücklesen prüfen.
 2. Linux Mint oder Ubuntu vom USB-Stick starten. Unter „Installationsart“ → „Erweiterte Funktionen“ LVM mit Verschlüsselung wählen. Der Wortlaut variiert zwischen den Fassungen und wurde hier nicht nachgeprüft. Der Vorgang löscht die gesamte Platte einschließlich eines vorhandenen Windows.
-3. Nach der Einrichtung von Kniff unter „Dieser Rechner“ einen Rettungszettel anlegen. Er belegt einen weiteren Schlüsselplatz; die Daten bleiben unverändert.
+3. Nach der Einrichtung von Rastona unter „Dieser Rechner“ einen Rettungszettel anlegen. Er belegt einen weiteren Schlüsselplatz; die Daten bleiben unverändert.
 
 ## 7 Verhältnis zum Backup
 

@@ -10,14 +10,14 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import schirme  # noqa: E402
+from rastona import schirme  # noqa: E402
 
 try:
-    from kniff import auskunft, regelung
+    from rastona import auskunft, regelung
 except ImportError:
     auskunft = regelung = None
-QML = WURZEL / "kniff/qml"
-SEITEN = json.loads((WURZEL / "kniff/daten/system.json").read_text("utf-8"))
+QML = WURZEL / "rastona/qml"
+SEITEN = json.loads((WURZEL / "rastona/daten/system.json").read_text("utf-8"))
 OPTIONEN = [o for s in SEITEN for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o]
 
 XRANDR = """Screen 0: minimum 320 x 200, current 3840 x 1080, maximum 16384 x 16384
@@ -227,8 +227,8 @@ class Katalog(unittest.TestCase):
                     self.assertTrue((QML / f"einstellungen/{t['block']}.qml").is_file(), t["block"])
 
     def test_zeichen_gibt_es(self):
-        zeichen = set(re.findall(r'"(\w+)": \'', (WURZEL / "kniff/bilder.py").read_text("utf-8")))
-        code = "".join((WURZEL / f"kniff/{n}.py").read_text("utf-8") for n in ("auskunft", "funk"))
+        zeichen = set(re.findall(r'"(\w+)": \'', (WURZEL / "rastona/bilder.py").read_text("utf-8")))
+        code = "".join((WURZEL / f"rastona/{n}.py").read_text("utf-8") for n in ("auskunft", "funk"))
         genannt = {s["bild"] for s in SEITEN} | set(re.findall(r'"bild": "(\w+)"', code))
         genannt |= {t[0] for t in re.findall(r'"(?:input|audio|phone|computer|camera|printer)[\w-]*": \("(\w+)"()', code)}
         self.assertEqual(genannt - zeichen, set())

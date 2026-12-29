@@ -14,7 +14,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import kinderzeit as z  # noqa: E402
+from rastona import kinderzeit as z  # noqa: E402
 
 MO = datetime(2026, 12, 28, 15, 0)      # ein Montag
 
@@ -262,8 +262,8 @@ class Dienst(unittest.TestCase):
         self.laufe(30)
         self.assertEqual(self.a.getan, ["Deine Zeit für heute ist um"])
 
-    def test_kniff_meldet_selbst(self):
-        self.da(desktop="kniff")
+    def test_rastona_meldet_selbst(self):
+        self.da(desktop="rastona")
         self.laufe(3635)
         self.assertEqual(self.a.getan, ["bild"])
 
@@ -398,15 +398,15 @@ class Dienst(unittest.TestCase):
 class Paket(unittest.TestCase):
     def test_passwort_gilt_nur_einmal(self):
         """Mit „keep“ könnte das Kind nach der Eingabe eines Elternteils minutenlang selbst nachlegen."""
-        t = (WURZEL / "paket/io.github.mcullmann.kniff.policy").read_text("utf-8")
-        teil = t[t.index("kniff.kinderzeit"):]
+        t = (WURZEL / "paket/io.github.mcullmann.rastona.policy").read_text("utf-8")
+        teil = t[t.index("rastona.kinderzeit"):]
         self.assertNotIn("_keep</", teil)
         self.assertEqual(teil.count(">auth_admin<"), 6)
         self.assertNotIn(">yes<", teil)
 
     def test_jede_passwortfrage_sagt_was_geschieht(self):
-        t = (WURZEL / "paket/io.github.mcullmann.kniff.policy").read_text("utf-8")
-        fragen = {w[0]: re.search("<message>([^<]*)<", a)[1] for a in t.split("<action ") if (w := re.findall("/usr/share/kniff/(kinderzeit[^<]*)<", a))}
+        t = (WURZEL / "paket/io.github.mcullmann.rastona.policy").read_text("utf-8")
+        fragen = {w[0]: re.search("<message>([^<]*)<", a)[1] for a in t.split("<action ") if (w := re.findall("/usr/share/rastona/(kinderzeit[^<]*)<", a))}
         self.assertEqual(set(fragen), {"kinderzeit", "kinderzeit-mehr"})
         self.assertIn("höchstens eine Stunde", fragen["kinderzeit-mehr"])
         self.assertIn("ausgeschaltet", fragen["kinderzeit"])
@@ -417,15 +417,15 @@ class Paket(unittest.TestCase):
         with mock.patch.object(z, "lies_regeln", lambda: {"mia": regel()}), self.assertRaisesRegex(ValueError, "höchstens 60"):
             z.mehr("mia", 61, z.KURZ)
 
-    def test_ohne_kniff_lauffaehig(self):
-        """Der Dienst läuft als root mit „python3 -I“ und findet den Rest von Kniff nicht."""
+    def test_ohne_rastona_lauffaehig(self):
+        """Der Dienst läuft als root mit „python3 -I“ und findet den Rest von Rastona nicht."""
         with tempfile.TemporaryDirectory() as o:
-            r = subprocess.run([sys.executable, "-I", "-B", str(WURZEL / "kniff/kinderzeit.py"), "falsch"], capture_output=True, text=True, cwd=o)
+            r = subprocess.run([sys.executable, "-I", "-B", str(WURZEL / "rastona/kinderzeit.py"), "falsch"], capture_output=True, text=True, cwd=o)
         self.assertEqual((r.returncode, r.stderr), (1, ""))
         self.assertIn("nachlegen", r.stdout)
 
     def test_vorschlag_gilt(self):
-        t = (WURZEL / "kniff/kinder.py").read_text("utf-8")
+        t = (WURZEL / "rastona/kinder.py").read_text("utf-8")
         zeile = next(l for l in t.splitlines() if l.startswith("VORSCHLAG"))
         orte = {}
         exec(zeile, orte)

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Handy
+GenericName=Handy mit dem Rechner verbinden
+Comment=Fotos und Dateien schicken, Meldungen vom Handy lesen
+Exec=/usr/bin/rastona handy
+Icon=rastona-handy
+Categories=Network;Utility;
+Keywords=Handy;iPhone;Android;Smartphone;Telefon;Fotos;QR;KDE Connect;AirDrop;übertragen;verbinden;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-handy

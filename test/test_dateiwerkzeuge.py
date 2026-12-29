@@ -11,10 +11,10 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import dateiwerkzeuge as w  # noqa: E402
+from rastona import dateiwerkzeuge as w  # noqa: E402
 
 try:
-    from kniff import dateien
+    from rastona import dateien
 except ImportError:     # ohne PyQt6
     dateien = None
 

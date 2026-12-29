@@ -1,0 +1,152 @@
+[
+  {"gruppe": "Schnell", "optionen": [
+    {"id": "akzent", "name": "Akzentfarbe", "art": "farbe", "einfach": true},
+    {"id": "effekte", "name": "Alle Effekte", "hilfe": "Macht Licht, Glanz und Schatten gemeinsam schwächer oder stärker.", "art": "regler", "von": 0, "bis": 200, "schritt": 5, "einheit": "%"},
+    {"id": "hoehe", "name": "Größe der Leiste", "art": "regler", "von": 28, "bis": 140, "schritt": 2, "einheit": "px", "einfach": true},
+    {"id": "hintergrund", "name": "Hintergrundbild", "art": "wahl", "werte": {"bleibt": "Mein eigenes Bild behalten"}, "einfach": true}
+  ]},
+  {"gruppe": "Platz und Form", "optionen": [
+    {"id": "seite", "name": "Platz der Leiste", "hilfe": "Klick auf den kleinen Bildschirm: Dort steht dann die Leiste.", "art": "wahl", "bild": true, "werte": {"unten": "Unten", "oben": "Oben", "links": "Links", "rechts": "Rechts"}, "einfach": true},
+    {"id": "leistenlaenge", "name": "Länge der Leiste", "art": "wahl", "werte": {"voll": "Ganze Kante", "inhalt": "So lang wie nötig", "anteil": "Selbst einstellen"}, "vor": "voll"},
+    {"id": "leistenanteil", "name": "Länge in Prozent", "hilfe": "Wirkt bei „Selbst einstellen“.", "art": "regler", "von": 20, "bis": 100, "schritt": 1, "einheit": "%", "vor": 70},
+    {"id": "leistenort", "name": "Stelle an der Kante", "hilfe": "Wirkt, wenn die Leiste kürzer ist als die Kante.", "art": "wahl", "werte": {"anfang": "Am Anfang", "mitte": "In der Mitte", "ende": "Am Ende"}, "vor": "mitte"},
+    {"id": "leistenversatz", "name": "Von dort verschieben", "art": "regler", "von": -1000, "bis": 1000, "schritt": 5, "einheit": "px", "vor": 0},
+    {"id": "schwebend", "name": "Leiste schwebt", "hilfe": "Dann ist ringsum etwas Platz und die Ecken können rund sein.", "art": "schalter"},
+    {"id": "leistenabstand", "name": "Abstand zum Rand", "hilfe": "Wirkt, wenn die Leiste schwebt.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "px", "vor": 8},
+    {"id": "leistenecken", "name": "Runde Ecken", "hilfe": "Rund wird nur, was frei steht.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "px"},
+    {"id": "fensterplatz", "name": "Fenster und Leiste", "art": "wahl", "werte": {"platz": "Fenster machen Platz", "darueber": "Leiste liegt über Fenstern", "darunter": "Fenster dürfen sie verdecken"}, "vor": "platz"},
+    {"id": "leistenschirme", "name": "Bei mehreren Bildschirmen", "art": "wahl", "werte": {"haupt": "Nur auf dem ersten", "alle": "Auf allen", "neben": "Nur auf den anderen"}, "vor": "haupt"},
+    {"id": "zweitleiste", "name": "Zweite, schmale Leiste", "hilfe": "Sie zeigt das Programm, das gerade vorn ist, dazu Uhr, Netz, Ton und Akku.", "art": "wahl", "werte": {"aus": "Keine", "oben": "Oben", "unten": "Unten", "links": "Links", "rechts": "Rechts"}, "vor": "aus"},
+    {"id": "zweithoehe", "name": "Größe der zweiten Leiste", "art": "regler", "von": 22, "bis": 90, "schritt": 1, "einheit": "px", "vor": 30},
+    {"id": "leisteziehen", "name": "Leiste mit der Maus verschieben", "hilfe": "Fass die Leiste an einer freien Stelle an und zieh sie an eine andere Kante.", "art": "schalter", "vor": false}
+  ]},
+  {"gruppe": "Leiste", "optionen": [
+    {"id": "knopfform", "name": "Form der Knöpfe", "hilfe": "Alle drei lassen sich bis zum letzten Bildpunkt am Rand anklicken.", "art": "wahl", "werte": {"durchgehend": "Aus einem Guss", "laschen": "Laschen, oben rund", "inseln": "Inseln, rundum rund"}, "vor": "durchgehend"},
+    {"id": "leistenfarbe", "name": "Farbe", "hilfe": "Die Schriftfarbe passt sich an, damit alles lesbar bleibt.", "art": "farbe"},
+    {"id": "deckkraft", "name": "Deckkraft", "hilfe": "Weniger heißt durchsichtiger.", "art": "regler", "von": 20, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "unschaerfe", "name": "Milchglas hinter der Leiste", "art": "schalter"},
+    {"id": "knopfabstand", "name": "Abstand der Knöpfe", "art": "regler", "von": 0, "bis": 24, "schritt": 1, "einheit": "px", "vor": 0},
+    {"id": "knopfbreite", "name": "Breite der Knöpfe", "art": "regler", "von": 70, "bis": 200, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "trennlinien", "name": "Feine Trennlinien", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%", "vor": 60}
+  ]},
+  {"gruppe": "Leiste: Inhalt", "optionen": [
+    {"id": "inhalt", "name": "Was in der Leiste steht", "hilfe": "Zieh die Zeilen in deine Reihenfolge. Das Kreuz nimmt etwas heraus, unten holst du es zurück.", "art": "reihe", "werte": {"start": "Startknopf", "suche": "Suche", "programme": "Programme", "tipp": "Lerntipps und freier Platz", "luft": "Freier Platz", "trenner": "Trennstrich", "ablage": "Zwischenablage", "info": "Kleine Symbole von Programmen", "lage": "Netz, Ton und Akku", "uhr": "Uhr", "streifen": "Streifen „Schreibtisch zeigen“", "flaechen": "Arbeitsflächen", "programmname": "Name des vorderen Programms", "fenstertitel": "Titel des vorderen Fensters", "musik": "Musik: zurück, Pause, weiter", "papierkorb": "Papierkorb", "ueberblick": "Knopf: alle Fenster zeigen", "schreibtisch": "Knopf: Schreibtisch zeigen", "dateien": "Knopf: meine Dateien", "terminal": "Knopf: Terminal", "foto": "Knopf: Bildschirmfoto", "zeichen": "Knopf: Smileys", "einstellungen": "Knopf: Einstellungen", "skins": "Knopf: Skins", "sperren": "Knopf: Bildschirm sperren", "ausschalten": "Knopf: Ausschalten"}, "vor": "start,suche,programme,tipp,ablage,info,lage,uhr,streifen"},
+    {"id": "zweitinhalt", "name": "Was in der zweiten Leiste steht", "hilfe": "Was du hier einträgst, verschwindet aus der ersten Leiste.", "art": "reihe", "werte": {"start": "Startknopf", "suche": "Suche", "programme": "Programme", "tipp": "Lerntipps und freier Platz", "luft": "Freier Platz", "trenner": "Trennstrich", "ablage": "Zwischenablage", "info": "Kleine Symbole von Programmen", "lage": "Netz, Ton und Akku", "uhr": "Uhr", "streifen": "Streifen „Schreibtisch zeigen“", "flaechen": "Arbeitsflächen", "programmname": "Name des vorderen Programms", "fenstertitel": "Titel des vorderen Fensters", "musik": "Musik: zurück, Pause, weiter", "papierkorb": "Papierkorb", "ueberblick": "Knopf: alle Fenster zeigen", "schreibtisch": "Knopf: Schreibtisch zeigen", "dateien": "Knopf: meine Dateien", "terminal": "Knopf: Terminal", "foto": "Knopf: Bildschirmfoto", "zeichen": "Knopf: Smileys", "einstellungen": "Knopf: Einstellungen", "skins": "Knopf: Skins", "sperren": "Knopf: Bildschirm sperren", "ausschalten": "Knopf: Ausschalten"}, "vor": "programmname,luft,info,lage,uhr", "wenn": "zweitleiste=oben|unten|links|rechts"},
+    {"id": "suche", "name": "Suche", "art": "wahl", "werte": {"feld": "Feld", "symbol": "Nur Lupe", "keine": "Ausblenden"}},
+    {"id": "ausrichtung", "name": "Programme in der Leiste", "art": "wahl", "werte": {"links": "Am Anfang", "mitte": "In der Mitte des freien Platzes", "genau": "Genau in der Mitte der Leiste"}, "vor": "links"},
+    {"id": "schreibtischstreifen", "name": "Streifen „Schreibtisch zeigen“ am Ende", "art": "schalter", "vor": true},
+    {"id": "angeheftet", "name": "Angeheftete Programme zeigen", "hilfe": "Aus heißt: Nur offene Programme stehen in der Leiste.", "art": "schalter", "vor": true},
+    {"id": "infofalte", "name": "Kleine Symbole einklappen", "hilfe": "Sie stecken dann hinter einem kleinen Pfeil.", "art": "schalter", "vor": false},
+    {"id": "netzzeigen", "name": "Netz anzeigen", "art": "schalter", "vor": true},
+    {"id": "tonzeigen", "name": "Ton anzeigen", "art": "schalter", "vor": true},
+    {"id": "akkuzeigen", "name": "Akku anzeigen", "art": "schalter", "vor": true},
+    {"id": "leistenfest", "name": "Leiste festhalten", "hilfe": "Dann verrutscht beim Klicken nichts mehr aus Versehen.", "art": "schalter", "vor": false}
+  ]},
+  {"gruppe": "Leiste: Programme", "optionen": [
+    {"id": "gruppieren", "name": "Fenster eines Programms", "art": "wahl", "werte": {"immer": "Ein Knopf für alle", "voll": "Einzeln, solange Platz ist", "nie": "Immer einzeln"}, "vor": "immer"},
+    {"id": "titel", "name": "Fenstertitel neben dem Symbol", "hilfe": "Wirkt bei waagerechter Leiste.", "art": "schalter", "vor": false},
+    {"id": "titelwas", "name": "Text neben dem Symbol", "art": "wahl", "werte": {"fenster": "Titel des Fensters", "programm": "Name des Programms"}, "vor": "fenster", "wenn": "titel=true"},
+    {"id": "titelwann", "name": "Text zeigen bei", "art": "wahl", "werte": {"offen": "Allen offenen", "aktiv": "Nur dem vorderen", "alle": "Allen, auch geschlossenen"}, "vor": "offen", "wenn": "titel=true"},
+    {"id": "titelbreite", "name": "Text höchstens so breit", "art": "regler", "von": 50, "bis": 400, "schritt": 10, "einheit": "px", "vor": 150, "wenn": "titel=true"},
+    {"id": "offentrennen", "name": "Strich vor nur geöffneten Programmen", "hilfe": "Er trennt sie von den angehefteten.", "art": "schalter", "vor": false},
+    {"id": "alleflaechen", "name": "Fenster aller Arbeitsflächen zeigen", "art": "schalter", "vor": false},
+    {"id": "fensterzahl", "name": "Zahl der Fenster am Symbol", "hilfe": "Ab zwei Fenstern.", "art": "schalter", "vor": false},
+    {"id": "symbolfarbe", "name": "Farbe der Symbole", "art": "wahl", "werte": {"bunt": "Bunt", "ruhegrau": "Grau, bis sie offen sind", "grau": "Immer grau", "einfarbig": "In der Schriftfarbe"}, "vor": "bunt"},
+    {"id": "ruf", "name": "Ein Programm braucht dich", "art": "wahl", "werte": {"punkt": "Punkt am Symbol", "huepfen": "Symbol hüpft", "leuchten": "Knopf leuchtet"}, "vor": "punkt"},
+    {"id": "starthuepfen", "name": "Symbol hüpft, während das Programm startet", "art": "schalter", "vor": false}
+  ]},
+  {"gruppe": "Leiste: Maus", "optionen": [
+    {"id": "mauseffekt", "name": "Symbol unter der Maus", "art": "wahl", "werte": {"heben": "Hebt sich etwas", "lupe": "Lupe, die Nachbarn wachsen mit", "wachsen": "Wird größer", "huepfen": "Hüpft", "wackeln": "Wackelt", "keiner": "Bleibt, wie es ist"}, "vor": "heben"},
+    {"id": "lupenstaerke", "name": "So groß wird es", "art": "regler", "von": 110, "bis": 250, "schritt": 5, "einheit": "%", "vor": 160, "wenn": "mauseffekt=lupe|wachsen"},
+    {"id": "lupenweite", "name": "So viele Nachbarn wachsen mit", "art": "regler", "von": 1, "bis": 5, "schritt": 1, "einheit": "", "vor": 2, "wenn": "mauseffekt=lupe"},
+    {"id": "klickaktiv", "name": "Klick auf das vordere Programm", "art": "wahl", "werte": {"minimieren": "Fenster verkleinern", "vorschau": "Kleine Fensterbilder", "nichts": "Nichts"}, "vor": "minimieren"},
+    {"id": "klickmehrere", "name": "Klick bei mehreren Fenstern", "art": "wahl", "werte": {"reihum": "Eins nach dem anderen", "vorschau": "Kleine Fensterbilder", "alle": "Alle nach vorn"}, "vor": "reihum"},
+    {"id": "mittelklick", "name": "Klick mit dem Mausrad auf ein Programm", "art": "wahl", "werte": {"neu": "Neues Fenster", "zu": "Fenster schließen", "klein": "Fenster verkleinern", "nichts": "Nichts"}, "vor": "neu"},
+    {"id": "radprogramm", "name": "Mausrad auf einem Programm", "art": "wahl", "werte": {"nichts": "Wie auf der freien Leiste", "fenster": "Blättert in seinen Fenstern", "klein": "Verkleinert und holt zurück"}, "vor": "nichts"},
+    {"id": "mausrad", "name": "Mausrad auf der freien Leiste", "art": "wahl", "werte": {"nichts": "Tut nichts", "ton": "Ändert die Lautstärke", "hell": "Ändert die Helligkeit", "flaeche": "Wechselt die Arbeitsfläche", "fenster": "Wechselt das Fenster"}, "vor": "nichts"},
+    {"id": "radlage", "name": "Mausrad auf Netz, Ton und Akku", "art": "wahl", "werte": {"ton": "Ändert die Lautstärke", "hell": "Ändert die Helligkeit", "nichts": "Wie auf der freien Leiste"}, "vor": "ton"},
+    {"id": "radumkehr", "name": "Mausrad in der Leiste umdrehen", "art": "schalter", "vor": false},
+    {"id": "doppelklick", "name": "Doppelklick auf die freie Leiste", "art": "wahl", "werte": {"nichts": "Tut nichts", "schreibtisch": "Zeigt den Schreibtisch", "ueberblick": "Zeigt alle Fenster", "aufgaben": "Zeigt laufende Programme"}, "vor": "nichts"},
+    {"id": "mittefrei", "name": "Mausrad-Klick auf die freie Leiste", "art": "wahl", "werte": {"nichts": "Tut nichts", "schreibtisch": "Zeigt den Schreibtisch", "ueberblick": "Zeigt alle Fenster", "aufgaben": "Zeigt laufende Programme"}, "vor": "nichts"},
+    {"id": "hinweise", "name": "Kleine Texte unter der Maus", "art": "schalter", "vor": true},
+    {"id": "vorschau", "name": "Kleine Fensterbilder unter der Maus", "art": "schalter", "vor": true},
+    {"id": "vorschauverzug", "name": "Fensterbilder erscheinen nach", "art": "regler", "von": 0, "bis": 1500, "schritt": 20, "einheit": "ms", "vor": 380, "wenn": "vorschau=true"},
+    {"id": "vorschaugroesse", "name": "Größe der Fensterbilder", "art": "regler", "von": 60, "bis": 200, "schritt": 10, "einheit": "%", "vor": 100, "wenn": "vorschau=true"}
+  ]},
+  {"gruppe": "Leiste: Verstecken", "optionen": [
+    {"id": "verstecken", "name": "Leiste versteckt sich", "hilfe": "Sie kommt, sobald die Maus den Rand berührt oder du Win drückst.", "art": "schalter", "vor": false},
+    {"id": "versteckwann", "name": "Verstecken", "art": "wahl", "werte": {"immer": "Immer", "beruehrt": "Wenn ein Fenster den Platz braucht", "gross": "Nur bei ganz großen Fenstern"}, "vor": "immer", "wenn": "verstecken=true"},
+    {"id": "versteckwarten", "name": "Weg ist sie nach", "art": "regler", "von": 0, "bis": 3000, "schritt": 50, "einheit": "ms", "vor": 650, "wenn": "verstecken=true"},
+    {"id": "zeigwarten", "name": "Zurück kommt sie nach", "hilfe": "Mehr Wartezeit hilft, wenn sie zu oft von selbst erscheint.", "art": "regler", "von": 0, "bis": 1000, "schritt": 50, "einheit": "ms", "vor": 0, "wenn": "verstecken=true"}
+  ]},
+  {"gruppe": "Startmenü", "optionen": [
+    {"id": "startgroesse", "name": "Größe des Startmenüs", "art": "wahl", "werte": {"klein": "Klein", "normal": "Normal", "gross": "Groß", "voll": "Ganzer Bildschirm"}, "vor": "normal", "einfach": true},
+    {"id": "startkacheln", "name": "Kacheln im Startmenü", "art": "wahl", "werte": {"bunt": "Bunt", "ruhig": "Einfarbig", "keine": "Ausblenden"}},
+    {"id": "kachelgroesse", "name": "Größe der Kacheln", "art": "regler", "von": 80, "bis": 180, "schritt": 5, "einheit": "px", "vor": 120},
+    {"id": "startliste", "name": "Liste aller Programme", "art": "schalter", "vor": true},
+    {"id": "startgruss", "name": "Begrüßung und Datum", "art": "schalter", "vor": true},
+    {"id": "startzeichen", "name": "Zeichen auf dem Startknopf", "art": "wahl", "werte": {"kniff": "Rastona", "punkte": "Neun Punkte", "kreis": "Kreis", "stern": "Stern", "rakete": "Rakete", "haus": "Haus", "blatt": "Blatt"}, "vor": "kniff"},
+    {"id": "startbreite", "name": "Breite des Startknopfs", "art": "regler", "von": 70, "bis": 250, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "klappendeckung", "name": "Deckkraft von Startmenü und Klappen", "hilfe": "Wirkt bei Skins mit Milchglas.", "art": "regler", "von": 40, "bis": 100, "schritt": 2, "einheit": "%", "vor": 86}
+  ]},
+  {"gruppe": "Uhr und Anzeigen", "optionen": [
+    {"id": "uhrdatum", "name": "Datum unter der Uhr", "art": "wahl", "werte": {"voll": "25.12.2026", "wochentag": "Fr, 25. Dez.", "lang": "Freitag, 25. Dezember", "aus": "Ausblenden"}, "vor": "voll", "einfach": true},
+    {"id": "sekunden", "name": "Sekunden anzeigen", "art": "schalter", "vor": false},
+    {"id": "uhrzeilen", "name": "Uhrzeit und Datum", "art": "wahl", "werte": {"zwei": "Untereinander", "eine": "Nebeneinander"}, "vor": "zwei"},
+    {"id": "uhrformat", "name": "Uhrzeit", "art": "wahl", "werte": {"24": "14:30", "12": "2:30 PM"}, "vor": "24"},
+    {"id": "uhrwoche", "name": "Kalenderwoche zeigen", "art": "schalter", "vor": false},
+    {"id": "uhrgroesse", "name": "Größe der Uhr", "art": "regler", "von": 80, "bis": 160, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "akkuprozent", "name": "Akku in Prozent anzeigen", "art": "schalter", "vor": false}
+  ]},
+  {"gruppe": "Licht", "optionen": [
+    {"id": "lichtkante", "name": "Lichtkante der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "lichtfarbe", "name": "Farbe der Lichtkante", "art": "farbe"},
+    {"id": "leuchten", "name": "Leuchten unter Programmen", "art": "regler", "von": 0, "bis": 150, "schritt": 5, "einheit": "%"},
+    {"id": "leuchtfarbe", "name": "Farbe des Leuchtens", "art": "wahl", "werte": {"programm": "Wie das Programm", "akzent": "Akzentfarbe"}},
+    {"id": "mausglanz", "name": "Lichtschein unter der Maus", "art": "regler", "von": 0, "bis": 100, "schritt": 2, "einheit": "%"},
+    {"id": "mausfarbe", "name": "Farbe des Lichtscheins", "art": "farbe"},
+    {"id": "mausgroesse", "name": "Größe des Lichtscheins", "art": "regler", "von": 60, "bis": 400, "schritt": 10, "einheit": "px"},
+    {"id": "spiegelung", "name": "Spiegelung unter den Symbolen", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%", "vor": 0}
+  ]},
+  {"gruppe": "Schatten und 3D", "optionen": [
+    {"id": "leistenschatten", "name": "Schatten der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "glanz", "name": "3D-Glanz der Kacheln", "hilfe": "Wirkt bei der Kachelform „3D-Glas“.", "art": "regler", "von": 0, "bis": 150, "schritt": 5, "einheit": "%"},
+    {"id": "kachelschatten", "name": "Schatten der Kacheln", "hilfe": "Wirkt bei der Kachelform „3D-Glas“.", "art": "regler", "von": 0, "bis": 150, "schritt": 5, "einheit": "%"},
+    {"id": "leistenrand", "name": "Randlinie der Leiste", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "tempo", "name": "Dauer der Bewegungen", "hilfe": "0 % schaltet die Bewegungen der Leiste ab.", "art": "regler", "von": 0, "bis": 300, "schritt": 10, "einheit": "%"}
+  ]},
+  {"gruppe": "Programme", "optionen": [
+    {"id": "kachelform", "name": "Kachelform", "art": "wahl", "werte": {"flach": "Ohne", "kachel": "Weiß", "glanz": "3D-Glas"}},
+    {"id": "symbolgroesse", "name": "Größe der Symbole", "art": "regler", "von": 16, "bis": 72, "schritt": 2, "einheit": "px"},
+    {"id": "symbolecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 30, "schritt": 1, "einheit": "px"},
+    {"id": "anzeige", "name": "Offene Programme zeigen", "art": "wahl", "werte": {"strich": "Strich", "punkt": "Punkt", "punkte": "Ein Punkt je Fenster", "feld": "Farbfeld", "keine": "Gar nicht"}},
+    {"id": "beschriftung", "name": "Namen anzeigen", "hilfe": "Wirkt bei senkrechter Leiste.", "art": "schalter"}
+  ]},
+  {"gruppe": "Fenster", "optionen": [
+    {"id": "titelfarbe", "name": "Farbe der Titelleiste", "art": "farbe"},
+    {"id": "fensterecken", "name": "Runde Ecken", "art": "regler", "von": 0, "bis": 24, "schritt": 1, "einheit": "px"},
+    {"id": "fensterlicht", "name": "Lichtkante", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "fensterschatten", "name": "Schatten", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "fensterrand", "name": "Randlinie", "art": "regler", "von": 0, "bis": 100, "schritt": 5, "einheit": "%"},
+    {"id": "luecke", "name": "Abstand zwischen angeordneten Fenstern", "art": "regler", "von": 0, "bis": 40, "schritt": 2, "einheit": "px", "vor": 0},
+    {"id": "titelhoehe", "name": "Höhe der Titelleiste", "art": "regler", "von": 2, "bis": 20, "schritt": 1, "einheit": "px", "vor": 8},
+    {"id": "knopfstil", "name": "Fensterknöpfe", "hilfe": "Bei den bunten Punkten erscheint das Zeichen unter der Maus. Links oder rechts wählst du unter „Einstellungen“, „Fenster“.", "art": "wahl", "werte": {"zeichen": "Zeichen", "ampel": "Bunte Punkte"}, "vor": "zeichen"},
+    {"id": "titelmitte", "name": "Titel in der Mitte", "art": "schalter", "vor": false},
+    {"id": "ruhedeckkraft", "name": "Deckkraft wartender Fenster", "art": "regler", "von": 50, "bis": 100, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "ruhedunkel", "name": "Wartende Fenster abdunkeln", "art": "regler", "von": 0, "bis": 60, "schritt": 5, "einheit": "%", "vor": 0},
+    {"id": "fensterunschaerfe", "name": "Milchglas hinter durchsichtigen Fenstern", "hilfe": "Braucht eine Grafikkarte mit OpenGL.", "art": "schalter", "vor": false},
+    {"id": "blende", "name": "Fenster blenden ein", "hilfe": "0 % schaltet das Ein- und Ausblenden ab.", "art": "regler", "von": 0, "bis": 300, "schritt": 10, "einheit": "%", "vor": 100}
+  ]},
+  {"gruppe": "Ablage und Tipps", "optionen": [
+    {"id": "ablagezahl", "name": "Plätze der Zwischenablage", "art": "regler", "von": 0, "bis": 9, "schritt": 1, "einheit": ""},
+    {"id": "ablageform", "name": "Aussehen", "art": "wahl", "werte": {"zahl": "Nur Zahl", "chip": "Kurzer Text", "karte": "Langer Text", "tasche": "Tasche"}},
+    {"id": "tastenhilfe", "name": "Tastenhilfe bei gehaltener Win-Taste", "art": "schalter"},
+    {"id": "hilfeverzug", "name": "Tastenhilfe erscheint nach", "art": "regler", "von": 300, "bis": 2000, "schritt": 100, "einheit": "ms"},
+    {"id": "figur", "name": "Lernfigur Funki in der Leiste", "art": "schalter"},
+    {"id": "tippminuten", "name": "Neuer Tipp alle", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": "min"}
+  ]},
+  {"gruppe": "Fenster ordnen", "optionen": [
+    {"id": "partner", "name": "Zweites Fenster vorschlagen", "hilfe": "Liegt ein Fenster links oder rechts, fragt Rastona, was daneben soll. Gilt für alle Skins.", "art": "schalter", "immer": true},
+    {"id": "band", "name": "Endlosband", "hilfe": "Für Experten: Alle Fenster liegen in einer langen Reihe. Win und Pfeil blättert. Gilt für alle Skins.", "art": "wahl", "werte": {"aus": "Aus", "2": "2 Fenster zu sehen", "3": "3 Fenster zu sehen"}, "immer": true}
+  ]}
+]

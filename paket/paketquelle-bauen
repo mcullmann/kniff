@@ -1,11 +1,11 @@
 #!/usr/bin/python3
-"""Legt die laufende Fassung in die Paketquelle, aus der sich Kniff mit den Linux-Updates aktualisiert: paket/paketquelle-bauen ORDNER
+"""Legt die laufende Fassung in die Paketquelle, aus der sich Rastona mit den Linux-Updates aktualisiert: paket/paketquelle-bauen ORDNER
 
 ORDNER ist der bisherige Inhalt der Quelle (Zweig „pakete“) oder leer. Danach liegen darin:
   apt/   für Linux Mint, Ubuntu und Debian
   rpm/   für Fedora (rpm/fedora) und openSUSE (rpm/suse)
   arch/  für Arch Linux
-  kniff.asc  der öffentliche Schlüssel
+  rastona.asc  der öffentliche Schlüssel
 Unterschrieben wird mit dem einzigen geheimen Schlüssel in GNUPGHOME. Braucht dpkg-deb, rpmbuild, rpmsign, createrepo_c und bsdtar.
 Eine schon vorhandene Fassung bleibt, wie sie ist. Ältere Fassungen bis auf die letzten drei fallen heraus.
 Gedacht für .github/workflows/paketquelle.yml; Einzelheiten: docs/updates.md
@@ -26,7 +26,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 BEHALTEN = 3
 PROZESSOREN = ("amd64", "arm64", "armhf", "i386")
-README = """# Paketquelle von Kniff
+README = """# Paketquelle von Rastona
 
 Dieser Zweig entsteht von selbst (`paket/paketquelle-bauen`) und wird bei jeder Fassung neu geschrieben. Bitte hier nichts ändern.
 Beschreibung: https://github.com/mcullmann/kniff/blob/main/docs/updates.md
@@ -50,7 +50,7 @@ def schluessel():
 
 
 def nummer(pfad):
-    return tuple(int(t) for t in re.search(r"kniff[-_](\d+(?:\.\d+)*)", pfad.name)[1].split("."))
+    return tuple(int(t) for t in re.search(r"rastona[-_](\d+(?:\.\d+)*)", pfad.name)[1].split("."))
 
 
 def neueste(ordner, muster):
@@ -88,8 +88,8 @@ def apt(ort, neu, fpr):
         for p in nach.iterdir():
             if p.name not in bleibt:
                 p.unlink()
-    release = "\n".join(["Origin: Kniff", "Label: Kniff", "Suite: stabil", "Codename: stabil", f"Date: {formatdate(usegmt=True)}", f"Architectures: {' '.join(PROZESSOREN)}",
-                         "Components: main", "Description: Kniff, die Arbeitsumgebung", "Acquire-By-Hash: yes", "SHA256:", *summen, ""])
+    release = "\n".join(["Origin: Rastona", "Label: Rastona", "Suite: stabil", "Codename: stabil", f"Date: {formatdate(usegmt=True)}", f"Architectures: {' '.join(PROZESSOREN)}",
+                         "Components: main", "Description: Rastona, die Arbeitsumgebung", "Acquire-By-Hash: yes", "SHA256:", *summen, ""])
     (dist / "Release").write_text(release)
     for ziel, art in (("InRelease", ["--clearsign"]), ("Release.gpg", ["--armor", "--detach-sign"])):
         lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--digest-algo", "SHA256", *art, "--output", dist / ziel, dist / "Release")
@@ -125,8 +125,8 @@ def arch(ort, neu, fpr):
               "LICENSE": info["license"], "ARCH": info["arch"], "BUILDDATE": info["builddate"], "PACKAGER": info["packager"], "DEPENDS": info["depend"],
               "OPTDEPENDS": info.get("optdepend", [])}
     text = "".join(f"%{k}%\n" + "\n".join(w) + "\n\n" for k, w in felder.items() if w).encode()
-    with tarfile.open(ort / "kniff.db", "w:gz") as t:
-        name = f"kniff-{info['pkgver'][0]}"
+    with tarfile.open(ort / "rastona.db", "w:gz") as t:
+        name = f"rastona-{info['pkgver'][0]}"
         o = tarfile.TarInfo(name)
         o.type, o.mode = tarfile.DIRTYPE, 0o755
         t.addfile(o)
@@ -137,7 +137,7 @@ def arch(ort, neu, fpr):
 
 def main(ziel):
     fassung = (HIER / "fassung").read_text().strip()
-    if (ziel / f"apt/pool/kniff_{fassung}_all.deb").exists():
+    if (ziel / f"apt/pool/rastona_{fassung}_all.deb").exists():
         print(f"{fassung} liegt schon in der Paketquelle.")
         return
     fpr = schluessel()
@@ -151,7 +151,7 @@ def main(ziel):
             rpm(ziel / "rpm" / f, next((o / f).glob("*.rpm")), fpr)
         apt(ziel / "apt", next(o.glob("*.deb")), fpr)
         arch(ziel / "arch", next(o.glob("*.pkg.tar.gz")), fpr)
-    (ziel / "kniff.asc").write_bytes(lauf("gpg", "--batch", "--armor", "--export", fpr))
+    (ziel / "rastona.asc").write_bytes(lauf("gpg", "--batch", "--armor", "--export", fpr))
     (ziel / "README.md").write_text(README, "utf-8")
     print(f"{fassung} liegt jetzt in der Paketquelle, unterschrieben mit {fpr}.")
 

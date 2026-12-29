@@ -2,7 +2,7 @@
 # Baut das Paket für Arch Linux und seine Abkömmlinge: paket/pacman-bauen [ZIELORDNER]
 # Braucht nur bsdtar, das zu pacman gehört; das Paket gilt für alle Prozessoren.
 set -e
-unset KNIFF_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
+unset RASTONA_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
 hier=$(cd "$(dirname "$0")/.." && pwd)
 ziel=$(cd "${1:-$hier}" && pwd)
 fassung=$(cat "$hier/paket/fassung")
@@ -11,8 +11,8 @@ trap 'rm -rf "$bau"' EXIT
 sh "$hier/paket/dateien.sh" "$hier" "$bau"
 {
     cat <<ENDE
-pkgname = kniff
-pkgbase = kniff
+pkgname = rastona
+pkgbase = rastona
 pkgver = $fassung-1
 pkgdesc = Oberfläche im Stil von Windows 10 mit klugen Tasten
 url = https://github.com/mcullmann/kniff
@@ -21,17 +21,21 @@ packager = mcullmann <mcullmann@users.noreply.github.com>
 size = $(($(du -sk "$bau/usr" | cut -f1) * 1024))
 arch = any
 license = GPL-3.0-or-later
+provides = kniff
+conflict = kniff
+replaces = kniff
 depend = python
 ENDE
     sh "$hier/paket/bausteine" arch muss | sed 's/^/depend = /'
     sh "$hier/paket/bausteine" arch gut | sed 's/^/optdepend = /'
 } > "$bau/.PKGINFO"
 cat > "$bau/.INSTALL" <<'ENDE'
-post_upgrade() { sh /usr/share/kniff/auswahl-merken; sh /usr/share/kniff/paketquelle schluessel; if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart kniff-kinderzeit.service; fi; }
-pre_remove() { sh /usr/share/kniff/picom-nur-hier aus; /usr/share/kniff/rueckweg aus; sh /usr/share/kniff/paketquelle weg; sh /usr/share/kniff/auswahl-merken --weg; systemctl disable --now kniff-kinderzeit.service 2>/dev/null; }
+post_install() { sh /usr/share/rastona/von-kniff; sh /usr/share/rastona/von-kniff bruecke; }
+post_upgrade() { sh /usr/share/rastona/auswahl-merken; sh /usr/share/rastona/paketquelle schluessel; if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart rastona-kinderzeit.service; fi; }
+pre_remove() { sh /usr/share/rastona/picom-nur-hier aus; /usr/share/rastona/rueckweg aus; sh /usr/share/rastona/paketquelle weg; sh /usr/share/rastona/auswahl-merken --weg; sh /usr/share/rastona/von-kniff weg; systemctl disable --now rastona-kinderzeit.service 2>/dev/null; }
 ENDE
 mkdir -p "$bau/usr/share/libalpm/hooks"
-cat > "$bau/usr/share/libalpm/hooks/kniff-picom.hook" <<'ENDE'
+cat > "$bau/usr/share/libalpm/hooks/rastona-picom.hook" <<'ENDE'
 [Trigger]
 Operation = Install
 Operation = Upgrade
@@ -39,10 +43,10 @@ Type = Package
 Target = picom
 
 [Action]
-Description = picom startet weiterhin nur in Kniff
+Description = picom startet weiterhin nur in Rastona
 When = PostTransaction
-Exec = /usr/share/kniff/picom-nur-hier wieder
+Exec = /usr/share/rastona/picom-nur-hier wieder
 ENDE
 cd "$bau"
-bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/kniff-$fassung-1-any.pkg.tar.gz" .PKGINFO .INSTALL usr etc
-echo "$ziel/kniff-$fassung-1-any.pkg.tar.gz"
+bsdtar --uid 0 --gid 0 --uname root --gname root -czf "$ziel/rastona-$fassung-1-any.pkg.tar.gz" .PKGINFO .INSTALL usr etc
+echo "$ziel/rastona-$fassung-1-any.pkg.tar.gz"

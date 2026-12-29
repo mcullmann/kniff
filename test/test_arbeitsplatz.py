@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import arbeitsplatz, server  # noqa: E402
+from rastona import arbeitsplatz, server  # noqa: E402
 
 
 def feld(art="terminal", **mehr):
@@ -86,14 +86,14 @@ class Fall(unittest.TestCase):
         ruf = self.o / "tmux"
         ruf.write_text('#!/bin/sh\nfor a; do printf "<%s>" "$a"; done\n')
         ruf.chmod(0o700)
-        zeile = arbeitsplatz.fernbefehl(s, {"befehl": boese, "weiter": True, "sitzung": "kniff-x-1"})
+        zeile = arbeitsplatz.fernbefehl(s, {"befehl": boese, "weiter": True, "sitzung": "rastona-x-1"})
         aus = subprocess.run(["sh", "-c", zeile], env={**umgebung, "PATH": f"{self.o}:{os.environ['PATH']}"}, capture_output=True, text=True).stdout
-        self.assertTrue(aus.startswith(f"<new-session><-A><-s><kniff-x-1><{boese}\nexec "), aus)
+        self.assertTrue(aus.startswith(f"<new-session><-A><-s><rastona-x-1><{boese}\nexec "), aus)
 
     def test_startmenue(self):
         k = arbeitsplatz.merke("Alle Server", [paar("rechts", feld(), feld())])
         server.schreibe_starter()
-        d = self.o / "k/kniff/daten/applications" / f"kniff-server-{k}.desktop"
+        d = self.o / "k/rastona/daten/applications" / f"rastona-server-{k}.desktop"
         self.assertIn(f"--arbeitsplatz {k}\n", d.read_text("utf-8"))
         arbeitsplatz.entferne(k)
         server.schreibe_starter()

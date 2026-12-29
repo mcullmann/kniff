@@ -1,0 +1,9 @@
+[Default Applications]
+inode/directory=rastona-dateien.desktop;
+application/vnd.microsoft.portable-executable=rastona-windows.desktop;
+application/x-ms-dos-executable=rastona-windows.desktop;
+application/x-dosexec=rastona-windows.desktop;
+application/x-msdownload=rastona-windows.desktop;
+application/x-msdos-program=rastona-windows.desktop;
+application/x-msi=rastona-windows.desktop;
+application/x-ms-installer=rastona-windows.desktop;

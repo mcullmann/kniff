@@ -1,6 +1,6 @@
 # Bildschirmzeit für Kinder
 
-Kniff begrenzt auf Wunsch die tägliche Nutzungsdauer einzelner Konten und sperrt sie während einer Schlafenszeit. Dieses Dokument beschreibt Bedienung, technische Umsetzung, Umgehungsmöglichkeiten und Prüfstand.
+Rastona begrenzt auf Wunsch die tägliche Nutzungsdauer einzelner Konten und sperrt sie während einer Schlafenszeit. Dieses Dokument beschreibt Bedienung, technische Umsetzung, Umgehungsmöglichkeiten und Prüfstand.
 
 ![Ansicht für Eltern und Ansicht für das Kind](bilder/kinderzeit.png)
 
@@ -8,7 +8,7 @@ Kniff begrenzt auf Wunsch die tägliche Nutzungsdauer einzelner Konten und sperr
 
 - Jedes Kind besitzt ein eigenes Konto der Art „Standard“, also ohne Verwaltungsrechte.
 - Das Passwort eines Verwalterkontos ist dem Kind nicht bekannt.
-- Neben den begrenzten Konten besteht mindestens ein weiteres Konto, mit dem eine Anmeldung per Passwort möglich ist, sowie ein Zugang zur Verwaltung: ein solches Konto mit Verwaltungsrechten oder ein eigenes root-Passwort. Andernfalls lehnt Kniff die Grenze ab.
+- Neben den begrenzten Konten besteht mindestens ein weiteres Konto, mit dem eine Anmeldung per Passwort möglich ist, sowie ein Zugang zur Verwaltung: ein solches Konto mit Verwaltungsrechten oder ein eigenes root-Passwort. Andernfalls lehnt Rastona die Grenze ab.
 - Das System verwendet systemd. Void Linux und Alpine Linux werden daher nicht unterstützt.
 
 ## 2 Bedienung
@@ -26,9 +26,9 @@ Jede Änderung verlangt das Passwort eines Verwalterkontos. Die Erlaubnis gilt n
 Im Terminal eines Verwalterkontos, unabhängig von der verwendeten Oberfläche:
 
 ```sh
-kniff kinderzeit                      # Stand aller Kinder
-sudo kniff kinderzeit mehr mia 30     # 30 Minuten nachlegen; 0 nimmt Nachgelegtes zurück
-sudo kniff kinderzeit aus mia         # Grenze ausschalten, ohne Namen für alle
+rastona kinderzeit                      # Stand aller Kinder
+sudo rastona kinderzeit mehr mia 30     # 30 Minuten nachlegen; 0 nimmt Nachgelegtes zurück
+sudo rastona kinderzeit aus mia         # Grenze ausschalten, ohne Namen für alle
 ```
 
 **Ablauf für das Kind.** Die Leiste zeigt die letzte halbe Stunde als Restzeit. Zehn, fünf und eine Minute vor dem Ende erscheint eine Meldung. Nach dem Ende verbleiben 30 Sekunden zum Speichern; danach erscheint das Anmeldebild. Die Programme des Kindes bleiben geöffnet, andere Personen können sich anmelden. Meldet sich das Kind trotz abgelaufener Zeit erneut an, bleibt es dreimal täglich für 60 Sekunden angemeldet, damit ein Elternteil Zeit nachlegen kann. Jede weitere Anmeldung endet nach wenigen Sekunden.
@@ -37,7 +37,7 @@ sudo kniff kinderzeit aus mia         # Grenze ausschalten, ohne Namen für alle
 
 ## 3 Umsetzung
 
-Die Durchsetzung übernimmt der Systemdienst `kniff-kinderzeit.service` (`kniff/kinderzeit.py`). Er läuft mit root-Rechten, ausschließlich wenn mindestens eine Grenze eingeschaltet ist, und fragt alle fünf Sekunden `systemd-logind` nach aktiven Sitzungen. Dadurch gilt die Grenze in jeder Oberfläche, auf Textkonsolen und bei SSH-Verbindungen.
+Die Durchsetzung übernimmt der Systemdienst `rastona-kinderzeit.service` (`rastona/kinderzeit.py`). Er läuft mit root-Rechten, ausschließlich wenn mindestens eine Grenze eingeschaltet ist, und fragt alle fünf Sekunden `systemd-logind` nach aktiven Sitzungen. Dadurch gilt die Grenze in jeder Oberfläche, auf Textkonsolen und bei SSH-Verbindungen.
 
 Angaben, die ein Konto über seine eigene Sitzung machen kann, werden nicht zum Aussortieren verwendet. Einige Anmeldeprogramme, darunter GDM und LightDM unter Ubuntu, lesen `~/.pam_environment`, bevor die Sitzung bei `systemd-logind` angemeldet wird; Sitzungsklasse und Konsolennummer sind dadurch fälschbar. Gezählt wird daher jede aktive Sitzung unabhängig von ihrer Klasse, ausgenommen Zeitaufträge (`cron`, `at`) und die Benutzerverwaltung von systemd, die am nicht fälschbaren Namen des PAM-Dienstes erkannt werden. Gehört der Bildschirm drei Abfragen lang keiner Sitzung und zeigt er keine leere Textkonsole, zählen auch Sitzungen, die sich als im Hintergrund befindlich ausgeben.
 
@@ -49,16 +49,16 @@ Angaben, die ein Konto über seine eigene Sitzung machen kann, werden nicht zum 
 
 | Datei | Inhalt | Schreibrecht |
 |---|---|---|
-| `/etc/kniff/kinderzeit.json` | Regeln | root |
-| `/var/lib/kniff-kinderzeit/stand.json` | verbrauchte und nachgelegte Zeit der letzten 14 Tage | root |
-| `/run/kniff-kinderzeit/` | aktueller Stand für die Anzeige | root |
+| `/etc/rastona/kinderzeit.json` | Regeln | root |
+| `/var/lib/rastona-kinderzeit/stand.json` | verbrauchte und nachgelegte Zeit der letzten 14 Tage | root |
+| `/run/rastona-kinderzeit/` | aktueller Stand für die Anzeige | root |
 
-Kniff selbst zeigt nur an. Änderungen laufen über `pkexec` und zwei polkit-Aktionen (`auth_admin`, ohne Merken) mit je eigenem Programm und eigener Meldung:
+Rastona selbst zeigt nur an. Änderungen laufen über `pkexec` und zwei polkit-Aktionen (`auth_admin`, ohne Merken) mit je eigenem Programm und eigener Meldung:
 
 | Aktion | Programm | Umfang |
 |---|---|---|
-| `io.github.mcullmann.kniff.kinderzeit-mehr` | `/usr/share/kniff/kinderzeit-mehr` | 1 bis 60 Minuten nachlegen |
-| `io.github.mcullmann.kniff.kinderzeit` | `/usr/share/kniff/kinderzeit` | Regeln ändern, ausschalten, Nachgelegtes zurücknehmen |
+| `io.github.mcullmann.rastona.kinderzeit-mehr` | `/usr/share/rastona/kinderzeit-mehr` | 1 bis 60 Minuten nachlegen |
+| `io.github.mcullmann.rastona.kinderzeit` | `/usr/share/rastona/kinderzeit` | Regeln ändern, ausschalten, Nachgelegtes zurücknehmen |
 
 ## 4 Schutz vor dem Aussperren
 
@@ -70,7 +70,7 @@ Kniff selbst zeigt nur an. Änderungen laufen über `pkexec` und zwei polkit-Akt
 - Eine verstellte Uhr verbraucht kein Guthaben anderer Tage.
 - Beim Entfernen des Pakets endet der Dienst.
 
-Notausgang, falls Kniff nicht startet (Terminal, Verwalterkonto): `sudo systemctl disable --now kniff-kinderzeit`.
+Notausgang, falls Rastona nicht startet (Terminal, Verwalterkonto): `sudo systemctl disable --now rastona-kinderzeit`.
 
 ## 5 Umgehungsmöglichkeiten
 
@@ -94,6 +94,6 @@ Die Funktion ist eine Vereinbarung mit technischer Unterstützung und kein Schut
 
 ## 6 Prüfstand
 
-Geprüft in einem Container mit Ubuntu 24.04, systemd, logind und LightDM (GTK-Anmeldebild) auf einem virtuellen Bildschirm: Ablauf in Kniff und in einer Openbox-Sitzung, Rückkehr mit einmaliger Passworteingabe, Nachlegen mit Passwortfrage, Textkonsole, Ablehnung von Verwalterkonten, fehlgeschlagene Eingriffe aus dem Konto des Kindes, Entfernen des Pakets. Für Fassung 0.35.1 zusätzlich: gefälschte Sitzungsklasse und Konsolennummer unter LightDM mit `user_readenv=1`, Ablehnung ohne verbleibendes Eltern- oder Verwalterkonto, Ruhen der Grenzen nach dem Sperren des einzigen Elternkontos, Nachlegen über Knopf und Passwortfrage (die Meldung der zweiten Frage nur über `pkaction`), Kind im Hintergrund bei angemeldetem Elternteil und bei leerer Textkonsole. Rechenregeln, Mitternacht, verstellte Uhr und beschädigte Dateien prüft `test/test_kinderzeit.py`.
+Geprüft in einem Container mit Ubuntu 24.04, systemd, logind und LightDM (GTK-Anmeldebild) auf einem virtuellen Bildschirm: Ablauf in Rastona und in einer Openbox-Sitzung, Rückkehr mit einmaliger Passworteingabe, Nachlegen mit Passwortfrage, Textkonsole, Ablehnung von Verwalterkonten, fehlgeschlagene Eingriffe aus dem Konto des Kindes, Entfernen des Pakets. Für Fassung 0.35.1 zusätzlich: gefälschte Sitzungsklasse und Konsolennummer unter LightDM mit `user_readenv=1`, Ablehnung ohne verbleibendes Eltern- oder Verwalterkonto, Ruhen der Grenzen nach dem Sperren des einzigen Elternkontos, Nachlegen über Knopf und Passwortfrage (die Meldung der zweiten Frage nur über `pkaction`), Kind im Hintergrund bei angemeldetem Elternteil und bei leerer Textkonsole. Rechenregeln, Mitternacht, verstellte Uhr und beschädigte Dateien prüft `test/test_kinderzeit.py`.
 
 Nicht geprüft: Linux Mint mit Cinnamon und Slick-Greeter, SDDM, GDM, Wayland-Sitzungen, SSH, echte Hardware, Bereitschaft, andere Distributionen. Die Angaben zu Rettungsmodus und BIOS beruhen auf der üblichen Funktionsweise und wurden nicht nachgestellt.

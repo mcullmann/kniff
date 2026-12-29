@@ -1,32 +1,32 @@
 #!/bin/sh
 # Fragt beim Einrichten, welche Funktionen dazukommen: paket/assistent PAKETVERWALTUNG DATEI [--auswahl] [--text] [--empfehlung]
 # Erklärt jede Wahl und empfiehlt, was zu diesem Rechner passt (freier Platz, Arbeitsspeicher).
-# Liest KNIFF_OHNE (bisher Abgewähltes) und KNIFF_DIKTAT (bisher gewähltes Modell zum Diktieren). Schreibt die abgewählten Kennungen
-# in DATEI und ein ausdrücklich gewähltes Modell in DATEI.diktat; ohne diese Datei richtet sich Kniff nach dem Rechner.
+# Liest RASTONA_OHNE (bisher Abgewähltes) und RASTONA_DIKTAT (bisher gewähltes Modell zum Diktieren). Schreibt die abgewählten Kennungen
+# in DATEI und ein ausdrücklich gewähltes Modell in DATEI.diktat; ohne diese Datei richtet sich Rastona nach dem Rechner.
 # Rückgabe 1 = abgebrochen. Mit Bildschirm und zenity erscheinen Fenster, sonst Fragen im Terminal.
 # --empfehlung schreibt nur auf, was zu diesem Rechner passt, und fragt nichts.
 system=$1 datei=$2
 gleich= fenster=1 nur=
 for a in "$@"; do case $a in --auswahl) gleich=1 ;; --text) fenster= ;; --empfehlung) nur=1 ;; esac; done
 hier=$(cd "$(dirname "$0")" && pwd)
-liste=$hier/../kniff/daten/funktionen.txt
-modelle=$hier/../kniff/daten/diktatmodelle.txt
-ohne=" $KNIFF_OHNE "
-diktat=$KNIFF_DIKTAT
-da=                 # Kniff ist schon eingerichtet; dann bleibt ohne neue Wahl alles, wie es ist
-if [ -e /usr/share/kniff/kniff ] || [ -n "$(echo $ohne$diktat)" ]; then da=1; fi
+liste=$hier/../rastona/daten/funktionen.txt
+modelle=$hier/../rastona/daten/diktatmodelle.txt
+ohne=" $RASTONA_OHNE "
+diktat=$RASTONA_DIKTAT
+da=                 # Rastona ist schon eingerichtet; dann bleibt ohne neue Wahl alles, wie es ist
+if [ -e /usr/share/rastona/rastona ] || [ -e /usr/share/kniff/kniff/daten ] || [ -n "$(echo $ohne$diktat)" ]; then da=1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 nl='
 '
 
-# Die Paketquelle gibt es nur für Paketverwaltungen, für die Kniff ein Paket baut.
+# Die Paketquelle gibt es nur für Paketverwaltungen, für die Rastona ein Paket baut.
 quelle=1
 if ! [ -r "$hier/paketquelle.asc" ]; then quelle=; fi
 case $system in void|alpine) quelle= ;; esac
 zeilen() { grep -v '^#' "$liste" | sed 's/ *| */|/g' | if [ -n "$quelle" ]; then cat; else grep -v '^updates|'; fi; }
-# Nur Modelle, die hier laufen. Ob das so ist, hängt an Python und der C-Bibliothek und weiß kniff/diktat.py. Ohne Python gilt die ganze Liste.
-if hier_laeuft=$(PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -I "$hier/../kniff/diktat.py" modelle 2>/dev/null); then
+# Nur Modelle, die hier laufen. Ob das so ist, hängt an Python und der C-Bibliothek und weiß rastona/diktat.py. Ohne Python gilt die ganze Liste.
+if hier_laeuft=$(PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -I "$hier/../rastona/diktat.py" modelle 2>/dev/null); then
     hier_laeuft=" $(echo "$hier_laeuft" | cut -c3- | cut -d' ' -f1 | tr '\n' ' ')"
 elif ls /lib/ld-musl-* >/dev/null 2>&1; then hier_laeuft=" keines "      # etwa Alpine; die fertigen Pakete brauchen glibc
 else hier_laeuft=; fi
@@ -77,7 +77,7 @@ rat() {             # erklärt die Empfehlung in Worten
         if [ -n "$grund" ]; then printf '%s%s (%s)' "$t" "$n" "$grund"; t=', '; fi
     done)
     if [ -n "$weg" ]; then echo "Express lässt weg: $weg."
-    else echo "Alles, was Kniff kann, passt darauf."; fi
+    else echo "Alles, was Rastona kann, passt darauf."; fi
     if mehrere && [ -z "$(hindernis diktat "$(zeilen | sed -n 's/^diktat|//p' | cut -d'|' -f6)")" ]; then echo "Zum Diktieren passt am besten: $(modellname "$empfohlen")."; fi
 }
 modelltext() {      # Erklärung, Zahlen, Rat; $1 = Kennung, $2 = Text, $3 = MB laden, $4 = MB Arbeitsspeicher, $5 = Trenner
@@ -110,7 +110,7 @@ pakete() {
     awk -F' *[|] *' -v f="$system" -v nur="$1" '
         BEGIN { n = split("debian fedora arch suse void alpine", name, " "); for (i = 1; i <= n; i++) if (name[i] == f) s = i + 4 }
         /^#/ || !NF || $3 != nur || $s ~ /^[-!]$/ { next }
-        { m = $4; p = $s; gsub(/ /, ", ", p); print "  - " p ": " m }' "$hier/../kniff/daten/bausteine.txt"
+        { m = $4; p = $s; gsub(/ /, ", ", p); print "  - " p ": " m }' "$hier/../rastona/daten/bausteine.txt"
 }
 
 # ------------------------------------------------------------ Fenster
@@ -132,7 +132,7 @@ frage_fenster() {
         erste="Express" text="Express nimmt, was wir für deinen Rechner empfehlen."
         set --
     fi
-    zeige --question --title="Kniff einrichten" --width=520 --no-markup --text="$(rechner)$nl$(rat)$nl$nl$text
+    zeige --question --title="Rastona einrichten" --width=520 --no-markup --text="$(rechner)$nl$(rat)$nl$nl$text
 
 Oder wähle selbst, was dazukommt. Jede Wahl ist kurz erklärt. Ändern lässt sich das später jederzeit." \
         --ok-label="$erste" --cancel-label="Abbrechen" "$@" --extra-button="Genau ansehen" --extra-button="Selbst auswählen"
@@ -164,7 +164,7 @@ waehle_fenster() {
     done <<LISTE
 $(zeilen)
 LISTE
-    zeige --list --checklist --title="Kniff einrichten" --width=1000 --height=700 \
+    zeige --list --checklist --title="Rastona einrichten" --width=1000 --height=700 \
         --text="$(rechner)${nl}Was soll dazukommen? Nimm das Häkchen weg, wo du etwas nicht brauchst." \
         --column="" --column=Kennung --column=Funktion --column="Wozu und für wen" --column="Platz" --column="Unser Rat" --hide-column=2 --print-column=2 --separator=" " \
         --ok-label="Weiter" --cancel-label="Abbrechen" "$@"
@@ -184,7 +184,7 @@ modell_fenster() {
     done <<LISTE
 $(modellzeilen)
 LISTE
-    zeige --list --radiolist --title="Womit soll Kniff beim Diktieren zuhören?" --width=820 --height=420 \
+    zeige --list --radiolist --title="Womit soll Rastona beim Diktieren zuhören?" --width=820 --height=420 \
         --text="$(rechner)${nl}Beides läuft nur auf deinem Rechner, nichts geht ins Internet." \
         --column="" --column=Kennung --column=Name --column="Was dafür und dagegen spricht" --hide-column=2 --print-column=2 \
         --ok-label="Weiter" --cancel-label="Abbrechen" "$@" || abbruch
@@ -198,7 +198,7 @@ frage_text() {
     while :; do
         bisher=$(namen_ohne)
         echo
-        echo "Kniff einrichten"
+        echo "Rastona einrichten"
         echo
         rechner; echo
         rat
@@ -255,7 +255,7 @@ LISTE
 modell_text() {
     while :; do
         echo
-        echo "Womit soll Kniff beim Diktieren zuhören? Beides läuft nur auf deinem Rechner, nichts geht ins Internet."
+        echo "Womit soll Rastona beim Diktieren zuhören? Beides läuft nur auf deinem Rechner, nichts geht ins Internet."
         echo
         nr=0 vor=
         while IFS='|' read -r k n text mb ram _; do

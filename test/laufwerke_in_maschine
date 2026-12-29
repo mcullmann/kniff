@@ -3,7 +3,7 @@
 #   test/laufwerke_in_maschine [PROBE …]
 # Das System der Maschine ist der eigene Rechner, aber nur zum Lesen; Änderungen landen in ihrem Arbeitsspeicher. Echte Laufwerke sieht sie nicht.
 # Als root starten. Braucht qemu-system-x86, busybox-static, zstd, cpio, udisks2, dmsetup, polkit und einen Ubuntu- oder Debian-Kern in /boot
-# (KERN=6.8.0-… wählt einen aus). Kniff muss eingerichtet sein, denn pkexec kennt nur den Helfer unter /usr/share/kniff.
+# (KERN=6.8.0-… wählt einen aus). Rastona muss eingerichtet sein, denn pkexec kennt nur den Helfer unter /usr/share/rastona.
 set -e
 hier=$(cd "$(dirname "$0")/.." && pwd)
 kern=${KERN:-$(ls /boot | sed -n 's/^vmlinuz-//p' | sort -V | tail -1)}
@@ -34,7 +34,7 @@ ENDE
 chmod +x "$tmp/i/init"
 (cd "$tmp/i" && find . | cpio -o -H newc --quiet | gzip -1) > "$tmp/initrd"
 for n in 1 2 3; do truncate -s 260M "$tmp/$n.img"; done
-stick() { echo "-drive if=none,id=s$1,format=raw,cache=unsafe,file=$tmp/$1.img -device usb-storage,bus=x.0,drive=s$1,serial=KNIFF$1,removable=on"; }
+stick() { echo "-drive if=none,id=s$1,format=raw,cache=unsafe,file=$tmp/$1.img -device usb-storage,bus=x.0,drive=s$1,serial=RASTONA$1,removable=on"; }
 [ -w /dev/kvm ] && art="-enable-kvm -cpu host" || art="-accel tcg,thread=multi -cpu max"
 timeout "${FRIST:-900}" qemu-system-x86_64 $art -smp "$(nproc)" -m 3500 -nographic -no-reboot -nic none \
     -kernel "/boot/vmlinuz-$kern" -initrd "$tmp/initrd" -append "console=ttyS0 quiet loglevel=3 panic=-1" \

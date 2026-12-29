@@ -1,17 +1,17 @@
 #!/usr/bin/python3 -I
 """Sicherungspunkte des Systems anlegen und zurückgehen. Die Arbeit macht Timeshift; die persönlichen Ordner in /home gehören nicht dazu.
 
-Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/rueckweg BEFEHL
+Braucht Verwaltungsrechte. „Rastona“ ruft es über pkexec auf, von Hand: sudo /usr/share/rastona/rueckweg BEFEHL
   einrichten       holt Timeshift, legt den ersten Punkt an und schaltet „vor jedem Update“ ein
   punkt [TEXT]     legt jetzt einen Punkt an
   an | aus         vor jedem Update einen Punkt anlegen oder nicht
-  behalten ZAHL    so viele Punkte von „vor Updates“ bleiben (1 bis 30); andere löscht Kniff nie von selbst
+  behalten ZAHL    so viele Punkte von „vor Updates“ bleiben (1 bis 30); andere löscht Rastona nie von selbst
   pause STUNDEN    frühestens nach so vielen Stunden wieder ein Punkt vor Updates (0 bis 168)
   loesche NAME     löscht einen Punkt
   zurueck NAME     setzt das System auf diesen Punkt zurück und startet neu. Gingen dabei Konten, Passwörter oder Dateien außerhalb
                    der persönlichen Ordner verloren, nennt es sie nur und hört auf; mit --trotzdem dahinter geht es weiter
   vorher           ruft die Paketverwaltung vor jedem Update auf; hält sie nie an
-Den Stand liest die Oberfläche aus /var/lib/kniff-rueckweg/stand.json.
+Den Stand liest die Oberfläche aus /var/lib/rastona-rueckweg/stand.json.
 """
 import contextlib
 import fcntl
@@ -25,17 +25,17 @@ import sys
 import tempfile
 import time
 
-ORT = "/var/lib/kniff-rueckweg"
+ORT = "/var/lib/rastona-rueckweg"
 STAND = ORT + "/stand.json"
 NAME = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
 ZEILE = re.compile(r"^[ \t]*\d+[ \t]+>?[ \t]*(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)[ \t]+((?:[OBHDWM](?:[ \t]|$))*)[ \t]*(.*?)[ \t]*$", re.M)
-VORUPDATE, VORZURUECK, VONHAND = "Kniff: vor Updates", "Kniff: vor dem Zurückgehen", "Kniff: "
-AUFRUF = "/usr/share/kniff/rueckweg"
-# Wo sich die Paketverwaltungen vor einem Update melden. Fehlt Kniff später, tut der Eintrag nichts.
+VORUPDATE, VORZURUECK, VONHAND = "Rastona: vor Updates", "Rastona: vor dem Zurückgehen", "Rastona: "
+AUFRUF = "/usr/share/rastona/rueckweg"
+# Wo sich die Paketverwaltungen vor einem Update melden. Fehlt Rastona später, tut der Eintrag nichts.
 HAKEN = {
-    "/usr/bin/apt-get": ("/etc/apt/apt.conf.d/05kniff-rueckweg", f'// Kniff legt vor Updates einen Sicherungspunkt an. Ausschalten: sudo {AUFRUF} aus\nDPkg::Pre-Invoke {{"[ ! -x {AUFRUF} ] || {AUFRUF} vorher || true";}};\n'),
-    "/usr/bin/pacman": ("/etc/pacman.d/hooks/05-kniff-rueckweg.hook", f"# Ausschalten: sudo {AUFRUF} aus\n[Trigger]\nOperation = Upgrade\nType = Package\nTarget = *\n\n[Action]\nDescription = Kniff legt einen Sicherungspunkt an\nWhen = PreTransaction\nExec = /bin/sh -c '[ ! -x {AUFRUF} ] || {AUFRUF} vorher || true'\n"),
-    "/usr/bin/dnf5": ("/etc/dnf/libdnf5-plugins/actions.d/kniff-rueckweg.actions", f"# Ausschalten: sudo {AUFRUF} aus\npre_transaction::::{AUFRUF} vorher\n"),
+    "/usr/bin/apt-get": ("/etc/apt/apt.conf.d/05rastona-rueckweg", f'// Rastona legt vor Updates einen Sicherungspunkt an. Ausschalten: sudo {AUFRUF} aus\nDPkg::Pre-Invoke {{"[ ! -x {AUFRUF} ] || {AUFRUF} vorher || true";}};\n'),
+    "/usr/bin/pacman": ("/etc/pacman.d/hooks/05-rastona-rueckweg.hook", f"# Ausschalten: sudo {AUFRUF} aus\n[Trigger]\nOperation = Upgrade\nType = Package\nTarget = *\n\n[Action]\nDescription = Rastona legt einen Sicherungspunkt an\nWhen = PreTransaction\nExec = /bin/sh -c '[ ! -x {AUFRUF} ] || {AUFRUF} vorher || true'\n"),
+    "/usr/bin/dnf5": ("/etc/dnf/libdnf5-plugins/actions.d/rastona-rueckweg.actions", f"# Ausschalten: sudo {AUFRUF} aus\npre_transaction::::{AUFRUF} vorher\n"),
 }
 
 # Was zum System gehört und mit zurückgehen soll; jeder andere Ordner ganz oben ist ein eigener.
@@ -111,7 +111,7 @@ def punktplatte():
     if schon and os.path.isdir(schon):
         yield schon.rstrip("/")
         return
-    with tempfile.TemporaryDirectory(prefix="kniff-punkt-") as t:
+    with tempfile.TemporaryDirectory(prefix="rastona-punkt-") as t:
         da = lauf("mount", "-o", "ro", "UUID=" + uuid, t).returncode == 0
         try:
             yield t if da else None
@@ -156,7 +156,7 @@ def lege_an(text, s):
     if not neu:
         zeilen = [z.strip() for z in re.split(r"[\r\n]", r.stdout + "\n" + r.stderr) if z.strip().startswith("E:")]
         raise Fehler("Timeshift konnte keinen Sicherungspunkt anlegen." + (f" Meldung: {zeilen[-1][2:].strip()[:200]}" if zeilen else f" Es brach ohne Grund ab (Rückgabewert {r.returncode}). Versuche es noch einmal."))
-    eigene = sorted((p for p in alle if p["text"] == VORUPDATE), key=lambda p: p["name"])
+    eigene = sorted((p for p in alle if p["text"] in (VORUPDATE, "Kniff: vor Updates")), key=lambda p: p["name"])
     for p in eigene[:-s["behalten"]] if text == VORUPDATE else []:
         lauf("timeshift", "--delete", "--snapshot", p["name"], "--scripted", "--yes")
         s["punkte"] = punkte()
@@ -194,11 +194,11 @@ def hole_timeshift():
                 letzte = (r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]
                 raise Fehler("Dein System bietet „Timeshift“ nicht an, oder es ließ sich nicht holen." + (f" Meldung: {letzte[0][:200]}" if letzte else ""))
             return
-    raise Fehler("Diese Paketverwaltung kennt Kniff nicht. Bitte „timeshift“ von Hand installieren.")
+    raise Fehler("Diese Paketverwaltung kennt Rastona nicht. Bitte „timeshift“ von Hand installieren.")
 
 
 def einfacher_aufbau():
-    """(Laufwerk des Systems, Platte), wenn Kniff das Zurückgehen selbst starten kann. Sonst übernimmt das Fenster von Timeshift."""
+    """(Laufwerk des Systems, Platte), wenn Rastona das Zurückgehen selbst starten kann. Sonst übernimmt das Fenster von Timeshift."""
     if btrfs():
         return None
     wurzel = lauf("findmnt", "-no", "SOURCE", "/").stdout.strip()
@@ -313,7 +313,7 @@ def verlusttext(v):
     zeilen = [f"  Konto „{k}“ gibt es danach nicht mehr; sein Ordner in /home bleibt." for k in v["konten"]] + [f"  Für „{k}“ gilt danach wieder das frühere Passwort." for k in v["passwoerter"]]
     zeilen += [f"  {o}: {'mehr als ' if n >= HOECHSTENS else ''}{n} neue oder geänderte Dateien" for o, n in v["orte"]]
     if v["unklar"]:
-        zeilen.append("  Kniff konnte nicht überall nachsehen; es kann mehr sein.")
+        zeilen.append("  Rastona konnte nicht überall nachsehen; es kann mehr sein.")
     return "Das ginge beim Zurückgehen verloren:\n" + "\n".join(zeilen) + f"\nDer jetzige Zustand bleibt im Punkt „vor dem Zurückgehen“ im Ordner timeshift/snapshots der Platte, auf der deine Punkte liegen. Trotzdem zurück: sudo {AUFRUF} zurueck NAME --trotzdem"
 
 
@@ -321,7 +321,7 @@ def zurueck(name, s, trotzdem=False):
     if name not in {p["name"] for p in punkte()}:
         raise Fehler("Diesen Sicherungspunkt gibt es nicht mehr.")
     if not trotzdem:
-        melde("Kniff sieht nach, was dabei verloren ginge …")
+        melde("Rastona sieht nach, was dabei verloren ginge …")
         v = verluste(name)
         if any(v.values()):
             raise Verlust(v)
@@ -334,7 +334,7 @@ def zurueck(name, s, trotzdem=False):
     melde("Das System geht zurück und startet gleich neu …")
     befehl = ["timeshift", "--restore", "--snapshot", name, "--target-device", aufbau[0], "--grub-device", aufbau[1], "--scripted", "--yes"]
     if os.path.isdir("/run/systemd/system"):        # überlebt das Ende der Oberfläche
-        r = lauf("systemd-run", "--unit=kniff-rueckweg", "--collect", "--wait", *befehl)
+        r = lauf("systemd-run", "--unit=rastona-rueckweg", "--collect", "--wait", *befehl)
     else:
         r = lauf(*befehl, start_new_session=True)
     raise Fehler("Timeshift hat das Zurückgehen nicht begonnen. Öffne „Timeshift“ und wähle dort den Punkt aus." + (f" ({r.returncode})" if r.returncode else ""))
@@ -361,7 +361,7 @@ def main(a):
             letzter = max((p.get("zeit", 0) for p in s["punkte"] if isinstance(p, dict)), default=0)
             if not s["an"] or not shutil.which("timeshift") or 0 <= time.time() - letzter < s["pause"] * 3600:
                 return 0
-            melde("Kniff legt vor dem Update einen Sicherungspunkt an. Das kann ein paar Minuten dauern …")
+            melde("Rastona legt vor dem Update einen Sicherungspunkt an. Das kann ein paar Minuten dauern …")
             lege_an(VORUPDATE, s)
             melde("Der Sicherungspunkt ist fertig.")
         elif was == "einrichten":
@@ -406,7 +406,7 @@ def main(a):
         return 5
     except Fehler as f:
         s["letzter"] = {"zeit": time.time(), "gut": False, "text": str(f)} if was in ("vorher", "punkt", "einrichten") else s["letzter"]
-        print("Kniff:", f, file=sys.stderr)
+        print("Rastona:", f, file=sys.stderr)
         return 0 if was == "vorher" else 4 if str(f) == "fenster" else 1
     finally:
         with contextlib.suppress(OSError):

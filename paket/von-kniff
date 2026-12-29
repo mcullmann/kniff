@@ -1,0 +1,75 @@
+#!/bin/sh
+# von-kniff [bruecke]   (als root)   Bis Fassung 0.62 hieß Rastona „Kniff“. Übernimmt einmal, was dazu am ganzen Rechner eingestellt ist:
+# Grenzen der KI, Bildschirmzeit, Sicherungspunkte vor Updates, abgewählte Funktionen, Handy-Kamera. Die alten Dateien bleiben liegen.
+# Läuft vor und nach dem Einrichten; was schon übernommen ist, bleibt unberührt. Einstellungen der Konten: rastona/vonkniff.py
+# bruecke   lässt eine Sitzung von Kniff, die gerade noch läuft, bis zum Abmelden weiterarbeiten.
+umask 022
+marke=/var/lib/rastona-von-kniff
+da=/usr/share/rastona
+if [ "$1" = bruecke ]; then
+    if [ ! -e /usr/share/kniff ] && pgrep -f 'kniff\.shell|/usr/share/kniff' >/dev/null 2>&1; then
+        mkdir -p /usr/share/kniff && touch /usr/share/kniff/nur-bis-zum-abmelden
+        ln -s $da/rastona /usr/share/kniff/kniff
+        ln -s $da/rastona /usr/share/kniff/rastona
+    fi
+    exit 0
+fi
+# Eine Brücke vom letzten Mal, über die niemand mehr geht
+if [ -e /usr/share/kniff/nur-bis-zum-abmelden ] && { [ "$1" = weg ] || ! pgrep -f 'kniff\.shell|/usr/share/kniff' >/dev/null 2>&1; }; then rm -r /usr/share/kniff; fi
+[ "$1" = weg ] && exit 0
+stand=$(cat $marke 2>/dev/null)
+[ "$stand" = fertig ] && exit 0
+if [ -z "$stand" ]; then
+    spur=
+    for d in /etc/kniff /usr/share/kniff/kniff/daten /var/lib/kniff /var/lib/kniff-* /etc/mod*/kniff-* /etc/xdg/autostart/*.von-kniff-abgeschaltet; do [ -e "$d" ] && spur=1; done
+    [ "$spur" ] || exit 0       # hier gab es Kniff nie
+fi
+
+nimm() { if [ -e "$1" ] && [ ! -e "$2" ]; then mkdir -p "$(dirname "$2")" && cp -p "$1" "$2"; fi; }
+if [ -z "$stand" ]; then
+    for d in abgewaehlt diktatmodell ki.json kinderzeit.json; do nimm /etc/kniff/$d /etc/rastona/$d; done
+    for d in abgewaehlt diktatmodell; do nimm /usr/share/kniff/$d /etc/rastona/$d; done      # dort lag es bis 0.47
+    nimm /var/lib/kniff-kinderzeit/stand.json /var/lib/rastona-kinderzeit/stand.json
+    nimm /var/lib/kniff-rueckweg/stand.json /var/lib/rastona-rueckweg/stand.json
+    nimm /var/lib/kniff/picom-nur-hier /var/lib/rastona/picom-nur-hier
+    echo kopiert > $marke
+fi
+[ -e $da/rastona/kinderzeit.py ] || exit 0        # der Rest braucht die eingerichtete Fassung
+
+# Der Autostart von picom und lxpolkit, den Kniff für andere Oberflächen abgeschaltet hat
+if command -v dpkg-divert >/dev/null 2>&1; then
+    for p in picom lxpolkit; do
+        d=/etc/xdg/autostart/$p.desktop
+        if dpkg-divert --list $d | grep -q 'kniff$'; then
+            dpkg-divert --package kniff --remove --rename --divert $d.von-kniff-abgeschaltet $d >/dev/null &&
+                dpkg-divert --package rastona --add --rename --divert $d.von-rastona-abgeschaltet $d >/dev/null
+        fi
+    done
+fi
+if [ -e /var/lib/rastona/picom-nur-hier ] && [ -e /etc/xdg/autostart/picom.desktop ]; then
+    sed -i 's/^OnlyShowIn=Kniff;$/OnlyShowIn=Rastona;/' /etc/xdg/autostart/picom.desktop
+    sh $da/picom-nur-hier wieder
+fi
+for d in /etc/modules-load.d /etc/modprobe.d; do
+    if [ -e $d/kniff-handykamera.conf ] && [ ! -e $d/rastona-handykamera.conf ]; then
+        sed -i 's/Kniff/Rastona/g; s/kniff/rastona/g' $d/kniff-handykamera.conf
+        mv $d/kniff-handykamera.conf $d/rastona-handykamera.conf
+    fi
+done
+an() { /usr/bin/python3 -I -c 'import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    sys.exit(0 if (d.get("an") is True or any(k.get("an") for k in (d.get("konten") or {}).values())) else 1)
+except (OSError, ValueError, AttributeError):
+    sys.exit(1)' "$1"; }
+# Fehlt der Rückweg-Eintrag, käme vor Updates kein Sicherungspunkt mehr, ohne dass es jemand merkt.
+if an /var/lib/rastona-rueckweg/stand.json; then
+    $da/rueckweg an && rm -f /etc/apt/apt.conf.d/05kniff-rueckweg /etc/pacman.d/hooks/05-kniff-rueckweg.hook /etc/dnf/libdnf5-plugins/actions.d/kniff-rueckweg.actions
+fi
+# Ebenso die Bildschirmzeit: Beim Entfernen von Kniff geht dessen Dienst aus.
+if an /etc/rastona/kinderzeit.json && [ -d /run/systemd/system ]; then
+    systemctl disable --now kniff-kinderzeit.service 2>/dev/null
+    systemctl daemon-reload
+    systemctl enable --now rastona-kinderzeit.service || exit 0       # beim nächsten Mal noch einmal versuchen
+fi
+echo fertig > $marke

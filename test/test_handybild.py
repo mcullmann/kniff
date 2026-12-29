@@ -14,7 +14,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import handybild as h  # noqa: E402
+from rastona import handybild as h  # noqa: E402
 
 AUFTRAG = {"art": "webcam", "geraet": "R5", "seite": "front", "mikro": True, "drehung": 0, "pin": "", "titel": "Webcam"}
 
@@ -51,7 +51,7 @@ class Nachsehen(unittest.TestCase):
 
     def test_kameraname_passt_zum_skript(self):
         self.assertIn(f'card_label="{h.KAMERANAME}"', (WURZEL / "paket/handybild-holen").read_text("utf-8"))
-        qml = (WURZEL / "kniff/qml/handy/Handy.qml").read_text("utf-8")
+        qml = (WURZEL / "rastona/qml/handy/Handy.qml").read_text("utf-8")
         for n in (h.KAMERANAME, h.MIKRONAME):
             self.assertIn(f"„{n}“", qml)
 
@@ -118,7 +118,7 @@ class Stand(unittest.TestCase):
         with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": o}):
             self.assertEqual(h.stand(), {})
             h.merke_stand("schirm", "laeuft")       # dieser Vorgang heißt nicht handybild
-            d = Path(o) / "kniff-handybild.json"
+            d = Path(o) / "rastona-handybild.json"
             d.write_text(json.dumps({"pid": 1 << 22, "art": "schirm", "stand": "laeuft", "text": ""}))
             self.assertEqual(h.stand(), {})
             h.merke_stand("webcam", "fehler", "Weg")
@@ -156,15 +156,15 @@ class Einrichten(unittest.TestCase):
         """deb-bauen nimmt allen Dateien das Recht zum Ausführen, außer den dort genannten."""
         import fnmatch
         ohne = re.findall(r"! -name '?([^' ]+)'?", next(z for z in (WURZEL / "paket/deb-bauen").read_text("utf-8").splitlines() if "chmod 644" in z))
-        alle = re.findall(r'install -m 755 \S+ "\$z/usr/share/kniff/([^"/]+)"', (WURZEL / "paket/dateien.sh").read_text("utf-8"))
+        alle = re.findall(r'install -m 755 \S+ "\$z/usr/share/rastona/([^"/]+)"', (WURZEL / "paket/dateien.sh").read_text("utf-8"))
         self.assertIn("handybild-holen", alle)
         self.assertEqual([n for n in alle if not any(fnmatch.fnmatch(n, m) for m in ohne)], ["picom-nur-hier"])       # ruft das Paket mit sh auf
 
     def test_kommt_ins_paket(self):
         with tempfile.TemporaryDirectory() as o:
             subprocess.run(["sh", WURZEL / "paket/dateien.sh", WURZEL, o], check=True)
-            self.assertTrue(os.access(Path(o) / "usr/share/kniff/handybild-holen", os.X_OK))
-            regel = (Path(o) / "usr/lib/udev/rules.d/70-kniff-handy.rules").read_text("utf-8")
+            self.assertTrue(os.access(Path(o) / "usr/share/rastona/handybild-holen", os.X_OK))
+            regel = (Path(o) / "usr/lib/udev/rules.d/70-rastona-handy.rules").read_text("utf-8")
             self.assertRegex(regel, re.compile(r'^ACTION!="remove".*TAG\+="uaccess"$', re.M))
 
 

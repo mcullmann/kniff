@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Fresser
+GenericName=Was füllt Speicher und Prozessor?
+Comment=Zeigt als Bild, was Speicherplatz, Arbeitsspeicher und Prozessor füllt
+Exec=/usr/bin/rastona fresser
+Icon=rastona-fresser
+Categories=System;Monitor;
+Keywords=speicher;speicherplatz;platz;voll;festplatte;ram;arbeitsspeicher;cpu;prozessor;langsam;aufräumen;taskmanager;programme beenden;disk usage;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-fresser
+Actions=ram;cpu;
+
+[Desktop Action ram]
+Name=Arbeitsspeicher
+Exec=/usr/bin/rastona fresser ram
+
+[Desktop Action cpu]
+Name=Prozessor
+Exec=/usr/bin/rastona fresser cpu

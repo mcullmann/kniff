@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import ablage, altsymbole  # noqa: E402
+from rastona import ablage, altsymbole  # noqa: E402
 
 
 class Bild(unittest.TestCase):
@@ -38,7 +38,7 @@ class Einfuegen(unittest.TestCase):
             self.assertEqual(ablage.einfuegetasten(k), ("Control_L", "Shift_L", "v"), k)
         for k in ("XTerm", "UXTerm", "URxvt"):
             self.assertEqual(ablage.einfuegetasten(k), ablage.AUSWAHLTASTEN, k)
-        for k in ("firefox", "Steam", "kniff-dateien", ""):
+        for k in ("firefox", "Steam", "rastona-dateien", ""):
             self.assertEqual(ablage.einfuegetasten(k), ("Control_L", "v"), k)
 
 

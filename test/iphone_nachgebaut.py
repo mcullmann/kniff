@@ -12,7 +12,7 @@ import gi  # noqa: E402
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from kniff import iphone as i, iphonemusik as m  # noqa: E402
+from rastona import iphone as i, iphonemusik as m  # noqa: E402
 
 A, G = "/org/bluez/hci0", "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"
 ORTE = {i.ANKUENDIGUNG: G + "/service0030/char0031", i.FRAGEN: G + "/service0030/char0034", i.ANTWORTEN: G + "/service0030/char0036"}

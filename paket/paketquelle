@@ -1,16 +1,16 @@
 #!/bin/sh
-# paketquelle an|aus|weg|stand|schluessel   Trägt die Paketquelle von Kniff in die Paketverwaltung ein oder nimmt sie wieder heraus.
-# Danach kommt Kniff mit den gewöhnlichen Linux-Updates. aus merkt sich das als Wunsch, weg nicht. schluessel erneuert nach einem Update nur den Schlüssel. Alles außer stand braucht Verwaltungsrechte. Beschreibung: docs/updates.md
+# paketquelle an|aus|weg|stand|schluessel   Trägt die Paketquelle von Rastona in die Paketverwaltung ein oder nimmt sie wieder heraus.
+# Danach kommt Rastona mit den gewöhnlichen Linux-Updates. aus merkt sich das als Wunsch, weg nicht. schluessel erneuert nach einem Update nur den Schlüssel. Alles außer stand braucht Verwaltungsrechte. Beschreibung: docs/updates.md
 # Rückgabe von stand: 0 = eingetragen, 1 = nicht eingetragen, 3 = gibt es für dieses System nicht
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
 hier=$(cd "$(dirname "$0")" && pwd)
 schluessel=$hier/paketquelle.asc
-netz=${KNIFF_PAKETQUELLE:-https://raw.githubusercontent.com/mcullmann/kniff/pakete}
-apt_ort=/etc/apt/sources.list.d/kniff.list
-apt_schluessel=/etc/apt/keyrings/kniff.asc
-rpm_schluessel=/etc/pki/rpm-gpg/RPM-GPG-KEY-kniff
+netz=${RASTONA_PAKETQUELLE:-https://raw.githubusercontent.com/mcullmann/kniff/pakete}
+apt_ort=/etc/apt/sources.list.d/rastona.list
+apt_schluessel=/etc/apt/keyrings/rastona.asc
+rpm_schluessel=/etc/pki/rpm-gpg/RPM-GPG-KEY-rastona
 hat() { command -v "$1" >/dev/null 2>&1; }
 
 art=$( [ -r /etc/os-release ] && . /etc/os-release; echo " $ID $ID_LIKE " )
@@ -23,17 +23,17 @@ case $art in
 esac
 case $system in
     debian) ort=$apt_ort ;;
-    fedora) ort=/etc/yum.repos.d/kniff.repo ;;
-    suse) ort=/etc/zypp/repos.d/kniff.repo ;;
-    arch) ort=/etc/pacman.d/kniff.conf ;;
+    fedora) ort=/etc/yum.repos.d/rastona.repo ;;
+    suse) ort=/etc/zypp/repos.d/rastona.repo ;;
+    arch) ort=/etc/pacman.d/rastona.conf ;;
     *) if [ "$1" = stand ]; then exit 3; fi
-       echo "Für dieses System gibt es keine Paketquelle von Kniff." >&2; exit 3 ;;
+       echo "Für dieses System gibt es keine Paketquelle von Rastona." >&2; exit 3 ;;
 esac
 if [ "$1" = stand ] && ! [ -r "$schluessel" ]; then exit 3; fi
-merke() {       # Der Wunsch gilt auch, wenn Kniff noch einmal eingerichtet wird.
-    alt=$(grep -vsx updates /etc/kniff/abgewaehlt || true)
+merke() {       # Der Wunsch gilt auch, wenn Rastona noch einmal eingerichtet wird.
+    alt=$(grep -vsx updates /etc/rastona/abgewaehlt || true)
     if [ "$1" = aus ]; then alt=$(echo $alt updates); fi
-    sh "$hier/auswahl-merken" "$alt" "$(cat /etc/kniff/diktatmodell 2>/dev/null)"
+    sh "$hier/auswahl-merken" "$alt" "$(cat /etc/rastona/diktatmodell 2>/dev/null)"
 }
 schreibe() { mkdir -p "$(dirname "$1")"; cat > "$1.neu"; chmod 644 "$1.neu"; mv "$1.neu" "$1"; }
 
@@ -57,14 +57,14 @@ an)
     case $system in
     debian)
         schreibe $apt_schluessel < "$schluessel"
-        echo "# Kniff kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/kniff/paketquelle aus
+        echo "# Rastona kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/rastona/paketquelle aus
 deb [signed-by=$apt_schluessel] $netz/apt stabil main" | schreibe $apt_ort ;;
     fedora|suse)
         schreibe $rpm_schluessel < "$schluessel"
         rpm --import $rpm_schluessel
-        echo "# Kniff kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/kniff/paketquelle aus
-[kniff]
-name=Kniff
+        echo "# Rastona kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/rastona/paketquelle aus
+[rastona]
+name=Rastona
 baseurl=$netz/rpm/$system
 enabled=1
 autorefresh=1
@@ -78,16 +78,16 @@ skip_if_unavailable=1" | schreibe $ort ;;
         [ -d /etc/pacman.d/gnupg ] || pacman-key --init
         # Ohne eigenen Hauptschlüssel des Rechners kann pacman nichts bestätigen; --init legt ihn an und lässt Vorhandenes in Ruhe.
         pacman_schluessel || { pacman-key --init >/dev/null 2>&1; pacman_schluessel; } ||
-            { echo "pacman hat den Schlüssel von Kniff nicht angenommen." >&2; exit 1; }
-        echo "# Kniff kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/kniff/paketquelle aus
-[kniff]
+            { echo "pacman hat den Schlüssel von Rastona nicht angenommen." >&2; exit 1; }
+        echo "# Rastona kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/rastona/paketquelle aus
+[rastona]
 SigLevel = PackageRequired DatabaseNever
 Server = $netz/arch" | schreibe $ort
         grep -qxF "Include = $ort" /etc/pacman.conf || printf '\nInclude = %s\n' $ort >> /etc/pacman.conf ;;
     esac
     merke an
     ;;
-schluessel)     # nach jedem Update von Kniff; sonst kämen nach einem Wechsel des Schlüssels nie wieder Updates an
+schluessel)     # nach jedem Update von Rastona; sonst kämen nach einem Wechsel des Schlüssels nie wieder Updates an
     if ! [ -e "$ort" ] || ! [ -r "$schluessel" ]; then exit 0; fi
     case $system in
         debian) schreibe $apt_schluessel < "$schluessel" ;;
@@ -106,10 +106,10 @@ aus|weg)
     rm -f "$ort" $apt_schluessel $rpm_schluessel
     case $system in
         debian) rm -f /var/lib/apt/lists/*_mcullmann_kniff_pakete_apt_* ;;
-        arch) rm -f /var/lib/pacman/sync/kniff.db
+        arch) rm -f /var/lib/pacman/sync/rastona.db
             if [ -r "$schluessel" ]; then pacman-key --delete $(abdruck) >/dev/null 2>&1 || true; fi ;;
-        # Während die Paketverwaltung Kniff entfernt, ist ihre Datenbank gesperrt; dann erledigt das „installieren --zurueck“.
-        *) if [ "$1" = aus ]; then rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*Kniff Paketquelle.*//p' | xargs -r rpm -e 2>/dev/null || true; fi ;;
+        # Während die Paketverwaltung Rastona entfernt, ist ihre Datenbank gesperrt; dann erledigt das „installieren --zurueck“.
+        *) if [ "$1" = aus ]; then rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*\(Rastona\|Kniff\) Paketquelle.*//p' | xargs -r rpm -e 2>/dev/null || true; fi ;;
     esac
     if [ "$1" = aus ]; then merke aus; fi ;;
 *)

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from kniff import backup
+from rastona import backup
 
 
 class Bund:
@@ -128,7 +128,7 @@ class OhneRestic(Umgebung):
         with mock.patch.object(backup, "eng", lambda p: False):
             self.assertEqual(r.fehler("write /platte/data/00/tmp: no space left on device").art, "voll")
             self.assertEqual(r.fehler("write /tmp/restic-temp-pack-1: no space left on device").art, "heimvoll")
-            self.assertIn("hinsollen", str(r.fehler("write /ziel/.kniff-holen-x/a: no space left on device", "/ziel/.kniff-holen-x")))
+            self.assertIn("hinsollen", str(r.fehler("write /ziel/.rastona-holen-x/a: no space left on device", "/ziel/.rastona-holen-x")))
             self.assertEqual(backup.Restic("s3:x/y", "x").fehler("no space left on device").art, "voll")
 
     def test_eigener_rechner_voll(self):
@@ -170,7 +170,7 @@ class OhneRestic(Umgebung):
         self.assertFalse(backup.erreichbar({**z, "pfad": "/gibt/es/nicht"}))
 
 
-GANZ = unittest.skipUnless(os.environ.get("KNIFF_GANZ"), "dauert Minuten; mit KNIFF_GANZ=1")     # restic rechnet absichtlich lange an jedem Passwort
+GANZ = unittest.skipUnless(os.environ.get("RASTONA_GANZ"), "dauert Minuten; mit RASTONA_GANZ=1")     # restic rechnet absichtlich lange an jedem Passwort
 
 
 @unittest.skipUnless(shutil.which("restic"), "restic fehlt")
@@ -217,7 +217,7 @@ class MitRestic(Umgebung):
         self.assertEqual([v for k, v in da.items() if k.startswith("Dokumente/brief (Backup ")], ["Hallo"])
         self.assertEqual(da["Bilder/Urlaub, 2026/a.jpg"], "Bild")
         self.assertEqual((a["neu"], a["daneben"], a["schonda"]), (1, 1, 2))
-        self.assertFalse(list(self.heim.glob(".kniff-holen-*")))
+        self.assertFalse(list(self.heim.glob(".rastona-holen-*")))
 
     @GANZ
     def test_alter_platz_nur_fehlende_und_ersetzen(self):
@@ -285,7 +285,7 @@ class MitRestic(Umgebung):
     @GANZ
     def test_passwort_nirgends_lesbar(self):
         self.sichere()
-        for p in [*(self.heim / ".config").rglob("*"), *(self.heim / ".cache/kniff").rglob("*"), *self.platte.rglob("*")]:
+        for p in [*(self.heim / ".config").rglob("*"), *(self.heim / ".cache/rastona").rglob("*"), *self.platte.rglob("*")]:
             if p.is_file():
                 self.assertNotIn(b"geheim", p.read_bytes(), p)
 
@@ -336,7 +336,7 @@ class MitRestic(Umgebung):
         for _ in range(2):
             self.assertTrue(self.sichere()["geschrumpft"])
         self.assertIn(voll, [s["id"] for s in self.r().staende()])
-        backup.standdatei().unlink()        # neu verbunden: Kniff weiß nichts mehr von früher
+        backup.standdatei().unlink()        # neu verbunden: Rastona weiß nichts mehr von früher
         self.r().muss("forget", *[s["id"] for s in self.r().staende() if s["id"] != voll])
         self.assertTrue(self.sichere()["geschrumpft"])
         backup.schrumpfen_gewollt(self.z["id"])
@@ -383,23 +383,23 @@ class MitRestic(Umgebung):
         self.assertTrue(z["mitzettel"])
         with self.assertRaises(backup.Fehler):
             backup.neue_rettung(backup.ziel(), "RETTUNG2")
-        self.assertTrue(backup.aendere_passwort(backup.ziel(), "neues"), "das vergessene Passwort gilt noch, und das sagt Kniff")
+        self.assertTrue(backup.aendere_passwort(backup.ziel(), "neues"), "das vergessene Passwort gilt noch, und das sagt Rastona")
         self.assertFalse(backup.ziel()["mitzettel"])
         self.assertEqual([oeffnet(p) for p in ("neues", "RETTUNG", "geheim")], [True, True, True])
         backup.neue_rettung(backup.ziel(), "RETTUNG2")
         self.assertEqual([oeffnet(p) for p in ("RETTUNG", "RETTUNG2")], [False, True])
         backup.datei().unlink()
         self.assertFalse(backup.verbinde(ort, "neues")["mitzettel"])
-        self.assertTrue(backup.neue_rettung(backup.ziel(), "RETTUNG3") is False and not oeffnet("RETTUNG2"), "auch mit dem Passwort verbunden kennt Kniff den alten Zettel")
+        self.assertTrue(backup.neue_rettung(backup.ziel(), "RETTUNG3") is False and not oeffnet("RETTUNG2"), "auch mit dem Passwort verbunden kennt Rastona den alten Zettel")
 
     @GANZ
     def test_abgeschossenes_zurueckholen(self):
         self.sichere()
-        rest = self.heim / ".kniff-holen-abc"
+        rest = self.heim / ".rastona-holen-abc"
         rest.mkdir()
         (rest / "x.txt").write_text("x")
         s = self.sichere()
-        self.assertFalse([d for d in self.r().inhalt(s["stand"], alles=True) if "kniff-holen" in d["path"]])
+        self.assertFalse([d for d in self.r().inhalt(s["stand"], alles=True) if "rastona-holen" in d["path"]])
         backup.einstellungen.sichere(backup.merkort(), {"ordner": str(rest)})
         backup.hole(self.z, "latest", [], str(self.t))
         self.assertFalse(rest.exists())
@@ -420,9 +420,9 @@ class MitRestic(Umgebung):
         voll.mkdir()
         (voll / "meins.txt").write_text("meins")
         z = backup.richte_ein({"art": "ordner", "name": "Zwei", "pfad": str(voll)}, "geheim")
-        self.assertEqual(Path(z["pfad"]).name, "Kniff-Backup")
+        self.assertEqual(Path(z["pfad"]).name, "Rastona-Backup")
         z = backup.richte_ein({"art": "ordner", "name": "Drei", "pfad": str(voll)}, "geheim")
-        self.assertEqual(Path(z["pfad"]).name, "Kniff-Backup 2")
+        self.assertEqual(Path(z["pfad"]).name, "Rastona-Backup 2")
         self.assertEqual((voll / "meins.txt").read_text(), "meins")
         self.assertEqual(len(backup.suche_backup(voll)), 2)
 
@@ -505,7 +505,7 @@ class MitRestic(Umgebung):
         self.assertEqual(backup.main(["jetzt"]), 0)
         self.assertEqual(backup.main(["holen", "latest", str(self.heim / "Dokumente"), "--nach", str(self.t)]), 0)
         self.assertEqual(backup.main(["holen", "latest"]), 1, "ohne Ziel wird nichts geholt")
-        self.assertEqual(json.loads((self.heim / ".cache/kniff/backup-geholt.json").read_text())["dateien"], 3)
+        self.assertEqual(json.loads((self.heim / ".cache/rastona/backup-geholt.json").read_text())["dateien"], 3)
         self.assertIsNone(backup.main([]))
 
 

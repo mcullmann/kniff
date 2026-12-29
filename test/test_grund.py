@@ -9,15 +9,15 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import skins  # noqa: E402
+from rastona import skins  # noqa: E402
 
 try:
     from PyQt6.QtGui import QColor, QImage
 
-    from kniff import bewegung, grund
+    from rastona import bewegung, grund
 except ImportError:
     bewegung = grund = None
-SZENEN = json.loads((WURZEL / "kniff/daten/bewegung.json").read_text("utf-8"))
+SZENEN = json.loads((WURZEL / "rastona/daten/bewegung.json").read_text("utf-8"))
 
 
 class Szenen(unittest.TestCase):
@@ -41,13 +41,13 @@ class Szenen(unittest.TestCase):
                     self.assertEqual((x, b), (0, 1440), skin)
 
     def test_motive_gibt_es(self):
-        katalog = json.loads((WURZEL / "kniff/daten/system.json").read_text("utf-8"))
+        katalog = json.loads((WURZEL / "rastona/daten/system.json").read_text("utf-8"))
         werte = next([w for w, _ in o["werte"]] for s in katalog for t in s["teile"] for o in t.get("optionen", []) if o["id"] == "grund.bewegt")
-        qml = (WURZEL / "kniff/qml/Bewegt.qml").read_text("utf-8")
+        qml = (WURZEL / "rastona/qml/Bewegt.qml").read_text("utf-8")
         gebaut = set(re.findall(r"id: (\w+)\n        Item", qml))
         self.assertEqual(set(werte) - {"aus", "bild"}, gebaut)
         self.assertLessEqual({s["motiv"] for s in SZENEN.values() if "motiv" in s}, gebaut)
-        seite = (WURZEL / "kniff/qml/einstellungen/Bewegung.qml").read_text("utf-8")
+        seite = (WURZEL / "rastona/qml/einstellungen/Bewegung.qml").read_text("utf-8")
         self.assertEqual(re.findall(r'\["(\w+)", "[^"]+", "\w+"\]', seite), werte)
 
 

@@ -1,13 +1,13 @@
 #!/bin/sh
-# Richtet Kniff ein oder entfernt es wieder:  ./installieren   |   ./installieren --zurueck
+# Richtet Rastona ein oder entfernt es wieder:  ./installieren   |   ./installieren --zurueck
 # Zuerst fragt ein kurzer Assistent, ob alles Empfohlene kommen soll oder nur ein Teil. Für Fortgeschrittene:
 #   --auswahl        gleich zur Auswahl der Funktionen
 #   --express        was für diesen Rechner empfohlen ist, ohne Assistent
-#   --ohne ki,backup diese Funktionen weglassen, ohne Assistent (Kennungen: kniff/daten/funktionen.txt)
-#   --diktat whisper dieses Modell zum Diktieren vorschlagen (Kennungen: kniff/daten/diktatmodelle.txt)
+#   --ohne ki,backup diese Funktionen weglassen, ohne Assistent (Kennungen: rastona/daten/funktionen.txt)
+#   --diktat whisper dieses Modell zum Diktieren vorschlagen (Kennungen: rastona/daten/diktatmodelle.txt)
 #   --text           Assistent im Terminal statt im Fenster
 #   --ja             gar nichts fragen; es bleibt bei der letzten Auswahl, beim ersten Mal kommt alles Empfohlene
-# Die bisherige Oberfläche bleibt unverändert; Kniff steht danach zusätzlich im Anmeldebild zur Wahl.
+# Die bisherige Oberfläche bleibt unverändert; Rastona steht danach zusätzlich im Anmeldebild zur Wahl.
 # Geht auch ohne vorheriges Herunterladen; dann holt sich das Skript den Rest selbst.
 set -e
 quelle=https://github.com/mcullmann/kniff/archive/refs/heads/main.tar.gz
@@ -44,17 +44,19 @@ paketverwaltung() {
     done
 }
 # Void und Alpine: kein eigenes Paket, dafür eine Liste, damit sich alles wieder restlos entfernen lässt.
-liste=/usr/share/kniff/dateiliste
-weg_nach_liste() {
+liste=/usr/share/rastona/dateiliste
+weg_nach_liste() {      # $1 = ganz: mit allem, was dazu eingestellt ist; $2 = kniff für die Fassungen bis 0.62
+    n=${2:-rastona}
     [ -r "$liste" ] || return 0
     if [ "$1" = ganz ]; then
-        mit_rechten sh /usr/share/kniff/picom-nur-hier aus
-        if [ -e /usr/share/kniff/auswahl-merken ]; then mit_rechten sh /usr/share/kniff/auswahl-merken --weg; fi
+        mit_rechten sh /usr/share/$n/picom-nur-hier aus
+        if [ -e /usr/share/$n/auswahl-merken ]; then mit_rechten sh /usr/share/$n/auswahl-merken --weg; fi
+        if [ -e /usr/share/$n/von-kniff ]; then mit_rechten sh /usr/share/$n/von-kniff weg; fi
     fi
     while read -r d; do
-        case $d in /usr/*kniff*|/etc/fonts/*kniff*) mit_rechten rm -f "$d" ;; esac
+        case $d in /usr/*$n*|/etc/fonts/*$n*|/usr/bin/kniff|/usr/share/xsessions/kniff.desktop) mit_rechten rm -f "$d" ;; esac
     done < "$liste"
-    mit_rechten rm -rf /usr/share/kniff /usr/share/doc/kniff /usr/share/fonts/kniff
+    mit_rechten rm -rf /usr/share/$n /usr/share/doc/$n /usr/share/fonts/$n
 }
 
 immer= zurueck= express= gewaehlt= assistent= naechstes= modell=
@@ -83,17 +85,19 @@ system=$(paketverwaltung)
 name=$( [ -r /etc/os-release ] && . /etc/os-release; echo "${PRETTY_NAME:-diesem System}" )
 
 if [ "$zurueck" = 1 ]; then
-    ja "Kniff von diesem Rechner entfernen? Deine Dateien und die andere Oberfläche bleiben."
-    if hat dpkg && dpkg -s kniff >/dev/null 2>&1; then mit_rechten apt-get remove ${immer:+-y} kniff
-    elif hat rpm && rpm -q kniff >/dev/null 2>&1; then
-        if hat dnf; then mit_rechten dnf remove ${immer:+-y} kniff; else mit_rechten zypper ${immer:+-n} remove kniff; fi
+    ja "Rastona von diesem Rechner entfernen? Deine Dateien und die andere Oberfläche bleiben."
+    p=rastona
+    if [ ! -e /usr/share/rastona/rastona ] && [ -e /usr/share/kniff/kniff/daten ]; then p=kniff liste=/usr/share/kniff/dateiliste; fi      # der Name bis 0.62
+    if hat dpkg && dpkg -s $p >/dev/null 2>&1; then mit_rechten apt-get remove ${immer:+-y} $p
+    elif hat rpm && rpm -q $p >/dev/null 2>&1; then
+        if hat dnf; then mit_rechten dnf remove ${immer:+-y} $p; else mit_rechten zypper ${immer:+-n} remove $p; fi
         # Der Schlüssel der Paketquelle; während des Entfernens ist die Datenbank dafür gesperrt.
-        schluessel=$(rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*Kniff Paketquelle.*//p')
+        schluessel=$(rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*\(Rastona\|Kniff\) Paketquelle.*//p')
         if [ -n "$schluessel" ]; then mit_rechten rpm -e $schluessel; fi
-    elif hat pacman && pacman -Q kniff >/dev/null 2>&1; then mit_rechten pacman -R ${immer:+--noconfirm} kniff
-    elif [ -r "$liste" ]; then weg_nach_liste ganz
-    else stopp "Kniff ist hier nicht eingerichtet."; fi
-    echo "Kniff ist entfernt. Deine Einstellungen liegen noch in ~/.config/kniff."
+    elif hat pacman && pacman -Q $p >/dev/null 2>&1; then mit_rechten pacman -R ${immer:+--noconfirm} $p
+    elif [ -r "$liste" ]; then weg_nach_liste ganz $p
+    else stopp "Rastona ist hier nicht eingerichtet."; fi
+    echo "Rastona ist entfernt. Deine Einstellungen liegen noch in ~/.config/rastona."
     exit 0
 fi
 
@@ -101,7 +105,7 @@ if [ -e /run/ostree-booted ] || awk '($2 == "/" || $2 == "/usr") && $4 ~ /^ro(,|
     stopp "Auf $name ist das Grundsystem schreibgeschützt; dieses Skript kann es nicht erweitern. Es wurde nichts verändert." \
         "Was stattdessen geht, steht in docs/einrichten.md: https://github.com/mcullmann/kniff/blob/main/docs/einrichten.md"
 fi
-[ -n "$system" ] || stopp "Die Paketverwaltung von $name kennt Kniff nicht. Es wurde nichts verändert." \
+[ -n "$system" ] || stopp "Die Paketverwaltung von $name kennt Rastona nicht. Es wurde nichts verändert." \
     "Wie es von Hand geht, steht in docs/einrichten.md: https://github.com/mcullmann/kniff/blob/main/docs/einrichten.md"
 
 tmp=$(mktemp -d)
@@ -110,60 +114,65 @@ chmod 755 "$tmp"
 hier=
 case $0 in */installieren|installieren) hier=$(cd "$(dirname "$0")" && pwd) ;; esac
 if [ -z "$hier" ] || ! [ -r "$hier/paket/dateien.sh" ]; then
-    echo "Kniff wird heruntergeladen …"
-    if hat curl; then curl -fsSL "$quelle" -o "$tmp/kniff.tar.gz"
-    elif hat wget; then wget -qO "$tmp/kniff.tar.gz" "$quelle"
+    echo "Rastona wird heruntergeladen …"
+    if hat curl; then curl -fsSL "$quelle" -o "$tmp/rastona.tar.gz"
+    elif hat wget; then wget -qO "$tmp/rastona.tar.gz" "$quelle"
     else stopp "Zum Herunterladen fehlt curl oder wget."; fi
-    tar xzf "$tmp/kniff.tar.gz" -C "$tmp"
-    hier=$tmp/kniff-main
+    tar xzf "$tmp/rastona.tar.gz" -C "$tmp"
+    hier=$(echo "$tmp"/*-main)       # der Ordner heißt wie das Repository
 fi
 
-# Welche Funktionen kommen dazu? Abgewähltes merkt sich /etc/kniff, damit es bei der nächsten Fassung dabei bleibt (bis 0.47: /usr/share/kniff).
-bisher=$(cat /etc/kniff/abgewaehlt 2>/dev/null || cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
+# Welche Funktionen kommen dazu? Abgewähltes merkt sich /etc/rastona, damit es bei der nächsten Fassung dabei bleibt.
+# Bis 0.62 hieß Rastona „Kniff“; dann gilt, was dort gewählt war.
+bisher=$(cat /etc/rastona/abgewaehlt 2>/dev/null || cat /etc/kniff/abgewaehlt 2>/dev/null || cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
 bisher=$(echo $bisher)
-KNIFF_OHNE=$bisher
-# Das gewünschte Modell zum Diktieren; ohne Angabe richtet sich Kniff nach dem Rechner.
-diktat_bisher=$(cat /etc/kniff/diktatmodell 2>/dev/null || cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
-KNIFF_DIKTAT=$diktat_bisher
-export KNIFF_OHNE KNIFF_DIKTAT
+RASTONA_OHNE=$bisher
+# Das gewünschte Modell zum Diktieren; ohne Angabe richtet sich Rastona nach dem Rechner.
+diktat_bisher=$(cat /etc/rastona/diktatmodell 2>/dev/null || cat /etc/kniff/diktatmodell 2>/dev/null || cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
+RASTONA_DIKTAT=$diktat_bisher
+export RASTONA_OHNE RASTONA_DIKTAT
 if [ -n "$modell" ]; then
-    grep -q "^$modell |" "$hier/kniff/daten/diktatmodelle.txt" || stopp "Das Modell „$modell“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/kniff/daten/diktatmodelle.txt" | tr '\n' ' ')"
+    grep -q "^$modell |" "$hier/rastona/daten/diktatmodelle.txt" || stopp "Das Modell „$modell“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/rastona/daten/diktatmodelle.txt" | tr '\n' ' ')"
 fi
 if [ -n "$ohne_neu" ]; then
-    KNIFF_OHNE=$(echo $gewaehlt)
-    for k in $KNIFF_OHNE; do
-        grep -q "^$k |" "$hier/kniff/daten/funktionen.txt" || stopp "Die Funktion „$k“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/kniff/daten/funktionen.txt" | tr '\n' ' ')"
+    RASTONA_OHNE=$(echo $gewaehlt)
+    for k in $RASTONA_OHNE; do
+        grep -q "^$k |" "$hier/rastona/daten/funktionen.txt" || stopp "Die Funktion „$k“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/rastona/daten/funktionen.txt" | tr '\n' ' ')"
     done
 else
     # Mit --ja und beim ersten Mal gilt die Empfehlung, danach die letzte Auswahl.
-    if [ -n "$express" ] || { [ "$immer" = 1 ] && [ ! -e /usr/share/kniff/kniff ]; }; then assistent=--empfehlung
+    if [ -n "$express" ] || { [ "$immer" = 1 ] && [ ! -e /usr/share/rastona/rastona ] && [ ! -e /usr/share/kniff/kniff ]; }; then assistent=--empfehlung
     elif [ "$immer" = 1 ]; then assistent=
     else assistent=" $assistent"; fi
     if [ -n "$assistent" ]; then
         sh "$hier/paket/assistent" $system "$tmp/ohne" $assistent || { echo "Es wurde nichts verändert."; exit 1; }
-        KNIFF_OHNE=$(cat "$tmp/ohne")
-        KNIFF_DIKTAT=$(cat "$tmp/ohne.diktat" 2>/dev/null || true)
+        RASTONA_OHNE=$(cat "$tmp/ohne")
+        RASTONA_DIKTAT=$(cat "$tmp/ohne.diktat" 2>/dev/null || true)
     fi
 fi
-if [ -n "$modell" ]; then KNIFF_DIKTAT=$modell; fi
+if [ -n "$modell" ]; then RASTONA_DIKTAT=$modell; fi
 # Was vorher abgewählt war und jetzt dazukommt. Die Paketverwaltungen holen Empfohlenes nur beim ersten Einrichten von selbst.
 neu=
 for k in $bisher; do
-    case " $KNIFF_OHNE " in *" $k "*) ;; *) neu="$neu $(sh "$hier/paket/bausteine" $system gut "$k" | tr '\n' ' ')" ;; esac
+    case " $RASTONA_OHNE " in *" $k "*) ;; *) neu="$neu $(sh "$hier/paket/bausteine" $system gut "$k" | tr '\n' ' ')" ;; esac
 done
 # Das Paket ist immer dasselbe und empfiehlt alles. Was zu Abgewähltem gehört und noch nicht da ist, soll die Paketverwaltung weglassen.
 sh "$hier/paket/bausteine" $system > "$tmp/gewollt"
-weglassen=$(KNIFF_OHNE='' sh "$hier/paket/bausteine" $system | grep -vxFf "$tmp/gewollt" || true)
+weglassen=$(RASTONA_OHNE='' sh "$hier/paket/bausteine" $system | grep -vxFf "$tmp/gewollt" || true)
 weglassen=$(echo $weglassen)
 
 # War picom vorher nicht da, soll es sich nicht in den anderen Oberflächen starten; im .deb erledigt das dessen postinst.
 picom_da=
 if hat picom; then picom_da=1; fi
+if [ -e /usr/share/kniff/kniff/daten ]; then
+    echo "Kniff heißt jetzt Rastona. Das neue Paket löst das alte ab, deine Einstellungen kommen mit."
+    mit_rechten sh "$hier/paket/von-kniff"      # bevor das alte Paket beim Gehen aufräumt
+fi
 echo "$name erkannt. Gleich zeigt die Paketverwaltung, welche Bausteine dazukommen, und fragt nach."
 case $system in
 debian)
     sh "$hier/paket/deb-bauen" "$tmp" >/dev/null
-    chmod 644 "$tmp"/kniff_*.deb
+    chmod 644 "$tmp"/rastona_*.deb
     # Der Schalter „Ordner | Pfad“ im Dateiverwalter Nemo braucht dessen Python-Anbindung; ohne Nemo ist sie überflüssig.
     dazu=
     if dpkg -s nemo >/dev/null 2>&1; then dazu=nemo-python; fi
@@ -175,8 +184,8 @@ debian)
     for p in $weglassen; do
         if ! dpkg -s "$p" >/dev/null 2>&1 && apt-cache show "$p" >/dev/null 2>&1; then extra="$extra $p-"; fi
     done
-    mit_eingabe mit_rechten apt-get install ${immer:+-y} "$tmp"/kniff_*.deb $dazu $extra
-    # Wie alles, was Kniff mitbringt: Es darf wieder gehen, wenn Kniff geht.
+    mit_eingabe mit_rechten apt-get install ${immer:+-y} "$tmp"/rastona_*.deb $dazu $extra
+    # Wie alles, was Rastona mitbringt: Es darf wieder gehen, wenn Rastona geht.
     extra=$(for p in $extra; do case $p in *-) ;; *) echo "$p" ;; esac; done)
     if [ -n "$extra" ]; then mit_rechten apt-mark auto $extra >/dev/null || true; fi
     ;;
@@ -186,7 +195,7 @@ fedora)
         mit_eingabe mit_rechten dnf install ${immer:+-y} rpm-build
     fi
     sh "$hier/paket/rpm-bauen" fedora "$tmp" >/dev/null
-    mit_eingabe mit_rechten dnf install ${immer:+-y} ${weglassen:+--exclude="$(echo $weglassen | tr ' ' ',')"} "$tmp"/kniff-*.rpm
+    mit_eingabe mit_rechten dnf install ${immer:+-y} ${weglassen:+--exclude="$(echo $weglassen | tr ' ' ',')"} "$tmp"/rastona-*.rpm
     if [ -n "$neu" ]; then mit_eingabe mit_rechten dnf install ${immer:+-y} --skip-unavailable $neu; fi
     ;;
 suse)
@@ -199,46 +208,51 @@ suse)
         neu=$(sh "$hier/paket/bausteine" suse gut | while read -r p; do if zypper -nq search -x "$p" </dev/null >/dev/null 2>&1; then echo "$p"; fi; done)
     fi
     # Das Paket ist selbst gebaut und deshalb nicht unterschrieben.
-    mit_eingabe mit_rechten zypper ${immer:+-n} install ${weglassen:+--no-recommends} --allow-unsigned-rpm "$tmp"/kniff-*.rpm $neu
+    mit_eingabe mit_rechten zypper ${immer:+-n} install ${weglassen:+--no-recommends} --allow-unsigned-rpm "$tmp"/rastona-*.rpm $neu
     ;;
 arch)
     sh "$hier/paket/pacman-bauen" "$tmp" >/dev/null
     # Arch rät von Teilaktualisierungen ab; deshalb ohne -y und mit dem Stand, den der Rechner schon hat.
     mit_eingabe mit_rechten pacman -S --needed --asdeps ${immer:+--noconfirm} $(sh "$hier/paket/bausteine" arch) ||
         stopp "" "Das hat nicht geklappt. Meist hilft es, zuerst den ganzen Rechner zu aktualisieren:  sudo pacman -Syu"
-    mit_eingabe mit_rechten pacman -U ${immer:+--noconfirm} --overwrite 'usr/*kniff*' "$tmp"/kniff-*.pkg.tar.gz
+    # Ohne Rückfrage lehnt pacman es ab, ein Paket durch ein anderes zu ersetzen.
+    if pacman -Q kniff >/dev/null 2>&1 && ! pacman -Q rastona >/dev/null 2>&1; then mit_rechten pacman -Rdd --noconfirm kniff; fi
+    mit_eingabe mit_rechten pacman -U ${immer:+--noconfirm} --overwrite 'usr/*rastona*' "$tmp"/rastona-*.pkg.tar.gz
     ;;
 void|alpine)
     pakete=$(sh "$hier/paket/bausteine" $system)
-    ja "Kniff mit diesen Paketen installieren? $(echo $pakete)"
+    ja "Rastona mit diesen Paketen installieren? $(echo $pakete)"
     if [ $system = void ]; then mit_rechten xbps-install -Sy $pakete ||
         stopp "" "Das hat nicht geklappt. Meist hilft es, zuerst den ganzen Rechner zu aktualisieren:  sudo xbps-install -Su"
     else mit_rechten apk add $pakete; fi
     weg_nach_liste
+    if [ -r /usr/share/kniff/dateiliste ]; then (liste=/usr/share/kniff/dateiliste; weg_nach_liste nur kniff); fi
     sh "$hier/paket/dateien.sh" "$hier" "$tmp/dateien"
-    (cd "$tmp/dateien" && find . -type f | sed 's/^\.//') > "$tmp/dateiliste"
+    (cd "$tmp/dateien" && find . ! -type d | sed 's/^\.//') > "$tmp/dateiliste"
     mit_rechten sh "$hier/paket/dateien.sh" "$hier" /
     mit_rechten install -m 644 "$tmp/dateiliste" "$liste"
     ;;
 esac
-if [ "$system" != debian ] && [ -z "$picom_da" ]; then mit_rechten sh /usr/share/kniff/picom-nur-hier an; fi
-mit_rechten sh /usr/share/kniff/auswahl-merken "$KNIFF_OHNE" "$KNIFF_DIKTAT"
-# Ab jetzt kommt Kniff mit den Linux-Updates, wo es eine Paketquelle dafür gibt (Rückgabe 3 = gibt es nicht).
+if [ "$system" != debian ] && [ -z "$picom_da" ]; then mit_rechten sh /usr/share/rastona/picom-nur-hier an; fi
+if [ -d /etc/kniff ] || [ -e /var/lib/rastona-von-kniff ]; then mit_rechten sh /usr/share/rastona/von-kniff; fi
+mit_rechten sh /usr/share/rastona/von-kniff bruecke
+mit_rechten sh /usr/share/rastona/auswahl-merken "$RASTONA_OHNE" "$RASTONA_DIKTAT"
+# Ab jetzt kommt Rastona mit den Linux-Updates, wo es eine Paketquelle dafür gibt (Rückgabe 3 = gibt es nicht).
 aktuell=
 stand=0
-sh /usr/share/kniff/paketquelle stand || stand=$?
+sh /usr/share/rastona/paketquelle stand || stand=$?
 if [ $stand != 3 ]; then
-    case " $KNIFF_OHNE " in
-        *" updates "*) if [ $stand = 0 ]; then mit_rechten sh /usr/share/kniff/paketquelle aus; fi ;;
-        *) if mit_rechten sh /usr/share/kniff/paketquelle an; then aktuell=1; fi ;;     # auch wenn sie da ist: erneuert den Schlüssel
+    case " $RASTONA_OHNE " in
+        *" updates "*) if [ $stand = 0 ]; then mit_rechten sh /usr/share/rastona/paketquelle aus; fi ;;
+        *) if mit_rechten sh /usr/share/rastona/paketquelle an; then aktuell=1; fi ;;     # auch wenn sie da ist: erneuert den Schlüssel
     esac
 fi
 echo
-/usr/bin/kniff pruefen || true
+/usr/bin/rastona pruefen || true
 echo
-if [ -n "$KNIFF_OHNE" ]; then
-    echo "Abgewählt und nicht eingerichtet: $KNIFF_OHNE. Ändern: installieren --auswahl; was dann fehlt, zeigt „kniff funktionen“."
-    echo "Pakete, die schon da waren, hat Kniff nicht gelöscht."
+if [ -n "$RASTONA_OHNE" ]; then
+    echo "Abgewählt und nicht eingerichtet: $RASTONA_OHNE. Ändern: installieren --auswahl; was dann fehlt, zeigt „rastona funktionen“."
+    echo "Pakete, die schon da waren, hat Rastona nicht gelöscht."
 fi
-if [ -n "$aktuell" ]; then echo "Neue Fassungen von Kniff kommen ab jetzt mit den Updates von Linux."; fi
-echo "Fertig. Jetzt abmelden und im Anmeldebild neben dem Namen die Sitzung „Kniff“ wählen."
+if [ -n "$aktuell" ]; then echo "Neue Fassungen von Rastona kommen ab jetzt mit den Updates von Linux."; fi
+echo "Fertig. Jetzt abmelden und im Anmeldebild neben dem Namen die Sitzung „Rastona“ wählen."

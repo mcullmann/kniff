@@ -1,6 +1,6 @@
 #!/bin/sh
 # Richtet restic aus den Quellen der Distribution ein. restic sichert die eigenen Dateien verschlüsselt.
-# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/backup-holen
+# Braucht Verwaltungsrechte. „Rastona“ ruft es über pkexec auf, von Hand: sudo /usr/share/rastona/backup-holen
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
@@ -16,6 +16,6 @@ elif hat zypper; then zypper --non-interactive install restic
 elif hat xbps-install; then xbps-install -Sy restic
 elif hat apk; then apk add restic
 else
-    echo "Diese Paketverwaltung kennt Kniff nicht. Bitte „restic“ von Hand installieren." >&2
+    echo "Diese Paketverwaltung kennt Rastona nicht. Bitte „restic“ von Hand installieren." >&2
     exit 5
 fi

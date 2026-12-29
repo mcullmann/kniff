@@ -13,14 +13,14 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import design, einstellungen, regeln, schirme, skins, tasten  # noqa: E402
+from rastona import design, einstellungen, regeln, schirme, skins, tasten  # noqa: E402
 
 try:
-    from kniff import fenster, regelung, sitzung, werkstatt
+    from rastona import fenster, regelung, sitzung, werkstatt
 except ImportError:
     fenster = regelung = sitzung = werkstatt = None
 SKIN = skins.fertig(skins.lade_skins()[-1], {})
-KATALOG = json.loads((WURZEL / "kniff/daten/system.json").read_text("utf-8"))
+KATALOG = json.loads((WURZEL / "rastona/daten/system.json").read_text("utf-8"))
 OPTIONEN = {o["id"]: o for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
 
 
@@ -84,7 +84,7 @@ class Regeln(unittest.TestCase):
             self.assertIsNone(regeln.automatik(a), a)
 
     def test_jedes_ereignis_wird_ausgeloest(self):
-        code = "".join((WURZEL / f"kniff/{d}.py").read_text("utf-8") for d in ("shell", "regelung", "werkstatt", "spielmodus"))
+        code = "".join((WURZEL / f"rastona/{d}.py").read_text("utf-8") for d in ("shell", "regelung", "werkstatt", "spielmodus"))
         for e in regeln.EREIGNISSE:
             self.assertRegex(code, rf'"{e}"', e)
 
@@ -240,7 +240,7 @@ class Einfach(unittest.TestCase):
 
     def test_experten_statt_bastler(self):
         """Wunsch von Michael (26.12.2026): Die erweiterte Ansicht heißt überall „Für Experten“."""
-        for p in (*(WURZEL / "kniff").rglob("*.qml"), *(WURZEL / "kniff/daten").rglob("*.json"), *(WURZEL / "kniff").glob("*.py"), *(WURZEL / "docs").glob("*.md"), WURZEL / "README.md"):
+        for p in (*(WURZEL / "rastona").rglob("*.qml"), *(WURZEL / "rastona/daten").rglob("*.json"), *(WURZEL / "rastona").glob("*.py"), *(WURZEL / "docs").glob("*.md"), WURZEL / "README.md"):
             self.assertNotRegex(p.read_text("utf-8"), r"[Ff]ür Bastler", p.name)
 
     def test_bastlerseiten_stehen_hinten(self):
@@ -300,7 +300,7 @@ class Werkstatt(unittest.TestCase):
 
     def test_notstart_stufen(self):
         with tempfile.TemporaryDirectory() as o, unittest.mock.patch.dict(os.environ, XDG_CONFIG_HOME=f"{o}/c", XDG_CACHE_HOME=f"{o}/k"), contextlib.redirect_stdout(io.StringIO()):
-            c = Path(o, "c/kniff")
+            c = Path(o, "c/rastona")
             c.mkdir(parents=True)
             for n in ("einstellungen", "widgets"):
                 (c / f"{n}.json").write_text(n)

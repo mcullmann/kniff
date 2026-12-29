@@ -1,7 +1,7 @@
 #!/bin/sh
 # Lässt Handys im selben WLAN durch die Firewall oder nimmt das zurück: handy-firewall auf|zu
 # Betroffen sind nur die Anschlüsse 1714 bis 1764 (KDE Connect und die Seite hinter dem QR-Code), aber in jedem privaten Netz, auch unterwegs.
-# Kniff ruft es nur auf Knopfdruck auf. Klappt „auf“ nicht ganz, bleibt nichts davon stehen.
+# Rastona ruft es nur auf Knopfdruck auf. Klappt „auf“ nicht ganz, bleibt nichts davon stehen.
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
@@ -20,7 +20,7 @@ regel() { # da|auf|zu REGEL
     if [ "$wo" = ufw ]; then
         case "$tat" in
             da) ufw show added | grep -qF "allow from $n to any port 1714:1764 proto $p" ;;
-            auf) ufw allow proto "$p" from "$n" to any port 1714:1764 comment 'Kniff: Handy' ;;
+            auf) ufw allow proto "$p" from "$n" to any port 1714:1764 comment 'Rastona: Handy' ;;
             zu) ufw delete allow proto "$p" from "$n" to any port 1714:1764 ;;
         esac
         return
@@ -38,7 +38,7 @@ regel() { # da|auf|zu REGEL
 wege=
 if command -v ufw >/dev/null 2>&1 && grep -q '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null; then wege=ufw; fi
 if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then wege="$wege jetzt immer"; fi
-[ -n "$wege" ] || { echo "Hier läuft keine Firewall, die Kniff kennt." >&2; exit 3; }
+[ -n "$wege" ] || { echo "Hier läuft keine Firewall, die Rastona kennt." >&2; exit 3; }
 
 neu=
 ende() {

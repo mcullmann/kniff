@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from gi.repository import Gio, GLib  # noqa: E402
 
-from kniff import dateiarbeit as da  # noqa: E402
+from rastona import dateiarbeit as da  # noqa: E402
 
 
 class Arbeit(unittest.TestCase):
@@ -148,7 +148,7 @@ class Arbeit(unittest.TestCase):
 
 class Anzeige(unittest.TestCase):
     def liste(self):
-        from kniff import dateien
+        from rastona import dateien
 
         class Blick:
             fokus_ = -1
@@ -166,11 +166,11 @@ class Anzeige(unittest.TestCase):
             self.assertEqual(l.zeilen, soll)
 
     def test_zahlen_in_namen_sortieren_wie_menschen(self):
-        from kniff import dateien
+        from rastona import dateien
         self.assertEqual(sorted(["Bild 10", "bild 2", "Äpfel", "Birne", "1"], key=dateien.ordnung), ["1", "Äpfel", "bild 2", "Bild 10", "Birne"])
 
     def test_adressen_von_der_befehlszeile(self):
-        from kniff import dateien
+        from rastona import dateien
         with tempfile.TemporaryDirectory() as t:
             datei = Path(t) / "a b.txt"
             datei.touch()
@@ -178,15 +178,15 @@ class Anzeige(unittest.TestCase):
             self.assertEqual(dateien.adressen(["--zeige", Path(t).as_uri()]), ([], [Path(t).as_uri()]))
 
     def test_uebernahme_achtet_die_eigene_wahl(self):
-        from kniff import programme
+        from rastona import programme
         with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, XDG_CONFIG_HOME=t), mock.patch.object(programme, "oeffnet_ordner", return_value="nemo.desktop"):
             e = {"dateien": False, "leiste": ["firefox", "nemo"], "kacheln": None}
-            self.assertTrue(programme.uebernimm_dateien(e, {"kniff-dateien": None}))
-            self.assertEqual(e, {"dateien": True, "leiste": ["firefox", "kniff-dateien"], "kacheln": None})
-            self.assertEqual(programme.zuordnung()[1].get_string("Default Applications", "inode/directory"), "kniff-dateien.desktop")
+            self.assertTrue(programme.uebernimm_dateien(e, {"rastona-dateien": None}))
+            self.assertEqual(e, {"dateien": True, "leiste": ["firefox", "rastona-dateien"], "kacheln": None})
+            self.assertEqual(programme.zuordnung()[1].get_string("Default Applications", "inode/directory"), "rastona-dateien.desktop")
             programme.merke_standard("nemo.desktop", ["inode/directory"])
             e["dateien"] = False
-            programme.uebernimm_dateien(e, {"kniff-dateien": None})
+            programme.uebernimm_dateien(e, {"rastona-dateien": None})
             self.assertEqual(programme.zuordnung()[1].get_string("Default Applications", "inode/directory"), "nemo.desktop")
 
 

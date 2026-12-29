@@ -9,10 +9,10 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import einstellungen  # noqa: E402
+from rastona import einstellungen  # noqa: E402
 
 try:
-    from kniff import rundgang
+    from rastona import rundgang
 except ImportError:
     rundgang = None
 
@@ -36,7 +36,7 @@ class ErsterStart(unittest.TestCase):
         e.speichern()
         self.assertTrue(self.frage())
 
-    def test_wer_kniff_schon_nutzt_wird_nicht_gestoert(self):
+    def test_wer_rastona_schon_nutzt_wird_nicht_gestoert(self):
         self.datei.write_text('{"skin": "glas", "leiste": [], "willkommen": false}')
         self.assertFalse(self.frage())
 
@@ -56,11 +56,11 @@ class ErsterStart(unittest.TestCase):
 
 
 class Karten(unittest.TestCase):
-    karten = json.loads((WURZEL / "kniff/daten/rundgang.json").read_text("utf-8"))["karten"]
+    karten = json.loads((WURZEL / "rastona/daten/rundgang.json").read_text("utf-8"))["karten"]
 
     def test_form_und_laenge(self):
-        bilder = (WURZEL / "kniff/bilder.py").read_text("utf-8")
-        befehle = (WURZEL / "kniff/__main__.py").read_text("utf-8")
+        bilder = (WURZEL / "rastona/bilder.py").read_text("utf-8")
+        befehle = (WURZEL / "rastona/__main__.py").read_text("utf-8")
         for k in self.karten:
             with self.subTest(k.get("id")):
                 self.assertEqual(set(k) - {"funktion"}, {"id", "zeichen", "titel", "text", "knopf", "befehl"})
@@ -69,7 +69,7 @@ class Karten(unittest.TestCase):
                 self.assertLessEqual(len(re.findall(r"[.!?](?:\s|$)", k["text"])), 2, "höchstens zwei Sätze")
                 self.assertLessEqual(len(k["knopf"]), 16)
                 self.assertIn(f'"{k["zeichen"]}": \'', bilder)
-                self.assertIn(f'a[0] == "{k["befehl"][0]}"', befehle, "diesen Befehl kennt kniff nicht")
+                self.assertIn(f'a[0] == "{k["befehl"][0]}"', befehle, "diesen Befehl kennt rastona nicht")
         self.assertEqual(len({k["id"] for k in self.karten}), len(self.karten))
 
     @unittest.skipIf(rundgang is None, "PyQt6 fehlt")
@@ -80,7 +80,7 @@ class Karten(unittest.TestCase):
 
     def test_paket(self):
         s = (WURZEL / "paket/dateien.sh").read_text("utf-8")
-        for d in ("kniff-rundgang.desktop", "kniff-rundgang.svg"):
+        for d in ("rastona-rundgang.desktop", "rastona-rundgang.svg"):
             self.assertTrue((WURZEL / "paket" / d).exists())
             self.assertIn("paket/" + d, s)
 

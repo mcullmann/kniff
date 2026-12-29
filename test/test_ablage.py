@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import ablage  # noqa: E402
+from rastona import ablage  # noqa: E402
 
 
 def kopiert(*texte):

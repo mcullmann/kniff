@@ -1,4 +1,4 @@
-"""Was Kniff von selbst erledigt (hausmeister.py), dazu die Auskünfte und Farbfilter für Experten."""
+"""Was Rastona von selbst erledigt (hausmeister.py), dazu die Auskünfte und Farbfilter für Experten."""
 import datetime
 import json
 import sys
@@ -8,13 +8,13 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import design, einstellungen, schirme  # noqa: E402
+from rastona import design, einstellungen, schirme  # noqa: E402
 
 try:
-    from kniff import auskunft, hausmeister
+    from rastona import auskunft, hausmeister
 except ImportError:
     auskunft = hausmeister = None
-KATALOG = json.loads((WURZEL / "kniff/daten/system.json").read_text("utf-8"))
+KATALOG = json.loads((WURZEL / "rastona/daten/system.json").read_text("utf-8"))
 
 
 @unittest.skipUnless(hausmeister, "PyQt6 oder python-xlib fehlt")
@@ -81,7 +81,7 @@ class Hausmeister(unittest.TestCase):
             self.assertEqual(hausmeister.geraete(w), {"akku": True, "deckel": True, "touchpad": True})
 
     def test_tonmodule(self):
-        text = "1\tmodule-null-sink\tsink_name=laut\n25\tmodule-combine-sink\tsink_name=kniff_alle sink_properties=x\n26\tmodule-combine-sink\tsink_name=eigene\n"
+        text = "1\tmodule-null-sink\tsink_name=laut\n25\tmodule-combine-sink\tsink_name=rastona_alle sink_properties=x\n26\tmodule-combine-sink\tsink_name=eigene\n"
         self.assertEqual(hausmeister.module(text), {"ton.alle": ["25"], "ton.ruhig": []})
 
     def test_druckvorgaben(self):

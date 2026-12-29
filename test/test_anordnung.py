@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff.anordnung import Anordnung  # noqa: E402
+from rastona.anordnung import Anordnung  # noqa: E402
 
 FLAECHE = (10, 20, 1601, 901)
 

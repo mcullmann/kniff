@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Rastona</vendor>
+  <vendor_url>https://github.com/mcullmann/kniff</vendor_url>
+  <action id="io.github.mcullmann.rastona.windows">
+    <description>Wine einrichten, damit Windows-Programme laufen</description>
+    <message>Rastona möchte „Wine“ einrichten, damit Windows-Programme laufen. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/windows-holen</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.laufwerk">
+    <description>Laufwerke verschlüsseln und ihre Schlüssel verwalten</description>
+    <message>Rastona möchte ein Laufwerk verschlüsseln oder seinen Schlüssel ändern. Dafür braucht es das Passwort, mit dem du dich am Rechner anmeldest.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/laufwerk-schloss</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.handy">
+    <description>KDE Connect einrichten, damit sich das Handy verbinden kann</description>
+    <message>Rastona möchte „KDE Connect“ einrichten, damit sich dein Handy verbinden kann. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/handy-holen</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.handy-firewall">
+    <description>Handys im selben WLAN durch die Firewall lassen oder das zurücknehmen</description>
+    <message>Rastona möchte die Firewall für Handys im selben WLAN ändern. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/handy-firewall</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.handybild">
+    <description>Handy als Webcam nutzen oder den Bildschirm eines iPhones zeigen: Bausteine einrichten</description>
+    <message>Rastona möchte einrichten, was für Bild und Kamera vom Handy fehlt. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/handybild-holen</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.backup">
+    <description>„restic“ einrichten, das Programm für Backups</description>
+    <message>Rastona möchte „restic“ einrichten, das Programm für Backups. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/backup-holen</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.rueckweg">
+    <description>Sicherungspunkte des Systems anlegen, löschen oder dorthin zurückgehen</description>
+    <message>Rastona möchte die Sicherungspunkte deines Systems verwalten. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/rueckweg</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.paketquelle">
+    <description>Festlegen, ob Rastona mit den Linux-Updates kommt</description>
+    <message>Rastona möchte ändern, ob es zusammen mit den Linux-Updates aktualisiert wird. Dafür braucht es dein Passwort.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/paketquelle</annotate>
+  </action>
+  <!-- Ohne „keep“: Sonst könnte das Kind nach der Eingabe eines Elternteils minutenlang selbst weiter nachlegen. -->
+  <action id="io.github.mcullmann.rastona.kinderzeit">
+    <description>Regeln der Bildschirmzeit für Kinder ändern oder ausschalten</description>
+    <message>Achtung, Eltern: Hier werden die REGELN der Bildschirmzeit geändert oder ganz ausgeschaltet. Das gilt auf Dauer. Wolltest du nur etwas Zeit nachlegen, brich hier ab.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/kinderzeit</annotate>
+  </action>
+  <action id="io.github.mcullmann.rastona.kinderzeit-mehr">
+    <description>Einem Kind für heute etwas Zeit nachlegen</description>
+    <message>Ein Kind bekommt mehr Zeit am Rechner, höchstens eine Stunde. Sonst ändert sich nichts. Dafür braucht es das Passwort eines Elternteils.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/rastona/kinderzeit-mehr</annotate>
+  </action>
+</policyconfig>

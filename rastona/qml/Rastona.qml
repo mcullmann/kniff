@@ -1,0 +1,122 @@
+import QtQuick
+import QtQuick.Window
+import QtQml
+import "Lage.js" as Lage
+
+// Alle Fenster der Oberfläche. Python richtet sie anhand ihres objectName ein (shell.py).
+QtObject {
+    id: alles
+    readonly property var lage: K.lage
+
+    readonly property Window grund: Schreibtisch { objectName: "grund" }
+    // Je Leiste ein Fenster: auf mehreren Bildschirmen und für die zweite, schmale Leiste
+    // Eine Liste statt einer Zahl als Modell: Kommt eine Leiste dazu, bleiben die übrigen Fenster bestehen.
+    readonly property ListModel leistenliste: ListModel {}
+    readonly property int leistenzahl: K.leistenzahl
+    onLeistenzahlChanged: {
+        while (leistenliste.count < leistenzahl) leistenliste.append({});
+        while (leistenliste.count > leistenzahl) leistenliste.remove(leistenliste.count - 1);
+    }
+    readonly property Instantiator leisten: Instantiator {
+        model: alles.leistenliste
+        onObjectAdded: (nr, fenster) => K.leisteDa(nr, fenster)
+        onObjectRemoved: nr => K.leisteWeg(nr)
+        delegate: Window {
+            id: rahmen
+            required property int index
+            readonly property var lage: K.leisten[index] || K.leisten[0]
+            readonly property alias inhalt: leiste
+            readonly property alias drauf: drauf.hovered
+            title: "Rastona-Leiste"
+            flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+            color: "transparent"
+            Item {
+                anchors.fill: parent
+                HoverHandler { id: drauf }      // außerhalb der Leiste, weil sie sich verstecken und dabei wegfahren kann
+                Leiste { id: leiste; anchors.fill: parent; lage: rahmen.lage; vorschau: alles.vorschau; drauf: drauf.hovered }
+            }
+        }
+    }
+    // Eine Klappe öffnet sich dort, wo ihr Knopf ist. Gibt es ihn mehrmals, entscheidet die Maus, sonst der Hauptbildschirm.
+    property int klappennr: -1
+    readonly property var klappenlage: K.leisten[klappennr] || K.lage
+    property var anker: null
+    function finde(modus) {
+        const f = [];
+        for (let i = 0; i < leisten.count; i++) if (leisten.objectAt(i)) f.push(leisten.objectAt(i));
+        const wert = r => (r.inhalt.anker(modus) ? 4 : 0) + (r.drauf ? 2 : 0) + (r.lage.schirmnr === K.lage.schirmnr && r.lage.teil === "haupt" ? 1 : 0);
+        return f.reduce((a, b) => !a || wert(b) > wert(a) ? b : a, null);
+    }
+    function richteKlappe() {
+        const r = K.modus === "" ? null : finde(K.modus);
+        if (!r) return;
+        anker = r.inhalt.anker(K.modus);
+        klappennr = r.lage.nr;
+    }
+    readonly property Window vorschau: Vorschau { objectName: "vorschau" }
+    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.klappenlage; anker: alles.anker }
+    readonly property Window start: Startmenue { objectName: "start"; lage: alles.klappenlage; anker: alles.anker }
+    readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage; knopf: modus => { const r = alles.finde(modus); return r && r.inhalt.anker(modus); } }
+    readonly property Window hilfe: Tastenhilfe { objectName: "hilfe"; lage: alles.lage }
+    readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.lage; klappe: alles.klappe; menue: alles.menue }
+    readonly property Window einblendung: Einblendung { objectName: "einblendung"; lage: alles.lage }
+    readonly property Window kante: Window {
+        objectName: "kante"
+        flags: Qt.FramelessWindowHint | Qt.BypassWindowManagerHint | Qt.WindowTransparentForInput
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 6
+            radius: 12
+            color: Qt.alpha(Thema.akzent, .28)
+            border.width: 2
+            border.color: Thema.akzent
+        }
+    }
+    readonly property Window platzwahl: Platzwahl { objectName: "platzwahl" }
+    readonly property Instantiator widgets: Instantiator {
+        model: Widgets.davor
+        onObjectAdded: (nr, fenster) => Widgets.fensterDa(fenster.kennung, fenster)
+        onObjectRemoved: (nr, fenster) => Widgets.fensterWeg(fenster.kennung)
+        delegate: WidgetFenster { stapel: alles.randstapel[kennung] || null }
+    }
+    // Was am selben Rand angedockt ist, überdeckt sich nicht.
+    readonly property var randstapel: {
+        const alle = [];
+        for (let i = 0; i < widgets.count; i++) {
+            const w = widgets.objectAt(i), p = w ? w.platz : null;
+            if (p && p.o.ebene === "platz" && !p.zug) alle.push({ id: w.kennung, r: p.wunsch, wo: p.o.ecke[1] === "o" ? p.o.dy : 99999 - p.o.dy, f: p.frei });
+        }
+        return Lage.stapel(alle, 8);
+    }
+    readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
+    readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
+    readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }
+    readonly property Window rundgang: Rundgang { objectName: "rundgang" }
+    readonly property Instantiator nummern: Instantiator { model: Schirme.liste.filter(s => s.an && !s.gleich); delegate: Schirmnummern {} }
+    readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
+    readonly property Window filmzeichen: Filmzeichen { objectName: "filmzeichen"; lage: alles.lage }
+    readonly property Window filmrahmen: Filmrahmen { objectName: "filmrahmen" }
+    readonly property Window zeiger: Zeiger { objectName: "zeiger" }
+    readonly property Instantiator stapel: Instantiator {
+        model: Ideen.reiter
+        delegate: Reiter {
+            required property var model
+            nummer: model.id
+            lage: model.lage
+            reiter: model.reiter
+        }
+    }
+    readonly property Connections horcher: Connections {
+        target: K
+        function onOffenGeaendert() { alles.richteKlappe(); }
+        // Wer bei offener Klappe die Leiste verstellt, sieht beides gemeinsam wandern.
+        function onLageGeaendert() { Qt.callLater(() => { const r = K.modus === "" ? null : alles.leisten.objectAt(alles.klappennr); if (r) alles.anker = r.inhalt.anker(K.modus); else if (K.modus !== "") alles.richteKlappe(); }); }
+        function onKanteGezeigt(r) {
+            if (r) {
+                alles.kante.x = r.x; alles.kante.y = r.y; alles.kante.width = r.width; alles.kante.height = r.height;
+            }
+            alles.kante.visible = !!r;
+        }
+    }
+}

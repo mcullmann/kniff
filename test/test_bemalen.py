@@ -13,8 +13,8 @@ sys.path.insert(0, str(WURZEL))
 try:
     from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-    from kniff import bemalen, malen, schirmmalen
-    from kniff.schuetteln import Erkenner
+    from rastona import bemalen, malen, schirmmalen
+    from rastona.schuetteln import Erkenner
     app = QGuiApplication.instance() or QGuiApplication([])
 except ImportError:
     malen = None
@@ -368,7 +368,7 @@ class Schuetteln(unittest.TestCase):
 class Paket(unittest.TestCase):
     def test_dateien(self):
         s = (WURZEL / "paket/dateien.sh").read_text("utf-8")
-        for d in ("kniff-bemalen.desktop", "kniff-bemalen.svg"):
+        for d in ("rastona-bemalen.desktop", "rastona-bemalen.svg"):
             self.assertTrue((WURZEL / "paket" / d).exists())
             self.assertIn("paket/" + d, s)
 

@@ -21,7 +21,7 @@ a = QGuiApplication([])
 e = QQmlEngine()
 for d in sorted(Path(sys.argv[1]).rglob("*.qml")):
     k = QQmlComponent(e, QUrl.fromLocalFile(str(d)))
-    fehler = [f.toString() for f in k.errors() if "Kniff.Bemalen" not in f.toString()]       # dieses Modul meldet erst bemalen.py an
+    fehler = [f.toString() for f in k.errors() if "Rastona.Bemalen" not in f.toString()]       # dieses Modul meldet erst bemalen.py an
     if fehler:
         print(d.name + ":", *fehler)
 """
@@ -30,7 +30,7 @@ for d in sorted(Path(sys.argv[1]).rglob("*.qml")):
 @unittest.skipIf(QtQuick is None, "PyQt6 mit QtQuick fehlt")
 class Uebersetzen(unittest.TestCase):
     def test_alle_dateien(self):
-        r = subprocess.run([sys.executable, "-c", PROBE, str(WURZEL / "kniff/qml")], capture_output=True, text=True, timeout=120,
+        r = subprocess.run([sys.executable, "-c", PROBE, str(WURZEL / "rastona/qml")], capture_output=True, text=True, timeout=120,
                            env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_CONTROLS_STYLE": "Basic", "QML_DISABLE_DISK_CACHE": "1"})
         self.assertEqual((r.stdout, r.returncode), ("", 0), r.stderr[-2000:])
 

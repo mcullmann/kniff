@@ -13,7 +13,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import system, windows, windowsdatei  # noqa: E402
+from rastona import system, windows, windowsdatei  # noqa: E402
 
 
 def version(**werte):
@@ -123,7 +123,7 @@ class Vorschlaege(unittest.TestCase):
         return z and z["name"]
 
     def test_liste(self):
-        for z in json.loads((WURZEL / "kniff/daten/windows.json").read_text("utf-8")):
+        for z in json.loads((WURZEL / "rastona/daten/windows.json").read_text("utf-8")):
             re.compile(z["muster"])
             self.assertTrue(z.get("text") or z.get("flathub"), z["name"])
             self.assertLessEqual(set(z), {"muster", "name", "da", "flathub", "netz", "web", "text", "geht"})
@@ -177,7 +177,7 @@ class Ablauf(unittest.TestCase):
     def test_umgebung(self):
         with mock.patch.dict(os.environ, {"WINEPREFIX": "/fremd", "PYTHONPATH": "/x", "QT_SCALE_FACTOR": "2"}):
             u = windows.umgebung()
-        self.assertEqual(u["WINEPREFIX"], str(self.o / "d/kniff/windows"))
+        self.assertEqual(u["WINEPREFIX"], str(self.o / "d/rastona/windows"))
         self.assertFalse({"PYTHONPATH", "QT_SCALE_FACTOR"} & set(u))
 
     def test_vertraut(self):
@@ -217,7 +217,7 @@ class Hinweis(unittest.TestCase):
     def test_nach_dem_herunterladen(self):
         """Eine Meldung je fertiger Datei, keine für halbe und keine für alles andere."""
         from PyQt6.QtCore import QCoreApplication, QObject
-        from kniff import downloads
+        from rastona import downloads
         app = QCoreApplication.instance() or QCoreApplication([])
         self.assertIsNotNone(app)
 
@@ -230,7 +230,7 @@ class Hinweis(unittest.TestCase):
             def selbstmeldung(self, titel, text, knopf, tun, bild):
                 self.gemeldet.append((text, tun))
 
-            def starte_kniff(self, *a):
+            def starte_rastona(self, *a):
                 self.gestartet.append(a)
         with tempfile.TemporaryDirectory() as o, mock.patch.object(downloads.GLib, "get_user_special_dir", return_value=o):
             k = Kern()
@@ -273,14 +273,14 @@ class Paket(unittest.TestCase):
             self.assertIn(f"hat {w}", skript)
 
     def test_zuordnung(self):
-        starter = (WURZEL / "paket/kniff-windows.desktop").read_text("utf-8")
+        starter = (WURZEL / "paket/rastona-windows.desktop").read_text("utf-8")
         arten = re.search(r"^MimeType=(.*);$", starter, re.M)[1].split(";")
-        liste = (WURZEL / "paket/kniff-mimeapps.list").read_text("utf-8")
+        liste = (WURZEL / "paket/rastona-mimeapps.list").read_text("utf-8")
         for a in arten:
-            self.assertIn(f"{a}=kniff-windows.desktop;", liste)
+            self.assertIn(f"{a}=rastona-windows.desktop;", liste)
 
     def test_rechtefrage_nennt_das_skript(self):
-        self.assertIn(f">{windows.HOLEN}<", (WURZEL / "paket/io.github.mcullmann.kniff.policy").read_text("utf-8"))
+        self.assertIn(f">{windows.HOLEN}<", (WURZEL / "paket/io.github.mcullmann.rastona.policy").read_text("utf-8"))
 
     def test_mono_passend_zu_wine(self):
         with tempfile.TemporaryDirectory() as o:

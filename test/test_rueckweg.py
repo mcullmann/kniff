@@ -22,7 +22,7 @@ rueckweg = importlib.util.module_from_spec(importlib.util.spec_from_loader("ruec
 lader.exec_module(rueckweg)
 
 try:
-    from kniff import backup, backupwache
+    from rastona import backup, backupwache
 except ImportError:
     backupwache = None
 
@@ -36,8 +36,8 @@ Status : OK
 
 Num     Name                 Tags  Description
 ------------------------------------------------------------------------------
-0    >  2026-12-20_10-00-00  O     Kniff: der erste Punkt
-1    >  2026-12-21_10-00-00  O     Kniff: vor Updates
+0    >  2026-12-20_10-00-00  O     Rastona: der erste Punkt
+1    >  2026-12-21_10-00-00  O     Rastona: vor Updates
 2    >  2026-12-22_10-00-00  D    
 3    >  2026-12-23_10-00-00  O D  Von mir
 """
@@ -85,7 +85,7 @@ class Helfer(unittest.TestCase):
 
     def test_liste(self):
         with mock.patch.object(rueckweg, "lauf", lambda *_: SimpleNamespace(stdout=LISTE)):
-            self.assertEqual([(p["name"], p["text"]) for p in rueckweg.punkte()], [("2026-12-20_10-00-00", "Kniff: der erste Punkt"), ("2026-12-21_10-00-00", "Kniff: vor Updates"), ("2026-12-22_10-00-00", ""), ("2026-12-23_10-00-00", "Von mir")], "ein Punkt ohne Text verschluckt den nächsten nicht")
+            self.assertEqual([(p["name"], p["text"]) for p in rueckweg.punkte()], [("2026-12-20_10-00-00", "Rastona: der erste Punkt"), ("2026-12-21_10-00-00", "Rastona: vor Updates"), ("2026-12-22_10-00-00", ""), ("2026-12-23_10-00-00", "Von mir")], "ein Punkt ohne Text verschluckt den nächsten nicht")
 
     def test_einrichten(self):
         t = Punkte()
@@ -196,7 +196,7 @@ class Helfer(unittest.TestCase):
     def test_text_wird_gesaeubert(self):
         t = Punkte()
         self.ruf(t, "punkt", "vor $(rm -rf) `x`; \"Spiel\"\n")
-        self.assertRegex(t.liste[0][1], r"^Kniff: [\w .,:()!?-]+$")
+        self.assertRegex(t.liste[0][1], r"^Rastona: [\w .,:()!?-]+$")
 
     def test_ohne_verwaltungsrechte(self):
         with mock.patch.object(rueckweg.os, "geteuid", lambda: 1000), redirect_stderr(io.StringIO()):
@@ -206,9 +206,9 @@ class Helfer(unittest.TestCase):
 class Dateien(unittest.TestCase):
     def test_skript_und_rechte(self):
         subprocess.run(["sh", "-n", str(WURZEL / "paket/backup-holen")], check=True)
-        baum = ET.parse(WURZEL / "paket/io.github.mcullmann.kniff.policy")
+        baum = ET.parse(WURZEL / "paket/io.github.mcullmann.rastona.policy")
         pfade = {a.findtext("annotate") for a in baum.iter("action")}
-        self.assertLessEqual({"/usr/share/kniff/backup-holen", "/usr/share/kniff/rueckweg"}, pfade)
+        self.assertLessEqual({"/usr/share/rastona/backup-holen", "/usr/share/rastona/rueckweg"}, pfade)
         for a in baum.iter("action"):
             self.assertEqual({d.text for d in a.find("defaults")}, {"auth_admin"})
         verteilt = (WURZEL / "paket/dateien.sh").read_text("utf-8")

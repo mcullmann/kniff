@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import diktat  # noqa: E402
+from rastona import diktat  # noqa: E402
 
 try:
     import numpy as np
@@ -140,8 +140,8 @@ class Diktat(unittest.TestCase):
             diktat.bleibe("de", "whisper", io.BytesIO(ein), aus)
         self.assertEqual([json.loads(z) for z in aus.getvalue().splitlines()], [{"text": "Größe 5000"}, {"fehler": "kaputt"}, {"text": ""}, {"text": "Größe 7000"}])
 
-    def test_aufruf_ohne_kniff(self):
-        """Der Assistent beim Einrichten ruft die Datei direkt auf, bevor Kniff da ist."""
+    def test_aufruf_ohne_rastona(self):
+        """Der Assistent beim Einrichten ruft die Datei direkt auf, bevor Rastona da ist."""
         aus = subprocess.run([sys.executable, "-I", diktat.__file__, "empfehlung"], capture_output=True, text=True, check=True).stdout
         self.assertIn(aus.strip(), ("parakeet", "whisper"))
         self.assertEqual(subprocess.run([sys.executable, "-I", diktat.__file__, "quatsch"], capture_output=True).returncode, 1)

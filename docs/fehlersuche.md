@@ -8,11 +8,11 @@ Die Fehlersuche ermittelt für dreizehn Funktionen, aus welchem Grund sie nicht 
 
 | Vorgang | Weg |
 |---|---|
-| Fenster öffnen | Startmenü → „Fehlersuche“, Einstellungen → „Über diesen Rechner“, im Fenster „Handy“ über „Fehler suchen“ oder `kniff fehlersuche` |
-| Im Terminal prüfen | `kniff fehlersuche THEMA --text`, zum Beispiel `kniff fehlersuche ton mikrofon --text` |
-| Bestimmten Rechner prüfen | `kniff fehlersuche server --adresse name@rechner`, `kniff fehlersuche laufwerk --adresse nas.local` |
-| Netzwerkanschlüsse anzeigen | `kniff fehlersuche ports` |
-| Alle Themen | `kniff fehlersuche hilfe` |
+| Fenster öffnen | Startmenü → „Fehlersuche“, Einstellungen → „Über diesen Rechner“, im Fenster „Handy“ über „Fehler suchen“ oder `rastona fehlersuche` |
+| Im Terminal prüfen | `rastona fehlersuche THEMA --text`, zum Beispiel `rastona fehlersuche ton mikrofon --text` |
+| Bestimmten Rechner prüfen | `rastona fehlersuche server --adresse name@rechner`, `rastona fehlersuche laufwerk --adresse nas.local` |
+| Netzwerkanschlüsse anzeigen | `rastona fehlersuche ports` |
+| Alle Themen | `rastona fehlersuche hilfe` |
 
 Oben steht der wahrscheinlichste Grund, darunter folgen Hinweise auf Umstände, die nur ein Mensch beurteilen kann, und die Punkte, die in Ordnung sind. „Angaben für Experten“ enthält Adressen, Anschlüsse und Voraussetzungen zum Kopieren. Der Aufruf im Terminal endet mit dem Rückgabewert 1, sofern ein Fehler gefunden wurde.
 
@@ -21,7 +21,7 @@ Oben steht der wahrscheinlichste Grund, darunter folgen Hinweise auf Umstände, 
 | Thema | Umstände |
 |---|---|
 | Handy, QR-Code | kein Netz, keine Adresse vom Router, Gäste-WLAN, VPN, Kabel und WLAN zugleich, Firewall des Rechners, belegte Anschlüsse, Schreibrecht, freier Platz; dazu der Test mit dem Handy (Abschnitt 3) |
-| Handy, iPhone | Bluetooth fehlt, gesperrt, aus oder zu alt; Dienst; Kniff nicht aktiv; Funktion aus; nicht gekoppelt, nicht verbunden, keine Erlaubnis für Mitteilungen; „Nicht stören“; stumme Apps |
+| Handy, iPhone | Bluetooth fehlt, gesperrt, aus oder zu alt; Dienst; Rastona nicht aktiv; Funktion aus; nicht gekoppelt, nicht verbunden, keine Erlaubnis für Mitteilungen; „Nicht stören“; stumme Apps |
 | Handy, Android | KDE Connect fehlt oder antwortet nicht, Anschluss von anderem Programm belegt, kein Handy in Sicht, nicht gekoppelt, nicht erreichbar, Meldungen abgeschaltet |
 | Anderer Rechner | wie Android; zusätzlich: Gegenstelle meldet sich, nimmt aber keine Verbindung an (Firewall, meist Windows), Zwischenablage abgeschaltet |
 | Handy, Kabel | kein Gerät am USB, Handy lädt nur, fehlendes Vertrauen, fehlende Bausteine, gesperrtes Handy |
@@ -36,11 +36,11 @@ Oben steht der wahrscheinlichste Grund, darunter folgen Hinweise auf Umstände, 
 | Server | Name unbekannt, abgelehnt, keine Antwort; Adresse und Anschluss löst `ssh -G` auf |
 | Backup | nicht eingerichtet, Ziel nicht angeschlossen, letzter Fehler, Alter der Sicherung |
 | KI-Helfer | Stufe, Helfer, Abschottung, freigegebene Ordner, Internet |
-| Kniff selbst | fehlende Bausteine, falsches Python, freier Platz |
+| Rastona selbst | fehlende Bausteine, falsches Python, freier Platz |
 
 ## 3 Test mit dem Handy
 
-Kniff zeigt einen QR-Code wie im Fenster „Handy“ und stellt fest, wie weit das Handy gelangt. Jede Stufe hat eine eigene Ursache:
+Rastona zeigt einen QR-Code wie im Fenster „Handy“ und stellt fest, wie weit das Handy gelangt. Jede Stufe hat eine eigene Ursache:
 
 | Beobachtung am Rechner | Bedeutung |
 |---|---|

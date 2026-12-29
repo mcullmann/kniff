@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rastona
+Comment=Vertraut wie Windows 10, mit klugen Tasten
+Comment[en]=Familiar like Windows 10, with smart shortcuts
+Exec=/usr/bin/rastona sitzung
+TryExec=/usr/bin/rastona
+DesktopNames=Rastona

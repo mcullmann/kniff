@@ -1,6 +1,6 @@
 #!/bin/sh
 # Richtet „KDE Connect“ aus den Quellen der Distribution ein, den Dienst für die gleichnamige Handy-App.
-# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/handy-holen
+# Braucht Verwaltungsrechte. „Rastona“ ruft es über pkexec auf, von Hand: sudo /usr/share/rastona/handy-holen
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
@@ -24,6 +24,6 @@ elif hat xbps-install; then
 elif hat apk; then
     apk add kdeconnect sshfs
 else
-    echo "Diese Paketverwaltung kennt Kniff nicht. Bitte „KDE Connect“ von Hand installieren." >&2
+    echo "Diese Paketverwaltung kennt Rastona nicht. Bitte „KDE Connect“ von Hand installieren." >&2
     exit 5
 fi

@@ -14,7 +14,7 @@ Der Umzugshelfer kopiert persönliche Dateien und Lesezeichen von einer Windows-
 |---|---|
 | Aus dem Dateimanager | „Dateien“ → Rechtsklick auf das geöffnete Laufwerk → „Von Windows umziehen“ |
 | Kopie eines Kontos oder des Ordners `Users`, etwa auf einem Stick | „Ordner aussuchen“ |
-| Terminal | `kniff umzug [ORDNER]` |
+| Terminal | `rastona umzug [ORDNER]` |
 
 ### 1.1 Mit BitLocker verschlüsselte Platten
 
@@ -49,7 +49,7 @@ Nicht übernommen werden Programme, Einstellungen und in Chrome oder Edge gespei
 
 **Lesezeichen.** Der Zielbrowser muss geschlossen sein. Bei Firefox trägt der Helfer die Lesezeichen in einer einzigen Transaktion in `places.sqlite` ein und hält währenddessen die Profilsperre von Firefox; bei Browsern auf Grundlage von Chromium ergänzt er die Datei `Bookmarks`. Zuvor entsteht jeweils eine Kopie mit der Endung `.vor-umzug`. Bereits vorhandene Adressen werden nicht erneut eingetragen. Ist der Aufbau unbekannt oder wurde der Browser noch nie gestartet, entsteht stattdessen „Lesezeichen von Windows.html“ mit einer Anleitung zum Importieren.
 
-**Bericht.** Fehlende und umbenannte Dateien stehen in `~/.local/share/kniff/umzug`.
+**Bericht.** Fehlende und umbenannte Dateien stehen in `~/.local/share/rastona/umzug`.
 
 ## 4 Grenzen
 

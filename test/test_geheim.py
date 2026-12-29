@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import geheim, rettung  # noqa: E402
+from rastona import geheim, rettung  # noqa: E402
 
 KANN = geheim.geht() and os.access("/dev/fuse", os.R_OK | os.W_OK)
 SCHNELL = {"scryptn": 14}

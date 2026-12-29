@@ -1,4 +1,4 @@
-# Kniff
+# Rastona
 
 Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, zweiundzwanzig umschaltbaren Skins und dezenten Lernhinweisen.
 
@@ -16,7 +16,7 @@ Die Annahmen 1 und 2 sind bislang nicht durch eine Nutzerstudie belegt.
 
 ## Einrichtung
 
-Kniff wird neben der vorhandenen Oberfläche installiert und im Anmeldebild als Sitzung „Kniff“ ausgewählt. Die bisherige Oberfläche (etwa Cinnamon) bleibt unverändert und weiterhin wählbar. Ein eigenes Einstellungsprofil trennt Schriftbild und Farbschema von Kniff von denen der bisherigen Oberfläche.
+Rastona wird neben der vorhandenen Oberfläche installiert und im Anmeldebild als Sitzung „Rastona“ ausgewählt. Die bisherige Oberfläche (etwa Cinnamon) bleibt unverändert und weiterhin wählbar. Ein eigenes Einstellungsprofil trennt Schriftbild und Farbschema von Rastona von denen der bisherigen Oberfläche.
 
 Ein Befehl genügt auf allen unterstützten Distributionen. Im Terminal des Rechners:
 
@@ -26,7 +26,7 @@ wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | 
 
 Ein Assistent bietet „Express“ mit der empfohlenen Auswahl oder das Abwählen einzelner Funktionen an, deren Pakete dann nicht mitkommen. Das [Handbuch zur Installation](docs/installation.md) nennt jedes Paket mit Zweck und Folgen des Weglassens.
 
-Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es der Paketverwaltung, die vor der Einrichtung nachfragt. Danach abmelden, im Anmeldebild die Sitzung „Kniff“ wählen und anmelden. `kniff pruefen` nennt fehlende Bausteine und den Befehl, der sie nachholt.
+Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es der Paketverwaltung, die vor der Einrichtung nachfragt. Danach abmelden, im Anmeldebild die Sitzung „Rastona“ wählen und anmelden. `rastona pruefen` nennt fehlende Bausteine und den Befehl, der sie nachholt.
 
 | System | Stand der Prüfung |
 |---|---|
@@ -36,7 +36,9 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 
 Neue Fassungen sollen künftig zusammen mit den Updates von Linux eintreffen; Verfahren und Stand: [Aktualisierung mit dem System](docs/updates.md).
 
-Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Kniff einrichten](docs/einrichten.md). Wie sich weitere Programme je nach Distribution installieren lassen, beschreibt [Software installieren unter Linux](docs/software-installieren.md).
+Bis Fassung 0.62 hieß Rastona „Kniff“. Derselbe Befehl stellt um; Einstellungen bleiben erhalten: [Umbenennung von Kniff in Rastona](docs/von-kniff.md).
+
+Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/einrichten.md). Wie sich weitere Programme je nach Distribution installieren lassen, beschreibt [Software installieren unter Linux](docs/software-installieren.md).
 
 ## Bedienung
 
@@ -99,7 +101,7 @@ Q, W, A und S liegen auf der Tastatur wie die Viertel auf dem Bildschirm.
 | nach oben | alle Fenster zeigen; holt nach „Schreibtisch zeigen“ die Fenster zurück | Fenster vergrößern |
 | nach unten | Schreibtisch zeigen; schließt den offenen Überblick | Fenster verkleinern |
 
-Eine Geste wirkt, sobald der Weg ausreicht, und genau einmal; ein kurzer Schwung genügt ebenfalls. Unter „Maus und Touchpad“ lassen sich die Gesten abschalten, unter „Erweitert“ der nötige Weg wählen und jede der acht Richtungen mit einer beliebigen Aktion belegen. Zwei Finger (Rollen, Zoomen) bleiben den Programmen vorbehalten. Die Erkennung übernimmt der Grafikserver (XInput 2.4). Kniff liest daher keine Eingabegeräte aus; weder die Gruppe `input`, die das Mitlesen sämtlicher Tastatureingaben erlauben würde, noch ein Hintergrunddienst mit Verwaltungsrechten ist erforderlich. Voraussetzung sind X.Org ab 21.1 und dessen Treiber `libinput` ab 1.2, beides in Linux Mint 22 enthalten. Programme aus dem Autostart, die dieselben Gesten deuten (Touchégg), startet Kniff nicht, solange die eigenen Gesten aktiv sind.
+Eine Geste wirkt, sobald der Weg ausreicht, und genau einmal; ein kurzer Schwung genügt ebenfalls. Unter „Maus und Touchpad“ lassen sich die Gesten abschalten, unter „Erweitert“ der nötige Weg wählen und jede der acht Richtungen mit einer beliebigen Aktion belegen. Zwei Finger (Rollen, Zoomen) bleiben den Programmen vorbehalten. Die Erkennung übernimmt der Grafikserver (XInput 2.4). Rastona liest daher keine Eingabegeräte aus; weder die Gruppe `input`, die das Mitlesen sämtlicher Tastatureingaben erlauben würde, noch ein Hintergrunddienst mit Verwaltungsrechten ist erforderlich. Voraussetzung sind X.Org ab 21.1 und dessen Treiber `libinput` ab 1.2, beides in Linux Mint 22 enthalten. Programme aus dem Autostart, die dieselben Gesten deuten (Touchégg), startet Rastona nicht, solange die eigenen Gesten aktiv sind.
 
 ![Skins, Überblick, Fensterstapel und Tastenhilfe](docs/bilder/bereiche.png)
 
@@ -118,13 +120,13 @@ Eine Geste wirkt, sobald der Weg ausreicht, und genau einmal; ein kurzer Schwung
 | Zweite Leiste | schmale Leiste an einer beliebigen Kante mit aktivem Programm, Uhr und Infobereich |
 | Maus | wahlweise Verschieben der Leiste an eine andere Kante mit gedrückter Maustaste |
 
-Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Platz selbst frei, weil die übliche Platzangabe (EWMH `_NET_WM_STRUT_PARTIAL`) nur Außenkanten der Gesamtfläche beschreibt.
+Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Platz selbst frei, weil die übliche Platzangabe (EWMH `_NET_WM_STRUT_PARTIAL`) nur Außenkanten der Gesamtfläche beschreibt.
 
 ![Leiste als Dock, an der rechten Kante, mit zweiter Leiste und Auswahl in „Anpassen“](docs/bilder/leistenplatz.png)
 
 **Windows-Programme.** Ein Doppelklick auf eine `.exe` oder `.msi` öffnet einen Assistenten. Er weist auf vorhandene Linux-Fassungen hin, richtet beim ersten Mal die Kompatibilitätsschicht Wine ein und startet anschließend das Programm. Erscheint eine solche Datei im Ordner „Downloads“, bietet eine Meldung den Assistenten von selbst an. Umfang, Grenzen und Sicherheitshinweise: [Windows-Programme](docs/software-installieren.md#11-windows-programme).
 
-**Word-Dokumente.** Freie Schriften mit denselben Maßen vertreten Calibri, Aptos, Arial, Times New Roman und andere, damit Zeilen und Seiten nicht verrutschen. Rund 40 weitere lädt Kniff auf Wunsch: [Schriften](docs/software-installieren.md#115-schriften-für-dokumente-aus-word).
+**Word-Dokumente.** Freie Schriften mit denselben Maßen vertreten Calibri, Aptos, Arial, Times New Roman und andere, damit Zeilen und Seiten nicht verrutschen. Rund 40 weitere lädt Rastona auf Wunsch: [Schriften](docs/software-installieren.md#115-schriften-für-dokumente-aus-word).
 
 ![Assistent für Windows-Programme](docs/bilder/windows.png)
 
@@ -136,7 +138,7 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 ![Verschlüsseln: Überblick, Rettungszettel, Geheimfach in „Dateien“](docs/bilder/verschluesselung.png)
 
-**Setups.** Win + U merkt sich unter einem Namen, welche Programme geöffnet sind, was sie zeigen und wo ihre Fenster liegen, auch über mehrere Arbeitsflächen hinweg. Ein Klick stellt alles wieder her: Offene Fenster rücken an ihren Platz, fehlende Programme starten, übrige Fenster wandern in die Leiste, und „Zurück“ macht den Wechsel rückgängig. Skin, Hintergrundbild, Leiste, Lautstärke und weitere Einstellungen können je Setup dazugehören. Auf Wunsch setzt Kniff nach dem Anmelden die letzte Sitzung fort. Verfahren, Datenschutz, Grenzen und Prüfstand: [Setups](docs/setups.md).
+**Setups.** Win + U merkt sich unter einem Namen, welche Programme geöffnet sind, was sie zeigen und wo ihre Fenster liegen, auch über mehrere Arbeitsflächen hinweg. Ein Klick stellt alles wieder her: Offene Fenster rücken an ihren Platz, fehlende Programme starten, übrige Fenster wandern in die Leiste, und „Zurück“ macht den Wechsel rückgängig. Skin, Hintergrundbild, Leiste, Lautstärke und weitere Einstellungen können je Setup dazugehören. Auf Wunsch setzt Rastona nach dem Anmelden die letzte Sitzung fort. Verfahren, Datenschutz, Grenzen und Prüfstand: [Setups](docs/setups.md).
 
 ![Setups: Übersicht mit zwei Karten und Einstellungen](docs/bilder/setups.png)
 
@@ -144,13 +146,13 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Handy.** Das Fenster „Handy“ überträgt Fotos, Dateien und Texte zwischen Rechner und iPhone oder Android ohne App: Das Handy liest einen QR-Code und öffnet damit eine Seite im Heimnetz. Meldungen vom iPhone erscheinen über Bluetooth, Meldungen von Android über die freie App KDE Connect. Am iPhone laufende Musik lässt sich vom Rechner aus steuern, Einmalcodes aus Nachrichten sind mit einem Klick kopiert. Der Bildschirm des Handys erscheint auf Wunsch am Rechner; ein Android-Handy dient auch als Webcam und Mikrofon (mit echtem Gerät noch nicht erprobt). Verfahren, Sicherheit, Grenzen und Prüfstand (mit echtem Gerät sind bisher Übertragung und Meldungen des iPhones erprobt): [Handy und Rechner verbinden](docs/handy.md).
 
-**Fehlersuche.** Arbeitet eine Funktion nicht, ermittelt „Fehlersuche“ die Ursache und nennt die nächsten Schritte. Abgedeckt sind Handy, Internet, Ton, Bluetooth, Drucker, Netzlaufwerke, Diktieren, Aufnahme, Windows-Programme, Server, Backup, KI-Helfer und Kniff selbst; für das Handy gibt es einen Test, der erkennt, wie weit es im Netz gelangt. Für Fachleute führt sie sämtliche Netzwerkanschlüsse auf (`kniff fehlersuche ports`). Verfahren und Grenzen: [Fehlersuche](docs/fehlersuche.md).
+**Fehlersuche.** Arbeitet eine Funktion nicht, ermittelt „Fehlersuche“ die Ursache und nennt die nächsten Schritte. Abgedeckt sind Handy, Internet, Ton, Bluetooth, Drucker, Netzlaufwerke, Diktieren, Aufnahme, Windows-Programme, Server, Backup, KI-Helfer und Rastona selbst; für das Handy gibt es einen Test, der erkennt, wie weit es im Netz gelangt. Für Fachleute führt sie sämtliche Netzwerkanschlüsse auf (`rastona fehlersuche ports`). Verfahren und Grenzen: [Fehlersuche](docs/fehlersuche.md).
 
 ![Fehlersuche: Übersicht, Test mit dem Handy, Ergebnis](docs/bilder/fehlersuche.png)
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
-**Rundgang.** Bei der ersten Anmeldung öffnet sich ein Fenster mit höchstens fünf Seiten: Auswahl des Skins mit sofortiger Wirkung, Verbindung mit einem WLAN (nur ohne bestehende Verbindung), Übung der ersten Tastenkombinationen, Schutz der eigenen Dateien und zwei Schalter für Lernhinweise und erweiterte Einstellungen. Geübt wird am Fenster des Rundgangs selbst, das den Tasten folgt; ein Stern bestätigt jeden Schritt. Keine Seite verlangt eine Eingabe, „Überspringen“ beendet den Rundgang dauerhaft. Wer Kniff bereits vor dieser Fassung genutzt hat, wird nicht unterbrochen. Erneut aufrufen lässt er sich über das Startmenü („Rundgang“), Einstellungen → Tasten und Tipps oder `kniff tue rundgang`. Die Seite zum Schutz der Dateien erscheint, sobald ein Teil von Kniff dafür eine Karte in `kniff/daten/rundgang.json` hinterlegt.
+**Rundgang.** Bei der ersten Anmeldung öffnet sich ein Fenster mit höchstens fünf Seiten: Auswahl des Skins mit sofortiger Wirkung, Verbindung mit einem WLAN (nur ohne bestehende Verbindung), Übung der ersten Tastenkombinationen, Schutz der eigenen Dateien und zwei Schalter für Lernhinweise und erweiterte Einstellungen. Geübt wird am Fenster des Rundgangs selbst, das den Tasten folgt; ein Stern bestätigt jeden Schritt. Keine Seite verlangt eine Eingabe, „Überspringen“ beendet den Rundgang dauerhaft. Wer Rastona bereits vor dieser Fassung genutzt hat, wird nicht unterbrochen. Erneut aufrufen lässt er sich über das Startmenü („Rundgang“), Einstellungen → Tasten und Tipps oder `rastona tue rundgang`. Die Seite zum Schutz der Dateien erscheint, sobald ein Teil von Rastona dafür eine Karte in `rastona/daten/rundgang.json` hinterlegt.
 
 ![Rundgang: Skin wählen, WLAN, Tasten üben](docs/bilder/rundgang.png)
 
@@ -158,13 +160,13 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 
 **Zwischenablage.** Nummerierte Felder in der Leiste und die Liste unter Win + V zeigen die letzten kopierten Inhalte. Inhalte, die ein Passwortverwalter als geheim kennzeichnet, werden nicht aufgenommen. Der Verlauf liegt nur im Arbeitsspeicher.
 
-- **Feste Texte.** Bis zu neun Texte lassen sich dauerhaft auf eine Ziffer legen, wahlweise mit Namen; Kopiertes belegt der Reihe nach die übrigen Ziffern. Angelegt werden sie mit der Taste F in der Liste oder unter Einstellungen → Zwischenablage. Sie stehen unverschlüsselt in `~/.config/kniff/ablage.json`, lesbar nur für die eigene Person, und eignen sich deshalb nicht für Passwörter. Bilder lassen sich nicht festhalten.
+- **Feste Texte.** Bis zu neun Texte lassen sich dauerhaft auf eine Ziffer legen, wahlweise mit Namen; Kopiertes belegt der Reihe nach die übrigen Ziffern. Angelegt werden sie mit der Taste F in der Liste oder unter Einstellungen → Zwischenablage. Sie stehen unverschlüsselt in `~/.config/rastona/ablage.json`, lesbar nur für die eigene Person, und eignen sich deshalb nicht für Passwörter. Bilder lassen sich nicht festhalten.
 - **Auswahl.** Neben Ziffern, Pfeiltasten und Maus steht das Blättern bei gehaltener Win-Taste zur Verfügung. Die Suche (Tabulatortaste) berücksichtigt den vollständigen Text und erreicht auch Einträge jenseits der neunten Ziffer. Entf entfernt einen einzelnen kopierten Eintrag.
 - **Anzeige.** Zur Wahl stehen eine Liste mit Vorschau, große Zeilen und Kacheln, jeweils an der Leiste, neben der Maus oder in der Bildschirmmitte. In der erweiterten Ansicht lässt sich festlegen, ob ein eingefügter Eintrag nach vorn rückt oder seine Ziffer behält und ob sofort eingefügt oder nur bereitgelegt wird.
 
 ![Liste der Zwischenablage mit festen Texten und Vorschau](docs/bilder/zwischenablage.png)
 
-**Fensterpaare.** Nach dem Andocken an die linke oder rechte Hälfte schlägt Kniff ein zweites Fenster für die andere Hälfte vor. Beide bilden ein Paar: Wird eines nach vorn geholt, folgt das andere. Der Vorschlag lässt sich unter „Fenster ordnen“ abschalten.
+**Fensterpaare.** Nach dem Andocken an die linke oder rechte Hälfte schlägt Rastona ein zweites Fenster für die andere Hälfte vor. Beide bilden ein Paar: Wird eines nach vorn geholt, folgt das andere. Der Vorschlag lässt sich unter „Fenster ordnen“ abschalten.
 
 **Text aus Bild.** Die Erkennung übernimmt Tesseract auf dem Rechner selbst. Das Paket `tesseract-ocr` wird als Empfehlung mitinstalliert.
 
@@ -173,13 +175,13 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Kniff den Plat
 - **Umfang.** Gelesen werden die Ordner „Bilder“, „Dokumente“, „Downloads“ und „Schreibtisch“, wahlweise der gesamte persönliche Ordner. Versteckte Ordner, symbolische Verweise und andere Dateisysteme sind ausgenommen, damit auch eingehängte verschlüsselte Ordner. PDF-Dateien mit Textebene werden über diese erschlossen, Scans seitenweise erkannt (höchstens zehn Seiten). Dafür sind `pdftotext` und `pdftoppm` (Paket `poppler-utils`) erforderlich; fehlen sie, bleiben PDF-Dateien unberücksichtigt.
 - **Energiebedarf.** Das Einlesen geschieht mit der Prozessklasse `SCHED_IDLE`, einfädig und mit Pausen in Länge der Rechenzeit. Im Akkubetrieb und im Spielmodus ruht es. Unveränderte Dateien werden nicht erneut gelesen, verschobene anhand von Größe und Änderungszeit wiedererkannt.
 - **Speicherbedarf.** Gespeichert werden je Datei höchstens 20 000 Zeichen, komprimiert, sowie die Menge der verschiedenen Wörter. Bilder ohne Schrift belegen nur ihren Eintrag. Unsicher erkannte Zeichenfolgen werden verworfen.
-- **Schutz.** Das Verzeichnis (`~/.cache/kniff/bildtext`) ist nur für die eigene Person lesbar. Der lesende Vorgang läuft, sofern `bubblewrap` nutzbar ist, ohne Netzzugang und mit Schreibrecht ausschließlich für dieses Verzeichnis. Das Ausschalten unter „Text in Bildern finden“ in den Einstellungen löscht es.
+- **Schutz.** Das Verzeichnis (`~/.cache/rastona/bildtext`) ist nur für die eigene Person lesbar. Der lesende Vorgang läuft, sofern `bubblewrap` nutzbar ist, ohne Netzzugang und mit Schreibrecht ausschließlich für dieses Verzeichnis. Das Ausschalten unter „Text in Bildern finden“ in den Einstellungen löscht es.
 
 Die Erkennung verwendet das deutsche Modell von Tesseract, ersatzweise das englische. Nicht zuverlässig erkannt werden Handschrift, verzierte Schriften, stark gedrehte Bilder und einzelne Wörter auf Schildern.
 
 ![Suche im Startmenü mit Treffern auf gescannten Dokumenten](docs/bilder/bildtext.png)
 
-**Bemalen.** Nach jedem Bildschirmfoto bietet die Meldung „Bemalen“ an; Win + Umschalt + M führt ohne Umweg dorthin. Weitere Zugänge sind das Startmenü, das Kontextmenü eines Bildes in „Dateien“ und der Befehl `kniff bemalen BILD`. Das Fenster bietet acht Werkzeuge: Auswählen, Pfeil, Text, Textmarker, Stift, Rahmen, Verdecken und Zuschneiden. Gemaltes bleibt bis zum Schließen veränderbar; bis zu 200 Schritte lassen sich zurücknehmen. Gespeichert wird neben dem Original als „… bemalt“, das Original bleibt unverändert.
+**Bemalen.** Nach jedem Bildschirmfoto bietet die Meldung „Bemalen“ an; Win + Umschalt + M führt ohne Umweg dorthin. Weitere Zugänge sind das Startmenü, das Kontextmenü eines Bildes in „Dateien“ und der Befehl `rastona bemalen BILD`. Das Fenster bietet acht Werkzeuge: Auswählen, Pfeil, Text, Textmarker, Stift, Rahmen, Verdecken und Zuschneiden. Gemaltes bleibt bis zum Schließen veränderbar; bis zu 200 Schritte lassen sich zurücknehmen. Gespeichert wird neben dem Original als „… bemalt“, das Original bleibt unverändert.
 
 ![„Bemalen“ mit Pfeil, Text, Textmarker, Rahmen und verdeckter Stelle](docs/bilder/bemalen.png)
 
@@ -197,7 +199,7 @@ Der Schalter „Für Experten“ ergänzt Linie, Kreis und fortlaufende Nummern,
 
 Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4-Datei (H.264, AAC) im Ordner „Bildschirmaufnahmen“; stellt das System keinen nutzbaren H.264-Kodierer bereit, eine WebM-Datei (VP8, Opus). Während der Aufnahme wird fortlaufend eine MKV-Datei geschrieben. Bricht `ffmpeg` ab, gehen daher nur die letzten Sekunden verloren; stürzt die Oberfläche ab, schließt `ffmpeg` die MKV-Datei ordnungsgemäß. Ordner, Bildrate, Güte sowie Form, Größe und Quelle des Kamerabilds stehen unter „Bildschirmaufnahme“ in den Einstellungen für Experten. Geprüft ist die Funktion auf einem virtuellen Bildschirm mit virtueller Tonausgabe und einer Videodatei anstelle einer Kamera; echte Kameras und Mikrofone sind nicht geprüft.
 
-**Spielmodus.** Win + F, der Knopf unter „Schnell einstellen“ (Win + N) oder `kniff tue spielmodus` schaltet ihn ein und aus; solange er an ist, zeigt die Leiste einen Spielcontroller, dessen Anklicken ihn beendet. Die Taste wirkt auch, wenn ein Spiel die Tastatur für sich beansprucht. Der Spielmodus
+**Spielmodus.** Win + F, der Knopf unter „Schnell einstellen“ (Win + N) oder `rastona tue spielmodus` schaltet ihn ein und aus; solange er an ist, zeigt die Leiste einen Spielcontroller, dessen Anklicken ihn beendet. Die Taste wirkt auch, wenn ein Spiel die Tastatur für sich beansprucht. Der Spielmodus
 
 - fordert über `power-profiles-daemon` (oder einen Dienst mit derselben Schnittstelle, etwa `tuned-ppd`) die Leistungsstufe „performance“ an,
 - schaltet Schatten, runde Ecken, Milchglas und Überblendungen in picom sowie die Bewegungen der Leiste ab und umgeht den Compositor bei Fenstern im Vollbild,
@@ -208,19 +210,19 @@ Die Verarbeitung übernimmt `ffmpeg` ausschließlich lokal. Es entsteht eine MP4
 
 Jeder Punkt ist einzeln abschaltbar. Der Spielmodus überlagert die Einstellungen nur und speichert keine Änderung. Die Leistungsstufe ist geliehen: Endet die Verbindung, etwa durch einen Absturz der Oberfläche, nimmt der Dienst sie selbst zurück. Eine währenddessen von Hand gewählte Stufe hat Vorrang. Fehlt ein solcher Dienst oder kennt der Rechner keine Stufe „performance“, wirken die übrigen Punkte unverändert.
 
-**Mitstartende Programme.** Beim Einschalten von Hand startet Kniff die unter „Startet mit“ gewählten Programme, sofern noch kein Fenster von ihnen offen ist. Als Vorschläge erscheinen Steam, Heroic, Lutris und Discord, unter „Erweitert“ elf weitere. Ist ein vorgeschlagenes Programm installiert, genügt „Hinzufügen“; andernfalls führt „Holen …“ auf seine Seite bei Flathub. Schaltet sich der Spielmodus selbst ein, startet nichts mit, damit sich kein Fenster vor das Spiel schiebt.
+**Mitstartende Programme.** Beim Einschalten von Hand startet Rastona die unter „Startet mit“ gewählten Programme, sofern noch kein Fenster von ihnen offen ist. Als Vorschläge erscheinen Steam, Heroic, Lutris und Discord, unter „Erweitert“ elf weitere. Ist ein vorgeschlagenes Programm installiert, genügt „Hinzufügen“; andernfalls führt „Holen …“ auf seine Seite bei Flathub. Schaltet sich der Spielmodus selbst ein, startet nichts mit, damit sich kein Fenster vor das Spiel schiebt.
 
 ![Mitstartende Programme, Vorschläge und Skin im Spielmodus](docs/bilder/spielmodus-programme.png)
 
 **Skin im Spielmodus.** Für die Dauer des Spielmodus lässt sich ein eigener Skin festlegen. Er liegt nur über dem gewählten; dieser bleibt gespeichert und kehrt danach zurück. Fensterknöpfe, Rollrichtung und andere Bedienung richten sich weiterhin nach dem gewählten Skin, ebenso die Farben in bereits geöffneten Fenstern eigenständiger Programme wie „Dateien“ und „Terminal“. Wählt jemand währenddessen selbst einen Skin, gilt diese Wahl. Anpassungen betreffen den gezeigten Skin.
 
-**Weitere Optionen.** Auf Wunsch erinnert eine Meldung in festen Abständen an eine Pause. Unter „Erweitert“ lassen sich im Spielmodus das Nachtlicht, die Mausbeschleunigung und das Touchpad abschalten, mitgestartete Programme am Ende schließen, weitere Programme als Spiel benennen und die Wartezeit nach dem Spielende festlegen. Maus und Touchpad stellt Kniff nach einem Absturz beim nächsten Start der Oberfläche zurück.
+**Weitere Optionen.** Auf Wunsch erinnert eine Meldung in festen Abständen an eine Pause. Unter „Erweitert“ lassen sich im Spielmodus das Nachtlicht, die Mausbeschleunigung und das Touchpad abschalten, mitgestartete Programme am Ende schließen, weitere Programme als Spiel benennen und die Wartezeit nach dem Spielende festlegen. Maus und Touchpad stellt Rastona nach einem Absturz beim nächsten Start der Oberfläche zurück.
 
-Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm füllt, und nach dessen Ende wieder aus, ab Werk nach drei Sekunden. Als Spiel gelten Fenster von Steam-Spielen, Gamescope und Windows-Programmen sowie Programme der Kategorie „Game“. Für Startoptionen und Skripte gibt es `kniff tue spiel-an` und `kniff tue spiel-aus`, für eigene Befehle die Ereignisse „Spielmodus geht an“ und „Spielmodus geht aus“ in der Automatik.
+Auf Wunsch schaltet er sich selbst ein, sobald ein Spiel den ganzen Bildschirm füllt, und nach dessen Ende wieder aus, ab Werk nach drei Sekunden. Als Spiel gelten Fenster von Steam-Spielen, Gamescope und Windows-Programmen sowie Programme der Kategorie „Game“. Für Startoptionen und Skripte gibt es `rastona tue spiel-an` und `rastona tue spiel-aus`, für eigene Befehle die Ereignisse „Spielmodus geht an“ und „Spielmodus geht aus“ in der Automatik.
 
 Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-daemon` 0.21 und dessen Prüftreiber. Nicht untersucht sind der Gewinn an Bildrate, echte Spiele und echte Hardware.
 
-**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Kniff empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/kniff/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Wer nicht diktiert, wählt es beim Einrichten ab oder schaltet es in den Einstellungen aus; Taste und Nachfrage entfallen dann. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
+**Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Rastona empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/rastona/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Wer nicht diktiert, wählt es beim Einrichten ab oder schaltet es in den Einstellungen aus; Taste und Nachfrage entfallen dann. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 
@@ -257,7 +259,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 
 **Aufteilung mit der Maus.** Wird ein Fenster an den oberen Bildschirmrand gezogen, erscheinen dort bis zu sechs verkleinerte Aufteilungen (Hälften, Drittel, zwei Drittel, Viertel und Mischformen; auf hochkant stehenden Bildschirmen drei). Wird das Fenster auf einem Feld losgelassen, nimmt es diesen Platz ein; eine Vorschau zeigt ihn vorher in voller Größe. Am äußersten Rand losgelassen, wird es wie bisher ganz groß. Der Schalter dafür steht unter Einstellungen → Fenster → Andocken. Solange sich Fenster selbst ordnen, entfällt die Auswahl für sie.
 
-**Reiter aus dem Browser.** Ein aus dem Browser herausgezogener Reiter wird noch während des Ziehens zu einem eigenen Fenster. Kniff behandelt es sofort wie jedes andere: In derselben Bewegung lässt es sich auf einen anderen Bildschirm führen und dort am Rand oder auf einem Feld der Auswahl ablegen. Zeigt die Maus auf die Reiter eines anderen Fensters desselben Browsers, hat das Einfügen Vorrang vor der Auswahl.
+**Reiter aus dem Browser.** Ein aus dem Browser herausgezogener Reiter wird noch während des Ziehens zu einem eigenen Fenster. Rastona behandelt es sofort wie jedes andere: In derselben Bewegung lässt es sich auf einen anderen Bildschirm führen und dort am Rand oder auf einem Feld der Auswahl ablegen. Zeigt die Maus auf die Reiter eines anderen Fensters desselben Browsers, hat das Einfügen Vorrang vor der Auswahl.
 
 ![Auswahl der Aufteilungen beim Ziehen eines Fensters](docs/bilder/platzwahl.png)
 
@@ -307,7 +309,7 @@ Eigene Aktionen und die Befehlszeile ersetzen `%f` (erste gewählte Datei), `%F`
 
 Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:pdf`, `größe:>10mb`, `seit:7t`, `vor:2025`, `inhalt:Wort` und `re:Ausdruck`; mehrere Angaben gelten gemeinsam.
 
-„Dateien“ ist nur innerhalb von Kniff das Programm für Ordner (`kniff-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Kniff weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
+„Dateien“ ist nur innerhalb von Rastona das Programm für Ordner (`rastona-mimeapps.list`); andere Oberflächen behalten ihre Vorgabe. Unter Einstellungen → Standardprogramme lässt sich stattdessen ein anderer Dateimanager wählen. Nemo erhält in Rastona weiterhin die Farben des Skins und, sofern `nemo-python` vorhanden ist, denselben Schalter „Ordner | Pfad“.
 
 **Backup.** Das Programm „Backup“ sichert die persönlichen Dateien verschlüsselt auf eine USB-Platte, in einen Ordner oder in einen Speicher im Netz. Nach jedem Lauf holt es zufällig gewählte Dateien zur Probe zurück und vergleicht sie; erst dann gilt die Sicherung. Beim Zurückholen wird nichts ohne ausdrückliche Wahl überschrieben. Ein Rettungszettel öffnet das Backup, falls das Passwort vergessen ist. Der „Rückweg nach Updates“ legt auf Wunsch vor jedem Update einen Sicherungspunkt des Systems an, zu dem sich zurückkehren lässt. Beides ist ab Werk ausgeschaltet. Die Arbeit leisten die freien Programme restic und Timeshift. Verfahren, Grenzen und Prüfstand: [Backup und Rückweg](docs/backup.md).
 
@@ -325,14 +327,14 @@ Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:p
 
 Schraffierte Kacheln kennzeichnen Zwischenspeicher, Papierkorb und Programmbausteine wie `node_modules`, die sich in der Regel ohne Verlust entfernen lassen. Die Fläche „Frei“ ist im Arbeitsspeicher zugunsten der Lesbarkeit auf etwa ein Drittel der Breite begrenzt; das unverzerrte Verhältnis zeigt der Balken darüber.
 
-Nicht löschbar sind Systemdateien, eingebundene Laufwerke, der persönliche Ordner, seine Standardordner und die Ablagen der Programmeinstellungen; ihr Inhalt lässt sich einzeln vormerken. Vollständig gesperrt sind Schlüssel und Schlüsselbünde (`~/.ssh`, `~/.gnupg`, `~/.password-store`, `keyrings`) sowie Papierkörbe. Die Regeln gelten für den aufgelösten Pfad und lassen sich daher nicht über symbolische Verweise umgehen. Vor Profilen von Browsern und anderen Programmdaten steht ein Hinweis. Unmittelbar vor dem Wegwerfen werden Gerät und Inode mit der Messung verglichen; wurde das Objekt inzwischen ausgetauscht, unterbleibt der Vorgang. Endgültig löscht „Fresser“ nichts. Platz wird deshalb erst frei, wenn der Papierkorb geleert ist. Beim Beenden werden Programme mit Fenster zum Schließen aufgefordert und können nach ungesicherten Dateien fragen (die Zuordnung liefert die X-Resource-Erweiterung, auch für abgeschottete Programme mit eigenem Nummernraum); Programme ohne Fenster erhalten SIGTERM. Reagiert ein Programm nicht, erscheint „Sofort beenden“ (SIGKILL). Bestandteile des Systems und von Kniff sind davon ausgenommen.
+Nicht löschbar sind Systemdateien, eingebundene Laufwerke, der persönliche Ordner, seine Standardordner und die Ablagen der Programmeinstellungen; ihr Inhalt lässt sich einzeln vormerken. Vollständig gesperrt sind Schlüssel und Schlüsselbünde (`~/.ssh`, `~/.gnupg`, `~/.password-store`, `keyrings`) sowie Papierkörbe. Die Regeln gelten für den aufgelösten Pfad und lassen sich daher nicht über symbolische Verweise umgehen. Vor Profilen von Browsern und anderen Programmdaten steht ein Hinweis. Unmittelbar vor dem Wegwerfen werden Gerät und Inode mit der Messung verglichen; wurde das Objekt inzwischen ausgetauscht, unterbleibt der Vorgang. Endgültig löscht „Fresser“ nichts. Platz wird deshalb erst frei, wenn der Papierkorb geleert ist. Beim Beenden werden Programme mit Fenster zum Schließen aufgefordert und können nach ungesicherten Dateien fragen (die Zuordnung liefert die X-Resource-Erweiterung, auch für abgeschottete Programme mit eigenem Nummernraum); Programme ohne Fenster erhalten SIGTERM. Reagiert ein Programm nicht, erscheint „Sofort beenden“ (SIGKILL). Bestandteile des Systems und von Rastona sind davon ausgenommen.
 
 Aufzurufen ist „Fresser“ über das Startmenü, Win + X, das Kontextmenü eines Ordners oder Laufwerks in „Dateien“, Einstellungen → Speicherplatz und das gleichnamige Widget. Mit dem Schalter „Für Experten“ kommen Kachelgröße nach Dateilänge oder Anzahl, Farbe nach Alter, bis zu vier Ebenen und die Liste einzelner Vorgänge hinzu. Eine eigene Taste lässt sich unter Einstellungen → Tasten und Tipps vergeben.
 
 ```sh
-kniff fresser                          # zuletzt gezeigte Ansicht
-kniff fresser platte ~/Bilder          # Speicherplatz in diesem Ordner
-kniff fresser ram                      # Arbeitsspeicher; ebenso: cpu
+rastona fresser                          # zuletzt gezeigte Ansicht
+rastona fresser platte ~/Bilder          # Speicherplatz in diesem Ordner
+rastona fresser ram                      # Arbeitsspeicher; ebenso: cpu
 ```
 
 **Terminal.** Win + T öffnet das eigene Programm „Terminal“. Seine Reiter verhalten sich wie in einem Browser: Sie lassen sich umsortieren, mit der Maus zu einem eigenen Fenster herausziehen und in die Reiterreihe eines anderen Fensters zurücklegen. Wird ein Reiter über der Fläche eines Terminals losgelassen, teilt er sie; eine Markierung zeigt vorher die Seite an. Die Knöpfe neben den Reitern halbieren oder vierteln das Fenster. Beim Zurückschalten wird jedes überzählige Terminal zu einem Reiter und kehrt beim nächsten Teilen an seinen Platz zurück. Sind darüber hinaus weitere Terminals offen, fragt das Fenster beim Halbieren und Vierteln, womit die neuen Plätze gefüllt werden: mit den offenen Reitern, mit einzeln angehakten Terminals (auch aus anderen Fenstern; der Rest beginnt neu) oder ausschließlich mit neuen. Unter Einstellungen, „Terminal“, „Beim Halbieren und Vierteln“ lässt sich die Antwort in der Expertenansicht fest vorgeben. Laufende Programme bleiben bei allen Umzügen erhalten, weil sämtliche Fenster zu einem Vorgang gehören.
@@ -349,21 +351,21 @@ kniff fresser ram                      # Arbeitsspeicher; ebenso: cpu
 
 ![Terminal: geteiltes Fenster mit Serverleiste; ein Reiter wird zum Teilen abgelegt](docs/bilder/terminal.png)
 
-**Server.** Unter den Reitern stehen die eigenen Server als Knöpfe; ein Klick öffnet die SSH-Verbindung in einem neuen Reiter, ein mittlerer Klick neben dem aktiven Terminal. Namen aus `~/.ssh/config` (einschließlich `Include`) erscheinen ohne weiteres Zutun, Git-Dienste wie GitHub ausgenommen; die Datei selbst wird nicht verändert. Weitere Server lassen sich über „+“ eintragen, auch durch Einfügen eines vollständigen Aufrufs wie `ssh -p 2222 name@rechner`. In Kniff-Sitzungen ist jeder Server zugleich ein Programm: Er erscheint in Startmenü, Suche und Befehlsfeld, lässt sich an die Leiste heften und mit Win + Strg + Ziffer öffnen.
+**Server.** Unter den Reitern stehen die eigenen Server als Knöpfe; ein Klick öffnet die SSH-Verbindung in einem neuen Reiter, ein mittlerer Klick neben dem aktiven Terminal. Namen aus `~/.ssh/config` (einschließlich `Include`) erscheinen ohne weiteres Zutun, Git-Dienste wie GitHub ausgenommen; die Datei selbst wird nicht verändert. Weitere Server lassen sich über „+“ eintragen, auch durch Einfügen eines vollständigen Aufrufs wie `ssh -p 2222 name@rechner`. In Rastona-Sitzungen ist jeder Server zugleich ein Programm: Er erscheint in Startmenü, Suche und Befehlsfeld, lässt sich an die Leiste heften und mit Win + Strg + Ziffer öffnen.
 
 Wird neben einem Server geteilt, erscheint im neuen Feld zunächst eine Auswahl: „Dieser Rechner“ (Eingabe) oder einer der Server (Ziffer oder Klick). Ein Klick in der Serverleiste füllt ebenfalls das erste freie Feld. Neben einem gewöhnlichen Terminal entsteht weiterhin sofort ein zweites im selben Ordner.
 
-Über Rechtsklick auf einen Server, „Eigener Ordner für die Server …“, lassen sich alle Server als Dateien in einem frei wählbaren Ordner führen (Vorschlag: `~/Server`). Ab dann gilt ausschließlich dessen Inhalt: Der Dateiname ist der Name des Knopfes, Umbenennen und Löschen wirken sofort, ein Doppelklick verbindet. Vorhandene Verknüpfungen (`.desktop`) werden erkannt, sofern sie `ssh` mit höchstens Benutzername und Anschluss aufrufen oder auf `ssh://` verweisen; ausgewertet wird nur die Adresse, der Aufruf in der Datei wird nicht ausgeführt. Enthält eine nicht von Kniff geschriebene oder nachträglich geänderte Datei einen Befehl für den Server (`X-Kniff-Befehl`), zeigt das Terminal ihn vor dem Verbinden im Wortlaut an und führt ihn nur nach Zustimmung aus. Platz und Ziffer eines Servers gelten nur zusammen mit seiner Adresse: Wer die Adresse in der Datei von Hand ändert, erhält einen neuen Eintrag am Ende der Reihe. `~/.ssh/config` bleibt unverändert, dort neu hinzugekommene Server lassen sich über dasselbe Menü nachholen.
+Über Rechtsklick auf einen Server, „Eigener Ordner für die Server …“, lassen sich alle Server als Dateien in einem frei wählbaren Ordner führen (Vorschlag: `~/Server`). Ab dann gilt ausschließlich dessen Inhalt: Der Dateiname ist der Name des Knopfes, Umbenennen und Löschen wirken sofort, ein Doppelklick verbindet. Vorhandene Verknüpfungen (`.desktop`) werden erkannt, sofern sie `ssh` mit höchstens Benutzername und Anschluss aufrufen oder auf `ssh://` verweisen; ausgewertet wird nur die Adresse, der Aufruf in der Datei wird nicht ausgeführt. Enthält eine nicht von Rastona geschriebene oder nachträglich geänderte Datei einen Befehl für den Server (`X-Rastona-Befehl`), zeigt das Terminal ihn vor dem Verbinden im Wortlaut an und führt ihn nur nach Zustimmung aus. Platz und Ziffer eines Servers gelten nur zusammen mit seiner Adresse: Wer die Adresse in der Datei von Hand ändert, erhält einen neuen Eintrag am Ende der Reihe. `~/.ssh/config` bleibt unverändert, dort neu hinzugekommene Server lassen sich über dasselbe Menü nachholen.
 
 **Beginn und Arbeitsplätze.** Unter Einstellungen, „Terminal“, „Beginnt mit“ ist wählbar, ob ein neues Fenster ungeteilt, halbiert oder geviertelt erscheint oder mit einem Arbeitsplatz beginnt. Ein Arbeitsplatz ist eine benannte Aufteilung: „⋯“, „Arbeitsplatz speichern …“ übernimmt Reiter, Aufteilung und Größenverhältnisse des Fensters und erlaubt je Feld die Wahl von Ziel (dieser Rechner oder ein Server), Startbefehl und Weiterlaufen. Danach steht er als Knopf in der Serverleiste sowie als Programm in Startmenü, Suche und Leiste.
 
 Beim Öffnen werden Verbindungen und Shells neu aufgebaut, lokale Felder im gemerkten Ordner. Laufende Programme und die Ausgabe bleiben nur in Feldern erhalten, für die „Läuft weiter“ gewählt ist: Sie arbeiten in einer Sitzung von `tmux`, das auf dem jeweiligen Rechner vorhanden sein muss, und überstehen keinen Neustart dieses Rechners. Fehlt `tmux`, erscheint ein Hinweis und das Feld beginnt neu. Ordner und Browser aus gemischten Fenstern werden noch nicht gespeichert.
 
-Ein zweites Terminal zum selben Server nutzt die bestehende Verbindung mit (OpenSSH `ControlMaster`, fünf Sekunden Nachlauf) und fragt nicht erneut nach dem Passwort. „Ohne Passwort anmelden …“ im Kontextmenü eines Servers erzeugt bei Bedarf einen Schlüssel (Ed25519) und überträgt ihn mit `ssh-copy-id`. Kniff speichert keine Passwörter; `~/.config/kniff/server.json` enthält Name, Adresse, Farbe und den wahlweisen Befehl nach der Anmeldung und ist nur für die angemeldete Person lesbar. Adressen werden geprüft und ohne Zwischenschritt über eine Shell an `ssh` übergeben.
+Ein zweites Terminal zum selben Server nutzt die bestehende Verbindung mit (OpenSSH `ControlMaster`, fünf Sekunden Nachlauf) und fragt nicht erneut nach dem Passwort. „Ohne Passwort anmelden …“ im Kontextmenü eines Servers erzeugt bei Bedarf einen Schlüssel (Ed25519) und überträgt ihn mit `ssh-copy-id`. Rastona speichert keine Passwörter; `~/.config/rastona/server.json` enthält Name, Adresse, Farbe und den wahlweisen Befehl nach der Anmeldung und ist nur für die angemeldete Person lesbar. Adressen werden geprüft und ohne Zwischenschritt über eine Shell an `ssh` übergeben.
 
-**Guake.** Das ausklappbare Terminal Guake lässt sich in Kniff wie gewohnt mit F12 benutzen. Aus Startmenü und Suche klappt es sofort auf; sein eigener Starteintrag wartet dagegen unsichtbar auf F12. Einträge der Zwischenablage (Win + V) gelangen in das geöffnete Guake und nicht in das Fenster dahinter. Verschwindet ein ausklappbares Terminal beim Verlassen von selbst (in Guake einstellbar, bei `xfce4-terminal --drop-down` und `qterminal -d` üblich), liegt der Text stattdessen zum Einfügen bereit; Win + Alt + Ziffer fügt ohne Liste direkt ein. Soll Guake mit der Anmeldung starten, gehört es unter Einstellungen, „Autostart“ in die Liste: Seinen Eintrag in `~/.config/autostart` löscht Guake beim Start selbst, solange „Start Guake at login“ in seinen Einstellungen ausgeschaltet ist.
+**Guake.** Das ausklappbare Terminal Guake lässt sich in Rastona wie gewohnt mit F12 benutzen. Aus Startmenü und Suche klappt es sofort auf; sein eigener Starteintrag wartet dagegen unsichtbar auf F12. Einträge der Zwischenablage (Win + V) gelangen in das geöffnete Guake und nicht in das Fenster dahinter. Verschwindet ein ausklappbares Terminal beim Verlassen von selbst (in Guake einstellbar, bei `xfce4-terminal --drop-down` und `qterminal -d` üblich), liegt der Text stattdessen zum Einfügen bereit; Win + Alt + Ziffer fügt ohne Liste direkt ein. Soll Guake mit der Anmeldung starten, gehört es unter Einstellungen, „Autostart“ in die Liste: Seinen Eintrag in `~/.config/autostart` löscht Guake beim Start selbst, solange „Start Guake at login“ in seinen Einstellungen ausgeschaltet ist.
 
-**Symbole neben der Uhr.** Angezeigt werden Symbole nach dem heutigen Verfahren (StatusNotifierItem), die von Linux Mint (XApp) und die älterer Programme (System Tray mit XEmbed), etwa von Guake oder Java-Programmen. Ältere Programme liefern dafür ein eigenes kleines Fenster; Kniff hält es unsichtbar, zeichnet seinen Inhalt in die Leiste und gibt Klicks weiter. Läuft bereits ein anderes Programm, das solche Symbole sammelt, überlässt Kniff sie ihm.
+**Symbole neben der Uhr.** Angezeigt werden Symbole nach dem heutigen Verfahren (StatusNotifierItem), die von Linux Mint (XApp) und die älterer Programme (System Tray mit XEmbed), etwa von Guake oder Java-Programmen. Ältere Programme liefern dafür ein eigenes kleines Fenster; Rastona hält es unsichtbar, zeichnet seinen Inhalt in die Leiste und gibt Klicks weiter. Läuft bereits ein anderes Programm, das solche Symbole sammelt, überlässt Rastona sie ihm.
 
 **Gemischte Reiter und geteilte Fenster.** Ordner, Terminals und Browser lassen sich in einem Fenster nebeneinander als Reiter führen. Der Pfeil neben „+“ bietet in „Dateien“ und im Terminal alle drei an und nennt in „Dateien“ zusätzlich offene Terminal- und Browserfenster, die sich hereinholen lassen. Nimmt ein Terminalfenster einen Ordner oder den Browser auf, tritt an seine Stelle ein Fenster von „Dateien“, das alle Reiter übernimmt. Durch Herausziehen wird ein Reiter zu einem eigenen Fenster, ebenso lässt er sich in die Reiterreihe eines anderen Fensters legen. Laufende Befehle und geöffnete Seiten bleiben dabei erhalten. Dateien, die auf einen Terminalreiter gezogen werden, fügt das Terminal als Pfad ein.
 
@@ -382,22 +384,22 @@ Ein zweites Terminal zum selben Server nutzt die bestehende Verbindung mit (Open
 
 ![Ein geviertelter Reiter mit zwei Ordnern, Terminal und Browser](docs/bilder/dateien-geteilt.png)
 
-Als Browser dient der im System eingestellte (Einstellungen → Standardprogramme) mit seinen Lesezeichen, Erweiterungen und Anmeldungen. Kniff bettet sein Fenster ein und bringt keinen eigenen Browser mit; die Reiter des Browsers selbst erscheinen deshalb als zweite Reihe darunter. Endet „Dateien“ unerwartet, kehren Terminals und Browser als eigene Fenster auf den Bildschirm zurück.
+Als Browser dient der im System eingestellte (Einstellungen → Standardprogramme) mit seinen Lesezeichen, Erweiterungen und Anmeldungen. Rastona bettet sein Fenster ein und bringt keinen eigenen Browser mit; die Reiter des Browsers selbst erscheinen deshalb als zweite Reihe darunter. Endet „Dateien“ unerwartet, kehren Terminals und Browser als eigene Fenster auf den Bildschirm zurück.
 
 ```sh
-kniff terminal ~/Bilder                # Terminal in diesem Ordner
-kniff terminal --arbeitsplatz NAME     # gespeicherte Aufteilung öffnen
-kniff terminal --server NAME           # Server öffnen, auch mit seiner Nummer
-kniff terminal -- htop                 # Befehl in einem eigenen Fenster
+rastona terminal ~/Bilder                # Terminal in diesem Ordner
+rastona terminal --arbeitsplatz NAME     # gespeicherte Aufteilung öffnen
+rastona terminal --server NAME           # Server öffnen, auch mit seiner Nummer
+rastona terminal -- htop                 # Befehl in einem eigenen Fenster
 ```
 
 ## KI-Helfer
 
-Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude Code, Codex, GitHub Copilot, Antigravity, Mistral Vibe, OpenCode, in der Expertenansicht auch Grok Build, Qwen Code oder einen selbst eingetragenen Befehl. Die Funktion ist ab Werk ausgeschaltet. Die meisten Helfer setzen ein eigenes Konto voraus und können Kosten verursachen.
+Rastona enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude Code, Codex, GitHub Copilot, Antigravity, Mistral Vibe, OpenCode, in der Expertenansicht auch Grok Build, Qwen Code oder einen selbst eingetragenen Befehl. Die Funktion ist ab Werk ausgeschaltet. Die meisten Helfer setzen ein eigenes Konto voraus und können Kosten verursachen.
 
 ![Freigabestufen der KI](docs/bilder/ki.png)
 
-**Einrichtung.** Die Einstellungsseite „KI-Helfer“ zeigt je Helfer, ob er installiert und, soweit erkennbar, angemeldet ist und welches Konto er voraussetzt. „Einrichten“ öffnet ein Terminal mit zwei Schritten: Nach Anzeige der Herkunft und ausdrücklicher Zustimmung lädt Kniff das Installationsprogramm des Herstellers vollständig herunter und führt es ohne Verwaltungsrechte aus; anschließend beginnt die Anmeldung beim Anbieter. Der Inhalt des Installationsprogramms wird von Kniff nicht geprüft. Die Anmeldung ist auch dann einmal erforderlich, wenn der Helfer außerhalb von Kniff bereits benutzt wird, weil er in der Abschottung einen eigenen persönlichen Ordner besitzt. In der Stufe „Alles“ gilt dagegen die vorhandene Anmeldung. Weitere Schritte oder ein Neustart sind nicht notwendig. Zugangsdaten verarbeitet allein der Helfer.
+**Einrichtung.** Die Einstellungsseite „KI-Helfer“ zeigt je Helfer, ob er installiert und, soweit erkennbar, angemeldet ist und welches Konto er voraussetzt. „Einrichten“ öffnet ein Terminal mit zwei Schritten: Nach Anzeige der Herkunft und ausdrücklicher Zustimmung lädt Rastona das Installationsprogramm des Herstellers vollständig herunter und führt es ohne Verwaltungsrechte aus; anschließend beginnt die Anmeldung beim Anbieter. Der Inhalt des Installationsprogramms wird von Rastona nicht geprüft. Die Anmeldung ist auch dann einmal erforderlich, wenn der Helfer außerhalb von Rastona bereits benutzt wird, weil er in der Abschottung einen eigenen persönlichen Ordner besitzt. In der Stufe „Alles“ gilt dagegen die vorhandene Anmeldung. Weitere Schritte oder ein Neustart sind nicht notwendig. Zugangsdaten verarbeitet allein der Helfer.
 
 ![Auswahl der KI-Helfer](docs/bilder/ki-helfer.png)
 
@@ -405,15 +407,15 @@ Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude
 
 | Stufe | Umfang | Durchsetzung |
 |---|---|---|
-| Aus | kein Start; laufende Helfer werden beendet | Kniff |
-| Nur reden | Antworten; kein Zugriff auf persönliche Dateien und laufende Programme | Abschottung durch Kniff |
-| Bestimmte Ordner | zusätzlich Lesen und, sofern je Ordner erlaubt, Schreiben in den gewählten Ordnern | Abschottung durch Kniff |
-| Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen Bildschirm; freigegebene Ordner gelten auch hier | Abschottung durch Kniff |
+| Aus | kein Start; laufende Helfer werden beendet | Rastona |
+| Nur reden | Antworten; kein Zugriff auf persönliche Dateien und laufende Programme | Abschottung durch Rastona |
+| Bestimmte Ordner | zusätzlich Lesen und, sofern je Ordner erlaubt, Schreiben in den gewählten Ordnern | Abschottung durch Rastona |
+| Bestimmte Programme | zusätzlich Bedienung der freigegebenen Programme auf einem eigenen Bildschirm; freigegebene Ordner gelten auch hier | Abschottung durch Rastona |
 | Alles | sämtliche Rechte der angemeldeten Person | keine; es gelten nur die Rückfragen des Helfers selbst |
 
-**Abschottung.** Der Helfer läuft mit [bubblewrap](https://github.com/containers/bubblewrap) in eigenen Namensräumen mit eigenem persönlichen Ordner (`~/.local/share/kniff/ki`). Verbindungen führen ausschließlich über einen Vermittler von Kniff, der öffentliche Adressen an den Ports 80 und 443 zulässt und das Heimnetz sperrt. Verweigert das System die Abschottung, startet der Helfer nicht; `kniff ki pruefen` nennt den Grund. Freigegebene Programme starten ohne die Anmeldungen, Lesezeichen und Dateien der angemeldeten Person. Umgebungsvariablen und Kernel-Schlüsselbund der Sitzung bleiben dem Helfer verborgen, ausgenommen die Zugangsschlüssel, die er selbst benötigt (etwa `ANTHROPIC_API_KEY`).
+**Abschottung.** Der Helfer läuft mit [bubblewrap](https://github.com/containers/bubblewrap) in eigenen Namensräumen mit eigenem persönlichen Ordner (`~/.local/share/rastona/ki`). Verbindungen führen ausschließlich über einen Vermittler von Rastona, der öffentliche Adressen an den Ports 80 und 443 zulässt und das Heimnetz sperrt. Verweigert das System die Abschottung, startet der Helfer nicht; `rastona ki pruefen` nennt den Grund. Freigegebene Programme starten ohne die Anmeldungen, Lesezeichen und Dateien der angemeldeten Person. Umgebungsvariablen und Kernel-Schlüsselbund der Sitzung bleiben dem Helfer verborgen, ausgenommen die Zugangsschlüssel, die er selbst benötigt (etwa `ANTHROPIC_API_KEY`).
 
-**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Kniff gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Verlangt ein Helfer in der Stufe „Alles“ über Kniff Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
+**Kontrolle.** Der Not-Aus (Win + Esc) hält alle über Rastona gestarteten Helfer einschließlich ihrer Hintergrundprozesse an und schaltet die KI ab. Er wirkt auch, wenn ein geöffnetes Menü die Tastatur beansprucht oder die Einstellung nicht gespeichert werden kann. Verlangt ein Helfer in der Stufe „Alles“ über Rastona Verwaltungsrechte, nennt die Passwortfrage seinen Namen und den Befehl.
 
 **Zusätzliche Grenzen.** Folgende Einschränkungen lassen sich unabhängig von der Stufe wählen; Verschärfungen wirken auch auf laufende Helfer:
 
@@ -425,20 +427,20 @@ Kniff enthält keine eigene KI, sondern startet einen Helfer im Terminal: Claude
 | Sehen, Bedienen (Experten) | untersagt in der Stufe „Bestimmte Programme“ Bildschirmfotos oder Maus und Tastatur |
 | Verwaltungsrechte (Experten) | lehnt entsprechende Bitten in der Stufe „Alles“ ohne Rückfrage ab |
 | Zugangsschlüssel (Experten) | gibt keine Umgebungsvariablen weiter, die einem der Helfer als Schlüssel dienen oder deren Name auf Zugangsdaten hinweist (etwa `…_TOKEN`, `…_KEY`); in der Stufe „Alles“ bleiben Schlüssel in Dateien dennoch lesbar |
-| Höchste Stufe | von der Verwaltung des Rechners für alle oder einzelne Konten festgelegt (`sudo kniff ki grenze`, `/etc/kniff/ki.json`); darüber bleibt die KI aus. Eine beschädigte Datei schaltet die KI für alle aus und wird nicht überschrieben |
+| Höchste Stufe | von der Verwaltung des Rechners für alle oder einzelne Konten festgelegt (`sudo rastona ki grenze`, `/etc/rastona/ki.json`); darüber bleibt die KI aus. Eine beschädigte Datei schaltet die KI für alle aus und wird nicht überschrieben |
 
-Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim Verbindungsaufbau nennt, und wird vor der Namensauflösung in vereinheitlichter Schreibweise geprüft. Bestehen Regeln für Adressen, muss eine verschlüsselte Verbindung zusätzlich in ihrer Eröffnungsnachricht (TLS, Server Name Indication) denselben Namen nennen; bei unverschlüsselten Anfragen setzt Kniff die Zielangabe (`Host`) selbst. Der verschlüsselte Inhalt bleibt Kniff verborgen. Ein Umweg innerhalb der Verschlüsselung über Server, die mehrere Webseiten gemeinsam ausliefern, ist deshalb nicht vollständig auszuschließen; Dienste, die der Anbieter selbst im Auftrag des Helfers abruft, etwa eine Websuche, erfasst sie nicht. Eine allein durch Namen gesperrte Adresse bleibt bei freigegebenem Internet über ihre IP-Adresse erreichbar. In der Stufe „Alles“ sind Grenzen für Ordner, Internet, Sehen und Bedienen nicht durchsetzbar. Die Höchststufe betrifft ausschließlich über Kniff gestartete Helfer, nicht anderweitig installierte Programme. Geladene Sicherungen und Profile ändern keine dieser Grenzen; Ordner- und Programmfreigaben sind daher auf einem neuen Rechner erneut zu wählen.
+Die Beschränkung des Internets beruht auf dem Rechnernamen, den der Helfer beim Verbindungsaufbau nennt, und wird vor der Namensauflösung in vereinheitlichter Schreibweise geprüft. Bestehen Regeln für Adressen, muss eine verschlüsselte Verbindung zusätzlich in ihrer Eröffnungsnachricht (TLS, Server Name Indication) denselben Namen nennen; bei unverschlüsselten Anfragen setzt Rastona die Zielangabe (`Host`) selbst. Der verschlüsselte Inhalt bleibt Rastona verborgen. Ein Umweg innerhalb der Verschlüsselung über Server, die mehrere Webseiten gemeinsam ausliefern, ist deshalb nicht vollständig auszuschließen; Dienste, die der Anbieter selbst im Auftrag des Helfers abruft, etwa eine Websuche, erfasst sie nicht. Eine allein durch Namen gesperrte Adresse bleibt bei freigegebenem Internet über ihre IP-Adresse erreichbar. In der Stufe „Alles“ sind Grenzen für Ordner, Internet, Sehen und Bedienen nicht durchsetzbar. Die Höchststufe betrifft ausschließlich über Rastona gestartete Helfer, nicht anderweitig installierte Programme. Geladene Sicherungen und Profile ändern keine dieser Grenzen; Ordner- und Programmfreigaben sind daher auf einem neuen Rechner erneut zu wählen.
 
-**Protokoll.** Kniff führt ein Protokoll auf dem eigenen Rechner (`~/.local/state/kniff/ki-protokoll.txt`), dessen Genauigkeit einstellbar ist. Jede Stufe schließt die vorhergehende ein:
+**Protokoll.** Rastona führt ein Protokoll auf dem eigenen Rechner (`~/.local/state/rastona/ki-protokoll.txt`), dessen Genauigkeit einstellbar ist. Jede Stufe schließt die vorhergehende ein:
 
 | Genauigkeit | Inhalt |
 |---|---|
 | Nur das Wichtigste | Beginn und Ende, Not-Aus, geänderte Freigaben, alles Abgelehnte, Verwaltungsrechte samt Befehl |
 | Normal (Vorgabe) | geöffnete Programme, Bildschirmfotos, kontaktierte Internetadressen |
 | Genau | jeder Klick und jede Taste, jede Verbindung mit Datenmenge, neue, geänderte und gelöschte Dateien in freigegebenen Ordnern |
-| Alles | Mitschnitt des Gesprächs im Terminal (Format asciicast 2, `kniff ki mitschnitt`), nicht jedoch der Anmeldung über „Einrichten“ und des ersten Starts unmittelbar danach |
+| Alles | Mitschnitt des Gesprächs im Terminal (Format asciicast 2, `rastona ki mitschnitt`), nicht jedoch der Anmeldung über „Einrichten“ und des ersten Starts unmittelbar danach |
 
-Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein Mitschnitt enthält dagegen alles, was im Terminal erscheint, gegebenenfalls auch Zugangsdaten. Aufbewahrt werden höchstens 20 Mitschnitte zu je etwa 20 MB sowie zwei Protokolldateien zu je etwa 5 MB. Das Wichtigste steht zusätzlich in einer eigenen Datei (`ki-wichtig.txt`, Schalter „Nur das Wichtigste“), sodass zahlreiche Einzelheiten es nicht verdrängen; je Sitzung werden dort höchstens 200 Ablehnungen einzeln und danach nur ihre Gesamtzahl vermerkt. Dateiänderungen ermittelt Kniff durch Vergleich in Abständen von mindestens zehn Sekunden; eigene Änderungen im selben Zeitraum sind davon nicht unterscheidbar, und bei sehr großen Ordnern entfällt der Vergleich mit einem entsprechenden Vermerk. In der Stufe „Alles“ kann ein Helfer das Protokoll verändern, da er dieselben Rechte wie die angemeldete Person besitzt; Internetverbindungen und Dateiänderungen werden dort nicht erfasst.
+Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein Mitschnitt enthält dagegen alles, was im Terminal erscheint, gegebenenfalls auch Zugangsdaten. Aufbewahrt werden höchstens 20 Mitschnitte zu je etwa 20 MB sowie zwei Protokolldateien zu je etwa 5 MB. Das Wichtigste steht zusätzlich in einer eigenen Datei (`ki-wichtig.txt`, Schalter „Nur das Wichtigste“), sodass zahlreiche Einzelheiten es nicht verdrängen; je Sitzung werden dort höchstens 200 Ablehnungen einzeln und danach nur ihre Gesamtzahl vermerkt. Dateiänderungen ermittelt Rastona durch Vergleich in Abständen von mindestens zehn Sekunden; eigene Änderungen im selben Zeitraum sind davon nicht unterscheidbar, und bei sehr großen Ordnern entfällt der Vergleich mit einem entsprechenden Vermerk. In der Stufe „Alles“ kann ein Helfer das Protokoll verändern, da er dieselben Rechte wie die angemeldete Person besitzt; Internetverbindungen und Dateiänderungen werden dort nicht erfasst.
 
 ![Zusätzliche Grenzen und Protokoll](docs/bilder/ki-protokoll.png)
 
@@ -450,7 +452,7 @@ Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein M
 |---|---|
 | Unterstützte Dateien | Textdateien, PDF, Word, Excel, PowerPoint, OpenDocument, EPUB; bei Bildern und Scans der per Texterkennung (`tesseract`) gelesene Text, nicht das Bild |
 | Umfang | höchstens zehn Dateien und zusammen 60 kB Text; Kürzungen werden angezeigt |
-| Ausgeschlossen | versteckte Dateien und Ordner (auch auf Wechseldatenträgern), Dateien von Passwortverwaltungen, Tabellen mit einer Passwortspalte; Dateien und markierter Text mit erkennbaren privaten Schlüsseln (PEM, PuTTY, WireGuard, age, einige Zugriffstoken). Andere Geheimnisse erkennt Kniff nicht; maßgeblich ist die Vorschau |
+| Ausgeschlossen | versteckte Dateien und Ordner (auch auf Wechseldatenträgern), Dateien von Passwortverwaltungen, Tabellen mit einer Passwortspalte; Dateien und markierter Text mit erkennbaren privaten Schlüsseln (PEM, PuTTY, WireGuard, age, einige Zugriffstoken). Andere Geheimnisse erkennt Rastona nicht; maßgeblich ist die Vorschau |
 | Abschottung | wie „Nur reden“, unabhängig von der gewählten Stufe; der Helfer erhält den Text, keinen Zugriff auf die Datei, und erreicht ausschließlich seinen Anbieter; zusätzlich erlaubte Adressen gelten hier nicht |
 | Protokoll | Dateinamen, nicht jedoch Text, Frage oder Antwort; bei Dateien aus einem Geheimfach auch der Name nicht |
 
@@ -458,40 +460,40 @@ Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein M
 
 Der Eintrag lässt sich in den Einstellungen abschalten. Die Frage wird dem Helfer über die Standardeingabe oder eine Datei übergeben und ist damit für andere Konten des Rechners nicht sichtbar; allein Antigravity nimmt sie nur auf der Befehlszeile entgegen, wo andere Konten sie während der Bearbeitung lesen können. Ein eigener Befehl als Helfer beantwortet keine einzelnen Fragen.
 
-**Aussehen und Regeln in Worten.** Aus einer Beschreibung wie „Sonnenuntergang am Meer“ entsteht ein Skin oder eine Fensterregel. Kniff übernimmt nur geprüfte Werte, zeigt das Ergebnis sofort und nimmt es auf Wunsch zurück.
+**Aussehen und Regeln in Worten.** Aus einer Beschreibung wie „Sonnenuntergang am Meer“ entsteht ein Skin oder eine Fensterregel. Rastona übernimmt nur geprüfte Werte, zeigt das Ergebnis sofort und nimmt es auf Wunsch zurück.
 
-**Absturzhilfe.** Stürzt ein Programm ab, bietet Kniff eine Erklärung an. Übermittelt werden nach Bestätigung ausschließlich Programmname, Signal und Funktionsnamen, nie das Speicherabbild. Vorausgesetzt wird `systemd-coredump`.
+**Absturzhilfe.** Stürzt ein Programm ab, bietet Rastona eine Erklärung an. Übermittelt werden nach Bestätigung ausschließlich Programmname, Signal und Funktionsnamen, nie das Speicherabbild. Vorausgesetzt wird `systemd-coredump`.
 
 ```sh
-kniff ki stufe reden                   # aus, reden, ordner, programme, alles
-kniff ki                               # Helfer starten
-kniff ki helfer                        # Helfer und ihr Stand
-kniff ki einrichten vibe               # installieren und anmelden
-kniff ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
-kniff ki ordner nurlesen ~/Dokumente   # nur ansehen; schreiben PFAD hebt es auf
-kniff ki frage Brief.odt               # Text zeigen und die KI dazu fragen; - liest von der Eingabe
-kniff ki protokoll                     # was die KI getan hat; mit „wichtig“ nur das Wichtigste
-kniff ki mitschnitt 1                  # letztes aufgenommenes Gespräch abspielen
-sudo kniff ki grenze reden kind        # höchste Stufe für ein Konto; ohne Konto für alle
-kniff ki aus                           # Not-Aus
-kniff ki pruefen                       # prüft, ob die Abschottung möglich ist
+rastona ki stufe reden                   # aus, reden, ordner, programme, alles
+rastona ki                               # Helfer starten
+rastona ki helfer                        # Helfer und ihr Stand
+rastona ki einrichten vibe               # installieren und anmelden
+rastona ki ordner dazu ~/Bilder/Urlaub   # freigeben; weg PFAD nimmt es zurück
+rastona ki ordner nurlesen ~/Dokumente   # nur ansehen; schreiben PFAD hebt es auf
+rastona ki frage Brief.odt               # Text zeigen und die KI dazu fragen; - liest von der Eingabe
+rastona ki protokoll                     # was die KI getan hat; mit „wichtig“ nur das Wichtigste
+rastona ki mitschnitt 1                  # letztes aufgenommenes Gespräch abspielen
+sudo rastona ki grenze reden kind        # höchste Stufe für ein Konto; ohne Konto für alle
+rastona ki aus                           # Not-Aus
+rastona ki pruefen                       # prüft, ob die Abschottung möglich ist
 ```
 
 ## Anpassen
 
 Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sechs Einstellungen, die fast alle betreffen: Akzentfarbe, Größe und Platz der Leiste, Hintergrundbild, Größe des Startmenüs und Datum. Der Schalter „Erweitert“ (derselbe wie „Für Experten“ in den Einstellungen) öffnet sämtliche Optionen in Gruppen, darunter Form, Ausrichtung und Abstand der Knöpfe, Fenstertitel in der Leiste, automatisches Verstecken, Mausrad und Mittelklick, Spiegelung, Größe und Aufbau des Startmenüs, Startzeichen, Sekunden und Akkustand, Abstand zwischen Fenstern sowie Deckkraft und Unschärfe. Jede Option lässt sich einzeln zurücksetzen; Anpassungen gelten je Skin und bleiben beim Wechsel erhalten.
 
-**Skin nach Tageszeit.** Unter „Skins“ in den Einstellungen wechselt Kniff auf Wunsch zwischen einem hellen Skin am Tag und einem dunklen am Abend. Maßgeblich ist der Sonnenstand, den Kniff aus der Zeitzone berechnet, oder ein fester Zeitraum. Ein von Hand gewählter Skin gilt fortan für die jeweilige Tageszeit. Während eines Vollbildprogramms, einer Bildschirmaufnahme oder des Spielmodus unterbleibt der Wechsel und wird anschließend nachgeholt.
+**Skin nach Tageszeit.** Unter „Skins“ in den Einstellungen wechselt Rastona auf Wunsch zwischen einem hellen Skin am Tag und einem dunklen am Abend. Maßgeblich ist der Sonnenstand, den Rastona aus der Zeitzone berechnet, oder ein fester Zeitraum. Ein von Hand gewählter Skin gilt fortan für die jeweilige Tageszeit. Während eines Vollbildprogramms, einer Bildschirmaufnahme oder des Spielmodus unterbleibt der Wechsel und wird anschließend nachgeholt.
 
-**Bewegte Hintergründe.** Unter „Hintergrundbild“ lässt sich das Bild in Bewegung setzen; ab Werk ist dies ausgeschaltet. „Das Bild selbst“ zerlegt die mitgelieferten Zeichnungen in Ebenen, die gegeneinander schwingen. Eigene Fotos erhalten eine langsame Kamerafahrt, GIF- und WebP-Dateien mit mehreren Einzelbildern werden abgespielt. Sieben Motive (Lichtwellen, Polarlicht, Sterne, Glühwürmchen, Seifenblasen, Schnee, Blätter) laufen über jedem Bild. Alle Zeichnungen sind eigene und stehen unter der Lizenz von Kniff. Die Bewegung hält an, sobald Fenster den Schreibtisch eines Bildschirms vollständig verdecken, ferner im Akkubetrieb (abschaltbar), bei gesperrtem oder abgeschaltetem Bildschirm, im Spielmodus und wenn Bewegungen unter „Leichter bedienen“ ausgeschaltet sind. Tempo, Menge, Stärke und Bildrate sind unter „Für Experten“ einstellbar. Fehlt eine Grafikkarte, begrenzt Kniff die Bildrate auf fünf Bilder je Sekunde. Videodateien werden nicht unterstützt.
+**Bewegte Hintergründe.** Unter „Hintergrundbild“ lässt sich das Bild in Bewegung setzen; ab Werk ist dies ausgeschaltet. „Das Bild selbst“ zerlegt die mitgelieferten Zeichnungen in Ebenen, die gegeneinander schwingen. Eigene Fotos erhalten eine langsame Kamerafahrt, GIF- und WebP-Dateien mit mehreren Einzelbildern werden abgespielt. Sieben Motive (Lichtwellen, Polarlicht, Sterne, Glühwürmchen, Seifenblasen, Schnee, Blätter) laufen über jedem Bild. Alle Zeichnungen sind eigene und stehen unter der Lizenz von Rastona. Die Bewegung hält an, sobald Fenster den Schreibtisch eines Bildschirms vollständig verdecken, ferner im Akkubetrieb (abschaltbar), bei gesperrtem oder abgeschaltetem Bildschirm, im Spielmodus und wenn Bewegungen unter „Leichter bedienen“ ausgeschaltet sind. Tempo, Menge, Stärke und Bildrate sind unter „Für Experten“ einstellbar. Fehlt eine Grafikkarte, begrenzt Rastona die Bildrate auf fünf Bilder je Sekunde. Videodateien werden nicht unterstützt.
 
-**Farben aus dem Hintergrundbild.** Unter „Hintergrundbild“ übernimmt der Skin auf Wunsch die Farben eines Fotos, entweder nur für Knöpfe und Hervorhebungen oder zusätzlich für Leiste, Menüs, Fenstertitel und Lichtkanten. Kniff ordnet die Bildpunkte im Farbraum OKLCH nach Farbwinkel und gewichtet sie mit Fläche und Buntheit; bis zu fünf gefundene Farben stehen zur Wahl. Leiste und Fenstertitel behalten annähernd die Helligkeit des Skins und übernehmen nur den Farbton. Die Schrift erreicht dabei einen Kontrast von mindestens 4,5 : 1 (Nebentext 3 : 1) nach WCAG 2.2; eine durchscheinende Leiste wird so weit gedeckt, dass dies auch über der hellsten und der dunkelsten Stelle des Bildes gilt. Bilder ohne nennenswerte Farbe lassen den Skin unverändert. Wer eine der Farben selbst ändert, beendet die Übernahme; die übrigen Farben bleiben stehen.
+**Farben aus dem Hintergrundbild.** Unter „Hintergrundbild“ übernimmt der Skin auf Wunsch die Farben eines Fotos, entweder nur für Knöpfe und Hervorhebungen oder zusätzlich für Leiste, Menüs, Fenstertitel und Lichtkanten. Rastona ordnet die Bildpunkte im Farbraum OKLCH nach Farbwinkel und gewichtet sie mit Fläche und Buntheit; bis zu fünf gefundene Farben stehen zur Wahl. Leiste und Fenstertitel behalten annähernd die Helligkeit des Skins und übernehmen nur den Farbton. Die Schrift erreicht dabei einen Kontrast von mindestens 4,5 : 1 (Nebentext 3 : 1) nach WCAG 2.2; eine durchscheinende Leiste wird so weit gedeckt, dass dies auch über der hellsten und der dunkelsten Stelle des Bildes gilt. Bilder ohne nennenswerte Farbe lassen den Skin unverändert. Wer eine der Farben selbst ändert, beendet die Übernahme; die übrigen Farben bleiben stehen.
 
 ```sh
-kniff einstellen skin.tageszeit=an           # tagsüber hell, abends dunkel
-kniff einstellen skin.nacht=graphit          # welcher Skin abends gilt
-kniff einstellen grund.farben=alles          # aus, akzent, alles
-kniff einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, sterne, funken, blasen, schnee, blaetter
+rastona einstellen skin.tageszeit=an           # tagsüber hell, abends dunkel
+rastona einstellen skin.nacht=graphit          # welcher Skin abends gilt
+rastona einstellen grund.farben=alles          # aus, akzent, alles
+rastona einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, sterne, funken, blasen, schnee, blaetter
 ```
 
 **Skin in den Farben von Windows.** Der Skin 13, „Lichtblau“, übernimmt Aufbau, Maße und Lichteffekte des Skins 11, „Lichtkante“, und ersetzt dessen Türkis durch das Blau, Schwarz und Grau von Windows 10. Das Hintergrundbild ist eine eigene Zeichnung.
@@ -517,13 +519,13 @@ kniff einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, st
 | 21 „Kirschblüte“ | Berg und Kirschzweig im Frühling | schmale Leiste oben, Programme genau in der Mitte, Abstand zwischen Fenstern |
 | 22 „Bauplan“ | technische Zeichnung | einfarbige Symbole, weiße Umrisse, keine Schatten |
 
-**Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`kniff einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
+**Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`rastona einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
 
 ```sh
-kniff einstellen fenster.knoepfe=links       # Fensterknöpfe links
-kniff einstellen maus.natuerlich=an          # Rollrichtung der Maus umkehren
-kniff einstellen pad.natuerlich=an           # Rollrichtung des Touchpads umkehren
-kniff anpassen knopfstil=ampel               # Fensterknöpfe als bunte Punkte
+rastona einstellen fenster.knoepfe=links       # Fensterknöpfe links
+rastona einstellen maus.natuerlich=an          # Rollrichtung der Maus umkehren
+rastona einstellen pad.natuerlich=an           # Rollrichtung des Touchpads umkehren
+rastona anpassen knopfstil=ampel               # Fensterknöpfe als bunte Punkte
 ```
 
 ![Der Skin „Ampel“ mit Dock und schmaler Leiste oben](docs/bilder/ampel.png)
@@ -540,38 +542,38 @@ Fensterrahmen zeichnet Openbox ohne Kantenglättung; die Punkte wirken dort bei 
 | Verstecken | immer, nur wenn ein Fenster den Platz beansprucht, oder nur bei maximierten Fenstern; Wartezeiten für Aus- und Einblenden |
 
 ```sh
-kniff anpassen inhalt=start,programme,luft,papierkorb,uhr     # Bausteine und Reihenfolge
-kniff anpassen zweitleiste=oben zweitinhalt=flaechen,luft,uhr  # Zweite Leiste mit eigenem Inhalt
-kniff anpassen mauseffekt=lupe lupenstaerke=180               # Lupe wie in einem Dock
-kniff anpassen verstecken=an versteckwann=beruehrt            # Leiste weicht Fenstern aus
+rastona anpassen inhalt=start,programme,luft,papierkorb,uhr     # Bausteine und Reihenfolge
+rastona anpassen zweitleiste=oben zweitinhalt=flaechen,luft,uhr  # Zweite Leiste mit eigenem Inhalt
+rastona anpassen mauseffekt=lupe lupenstaerke=180               # Lupe wie in einem Dock
+rastona anpassen verstecken=an versteckwann=beruehrt            # Leiste weicht Fenstern aus
 ```
 
 Die zweite, schmale Leiste führt eine eigene Reihenfolge (`zweitinhalt`). Ein dort eingetragener Baustein entfällt in der ersten Leiste; nur freier Platz und Trennstriche dürfen in beiden stehen. Eine laufende Bildschirmaufnahme und eine eingeschaltete KI zeigen sich unabhängig von der gewählten Reihenfolge.
 
 Umschalt + Klick auf ein Programm öffnet stets ein neues Fenster. Der Papierkorb nimmt Dateien durch Ablegen an; das Leeren verlangt eine Bestätigung. Eine Meldung bietet nach dem Ablegen an, die Dateien zurückzuholen. Persönliche Hauptordner, Schlüssel, Laufwerke und Systemdateien nimmt der Papierkorb der Leiste nicht an. Ist „Weniger Bewegung“ eingeschaltet, entfallen Lupe, Hüpfen und Wackeln.
 
-**Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/kniff/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
+**Eigene Skins.** Das jetzige Aussehen lässt sich unter einem Namen speichern, als Datei weitergeben und aus einer Datei übernehmen. Eine Skin-Datei (`~/.config/rastona/skins/*.json`) nennt einen mitgelieferten Skin als Basis und die abweichenden Werte. Sie enthält keinen ausführbaren Inhalt; unbekannte Optionen werden übergangen, Dateien mit unzulässigen Werten abgelehnt.
 
-**Eigene Regeln.** Der Ordner `~/.config/kniff/eigenes` nimmt Ergänzungen auf, die Kniff an seine Einrichtung anhängt: `tasten.xml` und `fenster.xml` (Openbox), `picom.conf` und `gtk.css`. Gespeicherte Änderungen gelten ohne Neuanmeldung. Fehlerhaftes XML wird übergangen, die übrige Einrichtung bleibt wirksam; `picom.conf` und `gtk.css` werden nicht geprüft.
+**Eigene Regeln.** Der Ordner `~/.config/rastona/eigenes` nimmt Ergänzungen auf, die Rastona an seine Einrichtung anhängt: `tasten.xml` und `fenster.xml` (Openbox), `picom.conf` und `gtk.css`. Gespeicherte Änderungen gelten ohne Neuanmeldung. Fehlerhaftes XML wird übergangen, die übrige Einrichtung bleibt wirksam; `picom.conf` und `gtk.css` werden nicht geprüft.
 
 Schriftfarben werden bei geänderten Grundfarben so gewählt, dass der Kontrast mindestens 4,5 : 1 beträgt (WCAG 2.2, Stufe AA). Die Akzentfarbe wird bei Bedarf aufgehellt oder abgedunkelt.
 
 Dieselben Optionen stehen im Terminal bereit:
 
 ```sh
-kniff liste                            # alle Skins
-kniff setze 11                         # Skin einschalten (Nummer oder Name)
-kniff anpassen                         # alle Optionen mit ihren Werten
-kniff anpassen leuchten=60 akzent=#ff8800
-kniff zuruecksetzen leuchten           # eine Option; ohne Angabe alle
-kniff neustart                         # Oberfläche neu laden, Programme bleiben offen
+rastona liste                            # alle Skins
+rastona setze 11                         # Skin einschalten (Nummer oder Name)
+rastona anpassen                         # alle Optionen mit ihren Werten
+rastona anpassen leuchten=60 akzent=#ff8800
+rastona zuruecksetzen leuchten           # eine Option; ohne Angabe alle
+rastona neustart                         # Oberfläche neu laden, Programme bleiben offen
 ```
 
 ## Einstellungen
 
 Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den Schreibtisch) umfasst 31 Bereiche für alle und 7 weitere für Experten mit zusammen 225 dauerhaften Optionen; hinzu kommen Listen und Schalter, deren Inhalt vom Gerät abhängt. Es öffnet mit einem Überblick aus neun großen Karten. Als Grundlage dienten die Einstellungen von Windows sowie von Cinnamon, GNOME und KDE Plasma. Die Suche findet Optionen auch über Fachbegriffe und englische Bezeichnungen; dieselben Treffer erscheinen in der Suche des Startmenüs.
 
-**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 164 der 246 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`kniff einstellen kniff.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
+**Zwei Ansichten.** Ab Werk sind nur die gebräuchlichen Optionen zu sehen; 164 der 246 Optionen bleiben ausgeblendet. Auf der Seite „Bildschirme“ beschränkt sich die einfache Ansicht auf Anordnung, Verwendung, Größe der Anzeige, Helligkeit und Nachtlicht; Auflösung, Drehung und Farbkorrektur erscheinen dort nur, wenn sie von der Vorgabe abweichen. Optionen für Akku, Deckel und Touchpad entfallen in der einfachen Ansicht auf Rechnern ohne diese Bauteile. „Erweitert“ zeigt sie für den geöffneten Bereich, der Schalter „Für Experten: alles zeigen“ dauerhaft für alle Bereiche und zugleich für „Anpassen“ (`rastona einstellen rastona.erweitert=an`). Die Suche berücksichtigt stets den gesamten Umfang und gleicht Tippfehler aus. Der Überblick führt für Experten sämtliche geänderten Optionen auf und stellt sie einzeln zurück.
 
 | Gruppe | Bereiche |
 |---|---|
@@ -581,7 +583,7 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 | Aussehen | Skins (Alle Skins, Farben, Leiste, Licht und Schatten); Hintergrundbild (Eigenes Bild, Farben aus dem Bild, Bewegung, Diashow, einfarbig); Schrift und Programme (Schriftart, Textgröße, Symbole); Fenster (Knöpfe, Klicks, Arbeitsflächen) |
 | Programme | Standardprogramme (Womit öffnet sich was?); Terminal (Schrift, Farben, Serverleiste); KI-Helfer (Freigabe, Wahl des Helfers, Grenzen, Protokoll, Absturzhilfe); Zwischenablage (Feste Texte, Kopiertes, Anzeige); Autostart (Was beim Anmelden von selbst startet); Updates und Programme (Aktualisieren, installieren, entfernen) |
 | Person und Zeit | Zeit und Sprache (Zeitzone, Uhr stellen, Sprache); Konto (Name, Bild, Passwort, andere Personen); Kinder (Bildschirmzeit, Schlafenszeit); Sicherheit und Privates (Sperren, Firewall); Leichter bedienen (Größer, ruhiger, mit weniger Tasten) |
-| Kniff | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
+| Rastona | Tasten und Tipps (Alle Tastenkürzel, Lerntipps); Über diesen Rechner (Gerät, System, Version) |
 | Für Experten | Bildschirmfoto (Ordner, Name, Format, Wartezeit, gleich bemalen); Bildschirmaufnahme (Ton, Kamerabild, Güte, Ordner); Fensterregeln; Bildschirmecken; Automatik; Sichern und übertragen; Unter der Haube (Grafik, Neustart einzelner Teile, Protokoll, Umgebungsvariablen) |
 
 ![Einstellungen: Bildschirme, Bluetooth, Ton und Suche](docs/bilder/einstellungen.png)
@@ -590,38 +592,38 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 ![Überblick, eigene Tasten, Fensterregeln und Automatik](docs/bilder/einstellungen-bastler.png)
 
-**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 157 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Kniff ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
+**Tasten, Mausknöpfe und Bildschirmecken.** Unter „Tasten und Tipps“ lassen sich 157 Aktionen, installierte Programme und Shell-Befehle auf beliebige Tastenkombinationen legen; Vorgaben sind änderbar und abschaltbar. Ist eine Kombination bereits vergeben, nennt Rastona ihre bisherige Wirkung und fragt nach. Alt + F4, Alt + Tab und Alt + Leertaste bleiben fest. Lerntipps, Tastenhilfe und Tastaturkarte folgen der eigenen Belegung. Dieselben Aktionen stehen für die beiden Daumentasten der Maus und für die vier Bildschirmecken zur Wahl.
 
 **Fensterregeln.** Eine Regel erkennt Fenster am Programm und wahlweise am Titel (Platzhalter `*` und `?`) und bestimmt Platz, Bildschirm, Arbeitsfläche, Ebene, Rahmen, Eintrag in der Leiste und Deckkraft. Sie gilt für Fenster, die danach geöffnet werden. Neben Hälften und Vierteln gibt es Drittel und Zweidrittel; das Teilungsverhältnis der Hälften ist einstellbar.
 
-**Automatik.** Aktionen oder Befehle lassen sich an Ereignisse binden: Anmelden, Sperren, Entsperren, An- und Abstecken von Ladekabel oder Bildschirm, Beginn und Ende des Spielmodus, eine Uhrzeit sowie Sonnenauf- und -untergang, jeweils mit einer Wartezeit bis zehn Minuten. Ein Befehl erhält das Ereignis in `KNIFF_EREIGNIS`. Während des Ruhezustands versäumte Uhrzeiten werden nicht nachgeholt.
+**Automatik.** Aktionen oder Befehle lassen sich an Ereignisse binden: Anmelden, Sperren, Entsperren, An- und Abstecken von Ladekabel oder Bildschirm, Beginn und Ende des Spielmodus, eine Uhrzeit sowie Sonnenauf- und -untergang, jeweils mit einer Wartezeit bis zehn Minuten. Ein Befehl erhält das Ereignis in `RASTONA_EREIGNIS`. Während des Ruhezustands versäumte Uhrzeiten werden nicht nachgeholt.
 
-**Sichern.** Skins, Tasten, Regeln, Bildschirme und Einstellungen lassen sich in eine Datei schreiben, auf einem anderen Rechner laden und unter Namen als Profile ablegen. Vor jedem Laden wird der bisherige Stand als `einstellungen.vorher.json` aufbewahrt. Widgets, der Dateimanager, die Serverliste des Terminals, eigene Skin-Dateien und Zugangsdaten sind nicht enthalten. Enthält eine geladene Datei Befehle für Tasten, Ecken oder Automatik, die auf dem Rechner noch nicht eingerichtet sind, listet Kniff sie auf und lädt sie nur nach ausdrücklicher Zustimmung. Unbrauchbare Werte werden beim Laden und beim Anmelden verworfen. Beendet sich die Oberfläche beim Start dennoch mehrmals, legt die Sitzung die Einstellungen als `einstellungen.defekt` beiseite, startet mit den Vorgaben und meldet dies. Hilft das nicht, kehren die Einstellungen an ihren Platz zurück, und derselbe Versuch folgt mit den Widgets (`widgets.defekt`).
+**Sichern.** Skins, Tasten, Regeln, Bildschirme und Einstellungen lassen sich in eine Datei schreiben, auf einem anderen Rechner laden und unter Namen als Profile ablegen. Vor jedem Laden wird der bisherige Stand als `einstellungen.vorher.json` aufbewahrt. Widgets, der Dateimanager, die Serverliste des Terminals, eigene Skin-Dateien und Zugangsdaten sind nicht enthalten. Enthält eine geladene Datei Befehle für Tasten, Ecken oder Automatik, die auf dem Rechner noch nicht eingerichtet sind, listet Rastona sie auf und lädt sie nur nach ausdrücklicher Zustimmung. Unbrauchbare Werte werden beim Laden und beim Anmelden verworfen. Beendet sich die Oberfläche beim Start dennoch mehrmals, legt die Sitzung die Einstellungen als `einstellungen.defekt` beiseite, startet mit den Vorgaben und meldet dies. Hilft das nicht, kehren die Einstellungen an ihren Platz zurück, und derselbe Versuch folgt mit den Widgets (`widgets.defekt`).
 
-**Bildschirme.** Die Bildschirme lassen sich mit der Maus, den Pfeiltasten oder über Zahlenfelder anordnen: Seite des Nachbarn und Höhenunterschied (bei Anordnung übereinander der seitliche Versatz) sind auf den Bildpunkt genau einstellbar; „Oben gleich“, „Mitte auf Mitte“ und „Unten gleich“ setzen häufige Fälle. Umschalt mit Pfeiltaste verschiebt um zehn Punkte. Je Bildschirm stehen Verwendung (eigenes Bild, gleiches Bild, aus), Hauptbildschirm, Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 500 %, mit Empfehlung nach Bildpunktdichte), Drehung, Spiegelung, Helligkeit, Kontrast, Gamma und Farbprofil (ICC) zur Wahl, unter „Für Experten“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe), eigene Auflösungen und technische Angaben. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Anordnungen lassen sich zudem unter einem Namen speichern und mit einem Klick oder mit `kniff tue "anordnung:Büro"`, etwa als Befehl auf einer Taste, wieder aufrufen; auch dabei gilt die Frist von 15 Sekunden. Die Dauer des Übergangs beim Nachtlicht ist zwischen 0 und 120 Minuten einstellbar. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
+**Bildschirme.** Die Bildschirme lassen sich mit der Maus, den Pfeiltasten oder über Zahlenfelder anordnen: Seite des Nachbarn und Höhenunterschied (bei Anordnung übereinander der seitliche Versatz) sind auf den Bildpunkt genau einstellbar; „Oben gleich“, „Mitte auf Mitte“ und „Unten gleich“ setzen häufige Fälle. Umschalt mit Pfeiltaste verschiebt um zehn Punkte. Je Bildschirm stehen Verwendung (eigenes Bild, gleiches Bild, aus), Hauptbildschirm, Auflösung, Bildfrequenz, Größe der Anzeige (50 bis 500 %, mit Empfehlung nach Bildpunktdichte), Drehung, Spiegelung, Helligkeit, Kontrast, Gamma und Farbprofil (ICC) zur Wahl, unter „Für Experten“ zudem die Eigenschaften des Grafiktreibers (etwa Farbbereich und Farbtiefe), eigene Auflösungen und technische Angaben. Eine neue Anordnung gilt zunächst für 15 Sekunden und wird ohne Bestätigung zurückgenommen. Bestätigte Anordnungen werden je Zusammenstellung angeschlossener Bildschirme gespeichert und beim Anstecken sowie beim Anmelden wiederhergestellt. Anordnungen lassen sich zudem unter einem Namen speichern und mit einem Klick oder mit `rastona tue "anordnung:Büro"`, etwa als Befehl auf einer Taste, wieder aufrufen; auch dabei gilt die Frist von 15 Sekunden. Die Dauer des Übergangs beim Nachtlicht ist zwischen 0 und 120 Minuten einstellbar. Das Nachtlicht berechnet Sonnenauf- und -untergang aus der Zeitzone, ohne Netzabruf.
 
 **Fenster und Maus bei mehreren Bildschirmen.** Fenster eines abgesteckten Bildschirms werden verkleinert und kehren beim Wiederanstecken an ihren Platz zurück. An Kanten, die durch einen Höhenunterschied entstehen, gleitet die Maus auf den Nachbarn, statt hängen zu bleiben. Alle drei Verhaltensweisen sind abschaltbar.
 
-**Ton, Energie und Ordnung für Experten.** Der Ton kann auf allen Ausgabegeräten zugleich erklingen (`module-combine-sink`), und das Mikrofonsignal lässt sich von Rauschen und Echo befreien (`module-echo-cancel` mit WebRTC). Beim Wechsel zwischen Ladekabel und Akku stellt Kniff auf Wunsch die Leistungsstufe und eine Obergrenze der Helligkeit ein; bei fast leerem Akku schläft der Rechner nach einer Ankündigung von 30 Sekunden oder schaltet sich aus. Der Papierkorb des Kontos kann Dateien nach 7 bis 90 Tagen endgültig löschen; Einträge ohne lesbares Löschdatum und Papierkörbe auf Wechseldatenträgern bleiben unberührt. Alle diese Funktionen sind ab Werk ausgeschaltet.
+**Ton, Energie und Ordnung für Experten.** Der Ton kann auf allen Ausgabegeräten zugleich erklingen (`module-combine-sink`), und das Mikrofonsignal lässt sich von Rauschen und Echo befreien (`module-echo-cancel` mit WebRTC). Beim Wechsel zwischen Ladekabel und Akku stellt Rastona auf Wunsch die Leistungsstufe und eine Obergrenze der Helligkeit ein; bei fast leerem Akku schläft der Rechner nach einer Ankündigung von 30 Sekunden oder schaltet sich aus. Der Papierkorb des Kontos kann Dateien nach 7 bis 90 Tagen endgültig löschen; Einträge ohne lesbares Löschdatum und Papierkörbe auf Wechseldatenträgern bleiben unberührt. Alle diese Funktionen sind ab Werk ausgeschaltet.
 
 **Farbfilter.** Unter „Leichter bedienen“ stehen eine Umkehrung der Farben, eine Graustufendarstellung und drei Filter für Rot-, Grün- und Blauschwäche zur Wahl (Modell der Farbschwäche nach Machado u. a. 2009). Die Umkehrung nutzt die Farbtabelle der Grafikkarte; die übrigen Filter benötigen picom ab Fassung 10 mit OpenGL.
 
 **Bluetooth.** Suchen, Koppeln (Zahlenvergleich, Code und PIN), Verbinden, Umbenennen und Entfernen erfolgen unmittelbar über BlueZ. Gesucht wird nur, solange der Bereich geöffnet ist.
 
-**Wirkungsbereich.** Gespeichert werden nur Abweichungen von der Vorgabe (`~/.config/kniff/einstellungen.json`); sie gelten allein in Kniff-Sitzungen. Davon ausgenommen sind Funktionen, die naturgemäß den ganzen Rechner betreffen, etwa Zeitzone, Drucker, gekoppelte Geräte und Netzverbindungen. Benutzerkonten, Treiber und Paketquellen werden über die vorhandenen Programme des Systems geöffnet.
+**Wirkungsbereich.** Gespeichert werden nur Abweichungen von der Vorgabe (`~/.config/rastona/einstellungen.json`); sie gelten allein in Rastona-Sitzungen. Davon ausgenommen sind Funktionen, die naturgemäß den ganzen Rechner betreffen, etwa Zeitzone, Drucker, gekoppelte Geräte und Netzverbindungen. Benutzerkonten, Treiber und Paketquellen werden über die vorhandenen Programme des Systems geöffnet.
 
 ```sh
-kniff einstellen                       # alle Optionen mit ihren Werten
-kniff einstellen nacht.an=an nacht.staerke=60
-kniff einstellen nacht.staerke         # einen Wert zeigen
-kniff einstellen nacht.staerke=        # Vorgabe wiederherstellen
-kniff tue "anordnung:Büro"             # gespeicherte Anordnung der Bildschirme
-kniff tue drittel-links                # jede Aktion, die sich auf eine Taste legen lässt
-kniff sichern ~/kniff.json             # alle Einstellungen sichern
-kniff laden ~/kniff.json               # und wieder übernehmen
+rastona einstellen                       # alle Optionen mit ihren Werten
+rastona einstellen nacht.an=an nacht.staerke=60
+rastona einstellen nacht.staerke         # einen Wert zeigen
+rastona einstellen nacht.staerke=        # Vorgabe wiederherstellen
+rastona tue "anordnung:Büro"             # gespeicherte Anordnung der Bildschirme
+rastona tue drittel-links                # jede Aktion, die sich auf eine Taste legen lässt
+rastona sichern ~/rastona.json             # alle Einstellungen sichern
+rastona laden ~/rastona.json               # und wieder übernehmen
 ```
 
-**Bildschirmzeit für Kinder.** Unter Einstellungen → „Kinder“ lassen sich je Konto eine tägliche Nutzungsdauer und eine Schlafenszeit festlegen; Eltern legen mit ihrem Passwort Zeit nach. Ein Systemdienst setzt die Grenze in jeder Oberfläche durch, auch in Cinnamon und auf Textkonsolen. Er ist ab Werk ausgeschaltet. Verwalterkonten erhalten nie eine Grenze, und ohne verbleibendes freies Konto und Zugang zur Verwaltung lehnt Kniff jede Grenze ab, sodass sich niemand dauerhaft aussperrt. Gegen den Start von einem USB-Stick oder den Rettungsmodus schützt die Funktion nicht. Verfahren, Umgehungsmöglichkeiten und Prüfstand: [Bildschirmzeit für Kinder](docs/kinderzeit.md).
+**Bildschirmzeit für Kinder.** Unter Einstellungen → „Kinder“ lassen sich je Konto eine tägliche Nutzungsdauer und eine Schlafenszeit festlegen; Eltern legen mit ihrem Passwort Zeit nach. Ein Systemdienst setzt die Grenze in jeder Oberfläche durch, auch in Cinnamon und auf Textkonsolen. Er ist ab Werk ausgeschaltet. Verwalterkonten erhalten nie eine Grenze, und ohne verbleibendes freies Konto und Zugang zur Verwaltung lehnt Rastona jede Grenze ab, sodass sich niemand dauerhaft aussperrt. Gegen den Start von einem USB-Stick oder den Rettungsmodus schützt die Funktion nicht. Verfahren, Umgehungsmöglichkeiten und Prüfstand: [Bildschirmzeit für Kinder](docs/kinderzeit.md).
 
 ![Bildschirmzeit: Ansicht für Eltern und für das Kind](docs/bilder/kinderzeit.png)
 
@@ -644,7 +646,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 
-**Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Kniff. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
+**Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Rastona. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
 **Passwörter aus KeePassXC.** Das Widget setzt ein eingerichtetes KeePassXC voraus und schlägt die dort zuletzt geöffnete Datenbank (`.kdbx`) vor. Zum Entschlüsseln dient ausschließlich dessen Kommandozeilenprogramm `keepassxc-cli`; die Datenbank wird nur gelesen. Angelegt und geändert werden Einträge in KeePassXC selbst; Änderungen an der Datei übernimmt das Widget bei der nächsten Suche.
 
@@ -652,21 +654,21 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 
 | Gegenstand | Verhalten |
 |---|---|
-| Masterpasswort | wird bei jedem Aufschließen eingegeben, weder gespeichert noch protokolliert und nie als Teil einer Befehlszeile übergeben; bis zum Abschließen verbleibt es im Arbeitsspeicher eines eigenen Vorgangs (`kniff/kdbx.py`), damit geänderte Dateien neu gelesen werden können. Eingabefeld und Zwischenablage gehören zur Oberfläche; Reste der Eingabe und kopierter Werte können deshalb bis zu deren Ende in ihrem Arbeitsspeicher verbleiben |
+| Masterpasswort | wird bei jedem Aufschließen eingegeben, weder gespeichert noch protokolliert und nie als Teil einer Befehlszeile übergeben; bis zum Abschließen verbleibt es im Arbeitsspeicher eines eigenen Vorgangs (`rastona/kdbx.py`), damit geänderte Dateien neu gelesen werden können. Eingabefeld und Zwischenablage gehören zur Oberfläche; Reste der Eingabe und kopierter Werte können deshalb bis zu deren Ende in ihrem Arbeitsspeicher verbleiben |
 | Schlüsseldatei und Sicherheitsstick | werden aus den Einstellungen von KeePassXC (`LastKeyFiles`, `LastChallengeResponse`) übernommen, sofern im Widget nichts anderes gewählt ist |
 | Schutz des eigenen Vorgangs | andere Programme desselben Kontos dürfen seinen Speicher nicht lesen, ein Speicherabzug nach Abstürzen unterbleibt (`PR_SET_DUMPABLE`); er endet mit der Oberfläche |
 | Anzeige | Titel, Nutzername und auf Wunsch die Gruppe; Passwörter werden nie angezeigt. Notizen, frühere Fassungen und der Papierkorb bleiben außen vor |
-| Zwischenablage | kopierte Werte tragen die Kennzeichnung `x-kde-passwordManagerHint`, erscheinen nicht unter Win + V und werden nach 20 Sekunden entfernt, sofern nichts anderes kopiert wurde. KDE Connect überträgt sie nicht, solange die von Kniff gesetzte Vorgabe `sendPassword=false` gilt |
+| Zwischenablage | kopierte Werte tragen die Kennzeichnung `x-kde-passwordManagerHint`, erscheinen nicht unter Win + V und werden nach 20 Sekunden entfernt, sofern nichts anderes kopiert wurde. KDE Connect überträgt sie nicht, solange die von Rastona gesetzte Vorgabe `sendPassword=false` gilt |
 | Abschließen | auf Knopfdruck, 5 Minuten nach der letzten Benutzung, beim Sperren des Bildschirms und beim Entfernen des Widgets |
 | KI-Helfer | arbeitet ein Helfer mit der Freigabe „alles“, schließt das Widget ab, entfernt einen kopierten Wert sofort und lässt sich bis zum Ende des Helfers nicht öffnen |
 
 Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beide Fristen, die angezeigten Felder und das gleichzeitige Sperren von KeePassXC. Grenzen: Unter X11 kann jedes Programm desselben Kontos Tastatureingaben und Zwischenablage mitlesen; dies gilt für KeePassXC in gleicher Weise. Der Arbeitsspeicher kann ohne verschlüsselte Auslagerungsdatei auf die Festplatte gelangen, bei eingerichtetem `systemd-coredump` auch durch einen Absturz der Oberfläche.
 
-**Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/kniff/widgets.json`, zuletzt abgerufene Daten in `~/.cache/kniff`. Beide Orte sind nur für die angemeldete Person lesbar.
+**Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/rastona/widgets.json`, zuletzt abgerufene Daten in `~/.cache/rastona`. Beide Orte sind nur für die angemeldete Person lesbar.
 
 **Feiertage.** Gesetzliche Feiertage der deutschen Länder und Österreichs werden berechnet und nicht abgerufen. Regelungen einzelner Gemeinden bleiben unberücksichtigt.
 
-**Für Experten.** Weitergehende Optionen sind ab Werk eingeklappt und stehen hinter dem Zahnrad des jeweiligen Widgets. Die Felder sind in `kniff/daten/widgets.json` beschrieben.
+**Für Experten.** Weitergehende Optionen sind ab Werk eingeklappt und stehen hinter dem Zahnrad des jeweiligen Widgets. Die Felder sind in `rastona/daten/widgets.json` beschrieben.
 
 | Gegenstand | Optionen |
 |---|---|
@@ -690,63 +692,63 @@ Ein eigener Befehl läuft mit den Rechten der angemeldeten Person, nur solange d
 
 ## Aufbau
 
-Kniff ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openbox, Schatten und Durchsichtigkeit picom; Leiste, Startmenü, Benachrichtigungen, Infobereich, Fensteranordnung und Tastenkürzel stammen aus diesem Projekt (Python, Qt 6, QML). Die Verständigung mit Fenstern und Programmen folgt den freedesktop-Standards (EWMH, StatusNotifierItem, Desktop Notifications), sodass keine Teile von GNOME, KDE oder Cinnamon erforderlich sind.
+Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Openbox, Schatten und Durchsichtigkeit picom; Leiste, Startmenü, Benachrichtigungen, Infobereich, Fensteranordnung und Tastenkürzel stammen aus diesem Projekt (Python, Qt 6, QML). Die Verständigung mit Fenstern und Programmen folgt den freedesktop-Standards (EWMH, StatusNotifierItem, Desktop Notifications), sodass keine Teile von GNOME, KDE oder Cinnamon erforderlich sind.
 
 | Pfad | Aufgabe |
 |---|---|
-| `kniff/sitzung.py` | startet und überwacht die Bestandteile der Sitzung |
-| `kniff/system.py`, `kniff/daten/bausteine.txt` | Distribution, Paketnamen je System, `kniff pruefen` |
-| `installieren`, `paket/assistent`, `kniff/daten/funktionen.txt` | Einrichtung, Auswahl der Funktionen, `kniff funktionen` |
-| `kniff/shell.py`, `kniff/qml/` | Leiste, Startmenü und alle weiteren Flächen |
-| `kniff/fenster.py` | Fensteranordnung und Tastenkürzel |
-| `kniff/platzwahl.py` | Aufteilungen zur Wahl beim Ziehen nach oben |
-| `kniff/selbstordnen.py`, `kniff/anordnung.py` | selbstordnende Fenster; Rechenteil ohne Bildschirm |
-| `kniff/aufnehmen.py`, `kniff/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
-| `kniff/bemalen.py`, `kniff/malen.py`, `kniff/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
-| `kniff/schirmmalen.py` | Malen direkt auf dem Bildschirm (eigener Vorgang), nutzt die Werkzeuge von „Bemalen“ |
-| `kniff/schuetteln.py`, `kniff/qml/Zeiger.qml` | großer Mauszeiger beim Schütteln |
-| `kniff/ideen.py`, `kniff/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
-| `kniff/spielmodus.py`, `kniff/daten/spiele.json` | Spielmodus: überlagert Einstellungen auf Zeit, startet Programme mit; vorgeschlagene Programme |
-| `kniff/altsymbole.py` | Symbole älterer Programme neben der Uhr (XEmbed) |
-| `kniff/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
-| `kniff/bildfarben.py` | Prägende Farben eines Bildes, Übertragung auf den Skin, Lesbarkeit über dem Bild |
-| `kniff/grund.py`, `kniff/bewegung.py`, `kniff/daten/bewegung.json` | Skin nach Tageszeit, Anhalten der Bewegung; Ebenen und Motive der bewegten Hintergründe |
-| `kniff/regelung.py`, `kniff/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
-| `kniff/tasten.py`, `kniff/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
-| `kniff/werkstatt.py` | eigene Tasten, Regeln, Ecken, Automatik, Profile und Sicherung in der laufenden Sitzung |
-| `kniff/setups.py`, `kniff/setupwerk.py`, `kniff/qml/Setupwahl.qml` | Setups: Speicherformat und Lesen der Inhalte ohne Bildschirm; Aufnehmen und Herstellen in der laufenden Oberfläche; Übersicht |
-| `kniff/schirme.py`, `kniff/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
-| `kniff/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
-| `kniff/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
-| `kniff/funk.py`, `kniff/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
-| `kniff/widgets.py`, `kniff/widgetwerk.py`, `kniff/holen.py`, `kniff/erreichbar.py`, `kniff/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
-| `kniff/kalender.py`, `kniff/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
-| `kniff/passwort.py`, `kniff/kdbx.py` | Widget „Passwörter“; Lesen der Datenbank von KeePassXC in einem eigenen Vorgang |
-| `kniff/kinderzeit.py`, `kniff/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Kniff); Anzeige und Aufträge |
-| `kniff/programme.py` | installierte Programme, Suche, Autostart |
-| `kniff/skins.py`, `kniff/daten/` | Skins, Optionen und ihre Prüfung |
-| `kniff/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
-| `kniff/dateien.py`, `kniff/dateiwerkzeuge.py`, `kniff/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
-| `kniff/dateiarbeit.py`, `kniff/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
-| `kniff/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
-| `kniff/rundgang.py`, `kniff/qml/Rundgang.qml`, `kniff/qml/rundgang/` | Rundgang beim ersten Start |
-| `kniff/backup.py`, `kniff/backupfenster.py`, `kniff/backupwache.py`, `kniff/qml/backup/` | „Backup“: Kern ohne Oberfläche und Terminalbefehle, Fenster (eigener Vorgang), selbsttätiges Sichern und Erinnern in der Sitzung |
+| `rastona/sitzung.py` | startet und überwacht die Bestandteile der Sitzung |
+| `rastona/system.py`, `rastona/daten/bausteine.txt` | Distribution, Paketnamen je System, `rastona pruefen` |
+| `installieren`, `paket/assistent`, `rastona/daten/funktionen.txt` | Einrichtung, Auswahl der Funktionen, `rastona funktionen` |
+| `rastona/shell.py`, `rastona/qml/` | Leiste, Startmenü und alle weiteren Flächen |
+| `rastona/fenster.py` | Fensteranordnung und Tastenkürzel |
+| `rastona/platzwahl.py` | Aufteilungen zur Wahl beim Ziehen nach oben |
+| `rastona/selbstordnen.py`, `rastona/anordnung.py` | selbstordnende Fenster; Rechenteil ohne Bildschirm |
+| `rastona/aufnehmen.py`, `rastona/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
+| `rastona/bemalen.py`, `rastona/malen.py`, `rastona/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
+| `rastona/schirmmalen.py` | Malen direkt auf dem Bildschirm (eigener Vorgang), nutzt die Werkzeuge von „Bemalen“ |
+| `rastona/schuetteln.py`, `rastona/qml/Zeiger.qml` | großer Mauszeiger beim Schütteln |
+| `rastona/ideen.py`, `rastona/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
+| `rastona/spielmodus.py`, `rastona/daten/spiele.json` | Spielmodus: überlagert Einstellungen auf Zeit, startet Programme mit; vorgeschlagene Programme |
+| `rastona/altsymbole.py` | Symbole älterer Programme neben der Uhr (XEmbed) |
+| `rastona/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
+| `rastona/bildfarben.py` | Prägende Farben eines Bildes, Übertragung auf den Skin, Lesbarkeit über dem Bild |
+| `rastona/grund.py`, `rastona/bewegung.py`, `rastona/daten/bewegung.json` | Skin nach Tageszeit, Anhalten der Bewegung; Ebenen und Motive der bewegten Hintergründe |
+| `rastona/regelung.py`, `rastona/daten/system.json` | Katalog der Einstellungen, Prüfung, Suche und Anwendung |
+| `rastona/tasten.py`, `rastona/regeln.py` | Vorgaben und Prüfung der Tasten, Katalog der Aktionen; Fensterregeln und Automatik |
+| `rastona/werkstatt.py` | eigene Tasten, Regeln, Ecken, Automatik, Profile und Sicherung in der laufenden Sitzung |
+| `rastona/setups.py`, `rastona/setupwerk.py`, `rastona/qml/Setupwahl.qml` | Setups: Speicherformat und Lesen der Inhalte ohne Bildschirm; Aufnehmen und Herstellen in der laufenden Oberfläche; Übersicht |
+| `rastona/schirme.py`, `rastona/anzeige.py` | Anordnung der Bildschirme (Berechnung; Anwendung und Rücknahme), Nachtlicht |
+| `rastona/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
+| `rastona/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
+| `rastona/funk.py`, `rastona/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
+| `rastona/widgets.py`, `rastona/widgetwerk.py`, `rastona/holen.py`, `rastona/erreichbar.py`, `rastona/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
+| `rastona/kalender.py`, `rastona/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
+| `rastona/passwort.py`, `rastona/kdbx.py` | Widget „Passwörter“; Lesen der Datenbank von KeePassXC in einem eigenen Vorgang |
+| `rastona/kinderzeit.py`, `rastona/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Rastona); Anzeige und Aufträge |
+| `rastona/programme.py` | installierte Programme, Suche, Autostart |
+| `rastona/skins.py`, `rastona/daten/` | Skins, Optionen und ihre Prüfung |
+| `rastona/design.py` | überträgt den Skin auf Fensterrahmen und Programme |
+| `rastona/dateien.py`, `rastona/dateiwerkzeuge.py`, `rastona/qml/dateien/` | Dateimanager „Dateien“ (eigener Vorgang) |
+| `rastona/dateiarbeit.py`, `rastona/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
+| `rastona/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
+| `rastona/rundgang.py`, `rastona/qml/Rundgang.qml`, `rastona/qml/rundgang/` | Rundgang beim ersten Start |
+| `rastona/backup.py`, `rastona/backupfenster.py`, `rastona/backupwache.py`, `rastona/qml/backup/` | „Backup“: Kern ohne Oberfläche und Terminalbefehle, Fenster (eigener Vorgang), selbsttätiges Sichern und Erinnern in der Sitzung |
 | `paket/rueckweg`, `paket/backup-holen` | Hilfsprogramme mit Verwaltungsrechten: Sicherungspunkte mit Timeshift, Einrichten von restic |
-| `kniff/fresser.py`, `kniff/messen.py`, `kniff/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
-| `kniff/gaeste.py`, `kniff/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
-| `kniff/terminal.py`, `kniff/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
-| `kniff/ki.py`, `kniff/kinetz.py`, `kniff/kihand.py`, `kniff/kiholen.py`, `kniff/kistelle.py`, `kniff/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
-| `kniff/schriften.py`, `kniff/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
-| `kniff/windows.py`, `kniff/windowsdatei.py`, `kniff/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
-| `kniff/handy.py`, `kniff/handyweb.py`, `kniff/qr.py`, `kniff/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
-| `kniff/handybild.py`, `paket/handybild-holen` | Bildschirm, Webcam und Mikrofon des Handys: scrcpy, UxPlay, virtuelle Kamera |
-| `kniff/iphone.py`, `kniff/iphonemusik.py` | Meldungen (ANCS) und Musik (AMS) vom iPhone über Bluetooth, läuft in der Oberfläche |
-| `kniff/fehlersuche.py`, `kniff/handyhilfe.py`, `kniff/netzlage.py`, `kniff/fehlerfenster.py`, `kniff/qml/fehlersuche/` | Fehlersuche (eigener Vorgang): Regeln je Funktion, Handy, Lage im Netz, Fenster |
-| `kniff/eigenfenster.py` | gemeinsamer Unterbau für Fenster in eigenen Vorgängen (Handy, Fehlersuche) |
-| `kniff/umzug.py`, `kniff/umzugsgut.py`, `kniff/lesezeichen.py`, `kniff/platten.py`, `kniff/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
-| `kniff/verschluesseln.py`, `kniff/geheim.py`, `kniff/laufwerke.py`, `kniff/rettung.py`, `kniff/qml/verschluesseln/`, `paket/laufwerk-schloss` | „Verschlüsseln“ (eigener Vorgang); Geheimfächer mit gocryptfs; Laufwerke lesen und öffnen; Rettungsschlüssel und Zettel; Helfer mit Verwaltungsrechten für LUKS |
-| `kniff/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
-| `kniff/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
+| `rastona/fresser.py`, `rastona/messen.py`, `rastona/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
+| `rastona/gaeste.py`, `rastona/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
+| `rastona/terminal.py`, `rastona/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
+| `rastona/ki.py`, `rastona/kinetz.py`, `rastona/kihand.py`, `rastona/kiholen.py`, `rastona/kistelle.py`, `rastona/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |
+| `rastona/schriften.py`, `rastona/daten/schriften.json`, `paket/schriften/` | Ersatzschriften für Word-Dokumente |
+| `rastona/windows.py`, `rastona/windowsdatei.py`, `rastona/downloads.py`, `paket/windows-holen` | Assistent für Windows-Programme (eigener Vorgang); Lesen der Dateiangaben; Meldung nach dem Herunterladen; Einrichtung von Wine |
+| `rastona/handy.py`, `rastona/handyweb.py`, `rastona/qr.py`, `rastona/qml/handy/` | Fenster „Handy“ (eigener Vorgang): KDE Connect, Seite für das Handy, QR-Codes |
+| `rastona/handybild.py`, `paket/handybild-holen` | Bildschirm, Webcam und Mikrofon des Handys: scrcpy, UxPlay, virtuelle Kamera |
+| `rastona/iphone.py`, `rastona/iphonemusik.py` | Meldungen (ANCS) und Musik (AMS) vom iPhone über Bluetooth, läuft in der Oberfläche |
+| `rastona/fehlersuche.py`, `rastona/handyhilfe.py`, `rastona/netzlage.py`, `rastona/fehlerfenster.py`, `rastona/qml/fehlersuche/` | Fehlersuche (eigener Vorgang): Regeln je Funktion, Handy, Lage im Netz, Fenster |
+| `rastona/eigenfenster.py` | gemeinsamer Unterbau für Fenster in eigenen Vorgängen (Handy, Fehlersuche) |
+| `rastona/umzug.py`, `rastona/umzugsgut.py`, `rastona/lesezeichen.py`, `rastona/platten.py`, `rastona/qml/umzug/` | Umzugshelfer (eigener Vorgang); Konten, Auswahl und Kopieren; Lesezeichen lesen und eintragen; Laufwerke und BitLocker über UDisks |
+| `rastona/verschluesseln.py`, `rastona/geheim.py`, `rastona/laufwerke.py`, `rastona/rettung.py`, `rastona/qml/verschluesseln/`, `paket/laufwerk-schloss` | „Verschlüsseln“ (eigener Vorgang); Geheimfächer mit gocryptfs; Laufwerke lesen und öffnen; Rettungsschlüssel und Zettel; Helfer mit Verwaltungsrechten für LUKS |
+| `rastona/webseiten.py`, `qml/webseiten/` | Webseiten als Programme (eigener Vorgang): Liste, Name und Symbol, Aufruf des Browsers, Starter |
+| `rastona/dateiverwalter.py`, `nemo/` | Aussehen von Nemo; Erweiterung mit dem Schalter „Ordner \| Pfad“ |
 | `paket/` | Paketbau für Debian-Systeme und Dateiliste für andere |
 
 ## Prüfung
@@ -767,9 +769,9 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Strg + Z holt auch ohne den Dienst `gvfs` aus dem Papierkorb zurück; die Anzeige des Papierkorbs in „Dateien“ setzt ihn voraus.
 - Das Malen auf dem Bildschirm und der große Mauszeiger sind unter Ubuntu 24.04 auf einem virtuellen Bildschirm mit simulierter Maus geprüft. Ungeprüft sind mehrere Bildschirme, vergrößerte Anzeigen, Touchpad, Stift und echte Mäuse. Über einem Programm, das die Tastatur für sich beansprucht, erreichen Tasten die Malfläche nicht; die Werkzeugleiste bleibt bedienbar.
 - „Bemalen“ ist unter Ubuntu 24.04 (Qt 6.4) auf virtuellem Bildschirm geprüft. Ungeprüft sind vergrößerte Anzeigen, Stift und Touchbildschirm, sehr große Fotos sowie das Zeichnen über die Grafikkarte. Drehen und das spätere Weiterbearbeiten bereits gespeicherter Formen sind nicht vorgesehen.
-- Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Kniff und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen. Die Aufteilung eines Fensters von „Dateien“ wird nach dem Schließen nicht wiederhergestellt.
+- Gemischte Reiter sind mit Firefox ESR 140 und Chromium 159 auf virtuellem Bildschirm (Ubuntu 24.04) geprüft. Ungeprüft sind Firefox aus den Quellen von Mint, Browser aus Flatpak und Snap, vergrößerte Anzeigen, das Zeichnen über die Grafikkarte sowie Eingabemethoden und Vorleseprogramme in eingebetteten Fenstern. Eine Vollbildanzeige des Browsers (F11, Videos) füllt den Reiter, nicht den Bildschirm. Alt + 1 … 9 wechselt die Reiter von Rastona und erreicht den Browser dort nicht. Beim Öffnen ist das Browserfenster kurz an seinem eigenen Platz zu sehen. Die Aufteilung eines Fensters von „Dateien“ wird nach dem Schließen nicht wiederhergestellt.
 - „Terminal“ ist mit Ubuntu 24.04 (VTE 0.76) auf virtuellem Bildschirm und gegen einen SSH-Server auf demselben Rechner geprüft. Ungeprüft sind entfernte Server und die übrigen Distributionen sowie das Einrichten der Anmeldung ohne Passwort. Während des Ziehens blendet GTK den Titel des darunterliegenden Reiters aus.
-- Die Freigabestufen gelten nur für Helfer, die über Kniff gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte oder die Einstellungen und Hooks einer Git-Ablage (`.git`), sobald Git dort im Terminal oder in einer Entwicklungsumgebung ausgeführt wird. „Dateien“ fragt Git deshalb selbst nur abgeschottet ab. In der Stufe „Alles“ kann ein Helfer auch den Not-Aus umgehen, indem er seine Kennzeichnung entfernt.
+- Die Freigabestufen gelten nur für Helfer, die über Rastona gestartet werden. Was ein Helfer lesen darf, erreicht den Anbieter seines Modells. Dateien, die er im freigegebenen Ordner anlegt oder ändert, können später außerhalb der Abschottung wirken, etwa Skripte oder die Einstellungen und Hooks einer Git-Ablage (`.git`), sobald Git dort im Terminal oder in einer Entwicklungsumgebung ausgeführt wird. „Dateien“ fragt Git deshalb selbst nur abgeschottet ab. In der Stufe „Alles“ kann ein Helfer auch den Not-Aus umgehen, indem er seine Kennzeichnung entfernt.
 - Der Vermittler sperrt private Adressen, nicht jedoch die öffentliche Adresse des eigenen Anschlusses. Hinter einem vorgeschalteten Proxy lassen sich Namen, die nur dieser auflöst, nicht prüfen.
 - KI-Helfer sind in einer Umgebung mit Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Skins, Regeln und Absturzhilfe mit einem nachgebildeten Helfer und nachgebildeten Absturzmeldungen. Claude Code, Codex, GitHub Copilot, Mistral Vibe, OpenCode, Grok Build und Qwen Code starten in der Abschottung bis zur Anmeldung. Ungeprüft sind Anmeldungen und Antworten mit echten Konten, die Installationsprogramme der Hersteller, Antigravity, echte Einträge von `systemd-coredump` sowie Linux Mint, wo das System die Abschottung untersagen kann.
 - Das Aussehen von Nemo ist mit Nemo 6.0 (Ubuntu 24.04) und den Designs Mint-Y geprüft, nicht mit der Nemo-Fassung von Linux Mint 22.3. Andere Dateiverwalter (Nautilus, Dolphin, Thunar) bleiben unverändert.
@@ -783,11 +785,11 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.
 - Das Endlosband ordnet nur den ersten Bildschirm.
-- Das Ziehen von Reitern ist mit Chromium 159 und simulierter Maus auf zwei nachgebildeten Bildschirmen (Xorg mit Dummy-Treiber) geprüft. Ungeprüft sind Brave, Firefox und echte Bildschirme. Bekannte Grenze: Ändert ein Browserfenster kurz nach dem Ziehen eines Reiters seine Größe, etwa durch Maximieren, nehmen andere Fenster von Chromium einige Sekunden lang keinen Reiter an. Das geschieht auch unter Openbox ohne Kniff.
+- Das Ziehen von Reitern ist mit Chromium 159 und simulierter Maus auf zwei nachgebildeten Bildschirmen (Xorg mit Dummy-Treiber) geprüft. Ungeprüft sind Brave, Firefox und echte Bildschirme. Bekannte Grenze: Ändert ein Browserfenster kurz nach dem Ziehen eines Reiters seine Größe, etwa durch Maximieren, nehmen andere Fenster von Chromium einige Sekunden lang keinen Reiter an. Das geschieht auch unter Openbox ohne Rastona.
 - Selbstordnende Fenster sind auf virtuellem Bildschirm mit Terminals und GTK-Fenstern geprüft, zwei Bildschirme als geteilte virtuelle Fläche. Ungeprüft sind echte Bildschirme sowie Programme, die ihre Lage selbst bestimmen. Programme mit gerundeten Größen, etwa Terminals, füllen ihren Platz nicht ganz.
-- Kniff setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
+- Rastona setzt X11 voraus. Eine Wayland-Sitzung ist nicht vorhanden.
 - Der Milchglas-Effekt der Leiste zeigt das Hintergrundbild, nicht die Fenster dahinter.
-- Für Benutzerkonten, Treiber und neue Drucker öffnet Kniff die vorhandenen Programme des Systems.
+- Für Benutzerkonten, Treiber und neue Drucker öffnet Rastona die vorhandenen Programme des Systems.
 
 ## Lizenz
 

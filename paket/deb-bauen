@@ -2,7 +2,7 @@
 # Baut das Paket für Linux Mint, Ubuntu und Debian: paket/deb-bauen [ZIELORDNER]
 # Braucht nur dpkg-deb; das Paket gilt für alle Prozessoren.
 set -e
-unset KNIFF_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
+unset RASTONA_OHNE      # Das Paket ist für alle gleich; sonst sähe die Paketverwaltung bei der nächsten Fassung Neues und holte Abgewähltes nach.
 hier=$(cd "$(dirname "$0")/.." && pwd)
 ziel=${1:-$hier}
 fassung=$(cat "$hier/paket/fassung")
@@ -23,7 +23,7 @@ for p in $(sh "$hier/paket/bausteine" debian gut); do
     empfohlen="$empfohlen, $p"
 done
 cat > "$bau/DEBIAN/control" <<ENDE
-Package: kniff
+Package: rastona
 Version: $fassung
 Architecture: all
 Maintainer: mcullmann <mcullmann@users.noreply.github.com>
@@ -34,29 +34,26 @@ Installed-Size: $(du -sk "$bau/usr" | cut -f1)
 Depends: $noetig
 Recommends: $empfohlen
 Suggests: nemo-python, systemd-coredump
+Provides: kniff
+Conflicts: kniff
+Replaces: kniff
 Description: Oberfläche im Stil von Windows 10 mit klugen Tasten
- Kniff ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben
+ Rastona ist eine eigenständige Arbeitsumgebung, die sich im Anmeldebild neben
  der bisherigen auswählen lässt. Sie bringt zweiundzwanzig Skins, viele Win-Tasten,
  eine nummerierte Zwischenablage und dezente Lerntipps mit.
 ENDE
 # picom und lxpolkit starten sich nach der Installation in jeder Oberfläche selbst, auch neben Cinnamon.
-# Kniff startet beide ohnehin selbst und schaltet deshalb den Autostart derer ab, die es neu mitbringt.
+# Rastona startet beide ohnehin selbst und schaltet deshalb den Autostart derer ab, die es neu mitbringt.
 # Was schon vorher da war, bleibt unverändert; preinst merkt sich das, postinst richtet sich danach.
 cat > "$bau/DEBIAN/preinst" <<'ENDE'
 #!/bin/sh
 set -e
-# Bis 0.47 lag die Auswahl vom Einrichten im Paket selbst.
-if [ "$1" = upgrade ]; then
-    for d in abgewaehlt diktatmodell; do
-        if [ -e /usr/share/kniff/$d ] && [ ! -e /etc/kniff/$d ]; then mkdir -p /etc/kniff; cp /usr/share/kniff/$d /etc/kniff/$d; fi
-    done
-fi
-if ! [ -e /usr/share/kniff/paketquelle.asc ]; then mkdir -p /var/lib/kniff; touch /var/lib/kniff/quelle-ist-neu; fi
+if ! [ -e /usr/share/rastona/paketquelle.asc ]; then mkdir -p /var/lib/rastona; touch /var/lib/rastona/quelle-ist-neu; fi
 if [ "$1" = install ]; then
     for p in picom lxpolkit; do
         if ! dpkg-query -W -f '${Status}' $p 2>/dev/null | grep -q "ok installed"; then
-            mkdir -p /var/lib/kniff
-            touch /var/lib/kniff/$p-ist-neu
+            mkdir -p /var/lib/rastona
+            touch /var/lib/rastona/$p-ist-neu
         fi
     done
 fi
@@ -65,55 +62,58 @@ cat > "$bau/DEBIAN/postinst" <<'ENDE'
 #!/bin/sh
 set -e
 neu=
-if [ -e /var/lib/kniff/quelle-ist-neu ]; then neu=1; fi
-if [ "$1" = configure ] && [ -d /var/lib/kniff ]; then
+if [ -e /var/lib/rastona/quelle-ist-neu ]; then neu=1; fi
+if [ "$1" = configure ] && [ -d /var/lib/rastona ]; then
     for p in picom lxpolkit; do
         d=/etc/xdg/autostart/$p.desktop
-        if [ -e /var/lib/kniff/$p-ist-neu ] && [ -e $d ]; then
-            dpkg-divert --package kniff --add --rename --divert $d.von-kniff-abgeschaltet $d >/dev/null
+        if [ -e /var/lib/rastona/$p-ist-neu ] && [ -e $d ]; then
+            dpkg-divert --package rastona --add --rename --divert $d.von-rastona-abgeschaltet $d >/dev/null
         fi
     done
-    rm -r /var/lib/kniff
+    rm -r /var/lib/rastona
 fi
 if [ "$1" = configure ]; then
-    sh /usr/share/kniff/auswahl-merken || true
-    sh /usr/share/kniff/paketquelle schluessel || true
+    sh /usr/share/rastona/von-kniff || true
+    sh /usr/share/rastona/von-kniff bruecke || true
+    sh /usr/share/rastona/auswahl-merken || true
+    sh /usr/share/rastona/paketquelle schluessel || true
     # Beim ersten Mal trägt sich die Paketquelle ein. Wer sie später herausnimmt, behält seine Entscheidung.
-    if [ -n "$neu" ] && [ -e /usr/share/kniff/paketquelle.asc ] && ! grep -qsx updates /etc/kniff/abgewaehlt; then sh /usr/share/kniff/paketquelle an || true; fi
+    if [ -n "$neu" ] && [ -e /usr/share/rastona/paketquelle.asc ] && ! grep -qsx updates /etc/rastona/abgewaehlt; then sh /usr/share/rastona/paketquelle an || true; fi
 fi
 if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
     systemctl daemon-reload || true
-    systemctl try-restart kniff-kinderzeit.service || true
+    systemctl try-restart rastona-kinderzeit.service || true
 fi
 ENDE
 cat > "$bau/DEBIAN/prerm" <<'ENDE'
 #!/bin/sh
 set -e
 if [ "$1" = remove ]; then
-    sh /usr/share/kniff/paketquelle weg || true
-    sh /usr/share/kniff/auswahl-merken --weg || true
+    sh /usr/share/rastona/paketquelle weg || true
+    sh /usr/share/rastona/auswahl-merken --weg || true
+    sh /usr/share/rastona/von-kniff weg || true
 fi
-if [ "$1" = remove ] && command -v systemctl >/dev/null; then systemctl disable --now kniff-kinderzeit.service 2>/dev/null || true; fi
+if [ "$1" = remove ] && command -v systemctl >/dev/null; then systemctl disable --now rastona-kinderzeit.service 2>/dev/null || true; fi
 ENDE
 cat > "$bau/DEBIAN/postrm" <<'ENDE'
 #!/bin/sh
 set -e
 for p in picom lxpolkit; do
     d=/etc/xdg/autostart/$p.desktop
-    # Bleibt das Programm installiert, soll es nach dem Entfernen von Kniff nicht plötzlich neben Cinnamon starten.
+    # Bleibt das Programm installiert, soll es nach dem Entfernen von Rastona nicht plötzlich neben Cinnamon starten.
     if { [ "$1" = purge ] || [ "$1" = remove ]; } && ! [ -e /usr/bin/$p ]; then
-        if dpkg-divert --list $d | grep -q "kniff$"; then
-            dpkg-divert --package kniff --remove --rename --divert $d.von-kniff-abgeschaltet $d >/dev/null
+        if dpkg-divert --list $d | grep -q "rastona$"; then
+            dpkg-divert --package rastona --remove --rename --divert $d.von-rastona-abgeschaltet $d >/dev/null
         fi
     fi
 done
 # Der Eintrag für Sicherungspunkte vor Updates geht mit; die Punkte selbst bleiben und gehören Timeshift.
-if [ "$1" = remove ] || [ "$1" = purge ]; then rm -f /etc/apt/apt.conf.d/05kniff-rueckweg; fi
-if [ "$1" = purge ]; then rm -rf /var/lib/kniff-rueckweg; fi
-if [ "$1" = remove ]; then rm -rf /usr/share/kniff; fi
-if [ "$1" = purge ]; then rm -rf /etc/kniff /var/lib/kniff-kinderzeit; fi
+if [ "$1" = remove ] || [ "$1" = purge ]; then rm -f /etc/apt/apt.conf.d/05rastona-rueckweg; fi
+if [ "$1" = purge ]; then rm -rf /var/lib/rastona-rueckweg; fi
+if [ "$1" = remove ]; then rm -rf /usr/share/rastona; fi
+if [ "$1" = purge ]; then rm -rf /etc/rastona /var/lib/rastona-kinderzeit /var/lib/rastona-von-kniff; fi
 ENDE
 chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/prerm" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
-find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name handybild-holen ! -name backup-holen ! -name rueckweg ! -name paketquelle ! -name auswahl-merken -exec chmod 644 {} +
-dpkg-deb -Zxz --root-owner-group --build "$bau" "$ziel/kniff_${fassung}_all.deb"
+find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name handybild-holen ! -name backup-holen ! -name rueckweg ! -name paketquelle ! -name auswahl-merken ! -name von-kniff -exec chmod 644 {} +
+dpkg-deb -Zxz --root-owner-group --build "$bau" "$ziel/rastona_${fassung}_all.deb"

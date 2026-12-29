@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Webseite als Programm
+GenericName=Webseiten in die Leiste holen
+Comment=Gibt einer Webseite ein eigenes Fenster und einen Platz in der Leiste
+Exec=/usr/bin/rastona webseite
+Icon=rastona-webseiten
+Categories=Network;
+Keywords=Webseite;Website;Internet;App;Webapp;PWA;Verknüpfung;Lesezeichen;YouTube;WhatsApp;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-webseiten

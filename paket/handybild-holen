@@ -3,7 +3,7 @@
 #   handybild-holen webcam    virtuelle Kamera „Handy-Kamera“, jetzt und nach jedem Start (Kernelmodul v4l2loopback)
 #   handybild-holen iphone    UxPlay, das Gegenstück zur „Bildschirmsynchronisierung“ des iPhones
 #   handybild-holen weg       nimmt die virtuelle Kamera zurück; Pakete bleiben
-# Braucht Verwaltungsrechte. „Kniff“ ruft es über pkexec auf, von Hand: sudo /usr/share/kniff/handybild-holen webcam
+# Braucht Verwaltungsrechte. „Rastona“ ruft es über pkexec auf, von Hand: sudo /usr/share/rastona/handybild-holen webcam
 # Rückgabe: 5 = diese Paketverwaltung hat es nicht, 6 = Secure Boot lässt das Modul nicht zu.
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -13,8 +13,8 @@ was=$1
 case "$was" in webcam | iphone | weg) ;; *) echo "Aufruf: $0 webcam|iphone|weg" >&2; exit 2 ;; esac
 if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0 $was" >&2; exit 1; fi
 
-laden=/etc/modules-load.d/kniff-handykamera.conf
-werte=/etc/modprobe.d/kniff-handykamera.conf
+laden=/etc/modules-load.d/rastona-handykamera.conf
+werte=/etc/modprobe.d/rastona-handykamera.conf
 
 if [ "$was" = weg ]; then
     rm -f "$laden" "$werte"
@@ -66,7 +66,7 @@ fi
 # Eigene Angaben von OBS oder von Hand bleiben, wie sie sind.
 if ! grep -rqs '^[[:space:]]*options[[:space:]]*v4l2loopback' /etc/modprobe.d /usr/lib/modprobe.d --exclude="${werte##*/}"; then
     mkdir -p /etc/modprobe.d
-    echo '# Angelegt von Kniff („Handy“, Webcam). Zurücknehmen: sudo /usr/share/kniff/handybild-holen weg
+    echo '# Angelegt von Rastona („Handy“, Webcam). Zurücknehmen: sudo /usr/share/rastona/handybild-holen weg
 options v4l2loopback devices=1 exclusive_caps=1 card_label="Handy-Kamera"' > "$werte"
 fi
 grep -q '^v4l2loopback ' /proc/modules && exit 0

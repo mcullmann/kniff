@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import bildtext  # noqa: E402
+from rastona import bildtext  # noqa: E402
 
 LESER = shutil.which("tesseract") and "deu" in subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True).stdout.split()
 

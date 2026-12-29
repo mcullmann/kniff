@@ -1,4 +1,4 @@
-"""Prüft die Regeln, nach denen Kniff KDE Connect zum Neuverbinden anstößt. Ohne Bildschirm, Dienst und Netz."""
+"""Prüft die Regeln, nach denen Rastona KDE Connect zum Neuverbinden anstößt. Ohne Bildschirm, Dienst und Netz."""
 import json
 import os
 import socket
@@ -10,7 +10,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import verbindung as v  # noqa: E402
+from rastona import verbindung as v  # noqa: E402
 
 
 class Regeln(unittest.TestCase):
@@ -83,7 +83,7 @@ class System(unittest.TestCase):
         self.assertEqual([v.im_eigenen_netz(a, t) for a in ("192.168.7.44", "203.0.113.9", "10.9.0.4", "quatsch")], [True, False, False, False])
 
     def test_geraeteliste_bleibt_wie_sie_war(self):
-        from kniff import handy
+        from rastona import handy
         for bleibt, danach in ((False, ["10.0.0.9"]), (True, ["10.0.0.9", "10.0.0.2"])):
             liste, rufe = ["10.0.0.9"], []
 

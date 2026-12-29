@@ -13,7 +13,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import lesezeichen, platten, umzugsgut  # noqa: E402
+from rastona import lesezeichen, platten, umzugsgut  # noqa: E402
 
 SHELL = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
 
@@ -420,7 +420,7 @@ class Laufwerke(unittest.TestCase):
 class Paket(unittest.TestCase):
     def test_dateien(self):
         s = (WURZEL / "paket/dateien.sh").read_text("utf-8")
-        for d in ("kniff-umzug.desktop", "kniff-umzug.svg"):
+        for d in ("rastona-umzug.desktop", "rastona-umzug.svg"):
             self.assertTrue((WURZEL / "paket" / d).exists())
             self.assertIn("paket/" + d, s)
 

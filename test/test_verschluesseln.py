@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import geheim, laufwerke, verschluesseln  # noqa: E402
+from rastona import geheim, laufwerke, verschluesseln  # noqa: E402
 
 P = "Grüne Bären „tanzen“ -4x"
 
@@ -56,18 +56,18 @@ class Vertauscht(unittest.TestCase):
         l.exec_module(self.m)
 
     def test_kennung_ist_ueberall_dieselbe(self):
-        k = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="A-1", children=[teil("/dev/mapper/x", "crypt", "ext4")]), ptuuid="p")
+        k = platte("/dev/rastonax", teil("/dev/rastonax1", fs="vfat", uuid="A-1", children=[teil("/dev/mapper/x", "crypt", "ext4")]), ptuuid="p")
         self.assertEqual(laufwerke.kennung(k), self.m.kennung(k))
-        zu = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="A-1"), ptuuid="p")
+        zu = platte("/dev/rastonax", teil("/dev/rastonax1", fs="vfat", uuid="A-1"), ptuuid="p")
         self.assertEqual(self.m.kennung(k), self.m.kennung(zu))     # Öffnen und Schließen zählt nicht als Wechsel
-        self.assertNotEqual(self.m.kennung(k), self.m.kennung(platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="B-2"), ptuuid="p")))
+        self.assertNotEqual(self.m.kennung(k), self.m.kennung(platte("/dev/rastonax", teil("/dev/rastonax1", fs="vfat", uuid="B-2"), ptuuid="p")))
 
     def test_anderes_medium_wird_abgelehnt(self):
-        alt = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="A-1"), serial="", ro=False)
-        neu = platte("/dev/kniffx", teil("/dev/kniffx1", fs="vfat", uuid="B-2"), serial="", ro=False)
+        alt = platte("/dev/rastonax", teil("/dev/rastonax1", fs="vfat", uuid="A-1"), serial="", ro=False)
+        neu = platte("/dev/rastonax", teil("/dev/rastonax1", fs="vfat", uuid="B-2"), serial="", ro=False)
         self.m.baum = lambda p: neu
         with self.assertRaisesRegex(self.m.Fehler, "nicht mehr dasselbe"):
-            self.m.pruefe_ziel("/dev/kniffx", 10 ** 9, "", self.m.kennung(alt))
+            self.m.pruefe_ziel("/dev/rastonax", 10 ** 9, "", self.m.kennung(alt))
 
 
 @unittest.skipUnless(shutil.which("7z") or shutil.which("7zz"), "7z fehlt")

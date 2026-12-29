@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import rettung  # noqa: E402
+from rastona import rettung  # noqa: E402
 
 
 class Schluessel(unittest.TestCase):

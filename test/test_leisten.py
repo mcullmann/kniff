@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import leisten, skins  # noqa: E402
+from rastona import leisten, skins  # noqa: E402
 
 EINER = [{"x": 0, "y": 0, "width": 1600, "height": 900}]
 ZWEI = EINER + [{"x": 1600, "y": 0, "width": 1280, "height": 700}]
@@ -128,8 +128,8 @@ class Vergroesserung(unittest.TestCase):
 
     def test_eigene_programme(self):
         from unittest import mock
-        from kniff import design
-        with mock.patch.dict("os.environ", {"GDK_SCALE": "2"}), mock.patch("kniff.einstellungen.Einstellungen", lambda: {"system": {"schrift.groesse": 150}}):
+        from rastona import design
+        with mock.patch.dict("os.environ", {"GDK_SCALE": "2"}), mock.patch("rastona.einstellungen.Einstellungen", lambda: {"system": {"schrift.groesse": 150}}):
             self.assertEqual(design.qt_masse(), {"QT_SCALE_FACTOR": "2", "QT_FONT_DPI": "144"})
         with mock.patch.dict("os.environ", {"GDK_SCALE": "1"}):
             self.assertEqual(design.qt_masse(), {})

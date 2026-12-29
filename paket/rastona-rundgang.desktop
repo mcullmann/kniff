@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rundgang
+Comment=Skin wählen, die ersten Tasten üben, Dateien schützen
+Exec=/usr/bin/rastona tue rundgang
+Icon=rastona-rundgang
+Categories=Settings;
+Keywords=Willkommen;Einführung;Hilfe;Anfang;Tour;Lernen;Welcome;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-rundgang

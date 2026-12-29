@@ -1,4 +1,4 @@
 #!/bin/sh
-# Ändert die Bildschirmzeit. „Kniff“ ruft es über pkexec auf; im Terminal: sudo kniff kinderzeit
+# Ändert die Bildschirmzeit. „Rastona“ ruft es über pkexec auf; im Terminal: sudo rastona kinderzeit
 # -I: nichts aus der Umgebung und dem Ordner der aufrufenden Person laden.
-exec /usr/bin/python3 -I -B /usr/share/kniff/kniff/kinderzeit.py "$@"
+exec /usr/bin/python3 -I -B /usr/share/rastona/rastona/kinderzeit.py "$@"

@@ -1,0 +1,133 @@
+[
+ {"art": "uhr", "name": "Uhr", "bild": "uhr", "fuer": ["zuhause", "arbeit"], "waechst": "bild", "hilfe": "Uhrzeit hier und in anderen Städten", "einstellbar": true, "listen": {"staedte": {"name": "", "zone": ""}}, "vorgabe": {"zeiger": true, "staedte": [], "sekunden": false, "zwoelf": false, "zonen": "", "format": ""}, "mehr": [
+  {"id": "sekunden", "name": "Sekunden zeigen", "art": "schalter"},
+  {"id": "zwoelf", "name": "12 Stunden statt 24", "art": "schalter"},
+  {"id": "zonen", "name": "Weitere Zeitzonen", "art": "text", "platz": "UTC, America/Bogota", "hilfe": "Namen aus der Zeitzonen-Datenbank, mit Komma getrennt."},
+  {"id": "format", "name": "Eigenes Format", "art": "text", "platz": "ddd d. MMM, HH:mm", "hilfe": "dddd: Wochentag, d: Tag, MMMM: Monat, yyyy: Jahr, HH: Stunde, mm: Minute, ss: Sekunde"}]},
+ {"art": "wetter", "name": "Wetter", "bild": "wolke", "fuer": ["zuhause"], "waechst": "", "hilfe": "Jetzt, heute und die nächsten Tage", "einstellbar": true, "vorgabe": {"ort": null, "grad": "celsius", "wind": "kmh", "tage": 5, "schritt": 3, "messwerte": false, "modell": "", "takt": 0}, "mehr": [
+  {"id": "grad", "name": "Temperatur", "art": "wahl", "werte": {"celsius": "Grad Celsius", "fahrenheit": "Grad Fahrenheit"}, "holt": true},
+  {"id": "wind", "name": "Wind", "art": "wahl", "werte": {"kmh": "km/h", "ms": "m/s", "kn": "Knoten", "mph": "mph"}, "holt": true},
+  {"id": "tage", "name": "Tage", "art": "regler", "von": 1, "bis": 14, "schritt": 1, "einheit": "", "holt": true},
+  {"id": "schritt", "name": "Vorschau", "art": "wahl", "werte": {"1": "jede Stunde", "2": "alle 2 Stunden", "3": "alle 3 Stunden"}, "zahl": true, "holt": true},
+  {"id": "messwerte", "name": "Luftdruck, Feuchte, Böen, UV", "art": "schalter"},
+  {"id": "modell", "name": "Wettermodell", "art": "wahl", "werte": {"": "automatisch", "dwd_icon_seamless": "Deutscher Wetterdienst (ICON)"}, "holt": true},
+  {"id": "takt", "name": "Neu holen alle", "art": "regler", "von": 0, "bis": 120, "schritt": 1, "einheit": "Min.", "hilfe": "0: Rastona entscheidet selbst."}]},
+ {"art": "kalender", "name": "Kalender", "bild": "kalender", "fuer": ["zuhause", "schule", "arbeit"], "waechst": "", "hilfe": "Der Monat mit deinen Terminen", "einstellbar": true, "vorgabe": {"wochen": true, "sonntag": false, "zeilen": 6}, "mehr": [
+  {"id": "sonntag", "name": "Woche beginnt am Sonntag", "art": "schalter"},
+  {"id": "zeilen", "name": "Wochen im Bild", "art": "regler", "von": 1, "bis": 6, "schritt": 1, "einheit": ""}]},
+ {"art": "termine", "name": "Nächste Termine", "bild": "liste", "fuer": ["zuhause", "arbeit"], "waechst": "liste", "hilfe": "Was als Nächstes ansteht, aus allen Kalendern", "einstellbar": true, "vorgabe": {"anzahl": 6, "tage": 400, "ganztag": true}, "mehr": [
+  {"id": "anzahl", "name": "Termine", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "tage", "name": "Vorausschau", "art": "regler", "von": 1, "bis": 400, "schritt": 1, "einheit": "Tage"},
+  {"id": "ganztag", "name": "Ganztägige zeigen", "art": "schalter"}]},
+ {"art": "dateien", "name": "Letzte Änderungen", "bild": "ordner", "fuer": ["arbeit", "technik"], "waechst": "liste", "hilfe": "Neue und geänderte Dateien aus kDrive, Dropbox, Google Drive und mehr", "einstellbar": true, "vorgabe": {"quelle": "alle", "zwei": false, "quelle2": "", "unter": false, "anzahl": 6, "nur": "", "ohne": "", "pfade": false, "takt": 0}, "mehr": [
+  {"id": "unter", "name": "Zwei Speicher untereinander", "art": "schalter"},
+  {"id": "anzahl", "name": "Dateien", "art": "regler", "von": 1, "bis": 40, "schritt": 1, "einheit": ""},
+  {"id": "nur", "name": "Nur diese Endungen", "art": "text", "platz": "pdf, odt, jpg", "hilfe": "", "holt": true},
+  {"id": "ohne", "name": "Ohne", "art": "text", "platz": "*.log, Papierkorb", "hilfe": "Muster für Dateien und Ordner, mit Komma getrennt.", "holt": true},
+  {"id": "pfade", "name": "Ganzen Pfad zeigen", "art": "schalter"},
+  {"id": "takt", "name": "Neu holen alle", "art": "regler", "von": 0, "bis": 120, "schritt": 1, "einheit": "Min.", "hilfe": "0: Rastona entscheidet selbst."}]},
+ {"art": "meldungen", "name": "Meldungen", "bild": "glocke", "fuer": ["zuhause", "arbeit"], "waechst": "liste", "hilfe": "Was deine Programme dir sagen wollten", "einstellbar": false, "vorgabe": {"anzahl": 4}, "mehr": [
+  {"id": "anzahl", "name": "Meldungen", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""}]},
+ {"art": "timer", "name": "Timer", "bild": "wecker", "fuer": ["zuhause", "schule"], "waechst": "bild", "hilfe": "Klingelt, wenn die Zeit um ist", "einstellbar": false, "vorgabe": {"dauer": 300, "ende": 0, "rest": 0, "zeiten": "3, 5, 10, 30", "ton": true, "wieder": false}, "mehr": [
+  {"id": "zeiten", "name": "Zeiten zum Antippen", "art": "text", "platz": "3, 5, 10, 30", "hilfe": "Minuten, mit Komma getrennt. 0:45 sind 45 Sekunden."},
+  {"id": "ton", "name": "Klingeln", "art": "schalter"},
+  {"id": "wieder", "name": "Immer wieder von vorn", "art": "schalter"}]},
+ {"art": "countdown", "name": "Noch so viele Tage", "bild": "fahne", "fuer": ["zuhause", "schule"], "waechst": "bild", "hilfe": "Zählt die Tage bis zu den Ferien oder zum Geburtstag", "einstellbar": true, "vorgabe": {"titel": "", "tag": "", "jaehrlich": false, "einheit": "tage"}, "mehr": [
+  {"id": "einheit", "name": "Zählen in", "art": "wahl", "werte": {"tage": "Tagen", "wochen": "Wochen und Tagen", "arbeit": "Tagen von Montag bis Freitag"}}]},
+ {"art": "aufgaben", "name": "Aufgaben", "bild": "haken", "fuer": ["zuhause", "schule", "arbeit"], "waechst": "liste", "hilfe": "Eine Liste zum Abhaken", "einstellbar": false, "listen": {"liste": {"text": "", "fertig": false}}, "vorgabe": {"liste": [], "fertige": "stehen"}, "mehr": [
+  {"id": "fertige", "name": "Erledigte", "art": "wahl", "werte": {"stehen": "stehen lassen", "unten": "nach unten schieben", "weg": "verstecken"}}]},
+ {"art": "notiz", "name": "Notiz", "bild": "stift", "fuer": ["zuhause", "schule", "arbeit"], "waechst": "raum", "hilfe": "Ein Zettel, der sich alles merkt", "einstellbar": false, "vorgabe": {"text": "", "groesse": 15, "fest": false}, "mehr": [
+  {"id": "groesse", "name": "Schriftgröße", "art": "regler", "von": 10, "bis": 40, "schritt": 1, "einheit": ""},
+  {"id": "fest", "name": "Schrift mit fester Breite", "art": "schalter"}]},
+ {"art": "musik", "name": "Musik", "bild": "musik", "fuer": ["zuhause", "spielen"], "waechst": "bild", "hilfe": "Zeigt, was gerade spielt, und steuert es", "einstellbar": false, "vorgabe": {"balken": true}, "mehr": [
+  {"id": "balken", "name": "Zeigen, wie weit das Stück ist", "art": "schalter"}]},
+ {"art": "foto", "name": "Foto", "bild": "bild", "fuer": ["zuhause"], "waechst": "raum", "hilfe": "Zeigt immer wieder ein anderes Bild von dir", "einstellbar": true, "vorgabe": {"ordner": "", "wechsel": 60, "hoehe": 200, "ganz": false}, "mehr": [
+  {"id": "wechsel", "name": "Neues Bild", "art": "wahl", "werte": {"1": "jede Minute", "10": "alle 10 Minuten", "60": "jede Stunde", "1440": "jeden Tag"}, "zahl": true},
+  {"id": "hoehe", "name": "Höhe", "art": "regler", "von": 80, "bis": 600, "schritt": 10, "einheit": "Punkte"},
+  {"id": "ganz", "name": "Bild nie abschneiden", "art": "schalter"}]},
+ {"art": "nachrichten", "name": "Schlagzeilen", "bild": "zeitung", "fuer": ["zuhause", "arbeit"], "waechst": "liste", "hilfe": "Neues von einer Seite, die du aussuchst", "einstellbar": true, "vorgabe": {"adresse": "https://www.tagesschau.de/index~rss2.xml", "weitere": "", "anzahl": 5, "nur": "", "ohne": "", "takt": 0}, "mehr": [
+  {"id": "weitere", "name": "Weitere RSS-Adressen", "art": "text", "platz": "https://…", "hilfe": "Mit Leerzeichen getrennt. Alles erscheint in einer Liste.", "holt": true},
+  {"id": "anzahl", "name": "Schlagzeilen", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "nur", "name": "Nur mit diesen Wörtern", "art": "text", "platz": "Bahn, Wetter", "hilfe": ""},
+  {"id": "ohne", "name": "Ohne diese Wörter", "art": "text", "platz": "Fußball", "hilfe": ""},
+  {"id": "takt", "name": "Neu holen alle", "art": "regler", "von": 0, "bis": 120, "schritt": 1, "einheit": "Min.", "hilfe": "0: Rastona entscheidet selbst."}]},
+ {"art": "fresser", "name": "Fresser", "bild": "gitter", "fuer": ["technik", "spielen"], "waechst": "raum", "hilfe": "Was am meisten Platz, Arbeitsspeicher und Prozessor braucht", "einstellbar": false, "vorgabe": {"was": "ram", "hoehe": 190, "anzahl": 8, "takt": 5, "ordner": ""}, "mehr": [
+  {"id": "hoehe", "name": "Höhe des Bildes", "art": "regler", "von": 100, "bis": 500, "schritt": 10, "einheit": "Punkte"},
+  {"id": "anzahl", "name": "Kacheln", "art": "regler", "von": 2, "bis": 20, "schritt": 1, "einheit": ""},
+  {"id": "takt", "name": "Programme messen alle", "art": "regler", "von": 2, "bis": 60, "schritt": 1, "einheit": "Sek."},
+  {"id": "ordner", "name": "Speicherplatz in", "art": "text", "platz": "/media/daten", "hilfe": "Leer: dein persönlicher Ordner. Gemessen wird einmal am Tag.", "holt": true}]},
+ {"art": "rechner", "name": "Mein Rechner", "bild": "chip", "fuer": ["technik", "spielen"], "waechst": "", "hilfe": "Wie viel dein Computer gerade zu tun hat", "einstellbar": false, "vorgabe": {"verlauf": false, "kerne": false, "temperatur": false, "netz": false, "laufzeit": false, "laufwerke": "", "takt": 2, "prozesse": 0}, "mehr": [
+  {"id": "verlauf", "name": "Verlauf des Prozessors", "art": "schalter"},
+  {"id": "kerne", "name": "Jeden Kern einzeln", "art": "schalter"},
+  {"id": "temperatur", "name": "Temperatur", "art": "schalter"},
+  {"id": "netz", "name": "Netzwerk", "art": "schalter"},
+  {"id": "laufzeit", "name": "Laufzeit, Last und Auslagerung", "art": "schalter"},
+  {"id": "prozesse", "name": "Fleißigste Programme", "art": "regler", "von": 0, "bis": 15, "schritt": 1, "einheit": ""},
+  {"id": "laufwerke", "name": "Weitere Laufwerke", "art": "text", "platz": "/, /media/daten", "hilfe": ""},
+  {"id": "takt", "name": "Messen alle", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": "Sek."}]},
+ {"art": "rechnen", "name": "Taschenrechner", "bild": "plus", "fuer": ["schule", "arbeit"], "waechst": "bild", "hilfe": "Rechnet auch lange Aufgaben aus", "einstellbar": false, "vorgabe": {"tasten": true, "stellen": 8, "basis": false}, "mehr": [
+  {"id": "tasten", "name": "Tasten zeigen", "art": "schalter"},
+  {"id": "stellen", "name": "Stellen nach dem Komma", "art": "regler", "von": 0, "bis": 14, "schritt": 1, "einheit": ""},
+  {"id": "basis", "name": "Auch hexadezimal und binär", "art": "schalter"}]},
+ {"art": "ablage", "name": "Zwischenablage", "bild": "ablage", "fuer": ["arbeit", "schule", "technik"], "waechst": "liste", "hilfe": "Alles Kopierte; ein Klick fügt es ein", "einstellbar": false, "vorgabe": {"anzahl": 5, "nur": "alles", "zeilen": 1}, "mehr": [
+  {"id": "nur", "name": "Zeigen", "art": "wahl", "werte": {"alles": "Festes und Kopiertes", "fest": "nur feste Texte", "kopiert": "nur Kopiertes"}},
+  {"id": "anzahl", "name": "Einträge", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "zeilen", "name": "Zeilen je Eintrag", "art": "regler", "von": 1, "bis": 6, "schritt": 1, "einheit": ""}]},
+ {"art": "passwort", "name": "Passwörter", "bild": "schloss", "fuer": ["arbeit", "zuhause", "technik"], "waechst": "liste", "hilfe": "Aus KeePassXC suchen und kopieren, ohne das große Fenster", "einstellbar": true, "vorgabe": {"datei": "", "schluessel": "", "stick": "", "sperren": 5, "weg": 20, "anzahl": 5, "nutzer": true, "gruppen": false, "mitsperren": false, "trotzki": false}, "mehr": [
+  {"id": "sperren", "name": "Von allein abschließen nach", "art": "regler", "von": 1, "bis": 240, "schritt": 1, "einheit": "min", "hilfe": "Gezählt wird, seit du das Widget zuletzt benutzt hast. Mit dem Bildschirm wird immer mitgesperrt."},
+  {"id": "weg", "name": "Kopiertes verschwindet nach", "art": "regler", "von": 5, "bis": 120, "schritt": 5, "einheit": "s"},
+  {"id": "anzahl", "name": "Einträge", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "nutzer", "name": "Nutzernamen zeigen", "art": "schalter"},
+  {"id": "gruppen", "name": "Gruppen zeigen", "art": "schalter"},
+  {"id": "stick", "name": "Sicherheitsstick (YubiKey)", "art": "text", "platz": "2 oder 2:1234567", "hilfe": "Steckplatz und, bei mehreren Sticks, die Seriennummer."},
+  {"id": "mitsperren", "name": "KeePassXC mit abschließen", "art": "schalter"},
+  {"id": "trotzki", "name": "Öffnen trotz KI am Steuer", "art": "schalter", "hilfe": "Die KI kann dann mitlesen, was du kopierst."}]},
+ {"art": "starter", "name": "Schnellstart", "bild": "stern", "fuer": ["zuhause", "schule", "arbeit", "spielen"], "waechst": "liste", "hilfe": "Große Knöpfe für Programme, Webseiten und Ordner", "einstellbar": true, "listen": {"liste": {"ziel": "", "art": "", "text": "", "bild": ""}}, "vorgabe": {"liste": [], "groesse": 40, "namen": true}, "mehr": [
+  {"id": "groesse", "name": "Größe der Bilder", "art": "regler", "von": 20, "bis": 96, "schritt": 4, "einheit": "Punkte"},
+  {"id": "namen", "name": "Namen darunter zeigen", "art": "schalter"}]},
+ {"art": "einkauf", "name": "Einkaufszettel", "bild": "liste", "fuer": ["zuhause"], "waechst": "liste", "hilfe": "Was fehlt? Nach Regalen geordnet, auch fürs Handy", "einstellbar": false, "listen": {"liste": {"text": "", "fertig": false}, "oft": {"text": "", "zahl": 0}}, "vorgabe": {"liste": [], "oft": [], "regale": true, "vorschlaege": 6}, "mehr": [
+  {"id": "regale", "name": "Nach Regalen im Laden ordnen", "art": "schalter"},
+  {"id": "vorschlaege", "name": "Vorschläge zum Antippen", "art": "regler", "von": 0, "bis": 20, "schritt": 1, "einheit": ""}]},
+ {"art": "essen", "name": "Essensplan", "bild": "kalender", "fuer": ["zuhause"], "waechst": "liste", "hilfe": "Was gibt es diese Woche?", "einstellbar": false, "listen": {"plan": {"tag": "", "text": ""}, "ideen": {"text": ""}}, "vorgabe": {"plan": [], "ideen": [], "tage": 7}, "mehr": [
+  {"id": "tage", "name": "Tage", "art": "regler", "von": 1, "bis": 14, "schritt": 1, "einheit": ""}]},
+ {"art": "muell", "name": "Müllabfuhr", "bild": "muell", "fuer": ["zuhause"], "waechst": "liste", "hilfe": "Sagt am Abend vorher, welche Tonne raus muss", "einstellbar": true, "listen": {"liste": {"text": "", "tag": "", "wochen": 1, "farbe": ""}}, "vorgabe": {"liste": [], "erinnern": true, "stunde": 18, "gemeldet": ""}, "mehr": [
+  {"id": "erinnern", "name": "Am Abend vorher erinnern", "art": "schalter"},
+  {"id": "stunde", "name": "Erinnern um", "art": "regler", "von": 8, "bis": 22, "schritt": 1, "einheit": "Uhr"}]},
+ {"art": "geburtstage", "name": "Geburtstage", "bild": "smiley", "fuer": ["zuhause", "arbeit"], "waechst": "liste", "hilfe": "Wer hat als Nächstes, und wie alt wird er oder sie?", "einstellbar": false, "listen": {"liste": {"text": "", "tag": "", "jahr": 0}}, "vorgabe": {"liste": [], "anzahl": 5, "erinnern": true, "vorher": 3, "gemeldet": ""}, "mehr": [
+  {"id": "anzahl", "name": "Geburtstage", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "erinnern", "name": "Erinnern", "art": "schalter"},
+  {"id": "vorher", "name": "Auch schon vorher", "art": "regler", "von": 0, "bis": 30, "schritt": 1, "einheit": "Tage"}]},
+ {"art": "gewohnheiten", "name": "Gewohnheiten", "bild": "laub", "fuer": ["zuhause", "schule"], "waechst": "liste", "hilfe": "Jeden Tag ein Häkchen: trinken, lesen, bewegen", "einstellbar": false, "listen": {"liste": {"text": "", "tage": []}}, "vorgabe": {"liste": [], "tage": 7}, "mehr": [
+  {"id": "tage", "name": "Tage im Bild", "art": "regler", "von": 3, "bis": 14, "schritt": 1, "einheit": ""}]},
+ {"art": "stundenplan", "name": "Stundenplan", "bild": "zeitung", "fuer": ["schule"], "waechst": "liste", "hilfe": "Welche Stunde ist jetzt, welche kommt danach?", "einstellbar": true, "listen": {"plan": {"text": "", "tag": 1, "stunde": 1, "raum": ""}}, "vorgabe": {"plan": [], "zeiten": "8:00-8:45, 8:50-9:35, 9:55-10:40, 10:45-11:30, 11:45-12:30, 12:35-13:20", "samstag": false}, "mehr": [
+  {"id": "samstag", "name": "Auch am Samstag", "art": "schalter"}]},
+ {"art": "karten", "name": "Karteikarten", "bild": "stapel", "fuer": ["schule"], "waechst": "bild", "hilfe": "Vokabeln und anderes lernen, jeden Tag ein paar", "einstellbar": true, "listen": {"liste": {"vorn": "", "hinten": "", "fach": 1, "dran": ""}}, "vorgabe": {"liste": [], "umgekehrt": false, "abstaende": "1, 3, 7, 21"}, "mehr": [
+  {"id": "umgekehrt", "name": "Rückseite zuerst zeigen", "art": "schalter"},
+  {"id": "abstaende", "name": "Wiederholen nach Tagen", "art": "text", "platz": "1, 3, 7, 21", "hilfe": "Je richtiger Antwort wächst der Abstand. Eine falsche beginnt von vorn."}]},
+ {"art": "konzentration", "name": "Lernzeit", "bild": "auge", "fuer": ["schule", "arbeit"], "waechst": "bild", "hilfe": "Konzentriert arbeiten, dann eine Pause", "einstellbar": false, "vorgabe": {"arbeit": 25, "pause": 5, "lang": 15, "runden": 4, "ton": true, "phase": "arbeit", "ende": 0, "rest": 0, "geschafft": 0, "tag": ""}, "mehr": [
+  {"id": "arbeit", "name": "Arbeiten", "art": "regler", "von": 1, "bis": 120, "schritt": 1, "einheit": "Min."},
+  {"id": "pause", "name": "Pause", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": "Min."},
+  {"id": "lang", "name": "Lange Pause", "art": "regler", "von": 1, "bis": 120, "schritt": 1, "einheit": "Min."},
+  {"id": "runden", "name": "Lange Pause nach", "art": "regler", "von": 2, "bis": 10, "schritt": 1, "einheit": "Runden"},
+  {"id": "ton", "name": "Klingeln", "art": "schalter"}]},
+ {"art": "arbeitszeit", "name": "Stempeluhr", "bild": "fahne", "fuer": ["arbeit"], "waechst": "bild", "hilfe": "Kommen, gehen, und die Stunden dieser Woche", "einstellbar": false, "listen": {"tage": {"tag": "", "sekunden": 0, "was": ""}}, "vorgabe": {"tage": [], "seit": 0, "was": "", "soll": 0, "projekte": false}, "mehr": [
+  {"id": "soll", "name": "Stunden in der Woche", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "Std.", "hilfe": "0: kein Ziel."},
+  {"id": "projekte", "name": "Nach Aufgaben trennen", "art": "schalter"}]},
+ {"art": "umrechnen", "name": "Umrechnen", "bild": "regler", "fuer": ["schule", "arbeit", "zuhause"], "waechst": "bild", "hilfe": "Geld, Längen, Gewicht, Temperatur und mehr", "einstellbar": false, "vorgabe": {"was": "laenge", "von": "km", "nach": "mi", "stellen": 2}, "mehr": [
+  {"id": "stellen", "name": "Stellen nach dem Komma", "art": "regler", "von": 0, "bis": 8, "schritt": 1, "einheit": ""}]},
+ {"art": "zufall", "name": "Würfel und Zufall", "bild": "spielgeraet", "fuer": ["spielen", "schule"], "waechst": "bild", "hilfe": "Würfeln, Münze werfen oder einen Namen ziehen", "einstellbar": false, "vorgabe": {"was": "wuerfel", "wuerfel": 2, "seiten": 6, "namen": "", "einmal": false, "gezogen": ""}, "mehr": [
+  {"id": "wuerfel", "name": "Würfel", "art": "regler", "von": 1, "bis": 6, "schritt": 1, "einheit": ""},
+  {"id": "seiten", "name": "Seiten", "art": "wahl", "werte": {"4": "4", "6": "6", "8": "8", "10": "10", "12": "12", "20": "20", "100": "100"}, "zahl": true},
+  {"id": "einmal", "name": "Jeden Namen nur einmal ziehen", "art": "schalter"}]},
+ {"art": "netz", "name": "Internet", "bild": "wlan", "fuer": ["spielen", "technik"], "waechst": "bild", "hilfe": "Geht das Internet, und wie schnell antwortet es?", "einstellbar": false, "vorgabe": {"ziel": "1.1.1.1:443", "takt": 10, "verkehr": true}, "mehr": [
+  {"id": "verkehr", "name": "Laden und Senden zeigen", "art": "schalter"},
+  {"id": "takt", "name": "Messen alle", "art": "regler", "von": 2, "bis": 120, "schritt": 1, "einheit": "Sek."},
+  {"id": "ziel", "name": "Gegenstelle", "art": "text", "platz": "1.1.1.1:443", "hilfe": "Rechner und Anschluss, zu dem die Antwortzeit gemessen wird, zum Beispiel ein Spieleserver."}]},
+ {"art": "server", "name": "Läuft alles?", "bild": "schild", "fuer": ["technik", "arbeit"], "waechst": "liste", "hilfe": "Grün oder rot: Webseiten, Server und Geräte im Blick", "einstellbar": true, "listen": {"liste": {"ziel": "", "text": ""}}, "vorgabe": {"liste": [], "takt": 60, "melden": true}, "mehr": [
+  {"id": "takt", "name": "Nachsehen alle", "art": "regler", "von": 10, "bis": 3600, "schritt": 10, "einheit": "Sek."},
+  {"id": "melden", "name": "Bescheid sagen, wenn etwas ausfällt", "art": "schalter"}]},
+ {"art": "befehl", "name": "Eigener Befehl", "bild": "text", "fuer": ["technik"], "waechst": "liste", "hilfe": "Zeigt, was ein Befehl ausgibt", "einstellbar": true, "bastler": true, "vorgabe": {"befehl": "", "an": false, "alle": 60, "zeilen": 12, "klein": true}, "mehr": [
+  {"id": "alle", "name": "Ausführen alle", "art": "regler", "von": 5, "bis": 3600, "schritt": 5, "einheit": "Sek."},
+  {"id": "zeilen", "name": "Zeilen", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": ""},
+  {"id": "klein", "name": "Schrift mit fester Breite", "art": "schalter"}]}
+]

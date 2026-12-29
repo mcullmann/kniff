@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import kdbx  # noqa: E402
+from rastona import kdbx  # noqa: E402
 
 NR = [base64.b64encode(bytes([i + 1] * 16)).decode() for i in range(8)]
 
@@ -162,7 +162,7 @@ class Echt(unittest.TestCase):
 class Gemerkt(unittest.TestCase):
     def test_was_keepassxc_dazu_nimmt(self):
         """Der Wortlaut stammt aus einer echten keepassxc.ini von KeePassXC 2.7.6."""
-        from kniff import passwort
+        from rastona import passwort
         with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": o, "XDG_CONFIG_HOME": o + "/leer", "HOME": o}):
             from PyQt6.QtCore import QSettings
             datei, schluessel, ini = o + "/k.kdbx", o + "/k.keyx", o + "/keepassxc/keepassxc.ini"
@@ -187,7 +187,7 @@ class Rahmen(unittest.TestCase):
     def setUp(self):
         from PyQt6.QtCore import QObject, pyqtSignal
 
-        from kniff import passwort
+        from rastona import passwort
 
         class Widgets(QObject):
             aufbauGeaendert = pyqtSignal()
@@ -243,13 +243,13 @@ class Rahmen(unittest.TestCase):
     def test_kopieren(self):
         self.p.antwort("a", self.z, {"was": "gib", "nr": "01", "feld": "passwort", "text": "GANZ-GEHEIM", "rest": 0})
         self.k.kopiere_geheim.assert_called_once_with("GANZ-GEHEIM", 20)
-        with mock.patch("kniff.kdbx.werkzeug", return_value=["x"]):
+        with mock.patch("rastona.kdbx.werkzeug", return_value=["x"]):
             self.assertNotIn("GANZ-GEHEIM", self.p.stand("a"))      # nach QML geht nur, dass kopiert wurde
         self.assertNotIn("GANZ-GEHEIM", repr((self.p.offene, self.p.kopiert, self.p.fehler)))
 
     def test_doch_kein_stick(self):
         """Wer versehentlich „Ich habe einen Stick“ gewählt hat, kommt mit dem richtigen Passwort trotzdem hinein."""
-        from kniff import passwort
+        from rastona import passwort
         self.p.sperre("a")
         self.eines["o"].update(stick="2", schluessel="")
         self.k.ki.laeuft = []
@@ -260,7 +260,7 @@ class Rahmen(unittest.TestCase):
         self.assertEqual([(v["schluessel"], v["stick"]) for v in auftrag["versuche"]], [("/s", "2"), ("/s", ""), ("", "")])
         z = self.p.offene["a"]
         self.p.antwort("a", z, {"was": "auf", "fehler": "Der Sicherheitsstick antwortet nicht."})
-        with mock.patch("kniff.kdbx.werkzeug", return_value=["x"]):
+        with mock.patch("rastona.kdbx.werkzeug", return_value=["x"]):
             self.assertTrue(json.loads(self.p.stand("a"))["falsch"], "die Hilfeknöpfe bleiben")
         self.p.antwort("a", z, {"was": "auf", "offen": True, "stick": ""})
         self.assertEqual(self.eines["o"]["stick"], "")

@@ -11,7 +11,7 @@ import threading
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtCore import QSize
 app = QGuiApplication([])
-from kniff.bilder import Bilder, ZEICHEN
+from rastona.bilder import Bilder, ZEICHEN
 b = Bilder()
 def lade(art):
     for i in range(400):

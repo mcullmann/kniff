@@ -6,7 +6,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import gaeste  # noqa: E402
+from rastona import gaeste  # noqa: E402
 
 
 class Titel(unittest.TestCase):
@@ -25,7 +25,7 @@ class Worte(unittest.TestCase):
     """Terminal und „Dateien“ rufen einander mit Worten; ein Tippfehler fiele sonst erst in der Sitzung auf."""
 
     def test_beide_seiten_verstehen_sich(self):
-        g, t = ((WURZEL / "kniff" / n).read_text("utf-8") for n in ("gaeste.py", "terminal.py"))
+        g, t = ((WURZEL / "rastona" / n).read_text("utf-8") for n in ("gaeste.py", "terminal.py"))
         an_terminal = set(re.findall(r'ruf_terminal\("(\w+)"', g))
         an_dateien = set(re.findall(r'ruf_dateien\("(\w+)"', t))
         self.assertTrue(an_terminal and an_dateien)

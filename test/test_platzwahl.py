@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import platzwahl  # noqa: E402
+from rastona import platzwahl  # noqa: E402
 
 try:
-    from kniff.fenster import PLAETZE
+    from rastona.fenster import PLAETZE
 except ImportError:
     PLAETZE = None
 

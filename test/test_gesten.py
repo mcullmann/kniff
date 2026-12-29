@@ -8,13 +8,13 @@ from types import SimpleNamespace
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import programme, tasten  # noqa: E402
+from rastona import programme, tasten  # noqa: E402
 
 try:
-    from kniff import gesten
+    from rastona import gesten
 except ImportError:
     gesten = None
-OPTIONEN = {o["id"]: o for s in json.loads((WURZEL / "kniff/daten/system.json").read_text("utf-8")) for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
+OPTIONEN = {o["id"]: o for s in json.loads((WURZEL / "rastona/daten/system.json").read_text("utf-8")) for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
 
 
 @unittest.skipIf(gesten is None, "PyQt6 oder python-xlib fehlt")

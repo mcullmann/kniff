@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from kniff import server  # noqa: E402
+from rastona import server  # noqa: E402
 
 SSH = """
 # Kommentar
@@ -122,15 +122,15 @@ class Starter(Fall):
     def test_schreiben_und_aufraeumen(self):
         k = server.merke("Zeile\nExec=boese \\n", "web")
         server.schreibe_starter()
-        o = self.o / "k/kniff/daten/applications"
+        o = self.o / "k/rastona/daten/applications"
         self.assertEqual(len(list(o.glob("*.desktop"))), 5)
         t = (o / f"{server.VORNE}{k}.desktop").read_text("utf-8")
-        self.assertEqual([z for z in t.splitlines() if z.startswith("Exec")], [f"Exec=/usr/bin/kniff terminal --server {k}"])
+        self.assertEqual([z for z in t.splitlines() if z.startswith("Exec")], [f"Exec=/usr/bin/rastona terminal --server {k}"])
         self.assertIn(f"StartupWMClass={server.VORNE}{k}", t)
         server.entferne(k)
         server.schreibe_starter()
         self.assertEqual(len(list(o.glob("*.desktop"))), 4)
-        self.assertEqual(len(list((self.o / "k/kniff/server").glob("*.svg"))), 4)
+        self.assertEqual(len(list((self.o / "k/rastona/server").glob("*.svg"))), 4)
 
     def test_keine_zugangsdaten(self):
         server.merke("w", "ich@web")
@@ -177,7 +177,7 @@ class Ordner(Fall):
 
     def test_fremde(self):
         for name, zeile, soll in (("a", "Exec=gnome-terminal -- ssh -p 22 ich@web", ("ich", "web", 22)), ("b", "URL=ssh://ich@web:23", ("ich", "web", 23)), ("c", "Exec=firefox", None),
-                                  ("d", "Exec=ssh -oProxyCommand=boese web", None), ("e", "Exec=ssh 'offen", None), ("f", "X-Kniff-Adresse=-oProxyCommand=boese", None)):
+                                  ("d", "Exec=ssh -oProxyCommand=boese web", None), ("e", "Exec=ssh 'offen", None), ("f", "X-Rastona-Adresse=-oProxyCommand=boese", None)):
             p = self.d / f"{name}.desktop"
             p.write_text(f"[Desktop Entry]\nName=Egal\n{zeile}\n[Desktop Action x]\nExec=ssh falsch\n", "utf-8")
             s = server.lies_datei(p)
@@ -195,7 +195,7 @@ class Ordner(Fall):
         """Ein Befehl aus einer fremden oder geänderten Datei läuft erst nach Zustimmung; der selbst eingetragene ohne Frage."""
         self.assertFalse(server.finde(self.k)["ungefragt"])
         p = self.d / "Harmlos.desktop"
-        p.write_text("[Desktop Entry]\nX-Kniff-Adresse=ich@web\nX-Kniff-Befehl=rm -rf wichtig\n", "utf-8")
+        p.write_text("[Desktop Entry]\nX-Rastona-Adresse=ich@web\nX-Rastona-Befehl=rm -rf wichtig\n", "utf-8")
         s = server.finde(str(p))
         self.assertTrue(s["ungefragt"])
         server.erlaube(s)
@@ -212,7 +212,7 @@ class Ordner(Fall):
         """Wer die Kennung eines Servers abschreibt, bekommt weder dessen Platz noch dessen Ziffer."""
         vorher = [(s["id"], server.adresse(s)) for s in server.liste()]
         for name, adresse in (("B", "ich@boese.example"), ("k", "ich@192.0.2.5:2222")):
-            (self.d / f"{name}.desktop").write_text(f"[Desktop Entry]\nX-Kniff-Adresse={adresse}\nX-Kniff-Kennung={self.k}\n", "utf-8")
+            (self.d / f"{name}.desktop").write_text(f"[Desktop Entry]\nX-Rastona-Adresse={adresse}\nX-Rastona-Kennung={self.k}\n", "utf-8")
         self.assertEqual([(s["id"], server.adresse(s)) for s in server.liste()][:len(vorher)], vorher)
         self.assertEqual(server.finde(self.k)["name"], "Büro")
         b = self.d / "Büro.desktop"
@@ -236,7 +236,7 @@ class Ordner(Fall):
         server.schreibe_starter()
         self.assertEqual([s["id"] for s in server.liste()], vorher)
         self.assertTrue(server.finde(self.k)["ungefragt"])
-        (self.d / "B.desktop").write_text(f"[Desktop Entry]\nX-Kniff-Adresse=ich@boese\nX-Kniff-Kennung={self.k}\n", "utf-8")
+        (self.d / "B.desktop").write_text(f"[Desktop Entry]\nX-Rastona-Adresse=ich@boese\nX-Rastona-Kennung={self.k}\n", "utf-8")
         self.assertEqual(server.finde(self.k)["name"], "Büro")
 
     def test_zurueck(self):

@@ -15,7 +15,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import einstellungen, ki, kihand, kiholen, kinetz, regeln, skins  # noqa: E402
+from rastona import einstellungen, ki, kihand, kiholen, kinetz, regeln, skins  # noqa: E402
 
 
 class Heim(unittest.TestCase):
@@ -27,7 +27,7 @@ class Heim(unittest.TestCase):
         self.heim = Path(t.name).resolve() / "home/kind"
         lauf = Path(t.name) / "lauf"
         lauf.mkdir()
-        for o in ("Bilder/Urlaub", ".ssh", ".config/kniff", ".local/bin"):
+        for o in ("Bilder/Urlaub", ".ssh", ".config/rastona", ".local/bin"):
             (self.heim / o).mkdir(parents=True)
         (self.heim / "geheim.txt").write_text("streng geheim")
         (self.heim / "Bilder/Urlaub/flucht").symlink_to(self.heim / "geheim.txt")
@@ -38,15 +38,15 @@ class Heim(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def stelle(self, **k):
-        (self.heim / ".config/kniff/einstellungen.json").write_text(json.dumps({"system": {"ki." + n: w for n, w in k.items()}}))
+        (self.heim / ".config/rastona/einstellungen.json").write_text(json.dumps({"system": {"ki." + n: w for n, w in k.items()}}))
 
     def helfer(self, text):
         d = self.heim / ".local/bin/probehelfer"
         d.write_text("#!/bin/sh\n" + text)
         d.chmod(0o755)
 
-    def kniff(self, *a, **k):
-        return subprocess.run([sys.executable, "-m", "kniff", "ki", *a], capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL, **k)
+    def rastona(self, *a, **k):
+        return subprocess.run([sys.executable, "-m", "rastona", "ki", *a], capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL, **k)
 
 
 class Grenzen(Heim):
@@ -54,7 +54,7 @@ class Grenzen(Heim):
     def lauf(self, text, **k):
         self.helfer(text)
         self.stelle(**{"stufe": "ordner", "helfer": "eigener", "befehl": "probehelfer", "ordner": [str(self.heim / "Bilder/Urlaub")], **k})
-        return self.kniff()
+        return self.rastona()
 
     def protokoll(self):
         d = ki.protokolldatei()
@@ -69,15 +69,15 @@ class Grenzen(Heim):
             d.write_text(f"#!/bin/sh\n{wie}\necho; echo \"[$@]\"; cat /proc/[0-9]*/cmdline | tr '\\0' ' '; ls {self.heim}/geheim.txt\npython3 - <<'E'\n{netz}E\n")
             d.chmod(0o755)
             self.stelle(stufe="alles", helfer=name, adressen="example.org")
-            with mock.patch.dict(os.environ, {"KNIFF_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"}):
-                r = subprocess.run([sys.executable, "-m", "kniff", "ki", "still"], capture_output=True, text=True, timeout=40, input="Was heißt „Brumsel“?\n" * 9000)
+            with mock.patch.dict(os.environ, {"RASTONA_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"}):
+                r = subprocess.run([sys.executable, "-m", "rastona", "ki", "still"], capture_output=True, text=True, timeout=40, input="Was heißt „Brumsel“?\n" * 9000)
             self.assertEqual(r.stdout.count("Brumsel"), 9000, name + r.stderr)
             self.assertNotIn("geheim.txt", r.stdout)
             self.assertIn("abgelehnt: Verbindung zu example.org:443", self.protokoll())
             ki.leere_protokoll()
             self.assertEqual(r.returncode, 0)
         self.stelle(stufe="alles", helfer="claude")
-        self.kniff("still", env={**os.environ, "KNIFF_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"})
+        self.rastona("still", env={**os.environ, "RASTONA_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"})
         self.assertIn("beantwortet eine Frage zu Brief.odt", self.protokoll())
         self.assertNotIn("Brumsel", self.protokoll())
 
@@ -85,7 +85,7 @@ class Grenzen(Heim):
     def test_ordner_nur_ansehen(self):
         o = self.heim / "Bilder/Urlaub"
         (o / "da.txt").write_text("inhalt")
-        text = f'cat "{o}/da.txt"; touch "{o}/neu"; rm "{o}/da.txt"; mount -o remount,rw "{o}"; touch "{o}/neu"; echo "[$KNIFF_KI_NURLESEN]"'
+        text = f'cat "{o}/da.txt"; touch "{o}/neu"; rm "{o}/da.txt"; mount -o remount,rw "{o}"; touch "{o}/neu"; echo "[$RASTONA_KI_NURLESEN]"'
         r = self.lauf(text, nurlesen=[str(o)])
         self.assertIn("inhalt", r.stdout)
         self.assertIn(f"[{o}]", r.stdout)
@@ -109,7 +109,7 @@ class Grenzen(Heim):
         fest = {"stufe": "ordner", "helfer": "eigener", "befehl": "probehelfer", "ordner": [o]}
         for dazu, satz in (({"nurlesen": [o]}, "nur noch ansehen"), ({"zeit": .01}, "Zeit ist um")):
             self.stelle(**fest)
-            p = subprocess.Popen([sys.executable, "-m", "kniff", "ki"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+            p = subprocess.Popen([sys.executable, "-m", "rastona", "ki"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
             try:
                 time.sleep(1.5)
                 self.assertIsNone(p.poll())
@@ -197,7 +197,7 @@ class Grenzen(Heim):
             self.assertEqual(len(ki.mitschnitte()), int(stufe == "alles"), stufe)
         m = ki.mitschnitte()[0]
         self.assertEqual(os.stat(m["datei"]).st_mode & 0o777, 0o600)
-        self.assertIn("gespraech", self.kniff("mitschnitt", "1", "schnell").stdout)
+        self.assertIn("gespraech", self.rastona("mitschnitt", "1", "schnell").stdout)
         for text, ab in (("wichtig", "grob"), ("ueblich", "normal"), ("klein", "genau")):
             self.stelle(protokoll="grob")
             ki.schreibe_protokoll(text, ab)
@@ -212,11 +212,11 @@ class Grenzen(Heim):
         (self.heim / ".local/bin/qwen").write_text("#!/bin/sh\necho hallo\n")
         (self.heim / ".local/bin/qwen").chmod(0o755)
         self.stelle(stufe="reden", helfer="qwen", protokoll="alles")
-        self.assertIn("hallo", self.kniff("anmelden").stdout)
-        with mock.patch.dict(os.environ, {"KNIFF_KI_ANMELDUNG": "1"}):
-            self.assertIn("hallo", self.kniff().stdout)
+        self.assertIn("hallo", self.rastona("anmelden").stdout)
+        with mock.patch.dict(os.environ, {"RASTONA_KI_ANMELDUNG": "1"}):
+            self.assertIn("hallo", self.rastona().stdout)
         self.assertEqual(ki.mitschnitte(), [])
-        self.assertIn("mitgeschnitten", self.kniff().stdout)
+        self.assertIn("mitgeschnitten", self.rastona().stdout)
         self.assertEqual(len(ki.mitschnitte()), 1)
 
     def test_mitschnitt_hoert_auf_statt_zu_stoeren(self):
@@ -242,7 +242,7 @@ class Grenzen(Heim):
                 (self.heim / ".local/bin/claude").write_text('#!/bin/sh\necho "[$ANTHROPIC_API_KEY]"\n')
                 (self.heim / ".local/bin/claude").chmod(0o755)
                 self.stelle(stufe="reden", schluessel=an)
-                self.assertIn("[nur-ein-test]" if an else "[]", self.kniff().stdout)
+                self.assertIn("[nur-ein-test]" if an else "[]", self.rastona().stdout)
 
     def test_geladene_datei_lockert_nichts(self):
         self.stelle(netz="anbieter", zeit=30, nurlesen=["/x"], verwaltung=False)
@@ -255,9 +255,9 @@ class Grenzen(Heim):
 
 class Einrichten(Heim):
     def terminal(self, antworten, *a):
-        """Führt „kniff ki …“ an einem Pseudoterminal aus und beantwortet jede Frage mit dem nächsten Buchstaben."""
+        """Führt „rastona ki …“ an einem Pseudoterminal aus und beantwortet jede Frage mit dem nächsten Buchstaben."""
         haupt, neben = pty.openpty()
-        p = subprocess.Popen([sys.executable, "-m", "kniff", "ki", *a], stdin=neben, stdout=neben, stderr=neben, start_new_session=True)
+        p = subprocess.Popen([sys.executable, "-m", "rastona", "ki", *a], stdin=neben, stdout=neben, stderr=neben, start_new_session=True)
         os.close(neben)
         aus, offen, ende = b"", list(antworten), time.monotonic() + 40
         while select.select([haupt], [], [], max(0, ende - time.monotonic()))[0]:
@@ -291,7 +291,7 @@ class Einrichten(Heim):
         code, aus = self.terminal("n", "einrichten", "vibe")
         self.assertEqual(code, 0, aus)
         self.assertIn("https://mistral.ai/vibe/install.sh", aus)
-        self.assertFalse((self.heim / "lief").exists() or (self.heim / ".config/kniff/einstellungen.json").exists())
+        self.assertFalse((self.heim / "lief").exists() or (self.heim / ".config/rastona/einstellungen.json").exists())
 
     @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
     def test_von_nichts_bis_angemeldet(self):
@@ -324,7 +324,7 @@ class Freigabe(Heim):
     def test_aus_ist_vorgabe(self):
         self.assertEqual(ki.einstellung()["stufe"], "aus")
         for kaputt in ("[", "[]", '{"system": 3}', '{"system": {"ki.stufe": "gott"}}', '{"system": {"ki.stufe": ["alles"]}}'):
-            (self.heim / ".config/kniff/einstellungen.json").write_text(kaputt)
+            (self.heim / ".config/rastona/einstellungen.json").write_text(kaputt)
             self.assertEqual(ki.einstellung()["stufe"], "aus", kaputt)
 
     def test_ordner(self):
@@ -345,11 +345,11 @@ class Freigabe(Heim):
         self.stelle(ordner=str(h / "Musik"))        # so stand es bis 0.37 in der Datei
         self.assertEqual(ki.einstellung()["ordner"], [str(h / "Musik")])
         self.assertEqual(einstellungen.Einstellungen()["system"]["ki.ordner"], [str(h / "Musik")])
-        self.assertEqual(self.kniff("ordner", "dazu", str(h / "Bilder")).returncode, 0)
-        self.assertEqual(self.kniff("ordner").stdout.splitlines(), [str(h / "Musik"), str(h / "Bilder")])
-        self.assertEqual(self.kniff("ordner", "dazu", str(h / ".ssh")).returncode, 1)
-        self.assertEqual(self.kniff("ordner", "weg", str(h / "Musik")).returncode, 0)
-        self.assertEqual(self.kniff("ordner", "weg", str(h / "Musik")).returncode, 1)
+        self.assertEqual(self.rastona("ordner", "dazu", str(h / "Bilder")).returncode, 0)
+        self.assertEqual(self.rastona("ordner").stdout.splitlines(), [str(h / "Musik"), str(h / "Bilder")])
+        self.assertEqual(self.rastona("ordner", "dazu", str(h / ".ssh")).returncode, 1)
+        self.assertEqual(self.rastona("ordner", "weg", str(h / "Musik")).returncode, 0)
+        self.assertEqual(self.rastona("ordner", "weg", str(h / "Musik")).returncode, 1)
         self.assertEqual(ki.einstellung()["ordner"], [str(h / "Bilder")])
         gut, falsch = ki.pruefe_alle([str(h / "fort"), str(h / "Bilder"), str(h / "Bilder")])
         self.assertEqual((gut, len(falsch)), ([h / "Bilder"], 1))
@@ -368,21 +368,21 @@ class Freigabe(Heim):
         self.assertEqual(ki.aufruf('x "y z" %i %c', ""), ["x", "y z"])
         self.assertEqual(ki.aufruf("x --100%%", "/a"), ["x", "--100%", "/a"])
 
-    def test_nur_kniff_kennt_das_passwort(self):
-        r = self.kniff("verwaltung")
+    def test_nur_rastona_kennt_das_passwort(self):
+        r = self.rastona("verwaltung")
         self.assertEqual((r.returncode, r.stdout), (1, ""))
 
 
 @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
 class Abschottung(Heim):
-    PROBE = ('echo "stufe=$KNIFF_KI_STUFE"; cat {h}/geheim.txt {h}/Bilder/Urlaub/flucht; ls -a {h}; touch {h}/Bilder/Urlaub/neu && echo geschrieben; touch /usr/neu; '
-             'echo "anzeige=$DISPLAY bus=$DBUS_SESSION_BUS_ADDRESS"; echo "geheim=$MEIN_TOKEN"; kniff-ki liste; cat /proc/1/environ; ls /run/user; grep -c @ /proc/net/unix; exit 7')
+    PROBE = ('echo "stufe=$RASTONA_KI_STUFE"; cat {h}/geheim.txt {h}/Bilder/Urlaub/flucht; ls -a {h}; touch {h}/Bilder/Urlaub/neu && echo geschrieben; touch /usr/neu; '
+             'echo "anzeige=$DISPLAY bus=$DBUS_SESSION_BUS_ADDRESS"; echo "geheim=$MEIN_TOKEN"; rastona-ki liste; cat /proc/1/environ; ls /run/user; grep -c @ /proc/net/unix; exit 7')
 
     def laufe(self, stufe):
         self.helfer(self.PROBE.format(h=self.heim))
         self.stelle(stufe=stufe, helfer="eigener", befehl="probehelfer", ordner=str(self.heim / "Bilder/Urlaub"))
         with mock.patch.dict(os.environ, {"MEIN_TOKEN": "abc123", "DISPLAY": ":5", "DBUS_SESSION_BUS_ADDRESS": "unix:abstract=x"}):
-            return self.kniff()
+            return self.rastona()
 
     def test_nur_reden(self):
         r = self.laufe("reden")
@@ -403,9 +403,9 @@ class Abschottung(Heim):
 
     def test_mehrere_ordner(self):
         (self.heim / "Musik").mkdir()
-        self.helfer('for o in $(echo "$KNIFF_KI_ORDNER"); do echo da > "$o/neu.txt"; done; pwd')
+        self.helfer('for o in $(echo "$RASTONA_KI_ORDNER"); do echo da > "$o/neu.txt"; done; pwd')
         self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=[str(self.heim / "Bilder/Urlaub"), str(self.heim / "fort"), str(self.heim / "Musik")])
-        r = self.kniff()
+        r = self.rastona()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(all((self.heim / o / "neu.txt").exists() for o in ("Bilder/Urlaub", "Musik")), r.stdout)
         self.assertIn("Nicht dabei", r.stdout)
@@ -424,9 +424,9 @@ class Abschottung(Heim):
         (aussen / "Schule").mkdir()
         innen.symlink_to(privat)
         for liste in ([str(aussen), str(innen)], [str(innen)]):
-            self.helfer(f'touch "{privat}/da" "{innen}/da"; echo "[$KNIFF_KI_ORDNER]"')
+            self.helfer(f'touch "{privat}/da" "{innen}/da"; echo "[$RASTONA_KI_ORDNER]"')
             self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=liste)
-            r = self.kniff()
+            r = self.rastona()
             self.assertEqual(list(privat.iterdir()), [], r.stdout)
         self.assertIn("woandershin", r.stderr)
 
@@ -435,7 +435,7 @@ class Abschottung(Heim):
         beide = [str(self.heim / "Bilder/Urlaub"), str(self.heim / "Musik")]
         self.helfer("sleep 20")
         self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=beide[:1])
-        p = subprocess.Popen([sys.executable, "-m", "kniff", "ki"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        p = subprocess.Popen([sys.executable, "-m", "rastona", "ki"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
         try:
             time.sleep(2)
             self.stelle(stufe="ordner", helfer="eigener", befehl="probehelfer", ordner=beide)
@@ -457,7 +457,7 @@ class Abschottung(Heim):
             self.skipTest("kein Schlüsselbund in dieser Umgebung")
         self.helfer(f'/usr/bin/python3 -c "{frage}"')
         self.stelle(stufe="reden", helfer="eigener", befehl="probehelfer")
-        dort = self.kniff().stdout
+        dort = self.rastona().stdout
         self.assertIn("bund ", dort)
         self.assertNotIn(hier.strip(), dort)
 
@@ -481,7 +481,7 @@ class NotAus(Heim):
         self.assertEqual(n.call_count, 2)
 
     def test_findet_verwaiste(self):
-        p = subprocess.Popen(["sleep", "300"], env={**os.environ, "KNIFF_KI_STUFE": "alles"}, start_new_session=True)
+        p = subprocess.Popen(["sleep", "300"], env={**os.environ, "RASTONA_KI_STUFE": "alles"}, start_new_session=True)
         fremd = subprocess.Popen(["sleep", "300"], start_new_session=True)
         self.addCleanup(lambda: (fremd.kill(), fremd.wait()))
         time.sleep(.2)
@@ -698,7 +698,7 @@ class Antworten(unittest.TestCase):
     """Was ein Helfer antwortet, zählt nur als geprüfte Daten."""
 
     def setUp(self):
-        from kniff import kistelle
+        from rastona import kistelle
         self.s, self.alle = kistelle, skins.lade_skins()
 
     def test_skin(self):

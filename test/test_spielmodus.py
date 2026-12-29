@@ -8,11 +8,11 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import design, skins  # noqa: E402
+from rastona import design, skins  # noqa: E402
 
 try:
     from PyQt6.QtCore import QCoreApplication, QObject, pyqtSignal
-    from kniff import spielmodus
+    from rastona import spielmodus
 except ImportError:
     spielmodus = None
 SKIN = skins.fertig(next(s for s in skins.lade_skins() if s["id"] == "lichtkante"), {"ruhedeckkraft": 60, "fensterunschaerfe": True, "blende": 200})
@@ -83,7 +83,7 @@ class Ablauf(unittest.TestCase):
 
     def test_leihen_und_zurueckgeben(self):
         self.s.setze(True)
-        self.assertEqual(self.rufe[0][:2], ("HoldProfile", ("performance", "Spielmodus", "io.github.mcullmann.Kniff")))
+        self.assertEqual(self.rufe[0][:2], ("HoldProfile", ("performance", "Spielmodus", "io.github.mcullmann.Rastona")))
         self.rufe.pop()[2]((7,))
         self.assertEqual((self.s.leihe, self.s.leistung), (7, "an"))
         self.s.setze(False)
@@ -140,8 +140,8 @@ class Ablauf(unittest.TestCase):
         self.s.setze(True)
         self.assertTrue(self.s.stoert(m))
         self.assertFalse(self.s.stoert({**m, "wichtig": True}))
-        self.assertFalse(self.s.stoert({**m, "programm": "Kniff"}))
-        self.assertTrue(self.s.stoert({**m, "programm": "Kniff", "bleibt": True}))
+        self.assertFalse(self.s.stoert({**m, "programm": "Rastona"}))
+        self.assertTrue(self.s.stoert({**m, "programm": "Rastona", "bleibt": True}))
 
     def test_gesperrt_darf_der_bildschirm_ausgehen(self):
         self.s.setze(True)
@@ -207,7 +207,7 @@ class Ablauf(unittest.TestCase):
     def test_selbst_gewaehlter_skin_geht_vor(self):
         self.werte["spiel.skin"] = "graphit"
         self.s.setze(True)
-        self.k.e["skin"] = "glas"           # wie „kniff setze skin=glas“
+        self.k.e["skin"] = "glas"           # wie „rastona setze skin=glas“
         self.s.skin_gewechselt()
         self.signale.werteGeaendert.emit()
         self.assertEqual(self.s.ueberzogen, "")
@@ -265,7 +265,7 @@ class Ablauf(unittest.TestCase):
 
     def test_so_kommt_es_bei_der_maus_an(self):
         """Hat jemand nichts eingestellt, wird trotzdem umgestellt und am Ende zurückgestellt; eine eigene Wahl kehrt wieder."""
-        from kniff import regelung
+        from rastona import regelung
         maus = "libinput Accel Profile Enabled (300):\t1, 0\n"
         vor = {k: o["vor"] for k, o in regelung.OPTIONEN.items()}
         for eigene, danach in (({}, ["1", "0"]), ({"maus.profil": False}, ["0", "1"])):

@@ -11,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import setups  # noqa: E402
+from rastona import setups  # noqa: E402
 
 PLAETZE = {"links": (0, 0, .5, 1), "rechts": (.5, 0, .5, 1)}
 
@@ -21,7 +21,7 @@ def programm(**mehr):
 
 
 def ordner(uri, marke="0b0b0b0b"):
-    return {"marke": marke, "art": "dateien", "prog": "kniff-dateien", "name": "Dateien", "klasse": "kniff-dateien", "titel": "", "flaeche": 1, "schirm": 0, "lage": [.1, .1, .5, .5], "zustand": "",
+    return {"marke": marke, "art": "dateien", "prog": "rastona-dateien", "name": "Dateien", "klasse": "rastona-dateien", "titel": "", "flaeche": 1, "schirm": 0, "lage": [.1, .1, .5, .5], "zustand": "",
             "reiter": [{"art": "ordner", "uri": uri}], "aktuell": 0}
 
 
@@ -88,7 +88,7 @@ class Speichern(Eigen):
         o = list((self.ort).rglob(s["id"] + ".desktop"))
         self.assertEqual(len(o), 1)
         text = o[0].read_text("utf-8")
-        self.assertIn(f"Exec=/usr/bin/kniff setup {s['id']}\n", text)
+        self.assertIn(f"Exec=/usr/bin/rastona setup {s['id']}\n", text)
         self.assertEqual(text.count("\nName="), 1)
         setups.entferne(s["id"])
         setups.schreibe_starter(PLAETZE)

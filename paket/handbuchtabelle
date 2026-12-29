@@ -5,7 +5,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import system  # noqa: E402
+from rastona import system  # noqa: E402
 
 ANFANG, ENDE = "<!-- pakete: erzeugt mit paket/handbuchtabelle -->\n", "<!-- /pakete -->"
 

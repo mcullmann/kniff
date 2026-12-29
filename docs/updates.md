@@ -1,12 +1,12 @@
 # Aktualisierung mit dem System
 
-Verfahren, mit dem neue Fassungen von Kniff zusammen mit den Updates der Distribution eintreffen, Sicherheitsannahmen, Grenzen und Prüfstand.
+Verfahren, mit dem neue Fassungen von Rastona zusammen mit den Updates der Distribution eintreffen, Sicherheitsannahmen, Grenzen und Prüfstand.
 
 > **Stand:** Die Paketquelle ist vorbereitet, aber noch nicht geöffnet. Solange dem Paket der öffentliche Schlüssel `paket/paketquelle.asc` fehlt, bieten Assistent und Einstellungen die Wahl nicht an, und neue Fassungen richtet weiterhin `installieren` ein.
 
 ## 1 Kurzfassung
 
-Kniff trägt bei der Einrichtung eine eigene Paketquelle in die Paketverwaltung ein. Danach erscheint jede neue Fassung in der Aktualisierungsverwaltung des Systems (unter Linux Mint „Aktualisierungsverwaltung“) und wird mit allen anderen Updates eingespielt. Ein eigener Hintergrunddienst entfällt. Ob Updates von selbst oder erst nach Zustimmung kommen, bestimmt weiterhin das System.
+Rastona trägt bei der Einrichtung eine eigene Paketquelle in die Paketverwaltung ein. Danach erscheint jede neue Fassung in der Aktualisierungsverwaltung des Systems (unter Linux Mint „Aktualisierungsverwaltung“) und wird mit allen anderen Updates eingespielt. Ein eigener Hintergrunddienst entfällt. Ob Updates von selbst oder erst nach Zustimmung kommen, bestimmt weiterhin das System.
 
 | Distribution | Aktualisierung mit dem System |
 |---|---|
@@ -16,55 +16,55 @@ Kniff trägt bei der Einrichtung eine eigene Paketquelle in die Paketverwaltung 
 | openSUSE | vorgesehen, ungeprüft |
 | Void, Alpine | nein; dort das Skript [`installieren`](einrichten.md) erneut ausführen |
 
-Wer Kniff vor Einführung der Paketquelle eingerichtet hat, führt `installieren` einmal erneut aus oder installiert die neue `.deb`-Datei. Die frühere Auswahl der Funktionen bleibt dabei erhalten.
+Wer Rastona vor Einführung der Paketquelle eingerichtet hat, führt `installieren` einmal erneut aus oder installiert die neue `.deb`-Datei. Die frühere Auswahl der Funktionen bleibt dabei erhalten.
 
 ## 2 Bedienung
 
-**Ein- und ausschalten.** Einstellungen (Win + I) → „Updates und Programme“ → „Kniff gleich mit aktualisieren“. Das System verlangt das Passwort. Im Assistenten der Einrichtung heißt die Wahl „Automatisch aktuell bleiben“ (Kennung `updates`). Im Terminal des Rechners:
+**Ein- und ausschalten.** Einstellungen (Win + I) → „Updates und Programme“ → „Rastona gleich mit aktualisieren“. Das System verlangt das Passwort. Im Assistenten der Einrichtung heißt die Wahl „Automatisch aktuell bleiben“ (Kennung `updates`). Im Terminal des Rechners:
 
 ```sh
-sudo /usr/share/kniff/paketquelle aus
-sudo /usr/share/kniff/paketquelle an
+sudo /usr/share/rastona/paketquelle aus
+sudo /usr/share/rastona/paketquelle an
 ```
 
-Ein ausdrückliches Ausschalten merkt sich Kniff auch für spätere Einrichtungen.
+Ein ausdrückliches Ausschalten merkt sich Rastona auch für spätere Einrichtungen.
 
-**Neue Fassung im laufenden Betrieb.** Nach dem Einspielen läuft bis zum Neustart der Oberfläche die bisherige Fassung weiter. Kniff vergleicht minütlich die installierte mit der laufenden Fassung und meldet einmal „Kniff ist neu“ mit dem Knopf „Neu starten“. Geöffnete Fenster bleiben dabei bestehen. Ab- und Anmelden hat dieselbe Wirkung.
+**Neue Fassung im laufenden Betrieb.** Nach dem Einspielen läuft bis zum Neustart der Oberfläche die bisherige Fassung weiter. Rastona vergleicht minütlich die installierte mit der laufenden Fassung und meldet einmal „Rastona ist neu“ mit dem Knopf „Neu starten“. Geöffnete Fenster bleiben dabei bestehen. Ab- und Anmelden hat dieselbe Wirkung.
 
-**Abgewählte Funktionen.** Die Pakete der Quelle enthalten stets den vollen Umfang. Die Auswahl der Einrichtung liegt deshalb außerhalb des Pakets in `/etc/kniff/abgewaehlt` und `/etc/kniff/diktatmodell` und übersteht jede Aktualisierung. Einträge abgewählter Programme verdeckt ein gleichnamiger Eintrag in `/usr/local/share/applications`. Pakete abgewählter Funktionen sind nur Empfehlungen und werden bei einer Aktualisierung nicht nachgeholt.
+**Abgewählte Funktionen.** Die Pakete der Quelle enthalten stets den vollen Umfang. Die Auswahl der Einrichtung liegt deshalb außerhalb des Pakets in `/etc/rastona/abgewaehlt` und `/etc/rastona/diktatmodell` und übersteht jede Aktualisierung. Einträge abgewählter Programme verdeckt ein gleichnamiger Eintrag in `/usr/local/share/applications`. Pakete abgewählter Funktionen sind nur Empfehlungen und werden bei einer Aktualisierung nicht nachgeholt.
 
 ## 3 Änderungen am System
 
 | System | Eintrag | Schlüssel |
 |---|---|---|
-| Debian-Familie | `/etc/apt/sources.list.d/kniff.list` | `/etc/apt/keyrings/kniff.asc`, gilt nur für diese Quelle (`signed-by`) |
-| Fedora | `/etc/yum.repos.d/kniff.repo` | `/etc/pki/rpm-gpg/RPM-GPG-KEY-kniff` und Schlüsselbund von `rpm` |
-| openSUSE | `/etc/zypp/repos.d/kniff.repo` | wie Fedora |
-| Arch | `/etc/pacman.d/kniff.conf`, dazu eine Zeile `Include` in `/etc/pacman.conf` | Schlüsselbund von `pacman`, örtlich bestätigt |
+| Debian-Familie | `/etc/apt/sources.list.d/rastona.list` | `/etc/apt/keyrings/rastona.asc`, gilt nur für diese Quelle (`signed-by`) |
+| Fedora | `/etc/yum.repos.d/rastona.repo` | `/etc/pki/rpm-gpg/RPM-GPG-KEY-rastona` und Schlüsselbund von `rpm` |
+| openSUSE | `/etc/zypp/repos.d/rastona.repo` | wie Fedora |
+| Arch | `/etc/pacman.d/rastona.conf`, dazu eine Zeile `Include` in `/etc/pacman.conf` | Schlüsselbund von `pacman`, örtlich bestätigt |
 
-Beim Entfernen von Kniff verschwinden diese Einträge. Wird auf Fedora oder openSUSE ohne `installieren --zurueck` entfernt, verbleibt der öffentliche Schlüssel im Schlüsselbund von `rpm`.
+Beim Entfernen von Rastona verschwinden diese Einträge. Wird auf Fedora oder openSUSE ohne `installieren --zurueck` entfernt, verbleibt der öffentliche Schlüssel im Schlüsselbund von `rpm`.
 
 ## 4 Veröffentlichung
 
 Jede Änderung von `paket/fassung` auf dem Zweig `main` startet den Ablauf [`.github/workflows/paketquelle.yml`](../.github/workflows/paketquelle.yml):
 
-1. Das Paket wird auf Ubuntu 24.04 gebaut und eingerichtet, danach laufen `kniff pruefen` und die Tests. Schlägt etwas fehl, wird nichts veröffentlicht.
+1. Das Paket wird auf Ubuntu 24.04 gebaut und eingerichtet, danach laufen `rastona pruefen` und die Tests. Schlägt etwas fehl, wird nichts veröffentlicht.
 2. [`paket/paketquelle-bauen`](../paket/paketquelle-bauen) erzeugt die Pakete und Verzeichnisse für alle Paketverwaltungen und unterschreibt sie.
 3. Das Ergebnis ersetzt den Zweig `pakete`. Er enthält die letzten drei Fassungen und keine Vorgeschichte, damit das Repository nicht mit jeder Fassung wächst. Ausgeliefert wird er über `raw.githubusercontent.com`.
 
 ## 5 Sicherheit
 
-**Unterschrift.** Die Paketverwaltung nimmt ein Paket nur an, wenn es (Fedora, openSUSE, Arch) oder das Verzeichnis mit seiner Prüfsumme (Debian-Familie) mit dem Schlüssel „Kniff Paketquelle“ unterschrieben ist (RSA, 4096 Bit). Der öffentliche Teil liegt dem Paket bei. Veränderungen auf dem Transportweg oder auf dem ausliefernden Server fallen dadurch auf.
+**Unterschrift.** Die Paketverwaltung nimmt ein Paket nur an, wenn es (Fedora, openSUSE, Arch) oder das Verzeichnis mit seiner Prüfsumme (Debian-Familie) mit dem Schlüssel „Rastona Paketquelle“ unterschrieben ist (RSA, 4096 Bit). Der öffentliche Teil liegt dem Paket bei. Veränderungen auf dem Transportweg oder auf dem ausliefernden Server fallen dadurch auf.
 
-**Geheimer Schlüssel.** Er entsteht mit [`paket/schluessel-anlegen`](../paket/schluessel-anlegen) auf dem Rechner des Eigentümers und liegt als `KNIFF_SCHLUESSEL` in den Geheimnissen des Repositorys. Er steht weder im Repository noch in Protokollen und wird nur dem Schritt übergeben, der unterschreibt.
+**Geheimer Schlüssel.** Er entsteht mit [`paket/schluessel-anlegen`](../paket/schluessel-anlegen) auf dem Rechner des Eigentümers und liegt als `RASTONA_SCHLUESSEL` in den Geheimnissen des Repositorys. Er steht weder im Repository noch in Protokollen und wird nur dem Schritt übergeben, der unterschreibt.
 
 **Verbleibende Risiken.** Wer in das Repository schreiben darf, kann eine Fassung veröffentlichen, die auf allen Rechnern mit dieser Quelle mit Verwaltungsrechten eingerichtet wird. Der Schutz des GitHub-Kontos (Zwei-Faktor-Anmeldung) ist daher wesentlich. Auf Fedora, openSUSE und Arch sind die Pakete unterschrieben, die Verzeichnisse aber nicht geprüft; ein fremdes Paket lässt sich dennoch nicht unterschieben. Auf allen Systemen könnte ein Angreifer mit Kontrolle über die Auslieferung Updates zurückhalten, indem er einen alten, gültig unterschriebenen Stand ausliefert; auch das Verzeichnis für `apt` trägt kein Ablaufdatum. Eine ältere Fassung wird dadurch nicht eingerichtet.
 
-**Wechsel des Schlüssels.** Der öffentliche Schlüssel wird bei jedem Update von Kniff erneuert, sofern die Quelle eingetragen ist. Ein geplanter Wechsel verläuft in drei Schritten:
+**Wechsel des Schlüssels.** Der öffentliche Schlüssel wird bei jedem Update von Rastona erneuert, sofern die Quelle eingetragen ist. Ein geplanter Wechsel verläuft in drei Schritten:
 
 1. Neuen Schlüssel erzeugen. `paket/paketquelle.asc` enthält danach den alten und den neuen öffentlichen Schlüssel.
 2. Eine Übergangsfassung veröffentlichen, die noch mit dem alten Schlüssel unterschrieben ist. Rechner, die sie einspielen, kennen beide.
-3. Nach angemessener Frist `KNIFF_SCHLUESSEL` durch den neuen geheimen Schlüssel ersetzen. Eine spätere Fassung entfernt den alten öffentlichen Schlüssel aus der Datei.
+3. Nach angemessener Frist `RASTONA_SCHLUESSEL` durch den neuen geheimen Schlüssel ersetzen. Eine spätere Fassung entfernt den alten öffentlichen Schlüssel aus der Datei.
 
 Rechner, die die Übergangsfassung ausgelassen haben, lehnen spätere Updates ab. Dort genügt es, `installieren` erneut auszuführen.
 
@@ -72,7 +72,7 @@ Rechner, die die Übergangsfassung ausgelassen haben, lehnen spätere Updates ab
 
 **Diebstahl.** Der Eintrag bei GitHub ist sofort zu löschen, damit nichts mehr mit dem alten Schlüssel erscheint. Ein gestohlener Schlüssel nützt nur zusammen mit Zugriff auf die Auslieferung. Da ihm nicht mehr zu trauen ist, entfällt die Übergangsfrist: Übergangsfassung, Wechsel und Entfernen des alten Schlüssels folgen unmittelbar aufeinander, und die Nutzer sind zu benachrichtigen. Auf Fedora und openSUSE bleibt der alte Schlüssel im Schlüsselbund von `rpm`, bis ihn jemand mit `rpmkeys --delete` entfernt.
 
-**Datenschutz.** Jede Suche nach Updates fragt bei GitHub an; dabei wird wie bei jedem Abruf die Netzadresse übertragen. Kennungen oder Nutzungsdaten sendet Kniff nicht. Ohne Paketquelle entfallen diese Anfragen.
+**Datenschutz.** Jede Suche nach Updates fragt bei GitHub an; dabei wird wie bei jedem Abruf die Netzadresse übertragen. Kennungen oder Nutzungsdaten sendet Rastona nicht. Ohne Paketquelle entfallen diese Anfragen.
 
 ## 6 Prüfstand
 
@@ -82,6 +82,6 @@ Geprüft am 27. Dezember 2026 in Containern mit Ubuntu 24.04, Debian 13, Fedora 
 - Ausschalten, erneutes Einrichten ohne Wiedereinschalten, Einschalten, Entfernen
 - Ablehnung veränderter Pakete auf Debian 13, Fedora (Paket ohne Unterschrift) und Arch (Paket mit angepasster Prüfsumme im Verzeichnis)
 - Wechsel des Schlüssels über eine Übergangsfassung mit `apt` (Ubuntu 24.04), `dnf` und `pacman`
-- Meldung „Kniff ist neu“ und Neustart der Oberfläche mit offenem Fenster auf virtuellem Bildschirm
+- Meldung „Rastona ist neu“ und Neustart der Oberfläche mit offenem Fenster auf virtuellem Bildschirm
 
 Ungeprüft sind openSUSE, die Aktualisierungsverwaltung von Linux Mint, die Passwortabfrage beim Umschalten in den Einstellungen und echte Hardware.

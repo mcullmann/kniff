@@ -1,10 +1,10 @@
 # Handbuch zur Installation
 
-Umfang, Zweck und Abwahl aller Bestandteile, die Kniff einrichtet. Stand: Fassung 0.50.0, 27. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Kniff einrichten](einrichten.md).
+Umfang, Zweck und Abwahl aller Bestandteile, die Rastona einrichtet. Stand: Fassung 0.50.0, 27. Dezember 2026. Installationswege, Prüfstand und Fehlersuche behandelt [Rastona einrichten](einrichten.md).
 
 ## Kurzfassung
 
-Kniff ist eine Oberfläche mit eigenen Programmen. Viele Aufgaben übernehmen freie Werkzeuge aus den Paketquellen der Distribution, die Kniff mit einrichtet. Dazu gehört eine Grundausstattung; zehn weitere Funktionen lassen sich abwählen. Ihre Pakete werden dann nicht installiert. Bereits vorhandene Pakete werden nicht erneut geladen und nie gelöscht.
+Rastona ist eine Oberfläche mit eigenen Programmen. Viele Aufgaben übernehmen freie Werkzeuge aus den Paketquellen der Distribution, die Rastona mit einrichtet. Dazu gehört eine Grundausstattung; zehn weitere Funktionen lassen sich abwählen. Ihre Pakete werden dann nicht installiert. Bereits vorhandene Pakete werden nicht erneut geladen und nie gelöscht.
 
 Im Terminal des Rechners:
 
@@ -14,7 +14,7 @@ wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | 
 
 ## 1 Assistent
 
-Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet daraus eine Empfehlung ab. Jede Wahl ist mit Zweck, Zielgruppe, Platzbedarf und Rat erläutert. Mit Bildschirm und `zenity` (unter Linux Mint vorhanden) erscheint ein Fenster, sonst eine Abfrage im Terminal.
+Das Skript lädt Rastona, ermittelt Arbeitsspeicher und freien Platz und leitet daraus eine Empfehlung ab. Jede Wahl ist mit Zweck, Zielgruppe, Platzbedarf und Rat erläutert. Mit Bildschirm und `zenity` (unter Linux Mint vorhanden) erscheint ein Fenster, sonst eine Abfrage im Terminal.
 
 | Wahl | Wirkung |
 |---|---|
@@ -31,14 +31,14 @@ Das Skript lädt Kniff, ermittelt Arbeitsspeicher und freien Platz und leitet da
 |---|---|
 | weniger als 5 GB frei | „Bildschirm aufnehmen“ ist nicht empfohlen |
 | weniger als 4 GB frei | auch „Diktieren“ ist nicht empfohlen, weil das Sprachmodell hinzukommt |
-| Arbeitsspeicher | bestimmt die empfohlene Spracherkennung: Parakeet ab 5500 MB (`MemTotal`, also ab nominell 6 GB), sonst Whisper; Herleitung in [Diktieren](diktieren.md), Grenzen und Werte stehen in [`kniff/daten/diktatmodelle.txt`](../kniff/daten/diktatmodelle.txt) |
+| Arbeitsspeicher | bestimmt die empfohlene Spracherkennung: Parakeet ab 5500 MB (`MemTotal`, also ab nominell 6 GB), sonst Whisper; Herleitung in [Diktieren](diktieren.md), Grenzen und Werte stehen in [`rastona/daten/diktatmodelle.txt`](../rastona/daten/diktatmodelle.txt) |
 | Python-Fassung, C-Bibliothek | angeboten wird nur eine Spracherkennung, die auf dem Rechner läuft. Mit Python 3.10 oder älter bleibt Whisper; auf Alpine Linux läuft keine, „Diktieren“ ist dort nicht empfohlen |
 
-Die Platzgrenzen sind gesetzte Reserven und nicht aus Messungen abgeleitet. Ist Kniff bereits eingerichtet, ändert die Empfehlung nichts von selbst. Die Spracherkennung wird erst beim ersten Diktieren und nach Zustimmung geladen; die Wahl im Assistenten gilt als Vorschlag für alle Konten des Rechners.
+Die Platzgrenzen sind gesetzte Reserven und nicht aus Messungen abgeleitet. Ist Rastona bereits eingerichtet, ändert die Empfehlung nichts von selbst. Die Spracherkennung wird erst beim ersten Diktieren und nach Zustimmung geladen; die Wahl im Assistenten gilt als Vorschlag für alle Konten des Rechners.
 
 Danach zeigt die Paketverwaltung ihre eigene Liste und fragt nach dem Einverständnis. Bis dahin wird am System nichts verändert.
 
-Kniff merkt sich die Auswahl in `/etc/kniff`. Bei der nächsten Fassung schlägt der Assistent „Wie beim letzten Mal“ vor. Abgewählte Programme mit eigenem Eintrag (Terminal, Backup, Verschlüsseln) fehlen im Startmenü.
+Rastona merkt sich die Auswahl in `/etc/rastona`. Bei der nächsten Fassung schlägt der Assistent „Wie beim letzten Mal“ vor. Abgewählte Programme mit eigenem Eintrag (Terminal, Backup, Verschlüsseln) fehlen im Startmenü.
 
 **Aktuell bleiben.** Die Wahl „Automatisch aktuell bleiben“ trägt eine Paketquelle ein, über die neue Fassungen mit den Updates des Systems eintreffen. Verfahren und Sicherheit: [Aktualisierung mit dem System](updates.md).
 
@@ -48,21 +48,21 @@ Kniff merkt sich die Auswahl in `/etc/kniff`. Bei der nächsten Fassung schlägt
 wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh -s -- --auswahl
 ```
 
-Neu Gewähltes wird nachgeholt. Neu Abgewähltes verschwindet aus dem Startmenü, seine Pakete bleiben installiert; unter Linux Mint, Ubuntu und Debian schlägt `sudo apt autoremove` sie danach zum Entfernen vor, soweit kein anderes Programm sie braucht. Den Stand zeigen `kniff funktionen` und die Einstellungen (Win + I) → „Updates und Programme“ → „Das hat Kniff mitgebracht“.
+Neu Gewähltes wird nachgeholt. Neu Abgewähltes verschwindet aus dem Startmenü, seine Pakete bleiben installiert; unter Linux Mint, Ubuntu und Debian schlägt `sudo apt autoremove` sie danach zum Entfernen vor, soweit kein anderes Programm sie braucht. Den Stand zeigen `rastona funktionen` und die Einstellungen (Win + I) → „Updates und Programme“ → „Das hat Rastona mitgebracht“.
 
-**Ohne Assistent.** Im Ordner des heruntergeladenen Kniff oder hinter `sh -s --`:
+**Ohne Assistent.** Im Ordner des heruntergeladenen Rastona oder hinter `sh -s --`:
 
 | Schalter | Wirkung |
 |---|---|
 | `--express` | was für diesen Rechner empfohlen ist |
-| `--diktat whisper` | Spracherkennung vorgeben; Kennungen in `kniff/daten/diktatmodelle.txt` |
+| `--diktat whisper` | Spracherkennung vorgeben; Kennungen in `rastona/daten/diktatmodelle.txt` |
 | `--ohne ki,backup` | diese Funktionen weglassen; Kennungen siehe Abschnitt 3 |
 | `--auswahl` | gleich zur Liste mit Häkchen |
 | `--text` | Abfrage im Terminal statt im Fenster |
 | `--ja` | keine Rückfragen; es gilt die letzte Auswahl, beim ersten Mal die Empfehlung |
-| `--zurueck` | Kniff entfernen |
+| `--zurueck` | Rastona entfernen |
 
-Wer die fertige `.deb`-Datei unmittelbar installiert, erhält alles Empfohlene; eine frühere Abwahl gilt dann nicht mehr. Das Diktieren lässt sich unabhängig davon je Konto ausschalten ([Diktieren](diktieren.md), Abschnitt 2.1). `sudo apt install --no-install-recommends ./kniff_….deb` beschränkt sich auf das Nötige.
+Wer die fertige `.deb`-Datei unmittelbar installiert, erhält alles Empfohlene; eine frühere Abwahl gilt dann nicht mehr. Das Diktieren lässt sich unabhängig davon je Konto ausschalten ([Diktieren](diktieren.md), Abschnitt 2.1). `sudo apt install --no-install-recommends ./rastona_….deb` beschränkt sich auf das Nötige.
 
 ## 2 Grundausstattung
 
@@ -70,37 +70,37 @@ Diese Pakete sind immer dabei. Die Namen gelten für Linux Mint, Ubuntu und Debi
 
 ### 2.1 Oberfläche
 
-| Paket | Was es ist | Wofür Kniff es braucht | Ohne das Paket |
+| Paket | Was es ist | Wofür Rastona es braucht | Ohne das Paket |
 |---|---|---|---|
-| `python3-pyqt6`, `python3-pyqt6.qtquick` | Bindung der Programmiersprache Python an Qt 6 | Grundlage aller Fenster und der Leiste | Kniff startet nicht |
-| `qml6-module-qtquick`, `qml6-module-qtquick-shapes` und fünf weitere `qml6-module-…` | Bausteine von Qt Quick | zeichnen Flächen, Knöpfe, Menüs, runde Formen | Kniff startet nicht |
+| `python3-pyqt6`, `python3-pyqt6.qtquick` | Bindung der Programmiersprache Python an Qt 6 | Grundlage aller Fenster und der Leiste | Rastona startet nicht |
+| `qml6-module-qtquick`, `qml6-module-qtquick-shapes` und fünf weitere `qml6-module-…` | Bausteine von Qt Quick | zeichnen Flächen, Knöpfe, Menüs, runde Formen | Rastona startet nicht |
 | `qt6-svg-plugins` (Ubuntu 24.04 und Mint 22: `libqt6svg6`) | Leser für Vektorgrafik | Symbole | Symbole fehlen |
-| `python3-xlib` | Zugriff auf den X-Server | Fenster anordnen, Win-Tasten | Kniff startet nicht |
-| `python3-gi`, `gir1.2-glib-2.0` | Zugriff auf Systembibliotheken von GNOME | Programme finden, Dateien verwalten, Systemdienste ansprechen | Kniff startet nicht |
-| `openbox` | Fensterverwalter | Rahmen, Verschieben und Größe der Fenster | Kniff startet nicht |
+| `python3-xlib` | Zugriff auf den X-Server | Fenster anordnen, Win-Tasten | Rastona startet nicht |
+| `python3-gi`, `gir1.2-glib-2.0` | Zugriff auf Systembibliotheken von GNOME | Programme finden, Dateien verwalten, Systemdienste ansprechen | Rastona startet nicht |
+| `openbox` | Fensterverwalter | Rahmen, Verschieben und Größe der Fenster | Rastona startet nicht |
 | `picom` | Compositor | Schatten, Durchsichtigkeit, weiche Übergänge | Fenster ohne Schatten und Übergänge |
-| `xserver-xorg` | Grafikserver X.Org | zeigt die Sitzung an | keine Anmeldung in Kniff möglich |
+| `xserver-xorg` | Grafikserver X.Org | zeigt die Sitzung an | keine Anmeldung in Rastona möglich |
 | `libgl1-mesa-dri` | Grafiktreiber Mesa | Zeichnen über die Grafikkarte | der Prozessor zeichnet, langsamer |
-| `mesa-utils` | enthält `glxinfo` | erkennt, ob die Grafikkarte nutzbar ist | Kniff nimmt das einfache Verfahren |
+| `mesa-utils` | enthält `glxinfo` | erkennt, ob die Grafikkarte nutzbar ist | Rastona nimmt das einfache Verfahren |
 | `fontconfig`, `fonts-dejavu-core` | Schriftverwaltung und Grundschrift | Text | ohne jede Schrift bleibt Text unsichtbar |
 
 ### 2.2 Tasten, Geräte, Sitzung
 
-| Paket | Was es ist | Wofür Kniff es braucht | Ohne das Paket |
+| Paket | Was es ist | Wofür Rastona es braucht | Ohne das Paket |
 |---|---|---|---|
 | `x11-xserver-utils` | enthält `xrandr`, `xset`, `xsetroot` | Bildschirme anordnen, Bildschirm ausschalten, Mauszeiger | Bildschirme nicht einstellbar |
 | `xinput` | Einstellung von Eingabegeräten | Maus, Touchpad, Gesten | Maus und Touchpad nicht einstellbar |
 | `i3lock` | Sperrbildschirm | Win + L | Sperren geht nicht |
 | `xss-lock` | verbindet Sperre und Bereitschaft | sperrt vor dem Zuklappen und Schlafen | der Rechner wacht ungesperrt auf |
 | `pulseaudio-utils` | enthält `pactl` und `parec`, auch für PipeWire | Lautstärke, Tonausgang, Mikrofon | kein Tonregler |
-| `network-manager` | Netzverwaltung | WLAN wählen, Netzstand zeigen | WLAN nur außerhalb von Kniff einstellbar |
+| `network-manager` | Netzverwaltung | WLAN wählen, Netzstand zeigen | WLAN nur außerhalb von Rastona einstellbar |
 | `upower` | Auskunft über Akkus | Ladestand, Warnung bei leerem Akku | keine Akkuanzeige |
 | `udisks2` | Verwaltung von Datenträgern | USB-Sticks und Platten öffnen und auswerfen | Datenträger nur von Hand einzubinden |
 | `lxpolkit` | Passwortfenster für Verwaltungsrechte | Updates und Systemeinstellungen; entfällt, wenn ein gleichwertiges Programm da ist | Änderungen am System scheitern |
 
 ### 2.3 Zusammenspiel mit Programmen
 
-| Paket | Was es ist | Wofür Kniff es braucht | Ohne das Paket |
+| Paket | Was es ist | Wofür Rastona es braucht | Ohne das Paket |
 |---|---|---|---|
 | `xsettingsd` | überträgt Aussehen an GTK-Programme | Schrift, Farben, Symbole passend zum Skin | Programme sehen anders aus als der Skin |
 | `gnome-themes-extra` | dunkles Aussehen für ältere GTK-Programme | dunkle Skins | ältere Programme bleiben hell |
@@ -118,8 +118,8 @@ Die Größe bezeichnet den zusätzlichen Platz auf der Platte gegenüber der Gru
 
 | Funktion | Kennung | Pakete | Zweck der Pakete | Platz | Ohne die Funktion |
 |---|---|---|---|---|---|
-| Automatisch aktuell bleiben | `updates` | keine; ein Eintrag in der Paketverwaltung, siehe [Aktualisierung](updates.md) | neue Fassungen von Kniff kommen mit den Updates des Systems | – | Kniff bleibt auf seinem Stand, bis `installieren` erneut läuft. Auf Void und Alpine nicht verfügbar |
-| Terminal | `terminal` | `gir1.2-vte-2.91`, `openssh-client` | Anzeige des Terminals; Verbindung zu Servern | 6 MB | Kniff öffnet das vorhandene Terminal; die Server-Kurzwahl entfällt. Backups über sftp brauchen `openssh-client` ebenfalls |
+| Automatisch aktuell bleiben | `updates` | keine; ein Eintrag in der Paketverwaltung, siehe [Aktualisierung](updates.md) | neue Fassungen von Rastona kommen mit den Updates des Systems | – | Rastona bleibt auf seinem Stand, bis `installieren` erneut läuft. Auf Void und Alpine nicht verfügbar |
+| Terminal | `terminal` | `gir1.2-vte-2.91`, `openssh-client` | Anzeige des Terminals; Verbindung zu Servern | 6 MB | Rastona öffnet das vorhandene Terminal; die Server-Kurzwahl entfällt. Backups über sftp brauchen `openssh-client` ebenfalls |
 | Backup | `backup` | `restic` | verschlüsselte Sicherung mit Prüfung, siehe [Backup](backup.md) | 38 MB | „Backup“ sichert nichts; das Programm lässt sich später auf Knopfdruck nachholen |
 | Verschlüsseln | `schloss` | `gocryptfs`, `fuse3`, `cryptsetup-bin`, `dmsetup`, `fdisk`, `7zip` | Geheimfächer (die ersten beiden), Laufwerke mit LUKS (die nächsten drei), Dateien zum Verschicken (`7zip`), siehe [Verschlüsseln](verschluesselung.md) | 16 MB | Geheimfächer lassen sich weder anlegen noch öffnen |
 | Bildschirm aufnehmen | `aufnahme` | `ffmpeg` | Aufzeichnung von Bild, Ton und Kamera | 216 MB | Bildschirmfotos gehen, Videos nicht |
@@ -134,7 +134,7 @@ Gesamtumfang derselben Messung: Grundausstattung 248 MB Download und 1004 MB auf
 
 ## 4 Teile, die erst auf Wunsch nachkommen
 
-Nichts davon gehört zu Express. Kniff fragt vorher und verlangt, wo Verwaltungsrechte nötig sind, das Passwort.
+Nichts davon gehört zu Express. Rastona fragt vorher und verlangt, wo Verwaltungsrechte nötig sind, das Passwort.
 
 | Funktion | Was geladen wird | Umfang | Auslöser |
 |---|---|---|---|
@@ -144,9 +144,9 @@ Nichts davon gehört zu Express. Kniff fragt vorher und verlangt, wo Verwaltungs
 | Bildschirm vom iPhone | UxPlay, Avahi, Bausteine von GStreamer | je nach Vorhandenem | „Bildschirm zeigen“ mit iPhone |
 | Handy verbinden | KDE Connect und `sshfs` | etwa 200 MB | „Handy verbinden“; Austausch per QR-Code geht ohne |
 | Spracherkennung für das Diktieren | nach Wahl Parakeet mit onnxruntime oder Whisper „small“ mit whisper.cpp, von PyPI und Hugging Face, mit Prüfsummen, siehe [Diktieren](diktieren.md) | etwa 680 MB (Parakeet) oder 195 MB (Whisper) im eigenen Konto | erstes Diktat |
-| Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `kniff schriften holen` oder Einstellungen |
-| KI-Helfer | nichts bei der Einrichtung von Kniff; später auf Wunsch das Installationsprogramm des Herstellers (Einstellungen, „KI-Helfer“) | – | ausdrückliche Zustimmung im Terminal; setzt `curl` voraus |
-| Ordner in Cloud-Speichern | nichts; Kniff nutzt vorhandenes `rclone` | – | eigene Installation |
+| Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `rastona schriften holen` oder Einstellungen |
+| KI-Helfer | nichts bei der Einrichtung von Rastona; später auf Wunsch das Installationsprogramm des Herstellers (Einstellungen, „KI-Helfer“) | – | ausdrückliche Zustimmung im Terminal; setzt `curl` voraus |
+| Ordner in Cloud-Speichern | nichts; Rastona nutzt vorhandenes `rclone` | – | eigene Installation |
 
 Auf Rechnern mit dem Dateiverwalter Nemo (Linux Mint) richtet das Skript zusätzlich `nemo-python` ein. Es wird für den Schalter „Ordner | Pfad“ in Nemo gebraucht. Auf Fedora und openSUSE kommt `rpm-build` hinzu, mit dem das Skript das Paket baut; es darf danach entfernt werden.
 
@@ -154,19 +154,19 @@ Auf Rechnern mit dem Dateiverwalter Nemo (Linux Mint) richtet das Skript zusätz
 
 | Ort | Inhalt |
 |---|---|
-| `/usr/share/kniff`, `/usr/bin/kniff` | Programm und Befehl |
-| `/usr/share/xsessions/kniff.desktop` | Eintrag im Anmeldebild |
+| `/usr/share/rastona`, `/usr/bin/rastona` | Programm und Befehl |
+| `/usr/share/xsessions/rastona.desktop` | Eintrag im Anmeldebild |
 | `/usr/share/applications`, `/usr/share/icons` | Einträge im Startmenü und Symbole, auch in anderen Oberflächen sichtbar |
-| `/usr/share/fonts/kniff`, `/etc/fonts/conf.d/30-kniff-schriften.conf` | Schrift „Morrow Sans“ als Ersatz für Aptos und die Zuordnung der Ersatzschriften; gilt für alle Oberflächen |
+| `/usr/share/fonts/rastona`, `/etc/fonts/conf.d/30-rastona-schriften.conf` | Schrift „Morrow Sans“ als Ersatz für Aptos und die Zuordnung der Ersatzschriften; gilt für alle Oberflächen |
 | `/usr/share/polkit-1/actions` | Texte und Regeln der Passwortabfragen |
-| `/usr/lib/systemd/system/kniff-kinderzeit.service` | Dienst für die Bildschirmzeit; ruht, bis eine Bildschirmzeit eingerichtet wird |
-| `/etc/xdg/autostart` | Wurde `picom` oder `lxpolkit` neu eingerichtet, starten sie nur in Kniff, nicht in der bisherigen Oberfläche |
-| `/etc/kniff` | Auswahl der Einrichtung, Regeln der Bildschirmzeit |
-| `/usr/local/share/applications/kniff-….desktop` | verdeckt Einträge abgewählter Programme |
-| Paketquellen des Systems | Eintrag und öffentlicher Schlüssel für Updates von Kniff; Orte je Distribution in [Aktualisierung](updates.md#3-änderungen-am-system) |
-| `~/.config/kniff`, `~/.cache/kniff`, `~/.local/share/kniff` | Einstellungen, Zwischenspeicher und Daten des Kontos |
+| `/usr/lib/systemd/system/rastona-kinderzeit.service` | Dienst für die Bildschirmzeit; ruht, bis eine Bildschirmzeit eingerichtet wird |
+| `/etc/xdg/autostart` | Wurde `picom` oder `lxpolkit` neu eingerichtet, starten sie nur in Rastona, nicht in der bisherigen Oberfläche |
+| `/etc/rastona` | Auswahl der Einrichtung, Regeln der Bildschirmzeit |
+| `/usr/local/share/applications/rastona-….desktop` | verdeckt Einträge abgewählter Programme |
+| Paketquellen des Systems | Eintrag und öffentlicher Schlüssel für Updates von Rastona; Orte je Distribution in [Aktualisierung](updates.md#3-änderungen-am-system) |
+| `~/.config/rastona`, `~/.cache/rastona`, `~/.local/share/rastona` | Einstellungen, Zwischenspeicher und Daten des Kontos |
 
-Die bisherige Oberfläche, ihre Einstellungen und das Anmeldebild bleiben sonst unverändert. Kniff überträgt keine Nutzungsdaten.
+Die bisherige Oberfläche, ihre Einstellungen und das Anmeldebild bleiben sonst unverändert. Rastona überträgt keine Nutzungsdaten.
 
 **Entfernen.** Im Terminal des Rechners:
 
@@ -178,7 +178,7 @@ Mitinstallierte Pakete bleiben zunächst. Unter Linux Mint, Ubuntu und Debian ne
 
 ## 6 Paketnamen je Distribution
 
-„Enthalten“ bedeutet, dass ein anderes Paket der Liste den Baustein mitbringt. Die Namen für openSUSE sind nicht geprüft. Die Tabelle entsteht aus [`kniff/daten/bausteine.txt`](../kniff/daten/bausteine.txt).
+„Enthalten“ bedeutet, dass ein anderes Paket der Liste den Baustein mitbringt. Die Namen für openSUSE sind nicht geprüft. Die Tabelle entsteht aus [`rastona/daten/bausteine.txt`](../rastona/daten/bausteine.txt).
 
 <!-- pakete: erzeugt mit paket/handbuchtabelle -->
 | Funktion | Wozu | Debian, Ubuntu, Mint | Fedora | Arch | openSUSE | Void | Alpine |

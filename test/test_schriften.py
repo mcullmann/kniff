@@ -10,7 +10,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import schriften, windows  # noqa: E402
+from rastona import schriften, windows  # noqa: E402
 
 
 class Schriften(unittest.TestCase):
@@ -61,8 +61,8 @@ class Schriften(unittest.TestCase):
 
 class Listen(unittest.TestCase):
     def test_zuordnung(self):
-        """Jede Vertretung, die Kniff nennt, steht auch in der Datei für fontconfig; Carlito und Co. kennt fontconfig selbst."""
-        conf = (WURZEL / "paket/30-kniff-schriften.conf").read_text("utf-8")
+        """Jede Vertretung, die Rastona nennt, steht auch in der Datei für fontconfig; Carlito und Co. kennt fontconfig selbst."""
+        conf = (WURZEL / "paket/30-rastona-schriften.conf").read_text("utf-8")
         paare = re.findall(r"<family>([^<]+)</family><accept><family>([^<]+)</family>", conf)
         d = schriften.DATEN
         self.assertEqual([list(p) for p in paare], [p for p in d["gleich"] if p[0].startswith("Aptos")] + d["mehr"])
@@ -82,8 +82,8 @@ class Listen(unittest.TestCase):
     def test_pakete(self):
         """Die Datei für fontconfig liegt unter /etc; jede Paketart muss sie mitnehmen und wieder entfernen."""
         self.assertRegex((WURZEL / "paket/pacman-bauen").read_text("utf-8"), r"\.INSTALL usr etc\n")
-        self.assertIn("%dir /usr/share/fonts/kniff\n", (WURZEL / "paket/rpm-bauen").read_text("utf-8"))
-        self.assertIn("/etc/fonts/*kniff*)", (WURZEL / "installieren").read_text("utf-8"))
+        self.assertIn("%dir /usr/share/fonts/rastona\n", (WURZEL / "paket/rpm-bauen").read_text("utf-8"))
+        self.assertIn("/etc/fonts/*$n*|", (WURZEL / "installieren").read_text("utf-8"))
 
     def test_wine(self):
         self.assertIn('[HKEY_CURRENT_USER\\Software\\Wine\\Fonts\\Replacements]\r\n"Calibri"="Carlito"\r\n', windows.schriftwerte())

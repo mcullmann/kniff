@@ -24,7 +24,7 @@ sys.path.insert(0, str(WURZEL / "test"))
 import iphone_nachgebaut  # noqa: E402
 from gi.repository import Gio, GLib  # noqa: E402
 
-from kniff import handy, handyweb, iphone, iphonemusik, qr  # noqa: E402
+from rastona import handy, handyweb, iphone, iphonemusik, qr  # noqa: E402
 
 
 class QR(unittest.TestCase):
@@ -352,7 +352,7 @@ class Einmalcode(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("dbus-daemon"), "braucht dbus-daemon")
 class Funkstrecke(unittest.TestCase):
-    """Der ganze Weg über einen eigenen Bus: nachgebautes BlueZ mit iPhone auf der einen, Kniff auf der anderen Seite."""
+    """Der ganze Weg über einen eigenen Bus: nachgebautes BlueZ mit iPhone auf der einen, Rastona auf der anderen Seite."""
 
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -574,7 +574,7 @@ esac
             (o / "kaputt").unlink()
             self.assertEqual((lauf("auf"), len(set(regeln.read_text().splitlines()))), (0, 12))
             (o / "klemmt").touch()
-            self.assertEqual(lauf("zu"), 1)     # sonst hielte Kniff sie für geschlossen
+            self.assertEqual(lauf("zu"), 1)     # sonst hielte Rastona sie für geschlossen
             (o / "klemmt").unlink()
             self.assertEqual((lauf("zu"), regeln.read_text()), (0, ""))
 

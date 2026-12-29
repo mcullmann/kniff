@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prüft Kniff auf einer frischen Distribution: einrichten, Bausteine, Tests, Sitzung auf virtuellem Bildschirm, entfernen.
+# Prüft Rastona auf einer frischen Distribution: einrichten, Bausteine, Tests, Sitzung auf virtuellem Bildschirm, entfernen.
 # Nur in einem Wegwerf-Container als root ausführen, zum Beispiel:
 #   docker run --rm -v "$PWD:/quelle:ro" fedora sh /quelle/test/auf_distribution
 # Letzte Zeile der Ausgabe: „ergebnis: gut“ oder die Zahl der Fehler.
@@ -15,7 +15,7 @@ for p in firefox org.gnome.Calculator org.gnome.Software thunderbird; do
     printf '[Desktop Entry]\nType=Application\nName=Probe %s\nExec=xterm -T %s -e cat\nIcon=xterm\n' $p $p > $HOME/.local/share/applications/$p.desktop
 done
 
-werkzeug() {    # Nur für die Prüfung, nicht für Kniff selbst
+werkzeug() {    # Nur für die Prüfung, nicht für Rastona selbst
     if hat apt-get; then apt-get update -q && apt-get install -qy xvfb xterm xdotool xclip dbus-x11
     elif hat dnf; then dnf install -qy xorg-x11-server-Xvfb xterm xdotool xclip dbus-daemon procps-ng
     elif hat pacman; then pacman -Sy --noconfirm --needed xorg-server-xvfb xterm xdotool xclip dbus
@@ -27,28 +27,28 @@ werkzeug() {    # Nur für die Prüfung, nicht für Kniff selbst
 bildschirm() {    # Neuere Xvfb melden immer 1280x1024, egal wie groß die Fläche ist; nur dieses Maß passt überall.
     Xvfb -displayfd 3 -screen 0 1280x1024x24 3>/tmp/nummer >/tmp/xvfb.log 2>&1 &
     for i in $(seq 20); do [ -s /tmp/nummer ] && break; sleep .5; done
-    DISPLAY=:$(cat /tmp/nummer) dbus-run-session -- sh -c 'kniff sitzung & p=$!
-        for i in $(seq 40); do kniff tue nichts >/dev/null 2>&1 && break; sleep .5; done
+    DISPLAY=:$(cat /tmp/nummer) dbus-run-session -- sh -c 'rastona sitzung & p=$!
+        for i in $(seq 40); do rastona tue nichts >/dev/null 2>&1 && break; sleep .5; done
         sleep 2
         timeout 400 '"$python"' "$1/test/in_sitzung.py"; r=$?
-        kill $p; wait $p 2>/dev/null; exit $r' sh "$quelle" || { tail -30 $HOME/.cache/kniff/sitzung.log; return 1; }
+        kill $p; wait $p 2>/dev/null; exit $r' sh "$quelle" || { tail -30 $HOME/.cache/rastona/sitzung.log; return 1; }
 }
 python=/usr/bin/python3
 schritt "Prüfwerkzeug holen" werkzeug
 schritt "Einrichten mit Abwahl" sh "$quelle/installieren" --ohne ki,backup --diktat whisper --ja
-schritt "Abgewähltes ist nicht da" sh -c '! command -v restic && ! command -v Xephyr && grep -q Hidden=true /usr/local/share/applications/kniff-backup.desktop &&
-    [ "$(sort /etc/kniff/abgewaehlt | xargs)" = "backup ki" ] && [ "$(cat /etc/kniff/diktatmodell)" = whisper ] && kniff pruefen >/dev/null'
-schritt "Auswahl bleibt beim nächsten Mal" sh -c 'sh "$1/installieren" --ja >/dev/null 2>&1; ! command -v restic && grep -q backup /etc/kniff/abgewaehlt && grep -q whisper /etc/kniff/diktatmodell' sh "$quelle"
+schritt "Abgewähltes ist nicht da" sh -c '! command -v restic && ! command -v Xephyr && grep -q Hidden=true /usr/local/share/applications/rastona-backup.desktop &&
+    [ "$(sort /etc/rastona/abgewaehlt | xargs)" = "backup ki" ] && [ "$(cat /etc/rastona/diktatmodell)" = whisper ] && rastona pruefen >/dev/null'
+schritt "Auswahl bleibt beim nächsten Mal" sh -c 'sh "$1/installieren" --ja >/dev/null 2>&1; ! command -v restic && grep -q backup /etc/rastona/abgewaehlt && grep -q whisper /etc/rastona/diktatmodell' sh "$quelle"
 schritt "Abgewähltes nachholen" sh "$quelle/installieren" --express --ja
-schritt "Nachgeholtes ist da" sh -c 'command -v restic && command -v Xephyr && [ ! -e /usr/local/share/applications/kniff-backup.desktop ] && ! grep -qx "backup\|ki" /etc/kniff/abgewaehlt 2>/dev/null && [ ! -e /etc/kniff/diktatmodell ]'
-schritt "Bausteine vollständig" kniff pruefen
-schritt "Fassung" sh -c '[ "$(kniff --version)" = "Kniff $(cat '"$quelle"'/paket/fassung)" ]'
+schritt "Nachgeholtes ist da" sh -c 'command -v restic && command -v Xephyr && [ ! -e /usr/local/share/applications/rastona-backup.desktop ] && ! grep -qx "backup\|ki" /etc/rastona/abgewaehlt 2>/dev/null && [ ! -e /etc/rastona/diktatmodell ]'
+schritt "Bausteine vollständig" rastona pruefen
+schritt "Fassung" sh -c '[ "$(rastona --version)" = "Rastona $(cat '"$quelle"'/paket/fassung)" ]'
 schritt "Autostart anderer Oberflächen unverändert" sh -c 'for d in /etc/xdg/autostart/picom.desktop /etc/xdg/autostart/lxpolkit.desktop; do
     if [ -e $d ] && ! grep -q "^OnlyShowIn=" $d; then echo "$d startet überall"; exit 1; fi; done'
 schritt "Tests ohne Bildschirm" sh -c "cd '$quelle' && PYTHONDONTWRITEBYTECODE=1 $python -m unittest discover test"
 schritt "Sitzung bedienen" bildschirm
 schritt "Noch einmal einrichten" sh "$quelle/installieren" --ja
 schritt "Entfernen" sh "$quelle/installieren" --zurueck --ja
-schritt "Nichts bleibt übrig" sh -c '! find /usr /etc -name "*kniff*" ! -name "*.von-kniff-abgeschaltet" | grep .'
+schritt "Nichts bleibt übrig" sh -c '! find /usr /etc -name "*rastona*" ! -name "*.von-rastona-abgeschaltet" | grep .'
 echo "ergebnis: $([ $fehler = 0 ] && echo gut || echo "$fehler Fehler")"
 [ $fehler = 0 ]

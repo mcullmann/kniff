@@ -14,16 +14,16 @@ Win + H halten, sprechen, loslassen: Der erkannte Text erscheint an der Schreibm
 | Sprachen | 25 europäische, selbst erkannt, nicht vorgebbar | 99, vorgegeben durch die Sprache des Kontos |
 | Voraussetzungen | Python 3.11 bis 3.14, glibc ab 2.28, x86_64 oder aarch64 | Python 3.9 bis 3.15, glibc ab 2.28, x86_64 oder aarch64 |
 
-**Keine Nutzungsmeldungen.** Neuere Fassungen von onnxruntime (nachgewiesen in 1.30.0 bis 1.32.0) enthalten einen Teil, der Nutzungsdaten an Microsoft sendet; mit 1.32.0 wurde ein solcher Verbindungsversuch beobachtet. Kniff verwendet deshalb 1.28.0, deren Programmdatei diesen Teil nicht enthält. Ein Diktat mit Parakeet öffnete in der Aufzeichnung der Systemaufrufe keine Netzverbindung, eines mit Whisper ebenso wenig. Vor jedem Wechsel der Fassung ist das erneut zu prüfen.
+**Keine Nutzungsmeldungen.** Neuere Fassungen von onnxruntime (nachgewiesen in 1.30.0 bis 1.32.0) enthalten einen Teil, der Nutzungsdaten an Microsoft sendet; mit 1.32.0 wurde ein solcher Verbindungsversuch beobachtet. Rastona verwendet deshalb 1.28.0, deren Programmdatei diesen Teil nicht enthält. Ein Diktat mit Parakeet öffnete in der Aufzeichnung der Systemaufrufe keine Netzverbindung, eines mit Whisper ebenso wenig. Vor jedem Wechsel der Fassung ist das erneut zu prüfen.
 
-Beide brauchen `numpy`. Alle Dateien haben eine im Quelltext hinterlegte SHA-256-Prüfsumme; eine abweichende Datei wird verworfen. Ablageort ist `~/.local/share/kniff/diktat`. Auf Systemen mit musl (Alpine) steht keine der beiden zur Verfügung, da die fertigen Pakete glibc voraussetzen.
+Beide brauchen `numpy`. Alle Dateien haben eine im Quelltext hinterlegte SHA-256-Prüfsumme; eine abweichende Datei wird verworfen. Ablageort ist `~/.local/share/rastona/diktat`. Auf Systemen mit musl (Alpine) steht keine der beiden zur Verfügung, da die fertigen Pakete glibc voraussetzen.
 
 ## 2 Welche Spracherkennung gilt
 
-Beschreibungen, Umfang und Grenzwerte stehen in `kniff/daten/diktatmodelle.txt`. Kniff entscheidet in dieser Reihenfolge:
+Beschreibungen, Umfang und Grenzwerte stehen in `rastona/daten/diktatmodelle.txt`. Rastona entscheidet in dieser Reihenfolge:
 
-1. Einstellung des Kontos: Win + I, „Diktieren“, oder `kniff einstellen diktat.modell=whisper`
-2. Wahl beim Einrichten des Rechners (`/etc/kniff/diktatmodell`), gültig für alle Konten
+1. Einstellung des Kontos: Win + I, „Diktieren“, oder `rastona einstellen diktat.modell=whisper`
+2. Wahl beim Einrichten des Rechners (`/etc/rastona/diktatmodell`), gültig für alle Konten
 3. eine bereits geladene Spracherkennung
 4. Empfehlung nach dem Arbeitsspeicher: Parakeet ab 5500 MB (`MemTotal`), sonst Whisper
 
@@ -40,18 +40,18 @@ Das Diktieren lässt sich an zwei Stellen ausschließen.
 | Ort | Assistent, Häkchen „Diktieren“, oder `installieren --ohne diktat` | Win + I, „Diktieren“, oder „Brauche ich nicht“ bei der ersten Nachfrage |
 | Geltung | alle Konten des Rechners | nur das eigene Konto |
 | Paket `python3-numpy` | wird nicht installiert | bleibt |
-| Seite „Diktieren“ in den Einstellungen | entfällt; „Das hat Kniff mitgebracht“ nennt den Stand | enthält nur noch den Schalter |
+| Seite „Diktieren“ in den Einstellungen | entfällt; „Das hat Rastona mitgebracht“ nennt den Stand | enthält nur noch den Schalter |
 | Rückkehr | `installieren --auswahl` | Schalter wieder einschalten |
 
 In beiden Fällen ist die Tastenkombination frei und kann neu vergeben werden. Das Diktieren fehlt in der Tastaturkarte, in der Tastenhilfe, in den Lernhinweisen, im Befehlsfeld und in den Auswahllisten für Tasten, Ecken und Mausknöpfe. Laufende Aufnahmen und Erkennungen werden beendet, ein laufender Download wird abgebrochen und sein unvollständiger Rest entfernt. Die Fehlersuche nennt in beiden Fällen den Grund und den Rückweg. Eine eigene Tastenbelegung für das Diktieren bleibt gespeichert und gilt nach dem Wiedereinschalten erneut.
 
-Bereits geladene Spracherkennungen löscht Kniff nicht von selbst. Solange eine vorhanden ist, bleibt sie auf der Seite „Diktieren“ mit einer Schaltfläche zum Löschen aufgeführt, auch nach einer Abwahl beim Einrichten.
+Bereits geladene Spracherkennungen löscht Rastona nicht von selbst. Solange eine vorhanden ist, bleibt sie auf der Seite „Diktieren“ mit einer Schaltfläche zum Löschen aufgeführt, auch nach einer Abwahl beim Einrichten.
 
 ## 3 Ablauf
 
 Beim Drücken der Tasten startet ein eigener Vorgang, der das Modell bereits während des Sprechens lädt. Parakeet bleibt nach dem Diktat zwei Minuten im Arbeitsspeicher (einstellbar von 0 bis 60 Minuten unter „Für Experten“), Whisper wird sofort beendet: Es lädt in etwa 0,2 s, sodass ein Verbleib keinen messbaren Gewinn bringt.
 
-Aufnahmen über 30 s teilt Kniff für Parakeet an der leisesten Stelle zwischen der 20. und der 30. Sekunde. Ungeteilt stieg der Speicherbedarf bei 120 s auf 2,1 GB und die Rechenzeit auf 10 s, geteilt blieb es bei 1,4 GB und 4 bis 5 s. Die Wortfehlerrate zusammengesetzter Aufnahmen von 71 bis 164 s entsprach mit 4,6 % jener der einzelnen Sätze.
+Aufnahmen über 30 s teilt Rastona für Parakeet an der leisesten Stelle zwischen der 20. und der 30. Sekunde. Ungeteilt stieg der Speicherbedarf bei 120 s auf 2,1 GB und die Rechenzeit auf 10 s, geteilt blieb es bei 1,4 GB und 4 bis 5 s. Die Wortfehlerrate zusammengesetzter Aufnahmen von 71 bis 164 s entsprach mit 4,6 % jener der einzelnen Sätze.
 
 ## 4 Messwerte
 
@@ -79,7 +79,7 @@ Der Abstand liegt bei 3,5 bis 6,4 und 1,4 bis 4,6 Prozentpunkten (95-%-Bereich, 
 
 Whisper ist fest für AVX2 übersetzt; auf Prozessoren ohne AVX2 ist mit einem Abbruch zu rechnen. Geprüft ist das nicht. Liegt Parakeet nicht im Zwischenspeicher der Festplatte, dauert das Laden länger; einmalig wurden 11 s gemessen.
 
-**Rauschen ohne Sprache** (drei Proben) ergab bei Parakeet keinen Text, bei Whisper Geräuschangaben in Klammern, die Kniff verwirft.
+**Rauschen ohne Sprache** (drei Proben) ergab bei Parakeet keinen Text, bei Whisper Geräuschangaben in Klammern, die Rastona verwirft.
 
 ## 5 Prüfstand
 
@@ -91,11 +91,11 @@ Nicht geprüft: echte Mikrofone, einzelne Wörter und sehr kurze Diktate, aarch6
 
 ## 6 Befehle
 
-Ort: Terminal in der Kniff-Sitzung.
+Ort: Terminal in der Rastona-Sitzung.
 
 ```
-kniff einstellen diktat.modell=parakeet     # oder whisper; leer bedeutet: automatisch
-kniff einstellen diktat.an=aus               # Diktieren ganz ausschalten; „an“ schaltet es wieder ein
-kniff einstellen diktat.behalten=10         # Minuten, die Parakeet bereitliegt
-python3 -I /usr/share/kniff/kniff/diktat.py modelle     # was es gibt, was geladen ist, was empfohlen wird
+rastona einstellen diktat.modell=parakeet     # oder whisper; leer bedeutet: automatisch
+rastona einstellen diktat.an=aus               # Diktieren ganz ausschalten; „an“ schaltet es wieder ein
+rastona einstellen diktat.behalten=10         # Minuten, die Parakeet bereitliegt
+python3 -I /usr/share/rastona/rastona/diktat.py modelle     # was es gibt, was geladen ist, was empfohlen wird
 ```

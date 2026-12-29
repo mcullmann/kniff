@@ -12,7 +12,7 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
 try:
-    from kniff import aufnehmen
+    from rastona import aufnehmen
 except ImportError:
     aufnehmen = None
 
@@ -67,7 +67,7 @@ class Aufnehmen(unittest.TestCase):
 
     def test_zweites_signal_mitten_im_ersten(self):
         """Trifft ein weiteres Signal ein, während das erste gerade weitergegeben wird, bleibt es bei einem."""
-        from kniff import mitgehen
+        from rastona import mitgehen
         gezaehlt = []
 
         class Lauf:

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+GenericName=Dateien sichern und zurückholen
+Comment=Sichert deine Dateien verschlüsselt und holt sie wieder zurück
+Exec=/usr/bin/rastona backup
+Icon=rastona-backup
+Categories=System;Utility;Archiving;
+Keywords=backup;sicherung;sichern;datensicherung;wiederherstellen;zurückholen;gelöscht;frühere fassung;rückweg;sicherungspunkt;update;usb;festplatte;dateiversionsverlauf;restic;timeshift;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-backup
+Actions=rueckweg;
+
+[Desktop Action rueckweg]
+Name=Rückweg nach Updates
+Exec=/usr/bin/rastona backup rueckweg

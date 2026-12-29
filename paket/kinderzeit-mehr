@@ -2,4 +2,4 @@
 # Legt einem Kind Zeit nach, höchstens eine Stunde: kinderzeit-mehr NAME MINUTEN. Ein eigenes Programm, damit die Passwortfrage
 # genau das sagt; alles andere geht nur über „kinderzeit“ mit dessen Frage.
 [ $# = 2 ] || exit 1
-exec /usr/bin/python3 -I -B /usr/share/kniff/kniff/kinderzeit.py nachlegen "$1" "$2"
+exec /usr/bin/python3 -I -B /usr/share/rastona/rastona/kinderzeit.py nachlegen "$1" "$2"

@@ -14,8 +14,8 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from kniff import fehlersuche as f, handyhilfe as h, handyweb, iphone, netzlage as n  # noqa: E402
-from kniff.handyhilfe import ACHTUNG, GUT, INFO, SCHLECHT  # noqa: E402
+from rastona import fehlersuche as f, handyhilfe as h, handyweb, iphone, netzlage as n  # noqa: E402
+from rastona.handyhilfe import ACHTUNG, GUT, INFO, SCHLECHT  # noqa: E402
 
 
 def netz(ip="192.168.1.10", netz="192.168.1.0/24", name="eth0", vpn=False):
@@ -102,8 +102,8 @@ class Handy(unittest.TestCase):
         return o
 
     def test_iphone(self):
-        def e(o, sperre="", an=True, kniff=True, stoert=True):
-            return erstes(h.regeln_iphone(o, sperre, an, kniff, stoert))
+        def e(o, sperre="", an=True, rastona=True, stoert=True):
+            return erstes(h.regeln_iphone(o, sperre, an, rastona, stoert))
         self.assertEqual(e(None), "Der Dienst für Bluetooth läuft nicht")
         self.assertEqual(e({}), "Dieser Rechner hat kein Bluetooth")
         self.assertEqual(e({}, "taste"), "Bluetooth ist am Gerät gesperrt")
@@ -114,7 +114,7 @@ class Handy(unittest.TestCase):
         gut = self.bluez(Connected=True, meldet=True)
         self.assertEqual(e(gut), "")
         self.assertEqual(e(gut, an=False), "Meldungen vom iPhone sind ausgeschaltet")
-        self.assertEqual(e(gut, kniff=False), "Kniff läuft gerade nicht")
+        self.assertEqual(e(gut, rastona=False), "Rastona läuft gerade nicht")
         self.assertEqual(e(gut, stoert=False), "Am Rechner ist gerade Ruhe eingestellt")
         del gut["/org/bluez/hci0"][iphone.WERBUNG]
         self.assertEqual(e(gut), "Dieses Bluetooth ist sehr alt")
@@ -207,7 +207,7 @@ class Themen(unittest.TestCase):
         self.assertEqual(e(code=403), "Der Proxy ist da, sperrt aber die Probeseite")
         self.assertEqual(e(code=302, wohin="http://anmeldung.schule/"), "Dieses Netz will zuerst eine Anmeldung")
         self.assertEqual(e(code=502), "Der Proxy ist da, kommt aber selbst nicht ins Internet")
-        self.assertEqual(e(proxy="?", tor=False), "Das Internet läuft über einen Proxy, den Kniff nicht prüfen kann")
+        self.assertEqual(e(proxy="?", tor=False), "Das Internet läuft über einen Proxy, den Rastona nicht prüfen kann")
         self.assertEqual(e(proxy="?", tor=False, name=True, fest=True, code=200), "")
 
     def test_probe_geht_ueber_den_proxy(self):
@@ -321,7 +321,7 @@ class Themen(unittest.TestCase):
         self.assertEqual(e(netz=True, proxy="proxy.schule:3128"), "")
         self.assertEqual(e("aus", hoechstens="aus"), "Die KI ist auf diesem Rechner nicht erlaubt")
         self.assertIn("Nur reden", e("aus", hoechstens="reden"))
-        self.assertEqual(e(gesperrt=["example.com:443"]), "Kniff hat Internetadressen abgelehnt")
+        self.assertEqual(e(gesperrt=["example.com:443"]), "Rastona hat Internetadressen abgelehnt")
 
     def test_server(self):
         namen = {k: f.regel_server("nas", "nas.local", 22, k)["name"] for k in ("", "name", "zu", "still")}
@@ -338,16 +338,16 @@ class Themen(unittest.TestCase):
 
     def test_nur_einer_hoert_zu(self):
         """Die Übersicht nennt „Handy“ als einzige Funktion, die Verbindungen annimmt. Das muss auch im Programm so sein."""
-        lauscher = {p.name for p in (WURZEL / "kniff").glob("*.py") if re.search(r"HTTPServer|\.listen\(|create_server|SocketService|TCPServer", p.read_text("utf-8"))}
+        lauscher = {p.name for p in (WURZEL / "rastona").glob("*.py") if re.search(r"HTTPServer|\.listen\(|create_server|SocketService|TCPServer", p.read_text("utf-8"))}
         self.assertLessEqual(lauscher, {"handyweb.py", "ki.py"})
-        self.assertNotRegex((WURZEL / "kniff/ki.py").read_text("utf-8"), r"AF_INET")       # nur Sockets auf der Platte
+        self.assertNotRegex((WURZEL / "rastona/ki.py").read_text("utf-8"), r"AF_INET")       # nur Sockets auf der Platte
         self.assertEqual({z[0] for z in f.ANSCHLUESSE if z[1] == "herein"}, {"handy"})
         self.assertEqual({z[0] for z in f.ANSCHLUESSE}, {t[0] for t in f.THEMEN})
 
     def test_knoepfe_fuehren_irgendwohin(self):
-        from kniff import regelung, tasten
-        seiten = {s["id"] for s in regelung.SEITEN} if hasattr(regelung, "SEITEN") else set(re.findall(r'^\s*{"id": "(\w+)", "gruppe"', (WURZEL / "kniff/daten/system.json").read_text("utf-8"), re.M))
-        text = "".join((WURZEL / "kniff" / d).read_text("utf-8") for d in ("fehlersuche.py", "handyhilfe.py"))
+        from rastona import regelung, tasten
+        seiten = {s["id"] for s in regelung.SEITEN} if hasattr(regelung, "SEITEN") else set(re.findall(r'^\s*{"id": "(\w+)", "gruppe"', (WURZEL / "rastona/daten/system.json").read_text("utf-8"), re.M))
+        text = "".join((WURZEL / "rastona" / d).read_text("utf-8") for d in ("fehlersuche.py", "handyhilfe.py"))
         for s in re.findall(r'"einstellungen-(\w+)"', text):
             self.assertIn(s, seiten)
         for t in re.findall(r'\["fehlersuche", "(\w+)"\]', text):
