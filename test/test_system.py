@@ -75,6 +75,31 @@ class Bausteine(unittest.TestCase):
                 self.assertEqual(aus, [z[0] for z in zeilen if int(z[6]) > frei])
                 self.assertFalse((Path(o) / "aus.diktat").exists(), "die Empfehlung legt sich beim Modell nicht fest")
 
+    def test_assistent_im_fenster(self):
+        """Ein nachgemachtes zenity wählt alles an und dann eine Spracherkennung. Das Fenster hat eigenen Namen und eigenes Symbol."""
+        for wahl in ("keins", "whisper"):
+            with self.subTest(wahl=wahl), tempfile.TemporaryDirectory() as o:
+                (Path(o) / "zenity").write_text(f"""#!/bin/sh
+case " $* " in
+    *" --version "*) echo 4.0.1 ;;
+    *" --question "*) echo "Selbst auswählen"; exit 1 ;;
+    *" --checklist "*) echo "$*" | grep -o 'terminal\\|diktat' | sort -u | tr '\\n' ' ' ;;
+    *" --radiolist "*) echo {wahl}; echo "$*" > {o}/angebot
+        test -s "${{XDG_DATA_DIRS%%:*}}/icons/hicolor/scalable/apps/rastona-einrichten.svg" && echo "$0" > {o}/fenster ;;
+esac
+""", "utf-8")
+                (Path(o) / "zenity").chmod(0o755)
+                # Ein Python, das nichts beantwortet: Dann gilt die ganze Liste der Modelle, auch auf Alpine.
+                skript = (WURZEL / "paket/assistent").read_text("utf-8").replace('hier=$(cd "$(dirname "$0")" && pwd)', f"hier={WURZEL}/paket").replace("ls /lib/ld-musl-*", "false")
+                (Path(o) / "assistent").write_text(skript.replace("/usr/bin/python3", "false"), "utf-8")
+                subprocess.run(["sh", f"{o}/assistent", "debian", f"{o}/aus"], check=True, env={"PATH": f"{o}:{os.environ['PATH']}", "DISPLAY": ":99"})
+                ohne = (Path(o) / "aus").read_text().split()
+                self.assertNotIn("terminal", ohne)
+                self.assertEqual("diktat" in ohne, wahl == "keins")
+                self.assertEqual((Path(o) / "aus.diktat").exists(), wahl != "keins")
+                self.assertIn("Gar keine Spracherkennung", (Path(o) / "angebot").read_text())
+                self.assertIn("/rastona-einrichten\n", (Path(o) / "fenster").read_text())
+
     def test_diktatmodelle(self):
         """Der Assistent nimmt die erste Zeile, deren Grenze der Rechner erreicht; die letzte muss deshalb überall passen."""
         m = [[t.strip() for t in z.split("|")] for z in (WURZEL / "rastona/daten/diktatmodelle.txt").read_text("utf-8").splitlines() if z and z[0] != "#"]

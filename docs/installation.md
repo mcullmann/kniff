@@ -19,7 +19,7 @@ Das Skript lädt Rastona, ermittelt Arbeitsspeicher und freien Platz und leitet 
 | Wahl | Wirkung |
 |---|---|
 | Express | was für diesen Rechner empfohlen ist, in der Regel Grundausstattung und alle Funktionen |
-| Selbst auswählen | Liste mit Häkchen; ohne Häkchen kommt die Funktion samt Paketen nicht mit. Bleibt „Diktieren“ angekreuzt, folgt die Wahl der Spracherkennung, sofern mehrere zur Verfügung stehen |
+| Selbst auswählen | Liste mit Häkchen; ohne Häkchen kommt die Funktion samt Paketen nicht mit. Bleibt „Diktieren“ angekreuzt, folgt die Wahl der Spracherkennung. „Gar keine Spracherkennung“ hat dort dieselbe Wirkung wie das Abwählen |
 | Genau ansehen | nennt jedes Paket mit Zweck, bevor etwas geschieht |
 | Abbrechen | beendet ohne Änderung |
 
@@ -55,7 +55,7 @@ Neu Gewähltes wird nachgeholt. Neu Abgewähltes verschwindet aus dem Startmenü
 | Schalter | Wirkung |
 |---|---|
 | `--express` | was für diesen Rechner empfohlen ist |
-| `--diktat whisper` | Spracherkennung vorgeben; Kennungen in `rastona/daten/diktatmodelle.txt` |
+| `--diktat whisper` | Spracherkennung vorgeben; Kennungen in `rastona/daten/diktatmodelle.txt`. `keins` lässt das Diktieren weg |
 | `--ohne ki,backup` | diese Funktionen weglassen; Kennungen siehe Abschnitt 3 |
 | `--auswahl` | gleich zur Liste mit Häkchen |
 | `--text` | Abfrage im Terminal statt im Fenster |

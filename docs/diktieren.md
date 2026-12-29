@@ -37,7 +37,7 @@ Das Diktieren lässt sich an zwei Stellen ausschließen.
 
 | | Abwahl beim Einrichten | Schalter im Konto |
 |---|---|---|
-| Ort | Assistent, Häkchen „Diktieren“, oder `installieren --ohne diktat` | Win + I, „Diktieren“, oder „Brauche ich nicht“ bei der ersten Nachfrage |
+| Ort | Assistent, Häkchen „Diktieren“ oder „Gar keine Spracherkennung“, oder `installieren --diktat keins` | Win + I, „Diktieren“, oder „Brauche ich nicht“ bei der ersten Nachfrage |
 | Geltung | alle Konten des Rechners | nur das eigene Konto |
 | Paket `python3-numpy` | wird nicht installiert | bleibt |
 | Seite „Diktieren“ in den Einstellungen | entfällt; „Das hat Rastona mitgebracht“ nennt den Stand | enthält nur noch den Schalter |

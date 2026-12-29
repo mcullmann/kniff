@@ -4,7 +4,7 @@
 #   --auswahl        gleich zur Auswahl der Funktionen
 #   --express        was für diesen Rechner empfohlen ist, ohne Assistent
 #   --ohne ki,backup diese Funktionen weglassen, ohne Assistent (Kennungen: rastona/daten/funktionen.txt)
-#   --diktat whisper dieses Modell zum Diktieren vorschlagen (Kennungen: rastona/daten/diktatmodelle.txt)
+#   --diktat whisper dieses Modell zum Diktieren vorschlagen (Kennungen: rastona/daten/diktatmodelle.txt); „keins“ lässt das Diktieren weg
 #   --text           Assistent im Terminal statt im Fenster
 #   --ja             gar nichts fragen; es bleibt bei der letzten Auswahl, beim ersten Mal kommt alles Empfohlene
 # Die bisherige Oberfläche bleibt unverändert; Rastona steht danach zusätzlich im Anmeldebild zur Wahl.
@@ -134,8 +134,8 @@ RASTONA_OHNE=$bisher
 diktat_bisher=$(cat $da/diktatmodell 2>/dev/null || cat /etc/kniff/diktatmodell 2>/dev/null || cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
 RASTONA_DIKTAT=$diktat_bisher
 export RASTONA_OHNE RASTONA_DIKTAT
-if [ -n "$modell" ]; then
-    grep -q "^$modell |" "$hier/rastona/daten/diktatmodelle.txt" || stopp "Das Modell „$modell“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/rastona/daten/diktatmodelle.txt" | tr '\n' ' ')"
+if [ -n "$modell" ] && [ "$modell" != keins ]; then
+    grep -q "^$modell |" "$hier/rastona/daten/diktatmodelle.txt" || stopp "Das Modell „$modell“ gibt es nicht. Es wurde nichts verändert." "Möglich sind: $(sed -n 's/^\([a-z]*\) |.*/\1/p' "$hier/rastona/daten/diktatmodelle.txt" | tr '\n' ' ')keins"
 fi
 if [ -n "$ohne_neu" ]; then
     RASTONA_OHNE=$(echo $gewaehlt)
@@ -153,7 +153,10 @@ else
         RASTONA_DIKTAT=$(cat "$tmp/ohne.diktat" 2>/dev/null || true)
     fi
 fi
-if [ -n "$modell" ]; then RASTONA_DIKTAT=$modell; fi
+if [ "$modell" = keins ]; then
+    RASTONA_DIKTAT=
+    case " $RASTONA_OHNE " in *" diktat "*) ;; *) RASTONA_OHNE=$(echo $RASTONA_OHNE diktat) ;; esac
+elif [ -n "$modell" ]; then RASTONA_DIKTAT=$modell; fi
 # Was vorher abgewählt war und jetzt dazukommt. Die Paketverwaltungen holen Empfohlenes nur beim ersten Einrichten von selbst.
 neu=
 for k in $bisher; do
