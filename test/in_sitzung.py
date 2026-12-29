@@ -3182,6 +3182,31 @@ def ki_dazu_fragen():
 
 
 @probe
+def ereignisse_bleiben_nicht_liegen():
+    """Kommt eine Meldung von X zusammen mit der Antwort auf eine Frage an, wird sie trotzdem gleich beachtet."""
+    a, = fenster(1)
+    code = f"""
+import sys
+from PyQt6.QtCore import QCoreApplication, QTimer
+from Xlib import Xatom, display
+from rastona.fenster import Fenster
+app = QCoreApplication([])
+x, andere = Fenster(), display.Display()
+def stoere():
+    andere.create_resource_object("window", {a}).change_text_property(andere.intern_atom("_GTK_APPLICATION_ID"), andere.intern_atom("UTF8_STRING"), "Nachgeholt")
+    andere.sync()
+    x.d.sync()      # holt die Meldung mit ab
+    assert x.d.display.event_queue, "die Probe stellt den Fall nicht her"
+QTimer.singleShot(500, stoere)
+QTimer.singleShot(1200, app.quit)
+app.exec()
+sys.exit(x.liste[{a}]["gtk"] != "Nachgeholt")
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15)
+    assert r.returncode == 0, "die Meldung blieb liegen " + r.stderr[-300:]
+
+
+@probe
 def spielmodus_und_zurueck():
     """Win+F schaltet Effekte und Bildschirmschoner ab und leiht die Leistungsstufe; danach steht alles wieder wie vorher."""
     from Xlib import X, display

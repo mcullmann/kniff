@@ -6,7 +6,7 @@ import struct
 import threading
 import time
 
-from PyQt6.QtCore import QObject, QSocketNotifier, QTimer, pyqtSignal
+from PyQt6.QtCore import QAbstractEventDispatcher, QObject, QSocketNotifier, QTimer, pyqtSignal
 from Xlib import XK, X, Xatom, Xutil, error
 from Xlib import display as xdisplay
 from Xlib.ext import record, shape, xinerama, xtest
@@ -178,6 +178,8 @@ class Fenster(QObject):
         self.merker.timeout.connect(self.lies)
         self.horcher = QSocketNotifier(self.d.fileno(), QSocketNotifier.Type.Read, self)
         self.horcher.activated.connect(self.ereignisse)
+        if ablauf := QAbstractEventDispatcher.instance():
+            ablauf.aboutToBlock.connect(self.hole_nach)
         self.zieher = QTimer(self, interval=50)
         self.zieher.timeout.connect(self.ziehen)
         self.wache.connect(self.maus)
@@ -349,6 +351,12 @@ class Fenster(QObject):
         return b, h, struct.pack(f"={b * h}I", *(int(x) & 0xFFFFFFFF for x in v[i:i + b * h]))
 
     # ------------------------------------------------------------ Ereignisse
+    def hole_nach(self):
+        """Bevor das Programm auf Neues wartet: Ereignisse, die zusammen mit einer Antwort von X kamen, liegen schon in der Warteschlange.
+        Der Horcher meldet sie nicht mehr; sonst bliebe zum Beispiel ein Fensterwechsel bis zum nächsten Ereignis unbemerkt."""
+        if self.d.display.event_queue:
+            QTimer.singleShot(0, self.ereignisse)
+
     def ereignisse(self):
         neu = neue_lage = False
         while self.d.pending_events():
@@ -1024,8 +1032,6 @@ class Fenster(QObject):
     def ziehen(self):
         # Frisch nachsehen: Der Klick macht das Fenster vielleicht gerade erst aktiv, und mitten im Ziehen
         # wechselt es, wenn ein Browser einen Reiter herauslöst oder in ein anderes Fenster steckt.
-        # Ereignisse, die beim Nachsehen mit eintreffen, liegen schon in der Warteschlange; der Horcher meldet sie nicht mehr.
-        QTimer.singleShot(0, self.ereignisse)
         aktiv = (self.lese(self.wurzel, "_NET_ACTIVE_WINDOW") or [0])[0]
         if aktiv in self.liste and self.normal(self.liste[aktiv]) and aktiv != (self.gezogen or {}).get("nr"):
             self.lass_ab()
