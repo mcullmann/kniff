@@ -124,11 +124,14 @@ fi
 
 # Welche Funktionen kommen dazu? Abgewähltes merkt sich /etc/rastona, damit es bei der nächsten Fassung dabei bleibt.
 # Bis 0.62 hieß Rastona „Kniff“; dann gilt, was dort gewählt war.
-bisher=$(cat /etc/rastona/abgewaehlt 2>/dev/null || cat /etc/kniff/abgewaehlt 2>/dev/null || cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
+# Ist Kniff noch da, liegt unter dem neuen Namen höchstens der Stand eines abgebrochenen Umstiegs.
+kniff_da= da=/etc/rastona
+if [ -e /usr/share/kniff/kniff/daten ] && [ ! -e /usr/share/kniff/nur-bis-zum-abmelden ]; then kniff_da=1 da=/etc/kniff; fi
+bisher=$(cat $da/abgewaehlt 2>/dev/null || cat /etc/kniff/abgewaehlt 2>/dev/null || cat /usr/share/kniff/abgewaehlt 2>/dev/null || true)
 bisher=$(echo $bisher)
 RASTONA_OHNE=$bisher
 # Das gewünschte Modell zum Diktieren; ohne Angabe richtet sich Rastona nach dem Rechner.
-diktat_bisher=$(cat /etc/rastona/diktatmodell 2>/dev/null || cat /etc/kniff/diktatmodell 2>/dev/null || cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
+diktat_bisher=$(cat $da/diktatmodell 2>/dev/null || cat /etc/kniff/diktatmodell 2>/dev/null || cat /usr/share/kniff/diktatmodell 2>/dev/null || true)
 RASTONA_DIKTAT=$diktat_bisher
 export RASTONA_OHNE RASTONA_DIKTAT
 if [ -n "$modell" ]; then
@@ -164,7 +167,7 @@ weglassen=$(echo $weglassen)
 # War picom vorher nicht da, soll es sich nicht in den anderen Oberflächen starten; im .deb erledigt das dessen postinst.
 picom_da=
 if hat picom; then picom_da=1; fi
-if [ -e /usr/share/kniff/kniff/daten ]; then
+if [ -n "$kniff_da" ]; then
     echo "Kniff heißt jetzt Rastona. Das neue Paket löst das alte ab, deine Einstellungen kommen mit."
     mit_rechten sh "$hier/paket/von-kniff"      # bevor das alte Paket beim Gehen aufräumt
 fi

@@ -2247,8 +2247,10 @@ def main():
     notstart = os.environ.pop("RASTONA_NOTSTART", "")
     if notstart:
         QTimer.singleShot(1000, lambda: k.selbstmeldung("Start mit Vorgaben", f"Mit deinen {'Widgets' if notstart.startswith('widgets') else 'Einstellungen'} ließ sich Rastona nicht starten. Sie liegen jetzt in {notstart} im Ordner ~/.config/rastona."))
-    if vonkniff.frisch(gesagt=True):
-        QTimer.singleShot(4000, lambda: k.selbstmeldung("Kniff heißt jetzt Rastona", "Nur der Name ist neu. Deine Einstellungen, Skins und Tasten sind alle noch da.", ueberall=False, wichtig=True))
+    if umzug := vonkniff.frisch(gesagt=True):
+        text = ("Nur der Name ist neu. Deine Einstellungen, Skins und Tasten sind alle noch da." if umzug == "neu" else
+                "Rastona hat hier schon eigene Einstellungen und benutzt sie weiter. Deine alten von Kniff sind auch noch da. Zurückholen: Öffne mit Win+I die Einstellungen, schalte „Für Experten“ ein und wähle „Sichern und übertragen“. Lade dort „einstellungen.json“ aus dem Ordner ~/.config/kniff.")
+        QTimer.singleShot(4000, lambda: k.selbstmeldung("Kniff heißt jetzt Rastona", text, ueberall=False, wichtig=True))
     if os.environ.pop("RASTONA_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))

@@ -90,6 +90,35 @@ class Umzug(unittest.TestCase):
         self.assertEqual(json.loads((self.h / ".config/rastona/einstellungen.json").read_text()), {"skin": "ampel"})
         self.assertEqual(json.loads((self.h / ".config/kniff/einstellungen.json").read_text()), {"skin": "glas"})
 
+        self.assertEqual(vonkniff.frisch(), "daneben")      # nie „alle noch da“ behaupten
+        self.assertFalse((self.h / ".config/kniff" / vonkniff.MARKE).exists())
+        self.assertFalse(vonkniff.noetig())
+
+    def test_unkopierbares_haelt_nicht_auf(self):
+        self.lege(".config/kniff/einstellungen.json", {"skin": "ampel"})
+        os.mkfifo(self.h / ".config/kniff/rohr")
+        self.lege(".config/kniff/geheim", "x").chmod(0)
+        self.lege(".config/kniff/zu/x", "x").parent.chmod(0)
+        self.addCleanup((self.h / ".config/rastona/zu").chmod, 0o700)
+        self.assertTrue(vonkniff.zieh_um())
+        self.assertEqual(einstellungen.Einstellungen()["skin"], "ampel")
+        self.assertTrue((self.h / ".config/rastona/geheim").exists())
+        self.assertTrue((self.h / ".local/share/rastona/stand-von-kniff/einstellungen/einstellungen.json").exists())
+        self.assertEqual(vonkniff.frisch(), "neu")
+
+    def test_abbruch_vor_dem_verweis(self):
+        self.lege(".config/kniff/einstellungen.json", {"leiste": ["kniff-dateien"]})
+        self.lege(".config/dconf/kniff", "db")
+        self.lege(".local/share/kniff/x", "x")
+        for nr in range(1, 3):
+            with self.subTest(nr=nr), mock.patch.object(Path, "symlink_to", side_effect=OSError("weg")):
+                self.assertFalse(vonkniff.zieh_um())
+                self.assertTrue(vonkniff.noetig())
+        self.assertTrue(vonkniff.zieh_um())
+        self.assertEqual((self.h / ".config/dconf/rastona").read_text(), "db")
+        for o in (".config", ".local/share"):
+            self.assertEqual(os.readlink(self.h / o / "kniff"), "rastona")
+
     def test_kaputte_datei_bleibt(self):
         self.lege(".config/kniff/einstellungen.json", "{kaputt")
         self.assertTrue(vonkniff.zieh_um())

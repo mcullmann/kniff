@@ -15,7 +15,8 @@ import sys
 from pathlib import Path
 
 ALT, NEU = "kniff", "rastona"
-MARKE = ".von-kniff"        # im neuen Ordner der Einstellungen: „neu“, bis die Oberfläche es einmal gesagt hat, danach „gesagt“
+MARKE = ".von-kniff"        # im neuen Ordner der Einstellungen: „unterwegs“, dann „neu“ (umgezogen) oder „daneben“ (es gab schon
+                            # Einstellungen von Rastona, die alten blieben liegen), bis die Oberfläche es einmal gesagt hat, danach „gesagt“
 PROGRAMME = "dateien|terminal|einstellungen|rundgang|windows|umzug|webseiten|fresser|verschluesseln|handy|fehlersuche|backup|bemalen"
 KENNUNG = re.compile(rf"((?:[a-z]+:)?)kniff-((?:{PROGRAMME})(?:\.desktop)?|(?:web|server)-[\w.-]+)")
 ORT = re.compile(r"kniff:(start|etikett/.*)", re.S)
@@ -71,8 +72,11 @@ def eigenes(t):
     return re.sub(rf"(?<=[\"'.])kniff(?=[\"']|-(?:{PROGRAMME}|web|server)\b)", NEU, t)
 
 
-def zieh_ordner(alt, neu):
-    """Benennt um und lässt einen Verweis stehen. Gibt es den neuen schon mit Inhalt, bleibt alles, wie es ist."""
+def zieh_ordner(alt, neu, weiter=False):
+    """Benennt um und lässt einen Verweis stehen. Gibt es den neuen schon mit Inhalt, bleibt alles, wie es ist.
+    weiter: Ein früherer Umzug brach ab; war das zwischen Umbenennen und Verweis, fehlt nur noch der Verweis."""
+    if weiter and not os.path.lexists(alt) and neu.is_dir():
+        alt.symlink_to(neu.name)
     if not alt.is_dir() or alt.is_symlink() and os.readlink(alt) == neu.name:
         return
     if neu.is_dir() and not neu.is_symlink():
@@ -83,18 +87,44 @@ def zieh_ordner(alt, neu):
         alt.symlink_to(neu.name)
 
 
+def ohne_seltsames(ordner, namen):
+    """Was sich nicht kopieren lässt: Rohre, Anschlüsse, Dateien und Ordner ohne Leserecht"""
+    def geht(p):
+        return p.is_symlink() or (p.is_file() or p.is_dir()) and os.access(p, os.R_OK | (os.X_OK if p.is_dir() else 0))
+    return [n for n in namen if not geht(Path(ordner) / n)]
+
+
 def kopiere(von, nach):
-    if von.exists() and not nach.exists():
+    """Kopiert, was sich lesen lässt. Eine Datei, die sich nicht kopieren lässt, darf den Umzug nicht aufhalten."""
+    if os.path.lexists(nach) or not von.exists():
+        return
+    neben = nach.with_name(nach.name + ".halb")      # erst am Ende der richtige Name: Nach einem Abbruch beginnt die Kopie neu
+    try:
         nach.parent.mkdir(parents=True, exist_ok=True)
         if von.is_dir():
-            shutil.copytree(von, nach, symlinks=True)
+            shutil.rmtree(neben, ignore_errors=True)
+            with contextlib.suppress(shutil.Error):      # Einzelne Dateien fehlen dann, der Rest ist da.
+                shutil.copytree(von, neben, symlinks=True, ignore=ohne_seltsames)
+        elif von.is_file():
+            shutil.copy2(von, neben)
         else:
-            shutil.copy2(von, nach)
+            return
+        os.rename(neben, nach)
+    except OSError as f:
+        print("rastona: Nicht kopiert:", f, file=sys.stderr)
+
+
+def stand(c):
+    for o in (NEU, ALT):
+        with contextlib.suppress(OSError, UnicodeDecodeError):
+            return (c / o / MARKE).read_text("utf-8")
+    return ""
 
 
 def noetig():
     c = grundordner("XDG_CONFIG_HOME", ".config")
-    return (c / ALT).is_dir() and not (c / NEU / MARKE).exists()
+    s = stand(c)
+    return s == "unterwegs" or not s and (c / ALT).is_dir()
 
 
 def zieh_um():
@@ -109,13 +139,23 @@ def zieh_um():
         if not noetig():
             return False
         ganz = c / ALT
+        weiter = stand(c) == "unterwegs"
+        if not ganz.is_symlink():
+            with contextlib.suppress(OSError):
+                (ganz / MARKE).write_text("unterwegs", "utf-8")       # zieht mit um
         for o in (d, grundordner("XDG_STATE_HOME", ".local/state"), grundordner("XDG_CACHE_HOME", ".cache")):
-            zieh_ordner(o / ALT, o / NEU)
+            try:
+                zieh_ordner(o / ALT, o / NEU, weiter)
+            except OSError as f:        # Die Einstellungen sollen trotzdem mit.
+                print("rastona: Ein Ordner von Kniff blieb liegen:", f, file=sys.stderr)
         kopie = d / NEU / "stand-von-kniff"
         kopiere(ganz, kopie / "einstellungen")
-        zieh_ordner(ganz, c / NEU)
+        zieh_ordner(ganz, c / NEU, weiter)
         if not (c / NEU).is_dir():
             return False
+        daneben = ganz.is_dir() and not ganz.samefile(c / NEU)
+        if daneben:
+            (ganz / MARKE).unlink(missing_ok=True)
         neu = c / NEU
         for p in [*neu.glob("*.json"), *(neu / "skins").glob("*.json")]:
             def tausch(t):
@@ -142,13 +182,13 @@ def zieh_um():
         # Marken, an denen sich fertig Eingerichtetes erkennt
         kopiere(d / NEU / "windows/kniff-fertig", d / NEU / "windows/rastona-fertig")
         kopiere(d / NEU / "windows/kniff-schriften.reg", d / NEU / "windows/rastona-schriften.reg")
-        zieh_ordner(d / "fonts/kniff-office", d / "fonts/rastona-office")
+        zieh_ordner(d / "fonts/kniff-office", d / "fonts/rastona-office", weiter)
         for p in [*Path.home().glob(".var/app/*/kniff-webseiten"), *Path.home().glob("snap/*/common/kniff-webseiten")]:
-            zieh_ordner(p, p.with_name("rastona-webseiten"))
+            zieh_ordner(p, p.with_name("rastona-webseiten"), weiter)
         for p in (grundordner("XDG_CACHE_HOME", ".cache") / NEU / "daten/applications").glob("kniff-*.desktop"):
             p.unlink(missing_ok=True)       # entstehen beim Anmelden neu
-        (neu / MARKE).write_text("neu", "utf-8")
-        return True
+        (neu / MARKE).write_text("daneben" if daneben else "neu", "utf-8")
+        return not daneben
     except OSError as f:
         print("rastona: Die Einstellungen von Kniff ließen sich nicht ganz übernehmen:", f, file=sys.stderr)
         return False
@@ -173,13 +213,12 @@ def anmeldung():
 
 
 def frisch(gesagt=False):
-    """Ist dieses Konto gerade erst umgezogen? gesagt=True: Die Oberfläche hat es gemeldet, ab jetzt nicht mehr."""
-    p = grundordner("XDG_CONFIG_HOME", ".config") / NEU / MARKE
-    try:
-        if p.read_text("utf-8") != "neu":
-            return False
-        if gesagt:
-            p.write_text("gesagt", "utf-8")
-        return True
-    except OSError:
-        return False
+    """Ist dieses Konto gerade erst umgezogen? „neu“, „daneben“ oder nichts. gesagt=True: Die Oberfläche hat es gemeldet, ab jetzt nicht mehr."""
+    c = grundordner("XDG_CONFIG_HOME", ".config")
+    s = stand(c)
+    if s not in ("neu", "daneben"):
+        return ""
+    if gesagt:
+        with contextlib.suppress(OSError):
+            (c / NEU / MARKE).write_text("gesagt", "utf-8")
+    return s

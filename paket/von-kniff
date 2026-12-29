@@ -1,7 +1,8 @@
 #!/bin/sh
 # von-kniff [bruecke]   (als root)   Bis Fassung 0.62 hieß Rastona „Kniff“. Übernimmt einmal, was dazu am ganzen Rechner eingestellt ist:
 # Grenzen der KI, Bildschirmzeit, Sicherungspunkte vor Updates, abgewählte Funktionen, Handy-Kamera. Die alten Dateien bleiben liegen.
-# Läuft vor und nach dem Einrichten; was schon übernommen ist, bleibt unberührt. Einstellungen der Konten: rastona/vonkniff.py
+# Läuft vor und nach dem Einrichten. Bricht das Einrichten ab und Kniff wird weiter benutzt, gilt beim nächsten Mal der neueste Stand;
+# ist Rastona erst eingerichtet, bleibt unberührt, was übernommen ist. Einstellungen der Konten: rastona/vonkniff.py
 # bruecke   lässt eine Sitzung von Kniff, die gerade noch läuft, bis zum Abmelden weiterarbeiten.
 umask 022
 marke=/var/lib/rastona-von-kniff
@@ -11,11 +12,19 @@ if [ "$1" = bruecke ]; then
         mkdir -p /usr/share/kniff && touch /usr/share/kniff/nur-bis-zum-abmelden
         ln -s $da/rastona /usr/share/kniff/kniff
         ln -s $da/rastona /usr/share/kniff/rastona
+        # Die alte Leiste sucht ihre Programme unter dem alten Namen. Andere Oberflächen zeigen sie nicht.
+        for d in /usr/share/applications/rastona-*.desktop; do
+            alt=/usr/share/applications/kniff-${d##*/rastona-}
+            [ -e "$alt" ] || sed 's/^OnlyShowIn=.*/OnlyShowIn=Kniff;/' "$d" > "$alt"
+        done
     fi
     exit 0
 fi
 # Eine Brücke vom letzten Mal, über die niemand mehr geht
-if [ -e /usr/share/kniff/nur-bis-zum-abmelden ] && { [ "$1" = weg ] || ! pgrep -f 'kniff\.shell|/usr/share/kniff' >/dev/null 2>&1; }; then rm -r /usr/share/kniff; fi
+if [ -e /usr/share/kniff/nur-bis-zum-abmelden ] && { [ "$1" = weg ] || ! pgrep -f 'kniff\.shell|/usr/share/kniff' >/dev/null 2>&1; }; then
+    rm -r /usr/share/kniff
+    rm -f /usr/share/applications/kniff-*.desktop
+fi
 [ "$1" = weg ] && exit 0
 stand=$(cat $marke 2>/dev/null)
 [ "$stand" = fertig ] && exit 0
@@ -25,14 +34,16 @@ if [ -z "$stand" ]; then
     [ "$spur" ] || exit 0       # hier gab es Kniff nie
 fi
 
-nimm() { if [ -e "$1" ] && [ ! -e "$2" ]; then mkdir -p "$(dirname "$2")" && cp -p "$1" "$2"; fi; }
-if [ -z "$stand" ]; then
+# „vorab“ (in 0.63.0 „kopiert“): vor dem Einrichten übernommen, seitdem kann sich unter Kniff noch etwas geändert haben.
+case $stand in vorab|kopiert) neuer=1 ;; *) neuer= ;; esac
+nimm() { if [ -e "$1" ] && { [ ! -e "$2" ] || [ "$neuer" ]; }; then mkdir -p "$(dirname "$2")" && cp -p "$1" "$2"; fi; }
+if [ -z "$stand" ] || [ "$neuer" ]; then
     for d in abgewaehlt diktatmodell ki.json kinderzeit.json; do nimm /etc/kniff/$d /etc/rastona/$d; done
-    for d in abgewaehlt diktatmodell; do nimm /usr/share/kniff/$d /etc/rastona/$d; done      # dort lag es bis 0.47
+    for d in abgewaehlt diktatmodell; do [ -e /etc/kniff/$d ] || nimm /usr/share/kniff/$d /etc/rastona/$d; done      # dort lag es bis 0.47
     nimm /var/lib/kniff-kinderzeit/stand.json /var/lib/rastona-kinderzeit/stand.json
     nimm /var/lib/kniff-rueckweg/stand.json /var/lib/rastona-rueckweg/stand.json
     nimm /var/lib/kniff/picom-nur-hier /var/lib/rastona/picom-nur-hier
-    echo kopiert > $marke
+    if [ -e $da/rastona/kinderzeit.py ]; then echo eingerichtet > $marke; else echo vorab > $marke; fi
 fi
 [ -e $da/rastona/kinderzeit.py ] || exit 0        # der Rest braucht die eingerichtete Fassung
 

@@ -24,7 +24,7 @@ Alternativ genügt die `.deb`-Datei (`sudo apt install ./rastona_….deb`). Auf 
 | Grenzen der KI, Bildschirmzeit, Sicherungspunkte vor Updates, abgewählte Funktionen | Kopie von `/etc/kniff` nach `/etc/rastona` und von `/var/lib/kniff-…` nach `/var/lib/rastona-…`; Dienst und Eintrag der Paketverwaltung werden neu gesetzt |
 | Starter auf dem Schreibtisch und im Autostart | Befehl und Symbol werden angepasst |
 
-Der Umzug der Konten geschieht je Konto beim ersten Befehl oder bei der ersten Anmeldung ([`rastona/vonkniff.py`](../rastona/vonkniff.py)), der des Rechners bei der Einrichtung ([`paket/von-kniff`](../paket/von-kniff)). Bestehen bereits Einstellungen von Rastona, werden sie nicht überschrieben. Die alten Dateien unter `/etc/kniff` und `/var/lib/kniff-…` bleiben liegen.
+Der Umzug der Konten geschieht je Konto beim ersten Befehl oder bei der ersten Anmeldung ([`rastona/vonkniff.py`](../rastona/vonkniff.py)), der des Rechners bei der Einrichtung ([`paket/von-kniff`](../paket/von-kniff)). Bestehen bereits Einstellungen von Rastona, werden sie nicht überschrieben; die alten bleiben dann in `~/.config/kniff` liegen, worauf eine Meldung hinweist. Nicht lesbare Dateien fehlen in der Kopie, halten den Umzug aber nicht auf. Wird die Einrichtung abgebrochen und Kniff weiter benutzt, gilt beim nächsten Versuch der dann aktuelle Stand. Die alten Dateien unter `/etc/kniff` und `/var/lib/kniff-…` bleiben liegen.
 
 ## 3 Beibehaltene Bezeichnungen
 
@@ -35,7 +35,7 @@ Der Umzug der Konten geschieht je Konto beim ersten Befehl oder bei der ersten A
 
 ## 4 Prüfstand
 
-Stand 29. Dezember 2026, Fassung 0.63.0, ausschließlich in Containern mit virtuellem Bildschirm:
+Stand 29. Dezember 2026, Fassung 0.63.0 (Umstieg erneut mit 0.63.1), ausschließlich in Containern mit virtuellem Bildschirm:
 
 | Prüfung | Ergebnis |
 |---|---|
