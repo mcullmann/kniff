@@ -278,6 +278,33 @@ class Regeln(unittest.TestCase):
         self.assertEqual(regelung.strombefehle(0, 0, False), [["xset", "s", "off"], ["xset", "-dpms"]])
         self.assertEqual(regelung.strombefehle(10, 10, False)[-1], ["xset", "dpms", "630", "630", "630"], "Erst das Sperrbild, dann dunkel")
 
+    def test_strom_nur_eine_reihe_auf_einmal(self):
+        """Meldet sich ein Video ab und gleich wieder an, gilt am Ende die letzte Meldung."""
+        laufend, getan = [], []
+
+        class Kern:
+            class befehle:
+                @staticmethod
+                def los(b, fertig):
+                    laufend.append((b, fertig))
+
+        class R:
+            kern, stromliste, stromdanach = Kern, None, None
+            stelle_strom = regelung.Regelung.stelle_strom
+
+        r, an, aus = R(), regelung.strombefehle(10, 10, False), regelung.strombefehle(10, 10, True)
+        for liste in (an, aus, an, aus):
+            r.stelle_strom(liste)
+            self.assertEqual(len(laufend), 1)
+        while laufend:
+            b, fertig = laufend.pop(0)
+            getan.append(b)
+            fertig(0, "", "")
+            self.assertLessEqual(len(laufend), 1)
+        self.assertEqual(getan, an + aus)
+        r.stelle_strom(an)
+        self.assertEqual(len(laufend), 1, "Danach geht es ganz normal weiter")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -553,8 +553,28 @@ class Regelung(QObject):
     # ------------------------------------------------------------ Bildschirm aus, schlafen, Deckel
     def energie(self):
         art = "akku" if self.akkubetrieb else "netz"
-        self.fuehre_aus(strombefehle(self.alle["strom.aus_" + art], self.alle["sperre.nach"], self.gehemmt()))
+        self.stelle_strom(strombefehle(self.alle["strom.aus_" + art], self.alle["sperre.nach"], self.gehemmt()))
         (self.schlafuhr.start if self.alle["strom.schlaf_" + art] and self.kann_leerlauf else self.schlafuhr.stop)()
+
+    stromliste = None       # was gerade eingestellt wird
+    stromdanach = None      # was danach gelten soll
+
+    def stelle_strom(self, liste):
+        """Eine Reihe nach der anderen. Springt ein Video weiter, meldet es sich ab und gleich wieder an; liefen beide Reihen
+        nebeneinander, bliebe manchmal die erste stehen und der Bildschirm ginge mitten im Film aus."""
+        if self.stromliste is not None:
+            self.stromdanach = liste
+            return
+        self.stromliste = liste
+
+        def weiter(rest):
+            if rest:
+                self.kern.befehle.los(rest[0], lambda *_: weiter(rest[1:]))
+                return
+            self.stromliste, danach, self.stromdanach = None, self.stromdanach, None
+            if danach is not None and danach != liste:
+                self.stelle_strom(danach)
+        weiter(liste)
 
     def gehemmt(self):
         """Soll der Bildschirm an und der Rechner wach bleiben?"""
