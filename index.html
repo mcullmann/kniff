@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
-<title>OFA one for all</title>
-<meta name="claude:search" content="Website für OFA one for all, eine kostenlose Linux-Oberfläche für die ganze Familie: Umsteiger, Kinder, Teens, Studis, Spieler, Nerds und Bürohelden. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von zweiundzwanzig Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, Zwischenablagen, Widgets, Einstellungen, nachgestellter KI-Helfer, neun Profile), Handy-Meldungen am Rechner, Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
-<meta name="description" content="OFA one for all: eine Linux-Oberfläche für alle, die an deinem Rechner sitzen. Kostenlos und quelloffen.">
+<title>Rastona: Linux, leicht für alle</title>
+<meta name="claude:search" content="Website für Rastona, eine kostenlose Linux-Oberfläche für die ganze Familie: Umsteiger, Kinder, Teens, Studis, Spieler, Nerds und Bürohelden. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von zweiundzwanzig Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, Zwischenablagen, Widgets, Einstellungen, nachgestellter KI-Helfer, neun Profile), Handy-Meldungen am Rechner, Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
+<meta name="description" content="Rastona: eine Linux-Oberfläche für alle, die an deinem Rechner sitzen. Kostenlos und quelloffen.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://cullmanns.de/"><meta property="og:locale" content="de_DE">
-<meta property="og:title" content="OFA one for all"><meta property="og:description" content="Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Gleich im Browser ausprobieren.">
+<meta property="og:title" content="Rastona: Linux, leicht für alle"><meta property="og:description" content="Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Gleich im Browser ausprobieren.">
 <meta property="og:image" content="https://cullmanns.de/img/teilen.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="font/onest.woff2" as="font" type="font/woff2" crossorigin>
@@ -40,8 +40,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #start{background:var(--bg) center/cover;min-height:calc(100svh - 64px);display:grid;align-items:center;padding-block:clamp(28px,5vw,64px)}
 #start .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:end}
 #haupt .inhalt{padding:clamp(24px,4vw,52px)}
-h1{line-height:.9;letter-spacing:-.05em;font-weight:800;font-size:clamp(84px,14vw,176px)}
-h1 span{display:block;font-size:.262em;letter-spacing:-.03em;line-height:1.1;margin-top:.25em}
+h1{line-height:.9;letter-spacing:-.05em;font-weight:800;font-size:clamp(56px,10vw,140px);font-size:min(27cqi,150px)}#haupt .inhalt{container-type:inline-size}
+h1 span{display:block;font-size:max(.29em,24px);letter-spacing:-.03em;line-height:1.1;margin-top:.25em}
 #haupt p{font-size:clamp(18px,1.9vw,22px);line-height:1.45;margin-top:22px;max-width:34ch}
 .tun{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 #wer .liste{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
@@ -157,7 +157,7 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 @media(max-width:1140px){#tipp{display:none}#uhr{margin-left:auto}}
 @media(max-width:1100px){#leute .k{grid-template-columns:repeat(2,minmax(0,1fr))}#leute .p:last-child{grid-column:1/-1}}
 @media(max-width:1000px){#gal{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:820px){#handy .buehne,.funk{grid-template-columns:minmax(0,1fr)}.schirm{order:-1;aspect-ratio:4/3}.phon>div{min-height:0}#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}h1{font-size:clamp(84px,25vw,176px)}}
+@media(max-width:820px){#handy .buehne,.funk{grid-template-columns:minmax(0,1fr)}.schirm{order:-1;aspect-ratio:4/3}.phon>div{min-height:0}#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}}
 @media(max-width:620px){#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
 @media(max-width:760px){.vier,.mehr,#wort dl{grid-template-columns:minmax(0,1fr)}.vier,.mehr{gap:48px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -166,18 +166,18 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <main>
 <section id="start"><div class="in">
   <div class="fen" id="haupt"><div class="titel">Willkommen<svg width="58" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M0 6h10M24 1h10v10H24zM48 1l10 10M58 1L48 11"/></svg></div>
-    <div class="inhalt"><h1>OFA<span>one for all</span></h1>
+    <div class="inhalt"><h1>Rastona<span>Leicht für alle</span></h1>
     <p>Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Jeder bekommt seinen Schreibtisch, und alle bedienen dasselbe System.</p>
-    <div class="tun"><a class="knopf" href="#holen">Kostenlos holen</a><a class="knopf leer" href="#probieren">Gleich hier ausprobieren</a></div><p class="phase"><b>Testphase.</b> OFA ist schon voll funktional und darf ausprobiert werden. Nur der Name ändert sich wahrscheinlich noch.</p></div></div>
+    <div class="tun"><a class="knopf" href="#holen">Kostenlos holen</a><a class="knopf leer" href="#probieren">Gleich hier ausprobieren</a></div><p class="phase"><b>Testphase.</b> Rastona ist schon voll funktional und darf ausprobiert werden.</p></div></div>
   <div class="fen" id="wer"><div class="titel">Wer sitzt gerade davor?</div><div class="liste" role="group" aria-label="Wer sitzt gerade davor?"></div><p id="wersatz" aria-live="polite"></p></div>
 </div></section>
 
 <section id="probieren" class="weiss band"><div class="in"><h2>Setz dich einfach davor</h2><p class="vor">Das hier ist kein Bild. Öffne das Startmenü, klick dich durch die Ordner, tippe im Terminal „help“, dreh an den Einstellungen, frag den nachgestellten KI-Helfer.</p>
 <div class="wahl" role="group" aria-label="Wessen Schreibtisch?"></div>
-<p id="setuphin">Vier Fenster, gleich an ihrem Platz. Klick unten in der Leiste auf das <b>F</b> für Freizeit: Schon liegen andere Programme an anderen Stellen, und mit dem <b>A</b> für Arbeit ist alles wieder da. In OFA merkst du dir so ein Setup mit <kbd>Win</kbd> + <kbd>U</kbd>. Es startet auch Programme, die noch nicht laufen. Mehrere Arbeitsflächen wechselst du mit <kbd>Win</kbd> + <kbd>Strg</kbd> + <kbd>→</kbd>.</p></div>
+<p id="setuphin">Vier Fenster, gleich an ihrem Platz. Klick unten in der Leiste auf das <b>F</b> für Freizeit: Schon liegen andere Programme an anderen Stellen, und mit dem <b>A</b> für Arbeit ist alles wieder da. In Rastona merkst du dir so ein Setup mit <kbd>Win</kbd> + <kbd>U</kbd>. Es startet auch Programme, die noch nicht laufen. Mehrere Arbeitsflächen wechselst du mit <kbd>Win</kbd> + <kbd>Strg</kbd> + <kbd>→</kbd>.</p></div>
 <div class="in"><p class="nurdemo"><b>Nur eine Demo.</b> Sie läuft in deinem Browser und zeigt einen kleinen Teil. Das Original kann natürlich viel mehr.</p><div class="desk" id="desk"></div><button id="dv">Vollbild beenden</button>
 <div class="tun2"><div class="tasten" id="kb"></div><div class="tasten wort" id="oe"><span>Öffnen:</span><button data-o="start">Startmenü</button><button data-o="dateien">Dateien</button><button data-o="terminal">Terminal</button><button data-o="ablage">Zwischenablage</button><button data-o="zeit">Widgets</button><button data-o="einstellungen">Einstellungen</button><button data-o="ki">KI-Helfer</button><button data-o="spiel">Spielmodus</button></div><button class="knopf" id="voll">Im Vollbild ausprobieren</button></div>
-<p class="hin">Q, W, A und S liegen auf der Tastatur wie die vier Ecken auf dem Bildschirm. In OFA hältst du dazu die <kbd>Win</kbd>-Taste, hier reicht der Buchstabe, sobald du den Schreibtisch angeklickt hast. <kbd>V</kbd> zeigt alles Kopierte, <kbd>C</kbd> die Widgets, <kbd>I</kbd> die Einstellungen, <kbd>J</kbd> die KI-Freigabe (in OFA zusätzlich mit <kbd>Umschalt</kbd>). </p></div></section>
+<p class="hin">Q, W, A und S liegen auf der Tastatur wie die vier Ecken auf dem Bildschirm. In Rastona hältst du dazu die <kbd>Win</kbd>-Taste, hier reicht der Buchstabe, sobald du den Schreibtisch angeklickt hast. <kbd>V</kbd> zeigt alles Kopierte, <kbd>C</kbd> die Widgets, <kbd>I</kbd> die Einstellungen, <kbd>J</kbd> die KI-Freigabe (in Rastona zusätzlich mit <kbd>Umschalt</kbd>). </p></div></section>
 
 <section id="handy" class="band"><div class="in"><h2>Dein iPhone klingelt jetzt am Rechner</h2><p class="vor">Das Handy bleibt in der Tasche. Nachrichten und Anrufe erscheinen auf dem Bildschirm, über Bluetooth und ohne App. Tipp auf dem Handy etwas an und schau, was am Rechner passiert.</p>
 <div class="buehne"><div class="phon"><div><time></time><button data-m="0"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2-.1-3-.4L5 20l.8-3.600C4 15.100 3 13.200 3 11c0-4 4-7 9-7z"/></svg></i><span><b>Lina</b>Skatepark um vier?</span></button><button data-m="1"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2-.1-3-.4L5 20l.8-3.600C4 15.100 3 13.200 3 11c0-4 4-7 9-7z"/></svg></i><span><b>Lerngruppe</b>Raum geändert: heute B 204</span></button><button data-m="2"><i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3l3 5-2 2c1 2.500 3.500 5 6 6l2-2 5 3c0 2.500-2 4-4 4C10 21 3 14 3 7c0-2 1.500-4 4-4z"/></svg></i><span><b>Papa</b>ruft an</span></button></div></div>
@@ -185,19 +185,19 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <div class="funk"><div><h3>iPhone: einmal koppeln</h3><p>Mitteilungen erlauben, fertig. Anrufe nimmst du am Rechner an oder lehnst sie ab. WLAN braucht es dafür nicht. Zurückschreiben geht nur am iPhone.</p></div><div><h3>Android: über das WLAN</h3><p>Hier hilft die kostenlose App KDE Connect. Sie zeigt Meldungen am Rechner und lässt dich antworten, wenn die App auf dem Handy es anbietet.</p></div><div><h3>Fotos: Code lesen, fertig</h3><p>Tafelbild oder Party, in beide Richtungen und ohne App. Handy und Rechner müssen im selben WLAN sein. Manche Schul- und Uninetze sperren das, dann hilft ein Kabel.</p></div></div>
 <div class="tun"><button class="knopf" data-p="teens" data-hin="1">Als Teenager ausprobieren</button><button class="knopf leer" data-p="studis" data-hin="1">Als Studi ausprobieren</button></div></div></section>
 
-<section id="leute"><div class="weiss band"><div class="in"><h2>Neun Leute, neun Schreibtische, ein OFA</h2><p class="vor">Sonst muss sich die Familie auf ein Aussehen einigen. OFA passt sich dem an, der sich anmeldet, vom ersten Klick bis zum eigenen Server.</p></div></div><div class="k"></div></section>
+<section id="leute"><div class="weiss band"><div class="in"><h2>Neun Leute, neun Schreibtische, ein Rastona</h2><p class="vor">Sonst muss sich die Familie auf ein Aussehen einigen. Rastona passt sich dem an, der sich anmeldet, vom ersten Klick bis zum eigenen Server.</p></div></div><div class="k"></div></section>
 
 
 <section id="skins" class="band"><div class="in"><h2>Zweiundzwanzig Skins, und jeder darf anders sein</h2><p class="vor">Ein Skin ändert Farben, Leiste, Startmenü und Fenster auf einmal. Klick einen an, diese Seite zieht mit um.</p><div id="gal"></div><p id="skinsatz" aria-live="polite"></p></div></section>
 
-<section id="drin" class="weiss band"><div class="in"><h2>Vier Dinge, die du nie wieder hergibst</h2><p class="vor">Echte Bilder aus OFA. Alle vier kannst du oben am Schreibtisch gleich anfassen.</p>
+<section id="drin" class="weiss band"><div class="in"><h2>Vier Dinge, die du nie wieder hergibst</h2><p class="vor">Echte Bilder aus Rastona. Alle vier kannst du oben am Schreibtisch gleich anfassen.</p>
 <div class="vier">
 <figure><img src="img/f-ablage2.webp" alt="Liste „Alles Kopierte“ mit nummerierten Einträgen, zwei davon festgehalten" width="556" height="348" loading="lazy"><div><h3>Kopiert ist kopiert</h3><p>Neues Kopieren löscht das alte nicht mehr. <kbd>Win</kbd> + <kbd>V</kbd> zeigt alles, eine Ziffer fügt es ein. Texte und Bilder, die letzten zwanzig sind da, die ersten neun mit einer Ziffer. Was du oft brauchst, etwa deine Adresse, bleibt mit <kbd>F</kbd> für immer auf seiner Ziffer.</p><button class="knopf leer" data-zeig="ablage">Zwischenablagen ausprobieren</button></div></figure>
 <figure><img src="img/f-widgets3.webp" alt="Schreibtisch mit angedocktem Einkaufszettel und Gewohnheiten, dazu die Zwischenablage als Widget" width="1120" height="700" loading="lazy"><div><h3>Dein Tag, immer im Blick</h3><p>Klick auf die Uhr: Wetter, Termine, Aufgaben, Timer. Was du ständig brauchst, legst du auf den Schreibtisch, ziehst es groß oder dockst es am Rand an. Fenster machen ihm dann Platz.</p><button class="knopf leer" data-zeig="zeit">Widgets ausprobieren</button></div></figure>
 <figure><img src="img/f-einstellungen.webp" alt="Einstellungsfenster mit der Seite Bildschirme" width="800" height="500" loading="lazy"><div><h3>Alles einstellbar. Nichts Pflicht.</h3><p>Über 300 Einstellungen, jede in Worten, die man versteht. Die Suche findet sie sofort. Wer nichts ändert, hat trotzdem ein fertiges System.</p><button class="knopf leer" data-zeig="einstellungen">Einstellungen ausprobieren</button></div></figure>
 <figure><img src="img/f-ki.webp" alt="Freigabe der KI-Helfer: Nur reden, Bestimmte Ordner, Bestimmte Programme" width="800" height="500" loading="lazy"><div><h3>KI arbeitet für dich, nicht hinter dir</h3><p>Ab Werk aus. Schaltest du sie ein, wählst du auch, was sie sehen darf. <kbd>Win</kbd> + <kbd>Esc</kbd> beendet alle Helfer sofort. Kein Interesse? Dann blendest du auch den Knopf aus.</p><button class="knopf leer" data-zeig="ki">KI-Helfer ausprobieren</button></div></figure>
 </div>
-<p class="hin">Du suchst dir den KI-Helfer selbst aus, zum Beispiel Claude Code, Codex, GitHub Copilot oder Mistral Vibe. Jeder braucht ein eigenes Konto beim Anbieter, manche kosten Geld. Was ein Helfer lesen darf, geht an diesen Anbieter. Die Freigaben gelten für Helfer, die du über OFA startest. In der Demo oben antwortet keine echte KI.</p>
+<p class="hin">Du suchst dir den KI-Helfer selbst aus, zum Beispiel Claude Code, Codex, GitHub Copilot oder Mistral Vibe. Jeder braucht ein eigenes Konto beim Anbieter, manche kosten Geld. Was ein Helfer lesen darf, geht an diesen Anbieter. Die Freigaben gelten für Helfer, die du über Rastona startest. In der Demo oben antwortet keine echte KI.</p>
 <h3 class="auch">Und das ist auch drin</h3>
 <dl class="mehr">
 <div><dt><img src="img/m-exe.webp" alt="Assistent erklärt die Installation von Notepad++ in vier Schritten" width="896" height="560" loading="lazy">Windows-Programme</dt><dd>Doppelklick auf die .exe, und ein Assistent führt durch die Installation. Nicht jedes Programm läuft.</dd></div>
@@ -209,38 +209,39 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <div><dt><img src="img/m-text.webp" alt="Suche nach „rechnung“ findet zwei gescannte Briefe" width="720" height="450" loading="lazy">Text in Bildern finden</dt><dd>Die Suche liest auch Fotos und gescannte Briefe.</dd></div>
 <div><dt><img src="img/m-malen.webp" alt="Bildschirmfoto mit rotem Pfeil und dem Text „Hier klicken!“" width="1104" height="690" loading="lazy">Aufnehmen und bemalen</dt><dd>Bildschirm filmen, Fotos beschriften, Stellen unkenntlich machen.</dd></div>
 <div><dt><img src="img/m-setups.webp" alt="Übersicht der Setups mit den Karten Arbeit und Privat" width="464" height="290" loading="lazy">Setups für alles, was zusammengehört</dt><dd><kbd>Win</kbd> + <kbd>U</kbd> merkt sich offene Programme und ihre Plätze. Ein Klick, und alles liegt wieder so da.</dd></div>
-<div><dt><img src="img/m-suche.webp" alt="Fenster „Was klappt nicht?“ mit Themen wie Handy, Internet, Ton und Drucker" width="712" height="445" loading="lazy">Fehlersuche ohne Fachwörter</dt><dd>Sag, was nicht klappt, vom Drucker bis zum WLAN. OFA sieht nach, woran es liegt, und verändert dabei nichts.</dd></div>
+<div><dt><img src="img/m-suche.webp" alt="Fenster „Was klappt nicht?“ mit Themen wie Handy, Internet, Ton und Drucker" width="712" height="445" loading="lazy">Fehlersuche ohne Fachwörter</dt><dd>Sag, was nicht klappt, vom Drucker bis zum WLAN. Rastona sieht nach, woran es liegt, und verändert dabei nichts.</dd></div>
 <div><dt><img src="img/m-widgets.webp" alt="Widgets: Zwischenablage, Einkaufszettel, Gewohnheiten, Stundenplan, Geburtstage, Lernzeit, Karteikarten und Würfel" width="1072" height="670" loading="lazy">31 Widgets, für jeden das Richtige</dt><dd>Einkaufszettel, Stundenplan, Karteikarten, Müllabfuhr, Stempeluhr und mehr. Du suchst dir aus, was du brauchst.</dd></div>
 <div><dt><img src="img/m-kifrage.webp" alt="Frage an die KI zu einer Einladung, mit dem verschickten Text und der Antwort" width="556" height="347" loading="lazy">KI dazu fragen</dt><dd>Rechtsklick auf eine Datei, Frage stellen. Vorher siehst du genau, welcher Text verschickt würde. Nur, wenn du die KI eingeschaltet hast.</dd></div>
 </dl></div></section>
 
-<section id="wort"><div class="in"><div class="fen"><h2>Computer nerven genug. OFA nicht.</h2><p class="vor">Kopiertes ist weg, Fenster liegen übereinander, das Update hat etwas zerschossen. Alles unnötig, alles lösbar. Darum bauen wir OFA, und daran lassen wir uns messen.</p>
+<section id="wort"><div class="in"><div class="fen"><h2>Computer nerven genug. Rastona nicht.</h2><p class="vor">Kopiertes ist weg, Fenster liegen übereinander, das Update hat etwas zerschossen. Alles unnötig, alles lösbar. Darum bauen wir Rastona, und daran lassen wir uns messen.</p>
 <dl>
-<div><dt>Wer lesen kann, kann OFA.</dt><dd>Auch wer noch nie an einem Computer saß. Ein Rundgang holt dich ab, und jede Frage steht in ganzen Sätzen da.</dd></div>
-<div><dt>Für jeden Kopf und jeden Job.</dt><dd>Schule, Zocken, Büro, Server oder Haushalt: OFA passt sich der Arbeit an, nicht umgekehrt.</dd></div>
+<div><dt>Wer lesen kann, kann Rastona.</dt><dd>Auch wer noch nie an einem Computer saß. Ein Rundgang holt dich ab, und jede Frage steht in ganzen Sätzen da.</dd></div>
+<div><dt>Für jeden Kopf und jeden Job.</dt><dd>Schule, Zocken, Büro, Server oder Haushalt: Rastona passt sich der Arbeit an, nicht umgekehrt.</dd></div>
 <div><dt>Einfach anfangen. Grenzenlos weitermachen.</dt><dd>Am ersten Tag siehst du nur das Nötige. „Für Experten“ öffnet den ganzen Rest.</dd></div>
 <div><dt>Deine KI, deine Regeln.</dt><dd>Offen für viele Anbieter, eng begrenzt, wenn du es willst, und ganz aus, wenn nicht.</dd></div>
 <div><dt>Arbeit, die leicht von der Hand geht.</dt><dd>Vieles gleichzeitig kopiert, Gelöschtes mit <kbd>Strg</kbd> + <kbd>Z</kbd> zurück, auf Wunsch ein Rückweg vor jedem Update.</dd></div>
 <div><dt>Wirklich alle.</dt><dd>Eine größere Anzeige und einfachere Bedienung gibt es schon. Mehr Bedienungshilfen und weitere Sprachen folgen. <span class="geplant">Geplant</span></dd></div>
 </dl></div></div></section>
 
-<section id="holen" class="band"><div class="in"><h2>Ein Befehl für viele Linux-Systeme</h2><p class="vor">OFA zieht neben deiner jetzigen Oberfläche ein. Die bleibt, wie sie ist, und du wählst bei jeder Anmeldung neu.</p>
+<section id="holen" class="band"><div class="in"><h2>Ein Befehl für viele Linux-Systeme</h2><p class="vor">Rastona zieht neben deiner jetzigen Oberfläche ein. Die bleibt, wie sie ist, und du wählst bei jeder Anmeldung neu.</p>
 <div class="holen"><div>
 <div class="befehl"><div>Im Terminal deines Linux-Rechners<button id="kopie">Kopieren</button></div><code id="bef">wget -qO- https://raw.githubusercontent.com/mcullmann/kniff/main/installieren | sh</code></div>
-<ol class="schritte"><li>Der Assistent fragt: Express oder selbst auswählen? Jede Wahl ist erklärt.</li><li>Abmelden und im Anmeldebild die Sitzung „Kniff“ wählen. Unter diesem Namen führt das Programm OFA im Moment.</li><li>Anmelden. Ein kurzer Rundgang zeigt Skins und erste Tasten, „Überspringen“ geht immer.</li></ol>
+<ol class="schritte"><li>Der Assistent fragt: Express oder selbst auswählen? Jede Wahl ist erklärt.</li><li>Abmelden und im Anmeldebild die Sitzung „Rastona“ wählen. Steht dort „Kniff“, ist es dasselbe: So hieß Rastona früher.</li><li>Anmelden. Ein kurzer Rundgang zeigt Skins und erste Tasten, „Überspringen“ geht immer.</li></ol>
 <p style="margin-top:24px"><a href="https://github.com/mcullmann/kniff">Quelltext auf GitHub</a> · <a href="https://github.com/mcullmann/kniff/blob/main/docs/installation.md">Handbuch zu jedem Paket</a></p>
 </div><div><h3>Wo es schon geprüft ist</h3><ul class="sys"></ul><p style="margin-top:16px;color:var(--nebentext);font-size:15px">Geprüft heißt: in Testumgebungen mit virtuellem Bildschirm eingerichtet, bedient und wieder entfernt, zuletzt mit unterschiedlichen Fassungen. Eine systematische Prüfung auf echten Rechnern steht noch aus.</p></div></div></div></section>
 
 <section class="weiss band"><div class="in"><h2>Was alle zuerst fragen</h2><div class="fragen">
-<div><h3>Was kostet OFA?</h3><p>Nichts. OFA ist freie Software unter der GPL 3 oder neuer. Jeder darf es nutzen, ansehen, ändern und weitergeben.</p></div>
-<div><h3>Muss ich mein Linux neu installieren?</h3><p>Nein. OFA ist eine Oberfläche, kein eigenes Betriebssystem. Es kommt als Paket dazu und lässt sich genauso wieder entfernen.</p></div>
+<div><h3>Was heißt Rastona?</h3><p>Der Name kommt vom altgriechischen Wort „rhastōnē“. Es bedeutet Leichtigkeit und Bequemlichkeit, und genau so soll sich dein Rechner anfühlen.</p></div>
+<div><h3>Was kostet Rastona?</h3><p>Nichts. Rastona ist freie Software unter der GPL 3 oder neuer. Jeder darf es nutzen, ansehen, ändern und weitergeben.</p></div>
+<div><h3>Muss ich mein Linux neu installieren?</h3><p>Nein. Rastona ist eine Oberfläche, kein eigenes Betriebssystem. Es kommt als Paket dazu und lässt sich genauso wieder entfernen.</p></div>
 <div><h3>Ich habe noch Windows. Geht das?</h3><p>Du brauchst zuerst ein Linux, zum Beispiel Linux Mint. Sichere vorher deine Dateien. Danach holt der Umzugshelfer sie von der Windows-Platte.</p></div>
-<div><h3>Ist es schon fertig?</h3><p>OFA ist in der Testphase, aber schon voll funktional. Ausprobieren ist ausdrücklich erwünscht. Es steht bei Fassung 0.60 und wächst schnell, und der Name ändert sich wahrscheinlich noch. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
+<div><h3>Ist es schon fertig?</h3><p>Rastona ist in der Testphase, aber schon voll funktional. Ausprobieren ist ausdrücklich erwünscht. Es steht bei Fassung 0.60 und wächst schnell. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
 </div></div></section>
 
-<section id="ende"><div class="in"><div class="fen"><h2>Und wer sitzt bei dir davor?</h2><p class="vor">Richte OFA einmal ein und lass alle selbst wählen.</p><div class="tun"><a class="knopf" href="#holen">OFA holen</a><a class="knopf leer" href="#start">Noch einmal umschalten</a></div></div></div></section>
+<section id="ende"><div class="in"><div class="fen"><h2>Und wer sitzt bei dir davor?</h2><p class="vor">Richte Rastona einmal ein und lass alle selbst wählen.</p><div class="tun"><a class="knopf" href="#holen">Rastona holen</a><a class="knopf leer" href="#start">Noch einmal umschalten</a></div></div></div></section>
 </main>
-<footer class="weiss"><div class="in"><p>OFA one for all ist ein unabhängiges Projekt. Windows, macOS und andere genannte Namen gehören ihren Inhabern, es besteht keine Verbindung zu ihnen.</p><p>Bilder: OFA in der Testumgebung, die Konten sind erfunden. Programmsymbole: <a href="https://github.com/PapirusDevelopmentTeam/papirus-icon-theme">Papirus</a>, GPL 3. Spielszenen: selbst aufgenommen in <a href="https://www.redeclipse.net/">Red Eclipse</a>, © Red Eclipse Team, Karte „Cutec“ © Raiden, zugeschnitten, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.de">CC BY-SA 3.0</a>.</p>
+<footer class="weiss"><div class="in"><p>Rastona ist ein unabhängiges Projekt. Windows, macOS und andere genannte Namen gehören ihren Inhabern, es besteht keine Verbindung zu ihnen.</p><p>Bilder: Rastona in der Testumgebung, die Konten sind erfunden. Programmsymbole: <a href="https://github.com/PapirusDevelopmentTeam/papirus-icon-theme">Papirus</a>, GPL 3. Spielszenen: selbst aufgenommen in <a href="https://www.redeclipse.net/">Red Eclipse</a>, © Red Eclipse Team, Karte „Cutec“ © Raiden, zugeschnitten, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.de">CC BY-SA 3.0</a>.</p>
 <div id="impressum"><h3>Impressum</h3><p>Michael Cullmann<br>Anschrift folgt</p></div><div><h3>Datenschutz</h3><p>Keine Cookies, keine Zählung, keine fremden Dienste auf der Seite. Dein gewählter Skin bleibt in deinem Browser gespeichert. Unter cullmanns.de liefert GitHub Pages die Seite aus und verarbeitet dabei technische Daten wie deine IP-Adresse.</p></div></div></footer>
 
 <nav id="leiste" aria-label="Hauptnavigation"><a class="st" href="#start" aria-label="Zum Anfang"><svg width="28" height="28" fill="currentColor" aria-hidden="true"><rect width="12.5" height="17" rx="2.5"/><rect x="15" width="13" height="10" rx="2.5"/><rect y="19.5" width="12.5" height="8.5" rx="2.5"/><rect x="15" y="12.5" width="13" height="15.5" rx="2.5"/></svg></a><a href="#probieren">Probieren</a><a href="#handy">Handy</a><a href="#leute">Für wen</a><a href="#skins">Skins</a><a href="#drin">Drin</a><a href="#holen">Holen</a><div id="tipp"><kbd>Q</kbd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd> schieben unter „Probieren“ das Fenster</div><div id="uhr"></div></nav>
@@ -281,7 +282,7 @@ const P=[
  ['nerds','graphit','Nerds','leben im Terminal','Jede Farbe, jede Taste, jede Leiste nach Wunsch. Ordner, Terminal und Browser in einem Fenster, Server mit Win + Strg + Ziffer.','Skin Graphit in Grün auf Schwarz: drei Terminals und ein Dateifenster, je ein Viertel, dahinter Zeichenregen'],
  ['buero','feinschliff','Bürohelden','haben alles im Blick','Ordner, Tabelle, Brief und Notizen teilen sich den Bildschirm. Win + Q, W, A und S legen jedes Fenster in seine Ecke.','Skin Feinschliff: Dateien, Tabelle, Brief und Notizen in je einem Viertel des Bildschirms'],
  ['jedermann','weitblick','Jedermann','will, dass es einfach geht','Klare Flächen, wenige Knöpfe, Einstellungen in ganzen Sätzen. Sicherung und Hilfe sind nur ein paar Klicks entfernt.','Skin Weitblick: schmale Leiste links und das Startmenü mit wenigen großen Kacheln']];
-/* Was ein Profil über den Skin hinaus ändert, wie „Anpassen“ in OFA */
+/* Was ein Profil über den Skin hinaus ändert, wie „Anpassen“ in Rastona */
 const E={spieler:{bg:'bg/spiel.webp'},nerds:{bg:'bg/matrix.webp',fenster:'#06130c',flaeche:'#030a06',text:'#d8ffe5',nebentext:'#8ccaa2',linie:'#17492d',akzent:'#3dff7c',akzenttext:'#00210c',bar:'linear-gradient(#020a05,#020a05)',bt:'#d8ffe5',ba:'#3dff7c'}};
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],R=document.documentElement;
 const KEYS=['fenster','flaeche','text','nebentext','linie','akzent','akzenttext','bar','bt','ba'];
@@ -295,8 +296,8 @@ let halt;const skin=(id,merke,wer)=>{const s=by(id)||by('lichtkante');const o=R.
  $$('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s.id));
  $('#skinsatz').textContent=`${s.n}: ${s.b}`;
  halt&&halt();halt=null;$('#regen')?.remove();if(wer==='nerds'){const c=document.createElement('canvas');c.id='regen';c.setAttribute('aria-hidden','true');$('#start').prepend(c);halt=OFARegen(c,20)}
- if(merke)try{localStorage.ofaSkin=s.id}catch{}};
-let alt;try{alt=localStorage.ofaSkin}catch{}
+ if(merke)try{localStorage.rastonaSkin=s.id}catch{}};
+let alt;try{alt=localStorage.rastonaSkin||localStorage.ofaSkin}catch{}
 skin(alt||'vertraut');
 $$('[data-s]').forEach(b=>b.addEventListener('click',()=>skin(b.dataset.s,1)));
 
