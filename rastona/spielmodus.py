@@ -132,7 +132,8 @@ class Spielmodus(QObject):
                 self.spielfenster = 0       # ausdrücklich gewünscht: bleibt auch nach dem Spiel an
             return
         if not an:
-            self.abgelehnt = self.spielfenster or (self.k.x.aktiv if self.k.x.vollbild() else 0)
+            nr = self.spielfenster or (self.k.x.aktiv if self.k.x.vollbild() else 0)
+            self.abgelehnt = nr if nr in self.k.x.liste else 0      # ist das Spiel schon zu, bekommt das nächste oft dieselbe Nummer
         self.an, self.spielfenster = an, fenster if an else 0
         self.leistung, self.skin_selbst, self.seit = "", False, time.monotonic()
         self.endeuhr.stop()

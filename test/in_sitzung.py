@@ -3221,11 +3221,13 @@ def spielmodus_und_zurueck():
         assert (datei.read_bytes() if datei.exists() else b"") == gemerkt, "der Spielmodus hat Einstellungen verändert"
         subprocess.run(["rastona", "einstellen", "spiel.selbst=an"], check=True)
         time.sleep(.5)
-        subprocess.Popen(["xterm", "-class", "steam_app_1", "-fullscreen", "-e", "cat"], stderr=subprocess.DEVNULL)
-        assert warte(an, 10), "ein Spiel im Vollbild schaltet ihn nicht ein"
-        for f in x.programme():
-            x.schliesse(f["nr"])
-        assert warte(lambda: stand() == vorher, 12), "nach dem Spiel bleibt er an"
+        for mal in (1, 2, 3):       # das nächste Spiel bekommt oft dieselbe Fensternummer
+            subprocess.Popen(["xterm", "-class", "steam_app_1", "-fullscreen", "-e", "cat"], stderr=subprocess.DEVNULL)
+            assert warte(an, 10), f"ein Spiel im Vollbild schaltet ihn beim {mal}. Mal nicht ein"
+            for f in x.programme():
+                x.schliesse(f["nr"])
+            assert warte(lambda: stand() == vorher, 12), f"nach dem {mal}. Spiel bleibt er an"
+            time.sleep(1)
     finally:
         d.close()
         subprocess.run(["rastona", "einstellen", "spiel.selbst="], check=True)

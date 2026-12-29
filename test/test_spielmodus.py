@@ -177,6 +177,15 @@ class Ablauf(unittest.TestCase):
         self.fenster(f2=("tux", True))
         self.assertTrue(self.s.an)
 
+    def test_zweiter_start_mit_derselben_fensternummer(self):
+        self.werte["spiel.selbst"] = True
+        for beenden in (self.s.spiel_zu_ende, lambda: self.s.setze(False), self.s.spiel_zu_ende):
+            self.fenster(f1=("tux", True))
+            self.assertTrue(self.s.an)
+            self.fenster()
+            beenden()                   # danach meldet sich nichts mehr, bis das nächste Spiel aufgeht
+            self.assertFalse(self.s.an)
+
     def test_von_hand_eingeschaltet_bleibt_an(self):
         self.werte["spiel.selbst"] = True
         self.s.setze(True)
