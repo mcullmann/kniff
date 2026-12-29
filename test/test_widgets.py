@@ -415,6 +415,22 @@ class Aufbau(unittest.TestCase):
         self.assertEqual(d["allgemein"], widgets.ALLGEMEIN)
         self.assertEqual(len(widgets.eigene_termine(d["eigene"], date(2026, 1, 1), date(2027, 12, 31))), 2)
 
+    def test_mein_rechner_uebernimmt_alte_schalter(self):
+        """Bis 0.63 gab es feste Zeilen und Schalter. Was an war, bleibt; die Temperatur kommt dazu."""
+        def zeilen(**o):
+            w = widgets.gueltig({"spalten": [[{"id": "r", "art": "rechner", "o": o}]]})["spalten"][0][0]["o"]
+            return [z["was"] or z["art"] for z in w["zeilen"]], w["prozesse"]
+        self.assertEqual(zeilen(verlauf=False, prozesse=0), (["cpu", "grad", "ram", "platte"], 5))
+        self.assertEqual(zeilen(verlauf=True, netz=True, temperatur=True, laufwerke="/mnt/a, quatsch", prozesse=3),
+                         (["cpu", "grad", "ram", "platte", "/mnt/a", "verlauf", "netz", "prozesse"], 3))
+        self.assertEqual(zeilen(zeilen=[{"art": "ram", "was": ""}, {"art": "gibtsnicht"}, {"art": "ram"}, {"art": "cpu"}]), (["ram", "cpu"], 5), "Eigene Reihenfolge bleibt, Fremdes und Doppeltes fällt weg")
+        self.assertEqual(zeilen(zeilen=[])[0], [], "Wer alles herausnimmt, bekommt es nicht zurück")
+
+    def test_mein_rechner_kennt_jede_zeile(self):
+        text = (WURZEL / "rastona/qml/WRechner.qml").read_text("utf-8")
+        for z in widgets.NACH_ART["rechner"]["zeilen"]:
+            self.assertIn(f'case "{z["art"]}":', text)
+
     def test_grenzen_der_flaeche(self):
         a = widgets.gueltig({"allgemein": {"spalten": 99, "breite": 1, "abstand": True, "fremd": 1}})["allgemein"]
         self.assertEqual((a["spalten"], a["breite"], a["abstand"], a["fremd"]), (5, 280, 12, False))

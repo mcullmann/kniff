@@ -648,6 +648,19 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Rastona. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
+**Mein Rechner.** Das Widget besteht aus frei wählbaren Zeilen, deren Reihenfolge sich mit der Maus oder über Pfeile ändern lässt; ab Werk zeigt es Prozessor, Temperatur des Prozessors, Arbeitsspeicher und Festplatte. Sämtliche Werte werden nur gelesen (`rastona/fuehler.py`), und zwar nur, solange eine entsprechende Zeile sichtbar ist. Größen, für die der Rechner keinen Fühler meldet, werden beim Einstellen als nicht messbar genannt und in der Anzeige ausgelassen.
+
+![„Mein Rechner“ mit Beispielwerten, rechts beim Auswählen und Ordnen](docs/bilder/mein-rechner.png)
+
+| Größe | Quelle |
+|---|---|
+| Temperatur des Prozessors | `/sys/class/hwmon` (`coretemp`, `k10temp`, `zenpower` und weitere; bevorzugt der Fühler für den gesamten Prozessor), ersatzweise `/sys/class/thermal` |
+| Temperatur der Festplatte, Lüfter | `/sys/class/hwmon` (`nvme`, `drivetemp`; `fan*_input`) |
+| Grafikkarte: Auslastung, Speicher, Temperatur | AMD: `/sys/class/drm` und `hwmon`; NVIDIA: `nvidia-smi`, sofern vorhanden, höchstens alle 5 Sekunden; Intel: allenfalls die Temperatur. Eine Karte im Ruhezustand wird nicht geweckt |
+| Akku, Stromverbrauch | `/sys/class/power_supply`; der Verbrauch entspricht der Entladeleistung des Akkus und ist im Netzbetrieb daher nicht bestimmbar |
+| Prozessor, Kerne, Tempo, Speicher, Last, Netz, Laufwerke, Programme | `/proc` und `/sys/devices/system/cpu` |
+| Adresse im Heimnetz | Wahl des Netzwegs durch den Kernel; es wird nichts übertragen |
+
 **Passwörter aus KeePassXC.** Das Widget setzt ein eingerichtetes KeePassXC voraus und schlägt die dort zuletzt geöffnete Datenbank (`.kdbx`) vor. Zum Entschlüsseln dient ausschließlich dessen Kommandozeilenprogramm `keepassxc-cli`; die Datenbank wird nur gelesen. Angelegt und geändert werden Einträge in KeePassXC selbst; Änderungen an der Datei übernimmt das Widget bei der nächsten Suche.
 
 ![Widget „Passwörter“ mit Beispieldaten](docs/bilder/passwoerter.png)
@@ -678,7 +691,7 @@ Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beid
 | Wetter | Einheiten, Zahl der Tage, Schrittweite, Messwerte, Wettermodell, Abrufabstand |
 | Uhr | Sekunden, 12-Stunden-Zählung, freies Format, beliebige Zeitzonen |
 | Schlagzeilen | mehrere Adressen, Wortfilter, Zahl der Einträge, Abrufabstand |
-| Mein Rechner | Verlauf, einzelne Kerne, Temperatur, Netz, Laufzeit und Last, Prozesse, weitere Laufwerke, Messabstand |
+| Mein Rechner | Zahl der gezeigten Programme, Schwelle für die rote Anzeige der Temperatur, Celsius oder Fahrenheit, Balken, Messabstand |
 | Einkaufszettel, Lernzeit, Karteikarten, Stempeluhr | Sortierung und Vorschläge; Dauer der Abschnitte; Abstände der Wiederholung und Abfragerichtung; Sollzeit und Aufgaben |
 | Internet, Läuft alles? | Reihenfolge der Ziele (mit der Maus oder Pfeilen), Gegenstelle, Messabstand, Datenverkehr, Meldungen |
 | Passwörter | Fristen für Abschließen und Zwischenablage, Schlüsseldatei, Sicherheitsstick, Zahl und Felder der Treffer |
@@ -721,7 +734,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
 | `rastona/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `rastona/funk.py`, `rastona/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
-| `rastona/widgets.py`, `rastona/widgetwerk.py`, `rastona/holen.py`, `rastona/erreichbar.py`, `rastona/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
+| `rastona/widgets.py`, `rastona/widgetwerk.py`, `rastona/fuehler.py`, `rastona/holen.py`, `rastona/erreichbar.py`, `rastona/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
 | `rastona/kalender.py`, `rastona/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `rastona/passwort.py`, `rastona/kdbx.py` | Widget „Passwörter“; Lesen der Datenbank von KeePassXC in einem eigenen Vorgang |
 | `rastona/kinderzeit.py`, `rastona/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Rastona); Anzeige und Aufträge |

@@ -21,7 +21,7 @@ from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, py
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, erreichbar, holen, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
+from . import design, einstellungen, erreichbar, fuehler, holen, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
 from .dienste import rufe  # noqa: E402
 from .kalender import LAENDER, feiertage  # noqa: E402
 from .modell import Zeilen  # noqa: E402
@@ -122,7 +122,25 @@ def bereinigt(o, art):
         o["ort"] = None
     for k, felder in NACH_ART[art].get("listen", {}).items():
         o[k] = widgetwerk.reine_liste(o[k], felder)
+    if art == "rechner":        # nur Bekanntes, und jede Zeile einmal
+        bekannt = {z["art"] for z in NACH_ART[art]["zeilen"]}
+        o["zeilen"] = list({(z["art"], z["was"]): z for z in o["zeilen"] if z["art"] in bekannt}.values())
     return o
+
+
+def rechnerzeilen(eigen):
+    """Bis 0.63 hatte „Mein Rechner“ feste Zeilen und Schalter für weitere. Was an war, bleibt da, in der alten Reihenfolge."""
+    zeilen = [*NACH_ART["rechner"]["vorgabe"]["zeilen"]]
+    orte = eigen.get("laufwerke") if isinstance(eigen.get("laufwerke"), str) else ""
+    zeilen += [{"art": "laufwerk", "was": o.strip()} for o in orte.split(",") if o.strip().startswith("/")]
+    zeilen += [{"art": z, "was": ""} for alt, neu in (("verlauf", ["verlauf"]), ("kerne", ["kerne"]), ("netz", ["netz"]), ("laufzeit", ["laufzeit", "last", "auslagerung"])) if eigen.get(alt) is True for z in neu]
+    zahl = eigen.get("prozesse")
+    aus = {**eigen, "zeilen": zeilen}
+    if type(zahl) is int and zahl > 0:
+        zeilen.append({"art": "prozesse", "was": ""})
+    else:
+        aus.pop("prozesse", None)
+    return aus
 
 
 def gemerktes(m):
@@ -145,6 +163,8 @@ def gueltig(d):
             if hat(w, art=str, id=str) and w["art"] in NACH_ART:
                 vorgabe = widget(w["art"])["o"]
                 eigen = w.get("o") if isinstance(w.get("o"), dict) else {}
+                if w["art"] == "rechner" and "zeilen" not in eigen:
+                    eigen = rechnerzeilen(eigen)
                 kennung = neue_id() if w["id"] in da else w["id"]
                 da.add(kennung)
                 gut.append({"id": kennung, "art": w["art"], "o": bereinigt({**vorgabe, **{k: v for k, v in eigen.items() if k in vorgabe and passt(v, vorgabe[k])}}, w["art"])})
@@ -209,6 +229,7 @@ class Widgets(QObject):
     rechnerGeaendert = pyqtSignal()
     fresserGeaendert = pyqtSignal()
     _gemessen = pyqtSignal(object)
+    _gefuehlt = pyqtSignal(object)
     netzGeaendert = pyqtSignal()
     _geprueft = pyqtSignal(object)
     aufbauGeaendert = pyqtSignal()
@@ -236,7 +257,9 @@ class Widgets(QObject):
         self.entfernt = None
         self.offen = False
         self.musik_ = {}
-        self.rechner_ = {"last": 0, "speicher": 0, "platte": 0, "frei": "", "takt": None, "verlauf": []}
+        self.rechner_ = {"last": 0, "speicher": 0, "platte": 0, "frei": "", "takt": None, "verlauf": [], "verlaufram": [], "verlaufgrad": [], "f": {}}
+        self.fuehlt, self.alles_fuehlen = False, 0
+        self._gefuehlt.connect(self.gefuehlt)
         self.sichern = QTimer(self, singleShot=True, interval=500)
         self.sichern.timeout.connect(self.speichere)
         self.merken = QTimer(self, singleShot=True, interval=2000)
@@ -501,7 +524,7 @@ class Widgets(QObject):
         w = self.finde(kennung)[2]
         if w:
             vorgabe = widget(w["art"])["o"]
-            for k in ["name", "farbe", "zoom", "deckkraft", "kbreite", "khoehe", *(m["id"] for m in NACH_ART[w["art"]]["mehr"])]:
+            for k in ["name", "farbe", "zoom", "deckkraft", "kbreite", "khoehe", *(["zeilen"] if w["art"] == "rechner" else []), *(m["id"] for m in NACH_ART[w["art"]]["mehr"])]:
                 w["o"][k] = vorgabe[k]
             self.vergiss_daten(kennung)
             self.geaendert()
@@ -1410,6 +1433,8 @@ class Widgets(QObject):
             with open("/proc/meminfo") as f:
                 m = {k: int(v.split()[0]) for k, v in (z.split(":", 1) for z in f)}
             neu["speicher"] = round(100 * (1 - m["MemAvailable"] / m["MemTotal"]))
+            neu["verlaufram"] = [*alt["verlaufram"], neu["speicher"]][-60:]
+            neu["ram"] = f"{(m['MemTotal'] - m['MemAvailable']) / 1048576:.1f} von {m['MemTotal'] / 1048576:.0f} GB".replace(".", ",")
             neu["auslagerung"] = round(100 * (1 - m["SwapFree"] / m["SwapTotal"])) if m.get("SwapTotal") else 0
             p = shutil.disk_usage(Path.home())
             neu["platte"], neu["frei"] = round(100 * p.used / p.total), f"{p.free / 1e9:.0f} GB frei"
@@ -1418,8 +1443,10 @@ class Widgets(QObject):
             neu["mittel"] = [round(x, 2) for x in os.getloadavg()]
         except (OSError, ValueError, KeyError, IndexError):
             return
-        neu["grad"] = temperatur()
-        if any(w["art"] == "rechner" and w["o"]["prozesse"] for w in self.sichtbare()):
+        neu["f"], neu["verlaufgrad"] = alt["f"], alt["verlaufgrad"]
+        will = {z["art"] for w in self.sichtbare() if w["art"] == "rechner" for z in w["o"]["zeilen"]}
+        self.fuehle(will)
+        if "prozesse" in will:
             neu["prozesszeit"] = prozesse()
             vorher, alles = alt.get("prozesszeit", {}), (takt[0][1] - alt["takt"][0][1] if alt["takt"] else 0) / max(1, len(takt) - 1)
             liste = [{"name": n, "last": round(100 * (z - vorher[p][1]) / alles) if p in vorher and alles else 0, "mb": round(mb)} for p, (n, z, mb) in neu["prozesszeit"].items()]
@@ -1428,26 +1455,52 @@ class Widgets(QObject):
         neu["netz"] = {"summe": netz, "zeit": jetzt, "rein": 0, "raus": 0}
         if alt.get("netz") and jetzt > alt["netz"]["zeit"]:
             neu["netz"].update({k: max(0, round((netz[i] - alt["netz"]["summe"][i]) / (jetzt - alt["netz"]["zeit"]))) for i, k in enumerate(("rein", "raus"))})
-        neu["laufwerke"] = {}
-        for pfad in {x.strip() for w in self.alle() if w["art"] == "rechner" for x in w["o"]["laufwerke"].split(",") if x.strip().startswith("/")}:
-            try:
-                p = shutil.disk_usage(pfad)
-                neu["laufwerke"][pfad] = {"voll": round(100 * p.used / p.total) if p.total else 0, "frei": f"{p.free / 1e9:.0f} GB frei"}
-            except OSError:
-                neu["laufwerke"][pfad] = {"voll": 0, "frei": "nicht da"}
         self.rechner_ = neu
         self.rechnerGeaendert.emit()
 
+    @pyqtSlot()
+    def fuehleAlles(self):
+        """Beim Einstellen: einmal nachsehen, was dieser Rechner überhaupt messen kann."""
+        self.alles_fuehlen = time.monotonic() + 3
+        self.miss()
 
-def temperatur():
-    """Wärme des Prozessors in Grad, None ohne Fühler. Der Name des Fühlers hängt vom Hersteller ab."""
-    werte = {}
-    for f in Path("/sys/class/hwmon").glob("hwmon*/temp1_input"):
-        try:
-            werte[(f.parent / "name").read_text().strip()] = int(f.read_text()) / 1000
-        except (OSError, ValueError):
-            pass
-    return next((round(werte[n]) for n in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz") if n in werte), None)
+    def fuehle(self, will):
+        """Liest in einem Hintergrundfaden die Fühler, die jemand sehen will. Dauert es länger als ein Takt, fällt der nächste aus."""
+        will = {"grad" if z == "verlaufgrad" else "akku" if z == "strom" else z for z in will} & set(fuehler.ARTEN)
+        if time.monotonic() < self.alles_fuehlen:
+            will = set(fuehler.ARTEN)
+        orte = {z["was"] for w in self.sichtbare() if w["art"] == "rechner" for z in w["o"]["zeilen"] if z["art"] == "laufwerk"}
+        if self.fuehlt or not will and not orte:
+            return
+        self.fuehlt, vorher = True, self.rechner_["f"]
+
+        def arbeit():
+            try:
+                aus = fuehler.miss(will, orte, vorher)
+            except Exception as f:      # noqa: BLE001  Ein seltsamer Fühler darf die übrigen Werte nicht mitnehmen.
+                print("rastona: Fühler ablesen misslang:", repr(f), file=sys.stderr)
+                aus = {}
+            self._gefuehlt.emit(aus)
+        threading.Thread(target=arbeit, daemon=True).start()
+
+    def gefuehlt(self, aus):
+        self.fuehlt = False
+        r = self.rechner_
+        r["f"] = {**r["f"], **aus}
+        if aus.get("grad") is not None:
+            r["verlaufgrad"] = [*r["verlaufgrad"], aus["grad"]][-60:]
+        self.rechnerGeaendert.emit()
+
+    @pyqtSlot(str)
+    def rechnerOrdner(self, kennung):
+        """Ein Laufwerk oder Ordner für „Mein Rechner“; gezeigt wird, wie voll das Laufwerk ist, auf dem er liegt."""
+        def da(code, aus, _f):
+            pfad, w = aus.strip("\n"), self.finde(kennung)[2]
+            if code == 0 and os.path.isdir(pfad) and w and all(z["was"] != pfad for z in w["o"]["zeilen"]):
+                self.setze(kennung, "zeilen", [*w["o"]["zeilen"], {"art": "laufwerk", "was": pfad}])
+            if not self.offen and w and not w["o"]["immer"]:
+                self.k.zeige("zeit")
+        self.k.befehle.los(["zenity", "--file-selection", "--directory", "--title=Laufwerk oder Ordner wählen"], da)
 
 
 def prozesse():
