@@ -43,7 +43,7 @@ Leselineal und Klicken durch Stillhalten lassen sich unter „Tasten und Tipps�
 
 **Klicken durch Stillhalten.** Bleibt die Maus nach einer Bewegung für eine einstellbare Dauer (0,7 bis 3 Sekunden) nahezu ruhig, löst Rastona einen Klick aus. Ein Ring um den Mauszeiger zeigt die verbleibende Zeit. Eine Leiste am rechten Rand wählt für den nächsten Klick Doppelklick, Rechtsklick oder Ziehen; „Pause“ setzt das Verfahren aus. Zittern innerhalb eines einstellbaren Umkreises gilt als Stillhalten.
 
-**Bildschirmtastatur.** Sie zeigt die eingestellte Tastaturbelegung einschließlich der Ebene für AltGr und löst echte Tastenanschläge aus. Umschalt, Strg, Alt, AltGr und Win gelten nach einmaligem Antippen für die nächste Taste, nach zweimaligem bis auf Weiteres; Win zweimal öffnet das Startmenü.
+**Bildschirmtastatur.** Sie zeigt die eingestellte Tastaturbelegung einschließlich der Ebene für AltGr und löst echte Tastenanschläge aus. Umschalt, Strg, Alt, AltGr und Win gelten nach einmaligem Antippen für die nächste Taste, nach zweimaligem bis auf Weiteres; Win zweimal öffnet das Startmenü. Startmenü, Klappen und Meldungen weichen der Tastatur und der angedockten Lupe aus, sodass die Suche im Startmenü mit ihr bedienbar ist; Kontextmenüs können sie verdecken.
 
 **Aufbau.** Lupe, Leselineal, Klicken durch Stillhalten und Bildschirmtastatur laufen als getrennte Vorgänge. Der Ausfall einer Hilfe beeinträchtigt die Oberfläche nicht; sie wird bis zu dreimal je Minute neu gestartet und danach mit einer Meldung ausgeschaltet.
 

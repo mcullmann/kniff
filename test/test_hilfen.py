@@ -140,6 +140,7 @@ class Sperrbild(unittest.TestCase):
         w = {"hilfe.bildtastatur": True, "hilfe.ohnesperre": False} | {"hilfe." + k: v for k, v in werte.items()}
         h = mock.Mock(r=mock.Mock(side_effect=lambda k: w.get(k, False)), sprecher=None)
         h.frist.isActive.return_value = h.k.gesperrt = False
+        h.zettel = {}
         return h
 
     def test_ohne_sperre_nur_mit_tastatur_und_zustimmung(self):
@@ -170,6 +171,27 @@ class Sperrbild(unittest.TestCase):
         h = self.hilfen(bildtastatur=False)
         hilfen.Hilfen.sperre_gleich(h)
         h.k.sperre.assert_called_once()
+
+    def test_meldungen_stapeln_sich_nicht(self):
+        h = self.hilfen()
+        h.k.selbstmeldung.return_value = 7
+        hilfen.Hilfen.sperre_gleich(h)
+        self.assertEqual(h.zettel, {"gleich": 7})
+        hilfen.Hilfen.raeume(h, "gleich")
+        hilfen.Hilfen.raeume(h, "gleich")
+        h.k.meldungen_.schliesse.assert_called_once_with(7)
+
+    def test_platz_neben_der_tastatur(self):
+        h = self.hilfen()
+        h.laeuft, h.rand_ = {"hilfe.bildtastatur": None}, {}
+        h.k.lage, h.k.faktor = {"schirm": {"x": 0, "y": 0, "width": 800, "height": 450}}, 2
+        h.k.x.schirm_von.return_value, h.k.x.schirme.return_value, h.k.x.frei.return_value = 0, [(0, 0, 1600, 900)], (0, 0, 1600, 551)
+        hilfen.Hilfen.miss_rand(h)
+        self.assertEqual(h.rand_, {"x": 0, "y": 0, "oben": 0, "unten": 175}, "aufgerundet, sonst ragt etwas auf die Tastatur")
+        h.laeuft = {}
+        hilfen.Hilfen.miss_rand(h)
+        self.assertEqual(h.rand_, {})
+        h.randuhr.stop.assert_called_once()
 
     def test_nichts_liegt_ueber_dem_sperrbild(self):
         h = self.hilfen(lineal=True)

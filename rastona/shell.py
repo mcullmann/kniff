@@ -1920,6 +1920,7 @@ class Kern(QObject):
         self.meldungen_.liste.insert(0, m)
         self.meldungen_.neu.emit(m)
         self.meldungen_.geaendert.emit()
+        return m["id"]
 
     def handymeldung(self, alt, programm, titel, text, knoepfe, still, wichtig):
         """Meldung vom iPhone. alt: Nummer der Meldung, die sie ersetzt. knoepfe: [(Wort, Funktion)]. Gibt ihre Nummer zurück."""

@@ -6,6 +6,7 @@ Orca vor; Rastona sagt nur dazu, was Orca nicht bemerkt, etwa Meldungen und die 
 """
 import ctypes
 import json
+import math
 import os
 import shutil
 import time
@@ -169,6 +170,7 @@ class Glocke:
 class Hilfen(QObject):
     geaendert = pyqtSignal()
     blitzt = pyqtSignal()
+    randGeaendert = pyqtSignal()
 
     def __init__(self, kern):
         super().__init__(kern)
@@ -180,6 +182,10 @@ class Hilfen(QObject):
         self.geblitzt = 0.0
         self.frist = QTimer(self, singleShot=True, interval=SPERRFRIST * 1000)
         self.frist.timeout.connect(self.k.sperre)
+        self.zettel = {}            # Nummern eigener Meldungen; eine neue ersetzt die alte
+        self.rand_ = {}
+        self.randuhr = QTimer(self, interval=500)       # Die Tastatur wechselt auch von sich aus die Seite.
+        self.randuhr.timeout.connect(self.miss_rand)
         self.richtet = ""           # was gerade eingerichtet wird
 
     # ------------------------------------------------------------ An und aus
@@ -193,6 +199,7 @@ class Hilfen(QObject):
             (self.oeffne if self.r(k) else self.schliesse)(k)
         if namen & {"hilfe.bildtastatur", "hilfe.ohnesperre"} and not beim_anmelden:
             self.r.energie()
+            self.raeume("frage")
             if "hilfe.bildtastatur" in namen:
                 self.frage_nach_sperre()
         if "hilfe.blitz" in namen:
@@ -235,6 +242,7 @@ class Hilfen(QObject):
         if self.laeuft.get(k) is not p:
             return
         del self.laeuft[k]
+        self.miss_rand()
         if p.exitStatus() == QProcess.ExitStatus.NormalExit and p.exitCode() == 0:      # von Hand geschlossen
             self.r.setze(k, False)
             return
@@ -251,11 +259,17 @@ class Hilfen(QObject):
         """Soll sich der Rechner nicht von selbst sperren? Gilt nur, solange die Bildschirmtastatur an ist, denn das Sperrbild verdeckt sie."""
         return self.r("hilfe.bildtastatur") and self.r("hilfe.ohnesperre")
 
+    def raeume(self, art):
+        """Nimmt eine eigene Meldung weg, die nicht mehr gilt."""
+        n = self.zettel.pop(art, None)
+        if n is not None:
+            self.k.meldungen_.schliesse(n)
+
     def frage_nach_sperre(self):
         """Wer nur mit der Maus tippt, käme am Sperrbild nicht mehr herein. Entscheiden muss das der Mensch: Ohne Sperre ist der Rechner offen."""
         if self.r("hilfe.bildtastatur") and not self.r("hilfe.ohnesperre"):
-            self.k.selbstmeldung("Kommst du wieder herein?", "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt.",
-                                 "Nicht mehr von selbst sperren", lambda: self.r.setze("hilfe.ohnesperre", True), ueberall=False, wichtig=True)
+            self.zettel["frage"] = self.k.selbstmeldung("Kommst du wieder herein?", "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt.",
+                                                        "Nicht mehr von selbst sperren", lambda: self.r.setze("hilfe.ohnesperre", True), ueberall=False, wichtig=True)
 
     def sperre_gleich(self):
         """Jemand will sperren. Mit Bildschirmtastatur bleibt etwas Zeit, es sich anders zu überlegen; ein zweites Mal sperrt sofort."""
@@ -263,12 +277,14 @@ class Hilfen(QObject):
             self.k.sperre()
             return
         self.frist.start()
-        self.k.selbstmeldung("Gleich wird gesperrt", "Zum Entsperren brauchst du eine richtige Tastatur. Die auf dem Bildschirm fehlt dort.", "Nicht sperren", self.frist.stop, ueberall=False, wichtig=True)
+        self.raeume("gleich")
+        self.zettel["gleich"] = self.k.selbstmeldung("Gleich wird gesperrt", "Zum Entsperren brauchst du eine richtige Tastatur. Die auf dem Bildschirm fehlt dort.", "Nicht sperren", self.frist.stop, ueberall=False, wichtig=True)
 
     def sperrbild(self, da):
         """Vor dem Sperren und nach dem Entsperren: Dort verdunkelte das Lineal das Passwortfeld, und niemand soll mithören."""
         if da:
             self.frist.stop()
+            self.raeume("gleich")
             self.ansager.still()
             if self.sprecher:
                 self.lies_markiertes()
@@ -278,8 +294,28 @@ class Hilfen(QObject):
             elif self.r(k):
                 self.oeffne(k)
 
+    def miss_rand(self):
+        """Wie viel Lupe und Tastatur oben und unten auf dem Hauptbildschirm belegen. Startmenü, Klappen und Meldungen bleiben davon weg."""
+        neu = {}
+        if self.laeuft.keys() & {"hilfe.lupe", "hilfe.bildtastatur"}:
+            self.randuhr.isActive() or self.randuhr.start()
+            s, x, f = self.k.lage["schirm"], self.k.x, self.k.faktor
+            nr = x.schirm_von((s["x"], s["y"], s["width"] * f, s["height"] * f))
+            (_, oy, _, oh), (_, fy, _, fh) = x.schirme()[nr], x.frei(nr, nur_hilfen=True)
+            oben, unten = math.ceil((fy - oy) / f), math.ceil((oy + oh - fy - fh) / f)
+            if oben or unten:
+                neu = {"x": s["x"], "y": s["y"], "oben": oben, "unten": unten}
+        else:
+            self.randuhr.stop()
+        if neu != self.rand_:
+            self.rand_ = neu
+            self.randGeaendert.emit()
+
+    rand = pyqtProperty("QVariant", lambda s: s.rand_, notify=randGeaendert)
+
     def ruecke_nach(self):
         """Lupe und Tastatur halten einen Rand frei. Angeordnete Fenster rücken nach, sobald er da oder wieder weg ist."""
+        self.miss_rand()
         x = self.k.x
         angelegt = x.angelegte()
         lose = x.lose(angelegt)

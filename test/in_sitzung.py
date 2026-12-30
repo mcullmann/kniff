@@ -3847,6 +3847,17 @@ def tastatur_auf_dem_bildschirm():
         for wo in ((1, 4), (1, 4), (3, 1), (1, 4), (1, 13.9)):        # e e Umschalt e Eingabe
             tippe(*wo)
         assert warte(lambda: Path(t, "text").read_text() == "eeE\n"), f"es kommt an: {Path(t, 'text').read_text()!r}"
+        p.terminate()
+        assert warte(lambda: not any(f["titel"] == "schreib" for f in x.programme()))
+        # Das Startmenü liegt neben der Tastatur, nicht darauf: Die Suche lässt sich mit ihr füllen.
+        subprocess.run([sys.executable, "-m", "rastona", "tue", "start"], check=True)
+        assert warte(klappe_offen), "das Startmenü kommt nicht"
+        time.sleep(.6)
+        _, sy, _, sh = x.rahmen(x.aktiv)
+        assert sy + sh <= l["Y"] + 1, f"das Startmenü verdeckt die Tastatur: {sy + sh} statt {l['Y']}"
+        for wo in ((1, 6), (1, 4), (1, 5), (3, 8), (1, 13.9)):      # t e r m Eingabe
+            tippe(*wo)
+        assert warte(lambda: any("terminal" in (f["titel"] + f["klasse"]).lower() for f in x.programme()), 8), "die Suche im Startmenü bekommt die Tasten nicht"
         tippe(4, 15.2)      # „Schließen“
         assert warte(lambda: not hilfsfenster("Bildschirmtastatur"), 6), "sie schließt sich nicht"
         assert warte(lambda: not Einstellungen()["system"].get("hilfe.bildtastatur")), "die Einstellung bleibt an"

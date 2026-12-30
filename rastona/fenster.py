@@ -533,12 +533,14 @@ class Fenster(QObject):
         s = self.schirme()
         return max(range(len(s)), key=lambda i: schnitt(r, s[i]))
 
-    def frei(self, schirm):
-        """Der Teil eines Bildschirms, den keine Leiste belegt."""
+    def frei(self, schirm, nur_hilfen=False):
+        """Der Teil eines Bildschirms, den keine Leiste belegt. nur_hilfen: Es zählen allein Lupe und Bildschirmtastatur."""
         x, y, b, h = self.schirme()[schirm]
         g = self.wurzel.get_geometry()
         l, r, o, u = x, x + b, y, y + h
         for n in self.leisten | set(self.reihe):
+            if nur_hilfen and not self.lese(self.fenster(n), "_RASTONA_HILFE"):
+                continue
             v = self.lese(self.fenster(n), "_RASTONA_RAND") or self.lese(self.fenster(n), "_NET_WM_STRUT_PARTIAL")
             if not v or len(v) < 12:
                 continue

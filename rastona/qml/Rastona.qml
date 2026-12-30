@@ -7,6 +7,13 @@ import "Lage.js" as Lage
 QtObject {
     id: alles
     readonly property var lage: K.lage
+    // Dieselbe Lage ohne den Platz, den Bildschirmtastatur und Lupe belegen: Wer dort tippt, muss alle Tasten sehen.
+    function neben(l) {
+        const r = Hilfen.rand, f = l.frei;
+        if (r.x !== l.schirm.x || r.y !== l.schirm.y) return l;
+        const y = Math.max(f.y, l.schirm.y + r.oben), u = Math.min(f.y + f.height, l.schirm.y + l.schirm.height - r.unten);
+        return u - y < 200 ? l : Object.assign({}, l, { frei: { x: f.x, y: y, width: f.width, height: u - y } });
+    }
 
     readonly property Window grund: Schreibtisch { objectName: "grund" }
     // Je Leiste ein Fenster: auf mehreren Bildschirmen und für die zweite, schmale Leiste
@@ -54,12 +61,12 @@ QtObject {
         klappennr = r.lage.nr;
     }
     readonly property Window vorschau: Vorschau { objectName: "vorschau" }
-    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.klappenlage; anker: alles.anker }
-    readonly property Window start: Startmenue { objectName: "start"; lage: alles.klappenlage; anker: alles.anker }
+    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.neben(alles.klappenlage); anker: alles.anker }
+    readonly property Window start: Startmenue { objectName: "start"; lage: alles.neben(alles.klappenlage); anker: alles.anker }
     readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage; knopf: modus => { const r = alles.finde(modus); return r && r.inhalt.anker(modus); } }
     readonly property Window hilfe: Tastenhilfe { objectName: "hilfe"; lage: alles.lage }
-    readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.lage; klappe: alles.klappe; menue: alles.menue }
-    readonly property Window einblendung: Einblendung { objectName: "einblendung"; lage: alles.lage }
+    readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.neben(alles.lage); klappe: alles.klappe; menue: alles.menue }
+    readonly property Window einblendung: Einblendung { objectName: "einblendung"; lage: alles.neben(alles.lage) }
     readonly property Window kante: Window {
         objectName: "kante"
         flags: Qt.FramelessWindowHint | Qt.BypassWindowManagerHint | Qt.WindowTransparentForInput
