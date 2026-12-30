@@ -2,11 +2,14 @@ import QtQuick
 import QtQuick.Layouts
 import "Worte.js" as Worte
 
-// Was Claude in den Projekten wissen will und was fertig ist. Der Stand kommt aus Vikunja, dorthin schreibt ihn Claude.
+// Was Claude wissen will und was fertig ist. Es kommt von Claude Code auf diesem Rechner (claudemelder.py), aus den Benachrichtigungen von claude.ai
+// und, wer das will, aus Vikunja.
 ColumnLayout {
     id: feld
     required property var karte
     readonly property bool verbunden: Widgets.allgemein.claude !== ""
+    readonly property var melder: Widgets.claude.melder
+    readonly property bool bereit: verbunden || melder.an
     readonly property var alle: Widgets.claude.liste
     readonly property var fragen: karte.o.zeigen === "fertig" ? [] : alle.filter(m => m.art === "frage")
     readonly property var fertige: karte.o.zeigen === "fragen" ? [] : alle.filter(m => m.art === "fertig")
@@ -33,14 +36,15 @@ ColumnLayout {
         }
     }
 
-    Schrift { visible: !feld.verbunden && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Hier steht, in welchem Projekt Claude fertig ist oder etwas von dir wissen will." }
-    Knopf { visible: !feld.verbunden && !feld.karte.einstellen; betont: true; bild: "plus"; text: "Verbinden"; onClicked: feld.karte.einstellen = true }
+    Schrift { visible: !feld.bereit && !feld.alle.length && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Hier steht, wenn Claude fertig ist oder etwas von dir wissen will." }
+    Knopf { visible: !feld.bereit && !feld.karte.einstellen; betont: true; text: feld.melder.da ? "Einschalten" : "So geht es"; onClicked: { if (feld.melder.da) Widgets.schalteMelder(true); else feld.karte.einstellen = true; } }
+    Schrift { visible: text !== "" && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.melder.fehler }
     Schrift {
-        visible: feld.verbunden && !feld.karte.einstellen && !feld.fragen.length && !feld.fertige.length && Widgets.claude.fehler === ""
+        visible: feld.bereit && !feld.karte.einstellen && !feld.fragen.length && !feld.fertige.length && Widgets.claude.fehler === ""
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: Thema.neben
-        text: Widgets.claude.geholt ? "Nichts Neues." : "Schaue nach …"
+        text: feld.verbunden && !Widgets.claude.geholt ? "Schaue nach …" : "Nichts Neues. Sobald Claude fertig ist oder dich etwas fragt, steht es hier."
     }
     Repeater {
         model: feld.karte.einstellen ? [] : feld.fragen.concat(feld.fertige.slice(0, feld.anzahl))
@@ -49,6 +53,9 @@ ColumnLayout {
             required property var modelData
             readonly property bool frage: modelData.art === "frage"
             readonly property bool auf: feld.offen === modelData.id
+            readonly property string name: modelData.projekt !== "" ? modelData.projekt : "Claude"
+            readonly property string worum: modelData.erlaubnis ? "Claude bittet um Erlaubnis: " + (modelData.text !== "" ? modelData.text : modelData.dazu)
+                                            : modelData.text !== "" ? modelData.text : frage ? "Claude wartet auf deine Antwort." : "Claude ist fertig."
             Layout.fillWidth: true
             spacing: 4
             Zeile {
@@ -57,8 +64,8 @@ ColumnLayout {
                 Layout.rightMargin: -6
                 padding: 5
                 leftPadding: 6
-                text: eintrag.modelData.projekt
-                Accessible.name: (eintrag.frage ? "Frage" : "Fertig") + ", " + eintrag.modelData.projekt + ": " + eintrag.modelData.text
+                text: eintrag.name
+                Accessible.name: (eintrag.frage ? "Frage" : "Fertig") + ", " + eintrag.name + ": " + eintrag.worum
                 onClicked: feld.offen = eintrag.auf ? "" : eintrag.modelData.id
                 contentItem: RowLayout {
                     spacing: 9
@@ -74,10 +81,10 @@ ColumnLayout {
                         spacing: 0
                         RowLayout {
                             spacing: 6
-                            Schrift { Layout.fillWidth: true; text: eintrag.modelData.projekt; font.weight: Font.DemiBold; font.pixelSize: 13; elide: Text.ElideRight }
+                            Schrift { Layout.fillWidth: true; text: eintrag.name; textFormat: Text.PlainText; font.weight: Font.DemiBold; font.pixelSize: 13; elide: Text.ElideRight }
                             Schrift { text: Worte.vor(eintrag.modelData.zeit, feld.karte.zeit.jetzt); font.pixelSize: 12; color: Thema.neben }
                         }
-                        Schrift { Layout.fillWidth: true; text: eintrag.modelData.text; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: eintrag.auf ? 100 : 2; elide: Text.ElideRight; font.pixelSize: 13 }
+                        Schrift { Layout.fillWidth: true; text: eintrag.worum; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: eintrag.auf ? 100 : 2; elide: Text.ElideRight; font.pixelSize: 13 }
                         Schrift { visible: eintrag.auf && text !== ""; Layout.fillWidth: true; Layout.topMargin: 6; text: eintrag.modelData.dazu; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben }
                     }
                 }
@@ -88,7 +95,13 @@ ColumnLayout {
                 Layout.leftMargin: 31
                 Layout.bottomMargin: 4
                 spacing: 6
-                Knopf { text: "In Vikunja öffnen"; padding: 5; onClicked: Widgets.oeffne("", eintrag.modelData.link) }
+                Knopf { visible: eintrag.modelData.fenster > 0; betont: true; text: "Zum Fenster"; padding: 5; onClicked: Widgets.zeigeClaude(eintrag.modelData.id) }
+                Knopf {
+                    visible: eintrag.modelData.link !== ""
+                    text: eintrag.modelData.quelle === "vikunja" ? "In Vikunja öffnen" : "claude.ai öffnen"
+                    padding: 5
+                    onClicked: Widgets.oeffne("", eintrag.modelData.link)
+                }
                 Knopf { text: "Ausblenden"; padding: 5; onClicked: Widgets.claudeGelesen(eintrag.modelData.id) }
             }
         }
@@ -97,15 +110,35 @@ ColumnLayout {
     Schrift { visible: text !== "" && feld.verbunden && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: Widgets.claude.fehler }
 
     ColumnLayout {
+        visible: feld.karte.einstellen
+        spacing: 6
+        Schrift { text: "Claude Code auf diesem Rechner"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+        Schrift {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font.pixelSize: 12
+            color: Thema.neben
+            text: feld.melder.an ? "Eingeschaltet. Es gilt für jedes Claude, das du ab jetzt startest."
+                : feld.melder.da ? "Claude sagt dann Bescheid, wenn es fertig ist oder etwas fragt. Rastona trägt das in die Einstellungen von Claude Code ein und hebt vorher eine Kopie auf."
+                : "Claude Code ist auf diesem Rechner nicht eingerichtet. Das ist nicht schlimm, unten steht ein anderer Weg."
+        }
+        Knopf { visible: feld.melder.da || feld.melder.an; betont: !feld.melder.an; padding: 5; text: feld.melder.an ? "Ausschalten" : "Einschalten"; onClicked: Widgets.schalteMelder(!feld.melder.an) }
+        Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.melder.fehler }
+        Schrift { Layout.topMargin: 6; text: "claude.ai im Browser"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Erlaube in den Einstellungen von claude.ai die Benachrichtigungen. Fragt der Browser nach, klick auf „Zulassen“. Was claude.ai dann meldet, steht auch hier." }
+        Knopf { text: "claude.ai öffnen"; padding: 5; onClicked: Widgets.oeffne("", "https://claude.ai/settings") }
+    }
+    ColumnLayout {
         visible: feld.karte.einstellen && feld.verbunden
         spacing: 6
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Verbunden mit " + Widgets.allgemein.claude }
         Sicher { text: "Trennen"; onJa: Widgets.trenneClaude() }
     }
     ColumnLayout {
-        visible: feld.karte.einstellen && !feld.verbunden
+        visible: feld.karte.einstellen && !feld.verbunden && Widgets.allgemein.bastler
         spacing: 6
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Claude schreibt den Stand deiner Projekte in deine Aufgabenverwaltung Vikunja. Rastona liest ihn dort." }
+        Schrift { Layout.topMargin: 6; text: "Aus Vikunja"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Schreibt Claude den Stand deiner Projekte in deine Aufgabenverwaltung Vikunja? Dann kann Rastona ihn auch dort lesen." }
         Eingabe { id: adresse; Layout.fillWidth: true; placeholderText: "Adresse deines Vikunja" }
         Knopf { text: "Seite für das Token öffnen"; padding: 5; enabled: feld.seite !== ""; onClicked: Widgets.oeffne("", feld.seite) }
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Dort ist schon alles ausgefüllt. Klick auf den Knopf zum Erstellen, kopiere das Token und füge es hier ein." }

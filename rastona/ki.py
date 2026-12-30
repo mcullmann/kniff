@@ -962,7 +962,14 @@ class Lauf:
             (self.dienst / "bin/node").symlink_to(node)
             lesbar.append(node)
         b, umgebung = kasten(richte_heim(self.z, self.name), self.dienst, self.frei, lesbar, self.umgebung(), nurlesen=self.nurlesen)
-        return [*b, echt, *self.befehl[1:], *(mehr or self.z["kasten"])], umgebung, None
+        return [*b, echt, *self.befehl[1:], *(mehr or [*self.z["kasten"], *self.bescheid()])], umgebung, None
+
+    def bescheid(self):
+        """Hat jemand das Widget „Neues von Claude“ eingeschaltet, sagt auch Claude im Kasten Bescheid. Er kennt die eigentlichen Einstellungen nicht, darum hier."""
+        from . import claudemelder
+        if self.z is not HELFER["claude"] or not claudemelder.ablage().is_dir():
+            return []
+        return ["--settings", json.dumps({"hooks": claudemelder.hooks(anlegen=True)})]
 
     def verwaltung(self):
         """sudo und pkexec fragen in einem Fenster, das Helfer und Befehl nennt. Gemerkt wird die Erlaubnis nicht."""

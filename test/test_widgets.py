@@ -554,6 +554,7 @@ class Aufbau(unittest.TestCase):
     def test_claude_meldet(self):
         w = mock.MagicMock(claude_={"projekte": {}, "liste": []})
         w.alle.return_value = [widgets.widget("claude", zeigen="fragen")]
+        w.melde_claude = lambda neu: widgets.Widgets.melde_claude(w, neu)
         p = {"nr": 1, "name": "Garten", "zeit": 1, "link": "https://x/1", "frage": "", "offen": "", "fertig": []}
         da = lambda *projekte: widgets.Widgets.claude_da(w, list(projekte))      # noqa: E731
         da(p)
@@ -569,6 +570,44 @@ class Aufbau(unittest.TestCase):
         w.alle.return_value[0]["o"]["melden"] = False
         da({**p, "frage": "noch neuer"})
         w.k.selbstmeldung.assert_called_once()
+
+    def test_claude_von_hier(self):
+        zettel = lambda was, ns, text="", s="a", **k: {"sitzung": s, "projekt": "garten", "verlauf": "/v", "text": text, "werkzeug": "", "was": was, "ns": ns, "kette": [7], **k}      # noqa: E731
+        rechne = widgetwerk.neues_von_hier
+        l1, neu = rechne([], [zettel("erlaubnis", 1, "Farbe?")])
+        self.assertEqual((l1[0]["art"], l1[0]["text"], l1[0]["erlaubnis"], neu), ("frage", "Farbe?", False, []))        # vielleicht ist die Antwort schon da
+        l2, neu = rechne(l1, [zettel("wartet", 2)])
+        self.assertEqual((l2, neu), (l1, l1))
+        self.assertEqual(rechne(l2, [zettel("ende", 3)]), ([], []))
+        self.assertEqual(rechne(l2, [zettel("weiter", 3)]), ([], []))
+        l3, neu = rechne(l2, [zettel("fertig", 4, "Gegossen."), zettel("frage", 5, "Und jetzt?", "b")])
+        self.assertEqual([(m["art"], m["text"], m["verlauf"]) for m in l3], [("frage", "Und jetzt?", ""), ("fertig", "Gegossen.", "")])
+        self.assertEqual(len(neu), 2)
+        self.assertEqual(rechne(l3, [zettel("ende", 6), zettel("erlaubnis", 3, "alt")]), (l3, []))      # Fertiges bleibt stehen, Verspätetes zählt nicht
+        self.assertEqual(rechne([], [zettel("fertig", 1, "x"), zettel("weiter", 2)]), ([], []))
+        self.assertTrue(rechne([], [zettel("erlaubnis", 1, werkzeug="Bash")])[0][0]["erlaubnis"])
+        self.assertTrue(widgetwerk.beantwortet(l1[0], 5 * 10 ** 9))
+        self.assertFalse(widgetwerk.beantwortet(l1[0], 10 ** 9))
+        self.assertFalse(widgetwerk.beantwortet(l3[0], 9 * 10 ** 9))
+        self.assertEqual(widgetwerk.hier_gemerkt(json.loads(json.dumps(l3))), l3)
+        for unsinn in (None, {}, [1], [{**l3[0], "kette": 1}], [{**l3[0], "art": "x"}]):
+            self.assertEqual(widgetwerk.hier_gemerkt(unsinn), [])
+
+    def test_claude_im_browser(self):
+        lies = lambda programm, titel, text: widgetwerk.meldung_von_claude({"id": 3, "programm": programm, "titel": titel, "text": text}, 100.5)      # noqa: E731
+        m = lies("Google Chrome", "Urlaub", "claude.ai\n\nHier ist der Reiseplan.")
+        self.assertEqual((m["projekt"], m["text"], m["art"], m["link"]), ("Urlaub", "Hier ist der Reiseplan.", "fertig", "https://claude.ai"))
+        self.assertEqual(lies("Firefox", "Urlaub", "via claude.ai\nWohin?")["art"], "frage")
+        self.assertEqual(lies("Claude", "Claude", "Claude needs your input")["art"], "frage")
+        self.assertEqual(lies("KDE Connect", "Claude: Fertig", "Der Bericht steht.")["art"], "fertig")
+        for fremd in (("Rastona", "Fertig: x", "claude.ai"), ("Thunderbird", "Claude Monet", "Ausstellung über claude.ai"), ("Firefox", "Claude", "example.org\nHallo"), ("Signal", "Claude", "Kommst du?")):
+            self.assertIsNone(lies(*fremd))
+        self.assertEqual(widgetwerk.hier_gemerkt([m]), [m])
+
+    def test_claude_im_titel(self):
+        for titel, ist in (("✳ Claude Code", True), ("⠐ Beete planen", True), ("garten – Visual Studio Code", True), ("root@server", False), ("", False)):
+            self.assertEqual(widgetwerk.claude_im_titel(titel, "garten"), ist)
+        self.assertFalse(widgetwerk.claude_im_titel("Bilder", ""))
 
     def test_claude_adresse_bleibt_hier(self):
         with tempfile.TemporaryDirectory() as o:

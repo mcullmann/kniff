@@ -838,3 +838,7 @@
 ["rastona/holen.py", "von \\w+ als nächstes"]
 ["rastona/holen.py", "[\\W_]*$|(\\w+ ){0,3}(nichts|keine?)( (offen|nötig|weiter|weiteres|zu tun|entscheidung(en)?|fragen?|mehr|neues))*(, .*|\\W*)$"]
 "Vikunja"
+["rastona/claudemelder.py", "Notification"]
+"Claude"
+["rastona/widgetwerk.py", "^\\W*(via |über |de |da |przez )?(https?://)?(www\\.)?claude\\.(ai|com)/?\\W*$"]
+["rastona/widgetwerk.py", "\\?|\\b(needs?|wait(s|ing)|approv\\w+|permission|input|question|wartet|braucht|frage|rückfrage|genehmig\\w+|erlaubnis)\\b"]

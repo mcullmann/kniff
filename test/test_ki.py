@@ -368,6 +368,16 @@ class Freigabe(Heim):
         self.assertEqual(ki.aufruf('x "y z" %i %c', ""), ["x", "y z"])
         self.assertEqual(ki.aufruf("x --100%%", "/a"), ["x", "--100%", "/a"])
 
+    def test_bescheid(self):
+        from rastona import claudemelder
+        with tempfile.TemporaryDirectory() as o, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": o}):
+            claude, codex = (mock.Mock(z=ki.HELFER[h]) for h in ("claude", "codex"))
+            self.assertEqual(ki.Lauf.bescheid(claude), [])
+            claudemelder.ablage().mkdir(parents=True)
+            self.assertEqual(ki.Lauf.bescheid(codex), [])
+            schalter, werte = ki.Lauf.bescheid(claude)
+            self.assertEqual((schalter, set(json.loads(werte)["hooks"])), ("--settings", set(claudemelder.EREIGNISSE)))
+
     def test_nur_rastona_kennt_das_passwort(self):
         r = self.rastona("verwaltung")
         self.assertEqual((r.returncode, r.stdout), (1, ""))

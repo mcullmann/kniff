@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import io
+import re
 from datetime import date, datetime, timedelta
 
 VIELE = 3000            # so viele Einträge behält eine Liste höchstens
@@ -198,3 +199,63 @@ def zeiten_tabelle(o):
         # Beginnt ein Feld wie eine Formel, rechnete die Tabelle es aus.
         w.writerow([t["tag"], f"{t['sekunden'] / 3600:.2f}".replace(".", ","), "'" + was if was[:1] in ("=", "+", "-", "@") else was])
     return aus.getvalue()
+
+
+# ---------------------------------------------------------------- Claude auf diesem Rechner und im Browser
+def neues_von_hier(liste, zettel):
+    """Verarbeitet Zettel von Claude Code (claudemelder.py). Je Sitzung bleibt höchstens ein Eintrag. Ergebnis: Liste und was gemeldet werden soll."""
+    neu = []
+    for z in zettel:
+        nr = "code:" + z["sitzung"]
+        alt = next((m for m in liste if m["nr"] == nr), None)
+        if alt and alt["ns"] > z["ns"]:
+            continue
+        if z["was"] == "wartet" and alt and alt["art"] == "frage":      # die Frage selbst kam schon, erst jetzt wartet Claude wirklich
+            neu.append(alt)
+            continue
+        if z["was"] == "ende" and alt and alt["art"] == "fertig":
+            continue
+        liste = [m for m in liste if m is not alt]
+        if z["was"] in ("weiter", "ende"):
+            neu = [m for m in neu if m["nr"] != nr]
+            continue
+        m = {"id": hashlib.sha1(f"{nr} {z['ns']}".encode()).hexdigest()[:12], "nr": nr, "art": "fertig" if z["was"] == "fertig" else "frage", "text": z["text"], "dazu": z["werkzeug"],
+             "zeit": z["ns"] // 10 ** 9, "projekt": z["projekt"], "link": "", "quelle": "code", "erlaubnis": bool(z["werkzeug"]),
+             "ns": z["ns"], "kette": z["kette"], "verlauf": z["verlauf"] if z["was"] in ("erlaubnis", "wartet") else ""}
+        liste = [m, *liste]
+        if z["was"] != "erlaubnis":
+            neu.append(m)
+    return liste[:60], list({m["nr"]: m for m in neu}.values())
+
+
+def beantwortet(m, geaendert):
+    """Schreibt Claude nach der Frage am Verlauf weiter, hat sie jemand beantwortet. geaendert: Zeitpunkt der letzten Änderung in Nanosekunden."""
+    return bool(m["verlauf"]) and geaendert > m["ns"] + 4 * 10 ** 9
+
+
+def claude_im_titel(titel, projekt):
+    """Claude Code setzt ein Sternchen oder ein drehendes Zeichen vor den Namen des Fensters."""
+    return bool(re.match(r"[✳✻✽✶✢·⠀-⣿]", titel)) or "claude" in titel.lower() or len(projekt) > 2 and projekt.lower() in titel.lower()
+
+
+CLAUDE_SEITE = re.compile(r"^\W*(via |über |de |da |przez )?(https?://)?(www\.)?claude\.(ai|com)/?\W*$", re.I)
+WARTEWORTE = re.compile(r"\?|\b(needs?|wait(s|ing)|approv\w+|permission|input|question|wartet|braucht|frage|rückfrage|genehmig\w+|erlaubnis)\b", re.I)
+
+
+def meldung_von_claude(m, jetzt):
+    """Eine Benachrichtigung von claude.ai im Browser oder der Claude-App, auch vom Handy; sonst None."""
+    zeilen = m["text"].splitlines()
+    web = any(CLAUDE_SEITE.match(z) for z in zeilen)
+    handy = "kde" in m["programm"].lower() and re.match(r"claude\b", m["titel"], re.I)
+    if m["programm"] == "Rastona" or not (web or handy or re.fullmatch(r"claude( desktop| ai)?|claude\.ai", m["programm"].strip(), re.I)):
+        return None
+    text = " ".join(z.strip() for z in zeilen if z.strip() and not CLAUDE_SEITE.match(z))
+    titel = re.sub(r"( · )?\bClaude$", "", m["titel"].strip()) or ""
+    return {"id": f"web-{m['id']}-{jetzt}", "nr": f"web:{m['id']}", "art": "frage" if WARTEWORTE.search(f"{titel} {text}") else "fertig", "text": text or titel, "dazu": "",
+            "zeit": int(jetzt), "projekt": titel if text else "", "link": "https://claude.ai" if web else "", "quelle": "web", "erlaubnis": False, "ns": int(jetzt * 10 ** 9), "kette": [], "verlauf": ""}
+
+
+def hier_gemerkt(liste):
+    """Gespeicherte Einträge von diesem Rechner, soweit sie ganz sind."""
+    felder = {**dict.fromkeys(("id", "nr", "art", "text", "dazu", "projekt", "link", "quelle", "verlauf"), str), "zeit": int, "ns": int, "erlaubnis": bool, "kette": list}
+    return [m for m in liste if isinstance(m, dict) and all(type(m.get(k)) is a for k, a in felder.items()) and m["art"] in ("frage", "fertig")][:60] if isinstance(liste, list) else []

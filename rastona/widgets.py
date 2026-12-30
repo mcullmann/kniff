@@ -17,12 +17,12 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import gi
-from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import design, einstellungen, erreichbar, fuehler, holen, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
+from . import claudemelder, design, einstellungen, erreichbar, fuehler, holen, ki, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
 from .dateiarbeit import teile  # noqa: E402
 from .dateibilder import gruppe  # noqa: E402
 from .dienste import rufe  # noqa: E402
@@ -255,6 +255,13 @@ class Widgets(QObject):
         self.daten_, self.fremd = gemerktes(m)
         self.claude_ = {**widgetwerk.claude_gemerkt(m.get("claude")), "fehler": "", "laedt": False, "geholt": False}
         self.claude_versucht = 0
+        self.hier = widgetwerk.hier_gemerkt(m["claude"].get("hier") if isinstance(m.get("claude"), dict) else None)
+        self.claudeblasen = {}
+        self.melder = {"da": False, "an": False, "fehler": ""}
+        self.briefkasten = QFileSystemWatcher(self)
+        self.hieruhr = QTimer(self, singleShot=True, interval=150)
+        self.hieruhr.timeout.connect(self.lies_hier)
+        self.briefkasten.directoryChanged.connect(lambda *_: self.hieruhr.start())
         self.quellen_ = {"quellen": [], "kalenderkonten": [], "rclone": False, "onlinekonten": False}
         self.modelle = [Zeilen(["id", "art", "o"], self) for _ in range(SPALTEN)]
         self.grund = Zeilen(["id", "art", "o"], self)
@@ -275,7 +282,7 @@ class Widgets(QObject):
         self.sichern = QTimer(self, singleShot=True, interval=500)
         self.sichern.timeout.connect(self.speichere)
         self.merken = QTimer(self, singleShot=True, interval=2000)
-        self.merken.timeout.connect(lambda: einstellungen.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd, "claude": {k: self.claude_[k] for k in ("projekte", "liste")}}))
+        self.merken.timeout.connect(lambda: einstellungen.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd, "claude": {**{k: self.claude_[k] for k in ("projekte", "liste")}, "hier": self.hier}}))
         self.uhr = QTimer(self, interval=15000)
         self.uhr.timeout.connect(self.schlag)
         self.gesehen = datetime.now()
@@ -298,6 +305,9 @@ class Widgets(QObject):
                                    lambda *_: any(w["art"] == "musik" for w in self.sichtbare()) and self.musikuhr.start())
         k.app.aboutToQuit.connect(lambda: self.sichern.isActive() and self.speichere())
         self.zeige_aufbau()
+        self.aufbauGeaendert.connect(self.stelle_melder)
+        k.meldungen_.neu.connect(self.claude_im_web)
+        self.stelle_melder()
         self.rechne_termine()
         self.stelle_uhr()
         if self.sichtbare():        # auf dem Schreibtisch, sobald die Sitzung steht
@@ -845,6 +855,7 @@ class Widgets(QObject):
         self.lies_quellen()
         self.hole_kalender()
         self.hole_claude()
+        self.stelle_melder()
         self.lies_musik()
         self.stelle_uhr()
         self.rechner_["takt"] = None
@@ -1312,6 +1323,7 @@ class Widgets(QObject):
         for w in self.sichtbare():
             self.frische_auf(w, geduld=300)
         self.hole_claude()
+        self.stelle_melder()
 
     @staticmethod
     def lang(s):
@@ -1326,7 +1338,105 @@ class Widgets(QObject):
     # ------------------------------------------------------------ Neues von Claude
     @pyqtProperty("QVariant", notify=claudeGeaendert)
     def claude(self):
-        return {k: v for k, v in self.claude_.items() if k != "projekte"}
+        """liste: alles zusammen, das Neueste zuerst. verbunden: Gibt es überhaupt eine Quelle?"""
+        hier = [{**{k: v for k, v in m.items() if k not in ("ns", "kette", "verlauf")}, "fenster": self.claudefenster(m) if m["quelle"] == "code" else 0} for m in self.hier]
+        liste = sorted([*({**m, "quelle": "vikunja", "erlaubnis": False, "fenster": 0} for m in self.claude_["liste"]), *hier], key=lambda m: -m["zeit"])
+        return {**{k: v for k, v in self.claude_.items() if k != "projekte"}, "liste": liste, "melder": self.melder}
+
+    def claudefenster(self, m):
+        """Das Fenster, in dem diese Sitzung läuft, 0: nicht zu finden. Bei mehreren zählt das mit dem passenden Namen."""
+        x = getattr(self.k, "x", None)
+        da = [(n, f) for n, f in x.liste.items() if f["pid"] and f["pid"] in m["kette"]] if x and m["kette"] else []
+        return next((n for n, f in da if widgetwerk.claude_im_titel(f["titel"], m["projekt"])), da[0][0] if da else 0)
+
+    def stelle_melder(self):
+        """Der Briefkasten für Claude Code steht nur, solange es ein Widget dafür gibt. Ohne ihn schreiben die Hooks nichts."""
+        ziel, da = claudemelder.ablage(), any(w["art"] == "claude" for w in self.alle())
+        if not da and not self.melder["an"] and not ziel.is_dir():
+            return
+        neu = {"da": bool(shutil.which("claude", path=ki.suchpfad())) or claudemelder.einstellungsdatei().parent.is_dir(), "an": claudemelder.an(), "fehler": self.melder["fehler"]} if da else {"da": False, "an": False, "fehler": ""}
+        try:
+            if neu["an"]:
+                ziel.mkdir(parents=True, exist_ok=True, mode=0o700)
+            elif ziel.is_dir():
+                shutil.rmtree(ziel, ignore_errors=True)
+        except OSError as f:
+            neu["fehler"] = str(f.strerror)
+        orte = [str(o) for o in (ziel, self.helferheim().joinpath(*claudemelder.UNTER)) if neu["an"] and o.is_dir()]
+        if alt := [o for o in self.briefkasten.directories() if o not in orte]:
+            self.briefkasten.removePaths(alt)
+        if dazu := [o for o in orte if o not in self.briefkasten.directories()]:
+            self.briefkasten.addPaths(dazu)
+        if neu != self.melder:
+            self.melder = neu
+            self.claudeGeaendert.emit()
+        self.lies_hier()
+
+    @staticmethod
+    def helferheim():
+        return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "rastona/ki/claude-code"
+
+    def lies_hier(self):
+        if not self.melder["an"]:
+            return
+        zettel = claudemelder.lies(claudemelder.ablage().parent.parent, claudemelder.UNTER[1:])
+        # Im Kasten des KI-Helfers gelten andere Vorgangsnummern und Pfade.
+        zettel += [{**z, "sitzung": "helfer-" + z["sitzung"], "kette": [], "verlauf": ""} for z in claudemelder.lies(self.helferheim())]
+        liste, neu = widgetwerk.neues_von_hier(self.hier, sorted(zettel, key=lambda z: z["ns"]))
+        liste = [m for m in liste if not (m["verlauf"] and widgetwerk.beantwortet(m, self.geaendert_um(m["verlauf"])))]
+        if liste != self.hier:
+            self.hier = liste
+            for k in set(self.claudeblasen) - {m["id"] for m in liste}:      # beantwortet, dann braucht es die Sprechblase nicht mehr
+                self.k.meldungen_.schliesse(self.claudeblasen.pop(k))
+            self.claudeGeaendert.emit()
+            self.merken.start()
+        self.melde_claude([m for m in neu if m in liste and not self.sieht_hin(m)])
+
+    @staticmethod
+    def geaendert_um(pfad):
+        try:
+            return os.stat(pfad).st_mtime_ns
+        except (OSError, ValueError):
+            return 0
+
+    def sieht_hin(self, m):
+        """Wer die Antwort gerade vor sich hat, braucht keine Meldung. In einem Terminal mit Reitern zeigt der Name des Fensters, welcher vorn ist."""
+        x = getattr(self.k, "x", None)
+        f = x.liste.get(x.aktiv) if x else None
+        return bool(f and f["pid"] and f["pid"] in m["kette"] and widgetwerk.claude_im_titel(f["titel"], m["projekt"]))
+
+    def claude_im_web(self, meldung):
+        """Benachrichtigungen von claude.ai kommen vom Browser und sind schon zu sehen. Hier werden sie nur gesammelt."""
+        if not any(w["art"] == "claude" for w in self.alle()):
+            return
+        m = widgetwerk.meldung_von_claude(meldung, time.time())
+        if m:
+            self.hier = [m, *(a for a in self.hier if a["nr"] != m["nr"] or m["ns"] - a["ns"] > 600 * 10 ** 9)][:60]
+            self.claudeGeaendert.emit()
+            self.merken.start()
+
+    @pyqtSlot(bool)
+    def schalteMelder(self, ein):
+        try:
+            claudemelder.schalte(ein)
+            fehler = ""
+        except claudemelder.Nein as f:
+            fehler = str(f)
+        self.melder = {**self.melder, "fehler": fehler}
+        self.claudeGeaendert.emit()
+        self.stelle_melder()
+
+    @pyqtSlot(str)
+    def zeigeClaude(self, kennung):
+        """Holt das Fenster nach vorn, in dem Claude fragt oder fertig ist."""
+        m = next((m for m in self.hier if m["id"] == kennung), None)
+        n = self.claudefenster(m) if m else 0
+        if n:
+            self.k.x.aktiviere(n)
+        elif m and m["link"]:
+            self.oeffne("", m["link"])
+        else:
+            self.k.zeige("zeit")
 
     def hole_claude(self, erzwinge=False):
         """Sieht in Vikunja nach, solange ein Widget zu sehen ist oder Bescheid sagen soll. Mehrere Widgets teilen sich einen Abruf."""
@@ -1354,6 +1464,9 @@ class Widgets(QObject):
         self.claude_ = {**stand, "fehler": "", "laedt": False, "geholt": True}
         self.claudeGeaendert.emit()
         self.merken.start()
+        self.melde_claude(neu)
+
+    def melde_claude(self, neu):
         zeigen = {w["o"]["zeigen"] for w in self.alle() if w["art"] == "claude" and w["o"]["melden"]}
         neu = [m for m in neu if zeigen & {"alles", "fragen" if m["art"] == "frage" else "fertig"}]
         je = list({(m["nr"], m["art"]): m for m in reversed(neu)}.values())       # von jedem Projekt nur das Neueste
@@ -1362,8 +1475,14 @@ class Widgets(QObject):
             return
         for m in je:
             text = textwrap.shorten(m["text"], 200, placeholder=" …")
-            self.k.selbstmeldung(f"Frage: {m['projekt']}" if m["art"] == "frage" else f"Fertig: {m['projekt']}", text, "Ansehen", lambda link=m["link"]: self.oeffne("", link),
+            if m.get("erlaubnis"):
+                text = f"Claude bittet um Erlaubnis: {text or m['dazu']}"
+            text = text or ("Claude wartet auf deine Antwort." if m["art"] == "frage" else "Claude ist fertig.")
+            name = m["projekt"] or "Claude"
+            n = self.k.selbstmeldung(f"Frage: {name}" if m["art"] == "frage" else f"Fertig: {name}", text, "Ansehen", lambda m=m: self.zeigeClaude(m["id"]) if m.get("quelle") else self.oeffne("", m["link"]),
                                  bild="rastona-frage" if m["art"] == "frage" else "rastona-fertig")
+            if m.get("quelle"):
+                self.claudeblasen[m["id"]] = n
 
     @pyqtSlot(str, str)
     def verbindeClaude(self, adresse, token):
@@ -1392,6 +1511,7 @@ class Widgets(QObject):
     def claudeGelesen(self, kennung):
         """Nimmt eine Meldung aus der Liste, nur auf diesem Rechner."""
         self.claude_["liste"] = [m for m in self.claude_["liste"] if m["id"] != kennung]
+        self.hier = [m for m in self.hier if m["id"] != kennung]
         self.claudeGeaendert.emit()
         self.merken.start()
 

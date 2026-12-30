@@ -1050,7 +1050,7 @@ msgstr "Punto de restauración antes de cada actualización"
 msgid "Geht nach einem Update etwas nicht mehr, stellst du das System damit wieder zurück."
 msgstr "Si algo deja de funcionar tras una actualización, con él devuelves el sistema a como estaba."
 
-#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/leuchttasten.py rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/leuchttasten.py rastona/qml/WClaude.qml rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Einschalten"
 msgstr "Activar"
 
@@ -2906,7 +2906,7 @@ msgid " in „{0}“."
 msgstr " en «{0}»."
 
 #. {0} = grund
-#: rastona/bemalen.py rastona/widgets.py
+#: rastona/bemalen.py rastona/claudemelder.py rastona/widgets.py
 msgid "Das Speichern hat nicht geklappt: {0}"
 msgstr "No se ha podido guardar: {0}"
 
@@ -3062,6 +3062,14 @@ msgstr "El reconocimiento se ha interrumpido."
 #: rastona/bildtext.py
 msgid "Diese PDF-Datei lässt sich nicht lesen."
 msgstr "Este archivo PDF no se puede leer."
+
+#: rastona/claudemelder.py
+msgid "Die Einstellungen von Claude Code sind nicht lesbar. Rastona ändert daran lieber nichts."
+msgstr "Los ajustes de Claude Code no se pueden leer. Rastona prefiere no cambiar nada en ellos."
+
+#: rastona/claudemelder.py
+msgid "In Claude Code sind alle Hooks ausgeschaltet („disableAllHooks“). Ohne sie kann Claude nicht Bescheid sagen."
+msgstr "En Claude Code están desactivados todos los hooks («disableAllHooks»). Sin ellos, Claude no puede avisarte."
 
 #: rastona/dateiarbeit.py
 msgid "Das gehört jemand anderem oder ist geschützt. Du darfst es nicht ändern."
@@ -6290,6 +6298,26 @@ msgid "Bei Dateien geht es auch mit einem Rechtsklick: „KI dazu fragen …“.
 msgstr "Con archivos también vale el clic derecho: «Preguntar a la IA …»."
 
 #: rastona/daten/anleitungen.json
+msgid "Sehen, wann Claude fertig ist"
+msgstr "Ver cuándo ha terminado Claude"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Widget sagt dir, wenn Claude fertig ist oder etwas von dir wissen will."
+msgstr "Un widget te dice cuándo Claude ha terminado o quiere saber algo de ti."
+
+#: rastona/daten/anleitungen.json
+msgid "Nimm „Neues von Claude“ und klick auf „Einschalten“."
+msgstr "Toma «Novedades de Claude» y haz clic en «Activar»."
+
+#: rastona/daten/anleitungen.json
+msgid "Arbeite einfach weiter. Rastona meldet sich, wenn Claude dich braucht."
+msgstr "Sigue trabajando sin más. Rastona te avisa cuando Claude te necesita."
+
+#: rastona/daten/anleitungen.json
+msgid "Nutzt du claude.ai im Browser? Erlaube dort die Benachrichtigungen, dann stehen sie auch im Widget."
+msgstr "¿Usas claude.ai en el navegador? Permite allí las notificaciones y aparecerán también en el widget."
+
+#: rastona/daten/anleitungen.json
 msgid "Der KI Grenzen setzen"
 msgstr "Poner límites a la IA"
 
@@ -8873,7 +8901,7 @@ msgstr "Suspender"
 msgid "Sperren"
 msgstr "Bloquear"
 
-#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Leiste.qml rastona/qml/Startmenue.qml
+#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Leiste.qml rastona/qml/Startmenue.qml rastona/qml/WClaude.qml
 msgid "Ausschalten"
 msgstr "Apagar"
 
@@ -12873,8 +12901,8 @@ msgid "Neues von Claude"
 msgstr "Novedades de Claude"
 
 #: rastona/daten/widgets.json
-msgid "Sagt, in welchem Projekt Claude fertig ist oder etwas wissen will"
-msgstr "Dice en qué proyecto Claude ha terminado o tiene una pregunta"
+msgid "Sagt, wenn Claude fertig ist oder etwas von dir wissen will"
+msgstr "Dice cuándo Claude ha terminado o quiere saber algo de ti"
 
 #: rastona/daten/widgets.json
 msgid "Fragen und Fertiges"
@@ -12891,6 +12919,10 @@ msgstr "solo lo terminado"
 #: rastona/daten/widgets.json
 msgid "Fertiges"
 msgstr "Lo terminado"
+
+#: rastona/daten/widgets.json
+msgid "In Vikunja nachsehen alle"
+msgstr "Mirar en Vikunja cada"
 
 #: rastona/daten/widgets.json
 msgid "Bescheid sagen, wenn es etwas Neues gibt"
@@ -22663,28 +22695,81 @@ msgid "Claude wartet auf dich ({0})"
 msgstr "Claude te espera ({0})"
 
 #: rastona/qml/WClaude.qml
-msgid "Hier steht, in welchem Projekt Claude fertig ist oder etwas von dir wissen will."
-msgstr "Aquí ves en qué proyecto Claude ha terminado o quiere saber algo de ti."
+msgid "Hier steht, wenn Claude fertig ist oder etwas von dir wissen will."
+msgstr "Aquí aparece cuándo Claude ha terminado o quiere saber algo de ti."
 
-#: rastona/qml/WClaude.qml rastona/qml/WMeldungen.qml
-msgid "Nichts Neues."
-msgstr "Nada nuevo."
+#: rastona/qml/WClaude.qml
+msgid "So geht es"
+msgstr "Cómo se hace"
+
+#: rastona/qml/WClaude.qml
+msgid "Nichts Neues. Sobald Claude fertig ist oder dich etwas fragt, steht es hier."
+msgstr "Nada nuevo. En cuanto Claude termine o te pregunte algo, aparecerá aquí."
+
+#. {0} = (modelData.text !== "" ? modelData.text : modelData.dazu)
+#: rastona/qml/WClaude.qml rastona/widgets.py
+msgid "Claude bittet um Erlaubnis: {0}"
+msgstr "Claude pide permiso: {0}"
+
+#: rastona/qml/WClaude.qml rastona/widgets.py
+msgid "Claude wartet auf deine Antwort."
+msgstr "Claude espera tu respuesta."
+
+#: rastona/qml/WClaude.qml rastona/widgets.py
+msgid "Claude ist fertig."
+msgstr "Claude ha terminado."
 
 #: rastona/qml/WClaude.qml
 msgid "Frage"
 msgstr "Pregunta"
 
+#: rastona/qml/WClaude.qml rastona/qml/fresser/Fresser.qml
+msgid "Zum Fenster"
+msgstr "A la ventana"
+
 #: rastona/qml/WClaude.qml
 msgid "In Vikunja öffnen"
 msgstr "Abrir en Vikunja"
+
+#: rastona/qml/WClaude.qml
+msgid "claude.ai öffnen"
+msgstr "Abrir claude.ai"
+
+#: rastona/qml/WClaude.qml
+msgid "Claude Code auf diesem Rechner"
+msgstr "Claude Code en este ordenador"
+
+#: rastona/qml/WClaude.qml
+msgid "Eingeschaltet. Es gilt für jedes Claude, das du ab jetzt startest."
+msgstr "Activado. Vale para cada Claude que inicies a partir de ahora."
+
+#: rastona/qml/WClaude.qml
+msgid "Claude sagt dann Bescheid, wenn es fertig ist oder etwas fragt. Rastona trägt das in die Einstellungen von Claude Code ein und hebt vorher eine Kopie auf."
+msgstr "Claude te avisará cuando termine o pregunte algo. Rastona lo anota en los ajustes de Claude Code y antes guarda una copia."
+
+#: rastona/qml/WClaude.qml
+msgid "Claude Code ist auf diesem Rechner nicht eingerichtet. Das ist nicht schlimm, unten steht ein anderer Weg."
+msgstr "Claude Code no está instalado en este ordenador. No pasa nada, más abajo hay otra manera."
+
+#: rastona/qml/WClaude.qml
+msgid "claude.ai im Browser"
+msgstr "claude.ai en el navegador"
+
+#: rastona/qml/WClaude.qml
+msgid "Erlaube in den Einstellungen von claude.ai die Benachrichtigungen. Fragt der Browser nach, klick auf „Zulassen“. Was claude.ai dann meldet, steht auch hier."
+msgstr "Permite las notificaciones en los ajustes de claude.ai. Si el navegador pregunta, haz clic en «Permitir». Lo que claude.ai avise después aparecerá también aquí."
 
 #: rastona/qml/WClaude.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/handy/Handy.qml
 msgid "Trennen"
 msgstr "Desconectar"
 
 #: rastona/qml/WClaude.qml
-msgid "Claude schreibt den Stand deiner Projekte in deine Aufgabenverwaltung Vikunja. Rastona liest ihn dort."
-msgstr "Claude escribe el estado de tus proyectos en tu gestor de tareas Vikunja. Rastona lo lee allí."
+msgid "Aus Vikunja"
+msgstr "Desde Vikunja"
+
+#: rastona/qml/WClaude.qml
+msgid "Schreibt Claude den Stand deiner Projekte in deine Aufgabenverwaltung Vikunja? Dann kann Rastona ihn auch dort lesen."
+msgstr "¿Claude anota el estado de tus proyectos en tu gestor de tareas Vikunja? Entonces Rastona también puede leerlo allí."
 
 #: rastona/qml/WClaude.qml
 msgid "Adresse deines Vikunja"
@@ -23229,6 +23314,10 @@ msgstr "{0} minutos de trabajo, {1} minutos de pausa"
 #: rastona/qml/WMeldungen.qml
 msgid "Alle löschen"
 msgstr "Borrar todo"
+
+#: rastona/qml/WMeldungen.qml
+msgid "Nichts Neues."
+msgstr "Nada nuevo."
 
 #. {0} = (K.meldungen.length - feld.anzahl)
 #: rastona/qml/WMeldungen.qml
@@ -28538,10 +28627,6 @@ msgstr "Apuntar también"
 #: rastona/qml/fresser/Fresser.qml rastona/qml/fresser/Kacheln.qml
 msgid "Zum Wegwerfen vormerken"
 msgstr "Apuntar para tirar"
-
-#: rastona/qml/fresser/Fresser.qml
-msgid "Zum Fenster"
-msgstr "A la ventana"
 
 #: rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml
 msgid "Beenden"
@@ -34413,7 +34498,7 @@ msgstr "{0}:{1} minutos"
 msgid "{0} Meldungen aus deinen Projekten"
 msgstr "{0} mensajes de tus proyectos"
 
-#. {0} = m['projekt']
+#. {0} = name
 #: rastona/widgets.py
 msgid "Fertig: {0}"
 msgstr "Terminado: {0}"

@@ -270,7 +270,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Akkus | Ladestand von Maus, Tastatur, Kopfhörern, Spielgeräten und des Rechners, Fastleeres zuerst |
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
-| Neues von Claude | offene Fragen und Fertiges je Claude-Projekt, gelesen aus der Aufgabenverwaltung Vikunja, Meldung bei jeder Neuigkeit |
+| Neues von Claude | offene Fragen und Fertiges von Claude Code auf diesem Rechner sowie Benachrichtigungen von claude.ai, je mit dem Namen des Projekts |
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
 
@@ -689,7 +689,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Währungen (Umrechnen) | keiner | Referenzkurse der [Europäischen Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), Abruf nur bei der Wahl „Geld“ |
 | Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
-| Neues von Claude | Token von Vikunja mit dem einzigen Recht `projects:read_all` | Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
+| Neues von Claude | keiner; nur für die wahlfreie Quelle Vikunja ein Token mit dem einzigen Recht `projects:read_all` | Hooks von [Claude Code](https://code.claude.com/docs/en/hooks) und Benachrichtigungen am Sitzungsbus, beides ohne Netzabruf; Vikunja: Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Rastona. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
@@ -707,7 +707,22 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Prozessor, Kerne, Tempo, Speicher, Last, Netz, Laufwerke, Programme | `/proc` und `/sys/devices/system/cpu` |
 | Adresse im Heimnetz | Wahl des Netzwegs durch den Kernel; es wird nichts übertragen |
 
-**Neues von Claude.** Eine öffentliche Schnittstelle, über die sich der Stand der Projekte in der Claude-App abfragen ließe, ist nicht bekannt. Das Widget setzt deshalb voraus, dass Claude (per Projektanweisung) den Stand in die Beschreibung des zugehörigen Vikunja-Projekts schreibt. Ausgewertet werden drei Abschnitte, deren Überschrift fett gesetzt ist und einen Absatz beginnt:
+**Neues von Claude.** Eine öffentliche Schnittstelle, über die sich der Stand der Projekte auf claude.ai abfragen ließe, wurde nicht gefunden. Das Widget wertet deshalb aus, was Claude von sich aus meldet:
+
+| Quelle | Voraussetzung | Umfang |
+|---|---|---|
+| Claude Code auf diesem Rechner (Terminal, Editor, Desktop-Programm) | Knopf „Einschalten“ | jede Rückfrage, jede Bitte um Erlaubnis, jede fertige Antwort; Name des Projekts ist der des Git-Verzeichnisses, sonst des Arbeitsordners |
+| Claude Code als KI-Helfer von Rastona | ebenso | ebenso; ein Sprung zum Fenster ist aus der Abschottung heraus nicht möglich |
+| claude.ai im Browser, Claude-App, Handy | dort erlaubte Benachrichtigungen | was der Dienst selbst meldet; ob es eine Frage ist, wird am Wortlaut geschätzt |
+| Vikunja (nur unter „Für Experten“) | Token; Claude trägt den Stand dort ein | siehe unten |
+
+Sitzungen von Claude Code in der Cloud lesen die Einstellungen dieses Rechners nicht. Sie erscheinen nur, soweit claude.ai dafür eine Benachrichtigung sendet.
+
+„Einschalten“ trägt je einen Hook für die Ereignisse `Stop`, `PermissionRequest`, `Notification`, `UserPromptSubmit` und `SessionEnd` in `~/.claude/settings.json` ein (bei gesetztem `CLAUDE_CONFIG_DIR` dort). Vorhandene Einträge bleiben erhalten, der vorherige Stand liegt einmalig als `settings.vor-rastona.json` daneben, und „Ausschalten“ entfernt nur die eigenen Einträge. Eine nicht lesbare Datei wird nicht verändert. Der Hook (`rastona/claudemelder.py`) läuft neben Claude her, gibt nichts aus und beeinflusst keine Entscheidung. Er schreibt Projekt, Art und einen kurzen Textauszug nach `~/.cache/rastona/claude`, höchstens 50 Dateien, die das Widget nach dem Lesen löscht. Ohne das Widget oder ohne Rastona schreibt er nichts. Aufrufe mit `claude -p` werden übergangen. Es wird nichts übertragen.
+
+Eine Frage verschwindet, sobald sie beantwortet ist. Zeigt das aktive Fenster die betreffende Sitzung, entfällt die Sprechblase. Erkannt wird das am Vorgang und am Titel des Fensters; ein Terminal, das den Titel nicht anzeigt, meldet daher auch dann.
+
+Für Vikunja werden in der Beschreibung des Projekts drei Abschnitte ausgewertet, deren Überschrift fett gesetzt ist und einen Absatz beginnt:
 
 | Überschrift | Bedeutung im Widget |
 |---|---|
@@ -715,7 +730,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | „Offene Entscheidungen:“ oder „Offene Fragen:“ | Frage, sofern die vorige fehlt; sonst Zusatz in der aufgeklappten Meldung |
 | „Zuletzt erledigt:“ (Liste, Neuestes zuerst) | Fertiges |
 
-Eine Frage bleibt stehen, bis Claude sie ändert oder entfernt oder sie ausgeblendet wird. Als fertig gemeldet wird nur, was über dem ersten bereits bekannten Punkt der Liste steht; umformulierte ältere Punkte lösen keine Meldung aus. Beim ersten Abruf erscheint der gegenwärtige Stand ohne Meldung. Die Zeitangabe ist der Zeitpunkt der letzten Änderung des Vikunja-Projekts. Wie aktuell das Widget ist, hängt somit davon ab, wie zeitnah Claude den Stand nachträgt.
+Eine solche Frage bleibt stehen, bis Claude sie ändert oder entfernt oder sie ausgeblendet wird. Als fertig gemeldet wird nur, was über dem ersten bereits bekannten Punkt der Liste steht; umformulierte ältere Punkte lösen keine Meldung aus. Beim ersten Abruf erscheint der gegenwärtige Stand ohne Meldung. Die Zeitangabe ist der Zeitpunkt der letzten Änderung des Vikunja-Projekts. Wie aktuell diese Quelle ist, hängt somit davon ab, wie zeitnah Claude den Stand nachträgt.
 
 ![Widget „Neues von Claude“ mit Beispieldaten und zwei Meldungen](docs/bilder/neues-von-claude.png)
 
