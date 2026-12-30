@@ -13,7 +13,7 @@ from Xlib.ext import record, shape, xinerama, xtest
 from Xlib.protocol import event as xevent
 from Xlib.protocol import rq
 
-from . import leisten, platzwahl
+from . import flatpak, leisten, platzwahl
 
 SUPER = (0xFFEB, 0xFFEC)
 XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, "XF86AudioMute": 0x1008FF12,
@@ -159,6 +159,7 @@ class Fenster(QObject):
         super().__init__(eltern)
         self.d = xdisplay.Display()
         self.d.set_error_handler(lambda *a: None)   # Fenster verschwinden jederzeit; Anfragen danach sind normal
+        self.kennt_vorgang = flatpak.kennt_vorgang(self.d)
         self.wurzel = self.d.screen().root
         self.atome = {}
         self.namen = {}
@@ -301,6 +302,7 @@ class Fenster(QObject):
         e.update(
             instanz=teile[0], klasse=teile[1] if len(teile) > 1 else teile[0],
             titel=self.text(w, "_NET_WM_NAME") or self.text(w, "WM_NAME"),
+            flatpak=e["flatpak"] if "flatpak" in e else flatpak.kennung(flatpak.vorgang(self.d, e["nr"])) if self.kennt_vorgang else None,
             gtk=self.text(w, "_GTK_APPLICATION_ID"), pid=(self.lese(w, "_NET_WM_PID") or [0])[0],
             flaeche=flaeche[0] if flaeche else 0, art=next((a for a in art if a.startswith("_NET_WM")), "_NET_WM_WINDOW_TYPE_NORMAL"),
             minimiert="_NET_WM_STATE_HIDDEN" in zustand, voll="_NET_WM_STATE_FULLSCREEN" in zustand,

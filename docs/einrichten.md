@@ -42,7 +42,15 @@ Entfernen: `*-main/installieren --zurueck` oder über die Paketverwaltung, etwa 
 
 Die Paketnamen je System stehen an einer Stelle: [`rastona/daten/bausteine.txt`](../rastona/daten/bausteine.txt).
 
-## 2 Prüfstand
+## 2 Übernahme aus der bisherigen Oberfläche
+
+Bei der ersten Anmeldung nach der Einrichtung ergänzt Rastona seine Leiste einmal je Konto um die Programme, die in der bisherigen Oberfläche angeheftet sind (`rastona/mitnehmen.py`). Gelesen werden Cinnamon (Fensterliste und Programmstarter), KDE Plasma und GNOME; deren Einstellungen bleiben unverändert. Bei bestehenden Konten nennt eine Meldung die ergänzten Programme und bietet „Rückgängig“ an.
+
+Ein Programm kann doppelt vorhanden sein, etwa Thunderbird als Paket der Distribution und als Flatpak. Beide führen getrennte Profile (`~/.thunderbird` und `~/.var/app/org.mozilla.thunderbird`). Maßgeblich ist, welches davon bisher angeheftet war: Es ersetzt den Vorschlag von Rastona in Leiste und Startmenü und öffnet, sofern es ein Mailprogramm ist, auch Mailadressen. Die Zuordnung der Mailadressen steht in `~/.config/rastona-mimeapps.list` und gilt nur in Rastona. Profile werden weder kopiert noch verändert. Im Startmenü trägt die Flatpak-Fassung eines doppelt vorhandenen Programms den Zusatz „(Flatpak)“. Welcher Fassung ein offenes Fenster gehört, bestimmt Rastona anhand des Vorgangs, da beide dieselbe Fensterklasse tragen können (`rastona/flatpak.py`).
+
+Geprüft unter Ubuntu 24.04 auf virtuellem Bildschirm mit Thunderbird 153 aus der Paketquelle von Linux Mint und einer nachgestellten zweiten Fassung in eigener Umgebung (bubblewrap mit `.flatpak-info`). Nicht geprüft: echtes Flatpak, Linux Mint mit Cinnamon, KDE Plasma und GNOME auf echter Hardware.
+
+## 3 Prüfstand
 
 Die Prüfung erfolgte am 26. Dezember 2026 in Containern mit virtuellem Bildschirm (1280 × 1024 Bildpunkte, Zeichnen ohne Grafikkarte). Das Skript [`test/auf_distribution`](../test/auf_distribution) richtet Rastona ein, prüft die Bausteine, führt die Tests ohne Bildschirm und anschließend 32 Bedienproben in einer laufenden Sitzung aus, richtet erneut ein, entfernt Rastona und sucht nach Rückständen.
 
@@ -67,7 +75,7 @@ Einschränkungen der Prüfung:
 
 Zwei Befunde der Prüfung betreffen neuere Systeme allgemein. picom ab Fassung 12 lässt mit dem Verfahren `xrender` Flächen schwarz, sofern nur geänderte Stellen neu gezeichnet werden; Rastona schaltet diese Einsparung dort ab. Fehlt ein Grafiktreiber, zeichnet Rastona mit dem Prozessor, statt die Sitzung abzubrechen.
 
-## 3 Fehlersuche
+## 4 Fehlersuche
 
 ```sh
 rastona pruefen
@@ -82,7 +90,7 @@ Der Befehl nennt Distribution, Fassung und Python, führt jeden Baustein auf und
 | Schwarze Fenster | Grafikbeschleunigung unvollständig; `RASTONA_PICOM=xrender` in `~/.xsessionrc` (Debian-Familie) oder `~/.xprofile` setzen. |
 | Keine Abfrage des Verwaltungspassworts | Auf Systemen ohne `systemd` wird `elogind` benötigt. |
 
-## 4 Nicht unterstützte Systeme
+## 5 Nicht unterstützte Systeme
 
 - **Schreibgeschützte Systeme** (Fedora Silverblue, Kinoite, Bazzite, SteamOS, openSUSE Aeon). Das Skript bricht ohne Änderung ab. Auf Fedora-Systemen ist der Weg über ein geschichtetes Paket denkbar: in einer Toolbx `paket/rpm-bauen fedora` ausführen und das Ergebnis außerhalb mit `rpm-ostree install ./rastona-*.rpm` einrichten. Dieser Weg ist ungeprüft.
 - **NixOS, Gentoo, Solus und weitere.** Benötigt werden Python ab 3.9 mit PyQt6, python-xlib und PyGObject, ferner die unter „bef:“ aufgeführten Programme der Bausteinliste. Danach legt `sudo sh paket/dateien.sh . /` die Dateien ab. NixOS lässt dies nicht zu.

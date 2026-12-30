@@ -819,12 +819,6 @@ msgstr "lleno en "
 msgid "reicht noch "
 msgstr "quedan "
 
-#. {0} = rest // 3600
-#. {1} = rest % 3600 // 60
-#: rastona/auskunft.py rastona/dienste.py rastona/qml/WRechner.qml
-msgid "{0} Std. {1} Min."
-msgstr "{0} h {1} min"
-
 #. {0} = w['Capacity']
 #: rastona/auskunft.py
 msgid "Zustand {0} % vom Neuwert"
@@ -912,13 +906,13 @@ msgstr "La batería vive más tiempo si el portátil está casi siempre enchufad
 msgid "Akku schonen"
 msgstr "Cuidar la batería"
 
-#: rastona/auskunft.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
+#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
 msgid "Dieser Rechner"
 msgstr "Este ordenador"
 
 #. {0} = groesse(frei)
 #. {1} = groesse(ganz)
-#: rastona/auskunft.py rastona/backupfenster.py rastona/qml/WFresser.qml
+#: rastona/auskunft.py rastona/backupfenster.py rastona/dateien.py rastona/qml/WFresser.qml
 msgid "{0} von {1} frei"
 msgstr "{0} libres de {1}"
 
@@ -3285,10 +3279,6 @@ msgid "Persönlicher Ordner"
 msgstr "Carpeta personal"
 
 #: rastona/dateien.py
-msgid "Dieser Computer"
-msgstr "Este ordenador"
-
-#: rastona/dateien.py
 msgid "Netzwerk"
 msgstr "Red"
 
@@ -3351,12 +3341,6 @@ msgstr "Cofres"
 #: rastona/dateien.py rastona/daten/system.json rastona/qml/dateien/Startseite.qml
 msgid "Laufwerke"
 msgstr "Discos"
-
-#. {0} = groesse(frei)
-#. {1} = groesse(ganz)
-#: rastona/dateien.py
-msgid "{0} frei von {1}"
-msgstr "{0} libres de {1}"
 
 #: rastona/dateien.py
 msgid "Verbindung abgebrochen."
@@ -11511,7 +11495,7 @@ msgstr "Aparato, sistema, versión"
 msgid "fehlersuche problem kaputt problembehandlung troubleshooter ports firewall name hostname prozessor speicher ram grafikkarte version kernel system bios uefi temperatur mesa treiber xorg"
 msgstr "solución de problemas problema roto troubleshooter puertos firewall nombre hostname procesador memoria ram tarjeta gráfica versión kernel sistema bios uefi temperatura mesa controlador xorg"
 
-#: rastona/daten/system.json rastona/qml/einstellungen/Rahmen.qml
+#: rastona/daten/system.json rastona/qml/einstellungen/Rahmen.qml rastona/qml/rundgang/Ende.qml
 msgid "Für Experten: alles zeigen"
 msgstr "Para expertos: mostrar todo"
 
@@ -19740,6 +19724,10 @@ msgstr "Aquí recuerda un programa tus datos. Si lo tiras, empieza desde cero."
 msgid "Linux-Kern"
 msgstr "Núcleo de Linux"
 
+#: rastona/mitnehmen.py
+msgid "Email"
+msgstr ""
+
 #: rastona/passwort.py
 msgid "Bitte tippe dein Passwort ein."
 msgstr "Escribe tu contraseña, por favor."
@@ -19822,6 +19810,10 @@ msgstr "Hay varios errores al teclear. Compara otra vez cada bloque."
 #: rastona/platten.py
 msgid "Bitte den Schlüssel eintippen."
 msgstr "Teclea la clave, por favor."
+
+#: rastona/programme.py
+msgid " (Flatpak)"
+msgstr ""
 
 #. {0} = k
 #. {1} = e.message
@@ -20781,7 +20773,7 @@ msgstr "Conjuntos…"
 msgid "Tastaturkarte"
 msgstr "Mapa del teclado"
 
-#: rastona/qml/Leiste.qml rastona/qml/einstellungen/Tasten.qml rastona/tasten.py
+#: rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/einstellungen/Tasten.qml rastona/suchen.py rastona/tasten.py
 msgid "Trick-Sammlung"
 msgstr "Colección de trucos"
 
@@ -20859,7 +20851,7 @@ msgid "Spielmodus ausschalten"
 msgstr "Desactivar el modo juego"
 
 #. {0} = (kindzeit.da ? Math.max(0, Math.ceil(kindzeit.s.rest / 60)) : 0)
-#: rastona/qml/Leiste.qml rastona/qml/WTimer.qml
+#: rastona/qml/Leiste.qml rastona/qml/WRechner.qml rastona/qml/WTimer.qml
 msgid "{0} Min."
 msgstr "{0} min"
 
@@ -21482,10 +21474,6 @@ msgstr "Imagen de fondo …"
 #: rastona/qml/Schreibtisch.qml
 msgid "Alle Einstellungen …"
 msgstr "Todos los ajustes …"
-
-#: rastona/qml/Schreibtisch.qml rastona/suchen.py
-msgid "Alle Tricks"
-msgstr "Todos los trucos"
 
 #: rastona/qml/Schreibtisch.qml rastona/qml/dateien/Inhalt.qml
 msgid "Ausschneiden"
@@ -23267,6 +23255,12 @@ msgstr "menos"
 #: rastona/qml/WRechner.qml
 msgid "{0} T. {1} Std."
 msgstr "{0} d {1} h"
+
+#. {0} = Math.floor(s / 3600)
+#. {1} = Math.floor(s % 3600 / 60)
+#: rastona/qml/WRechner.qml
+msgid "{0} Std. {1} Min."
+msgstr "{0} h {1} min"
 
 #. {0} = gb(s.belegt)
 #. {1} = gb(s.ganz)
@@ -26114,7 +26108,7 @@ msgstr "Mostrar otra cosa aquí"
 msgid "{0} kommt gleich …"
 msgstr "{0} llega enseguida …"
 
-#: rastona/qml/dateien/Hinweis.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/qml/dateien/Hinweis.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Sichern.qml rastona/shell.py
 msgid "Rückgängig"
 msgstr "Deshacer"
 
@@ -29073,10 +29067,6 @@ msgid "Ab und zu ein Trick. Was du kannst, klickst du weg."
 msgstr "De vez en cuando, un truco. Lo que ya sabes lo quitas con un clic."
 
 #: rastona/qml/rundgang/Ende.qml
-msgid "Ich bastle gern"
-msgstr "Me gusta trastear"
-
-#: rastona/qml/rundgang/Ende.qml
 msgid "Zeigt überall viele weitere Einstellungen. Das geht auch später."
 msgstr "Muestra en todas partes muchos ajustes más. También se puede hacer más tarde."
 
@@ -31344,6 +31334,14 @@ msgstr "No se puede abrir"
 #: rastona/shell.py
 msgid "Programm startet nicht"
 msgstr "El programa no empieza"
+
+#: rastona/shell.py
+msgid "Programme angeheftet"
+msgstr "Programas anclados"
+
+#: rastona/shell.py
+msgid "Neu in der Leiste, wie du es gewohnt bist: "
+msgstr "Nuevo en la barra, como estás acostumbrado: "
 
 #: rastona/shell.py
 msgid "Einstellungen, "

@@ -819,12 +819,6 @@ msgstr "pełna za "
 msgid "reicht noch "
 msgstr "wystarczy jeszcze na "
 
-#. {0} = rest // 3600
-#. {1} = rest % 3600 // 60
-#: rastona/auskunft.py rastona/dienste.py rastona/qml/WRechner.qml
-msgid "{0} Std. {1} Min."
-msgstr "{0} godz. {1} min"
-
 #. {0} = w['Capacity']
 #: rastona/auskunft.py
 msgid "Zustand {0} % vom Neuwert"
@@ -912,13 +906,13 @@ msgstr "Bateria żyje dłużej, jeśli laptop jest zwykle podłączony do prądu
 msgid "Akku schonen"
 msgstr "Oszczędzaj baterię"
 
-#: rastona/auskunft.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
+#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
 msgid "Dieser Rechner"
 msgstr "Ten komputer"
 
 #. {0} = groesse(frei)
 #. {1} = groesse(ganz)
-#: rastona/auskunft.py rastona/backupfenster.py rastona/qml/WFresser.qml
+#: rastona/auskunft.py rastona/backupfenster.py rastona/dateien.py rastona/qml/WFresser.qml
 msgid "{0} von {1} frei"
 msgstr "{0} wolne z {1}"
 
@@ -3285,10 +3279,6 @@ msgid "Persönlicher Ordner"
 msgstr "Folder domowy"
 
 #: rastona/dateien.py
-msgid "Dieser Computer"
-msgstr "Ten komputer"
-
-#: rastona/dateien.py
 msgid "Netzwerk"
 msgstr "Sieć"
 
@@ -3351,12 +3341,6 @@ msgstr "Sejfy"
 #: rastona/dateien.py rastona/daten/system.json rastona/qml/dateien/Startseite.qml
 msgid "Laufwerke"
 msgstr "Dyski"
-
-#. {0} = groesse(frei)
-#. {1} = groesse(ganz)
-#: rastona/dateien.py
-msgid "{0} frei von {1}"
-msgstr "{0} wolne z {1}"
 
 #: rastona/dateien.py
 msgid "Verbindung abgebrochen."
@@ -11511,7 +11495,7 @@ msgstr "Urządzenie, system, wersja"
 msgid "fehlersuche problem kaputt problembehandlung troubleshooter ports firewall name hostname prozessor speicher ram grafikkarte version kernel system bios uefi temperatur mesa treiber xorg"
 msgstr "szukanie usterek problem zepsute rozwiązywanie troubleshooter porty firewall nazwa hostname procesor pamięć ram karta graficzna wersja kernel jądro system bios uefi temperatura mesa sterownik xorg"
 
-#: rastona/daten/system.json rastona/qml/einstellungen/Rahmen.qml
+#: rastona/daten/system.json rastona/qml/einstellungen/Rahmen.qml rastona/qml/rundgang/Ende.qml
 msgid "Für Experten: alles zeigen"
 msgstr "Dla ekspertów: pokaż wszystko"
 
@@ -19740,6 +19724,10 @@ msgstr "Tu program zapamiętuje twoje dane. Jeśli to wyrzucisz, zacznie od nowa
 msgid "Linux-Kern"
 msgstr "Jądro Linuksa"
 
+#: rastona/mitnehmen.py
+msgid "Email"
+msgstr ""
+
 #: rastona/passwort.py
 msgid "Bitte tippe dein Passwort ein."
 msgstr "Wpisz swoje hasło."
@@ -19822,6 +19810,10 @@ msgstr "Jest tu kilka literówek. Porównaj jeszcze raz każdy blok."
 #: rastona/platten.py
 msgid "Bitte den Schlüssel eintippen."
 msgstr "Wpisz klucz."
+
+#: rastona/programme.py
+msgid " (Flatpak)"
+msgstr ""
 
 #. {0} = k
 #. {1} = e.message
@@ -20781,7 +20773,7 @@ msgstr "Zestawy…"
 msgid "Tastaturkarte"
 msgstr "Mapa klawiatury"
 
-#: rastona/qml/Leiste.qml rastona/qml/einstellungen/Tasten.qml rastona/tasten.py
+#: rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/einstellungen/Tasten.qml rastona/suchen.py rastona/tasten.py
 msgid "Trick-Sammlung"
 msgstr "Zbiór sztuczek"
 
@@ -20859,7 +20851,7 @@ msgid "Spielmodus ausschalten"
 msgstr "Wyłącz tryb gry"
 
 #. {0} = (kindzeit.da ? Math.max(0, Math.ceil(kindzeit.s.rest / 60)) : 0)
-#: rastona/qml/Leiste.qml rastona/qml/WTimer.qml
+#: rastona/qml/Leiste.qml rastona/qml/WRechner.qml rastona/qml/WTimer.qml
 msgid "{0} Min."
 msgstr "{0} min"
 
@@ -21482,10 +21474,6 @@ msgstr "Obraz tła …"
 #: rastona/qml/Schreibtisch.qml
 msgid "Alle Einstellungen …"
 msgstr "Wszystkie ustawienia …"
-
-#: rastona/qml/Schreibtisch.qml rastona/suchen.py
-msgid "Alle Tricks"
-msgstr "Wszystkie sztuczki"
 
 #: rastona/qml/Schreibtisch.qml rastona/qml/dateien/Inhalt.qml
 msgid "Ausschneiden"
@@ -23267,6 +23255,12 @@ msgstr "minus"
 #: rastona/qml/WRechner.qml
 msgid "{0} T. {1} Std."
 msgstr "{0} d {1} godz."
+
+#. {0} = Math.floor(s / 3600)
+#. {1} = Math.floor(s % 3600 / 60)
+#: rastona/qml/WRechner.qml
+msgid "{0} Std. {1} Min."
+msgstr "{0} godz. {1} min"
 
 #. {0} = gb(s.belegt)
 #. {1} = gb(s.ganz)
@@ -26114,7 +26108,7 @@ msgstr "Pokaż tu coś innego"
 msgid "{0} kommt gleich …"
 msgstr "{0} zaraz się pojawi …"
 
-#: rastona/qml/dateien/Hinweis.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/qml/dateien/Hinweis.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Sichern.qml rastona/shell.py
 msgid "Rückgängig"
 msgstr "Cofnij"
 
@@ -29073,10 +29067,6 @@ msgid "Ab und zu ein Trick. Was du kannst, klickst du weg."
 msgstr "Od czasu do czasu sztuczka. Te, które już umiesz, usuwasz kliknięciem."
 
 #: rastona/qml/rundgang/Ende.qml
-msgid "Ich bastle gern"
-msgstr "Lubię majsterkować"
-
-#: rastona/qml/rundgang/Ende.qml
 msgid "Zeigt überall viele weitere Einstellungen. Das geht auch später."
 msgstr "Pokazuje wszędzie wiele dodatkowych ustawień. Można to zrobić też później."
 
@@ -31344,6 +31334,14 @@ msgstr "Nie da się tego otworzyć"
 #: rastona/shell.py
 msgid "Programm startet nicht"
 msgstr "Program się nie uruchamia"
+
+#: rastona/shell.py
+msgid "Programme angeheftet"
+msgstr "Programy przypięte"
+
+#: rastona/shell.py
+msgid "Neu in der Leiste, wie du es gewohnt bist: "
+msgstr "Nowe na pasku, tak jak zwykle: "
 
 #: rastona/shell.py
 msgid "Einstellungen, "

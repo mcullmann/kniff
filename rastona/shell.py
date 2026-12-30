@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, hilfen, leisten, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
 from .altsymbole import Altsymbole  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
@@ -171,6 +171,9 @@ class Kern(QObject):
         if erster_start(self.e, bool(os.environ.get("RASTONA_NOTSTART"))):
             self.e["rundgang"] = OFFEN
             self.e["anfang"] = {**self.e["anfang"], "start": True}
+            self.speichern.start()
+        self.mitgebracht = mitnehmen.uebernimm(self.e, self.programme)
+        if self.mitgebracht[1]:
             self.speichern.start()
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
@@ -1116,6 +1119,18 @@ class Kern(QObject):
         self._hefte("leiste", k, an)
         self.lies_fenster()
 
+    def melde_mitgebrachtes(self):
+        neu, vorher = self.mitgebracht
+
+        def zurueck():
+            mitnehmen.zurueck(self.e, vorher)
+            self.speichern.start()
+            self.lies_fenster()
+            self.kachelnGeaendert.emit()
+        namen = [self.programme.zeile(k)["name"] for k in neu if k in self.programme.alle]
+        if namen:
+            self.selbstmeldung("Programme angeheftet", "Neu in der Leiste, wie du es gewohnt bist: " + ", ".join(namen), "Rückgängig", zurueck, ueberall=False)
+
     @pyqtSlot(str, bool)
     def kachel(self, k, an):
         self._hefte("kacheln", k, an)
@@ -1207,7 +1222,7 @@ class Kern(QObject):
         """Aktionen, Programme und Einstellungen. Findet sich nichts, gilt das ähnlichste bekannte Wort."""
         wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "rastona-einstellungen"}
                 for t in self.regelung.suche(text)[:6]]
-        gefunden = suchen.aktionen(text) + self.programme.suche(text)[:30] + wege
+        gefunden = suchen.aktionen(text) + self.programme.suche(text, self.e["leiste"])[:30] + wege
         if webseiten.ist_adresse(text):
             gefunden = gefunden + [{"id": "webseite:" + text.strip(), "name": "Als eigenes Programm anlegen", "text": "Webseite " + text.strip(), "bild": "rastona-webseiten"}]
         if gefunden or not nachsicht or len(text) > 60:
@@ -2304,6 +2319,7 @@ def main():
         text = ("Nur der Name ist neu. Deine Einstellungen, Skins und Tasten sind alle noch da." if umzug == "neu" else
                 "Rastona hat hier schon eigene Einstellungen und benutzt sie weiter. Deine alten von Kniff sind auch noch da. Zurückholen: Öffne mit Win+I die Einstellungen, schalte „Für Experten“ ein und wähle „Sichern und übertragen“. Lade dort „einstellungen.json“ aus dem Ordner ~/.config/kniff.")
         QTimer.singleShot(4000, lambda: k.selbstmeldung("Kniff heißt jetzt Rastona", text, ueberall=False, wichtig=True))
+    QTimer.singleShot(4500, k.melde_mitgebrachtes)
     if os.environ.pop("RASTONA_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
         QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))

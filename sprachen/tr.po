@@ -819,12 +819,6 @@ msgstr "dolmasına kalan: "
 msgid "reicht noch "
 msgstr "kalan süre: "
 
-#. {0} = rest // 3600
-#. {1} = rest % 3600 // 60
-#: rastona/auskunft.py rastona/dienste.py rastona/qml/WRechner.qml
-msgid "{0} Std. {1} Min."
-msgstr "{0} sa. {1} dk."
-
 #. {0} = w['Capacity']
 #: rastona/auskunft.py
 msgid "Zustand {0} % vom Neuwert"
@@ -912,13 +906,13 @@ msgstr "Dizüstü bilgisayar çoğunlukla fişe takılıysa pilin ömrü uzar."
 msgid "Akku schonen"
 msgstr "Pili koru"
 
-#: rastona/auskunft.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
+#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
 msgid "Dieser Rechner"
 msgstr "Bu bilgisayar"
 
 #. {0} = groesse(frei)
 #. {1} = groesse(ganz)
-#: rastona/auskunft.py rastona/backupfenster.py rastona/qml/WFresser.qml
+#: rastona/auskunft.py rastona/backupfenster.py rastona/dateien.py rastona/qml/WFresser.qml
 msgid "{0} von {1} frei"
 msgstr "{1} içinden {0} boş"
 
@@ -3285,10 +3279,6 @@ msgid "Persönlicher Ordner"
 msgstr "Kişisel klasör"
 
 #: rastona/dateien.py
-msgid "Dieser Computer"
-msgstr "Bu bilgisayar"
-
-#: rastona/dateien.py
 msgid "Netzwerk"
 msgstr "Ağ"
 
@@ -3351,12 +3341,6 @@ msgstr "Kasalar"
 #: rastona/dateien.py rastona/daten/system.json rastona/qml/dateien/Startseite.qml
 msgid "Laufwerke"
 msgstr "Diskler"
-
-#. {0} = groesse(frei)
-#. {1} = groesse(ganz)
-#: rastona/dateien.py
-msgid "{0} frei von {1}"
-msgstr "{1} içinden {0} boş"
 
 #: rastona/dateien.py
 msgid "Verbindung abgebrochen."
@@ -11511,7 +11495,7 @@ msgstr "Aygıt, sistem, sürüm"
 msgid "fehlersuche problem kaputt problembehandlung troubleshooter ports firewall name hostname prozessor speicher ram grafikkarte version kernel system bios uefi temperatur mesa treiber xorg"
 msgstr "sorun giderme sorun bozuk troubleshooter bağlantı noktaları firewall ad hostname işlemci bellek ram ekran kartı sürüm kernel çekirdek sistem bios uefi sıcaklık mesa sürücü xorg"
 
-#: rastona/daten/system.json rastona/qml/einstellungen/Rahmen.qml
+#: rastona/daten/system.json rastona/qml/einstellungen/Rahmen.qml rastona/qml/rundgang/Ende.qml
 msgid "Für Experten: alles zeigen"
 msgstr "Uzmanlar için: her şeyi göster"
 
@@ -19740,6 +19724,10 @@ msgstr "Bir program burada verilerini saklar. Bunu atarsan baştan başlar."
 msgid "Linux-Kern"
 msgstr "Linux çekirdeği"
 
+#: rastona/mitnehmen.py
+msgid "Email"
+msgstr ""
+
 #: rastona/passwort.py
 msgid "Bitte tippe dein Passwort ein."
 msgstr "Lütfen parolanı yaz."
@@ -19822,6 +19810,10 @@ msgstr "Birden çok yazım hatası var. Her bloğu yeniden karşılaştır."
 #: rastona/platten.py
 msgid "Bitte den Schlüssel eintippen."
 msgstr "Lütfen anahtarı yaz."
+
+#: rastona/programme.py
+msgid " (Flatpak)"
+msgstr ""
 
 #. {0} = k
 #. {1} = e.message
@@ -20781,7 +20773,7 @@ msgstr "Düzenler…"
 msgid "Tastaturkarte"
 msgstr "Klavye haritası"
 
-#: rastona/qml/Leiste.qml rastona/qml/einstellungen/Tasten.qml rastona/tasten.py
+#: rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/einstellungen/Tasten.qml rastona/suchen.py rastona/tasten.py
 msgid "Trick-Sammlung"
 msgstr "Püf noktaları"
 
@@ -20859,7 +20851,7 @@ msgid "Spielmodus ausschalten"
 msgstr "Oyun modunu kapat"
 
 #. {0} = (kindzeit.da ? Math.max(0, Math.ceil(kindzeit.s.rest / 60)) : 0)
-#: rastona/qml/Leiste.qml rastona/qml/WTimer.qml
+#: rastona/qml/Leiste.qml rastona/qml/WRechner.qml rastona/qml/WTimer.qml
 msgid "{0} Min."
 msgstr "{0} dk"
 
@@ -21482,10 +21474,6 @@ msgstr "Arka plan resmi …"
 #: rastona/qml/Schreibtisch.qml
 msgid "Alle Einstellungen …"
 msgstr "Tüm ayarlar …"
-
-#: rastona/qml/Schreibtisch.qml rastona/suchen.py
-msgid "Alle Tricks"
-msgstr "Tüm püf noktaları"
 
 #: rastona/qml/Schreibtisch.qml rastona/qml/dateien/Inhalt.qml
 msgid "Ausschneiden"
@@ -23267,6 +23255,12 @@ msgstr "eksi"
 #: rastona/qml/WRechner.qml
 msgid "{0} T. {1} Std."
 msgstr "{0} gün {1} sa."
+
+#. {0} = Math.floor(s / 3600)
+#. {1} = Math.floor(s % 3600 / 60)
+#: rastona/qml/WRechner.qml
+msgid "{0} Std. {1} Min."
+msgstr "{0} sa. {1} dk."
 
 #. {0} = gb(s.belegt)
 #. {1} = gb(s.ganz)
@@ -26114,7 +26108,7 @@ msgstr "Burada başka bir şey göster"
 msgid "{0} kommt gleich …"
 msgstr "{0} birazdan geliyor …"
 
-#: rastona/qml/dateien/Hinweis.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/qml/dateien/Hinweis.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Sichern.qml rastona/shell.py
 msgid "Rückgängig"
 msgstr "Geri al"
 
@@ -29073,10 +29067,6 @@ msgid "Ab und zu ein Trick. Was du kannst, klickst du weg."
 msgstr "Arada bir püf noktası. Bildiğini tıklayıp kaldırırsın."
 
 #: rastona/qml/rundgang/Ende.qml
-msgid "Ich bastle gern"
-msgstr "Kurcalamayı severim"
-
-#: rastona/qml/rundgang/Ende.qml
 msgid "Zeigt überall viele weitere Einstellungen. Das geht auch später."
 msgstr "Her yerde birçok ek ayar gösterir. Bu daha sonra da olur."
 
@@ -31344,6 +31334,14 @@ msgstr "Bu açılamıyor"
 #: rastona/shell.py
 msgid "Programm startet nicht"
 msgstr "Program başlamıyor"
+
+#: rastona/shell.py
+msgid "Programme angeheftet"
+msgstr "Programlar sabitlendi"
+
+#: rastona/shell.py
+msgid "Neu in der Leiste, wie du es gewohnt bist: "
+msgstr "Çubukta yeni, alıştığın gibi: "
 
 #: rastona/shell.py
 msgid "Einstellungen, "

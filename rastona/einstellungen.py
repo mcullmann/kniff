@@ -25,6 +25,7 @@ VORGABEN = {
     "anfang": {"fertig": [], "kapitel": "", "seite": 0, "gross": False, "start": False, "gelesen": []},     # „Erste Schritte“: geschaffte Kapitel, letzter Ort, große Schrift, nach dem Anmelden zeigen, gelesene Anleitungen
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
     "terminal": False,      # dasselbe für „Terminal“
+    "mitgenommen": False,   # Die angehefteten Programme der bisherigen Oberfläche sind schon in der Leiste (mitnehmen.py)
     "tasten": {},           # eigene Belegung, soweit sie von tasten.VORGABE abweicht
     "regeln": [],           # Fensterregeln (regeln.py)
     "automatik": [],        # Wenn etwas passiert, tut Rastona etwas (regeln.py)

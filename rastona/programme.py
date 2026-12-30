@@ -23,9 +23,19 @@ def einfach(text):
     return "".join(c for c in unicodedata.normalize("NFD", text.casefold()) if not unicodedata.combining(c))
 
 
+def kurzname(k):
+    return k.split(".")[-1].casefold()
+
+
+def zwillinge(a, b):
+    """Dasselbe Programm in zwei Paketen, etwa „thunderbird“ und „org.mozilla.thunderbird“. Jedes hat seine eigenen Daten."""
+    return a != b and kurzname(a) == kurzname(b)
+
+
 class Programme:
     def __init__(self):
         self.alle = {}
+        self.doppelt = set()    # Flatpaks, die es auch als gewöhnliches Paket gibt
         self.zuordnung = {}
         self.instanzen = {}     # Webseiten, die im gewohnten Browser laufen: Fensterinstanz -> Kennung (webseiten.py)
         self.lies()
@@ -43,10 +53,11 @@ class Programme:
                 continue
             k = i.get_id()[:-8] if i.get_id().endswith(".desktop") else i.get_id()
             self.alle[k] = i
-        for k, i in self.alle.items():
-            for n in (i.get_startup_wm_class(), k, k.split(".")[-1], Path((i.get_executable() or "").split(" ")[0]).name):
-                if n and n not in ("env", "sh", "bash", "python3", "flatpak", "snap"):
-                    self.zuordnung.setdefault(n.casefold(), k)
+        for k in self.alle:
+            for n in self.namen(k):
+                self.zuordnung.setdefault(n, k)
+        gewoehnlich = {kurzname(k) for k in self.alle if not self.flatpak(k)}
+        self.doppelt = {k for k in self.alle if self.flatpak(k) and kurzname(k) in gewoehnlich}
         # Eindeutige Angaben schlagen erratene.
         for k, i in self.alle.items():
             if i.get_startup_wm_class():
@@ -54,8 +65,33 @@ class Programme:
             if k.startswith("rastona-web-") and i.get_string("X-Rastona-Instanz"):
                 self.instanzen.setdefault(i.get_string("X-Rastona-Instanz"), k)
 
+    def namen(self, k):
+        """Fensterklassen, die zu diesem Programm passen."""
+        i = self.alle[k]
+        return [n.casefold() for n in (i.get_startup_wm_class(), k, k.split(".")[-1], Path((i.get_executable() or "").split(" ")[0]).name)
+                if n and n not in ("env", "sh", "bash", "python3", "flatpak", "snap")]
+
+    def flatpak(self, k):
+        """Kennung des Flatpaks, aus dem ein Programm stammt; leer, wenn es keins ist."""
+        return self.alle[k].get_string("X-Flatpak") or ""
+
     def zu_fenster(self, f):
         """Kennung des Programms zu einem Fenster, sonst seine Fensterklasse."""
+        k, app = self.nach_namen(f), f.get("flatpak")
+        if app is None or k.startswith("rastona-"):
+            return k
+        if k not in self.alle:      # Die Klasse sagt nichts; welches Flatpak es ist, steht trotzdem fest.
+            return app if app in self.alle else k
+        if self.flatpak(k) == app:
+            return k
+        # Zwei Pakete, gleiche Fensterklasse: Der Vorgang entscheidet.
+        klassen = {n.casefold() for n in (f["klasse"], f["instanz"]) if n}
+        for n in [app] if app else [n for n in self.alle if not self.flatpak(n)]:
+            if n in self.alle and (zwillinge(k, n) or klassen & set(self.namen(n))):
+                return n
+        return k
+
+    def nach_namen(self, f):
         if f["instanz"] in self.instanzen and not f["klasse"].startswith("rastona-web-"):
             return self.instanzen[f["instanz"]]
         for n in (f["gtk"], f["klasse"], f["instanz"]):
@@ -71,6 +107,8 @@ class Programme:
         name = i.get_display_name()
         if k in DATEIMANAGER and "rastona-dateien" in self.alle and name == self.alle["rastona-dateien"].get_display_name():
             name += f" ({k.split('.')[-1].capitalize()})"       # sonst stünden zwei Einträge „Dateien“ untereinander
+        if k in self.doppelt:       # wie in Linux Mint; sonst wüsste niemand, welches das eigene Postfach enthält
+            name += " (Flatpak)"
         return {"id": k, "name": name, "text": i.get_description() or i.get_generic_name() or "",
                 "bild": bild.to_string() if bild else "application-x-executable"}
 
@@ -81,7 +119,8 @@ class Programme:
             namen.setdefault((z["name"], z["bild"]), z)
         return sorted(namen.values(), key=lambda z: einfach(z["name"]))
 
-    def suche(self, text):
+    def suche(self, text, zuerst=()):
+        """zuerst: Kennungen, die bei gleich gutem Treffer vorn stehen, etwa die angehefteten."""
         worte = einfach(text).split()
         if not worte:
             return []
@@ -94,8 +133,8 @@ class Programme:
                 continue
             rang = 0 if name.startswith(worte[0]) else 1 if re.search(r"\b" + re.escape(worte[0]), name) else 2 if worte[0] in name else 3
             nur_einstellung = "Settings" in (i.get_categories() or "").split(";")       # sonst stünde „Guake Preferences“ vor „Guake Terminal“
-            treffer.append((rang, nur_einstellung, name, z))
-        return [z for *_, z in sorted(treffer, key=lambda t: t[:3])]
+            treffer.append((rang, nur_einstellung, z["id"] not in zuerst, name, z))
+        return [z for *_, z in sorted(treffer, key=lambda t: t[:4])]
 
     def vorschlag(self):
         aus = []

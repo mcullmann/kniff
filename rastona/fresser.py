@@ -19,7 +19,7 @@ from PyQt6.QtQml import QJSValue, QQmlApplicationEngine
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, dateiarbeit, dateibilder, dateiverwalter, design, einstellungen, messen, programme, skins, zuruf  # noqa: E402
+from . import bilder, dateiarbeit, dateibilder, dateiverwalter, design, einstellungen, flatpak, messen, programme, skins, zuruf  # noqa: E402
 from .dateien import MONATE, groesse, zahl  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
@@ -75,8 +75,7 @@ class Fensterliste:
         try:
             from Xlib import display
             self.d = display.Display()
-            if self.d.has_extension("X-Resource") and (v := self.d.res_query_version(1, 2)) and (v.server_major, v.server_minor) >= (1, 2):
-                self.kennt_vorgang = True
+            self.kennt_vorgang = flatpak.kennt_vorgang(self.d)
             self.wurzel = self.d.screen().root
         except Exception:       # noqa: BLE001  python-xlib meldet hier viele verschiedene Fehler
             self.d = None
@@ -100,18 +99,7 @@ class Fensterliste:
         return aus
 
     def vorgang(self, nr):
-        """Abgeschottete Programme (Flatpak) nennen in _NET_WM_PID eine Nummer, die nur bei ihnen gilt. Der Bildschirm kennt die richtige."""
-        if not self.kennt_vorgang:
-            return 0
-        from Xlib import error
-        from Xlib.ext import res
-        try:
-            for i in self.d.res_query_client_ids([{"client": nr, "mask": res.LocalClientPIDMask}]).ids:
-                if i.spec.mask & res.LocalClientPIDMask and len(i.value):
-                    return int(i.value[0])
-        except error.XError:
-            pass
-        return 0
+        return flatpak.vorgang(self.d, nr) if self.kennt_vorgang else 0
 
     def bitte(self, nr, was):
         """was: _NET_CLOSE_WINDOW oder _NET_ACTIVE_WINDOW"""
