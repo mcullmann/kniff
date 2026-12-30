@@ -20,7 +20,6 @@ ZEICHEN = {
     **bilder.ZEICHEN,
     "schere": '<circle cx="6.500" cy="17.500" r="2.800"/><circle cx="17.500" cy="17.500" r="2.800"/><path d="M8 15L16.500 3.500M16 15L7.500 3.500"/>',
     "kopieren": '<rect x="8" y="8" width="12" height="12.500" rx="2"/><path d="M16 8V5.500a2 2 0 00-2-2H6a2 2 0 00-2 2V14a2 2 0 002 2h2"/>',
-    "einfuegen": '<path d="M9 5H6.500a1.500 1.500 0 00-1.500 1.500v13A1.500 1.500 0 006.500 21h11a1.500 1.500 0 001.500-1.500v-13A1.500 1.500 0 0017.500 5H15"/><rect x="9" y="3" width="6" height="4" rx="1.200"/><path d="M9 12h6M9 15.500h4"/>',
     "umbenennen": '<path d="M9 6H4.500A1.500 1.500 0 003 7.500v9A1.500 1.500 0 004.500 18H9M15 6h4.500A1.500 1.500 0 0121 7.500v9a1.500 1.500 0 01-1.500 1.500H15M12 3.500v17M10 3.500h4M10 20.500h4"/>',
     "sortieren": '<path d="M7.500 5v14M4 15.500L7.500 19l3.500-3.500M13.500 6.500H21M13.500 11.500h5M13.500 16.500h2.500"/>',
     "kacheln": '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
@@ -72,10 +71,10 @@ def gruppe(mime):
         return "schrift"
     if any(w in unter for w in ("executable", "sharedlib", "x-desktop", "appimage", "x-ms-dos", "msi")):
         return "programm"
+    if haupt == "application" and any(w in unter for w in ARCHIV):        # vor dem Programmtext: „x-c“ steckt auch in „x-compressed-tar“ und „x-cd-image“
+        return "archiv"
     if any(w in unter for w in CODE):
         return "code"
-    if any(w in unter for w in ARCHIV):
-        return "archiv"
     return "text" if haupt == "text" else "sonst"
 
 

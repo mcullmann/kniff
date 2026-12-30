@@ -76,6 +76,8 @@ ZEICHEN = {
     "gitter": '<rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/>',
     "schere": '<circle cx="6.500" cy="6.500" r="2.700"/><circle cx="6.500" cy="17.500" r="2.700"/><path d="M8.800 8L20 17.500M8.800 16L20 6.500"/>',
     "ablage": '<rect x="8" y="8" width="12" height="12.500" rx="1.500"/><path d="M16 8V5a1.500 1.500 0 0 0-1.500-1.500H5.500A1.500 1.500 0 0 0 4 5v9.500A1.500 1.500 0 0 0 5.500 16H8"/>',
+    "einfuegen": '<path d="M9 5H6.500a1.500 1.500 0 00-1.500 1.500v13A1.500 1.500 0 006.500 21h11a1.500 1.500 0 001.500-1.500v-13A1.500 1.500 0 0017.500 5H15"/><rect x="9" y="3" width="6" height="4" rx="1.200"/><path d="M9 12h6M9 15.500h4"/>',
+    "doppelt": '<rect x="2.500" y="3.500" width="12.500" height="9" rx="1.500"/><path d="M18.500 8.500h1.500a1.500 1.500 0 011.500 1.500v7a1.500 1.500 0 01-1.500 1.500H10.500A1.500 1.500 0 019 17v-1M12.500 21.500h5.500"/>',
     "minus": '<path d="M5 12h14"/>', "plus": '<path d="M12 5v14M5 12h14"/>',
     "nadel": '<path d="M9 3.500h6M10 3.500v6L7 13h10l-3-3.500v-6M12 13v7.500"/>',
     "mikrofon": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',
@@ -404,6 +406,9 @@ class Bilder(QQuickImageProvider):
             bild = self.eigene.get(name[6:], bild)
         elif name.startswith("/") or name.startswith("file://"):
             bild = lies_bild(name.removeprefix("file://"))
+        elif name.startswith("blatt:"):         # dieselben Blätter wie in „Dateien“
+            from . import dateibilder
+            bild = aus_svg(dateibilder.blatt_svg(*name[6:].split("/")), groesse, groesse, "0 0 96 96")
         else:
             for n in name.split(" ") if name.startswith(". ") else [name]:
                 if n in (".", "GThemedIcon"):

@@ -7,11 +7,11 @@ Karte {
     titel: "Skin im Spielmodus"
     readonly property string wahl: R.werte["spiel.skin"]
     property bool alle: false
-    // Der gewählte steht vorn, danach kommen die dunklen: Sie blenden neben dem Spiel nicht.
+    // Der gewählte steht vorn, dann „Arena“, der Skin für Spieler, danach die dunklen: Sie blenden neben dem Spiel nicht.
     readonly property var skins: {
         const dunkel = K.alleSkins.filter(s => s.dunkel), hell = K.alleSkins.filter(s => !s.dunkel);
-        const folge = dunkel.concat(hell);
-        return folge.filter(s => s.id === erster).concat(folge.filter(s => s.id !== erster));
+        const folge = dunkel.concat(hell), vorn = [erster, "arena"];
+        return folge.filter(s => s.id === erster).concat(folge.filter(s => s.id === "arena" && erster !== "arena"), folge.filter(s => vorn.indexOf(s.id) < 0));
     }
     property string erster: ""
     Component.onCompleted: erster = wahl

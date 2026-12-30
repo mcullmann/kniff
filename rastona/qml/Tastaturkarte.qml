@@ -45,9 +45,14 @@ FocusScope {
         RowLayout {
             Layout.preferredHeight: 36
             spacing: 8
-            Repeater {
-                model: karte.trick ? karte.trick.tasten : []
-                Taste { required property string modelData; text: modelData; schrift: Thema.text }
+            // In einer eigenen Reihe: Direkt im RowLayout lagen die Tasten übereinander, wenn die Maus beim Öffnen schon auf einer Taste stand.
+            Row {
+                visible: karte.trick !== null
+                spacing: 8
+                Repeater {
+                    model: karte.trick ? karte.trick.tasten : []
+                    Taste { required property string modelData; text: modelData; schrift: Thema.text }
+                }
             }
             Schrift {
                 Layout.fillWidth: true

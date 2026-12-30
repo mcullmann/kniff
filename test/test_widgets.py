@@ -562,6 +562,11 @@ class Werk(unittest.TestCase):
     def o(self, art, **werte):
         return {**widgets.widget(art)["o"], **werte}
 
+    def test_dateibild(self):
+        """Dieselben Blätter wie in „Dateien“, nicht die Symbole des Systems: Manche davon malt Qt mit schwarzem Kasten."""
+        for name, bild in (("rastona_0.72.0_all.deb", "blatt:archiv/DEB"), ("Fotos.tar.gz", "blatt:archiv/GZ"), ("Brief.odt", "blatt:dokument/ODT"), ("ohne", "blatt:sonst/")):
+            self.assertEqual(widgets.Widgets.dateibild(None, name), bild)
+
     def test_reine_liste(self):
         f = {"text": "", "zahl": 1, "an": False, "tage": []}
         self.assertEqual(widgetwerk.reine_liste([{"text": "a", "zahl": 3.0, "an": 1, "tage": ["x", 5]}, {"text": ""}, 7, {"zahl": 2}, {"text": "b", "zahl": 2 ** 99}], f),

@@ -12,7 +12,7 @@ ColumnLayout {
     readonly property var arten: karte.info.zeilen
     readonly property color warnung: "#ff6a3d"
     function menge(b) { return b >= 1e6 ? (b / 1e6).toFixed(1).replace(".", ",") + " MB/s" : Math.round(b / 1e3) + " kB/s"; }
-    function dauer(s) { return s >= 86400 ? Math.floor(s / 86400) + " T. " + Math.floor(s % 86400 / 3600) + " Std." : Math.floor(s / 3600) + " Std. " + Math.floor(s % 3600 / 60) + " Min."; }
+    function dauer(s) { return s >= 86400 ? Math.floor(s / 86400) + " T. " + Math.floor(s % 86400 / 3600) + " Std." : s < 3600 ? Math.floor(s / 60) + " Min." : Math.floor(s / 3600) + " Std. " + Math.floor(s % 3600 / 60) + " Min."; }
     function grad(g) { return o.einheit === "f" ? Math.round(g * 9 / 5 + 32) + " °F" : g + " °C"; }
     function komma(x, n) { return x.toFixed(n).replace(".", ","); }
     function gb(b) { return komma(b / 1073741824, 1); }

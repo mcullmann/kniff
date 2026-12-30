@@ -13,6 +13,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import start  # noqa: E402
+from .kinderzeit import dauer  # noqa: E402
 
 
 def englisch():
@@ -471,7 +472,7 @@ class System(QObject):
             v = v[0]
             laedt = v.get("State") in (1, 4, 5)
             rest = v.get("TimeToFull" if laedt else "TimeToEmpty", 0)
-            text = f"{rest // 3600} Std. {rest % 3600 // 60} Min." if rest else ""
+            text = dauer(rest) if rest else ""
             alt, neu = self.werte["akku"], round(v.get("Percentage", 0))
             self.setze(akku=neu, laedt=laedt, akkutext=(f"voll in {text}" if laedt else f"noch {text}") if text else ("lädt" if laedt else ""))
             for grenze in self.grenzen:

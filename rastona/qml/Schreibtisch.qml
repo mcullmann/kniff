@@ -69,7 +69,7 @@ Window {
                 const ort = [s.echtx + e.x - s.x, s.echty + e.y - s.y];
                 const ordner = Tisch.gibtEs() ? [
                     { name: "Neuer Ordner", bild: "plus", tun: () => Tisch.neuerOrdner() },
-                    { name: "Einfügen", bild: "ordner", tun: () => Tisch.einfuegen(), aktiv: Tisch.kannEinfuegen() },
+                    { name: "Einfügen", bild: "einfuegen", tun: () => Tisch.einfuegen(), aktiv: Tisch.kannEinfuegen() },
                     { trenner: true }] : [];
                 K.menueGezeigt({ zeilen: ordner.concat([
                     { name: "Widget hinzufügen …", bild: "plus", tun: () => Widgets.waehleFuerTisch() },
@@ -79,7 +79,7 @@ Window {
                     { name: "Hintergrundbild …", tun: "einstellungen-hintergrund", bild: "bild" },
                     { name: "Alle Einstellungen …", tun: "einstellungen", bild: "zahnrad" },
                     { trenner: true },
-                    { name: "Alle Tricks", tun: "tricks", bild: "stern" },
+                    { name: "Trick-Sammlung", tun: "tricks", bild: "stern" },
                     { name: "Tastaturkarte", tun: "karte", bild: "tastatur" }]) }, ort[0], ort[1]);
             }
         }
@@ -117,7 +117,7 @@ Window {
                 y: 62
                 width: parent.width - 10
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: datei.modelData.name
+                text: datei.modelData.name.replace(/\.(?=[^.]+$)/, "\u200b.")       // ein zu langer Name bricht vor der Endung um, nicht mitten darin
                 textFormat: Text.PlainText
                 color: K.hellerGrund ? "#14202a" : "white"
                 style: K.hellerGrund ? Text.Normal : Text.Outline

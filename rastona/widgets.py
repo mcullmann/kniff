@@ -22,6 +22,8 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import design, einstellungen, erreichbar, fuehler, holen, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
+from .dateiarbeit import teile  # noqa: E402
+from .dateibilder import gruppe  # noqa: E402
 from .dienste import rufe  # noqa: E402
 from . import sprache  # noqa: E402
 from .kalender import LAENDER, feiertage, heimat  # noqa: E402
@@ -1002,7 +1004,7 @@ class Widgets(QObject):
     @pyqtSlot(str, result=str)
     def dateibild(self, name):
         """Symbolname zur Endung einer Datei, auch wenn sie nur im Netz liegt."""
-        return Gio.content_type_get_icon(Gio.content_type_guess(name, None)[0]).to_string()
+        return f"blatt:{gruppe(Gio.content_type_guess(name, None)[0])}/{teile(name)[1].rpartition('.')[2].upper()[:5]}"
 
     @pyqtSlot(str, str)
     def oeffne(self, pfad, link):

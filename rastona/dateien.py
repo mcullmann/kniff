@@ -100,7 +100,7 @@ def anzeigename(uri):
     if f.get_path() == str(Path.home()):
         return "Persönlicher Ordner"
     if f.get_path() == "/":
-        return "Dieser Computer"
+        return "Dieser Rechner"
     if uri.rstrip("/") in ("trash:", "trash://"):
         return "Papierkorb"
     if uri.startswith("network:") and not f.get_parent():
@@ -1081,12 +1081,12 @@ class Dateien(QObject):
         try:
             i = f.query_filesystem_info("filesystem::size,filesystem::free", None)
             ganz, frei = i.get_attribute_uint64("filesystem::size"), i.get_attribute_uint64("filesystem::free")
-            return {"voll": 1 - frei / ganz, "frei": f"{groesse(frei)} frei von {groesse(ganz)}"} if ganz else {}
+            return {"voll": 1 - frei / ganz, "frei": f"{groesse(frei)} von {groesse(ganz)} frei"} if ganz else {}
         except GLib.Error:
             return {}
 
     def laufwerkliste(self):
-        aus = [{"name": "Dieser Computer", "uri": "file:///", "zeichen": "platte", "farbe": "#64748b", **self.platz(Gio.File.new_for_path("/"))}]
+        aus = [{"name": "Dieser Rechner", "uri": "file:///", "zeichen": "platte", "farbe": "#64748b", **self.platz(Gio.File.new_for_path("/"))}]
         self.vorgaenge, offen = {}, geheim.mounts()
         for m in self.laufwerke.get_mounts():
             if m.is_shadowed() or geheim.im_fach(m.get_root().get_path() or "", offen):

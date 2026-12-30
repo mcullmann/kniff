@@ -22,6 +22,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 import rastona  # noqa: E402
 from . import backup, bildtext, design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
+from .kinderzeit import dauer  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 EIGEN = "org.freedesktop.DBus.Properties"
@@ -403,7 +404,7 @@ class Auskunft(QObject):
                         text.append({1: "lädt", 2: "wird benutzt", 4: "voll", 5: "wartet auf Strom", 6: "wartet"}.get(w.get("State"), ""))
                         rest = w.get("TimeToFull" if w.get("State") == 1 else "TimeToEmpty", 0)
                         if rest:
-                            text.append(("voll in " if w.get("State") == 1 else "reicht noch ") + f"{rest // 3600} Std. {rest % 3600 // 60} Min.")
+                            text.append(("voll in " if w.get("State") == 1 else "reicht noch ") + dauer(rest))
                         if 0 < w.get("Capacity", 0) <= 100:
                             text.append(f"Zustand {w['Capacity']:.0f} % vom Neuwert")
                         if w.get("ChargeCycles", -1) > 0:
@@ -879,7 +880,7 @@ class Auskunft(QObject):
                 aus.append({"id": k, "name": name, "bild": bild, "art": "wahl", "wert": jetzt.get_id() if jetzt else "", "werte": [[i, n] for i, n in alle.items()]})
         terminals = self.kern.terminals()
         if terminals:
-            aus.append({"id": "terminal", "name": "Terminal", "bild": "text", "art": "wahl", "wert": self.kern.terminal(), "werte": [[k, self.kern.programme.zeile(k)["name"]] for k in terminals]})
+            aus.append({"id": "terminal", "name": "Terminal", "bild": "terminal", "art": "wahl", "wert": self.kern.terminal(), "werte": [[k, self.kern.programme.zeile(k)["name"]] for k in terminals]})
         gib(aus)
 
     def t_standard(self, k, v):
@@ -1285,7 +1286,7 @@ class Auskunft(QObject):
         sek = float((lies_datei("/proc/uptime") or "0").split()[0])
         zeilen = [{"id": "os", "name": "System", "art": "info", "wert": kopfzahl(os_, r'^PRETTY_NAME="?(.*?)"?$'), "bild": "info"},
                   {"id": "kern", "fein": True, "name": "Kernel", "art": "info", "wert": platform.release()}, {"id": "rastona", "name": "Rastona", "art": "info", "wert": fassung},
-                  {"id": "seit", "name": "Läuft seit", "art": "info", "wert": f"{int(sek // 3600)} Std. {int(sek % 3600 // 60)} Min."}]
+                  {"id": "seit", "name": "Läuft seit", "art": "info", "wert": dauer(sek)}]
         self.merke_info(zeilen)
         gib(zeilen + [{"id": "kopieren", "name": "Für eine Frage im Forum", "hilfe": "Kopiert diese Angaben ohne den Namen des Rechners.", "art": "knopf", "wert": "Kopieren", "bild": "stapel"}])
 

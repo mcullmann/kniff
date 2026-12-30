@@ -27,7 +27,7 @@ AKTIONEN = (
     ("lineal", "Leselineal", "accessories-text-editor", "lesen zeile streifen legasthenie leichter bedienen"),
     ("verweilen", "Klicken durch Stillhalten", "input-mouse", "verweilklick maus leichter bedienen"),
     ("einstellungen-hilfe", "Leichter bedienen: Was fällt dir schwer?", "preferences-desktop-accessibility", "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"),
-    ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
+    ("tricks", "Trick-Sammlung", "help-contents", "tipps hilfe lernen"),
 )
 
 
