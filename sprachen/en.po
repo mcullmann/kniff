@@ -10722,7 +10722,7 @@ msgstr "Headlines"
 msgid "Neues von einer Seite, die du aussuchst"
 msgstr "News from a page that you choose"
 
-#: rastona/daten/widgets.json
+#: rastona/daten/widgets.json rastona/qml/WNachrichten.qml
 msgid "https://www.tagesschau.de/index~rss2.xml"
 msgstr "https://feeds.bbci.co.uk/news/rss.xml"
 
@@ -21358,6 +21358,10 @@ msgid "Nächstes Stück"
 msgstr "Next track"
 
 #: rastona/qml/WNachrichten.qml
+msgid "tagesschau.de"
+msgstr "bbci.co.uk/news"
+
+#: rastona/qml/WNachrichten.qml
 msgid "Hier passen auch Sport, dein Hobby oder die Zeitung aus deiner Stadt."
 msgstr "Sports, your hobby or your local newspaper also fit here."
 
@@ -21371,19 +21375,23 @@ msgstr "Nothing that matches."
 
 #: rastona/qml/WNachrichten.qml
 msgid "Tagesschau"
-msgstr "Tagesschau"
+msgstr "BBC News"
 
 #: rastona/qml/WNachrichten.qml
 msgid "Nachrichten aus aller Welt"
-msgstr "News from all over the world (German)"
+msgstr "News from all over the world"
 
 #: rastona/qml/WNachrichten.qml
 msgid "Sportschau"
-msgstr "Sportschau"
+msgstr "BBC Sport"
 
 #: rastona/qml/WNachrichten.qml
 msgid "Alles über Sport"
-msgstr "All about sports (German)"
+msgstr "All about sports"
+
+#: rastona/qml/WNachrichten.qml
+msgid "https://www.sportschau.de/index~atom.xml"
+msgstr "https://feeds.bbci.co.uk/sport/rss.xml"
 
 #: rastona/qml/WNachrichten.qml
 msgid "Eine andere Seite"

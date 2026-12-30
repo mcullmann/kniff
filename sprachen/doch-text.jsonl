@@ -181,3 +181,6 @@
 ["rastona/umzugsgut.py", "Desktop", "(kein Text)"]
 ["rastona/tasten.py", "^", "\"asciicircum\": "]
 ["rastona/qml/Tipps.js", "^", "\"Win\", ", "\"Umschalt\", "]
+["rastona/qml/WNachrichten.qml", "https://www.tagesschau.de/index~rss2.xml"]
+["rastona/qml/WNachrichten.qml", "https://www.sportschau.de/index~atom.xml"]
+["rastona/qml/WNachrichten.qml", "tagesschau.de"]
