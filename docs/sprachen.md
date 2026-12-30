@@ -22,7 +22,7 @@ Texte ohne Übersetzung erscheinen auf Deutsch. Eine unvollständige Übersetzun
 
 ## 3 Erkennung der Texte
 
-`paket/sprachen` zerlegt Python, QML, JavaScript, JSON und die Listen in `rastona/daten` und entscheidet für jede Zeichenkette, ob sie angezeigt wird. Maßgeblich sind Umlaute, mehrere Wörter oder ein großgeschriebenes Einzelwort; Feldnamen, Kennungen und die Namen, unter denen Python der Oberfläche Objekte übergibt, sind ausgenommen. Zusammengesetzte Texte werden zu einem Eintrag mit den Lücken `{0}`, `{1}` …, damit die Übersetzung die Wortstellung ändern kann.
+`paket/sprachen` zerlegt Python, QML, JavaScript, JSON und die Listen in `rastona/daten` und entscheidet für jede Zeichenkette, ob sie angezeigt wird. Maßgeblich sind Umlaute, mehrere Wörter oder ein großgeschriebenes Einzelwort; Feldnamen, Kennungen, Verweise auf Auswahllisten (`"werte": "schriften"`) und die Namen, unter denen Python der Oberfläche Objekte übergibt, sind ausgenommen. Zusammengesetzte Texte werden zu einem Eintrag mit den Lücken `{0}`, `{1}` …, damit die Übersetzung die Wortstellung ändern kann.
 
 Was die Regeln falsch einordnen, steht in zwei Listen:
 
@@ -51,7 +51,7 @@ Ein Eintrag mit `msgctxt` gilt nur für die genannte Datei und dient mehrdeutige
 | `X-Komma` | Dezimaltrennzeichen | `,` |
 | `X-Texterkennung` | Paketendungen von Tesseract (Debian, openSUSE) | `fra french` |
 
-Gehört das Land der Anmeldung zur gewählten Sprache (etwa `en_GB`), gelten dessen Formen für Datum und Zahlen; `X-Gebiet` ist nur die Vorgabe.
+Gehört das Land der Anmeldung zur gewählten Sprache (etwa `en_GB`), gelten dessen Formen für Datum und Zahlen; `X-Gebiet` ist nur die Vorgabe. Ausgenommen ist die Reihenfolge von Tag, Monat und Jahr dort, wo Rastona ein festes Muster verwendet: Sie gehört zum Katalog und folgt in der englischen Fassung stets der amerikanischen Schreibweise mit ausgeschriebenem Monat („Dec 30, 2026“), die auch bei britischer Anmeldung eindeutig ist.
 
 Außer Sätzen enthalten die Kataloge einige sprachabhängige Festlegungen: die Tastenreihen der Tastaturbilder, Datumsformen, Suchwörter des Startmenüs, Rechenwörter und Übungswörter der „Ersten Schritte“. Übungswörter müssen sich auf der üblichen Tastatur der Sprache ohne Sondertasten schreiben lassen.
 
@@ -60,6 +60,8 @@ Außer Sätzen enthalten die Kataloge einige sprachabhängige Festlegungen: die 
 `test/test_sprachen.py` erzeugt alle Übersetzungen und prüft: jede Datei ist vorhanden und syntaktisch gültig; Kennungen, Felder der Listen und Namen zwischen Python und Oberfläche stimmen mit dem Original überein; Lücken und Platzhalter sind gültig; das Zerlegen ohne Übersetzung verändert die Bedeutung nicht; die Sprache wird nach Abschnitt 2 gewählt. Fehlende Übersetzungen gelten nicht als Fehler.
 
 Die englische Fassung wurde darüber hinaus in einer Testsitzung auf virtuellem Bildschirm betrachtet (Rundgang, Startmenü, Einstellungen, Uhr, Zwischenablage, Tastaturkarte, Dateien, Terminal, Backup, Handy, Fehlersuche, Verschlüsseln, Fresser, Umzug, Windows-Programme, Webseiten, Bemalen, Erste Schritte), ebenso der Wechsel der Sprache im Betrieb.
+
+Bei Spanisch, Italienisch, Polnisch und Türkisch umfasste die Betrachtung Startmenü und Einstellungen; bei Polnisch und Türkisch zusätzlich Tastaturkarte, Dateien, Uhr, Erste Schritte, Fresser, Handy und Fehlersuche, bei Spanisch Dateien, Uhr und Erste Schritte. Die übrigen Fenster dieser Sprachen wurden nur maschinell geprüft.
 
 ## 6 Grenzen
 

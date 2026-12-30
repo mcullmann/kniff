@@ -18,5 +18,5 @@ Switch {
             Behavior on x { NumberAnimation { duration: 90 } }
         }
     }
-    contentItem: Schrift { text: s.text; leftPadding: s.text ? 54 : 44; verticalAlignment: Text.AlignVCenter }
+    contentItem: Schrift { text: s.text; leftPadding: s.text ? 54 : 44; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap }
 }

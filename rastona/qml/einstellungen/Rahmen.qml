@@ -153,6 +153,7 @@ FocusScope {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.alpha(Thema.text, .1) }
             Umschalter {
                 id: bastelschalter
+                Layout.fillWidth: true          // längere Übersetzungen brechen um, statt die Spalte zu verbreitern
                 Layout.leftMargin: rahmen.schmal ? 0 : 8
                 text: rahmen.schmal ? "" : "Für Experten: alles zeigen"
                 Accessible.name: "Für Experten: alles zeigen"

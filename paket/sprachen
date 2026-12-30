@@ -74,7 +74,7 @@ class Ausnahmen:
             return False                # Namen, unter denen Python der Oberfläche etwas übergibt
         if (datei, s) in self.doch:
             return any(davor.endswith(x) for x in self.doch[datei, s])
-        if SCHLUESSEL.search(davor) and re.match(r"\s*:(?!:)", danach) or re.search(r"[\w\])]\[$", davor) and danach[:1] == "]" or davor.endswith(".get("):
+        if SCHLUESSEL.search(davor) and re.match(r"\s*:(?!:)", danach) or re.search(r"[\w\])]\[$", davor) and danach[:1] == "]" or davor.endswith((".get(", ".findtext(")):
             return False                # x["Name"], x.get("Name") und {"Name": …} fragen ein Feld ab, sie zeigen nichts an
         if TASTE.search(s):
             return datei not in TASTENKENNUNG or ist_text(s) and "Strg" != s != "Umschalt"
@@ -453,6 +453,8 @@ def json_stellen(t, datei):
         feld = schluessel
         if stapel and stapel[-1][0] == "{" and stapel[-1][1] in ("werte",):
             feld = "werte"
+        elif stapel and stapel[-1][0] == "{" and feld == "werte":
+            continue                                # "werte": "skins" nennt eine Liste, die erst im Programm entsteht
         elif stapel and stapel[-1][0] == "[":
             feld = stapel[-1][1]
             if len(stapel) > 1 and stapel[-2][0] == "[" and stapel[-2][1] == "werte" and stapel[-1][2] == 0:

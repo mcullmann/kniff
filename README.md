@@ -34,7 +34,7 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 | openSUSE | vorbereitet, Paketnamen nicht geprüft |
 | Anmeldebild, echte Hardware, Grafikbeschleunigung | noch nicht geprüft |
 
-Rastona erscheint in der Sprache der Anmeldung, bisher auf Deutsch, Englisch und Französisch, und lässt sich in den Einstellungen umstellen: [Mehrsprachigkeit](docs/sprachen.md).
+Rastona erscheint in der Sprache der Anmeldung, bisher auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Polnisch und Türkisch, und lässt sich in den Einstellungen umstellen: [Mehrsprachigkeit](docs/sprachen.md).
 
 Neue Fassungen sollen künftig zusammen mit den Updates von Linux eintreffen; Verfahren und Stand: [Aktualisierung mit dem System](docs/updates.md).
 

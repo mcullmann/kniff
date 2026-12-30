@@ -487,7 +487,7 @@ def suche_ki(_v="", _e=""):
         helfer = "", str(f)
     fehler = ki.pruefe_alle(e["ordner"])[1] if e["stufe"] in ("ordner", "programme") else []
     begrenzt = e["netz"] != "frei" or e["gesperrt"]
-    abgelehnt = list(dict.fromkeys(z["text"].rpartition(" zu ")[2] for z in ki.protokollzeilen(200) if "abgelehnt: Verbindung zu " in z["text"]))[:5] if begrenzt else []
+    abgelehnt = list(dict.fromkeys(z["text"].partition("abgelehnt: Verbindung zu ")[2] for z in ki.protokollzeilen(200) if "abgelehnt: Verbindung zu " in z["text"]))[:5] if begrenzt else []
     woher, rechner, port, ausweis = netzlage.proxy()
     ueber = bool(rechner) and tunnel(rechner, port, ausweis)
     netz = ueber if woher == "umgebung" and rechner else not erreicht(PROBE, 443)

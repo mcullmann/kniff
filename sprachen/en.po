@@ -666,7 +666,7 @@ msgstr "Both sides"
 msgid "Farbe"
 msgstr "Color"
 
-#: rastona/auskunft.py rastona/qml/WStundenplan.qml
+#: rastona/auskunft.py
 msgid "Fach"
 msgstr "Tray"
 
@@ -710,7 +710,7 @@ msgstr "Color (CMYK)"
 msgid "Entwurf"
 msgstr "Draft"
 
-#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/design.py rastona/qml/backup/Bastler.qml rastona/qml/dateien/Befehle.qml rastona/regeln.py
+#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/qml/backup/Bastler.qml rastona/qml/dateien/Befehle.qml rastona/regeln.py
 msgid "Normal"
 msgstr "Normal"
 
@@ -1538,7 +1538,7 @@ msgstr "For example programs in English, but date and decimal comma like in Germ
 msgid "Wie die Sprache"
 msgstr "Same as the language"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/kdbx.py rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/daten/system.json rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Name"
 msgstr "Name"
 
@@ -7358,10 +7358,6 @@ msgid "Gilt nur, solange der Spielmodus an ist. Danach kommt dein gewohnter Skin
 msgstr "Applies only while game mode is on. Then your usual skin comes back."
 
 #: rastona/daten/system.json
-msgid "spielskins"
-msgstr "game skins"
-
-#: rastona/daten/system.json
 msgid "design thema aussehen theme gaming"
 msgstr "design theme look gaming"
 
@@ -8070,10 +8066,6 @@ msgid "zeiger cursor"
 msgstr "pointer cursor"
 
 #: rastona/daten/system.json
-msgid "zeiger"
-msgstr "pointer"
-
-#: rastona/daten/system.json
 msgid "Beim Schütteln riesig"
 msgstr "Huge when you shake it"
 
@@ -8370,10 +8362,6 @@ msgid "Skin am Tag"
 msgstr "Skin during the day"
 
 #: rastona/daten/system.json
-msgid "skins"
-msgstr "skins"
-
-#: rastona/daten/system.json
 msgid "Skin am Abend"
 msgstr "Skin in the evening"
 
@@ -8659,10 +8647,6 @@ msgid "Rastona selbst übernimmt sie nach der nächsten Anmeldung."
 msgstr "Rastona itself picks it up after the next login."
 
 #: rastona/daten/system.json
-msgid "schriften"
-msgstr "fonts"
-
-#: rastona/daten/system.json
 msgid "Buchstaben schärfen"
 msgstr "Sharpen letters"
 
@@ -8707,10 +8691,6 @@ msgid "Für Terminal und Programmcode."
 msgstr "For terminal and program code."
 
 #: rastona/daten/system.json
-msgid "festschriften"
-msgstr "fixed-width fonts"
-
-#: rastona/daten/system.json
 msgid "monospace mono code terminal"
 msgstr "monospace mono code terminal"
 
@@ -8727,16 +8707,8 @@ msgid "Welche Schrift welche ersetzt"
 msgstr "Which font replaces which"
 
 #: rastona/daten/system.json
-msgid "programmdesigns"
-msgstr "program themes"
-
-#: rastona/daten/system.json
 msgid "Symbole"
 msgstr "Icons"
-
-#: rastona/daten/system.json
-msgid "symboldesigns"
-msgstr "icon themes"
 
 #: rastona/daten/system.json
 msgctxt "rastona/daten/system.json"
@@ -9344,10 +9316,6 @@ msgid "So öffnet sich ein neues Terminalfenster. Eigene Arbeitsplätze speicher
 msgstr "This is how a new terminal window opens. You save your own workspaces in the terminal under “⋯”."
 
 #: rastona/daten/system.json
-msgid "terminalstart"
-msgstr "terminal start"
-
-#: rastona/daten/system.json
 msgid "halbieren vierteln teilen aufteilung arbeitsplatz start"
 msgstr "halve quarter split layout workspace start"
 
@@ -9578,10 +9546,6 @@ msgstr "After login, Rastona starts"
 #: rastona/daten/system.json
 msgid "„Mit allem, was zuletzt offen war“ macht dort weiter, wo du aufgehört hast."
 msgstr "“With everything that was open last” continues where you left off."
-
-#: rastona/daten/system.json
-msgid "setups"
-msgstr "setups"
 
 #: rastona/daten/system.json
 msgid "autostart sitzung weitermachen anmelden login starten"
@@ -13662,10 +13626,6 @@ msgstr "The computer is not on the internet"
 #: rastona/fehlersuche.py
 msgid "Fast alle KI-Helfer brauchen es."
 msgstr "Almost all AI assistants need it."
-
-#: rastona/fehlersuche.py
-msgid " zu "
-msgstr " to "
 
 #: rastona/fehlersuche.py
 msgid "abgelehnt: Verbindung zu "
@@ -21306,10 +21266,6 @@ msgid "Neue Gewohnheit"
 msgstr "New habit"
 
 #: rastona/qml/WKalender.qml
-msgid "MMMM yyyy"
-msgstr "MMMM yyyy"
-
-#: rastona/qml/WKalender.qml
 msgid "Voriger Monat"
 msgstr "Previous month"
 
@@ -21997,6 +21953,11 @@ msgstr "Free!"
 #: rastona/qml/WStundenplan.qml
 msgid "noch {0} Min."
 msgstr "{0} min left"
+
+#: rastona/qml/WStundenplan.qml
+msgctxt "rastona/qml/WStundenplan.qml"
+msgid "Fach"
+msgstr "Subject"
 
 #: rastona/qml/WStundenplan.qml
 msgid "Raum"

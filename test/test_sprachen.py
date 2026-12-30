@@ -71,7 +71,7 @@ class Baum(unittest.TestCase):
         for s, b in self.baeume():
             for name in ("system.json", "optionen.json", "anfang.json", "widgets.json"):
                 with self.subTest(sprache=s, datei=name):
-                    ids = [re.findall(r'"id": "[^"]*"', (o / "daten" / name).read_text("utf-8")) for o in (HIER / "rastona", b)]
+                    ids = [re.findall(r'"(?:id|werte)": "[^"]*"', (o / "daten" / name).read_text("utf-8")) for o in (HIER / "rastona", b)]
                     self.assertEqual(*ids)
 
     def start(self, **umgebung):

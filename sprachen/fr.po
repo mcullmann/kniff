@@ -667,7 +667,7 @@ msgstr "Recto verso"
 msgid "Farbe"
 msgstr "Couleur"
 
-#: rastona/auskunft.py rastona/qml/WStundenplan.qml
+#: rastona/auskunft.py
 msgid "Fach"
 msgstr "Bac"
 
@@ -711,7 +711,7 @@ msgstr "Couleur (CMJN)"
 msgid "Entwurf"
 msgstr "Brouillon"
 
-#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/design.py rastona/qml/backup/Bastler.qml rastona/qml/dateien/Befehle.qml rastona/regeln.py
+#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/qml/backup/Bastler.qml rastona/qml/dateien/Befehle.qml rastona/regeln.py
 msgid "Normal"
 msgstr "Normal"
 
@@ -1539,7 +1539,7 @@ msgstr "Par exemple des programmes en anglais, mais la date et la virgule comme 
 msgid "Wie die Sprache"
 msgstr "Comme la langue"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/kdbx.py rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/daten/system.json rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Name"
 msgstr "Nom"
 
@@ -3271,7 +3271,7 @@ msgstr "Aujourd’hui"
 msgid "Gestern"
 msgstr "Hier"
 
-#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/Leiste.qml rastona/qml/WTimer.qml rastona/setupwerk.py
+#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/Leiste.qml rastona/setupwerk.py
 msgid "Start"
 msgstr "Accueil"
 
@@ -7359,10 +7359,6 @@ msgid "Gilt nur, solange der Spielmodus an ist. Danach kommt dein gewohnter Skin
 msgstr "Vaut seulement tant que le mode jeu est actif. Ensuite, ton habillage habituel revient."
 
 #: rastona/daten/system.json
-msgid "spielskins"
-msgstr "habillages de jeu"
-
-#: rastona/daten/system.json
 msgid "design thema aussehen theme gaming"
 msgstr "design thème apparence theme gaming skin"
 
@@ -7636,7 +7632,7 @@ msgstr "Retour en arrière après les mises à jour"
 
 #: rastona/daten/system.json
 msgid "Text in Bildern finden"
-msgstr "Trouver du texte dans les images"
+msgstr "Texte dans les images"
 
 #: rastona/daten/system.json
 msgid "Die Suche findet auch Wörter auf Fotos und Scans"
@@ -8071,10 +8067,6 @@ msgid "zeiger cursor"
 msgstr "pointeur curseur"
 
 #: rastona/daten/system.json
-msgid "zeiger"
-msgstr "pointeur"
-
-#: rastona/daten/system.json
 msgid "Beim Schütteln riesig"
 msgstr "Géant quand on secoue"
 
@@ -8371,10 +8363,6 @@ msgid "Skin am Tag"
 msgstr "Habillage du jour"
 
 #: rastona/daten/system.json
-msgid "skins"
-msgstr "skins habillages"
-
-#: rastona/daten/system.json
 msgid "Skin am Abend"
 msgstr "Habillage du soir"
 
@@ -8660,10 +8648,6 @@ msgid "Rastona selbst übernimmt sie nach der nächsten Anmeldung."
 msgstr "Rastona lui-même la prend après la prochaine connexion."
 
 #: rastona/daten/system.json
-msgid "schriften"
-msgstr "polices"
-
-#: rastona/daten/system.json
 msgid "Buchstaben schärfen"
 msgstr "Rendre les lettres plus nettes"
 
@@ -8708,10 +8692,6 @@ msgid "Für Terminal und Programmcode."
 msgstr "Pour le terminal et le code."
 
 #: rastona/daten/system.json
-msgid "festschriften"
-msgstr "polices fixes"
-
-#: rastona/daten/system.json
 msgid "monospace mono code terminal"
 msgstr "monospace mono code terminal"
 
@@ -8728,16 +8708,8 @@ msgid "Welche Schrift welche ersetzt"
 msgstr "Quelle police en remplace une autre"
 
 #: rastona/daten/system.json
-msgid "programmdesigns"
-msgstr "thèmes de programmes"
-
-#: rastona/daten/system.json
 msgid "Symbole"
 msgstr "Icônes"
-
-#: rastona/daten/system.json
-msgid "symboldesigns"
-msgstr "thèmes d’icônes"
 
 #: rastona/daten/system.json
 msgctxt "rastona/daten/system.json"
@@ -9345,10 +9317,6 @@ msgid "So öffnet sich ein neues Terminalfenster. Eigene Arbeitsplätze speicher
 msgstr "Voilà comment s’ouvre une nouvelle fenêtre de terminal. Tu enregistres tes propres espaces de travail dans le terminal sous « ⋯ »."
 
 #: rastona/daten/system.json
-msgid "terminalstart"
-msgstr "démarrage du terminal"
-
-#: rastona/daten/system.json
 msgid "halbieren vierteln teilen aufteilung arbeitsplatz start"
 msgstr "moitié quart diviser partage espace de travail démarrage"
 
@@ -9581,10 +9549,6 @@ msgid "„Mit allem, was zuletzt offen war“ macht dort weiter, wo du aufgehör
 msgstr "« Avec tout ce qui était ouvert » continue là où tu t’es arrêté."
 
 #: rastona/daten/system.json
-msgid "setups"
-msgstr "setups configurations"
-
-#: rastona/daten/system.json
 msgid "autostart sitzung weitermachen anmelden login starten"
 msgstr "autostart session continuer connexion login démarrer"
 
@@ -9652,7 +9616,7 @@ msgstr "Fuseau horaire, régler l’heure, langue"
 msgid "uhrzeit datum zeitzone sprache region ntp land format datumsformat komma währung maßeinheit dual boot hardwareuhr rtc utc"
 msgstr "heure date fuseau horaire langue région ntp pays format format de date virgule monnaie unité dual boot horloge matérielle rtc utc"
 
-#: rastona/daten/system.json rastona/qml/Masse.js
+#: rastona/daten/system.json
 msgid "Zeit"
 msgstr "Heure"
 
@@ -13663,10 +13627,6 @@ msgstr "L’ordinateur n’est pas sur internet"
 #: rastona/fehlersuche.py
 msgid "Fast alle KI-Helfer brauchen es."
 msgstr "Presque tous les assistants IA en ont besoin."
-
-#: rastona/fehlersuche.py
-msgid " zu "
-msgstr " vers "
 
 #: rastona/fehlersuche.py
 msgid "abgelehnt: Verbindung zu "
@@ -19693,6 +19653,11 @@ msgid "Acre"
 msgstr "Acres"
 
 #: rastona/qml/Masse.js
+msgctxt "rastona/qml/Masse.js"
+msgid "Zeit"
+msgstr "Temps"
+
+#: rastona/qml/Masse.js
 msgid "Sekunden"
 msgstr "Secondes"
 
@@ -21302,10 +21267,6 @@ msgid "Neue Gewohnheit"
 msgstr "Nouvelle habitude"
 
 #: rastona/qml/WKalender.qml
-msgid "MMMM yyyy"
-msgstr "MMMM yyyy"
-
-#: rastona/qml/WKalender.qml
 msgid "Voriger Monat"
 msgstr "Mois précédent"
 
@@ -21995,6 +21956,11 @@ msgid "noch {0} Min."
 msgstr "encore {0} min"
 
 #: rastona/qml/WStundenplan.qml
+msgctxt "rastona/qml/WStundenplan.qml"
+msgid "Fach"
+msgstr "Matière"
+
+#: rastona/qml/WStundenplan.qml
 msgid "Raum"
 msgstr "Salle"
 
@@ -22027,6 +21993,11 @@ msgstr "Pause"
 msgctxt "rastona/qml/WTimer.qml"
 msgid "Weiter"
 msgstr "Continuer"
+
+#: rastona/qml/WTimer.qml
+msgctxt "rastona/qml/WTimer.qml"
+msgid "Start"
+msgstr "Démarrer"
 
 #: rastona/qml/WTimer.qml rastona/qml/WidgetMehr.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Zurücksetzen"
@@ -30849,7 +30820,7 @@ msgstr "ajouter un navigateur en onglet"
 #: rastona/terminal.py
 msgctxt "rastona/terminal.py"
 msgid "Teilen"
-msgstr "Partager"
+msgstr "Diviser"
 
 #: rastona/terminal.py
 msgid "Strg+Umschalt+2"

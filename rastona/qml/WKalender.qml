@@ -55,7 +55,7 @@ ColumnLayout {
         Layout.rightMargin: 30
         Schrift {
             Layout.fillWidth: true
-            text: feld.monat.toLocaleDateString(Qt.locale("de_DE"), "MMMM yyyy")
+            text: Qt.locale("de_DE").standaloneMonthName(feld.monat.getMonth()) + " " + feld.monat.getFullYear()     // eigene Form für den Monat allein: polnisch „grudzień“, nicht „grudnia“
             font.weight: Font.DemiBold
             font.pixelSize: 16
             MouseArea { anchors.fill: parent; onClicked: { feld.monat = new Date(); feld.gewaehlt = feld.zeit.heute; } }
