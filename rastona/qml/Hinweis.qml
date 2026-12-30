@@ -13,9 +13,11 @@ Item {
         running: hinweis.zeigen && K.skin.werte.hinweise && !hinweis.still && hinweis.text !== ""
         onTriggered: lader.active = true
     }
-    onZeigenChanged: if (!zeigen) { lader.active = false; still = false; }
+    onZeigenChanged: if (!zeigen) { lader.active = false; if (!nachlauf.running) still = false; }
     property bool still: false      // Nach einem Rechtsklick gehört der Platz dem Menü.
-    Connections { target: K; function onMenueGezeigt() { hinweis.still = hinweis.zeigen; lader.active = false; } }
+    // Das Menü kann erscheinen, bevor die Maustaste als losgelassen gilt; „zeigen“ ist dann noch falsch und wird gleich darauf wahr.
+    Connections { target: K; function onMenueGezeigt() { hinweis.still = true; lader.active = false; nachlauf.restart(); } }
+    Timer { id: nachlauf; interval: 300; onTriggered: if (!hinweis.zeigen) hinweis.still = false }
     Loader {
         id: lader
         active: false

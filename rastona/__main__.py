@@ -158,6 +158,13 @@ def main(a):
     if a[0] == "kinderzeit":
         from rastona import kinderzeit
         return kinderzeit.main(a[1:])
+    if a == ["tue"]:        # ohne Aktion: alle Aktionen mit ihrem Namen, gruppiert wie unter „Tasten und Tipps“
+        from rastona import tasten
+        for gruppe, liste in tasten.AKTIONEN:
+            print(gruppe)
+            for aktion, name in liste:
+                print(f"  {aktion:<26} {name}")
+        return 0
     if a[0] == "tue" and len(a) == 2:
         ja = rufe("Tue", a[1])
         if not ja:

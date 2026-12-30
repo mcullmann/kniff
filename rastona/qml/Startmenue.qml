@@ -222,6 +222,10 @@ Klappfenster {
                                         color: !platz.bunt ? Thema.text : platz.hell ? "#1d1410" : "#ffffff"
                                         font.pixelSize: 13
                                         elide: Text.ElideRight
+                                        // Lange Namen wie „LibreOffice Writer“ dürfen in eine zweite Zeile, wenn die Kachel hoch genug ist.
+                                        wrapMode: Text.WordWrap
+                                        maximumLineCount: menue.k >= 104 ? 2 : 1
+                                        lineHeight: .95
                                     }
                                 }
                                 MouseArea {

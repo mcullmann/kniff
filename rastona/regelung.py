@@ -405,7 +405,16 @@ class Regelung(QObject):
         if not treffer:     # vertippt? Dann zählt, was fast so geschrieben ist
             neu = suchen.berichtigt(text, suchen.wortschatz(*self.worte()))
             treffer = self.finde(neu.split()) if neu else []
-        return [t for _, _, t in sorted(treffer, key=lambda t: t[:2])][:40]
+        # Bei gleichem Rang steht die Seite vor ihren Teilen. Heißen ein Abschnitt und eine Einstellung einer Seite gleich, genügt ein Treffer.
+        aus, gesehen = [], {}
+        for _, _, _, t in sorted(treffer, key=lambda t: t[:3]):
+            k = (t["seite"], t["name"])
+            if k in gesehen:
+                gesehen[k]["option"] = gesehen[k]["option"] or t["option"]
+                continue
+            gesehen[k] = t
+            aus.append(t)
+        return aus[:40]
 
     def finde(self, worte):
         treffer = []
@@ -426,7 +435,7 @@ class Regelung(QObject):
                 if all(w in alles or w in einfach(hilfe) for w in worte):
                     # Was nur in der Erklärung steht, ist selten gemeint und kommt zuletzt.
                     rang = 0 if n.startswith(worte[0]) else 1 if all(w in n for w in worte) else 4 if not all(w in alles for w in worte) else 2 if tief == 0 else 3
-                    treffer.append((rang, len(treffer), {"seite": s["id"], "option": k, "name": name, "text": zusatz, "bild": s["bild"]}))
+                    treffer.append((rang, tief, len(treffer), {"seite": s["id"], "option": k, "name": name, "text": zusatz, "bild": s["bild"]}))
         return treffer
 
     # ------------------------------------------------------------ Anwenden

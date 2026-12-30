@@ -36,7 +36,7 @@ Rollfeld {
         Karte {
             width: parent.width
             Stellzeile { width: parent.width; z_: ({ name: "Kleine Tipps in der Leiste", hilfe: "Ab und zu ein Trick. Was du kannst, klickst du weg.", art: "schalter", bild: "tipp" }); wert: K.tippsAn; onGeaendert: neu => K.tippsAn = neu }
-            Stellzeile { width: parent.width; strich: true; z_: ({ name: "Ich bastle gern", hilfe: "Zeigt überall viele weitere Einstellungen. Das geht auch später.", art: "schalter", bild: "zahnrad" }); wert: R.werte["rastona.erweitert"]; onGeaendert: neu => K.erweitert = neu }
+            Stellzeile { width: parent.width; strich: true; z_: ({ name: "Für Experten: alles zeigen", hilfe: "Zeigt überall viele weitere Einstellungen. Das geht auch später.", art: "schalter", bild: "zahnrad" }); wert: R.werte["rastona.erweitert"]; onGeaendert: neu => K.erweitert = neu }
         }
     }
 }

@@ -1204,7 +1204,7 @@ class Kern(QObject):
 
     def finde(self, text, nachsicht=True):
         """Aktionen, Programme und Einstellungen. Findet sich nichts, gilt das ähnlichste bekannte Wort."""
-        wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "preferences-system"}
+        wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "rastona-einstellungen"}
                 for t in self.regelung.suche(text)[:6]]
         gefunden = suchen.aktionen(text) + self.programme.suche(text)[:30] + wege
         if webseiten.ist_adresse(text):
@@ -1221,7 +1221,8 @@ class Kern(QObject):
     @pyqtProperty(str, constant=True)
     def nutzer(self):
         p = pwd.getpwuid(os.getuid())
-        return p.pw_gecos.split(",")[0].strip() or p.pw_name
+        name = p.pw_gecos.split(",")[0].strip() or p.pw_name
+        return name[:1].upper() + name[1:]      # Anmeldenamen sind kleingeschrieben; „Dateien“ grüßt ebenso groß
 
     @pyqtProperty(str, constant=True)
     def nutzerbild(self):
@@ -1578,7 +1579,7 @@ class Kern(QObject):
         self.klappe_zu()
         w = self.fensterobjekte["einstellungen"]
         if not w.isVisible():
-            self.stelle_auf(w, "rastona-einstellungen", "preferences-system", 1080, 740)
+            self.stelle_auf(w, "rastona-einstellungen", "rastona-einstellungen", 1080, 740)
         self.regelung.gehezu.emit(seite, option)
         QTimer.singleShot(60, lambda: self.x.aktiviere(int(w.winId())))
 
