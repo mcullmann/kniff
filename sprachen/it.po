@@ -743,7 +743,7 @@ msgstr "Non ha funzionato."
 msgid "kein System-Bus"
 msgstr "nessun bus di sistema"
 
-#: rastona/auskunft.py rastona/backupwache.py rastona/downloads.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
+#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
 msgid "Öffnen"
 msgstr "Apri"
 
@@ -859,7 +859,7 @@ msgstr "Veloce: tutta la potenza"
 msgid "Leistung"
 msgstr "Prestazioni"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/qml/Schnell.qml rastona/setups.py rastona/spielmodus.py
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/setups.py rastona/spielmodus.py
 msgid "Spielmodus"
 msgstr "Modalità gioco"
 
@@ -4852,7 +4852,7 @@ msgstr "Smettere e trovare aiuto"
 msgid "Ausschalten, und was tun, wenn etwas hakt"
 msgstr "Spegnere, e che cosa fare se qualcosa si inceppa"
 
-#: rastona/daten/anfang.json
+#: rastona/daten/anfang.json rastona/daten/anleitungen.json
 msgid "Wenn etwas nicht klappt"
 msgstr "Quando qualcosa non funziona"
 
@@ -4904,7 +4904,7 @@ msgstr "Apri il menu Start. «Spegni» sta sul bordo, in fondo. Non farci ancora
 msgid "Hier findest du Hilfe"
 msgstr "Qui trovi aiuto"
 
-#: rastona/daten/anfang.json rastona/qml/ErsteSchritte.qml rastona/qml/anfang/Woerter.qml
+#: rastona/daten/anfang.json rastona/qml/anfang/Startseite.qml rastona/qml/anfang/Woerter.qml
 msgid "Wie heißt das?"
 msgstr "Come si chiama?"
 
@@ -4927,6 +4927,1482 @@ msgstr "Risoluzione problemi"
 #: rastona/daten/anfang.json
 msgid "Tippe „Fehlersuche“ ins Startmenü, wenn Ton, Drucker oder Internet nicht gehen."
 msgstr "Scrivi «Risoluzione problemi» nel menu Start quando non vanno audio, stampante o internet."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Wichtigste"
+msgstr "Le cose più importanti"
+
+#: rastona/daten/anleitungen.json rastona/daten/optionen.json rastona/daten/system.json rastona/tasten.py
+msgid "Fenster ordnen"
+msgstr "Disporre le finestre"
+
+#: rastona/daten/anleitungen.json
+msgid "Schneller arbeiten"
+msgstr "Lavorare più in fretta"
+
+#: rastona/daten/anleitungen.json
+msgid "Bild und Video"
+msgstr "Immagini e video"
+
+#: rastona/daten/anleitungen.json
+msgid "Handy und Geräte"
+msgstr "Telefono e apparecchi"
+
+#: rastona/daten/anleitungen.json
+msgid "Von Windows kommen"
+msgstr "Arrivare da Windows"
+
+#: rastona/daten/anleitungen.json
+msgid "Schützen und aufräumen"
+msgstr "Proteggere e riordinare"
+
+#: rastona/daten/anleitungen.json
+msgid "Aussehen und Bedienen"
+msgstr "Aspetto e uso"
+
+#: rastona/daten/anleitungen.json rastona/daten/system.json rastona/einstellungen.py rastona/fehlersuche.py rastona/qml/KiFeld.qml
+msgid "KI-Helfer"
+msgstr "Assistente IA"
+
+#: rastona/daten/anleitungen.json rastona/daten/system.json rastona/qml/WidgetMehr.qml rastona/qml/Zeit.qml rastona/qml/backup/Bastler.qml rastona/qml/backup/Rueckweg.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
+msgid "Für Experten"
+msgstr "Per esperti"
+
+#: rastona/daten/anleitungen.json
+msgid "Alles finden"
+msgstr "Trovare tutto"
+
+#: rastona/daten/anleitungen.json
+msgid "Programme, Dateien und Einstellungen findest du mit einer einzigen Suche."
+msgstr "Una sola ricerca trova programmi, file e impostazioni."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf den Startknopf oder drück die Win-Taste."
+msgstr "Fai clic sul pulsante Start o premi il tasto Win."
+
+#: rastona/daten/anleitungen.json
+msgid "Tippe einfach los, zum Beispiel „ton“ oder den Namen einer Datei."
+msgstr "Scrivi subito, per esempio «suono» o il nome di un file."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück die Eingabetaste. Der oberste Treffer öffnet sich."
+msgstr "Premi Invio. Si apre il primo risultato."
+
+#: rastona/daten/anleitungen.json
+msgid "Kleine Tippfehler machen nichts. Rastona sucht dann nach dem ähnlichsten Wort."
+msgstr "I piccoli errori di battitura non contano. Rastona cerca allora la parola più simile."
+
+#: rastona/daten/anleitungen.json rastona/qml/einstellungen/Automatik.qml
+msgid "Ausprobieren"
+msgstr "Prova"
+
+#: rastona/daten/anleitungen.json
+msgid "Tasten nachsehen"
+msgstr "Ritrovare i tasti"
+
+#: rastona/daten/anleitungen.json
+msgid "Du musst dir keine Tasten merken. Rastona zeigt sie dir."
+msgstr "Non devi imparare nessun tasto. Rastona te li mostra."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Win-Taste kurz gedrückt. Alle wichtigen Tasten erscheinen."
+msgstr "Tieni premuto un attimo il tasto Win. Compaiono tutti i tasti importanti."
+
+#: rastona/daten/anleitungen.json
+msgid "Lass wieder los, dann verschwinden sie."
+msgstr "Lascialo e spariscono."
+
+#: rastona/daten/anleitungen.json
+msgid "Alle Tasten auf einmal zeigt dir die Tastaturkarte."
+msgstr "La mappa della tastiera ti mostra tutti i tasti insieme."
+
+#: rastona/daten/anleitungen.json
+msgid "Zwei Fenster nebeneinander"
+msgstr "Due finestre affiancate"
+
+#: rastona/daten/anleitungen.json
+msgid "Links lesen, rechts schreiben: Zwei Fenster teilen sich den Bildschirm."
+msgstr "A sinistra leggi, a destra scrivi: due finestre si dividono lo schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh ein Fenster an der Titelleiste ganz nach links oder rechts an den Rand."
+msgstr "Trascina una finestra dalla barra del titolo fino al bordo sinistro o destro."
+
+#: rastona/daten/anleitungen.json
+msgid "Lass los. Das Fenster füllt jetzt die halbe Seite."
+msgstr "Lasciala. Ora la finestra riempie metà schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona fragt, welches Fenster daneben soll. Klick es an."
+msgstr "Rastona chiede quale finestra mettere accanto. Fai clic su quella."
+
+#: rastona/daten/anleitungen.json
+msgid "Holst du eins der beiden nach vorn, kommt das andere mit."
+msgstr "Se porti avanti una delle due, l’altra la segue."
+
+#: rastona/daten/anleitungen.json
+msgid "Mehrmals kopieren"
+msgstr "Copiare più cose"
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona merkt sich, was du zuletzt kopiert hast, nicht nur das Letzte."
+msgstr "Rastona ricorda ciò che hai copiato da poco, non solo l’ultima cosa."
+
+#: rastona/daten/anleitungen.json
+msgid "Kopiere mehrere Dinge nacheinander, wie du es kennst."
+msgstr "Copia più cose una dopo l’altra, come sempre."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:ablage}. Eine Liste mit Ziffern erscheint."
+msgstr "Premi {t:ablage}. Compare un elenco con dei numeri."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück die Ziffer oder klick auf den Eintrag. Er wird sofort eingefügt."
+msgstr "Premi il numero o fai clic sulla voce. Viene incollata subito."
+
+#: rastona/daten/anleitungen.json
+msgid "Den Verlauf gibt es nur, solange du angemeldet bist. Passwörter aus Passwortverwaltern nimmt Rastona nicht auf."
+msgstr "L’elenco dura solo finché sei collegato. Rastona non ricorda le password dei gestori di password."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Aussehen wechseln"
+msgstr "Cambiare l’aspetto"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Klick, und Leiste, Farben und Fenster sehen ganz anders aus."
+msgstr "Un clic e la barra, i colori e le finestre cambiano del tutto."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Skins und klick einen an. Alles ändert sich sofort."
+msgstr "Apri gli aspetti e fai clic su uno. Tutto cambia subito."
+
+#: rastona/daten/anleitungen.json
+msgid "Gefällt er dir nicht, nimm einfach den nächsten."
+msgstr "Non ti piace? Prendi semplicemente il prossimo."
+
+#: rastona/daten/anleitungen.json
+msgid "Unter „Anpassen“ änderst du Farben, Leiste und Licht."
+msgstr "In «Adatta …» cambi i colori, la barra e la luce."
+
+#: rastona/daten/anleitungen.json rastona/qml/Tipps.js rastona/shell.py
+msgid "WLAN, Ton und Helligkeit"
+msgstr "Wi-Fi, audio e luminosità"
+
+#: rastona/daten/anleitungen.json
+msgid "Das Nötigste stellst du mit einem Griff ein."
+msgstr "Regoli le cose principali in un posto solo."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick in der Leiste auf die Zeichen neben der Uhr."
+msgstr "Nella barra, fai clic sui simboli accanto all’ora."
+
+#: rastona/daten/anleitungen.json
+msgid "Such dir ein WLAN aus oder schieb die Regler für Ton und Licht."
+msgstr "Scegli un Wi-Fi o sposta i cursori del suono e della luce."
+
+#: rastona/daten/anleitungen.json
+msgid "Alles Weitere findest du unter „Alle Einstellungen“."
+msgstr "Tutto il resto è in «Tutte le impostazioni»."
+
+#: rastona/daten/anleitungen.json
+msgid "Nebenbei dazulernen"
+msgstr "Imparare strada facendo"
+
+#: rastona/daten/anleitungen.json
+msgid "In der Leiste steht ab und zu ein Trick, der gerade passt."
+msgstr "Ogni tanto la barra mostra un trucco che serve proprio in quel momento."
+
+#: rastona/daten/anleitungen.json
+msgid "Lies den Tipp in der Leiste und probier ihn aus."
+msgstr "Leggi il consiglio nella barra e provalo."
+
+#: rastona/daten/anleitungen.json
+msgid "Kannst du ihn, klick auf „Kann ich“. Dann kommt er nicht wieder."
+msgstr "Lo conosci già? Fai clic su «Lo so». Non tornerà più."
+
+#: rastona/daten/anleitungen.json
+msgid "In der Trick-Sammlung siehst du alles, was du schon kannst."
+msgstr "Nella raccolta di trucchi vedi tutto quello che sai già fare."
+
+#: rastona/daten/anleitungen.json
+msgid "Abschalten kannst du die Tipps unter „Tasten und Tipps“ in den Einstellungen."
+msgstr "Puoi spegnere i consigli in «Tasti e consigli», nelle impostazioni."
+
+#: rastona/daten/anleitungen.json
+msgid "Tricks ansehen"
+msgstr "Vedere i trucchi"
+
+#: rastona/daten/anleitungen.json
+msgid "Vier Fenster auf einmal"
+msgstr "Quattro finestre insieme"
+
+#: rastona/daten/anleitungen.json
+msgid "Jedes Fenster bekommt eine Ecke des Bildschirms."
+msgstr "Ogni finestra ha un angolo dello schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick das erste Fenster an und leg es mit den Tasten in eine Ecke."
+msgstr "Fai clic sulla prima finestra e portala in un angolo con i tasti."
+
+#: rastona/daten/anleitungen.json
+msgid "Mach es mit den anderen Fenstern genauso."
+msgstr "Fai lo stesso con le altre finestre."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:zwei-vier} wechselt zwischen zwei und vier Fenstern."
+msgstr "{t:zwei-vier} passa da due a quattro finestre e viceversa."
+
+#: rastona/daten/anleitungen.json
+msgid "Mit der Maus geht es auch: Zieh ein Fenster in eine Ecke des Bildschirms."
+msgstr "Si può anche con il mouse: trascina una finestra in un angolo dello schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Aufteilung mit der Maus wählen"
+msgstr "Scegliere la disposizione con il mouse"
+
+#: rastona/daten/anleitungen.json
+msgid "Beim Ziehen zeigt dir Rastona fertige Aufteilungen zum Ablegen."
+msgstr "Mentre trascini, Rastona ti mostra disposizioni già pronte."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh ein Fenster an der Titelleiste nach oben, fast bis zum Rand."
+msgstr "Trascina una finestra verso l’alto dalla barra del titolo, quasi fino al bordo."
+
+#: rastona/daten/anleitungen.json
+msgid "Kleine Bilder mit Aufteilungen erscheinen."
+msgstr "Compaiono piccole immagini con le disposizioni."
+
+#: rastona/daten/anleitungen.json
+msgid "Lass das Fenster auf einem Feld los. Es springt genau an diesen Platz."
+msgstr "Lascia la finestra su un riquadro. Si mette proprio lì."
+
+#: rastona/daten/anleitungen.json
+msgid "Ziehst du ganz an den oberen Rand, wird das Fenster groß."
+msgstr "Se trascini fino al bordo in alto, la finestra diventa grande quanto lo schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Fenster tauschen und wechseln"
+msgstr "Scambiare e cambiare finestra"
+
+#: rastona/daten/anleitungen.json
+msgid "Wechsle zum Fenster daneben oder tausch zwei Fenster gegeneinander aus."
+msgstr "Passa alla finestra accanto o scambia due finestre."
+
+#: rastona/daten/anleitungen.json
+msgid "Leg zwei Fenster nebeneinander."
+msgstr "Metti due finestre affiancate."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:zu-rechts} springt zum rechten Fenster, ohne Maus."
+msgstr "{t:zu-rechts} passa alla finestra a destra, senza mouse."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:tausche-rechts} tauscht die beiden Plätze."
+msgstr "{t:tausche-rechts} scambia i due posti."
+
+#: rastona/daten/anleitungen.json
+msgid "Mit einem zweiten Bildschirm schiebt das Tauschen ein Fenster auch dorthin."
+msgstr "Con un secondo schermo, lo scambio porta una finestra anche lì."
+
+#: rastona/daten/anleitungen.json rastona/tasten.py
+msgid "Alle Fenster sehen"
+msgstr "Vedi tutte le finestre"
+
+#: rastona/daten/anleitungen.json
+msgid "Du siehst alle offenen Fenster klein nebeneinander."
+msgstr "Vedi tutte le finestre aperte in piccolo, una accanto all’altra."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne den Überblick."
+msgstr "Apri la panoramica."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf ein Fenster oder drück seine Ziffer. Schon bist du dort."
+msgstr "Fai clic su una finestra o premi il suo numero. Ci sei già."
+
+#: rastona/daten/anleitungen.json rastona/daten/system.json rastona/qml/Tipps.js rastona/setups.py
+msgid "Fenster ordnen sich selbst"
+msgstr "Le finestre si dispongono da sole"
+
+#: rastona/daten/anleitungen.json
+msgid "Der Bildschirm wird immer ganz gefüllt, und nichts liegt übereinander."
+msgstr "Lo schermo è sempre pieno e niente si copre."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte das Ordnen mit {t:ordnen} ein."
+msgstr "Attiva l’ordine con {t:ordnen}."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne ein Programm. Die anderen Fenster machen ihm Platz."
+msgstr "Apri un programma. Le altre finestre gli fanno posto."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh an einem Rand, und die Nachbarn geben nach."
+msgstr "Tira un bordo e le finestre vicine si spostano."
+
+#: rastona/daten/anleitungen.json
+msgid "Dieselben Tasten schalten es wieder aus. Alles liegt dann wie vorher."
+msgstr "Gli stessi tasti lo spengono. Tutto torna come prima."
+
+#: rastona/daten/anleitungen.json
+msgid "Einschalten kannst du es auch in den Einstellungen unter „Fenster“."
+msgstr "Puoi attivarlo anche nelle impostazioni, in «Finestre»."
+
+#: rastona/daten/anleitungen.json
+msgid "Ein- oder ausschalten"
+msgstr "Attivare o spegnere"
+
+#: rastona/daten/anleitungen.json rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/tasten.py
+msgid "Fenster stapeln"
+msgstr "Impila le finestre"
+
+#: rastona/daten/anleitungen.json
+msgid "Mehrere Fenster teilen sich einen Platz und bekommen Reiter wie im Browser."
+msgstr "Più finestre condividono un posto e hanno delle schede, come nel browser."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick ein Fenster an und drück {t:stapeln}."
+msgstr "Fai clic su una finestra e premi {t:stapeln}."
+
+#: rastona/daten/anleitungen.json
+msgid "Such dir aus, was mit auf den Stapel soll."
+msgstr "Scegli che cos’altro va nella pila."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick oben auf die Reiter, um zu wechseln."
+msgstr "Fai clic sulle schede in alto per cambiare."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Schublade"
+msgstr "Il cassetto"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Programm wartet oben und kommt nur, wenn du es brauchst. Gut für Musik oder Notizen."
+msgstr "Un programma aspetta in alto e arriva solo quando ti serve. Comodo per musica o appunti."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Schublade. Beim ersten Mal wählst du, was hineinsoll."
+msgstr "Apri il cassetto. La prima volta scegli che cosa contiene."
+
+#: rastona/daten/anleitungen.json
+msgid "Die gleichen Tasten schieben es wieder weg."
+msgstr "Gli stessi tasti lo richiudono."
+
+#: rastona/daten/anleitungen.json
+msgid "Mit {t:schubladenwahl} füllst du sie neu."
+msgstr "Con {t:schubladenwahl} ci metti qualcos’altro."
+
+#: rastona/daten/anleitungen.json
+msgid "Mehrere Arbeitsflächen"
+msgstr "Più scrivanie"
+
+#: rastona/daten/anleitungen.json
+msgid "Wie mehrere Schreibtische: einer für die Arbeit, einer für die Freizeit."
+msgstr "Come avere più tavoli: uno per il lavoro e uno per il tempo libero."
+
+#: rastona/daten/anleitungen.json
+msgid "Wechsle mit {t:flaeche-vor} auf eine leere Fläche."
+msgstr "Passa a una scrivania vuota con {t:flaeche-vor}."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne dort andere Programme."
+msgstr "Apri lì altri programmi."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:flaeche-zurueck} bringt dich zurück. Die Fenster bleiben, wo sie sind."
+msgstr "{t:flaeche-zurueck} ti riporta indietro. Le finestre restano dove sono."
+
+#: rastona/daten/anleitungen.json
+msgid "Namen und Anzahl stellst du in den Einstellungen unter „Fenster“ ein."
+msgstr "Quante sono e come si chiamano si sceglie in «Finestre», nelle impostazioni."
+
+#: rastona/daten/anleitungen.json rastona/qml/Tipps.js rastona/suchen.py rastona/tasten.py
+msgid "Setups: alles auf einmal öffnen"
+msgstr "Setup: aprire tutto insieme"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Klick öffnet alles, was du zusammen brauchst, und legt es an seinen Platz."
+msgstr "Un clic apre tutto quello che ti serve e lo mette al suo posto."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Programme, die zusammengehören, und ordne ihre Fenster."
+msgstr "Apri i programmi che vanno insieme e ordina le loro finestre."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Setups, gib einen Namen ein und klick auf „Merken“."
+msgstr "Apri i setup, scrivi un nome e fai clic su «Salva»."
+
+#: rastona/daten/anleitungen.json
+msgid "Später genügt ein Klick auf die Karte. „Zurück“ macht es rückgängig."
+msgstr "Dopo basta un clic sulla scheda. «Indietro» annulla tutto."
+
+#: rastona/daten/anleitungen.json
+msgid "Wischen auf dem Touchpad"
+msgstr "Scorrere sul touchpad"
+
+#: rastona/daten/anleitungen.json
+msgid "Mit drei oder vier Fingern wechselst du Flächen und schiebst Fenster."
+msgstr "Con tre o quattro dita cambi scrivania e sposti le finestre."
+
+#: rastona/daten/anleitungen.json
+msgid "Wisch mit drei Fingern nach oben. Alle Fenster erscheinen."
+msgstr "Scorri tre dita verso l’alto. Compaiono tutte le finestre."
+
+#: rastona/daten/anleitungen.json
+msgid "Drei Finger nach links oder rechts wechseln die Arbeitsfläche."
+msgstr "Tre dita a sinistra o a destra cambiano scrivania."
+
+#: rastona/daten/anleitungen.json
+msgid "Vier Finger nach links oder rechts schieben das Fenster an den Rand."
+msgstr "Quattro dita a sinistra o a destra portano la finestra al bordo."
+
+#: rastona/daten/anleitungen.json rastona/qml/Tipps.js
+msgid "Einstellungen öffnen"
+msgstr "Aprire le impostazioni"
+
+#: rastona/daten/anleitungen.json
+msgid "Feste Texte auf Ziffern legen"
+msgstr "Mettere testi fissi sui numeri"
+
+#: rastona/daten/anleitungen.json
+msgid "Deine Adresse oder ein Gruß liegt immer bereit und muss nie wieder getippt werden."
+msgstr "Il tuo indirizzo o un saluto è sempre pronto, senza riscriverlo ogni volta."
+
+#: rastona/daten/anleitungen.json
+msgid "Markiere einen Text und kopiere ihn."
+msgstr "Seleziona un testo e copialo."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:ablage} und dann die Taste F. Der Text bleibt auf seiner Ziffer."
+msgstr "Premi {t:ablage} e poi il tasto F. Il testo resta sul suo numero."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:einfuegen-1} fügt den ersten Platz ein, ganz ohne Liste."
+msgstr "{t:einfuegen-1} incolla il primo posto, senza aprire l’elenco."
+
+#: rastona/daten/anleitungen.json
+msgid "Leg dort keine Passwörter ab. Feste Texte sind nicht verschlüsselt."
+msgstr "Non metterci password. I testi fissi non sono cifrati."
+
+#: rastona/daten/anleitungen.json
+msgid "Feste Texte ansehen"
+msgstr "Vedere i testi fissi"
+
+#: rastona/daten/anleitungen.json rastona/qml/Tipps.js
+msgid "Sprechen statt tippen"
+msgstr "Parlare invece di scrivere"
+
+#: rastona/daten/anleitungen.json
+msgid "Du sprichst, und Rastona schreibt mit. Alles bleibt auf deinem Rechner."
+msgstr "Tu parli e Rastona scrive. Tutto resta sul tuo computer."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick dorthin, wo der Text stehen soll."
+msgstr "Fai clic dove deve andare il testo."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte {t:diktieren} gedrückt und sprich. Lass los, wenn du fertig bist."
+msgstr "Tieni premuto {t:diktieren} e parla. Lascia quando hai finito."
+
+#: rastona/daten/anleitungen.json
+msgid "Beim ersten Mal fragt Rastona, welche Spracherkennung es laden darf."
+msgstr "La prima volta Rastona chiede quale riconoscimento vocale può scaricare."
+
+#: rastona/daten/anleitungen.json
+msgid "Lieber einmal drücken statt halten? Das stellst du unter „Diktieren“ um."
+msgstr "Meglio premere una volta che tenere premuto? Cambialo in «Dettatura»."
+
+#: rastona/daten/anleitungen.json rastona/qml/Tipps.js rastona/tasten.py
+msgid "Text aus einem Bild kopieren"
+msgstr "Copiare testo da un’immagine"
+
+#: rastona/daten/anleitungen.json
+msgid "Schrift auf Fotos, in Videos oder in Fehlermeldungen wird zu richtigem Text."
+msgstr "Le scritte in foto, video o messaggi di errore diventano testo vero."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:text}."
+msgstr "Premi {t:text}."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh mit der Maus einen Rahmen um die Schrift."
+msgstr "Traccia con il mouse una cornice intorno alla scritta."
+
+#: rastona/daten/anleitungen.json
+msgid "Der Text ist kopiert. Füg ihn ein, wo du willst."
+msgstr "Il testo è copiato. Incollalo dove vuoi."
+
+#: rastona/daten/anleitungen.json
+msgid "Fotos und Scans durchsuchen"
+msgstr "Cercare in foto e scansioni"
+
+#: rastona/daten/anleitungen.json
+msgid "Die Suche findet auch Wörter, die auf einem Foto oder einem eingescannten Brief stehen."
+msgstr "La ricerca trova anche le parole in una foto o in una lettera scansionata."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne das Startmenü."
+msgstr "Apri il menu Start."
+
+#: rastona/daten/anleitungen.json
+msgid "Tippe ein Wort, das auf dem Bild steht, zum Beispiel „Rechnung“."
+msgstr "Scrivi una parola che c’è nell’immagine, per esempio «Fattura»."
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona zeigt dir das Bild und die Stelle."
+msgstr "Rastona ti mostra l’immagine e il punto giusto."
+
+#: rastona/daten/anleitungen.json
+msgid "Neue Bilder liest Rastona nach und nach. Das dauert am Anfang eine Weile."
+msgstr "Rastona legge le immagini nuove poco alla volta. All’inizio ci vuole un po’."
+
+#: rastona/daten/anleitungen.json
+msgid "Widgets hinter der Uhr"
+msgstr "Widget dietro l’ora"
+
+#: rastona/daten/anleitungen.json
+msgid "Wetter, Kalender, Einkaufszettel, Timer und vieles mehr an einer Stelle."
+msgstr "Meteo, calendario, lista della spesa, timer e molto altro in un posto solo."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf die Uhr."
+msgstr "Fai clic sull’ora."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf den Stift und dann auf „Widget hinzufügen“."
+msgstr "Fai clic sulla matita e poi su «Aggiungi widget»."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh ein Widget heraus, wenn es auf dem Schreibtisch liegen soll."
+msgstr "Trascina fuori un widget se lo vuoi sulla scrivania."
+
+#: rastona/daten/anleitungen.json
+msgid "Ziehst du ein Widget an den Bildschirmrand, machen ihm die Fenster Platz."
+msgstr "Trascina un widget al bordo dello schermo e le finestre gli fanno posto."
+
+#: rastona/daten/anleitungen.json
+msgid "Dateien: hineinsehen und zurücknehmen"
+msgstr "File: guardare dentro e annullare"
+
+#: rastona/daten/anleitungen.json
+msgid "Der Dateimanager kann mehr, als man auf den ersten Blick sieht."
+msgstr "Il gestore dei file sa fare più di quanto sembri."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle eine Datei und drück die Leertaste. Du siehst hinein, ohne sie zu öffnen."
+msgstr "Scegli un file e premi la barra spaziatrice. Guardi dentro senza aprirlo."
+
+#: rastona/daten/anleitungen.json
+msgid "Oben schaltest du zwischen „Ordner“ und „Pfad“ um."
+msgstr "In alto passi da «Cartelle» a «Percorso»."
+
+#: rastona/daten/anleitungen.json
+msgid "Etwas falsch verschoben oder gelöscht? Strg + Z holt es zurück."
+msgstr "Spostato o cancellato per sbaglio? Ctrl + Z lo riporta indietro."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Taste F1 zeigt alle Tasten."
+msgstr "Il tasto F1 mostra tutti i tasti."
+
+#: rastona/daten/anleitungen.json
+msgid "Was du endgültig löschst oder ersetzt, holt Strg + Z nicht zurück."
+msgstr "Ciò che cancelli per sempre o sostituisci non torna con Ctrl + Z."
+
+#: rastona/daten/anleitungen.json
+msgid "Ordner, Terminal und Browser in einem Fenster"
+msgstr "Cartelle, terminale e browser in una finestra"
+
+#: rastona/daten/anleitungen.json
+msgid "Alles für eine Aufgabe liegt als Reiter nebeneinander."
+msgstr "Tutto quello che serve per un lavoro sta insieme, in schede."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Dateien“."
+msgstr "Apri «File»."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf den kleinen Pfeil neben dem Plus und wähle, was dazukommen soll."
+msgstr "Fai clic sulla freccina accanto al più e scegli che cosa aggiungere."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh einen Reiter heraus, wenn er ein eigenes Fenster werden soll."
+msgstr "Trascina fuori una scheda se deve diventare una finestra a sé."
+
+#: rastona/daten/anleitungen.json
+msgid "Dateien öffnen"
+msgstr "Aprire i file"
+
+#: rastona/daten/anleitungen.json
+msgid "Webseiten als eigene Programme"
+msgstr "Pagine web come programmi"
+
+#: rastona/daten/anleitungen.json
+msgid "Deine Lieblingsseite bekommt ein eigenes Fenster und einen Platz in der Leiste."
+msgstr "La tua pagina preferita ha una finestra sua e un posto nella barra."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Webseite als Programm“ und trag die Adresse ein."
+msgstr "Apri «Pagina web come programma» e scrivi l’indirizzo."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf „Weiter“. Name und Bild holt Rastona von selbst."
+msgstr "Fai clic su «Avanti». Rastona trova da solo nome e immagine."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf „Anlegen“. Danach startest du die Seite wie ein Programm."
+msgstr "Fai clic su «Crea». Poi apri la pagina come un programma."
+
+#: rastona/daten/anleitungen.json
+msgid "Entfernen: Rechtsklick auf das Symbol, dann „Webseite ändern oder entfernen“."
+msgstr "Per toglierla: clic destro sull’icona, poi «Modifica o togli pagina web»."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Befehlsfeld"
+msgstr "Il campo dei comandi"
+
+#: rastona/daten/anleitungen.json
+msgid "Schreib hin, was du willst, zum Beispiel „links“, „4 Fenster“ oder den Namen eines Skins."
+msgstr "Scrivi quello che vuoi, per esempio «sinistra», «4 finestre» o il nome di un aspetto."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne das Befehlsfeld."
+msgstr "Apri il campo dei comandi."
+
+#: rastona/daten/anleitungen.json
+msgid "Tippe ein paar Buchstaben."
+msgstr "Scrivi qualche lettera."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück die Eingabetaste, und Rastona tut es."
+msgstr "Premi Invio e Rastona lo fa."
+
+#: rastona/daten/anleitungen.json
+msgid "Smileys und besondere Zeichen"
+msgstr "Faccine e segni speciali"
+
+#: rastona/daten/anleitungen.json
+msgid "Smileys, Pfeile und Zeichen aus anderen Sprachen, überall einsetzbar."
+msgstr "Faccine, frecce e segni di altre lingue, da usare ovunque."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick dorthin, wo das Zeichen stehen soll."
+msgstr "Fai clic dove deve andare il segno."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Zeichen mit {t:zeichen}"
+msgstr "Apri i segni con {t:zeichen}"
+
+#: rastona/daten/anleitungen.json
+msgid "Such mit einem Wort und klick das Zeichen an."
+msgstr "Cerca con una parola e fai clic sul segno."
+
+#: rastona/daten/anleitungen.json
+msgid "Den Bildschirm fotografieren"
+msgstr "Fotografare lo schermo"
+
+#: rastona/daten/anleitungen.json
+msgid "Halte fest, was du siehst: alles oder nur ein Stück."
+msgstr "Conserva quello che vedi: tutto o solo un pezzo."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:ausschnitt} und zieh einen Rahmen."
+msgstr "Premi {t:ausschnitt} e traccia una cornice."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Bild ist gespeichert und zugleich kopiert."
+msgstr "L’immagine viene salvata e insieme copiata."
+
+#: rastona/daten/anleitungen.json
+msgid "Eine Meldung bietet dir an, es zu bemalen."
+msgstr "Un messaggio ti propone di disegnarci sopra."
+
+#: rastona/daten/anleitungen.json
+msgid "Bilder bemalen und Stellen verdecken"
+msgstr "Disegnare sulle immagini e coprire"
+
+#: rastona/daten/anleitungen.json
+msgid "Zeichne Pfeile, schreib dazu oder verdecke, was niemand sehen soll."
+msgstr "Disegna frecce, scrivi qualcosa o copri ciò che nessuno deve vedere."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:bemalen} und zieh einen Rahmen."
+msgstr "Premi {t:bemalen} e traccia una cornice."
+
+#: rastona/daten/anleitungen.json
+msgid "Nimm links ein Werkzeug, zum Beispiel „Pfeil“ oder „Verdecken“."
+msgstr "Prendi uno strumento a sinistra, per esempio «Freccia» o «Copri»."
+
+#: rastona/daten/anleitungen.json
+msgid "Speichere. Das Original bleibt, wie es ist."
+msgstr "Salva. L’originale resta com’è."
+
+#: rastona/daten/anleitungen.json
+msgid "Verdecktes lässt sich im neuen Bild nicht zurückholen. Im Original steht es aber noch."
+msgstr "Ciò che copri non si può recuperare dalla nuova immagine. Nell’originale c’è ancora."
+
+#: rastona/daten/anleitungen.json
+msgid "Auf den Bildschirm malen"
+msgstr "Disegnare sullo schermo"
+
+#: rastona/daten/anleitungen.json
+msgid "Gut zum Erklären: Du malst über alle Fenster hinweg."
+msgstr "Comodo per spiegare: disegni sopra tutte le finestre."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:schirmmalen} und mal los."
+msgstr "Premi {t:schirmmalen} e disegna."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Taste B lässt dich zwischendurch die Programme bedienen."
+msgstr "Il tasto B ti fa usare i programmi nel frattempo."
+
+#: rastona/daten/anleitungen.json
+msgid "Entf wischt alles weg, Esc beendet das Malen."
+msgstr "Canc cancella tutto, Esc smette di disegnare."
+
+#: rastona/daten/anleitungen.json
+msgid "Den Bildschirm filmen"
+msgstr "Riprendere lo schermo"
+
+#: rastona/daten/anleitungen.json
+msgid "Nimm ein Video von deinem Bildschirm auf, auf Wunsch mit Ton und Kamera."
+msgstr "Registra un video del tuo schermo, con suono e videocamera se vuoi."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:film} und wähle Bildschirm, Fenster oder Bereich."
+msgstr "Premi {t:film} e scegli schermo, finestra o zona."
+
+#: rastona/daten/anleitungen.json
+msgid "Nach drei Sekunden geht es los. Die Leiste zeigt die Zeit in Rot."
+msgstr "Si parte dopo tre secondi. La barra mostra il tempo in rosso."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf die rote Zeit, um aufzuhören."
+msgstr "Fai clic sul tempo in rosso per fermare."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Video liegt danach im Ordner „Bildschirmaufnahmen“."
+msgstr "Poi trovi il video nella cartella «Registrazioni dello schermo»."
+
+#: rastona/daten/anleitungen.json
+msgid "Fotos und Dateien vom Handy holen"
+msgstr "Prendere foto e file dal telefono"
+
+#: rastona/daten/anleitungen.json
+msgid "Das geht mit iPhone und Android, ohne Kabel und ohne App."
+msgstr "Funziona con iPhone e Android, senza cavo e senza app."
+
+#: rastona/daten/anleitungen.json
+msgid "Bring Handy und Rechner in dasselbe WLAN."
+msgstr "Collega telefono e computer allo stesso Wi-Fi."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Handy“ und klick auf „Code zeigen“."
+msgstr "Apri «Telefono» e fai clic su «Mostra codice»."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Kamera des Handys auf den Code und tippe den Link an."
+msgstr "Inquadra il codice con la fotocamera del telefono e tocca il link."
+
+#: rastona/daten/anleitungen.json
+msgid "Such am Handy die Fotos aus. Sie landen in „Downloads“ im Ordner „Vom Handy“."
+msgstr "Scegli le foto sul telefono. Arrivano in «Download», nella cartella «Dal telefono»."
+
+#: rastona/daten/anleitungen.json
+msgid "Es klappt nicht? Im selben Fenster hilft „Fehler suchen“."
+msgstr "Non funziona? Nella stessa finestra aiuta «Cerca il problema»."
+
+#: rastona/daten/anleitungen.json
+msgid "Nachrichten vom Handy am Rechner lesen"
+msgstr "Leggere i messaggi del telefono sul computer"
+
+#: rastona/daten/anleitungen.json
+msgid "Meldungen und Anrufe erscheinen auf deinem Bildschirm."
+msgstr "Notifiche e chiamate compaiono sul tuo schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Handy“ und wähle, ob du ein iPhone oder Android hast."
+msgstr "Apri «Telefono» e scegli se hai un iPhone o un Android."
+
+#: rastona/daten/anleitungen.json
+msgid "iPhone: Es verbindet sich über Bluetooth, ohne App."
+msgstr "iPhone: si collega con il Bluetooth, senza app."
+
+#: rastona/daten/anleitungen.json
+msgid "Android: Rastona führt dich durch die kostenlose App „KDE Connect“."
+msgstr "Android: Rastona ti guida con l’app gratuita «KDE Connect»."
+
+#: rastona/daten/anleitungen.json rastona/handyhilfe.py rastona/qml/handy/Handy.qml
+msgid "Handy öffnen"
+msgstr "Apri Telefono"
+
+#: rastona/daten/anleitungen.json
+msgid "Kopiertes aufs Handy bringen"
+msgstr "Portare sul telefono ciò che hai copiato"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Link oder Text wird zu einem Muster, das dein Handy lesen kann."
+msgstr "Un link o un testo diventa un disegno che il tuo telefono sa leggere."
+
+#: rastona/daten/anleitungen.json
+msgid "Kopiere den Link oder Text."
+msgstr "Copia il link o il testo."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:ablage} und dann die Taste Q."
+msgstr "Premi {t:ablage} e poi il tasto Q."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Kamera des Handys auf den Code."
+msgstr "Inquadra il codice con la fotocamera del telefono."
+
+#: rastona/daten/anleitungen.json rastona/qml/handy/Handy.qml
+msgid "Code zeigen"
+msgstr "Mostra codice"
+
+#: rastona/daten/anleitungen.json
+msgid "Hier kopieren, dort einfügen"
+msgstr "Copiare qui, incollare là"
+
+#: rastona/daten/anleitungen.json
+msgid "Zwei Rechner teilen sich die Zwischenablage, auch Linux und Windows."
+msgstr "Due computer condividono gli appunti, anche Linux e Windows."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Handy“ und klick auf „Rechner verbinden“."
+msgstr "Apri «Telefono» e fai clic su «Collega un computer»."
+
+#: rastona/daten/anleitungen.json
+msgid "Mach dasselbe am anderen Rechner. Unter Windows brauchst du dort „KDE Connect“."
+msgstr "Fai lo stesso sull’altro computer. Su Windows ti serve «KDE Connect»."
+
+#: rastona/daten/anleitungen.json
+msgid "Kopiere hier und füge dort ein."
+msgstr "Copia qui e incolla là."
+
+#: rastona/daten/anleitungen.json
+msgid "Übertragen wird nur Text, keine Bilder."
+msgstr "Viene trasmesso solo il testo, non le immagini."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Handy als Webcam nutzen"
+msgstr "Usare il telefono come webcam"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Android-Handy am Kabel wird zur Kamera, zum Mikrofon oder zeigt hier seinen Bildschirm."
+msgstr "Un Android con il cavo fa da videocamera o microfono, o mostra qui il suo schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Handy“ und klick auf „Als Webcam und Mikrofon nutzen“."
+msgstr "Apri «Telefono» e fai clic su «Usa come webcam e microfono»."
+
+#: rastona/daten/anleitungen.json
+msgid "Folge den Schritten und klick auf „Webcam starten“."
+msgstr "Segui i passi e fai clic su «Avvia la webcam»."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle im Videoanruf „Handy-Kamera“ und „Handy-Mikrofon“."
+msgstr "Nella videochiamata scegli «Handy-Kamera» e «Microfono del telefono»."
+
+#: rastona/daten/anleitungen.json
+msgid "Ein iPhone kann hier nur seinen Bildschirm zeigen."
+msgstr "Qui un iPhone può solo mostrare il suo schermo."
+
+#: rastona/daten/anleitungen.json rastona/qml/umzug/Umzug.qml
+msgid "Dateien von Windows holen"
+msgstr "Prendi file da Windows"
+
+#: rastona/daten/anleitungen.json
+msgid "Dokumente, Fotos, Musik und Lesezeichen ziehen von der alten Platte um."
+msgstr "Documenti, foto, musica e preferiti passano dal vecchio disco a qui."
+
+#: rastona/daten/anleitungen.json
+msgid "Steck die Windows-Platte an. Ist Windows auf diesem Rechner, brauchst du nichts zu tun."
+msgstr "Collega il disco di Windows. Se Windows è su questo computer, non devi fare nulla."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Umzug von Windows“ und wähle die Platte."
+msgstr "Apri «Trasloco da Windows» e scegli il disco."
+
+#: rastona/daten/anleitungen.json
+msgid "Prüf die Auswahl und klick auf „Umziehen“."
+msgstr "Controlla la scelta e fai clic su «Trasloca»."
+
+#: rastona/daten/anleitungen.json
+msgid "Auf der Windows-Platte ändert sich nichts. Bei BitLocker brauchst du den Wiederherstellungsschlüssel."
+msgstr "Sul disco di Windows non cambia nulla. Con BitLocker ti serve la chiave di ripristino."
+
+#: rastona/daten/anleitungen.json
+msgid "Windows-Programme starten"
+msgstr "Aprire programmi di Windows"
+
+#: rastona/daten/anleitungen.json
+msgid "Viele Programme mit der Endung .exe laufen auch hier."
+msgstr "Molti programmi che finiscono in .exe funzionano anche qui."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick die Datei doppelt an."
+msgstr "Fai doppio clic sul file."
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona sagt dir, ob es das Programm auch für Linux gibt."
+msgstr "Rastona ti dice se il programma esiste anche per Linux."
+
+#: rastona/daten/anleitungen.json
+msgid "Sonst richtet es alles Nötige ein und startet das Programm."
+msgstr "Altrimenti prepara tutto il necessario e apre il programma."
+
+#: rastona/daten/anleitungen.json
+msgid "Nicht jedes Windows-Programm läuft. Nimm nur Dateien von Seiten, denen du vertraust."
+msgstr "Non tutti i programmi di Windows funzionano. Usa solo file di pagine affidabili."
+
+#: rastona/daten/anleitungen.json
+msgid "Neue Programme holen"
+msgstr "Avere nuovi programmi"
+
+#: rastona/daten/anleitungen.json
+msgid "Unter Linux kommen Programme aus einem Programmladen, nicht von irgendeiner Webseite."
+msgstr "Con Linux i programmi arrivano da un negozio di programmi, non da una pagina qualsiasi."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „Updates und Programme“."
+msgstr "Nelle impostazioni apri «Update e programmi»."
+
+#: rastona/daten/anleitungen.json
+msgid "Dort findest du den Programmladen und die Updates."
+msgstr "Lì trovi il negozio di programmi e gli aggiornamenti."
+
+#: rastona/daten/anleitungen.json
+msgid "Such das Programm und richte es ein."
+msgstr "Cerca il programma e installalo."
+
+#: rastona/daten/anleitungen.json
+msgid "Briefe aus Word"
+msgstr "Lettere scritte con Word"
+
+#: rastona/daten/anleitungen.json
+msgid "Ersatzschriften sorgen dafür, dass Texte aus Word nicht verrutschen."
+msgstr "I caratteri sostitutivi evitano che i testi di Word si spostino."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne das Dokument ganz normal. Die üblichen Schriften sind schon ersetzt."
+msgstr "Apri il documento come sempre. I caratteri comuni sono già sostituiti."
+
+#: rastona/daten/anleitungen.json
+msgid "Fehlt noch eine Schrift, öffne in den Einstellungen „Schrift und Programme“."
+msgstr "Se manca un carattere, apri «Caratteri e programmi» nelle impostazioni."
+
+#: rastona/daten/anleitungen.json
+msgid "Dort holt Rastona weitere Schriften für dich."
+msgstr "Lì Rastona scarica altri caratteri per te."
+
+#: rastona/daten/anleitungen.json rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "Backup machen"
+msgstr "Fai backup"
+
+#: rastona/daten/anleitungen.json
+msgid "Deine Dateien liegen doppelt. Geht der Rechner kaputt, ist nichts verloren."
+msgstr "I tuoi file ci sono due volte. Se il computer si rompe, non va perso niente."
+
+#: rastona/daten/anleitungen.json
+msgid "Steck eine USB-Platte an und öffne „Backup“."
+msgstr "Collega un disco USB e apri «Backup»."
+
+#: rastona/daten/anleitungen.json
+msgid "Folge den fünf Schritten. Druck am Ende den Rettungszettel aus."
+msgstr "Segui i cinque passi. Alla fine stampa il foglio di recupero."
+
+#: rastona/daten/anleitungen.json
+msgid "Danach sichert Rastona auf Wunsch von selbst."
+msgstr "Poi Rastona salva da solo, se vuoi."
+
+#: rastona/daten/anleitungen.json
+msgid "Eine ältere Fassung findest du in „Dateien“ mit Rechtsklick, „Weitere“, „Frühere Fassungen …“."
+msgstr "Una versione precedente è in «File»: clic destro, «Altri», «Versioni precedenti …»."
+
+#: rastona/daten/anleitungen.json
+msgid "Zurück nach einem Update"
+msgstr "Tornare indietro dopo un aggiornamento"
+
+#: rastona/daten/anleitungen.json
+msgid "Läuft nach einem Update etwas nicht mehr, kehrst du zum Stand davor zurück."
+msgstr "Se dopo un aggiornamento qualcosa non va più, torni a com’era prima."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne den „Rückweg nach Updates“."
+msgstr "Apri il «Ritorno indietro dopo gli aggiornamenti»."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte ein, dass vor jedem Update ein Punkt entsteht."
+msgstr "Attiva la creazione di un punto prima di ogni aggiornamento."
+
+#: rastona/daten/anleitungen.json
+msgid "Geht später etwas schief, wähle den letzten Punkt aus."
+msgstr "Se più avanti qualcosa va storto, scegli l’ultimo punto."
+
+#: rastona/daten/anleitungen.json
+msgid "Der Rückweg betrifft das System. Für deine eigenen Dateien ist das Backup da."
+msgstr "Il ritorno indietro vale per il sistema. Per i tuoi file c’è il backup."
+
+#: rastona/daten/anleitungen.json
+msgid "Ordner und USB-Sticks verschlüsseln"
+msgstr "Cifrare cartelle e chiavette USB"
+
+#: rastona/daten/anleitungen.json
+msgid "Nur wer das Passwort kennt, kommt an deine Dateien."
+msgstr "Solo chi sa la password arriva ai tuoi file."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Verschlüsseln“ und klick bei „Geheimfach“ auf „Neues Fach“."
+msgstr "Apri «Cifra» e, accanto a «Cassaforte», fai clic su «Nuova cassaforte»."
+
+#: rastona/daten/anleitungen.json
+msgid "Denk dir ein Passwort aus und heb den Rettungszettel gut auf."
+msgstr "Inventa una password e conserva bene il foglio di recupero."
+
+#: rastona/daten/anleitungen.json
+msgid "Leg Dateien in das offene Fach. Beim Schließen sind sie geschützt."
+msgstr "Metti i file nella cassaforte aperta. Quando la chiudi sono protetti."
+
+#: rastona/daten/anleitungen.json
+msgid "Achtung: Ein USB-Stick wird beim Verschlüsseln geleert."
+msgstr "Attenzione: quando cifri una chiavetta USB, si svuota."
+
+#: rastona/daten/anleitungen.json
+msgid "Passwörter griffbereit"
+msgstr "Password a portata di mano"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Widget sucht in deiner Sammlung von KeePassXC und kopiert das Passwort."
+msgstr "Un widget cerca nella tua raccolta KeePassXC e copia la password."
+
+#: rastona/daten/anleitungen.json
+msgid "Du brauchst das Programm KeePassXC und dort eine eigene Sammlung."
+msgstr "Ti serve il programma KeePassXC con una raccolta tua."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf die Uhr, dann auf den Stift und auf „Widget hinzufügen“."
+msgstr "Fai clic sull’ora, poi sulla matita e su «Aggiungi widget»."
+
+#: rastona/daten/anleitungen.json
+msgid "Nimm „Passwörter“ und öffne deine Sammlung."
+msgstr "Prendi «Password» e apri la tua raccolta."
+
+#: rastona/daten/anleitungen.json
+msgid "Widgets öffnen"
+msgstr "Aprire i widget"
+
+#: rastona/daten/anleitungen.json rastona/shell.py
+msgid "Was füllt den Rechner?"
+msgstr "Che cosa riempie il computer?"
+
+#: rastona/daten/anleitungen.json
+msgid "„Fresser“ zeigt als Bild, was den Platz, den Arbeitsspeicher oder den Prozessor belegt."
+msgstr "«Divoratori» mostra con un’immagine che cosa occupa disco, memoria o processore."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Fresser“. Je größer die Kachel, desto mehr belegt sie."
+msgstr "Apri «Divoratori». Più grande è il riquadro, più spazio occupa."
+
+#: rastona/daten/anleitungen.json
+msgid "Mit einem Doppelklick siehst du in einen Ordner hinein."
+msgstr "Con un doppio clic guardi dentro una cartella."
+
+#: rastona/daten/anleitungen.json
+msgid "Merk Überflüssiges mit der Leertaste vor. Entf wirft es in den Papierkorb."
+msgstr "Segna ciò che non serve con la barra spaziatrice. Canc lo butta nel cestino."
+
+#: rastona/daten/anleitungen.json
+msgid "Platz wird erst frei, wenn du den Papierkorb leerst."
+msgstr "Lo spazio si libera solo quando svuoti il cestino."
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona findet heraus, woran es liegt, und sagt dir, was hilft."
+msgstr "Rastona scopre qual è il problema e ti dice che cosa aiuta."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die „Fehlersuche“."
+msgstr "Apri la «Risoluzione problemi»."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick an, was nicht klappt, zum Beispiel Ton, Internet oder Drucker."
+msgstr "Fai clic su ciò che non va, per esempio suono, internet o stampante."
+
+#: rastona/daten/anleitungen.json
+msgid "Oben steht der wahrscheinlichste Grund. Folge den Schritten darunter."
+msgstr "In alto c’è il motivo più probabile. Segui i passi qui sotto."
+
+#: rastona/daten/anleitungen.json
+msgid "Bildschirmzeit für Kinder"
+msgstr "Tempo di schermo per i bambini"
+
+#: rastona/daten/anleitungen.json
+msgid "Du legst fest, wie lange ein Kind am Rechner sein darf und wann Schlafenszeit ist."
+msgstr "Decidi tu per quanto tempo un bambino può usare il computer e quando si dorme."
+
+#: rastona/daten/anleitungen.json
+msgid "Gib dem Kind ein eigenes Konto der Art „Standard“."
+msgstr "Dai al bambino un account suo, di tipo «Standard»."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „Kinder“ und wähle die Zeiten."
+msgstr "Nelle impostazioni apri «Bambini» e scegli gli orari."
+
+#: rastona/daten/anleitungen.json
+msgid "Mehr Zeit gibst du jederzeit mit deinem Passwort."
+msgstr "Con la tua password puoi dare altro tempo quando vuoi."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Leiste umbauen"
+msgstr "Cambiare la barra"
+
+#: rastona/daten/anleitungen.json
+msgid "Unten, oben, links oder rechts, schmal oder breit: Die Leiste passt sich dir an."
+msgstr "In basso, in alto, a sinistra o a destra, sottile o larga: la barra si adatta a te."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Skins und wähle „Anpassen“."
+msgstr "Apri gli aspetti e scegli «Adatta …»."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick im kleinen Bildschirm auf eine Kante. Die Leiste zieht dorthin um."
+msgstr "Fai clic su un bordo del piccolo schermo. La barra si sposta lì."
+
+#: rastona/daten/anleitungen.json
+msgid "Darunter findest du fertige Formen, zum Beispiel ein Dock."
+msgstr "Sotto trovi forme già pronte, per esempio un dock."
+
+#: rastona/daten/anleitungen.json
+msgid "Programme in der Leiste sortierst du um, indem du sie mit der Maus ziehst."
+msgstr "I programmi nella barra si ordinano trascinandoli con il mouse."
+
+#: rastona/daten/anleitungen.json
+msgid "Skins öffnen"
+msgstr "Aprire gli aspetti"
+
+#: rastona/daten/anleitungen.json
+msgid "Lebendige Hintergründe"
+msgstr "Sfondi vivi"
+
+#: rastona/daten/anleitungen.json
+msgid "Das Hintergrundbild kann sich bewegen und dem ganzen Skin seine Farben geben."
+msgstr "L’immagine di sfondo può muoversi e dare i suoi colori a tutto l’aspetto."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „Hintergrundbild“."
+msgstr "Nelle impostazioni apri «Immagine di sfondo»."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle ein eigenes Bild oder einen bewegten Hintergrund."
+msgstr "Scegli un’immagine tua o uno sfondo in movimento."
+
+#: rastona/daten/anleitungen.json
+msgid "Auf Wunsch nimmt Rastona die Farben aus deinem Bild."
+msgstr "Se vuoi, Rastona prende i colori dalla tua immagine."
+
+#: rastona/daten/anleitungen.json rastona/daten/system.json
+msgid "Tagsüber hell, abends dunkel"
+msgstr "Chiaro di giorno, scuro di sera"
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona wechselt den Skin von selbst, wenn die Sonne untergeht."
+msgstr "Rastona cambia aspetto da solo quando il sole tramonta."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „Skins“."
+msgstr "Nelle impostazioni apri «Aspetti»."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte „Tagsüber hell, abends dunkel“ ein."
+msgstr "Attiva «Chiaro di giorno, scuro di sera»."
+
+#: rastona/daten/anleitungen.json
+msgid "Such dir einen Skin für den Tag und einen für den Abend aus."
+msgstr "Scegli un aspetto per il giorno e uno per la sera."
+
+#: rastona/daten/anleitungen.json
+msgid "Das Nachtlicht unter „Bildschirme“ macht das Bild abends wärmer."
+msgstr "La luce notturna in «Schermi» rende l’immagine più calda la sera."
+
+#: rastona/daten/anleitungen.json rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/anfang/Startseite.qml rastona/qml/einstellungen/Start.qml rastona/tasten.py
+msgid "Leichter bedienen"
+msgstr "Più facile da usare"
+
+#: rastona/daten/anleitungen.json
+msgid "Hilfen für alle, denen Sehen, Hören, Klicken, Tippen oder Lesen schwerfällt."
+msgstr "Aiuti per chi fa fatica a vedere, sentire, fare clic, scrivere o leggere."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Leichter bedienen“."
+msgstr "Apri «Più facile da usare»."
+
+#: rastona/daten/anleitungen.json
+msgid "Sag Rastona, was dir schwerfällt. Es schaltet alles Passende ein."
+msgstr "Di’ a Rastona che cosa ti riesce difficile. Attiva tutto quello che serve."
+
+#: rastona/daten/anleitungen.json
+msgid "Einzelne Hilfen, etwa Lupe oder Vorlesen, gibt es auch auf Tasten."
+msgstr "Alcuni aiuti, come la lente o la lettura ad alta voce, hanno anche dei tasti."
+
+#: rastona/daten/anleitungen.json
+msgid "Mauszeiger verloren? Schüttle die Maus, dann wird er kurz riesig."
+msgstr "Hai perso il puntatore? Scuoti il mouse e per un attimo diventa enorme."
+
+#: rastona/daten/anleitungen.json
+msgid "Volle Kraft fürs Spiel, und keine Meldung stört."
+msgstr "Tutta la potenza per il gioco, e nessun messaggio disturba."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte ihn mit {t:spielmodus} ein. In der Leiste erscheint ein Spielcontroller."
+msgstr "Attivala con {t:spielmodus}. Nella barra compare un gamepad."
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Klick darauf beendet den Spielmodus."
+msgstr "Un clic lì sopra chiude la modalità gioco."
+
+#: rastona/daten/anleitungen.json
+msgid "In den Einstellungen wählst du, was mitstartet, zum Beispiel Steam."
+msgstr "Nelle impostazioni scegli che cosa parte insieme, per esempio Steam."
+
+#: rastona/daten/anleitungen.json
+msgid "Er kann sich auch von selbst einschalten, sobald ein Spiel den Bildschirm füllt."
+msgstr "Può anche attivarsi da sola appena un gioco riempie lo schermo."
+
+#: rastona/daten/anleitungen.json
+msgid "Eine andere Sprache"
+msgstr "Un’altra lingua"
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona spricht sieben Sprachen."
+msgstr "Rastona parla sette lingue."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „Zeit und Sprache“."
+msgstr "Nelle impostazioni apri «Ora e lingua»."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle bei „Sprache von Rastona“ deine Sprache."
+msgstr "Scegli la tua lingua in «Lingua di Rastona»."
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona lädt neu. Deine Programme bleiben offen."
+msgstr "Rastona si ricarica. I tuoi programmi restano aperti."
+
+#: rastona/daten/anleitungen.json
+msgid "Einen KI-Helfer benutzen"
+msgstr "Usare un assistente IA"
+
+#: rastona/daten/anleitungen.json
+msgid "Am Anfang ist die KI ausgeschaltet. Du bestimmst, ob sie hilft und was sie darf."
+msgstr "All’inizio l’IA è spenta. Decidi tu se aiuta e che cosa può fare."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „KI-Helfer“."
+msgstr "Nelle impostazioni apri «Assistente IA»."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle, was die KI darf. „Nur reden“ ist der vorsichtigste Anfang."
+msgstr "Scegli che cosa può fare l’IA. «Solo parlare» è l’inizio più prudente."
+
+#: rastona/daten/anleitungen.json
+msgid "Such dir einen Helfer aus und richte ihn ein."
+msgstr "Scegli un assistente e preparalo."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:ki-start} startet ihn danach."
+msgstr "{t:ki-start} poi lo avvia."
+
+#: rastona/daten/anleitungen.json
+msgid "Was du dem Helfer schreibst, geht an seinen Anbieter im Internet."
+msgstr "Quello che scrivi all’assistente va al suo fornitore su internet."
+
+#: rastona/daten/anleitungen.json
+msgid "Die KI zu einem Text fragen"
+msgstr "Chiedere all’IA di un testo"
+
+#: rastona/daten/anleitungen.json
+msgid "Lass dir einen Brief oder eine Fehlermeldung erklären."
+msgstr "Fatti spiegare una lettera o un messaggio di errore."
+
+#: rastona/daten/anleitungen.json
+msgid "Die KI muss eingeschaltet sein."
+msgstr "L’IA deve essere accesa."
+
+#: rastona/daten/anleitungen.json
+msgid "Markiere einen Text und drück {t:ki-frage}."
+msgstr "Seleziona un testo e premi {t:ki-frage}."
+
+#: rastona/daten/anleitungen.json
+msgid "Lies nach, was gesendet wird, und stell deine Frage."
+msgstr "Leggi che cosa viene inviato e fai la tua domanda."
+
+#: rastona/daten/anleitungen.json
+msgid "Bei Dateien geht es auch mit einem Rechtsklick: „KI dazu fragen …“."
+msgstr "Con i file va bene anche il clic destro: «Chiedi all’IA …»."
+
+#: rastona/daten/anleitungen.json
+msgid "Der KI Grenzen setzen"
+msgstr "Dare limiti all’IA"
+
+#: rastona/daten/anleitungen.json
+msgid "Du legst fest, welche Ordner, Programme und Webseiten sie benutzen darf."
+msgstr "Decidi tu quali cartelle, programmi e pagine web può usare."
+
+#: rastona/daten/anleitungen.json
+msgid "Gib nur die Ordner und Programme frei, die sie braucht."
+msgstr "Permetti solo le cartelle e i programmi di cui ha bisogno."
+
+#: rastona/daten/anleitungen.json
+msgid "Im Protokoll liest du nach, was sie getan hat."
+msgstr "Nel registro leggi che cosa ha fatto."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:ki-aus} schaltet die KI jederzeit sofort aus."
+msgstr "{t:ki-aus} spegne subito l’IA, in qualsiasi momento."
+
+#: rastona/daten/anleitungen.json
+msgid "In der Stufe „Alles“ gelten viele dieser Grenzen nicht."
+msgstr "Con il livello «Tutto» molti di questi limiti non valgono."
+
+#: rastona/daten/anleitungen.json
+msgid "Alles einstellen"
+msgstr "Regolare tutto"
+
+#: rastona/daten/anleitungen.json
+msgid "Ab Werk siehst du nur das Wichtigste. Ein Schalter zeigt dir den ganzen Rest."
+msgstr "All’inizio vedi solo le cose importanti. Un interruttore ti mostra tutto il resto."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Einstellungen."
+msgstr "Apri le impostazioni."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte „Für Experten“ ein."
+msgstr "Attiva «Per esperti: mostra tutto»."
+
+#: rastona/daten/anleitungen.json
+msgid "Auf jeder Seite erscheinen nun weitere Optionen, dazu ganz neue Seiten."
+msgstr "Su ogni pagina compaiono più opzioni, e si aggiungono pagine nuove."
+
+#: rastona/daten/anleitungen.json
+msgid "Eigene Tasten belegen"
+msgstr "Scegliere i propri tasti"
+
+#: rastona/daten/anleitungen.json
+msgid "Leg jede Aktion, jedes Programm oder einen Befehl auf deine Wunschtasten."
+msgstr "Metti ogni azione, programma o comando sui tasti che vuoi."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne in den Einstellungen „Tasten und Tipps“ und such die Aktion."
+msgstr "Nelle impostazioni apri «Tasti e consigli» e cerca l’azione."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf ihre Tasten und drück die neuen."
+msgstr "Fai clic sui suoi tasti e premi quelli nuovi."
+
+#: rastona/daten/anleitungen.json
+msgid "Sind die Tasten schon vergeben, fragt Rastona nach."
+msgstr "Se i tasti sono già occupati, Rastona te lo chiede."
+
+#: rastona/daten/anleitungen.json
+msgid "Lerntipps und Tastaturkarte zeigen danach deine eigenen Tasten."
+msgstr "Poi i consigli e la mappa della tastiera mostrano i tuoi tasti."
+
+#: rastona/daten/anleitungen.json
+msgid "Terminal halbieren und vierteln"
+msgstr "Dividere il terminale in due o quattro"
+
+#: rastona/daten/anleitungen.json
+msgid "Mehrere Terminals in einem Fenster, mit Reitern wie im Browser."
+msgstr "Più terminali in una finestra, con le schede come nel browser."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne das Terminal."
+msgstr "Apri il terminale."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Knöpfe neben den Reitern halbieren oder vierteln das Fenster."
+msgstr "I pulsanti accanto alle schede dividono la finestra in due o quattro."
+
+#: rastona/daten/anleitungen.json
+msgid "Zieh einen Reiter über ein Terminal, um es zu teilen."
+msgstr "Trascina una scheda su un terminale per dividerlo."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Aufteilung speicherst du unter „⋯“ als Arbeitsplatz."
+msgstr "In «⋯» salvi la disposizione come area di lavoro."
+
+#: rastona/daten/anleitungen.json
+msgid "Server mit einer Taste"
+msgstr "Server con un tasto"
+
+#: rastona/daten/anleitungen.json
+msgid "Deine Server stehen als Knöpfe im Terminal und als Programme im Startmenü."
+msgstr "I tuoi server sono pulsanti nel terminale e programmi nel menu Start."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne das Terminal. Server aus deiner SSH-Einrichtung stehen schon unter den Reitern."
+msgstr "Apri il terminale. I server della tua configurazione SSH sono già sotto le schede."
+
+#: rastona/daten/anleitungen.json
+msgid "Weitere trägst du mit „+“ ein."
+msgstr "Aggiungine altri con «+»."
+
+#: rastona/daten/anleitungen.json
+msgid "{t:server-1} öffnet den ersten Server, die 2 den zweiten."
+msgstr "{t:server-1} apre il primo server, il 2 il secondo."
+
+#: rastona/daten/anleitungen.json
+msgid "Mit Rechtsklick auf einen Server richtest du die Anmeldung ohne Passwort ein."
+msgstr "Con un clic destro su un server prepari l’accesso senza password."
+
+#: rastona/daten/anleitungen.json rastona/fehlersuche.py rastona/qml/Tipps.js
+msgid "Terminal öffnen"
+msgstr "Apri Terminale"
+
+#: rastona/daten/anleitungen.json
+msgid "Automatik, Regeln und Ecken"
+msgstr "Automazione, regole e angoli"
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona tut von selbst etwas, sobald etwas passiert."
+msgstr "Rastona fa qualcosa da solo appena succede qualcosa."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte in den Einstellungen „Für Experten“ ein."
+msgstr "Nelle impostazioni attiva «Per esperti: mostra tutto»."
+
+#: rastona/daten/anleitungen.json
+msgid "„Automatik“ startet etwas, zum Beispiel beim Anmelden oder zu einer Uhrzeit."
+msgstr "«Automazione» avvia qualcosa, per esempio all’accesso o a un’ora fissa."
+
+#: rastona/daten/anleitungen.json
+msgid "„Fensterregeln“ geben Programmen einen festen Platz."
+msgstr "«Regole per le finestre» dà ai programmi un posto fisso."
+
+#: rastona/daten/anleitungen.json
+msgid "„Bildschirmecken“ lösen etwas aus, wenn die Maus in die Ecke fährt."
+msgstr "«Angoli dello schermo» fa qualcosa quando il mouse va nell’angolo."
+
+#: rastona/daten/anleitungen.json
+msgid "Einstellungen mitnehmen"
+msgstr "Portare con sé le impostazioni"
+
+#: rastona/daten/anleitungen.json
+msgid "Aussehen, Tasten und Regeln passen in eine Datei für den nächsten Rechner."
+msgstr "Aspetto, tasti e regole stanno in un file per il prossimo computer."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte in den Einstellungen „Für Experten“ ein und öffne „Sichern und übertragen“."
+msgstr "Nelle impostazioni attiva «Per esperti: mostra tutto» e apri «Salvare e trasferire»."
+
+#: rastona/daten/anleitungen.json
+msgid "Speichere alles in eine Datei."
+msgstr "Salva tutto in un file."
+
+#: rastona/daten/anleitungen.json
+msgid "Lade die Datei auf dem anderen Rechner an derselben Stelle."
+msgstr "Carica il file nello stesso punto sull’altro computer."
 
 #: rastona/daten/bausteine.txt
 msgid "Grundlage der Oberfläche"
@@ -6578,10 +8054,6 @@ msgstr "Mascotte Funki nella barra"
 #: rastona/daten/optionen.json
 msgid "Neuer Tipp alle"
 msgstr "Nuovo consiglio ogni"
-
-#: rastona/daten/optionen.json rastona/daten/system.json rastona/tasten.py
-msgid "Fenster ordnen"
-msgstr "Disporre le finestre"
 
 #: rastona/daten/optionen.json
 msgid "Zweites Fenster vorschlagen"
@@ -8361,10 +9833,6 @@ msgid "Skin nach Tageszeit"
 msgstr "Aspetto secondo l’ora del giorno"
 
 #: rastona/daten/system.json
-msgid "Tagsüber hell, abends dunkel"
-msgstr "Chiaro di giorno, scuro di sera"
-
-#: rastona/daten/system.json
 msgid "Rastona wechselt den Skin von selbst. Wählst du oben einen anderen, gilt er ab dann für diese Tageszeit."
 msgstr "Rastona cambia l’aspetto da solo. Se ne scegli un altro in alto, da allora vale per questa parte del giorno."
 
@@ -8911,10 +10379,6 @@ msgstr "Separati da virgole, per esempio: Scuola, Giochi, Musica"
 msgid "Nach der letzten Arbeitsfläche kommt die erste"
 msgstr "Dopo l’ultima scrivania viene la prima"
 
-#: rastona/daten/system.json rastona/qml/Tipps.js rastona/setups.py
-msgid "Fenster ordnen sich selbst"
-msgstr "Le finestre si dispongono da sole"
-
 #: rastona/daten/system.json
 msgid "Neue Fenster bekommen einen Platz"
 msgstr "Le nuove finestre ricevono un posto"
@@ -9050,10 +10514,6 @@ msgstr "Con questo apre Rastona"
 #: rastona/daten/system.json
 msgid "Es ist noch kein passendes Programm installiert."
 msgstr "Non è ancora installato nessun programma adatto."
-
-#: rastona/daten/system.json rastona/einstellungen.py rastona/fehlersuche.py rastona/qml/KiFeld.qml
-msgid "KI-Helfer"
-msgstr "Assistente IA"
 
 #: rastona/daten/system.json
 msgid "Ein und aus, was die KI darf"
@@ -9707,10 +11167,6 @@ msgstr "Senza immagine il computer si blocca un po’ più in fretta."
 msgid "Schutz"
 msgstr "Protezione"
 
-#: rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/einstellungen/Start.qml rastona/tasten.py
-msgid "Leichter bedienen"
-msgstr "Più facile da usare"
-
 #: rastona/daten/system.json
 msgid "Hilfen zum Sehen, Hören, Tippen und Klicken"
 msgstr "Aiuti per vedere, sentire, scrivere e fare clic"
@@ -10070,10 +11526,6 @@ msgstr "esperti appassionati avanzato advanced pro tutte le opzioni"
 #: rastona/daten/system.json
 msgid "Hilfe"
 msgstr "Aiuto"
-
-#: rastona/daten/system.json rastona/qml/WidgetMehr.qml rastona/qml/Zeit.qml rastona/qml/backup/Bastler.qml rastona/qml/backup/Rueckweg.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
-msgid "Für Experten"
-msgstr "Per esperti"
 
 #: rastona/daten/system.json rastona/shell.py rastona/suchen.py rastona/tasten.py
 msgid "Bildschirmfoto"
@@ -13400,10 +14852,6 @@ msgstr "Non c’è ancora nessun server"
 msgid "Trage oben eine Adresse ein, dann prüft Rastona sie sofort."
 msgstr "Scrivi sopra un indirizzo e Rastona lo controlla subito."
 
-#: rastona/fehlersuche.py rastona/qml/Tipps.js
-msgid "Terminal öffnen"
-msgstr "Apri Terminale"
-
 #: rastona/fehlersuche.py
 msgid "Windows-Freigabe (SMB)"
 msgstr "Condivisione Windows (SMB)"
@@ -14895,10 +16343,6 @@ msgstr "Protegge il computer e non conosce ancora il tuo telefono."
 #: rastona/handyhilfe.py
 msgid "Öffne „Handy“ und klicke dort auf „Für Handys öffnen“."
 msgstr "Apri «Telefono» e lì fai clic su «Apri per i telefoni»."
-
-#: rastona/handyhilfe.py rastona/qml/handy/Handy.qml
-msgid "Handy öffnen"
-msgstr "Apri Telefono"
 
 #: rastona/handyhilfe.py
 msgid "Keine Firewall am Rechner steht im Weg"
@@ -18696,9 +20140,17 @@ msgstr "Primi passi"
 msgid "Schreiben"
 msgstr "Scrivere"
 
+#: rastona/qml/ErsteSchritte.qml rastona/qml/dateien/Erweitert.qml
+msgid "Startseite"
+msgstr "Pagina iniziale"
+
 #: rastona/qml/ErsteSchritte.qml
 msgid "Übersicht"
 msgstr "Panoramica"
+
+#: rastona/qml/ErsteSchritte.qml
+msgid "Alle Anleitungen"
+msgstr "Tutte le guide"
 
 #. {0} = (fenster.kap + 1)
 #. {1} = fenster.kapitel.name
@@ -18752,10 +20204,6 @@ msgstr "Comincia"
 #: rastona/qml/ErsteSchritte.qml
 msgid "Weiter zum Einrichten"
 msgstr "Vai alla preparazione"
-
-#: rastona/qml/ErsteSchritte.qml
-msgid "Computer einrichten"
-msgstr "Prepara il computer"
 
 #. {0} = (index + 1)
 #. {1} = modelData.name
@@ -18817,7 +20265,7 @@ msgstr "Fai una pausa"
 msgid "Weiter: {0}"
 msgstr "Continua: {0}"
 
-#: rastona/qml/ErsteSchritte.qml rastona/qml/KiFeld.qml rastona/qml/KiProgramme.qml rastona/qml/Setupwahl.qml rastona/qml/WGeburtstage.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Kasten.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml
+#: rastona/qml/ErsteSchritte.qml rastona/qml/KiFeld.qml rastona/qml/KiProgramme.qml rastona/qml/Setupwahl.qml rastona/qml/WGeburtstage.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml rastona/qml/anfang/Anleitung.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Kasten.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Fertig"
 msgstr "Fatto"
 
@@ -19917,11 +21365,6 @@ msgstr "Un’altra finestra sulla pila"
 msgid "Rundgang"
 msgstr "Visita guidata"
 
-#. {0} = du
-#: rastona/qml/Rundgang.qml
-msgid "Hallo {0}! Hast du schon einmal an einem Computer gearbeitet?"
-msgstr "Ciao {0}! Hai già usato un computer?"
-
 #: rastona/qml/Rundgang.qml
 msgid "Was gefällt dir?"
 msgstr "Che cosa ti piace?"
@@ -20340,10 +21783,6 @@ msgstr "Tutte le finestre insieme"
 msgid "Schublade von oben"
 msgstr "Cassetto dall’alto"
 
-#: rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/tasten.py
-msgid "Fenster stapeln"
-msgstr "Impila le finestre"
-
 #: rastona/qml/Tastenhilfe.qml
 msgid "Halten und diktieren"
 msgstr "Tieni premuto e detta"
@@ -20534,17 +21973,9 @@ msgstr "Togliere una finestra dalla pila"
 msgid "nimmt das Fenster vom Stapel"
 msgstr "toglie la finestra dalla pila"
 
-#: rastona/qml/Tipps.js rastona/tasten.py
-msgid "Text aus einem Bild kopieren"
-msgstr "Copiare testo da un’immagine"
-
 #: rastona/qml/Tipps.js
 msgid "kopiert Text aus einem Bild"
 msgstr "copia il testo da un’immagine"
-
-#: rastona/qml/Tipps.js
-msgid "Sprechen statt tippen"
-msgstr "Parlare invece di scrivere"
 
 #: rastona/qml/Tipps.js
 msgid "gedrückt halten und sprechen: Rastona schreibt mit"
@@ -20642,17 +22073,9 @@ msgstr "Alla finestra a destra"
 msgid "wechselt zum Fenster rechts daneben"
 msgstr "passa alla finestra a destra"
 
-#: rastona/qml/Tipps.js rastona/suchen.py rastona/tasten.py
-msgid "Setups: alles auf einmal öffnen"
-msgstr "Setup: aprire tutto insieme"
-
 #: rastona/qml/Tipps.js
 msgid "merkt sich deine Fenster und öffnet sie später alle auf einmal"
 msgstr "ricorda le tue finestre e più tardi le apre tutte insieme"
-
-#: rastona/qml/Tipps.js rastona/shell.py
-msgid "WLAN, Ton und Helligkeit"
-msgstr "Wi-Fi, audio e luminosità"
 
 #: rastona/qml/Tipps.js
 msgid "zeigt WLAN, Ton und Helligkeit"
@@ -20665,10 +22088,6 @@ msgstr "Calendario, meteo e widget"
 #: rastona/qml/Tipps.js
 msgid "zeigt Kalender, Wetter und deine Widgets"
 msgstr "mostra calendario, meteo e i tuoi widget"
-
-#: rastona/qml/Tipps.js
-msgid "Einstellungen öffnen"
-msgstr "Aprire le impostazioni"
 
 #: rastona/qml/Tipps.js
 msgid "öffnet alle Einstellungen"
@@ -22558,6 +23977,26 @@ msgstr "Carica una disposizione"
 msgid "Die Datei enthält auch Notizen, Aufgaben und eigene Termine, aber keine Passwörter. Was jedes Widget sonst noch kann, steht hinter seinem Zahnrad."
 msgstr "Il file contiene anche note, attività e appuntamenti tuoi, ma nessuna password. Che cos’altro sa fare ogni widget lo trovi dietro la sua rotella."
 
+#: rastona/qml/anfang/Anleitung.qml
+msgid "Nächste Anleitung"
+msgstr "Prossima guida"
+
+#: rastona/qml/anfang/Anleitungen.qml
+msgid "Das kann Rastona"
+msgstr "Che cosa sa fare Rastona"
+
+#: rastona/qml/anfang/Anleitungen.qml
+msgid "Was möchtest du tun? Zum Beispiel: Handy, kopieren, Video"
+msgstr "Che cosa vuoi fare? Per esempio: telefono, copiare, video"
+
+#: rastona/qml/anfang/Anleitungen.qml
+msgid "Anleitung suchen"
+msgstr "Cercare una guida"
+
+#: rastona/qml/anfang/Anleitungen.qml
+msgid "Dazu gibt es keine Anleitung. Versuch es mit einem anderen Wort."
+msgstr "Per questo non c’è una guida. Prova con un’altra parola."
+
 #. {0} = (karte.modelData.auch || "")
 #: rastona/qml/anfang/Dinge.qml rastona/qml/anfang/USchirmkarte.qml
 msgid "Andere sagen auch: {0}"
@@ -22582,6 +24021,60 @@ msgstr "Il quadrato fa la finestra grande come lo schermo. Un altro clic la rif�
 #: rastona/qml/anfang/Fensterknoepfe.qml
 msgid "Das Kreuz schließt das Fenster. Du bist dann mit diesem Programm fertig."
 msgstr "La croce chiude la finestra. Allora hai finito con questo programma."
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Ich bin neu am Computer"
+msgstr "Il computer è nuovo per me"
+
+#. {0} = geschafft
+#. {1} = kapitel
+#: rastona/qml/anfang/Startseite.qml
+msgid "{0} von {1} Kapiteln geschafft. Mach weiter, wo du aufgehört hast."
+msgstr "{0} capitoli su {1} finiti. Riprendi da dove ti sei fermato."
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Maus, Tastatur, Fenster, Internet: Ich zeige dir alles von Anfang an."
+msgstr "Mouse, tastiera, finestre, internet: ti mostro tutto dall’inizio."
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Ich kenne Computer, aber nicht Rastona"
+msgstr "Conosco i computer, ma non Rastona"
+
+#. {0} = Anfang.gelesen.length
+#. {1} = anleitungen
+#: rastona/qml/anfang/Startseite.qml
+msgid "{0} von {1} Anleitungen angesehen."
+msgstr "{0} guide su {1} viste."
+
+#. {0} = anleitungen
+#: rastona/qml/anfang/Startseite.qml
+msgid "{0} kurze Anleitungen zu allem, was hier besonders ist."
+msgstr "{0} brevi guide su tutto quello che qui è speciale."
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Computer einrichten"
+msgstr "Prepara il computer"
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Aussehen, WLAN und die ersten Tasten. Das dauert zwei Minuten."
+msgstr "Aspetto, Wi-Fi e i primi tasti. Ci vogliono due minuti."
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Ein Wort nachschlagen, zum Beispiel „Browser“ oder „Taskleiste“."
+msgstr "Cercare una parola, per esempio «browser» o «barra delle applicazioni»."
+
+#. {0} = start.du
+#: rastona/qml/anfang/Startseite.qml
+msgid "Hallo {0}! Womit magst du anfangen?"
+msgstr "Ciao {0}! Da dove vuoi cominciare?"
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "So wählst du aus: Schieb die Maus über den Tisch, bis der kleine Pfeil auf einem Feld steht. Drück dann einmal kurz die linke Maustaste."
+msgstr "Ecco come scegli: muovi il mouse sul tavolo finché la freccina è sopra un riquadro. Poi premi una volta, brevemente, il pulsante sinistro."
+
+#: rastona/qml/anfang/Startseite.qml
+msgid "Dieses Fenster nach dem Anmelden zeigen"
+msgstr "Mostra questa finestra dopo l’accesso"
 
 #: rastona/qml/anfang/Tastenbild.qml
 msgid "1 2 3 4 5 6 7 8 9 0 ß ´"
@@ -24442,10 +25935,6 @@ msgstr "Chiudi la riga di comando"
 msgid "Eigene Aktionen"
 msgstr "Azioni tue"
 
-#: rastona/qml/dateien/Erweitert.qml
-msgid "Startseite"
-msgstr "Pagina iniziale"
-
 #. {0} = (p.befehle.i.blick ? p.befehle.i.blick.titel : "")
 #: rastona/qml/dateien/Erweitert.qml
 msgid "Hier: {0}"
@@ -25220,10 +26709,6 @@ msgstr "Ancora niente di preparato. Due esempi: al tramonto cambia l’aspetto c
 #: rastona/qml/einstellungen/Automatik.qml
 msgid "Jeden Tag um {0} Uhr"
 msgstr "Ogni giorno alle {0}"
-
-#: rastona/qml/einstellungen/Automatik.qml
-msgid "Ausprobieren"
-msgstr "Prova"
 
 #: rastona/qml/einstellungen/Automatik.qml
 msgid "Eingeschaltet"
@@ -26435,8 +27920,12 @@ msgid "{0} von {1} gelernt"
 msgstr "{0} di {1} imparati"
 
 #: rastona/qml/einstellungen/Tasten.qml
-msgid "Maus, Tastatur, Fenster, Dateien und Internet, von Anfang an erklärt"
-msgstr "Mouse, tastiera, finestre, file e internet, spiegati dall’inizio"
+msgid "Der Computer von Anfang an erklärt und Anleitungen zu allem, was Rastona kann"
+msgstr "Il computer spiegato dall’inizio, e guide su tutto quello che Rastona sa fare"
+
+#: rastona/qml/einstellungen/Tasten.qml
+msgid "„Erste Schritte“ nach dem Anmelden zeigen"
+msgstr "Mostra «Primi passi» dopo l’accesso"
 
 #: rastona/qml/einstellungen/Tasten.qml
 msgid "Skin, WLAN, die ersten Tasten und deine Dateien, wie beim ersten Start"
@@ -26902,10 +28391,6 @@ msgstr "Sì, collega"
 #: rastona/qml/handy/Handy.qml
 msgid "Geht mit jedem Handy und ohne App, in beide Richtungen. Du liest nur einen Code mit der Kamera."
 msgstr "Funziona con ogni telefono e senza app, nelle due direzioni. Devi solo leggere un codice con la fotocamera."
-
-#: rastona/qml/handy/Handy.qml
-msgid "Code zeigen"
-msgstr "Mostra codice"
 
 #: rastona/qml/handy/Handy.qml
 msgid "Meldungen vom Handy hier lesen"
@@ -27639,41 +29124,9 @@ msgstr "Tutto fatto. Grande!"
 msgid "Klappt eine Taste nicht? Dann geh einfach weiter."
 msgstr "Un tasto non funziona? Allora vai avanti e basta."
 
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "So antwortest du: Schieb die Maus über den Tisch, bis der kleine Pfeil auf einem der beiden Felder steht. Drück dann einmal kurz die linke Maustaste."
-msgstr "Così rispondi: sposta il mouse sul tavolo finché la piccola freccia è su uno dei due riquadri. Poi premi una volta, brevemente, il tasto sinistro del mouse."
-
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "Weiter mit den ersten Schritten"
-msgstr "Continua con i primi passi"
-
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "Nein, das ist neu für mich"
-msgstr "No, per me è una novità"
-
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "Du machst dort weiter, wo du aufgehört hast."
-msgstr "Continui da dove hai smesso."
-
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "Ich zeige dir alles von Anfang an. Du kannst jederzeit eine Pause machen."
-msgstr "Ti mostro tutto dall’inizio. Puoi fare una pausa quando vuoi."
-
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "Ja, ich kenne mich aus"
-msgstr "Sì, me la cavo"
-
-#: rastona/qml/rundgang/Vorwissen.qml
-msgid "Dann richten wir nur kurz alles ein."
-msgstr "Allora prepariamo solo tutto in breve."
-
 #: rastona/qml/umzug/Umzug.qml paket/rastona-umzug.desktop
 msgid "Umzug von Windows"
 msgstr "Trasloco da Windows"
-
-#: rastona/qml/umzug/Umzug.qml
-msgid "Dateien von Windows holen"
-msgstr "Prendi file da Windows"
 
 #: rastona/qml/umzug/Umzug.qml
 msgid "Rastona kopiert deine Dateien und Lesezeichen hierher. Auf der Windows-Platte wird nichts verändert oder gelöscht."
@@ -28671,10 +30124,6 @@ msgstr "Scrivere la password da qualche parte. Il computer la chiede a ogni acce
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Rastona einrichten, das Backup zurückholen und hier einen Rettungszettel anlegen."
 msgstr "Installare Rastona, recuperare il backup e creare qui un foglio di recupero."
-
-#: rastona/qml/verschluesseln/Verschluesseln.qml
-msgid "Backup machen"
-msgstr "Fai backup"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "So funktioniert Verschlüsseln"
@@ -29922,10 +31371,6 @@ msgid "Platz {0} ist noch leer"
 msgstr "Il posto {0} è ancora vuoto"
 
 #: rastona/shell.py
-msgid "Was füllt den Rechner?"
-msgstr "Che cosa riempie il computer?"
-
-#: rastona/shell.py
 msgid "Ausschalten …"
 msgstr "Spegni …"
 
@@ -30594,10 +32039,6 @@ msgstr "Alla finestra sopra"
 #: rastona/tasten.py
 msgid "Zum unteren Fenster"
 msgstr "Alla finestra sotto"
-
-#: rastona/tasten.py
-msgid "Alle Fenster sehen"
-msgstr "Vedi tutte le finestre"
 
 #: rastona/tasten.py
 msgid "Nächste Arbeitsfläche"

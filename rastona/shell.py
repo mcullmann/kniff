@@ -170,6 +170,7 @@ class Kern(QObject):
             self.speichern.start()
         if erster_start(self.e, bool(os.environ.get("RASTONA_NOTSTART"))):
             self.e["rundgang"] = OFFEN
+            self.e["anfang"] = {**self.e["anfang"], "start": True}
             self.speichern.start()
         if self.e["leiste"] is None:
             self.e["leiste"] = self.programme.vorschlag()[:4]
@@ -1404,7 +1405,11 @@ class Kern(QObject):
             return True
         if aktion.partition("-")[0] == "rundgang":
             self.klappe_zu()
-            (self.rundgang.zu if aktion == "rundgang-zu" else self.rundgang.zeige)()
+            if aktion == "rundgang-zu":     # beides für immer, etwa vor Proben
+                self.rundgang.zu()
+                self.anfang.zu()
+            else:
+                self.rundgang.zeige()
             return True
         if aktion == "netztaste":
             self.regelung.knopf()
@@ -2284,7 +2289,8 @@ def main():
     k.zappel.richte_ein()
     k.hilfen.start()
     k.ki.start()
-    k.rundgang.start()
+    if not k.anfang.starte("RASTONA_AUTOSTART" in os.environ):
+        k.rundgang.start()
     k.kinder.start()
     k.achte_auf_entsperren()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.

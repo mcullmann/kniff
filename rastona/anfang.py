@@ -1,10 +1,13 @@
-"""„Erste Schritte“ für alle, die noch nie an einem Computer saßen: Stand, Übungsfenster und Fingerzeig. Fenster: qml/ErsteSchritte.qml
+"""„Erste Schritte“: Startseite nach der Anmeldung, Lehrgang für alle, die noch nie an einem Computer saßen, und Anleitungen zu allem,
+was Rastona besonders macht. Stand, Übungsfenster und Fingerzeig. Fenster: qml/ErsteSchritte.qml
 
-Texte und Reihenfolge stehen in daten/anfang.json. Geübt wird an der echten Leiste und an echten Fenstern, an eigenen Dateien nie.
+Texte und Reihenfolge des Lehrgangs stehen in daten/anfang.json, die Anleitungen in daten/anleitungen.json. Geübt wird an der echten Leiste und an echten Fenstern, an eigenen Dateien nie.
 """
+import json
+
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
-from . import design, skins
+from . import design, skins, system
 
 KLASSE, UEBUNG = "rastona-anfang", "rastona-uebung"
 ECKEN = {"links": "oben links", "rechts": "oben rechts"}      # wo die Knöpfe am Fenster sitzen
@@ -20,6 +23,15 @@ FENSTER = [
 ]
 
 
+def lies_anleitungen():
+    """Ohne die Anleitungen zu Funktionen, die beim Einrichten abgewählt wurden, und ohne Gruppen, die dadurch leer wären."""
+    d, ohne = json.loads((skins.DATEN / "anleitungen.json").read_text("utf-8")), system.abgewaehlt()
+    d["anleitungen"] = [a for a in d["anleitungen"] if a.get("funktion") not in ohne]
+    da = {a["gruppe"] for a in d["anleitungen"]}
+    d["gruppen"] = [g for g in d["gruppen"] if g["id"] in da]
+    return d
+
+
 class Anfang(QObject):
     geaendert = pyqtSignal()
     fensterGeaendert = pyqtSignal()
@@ -32,6 +44,7 @@ class Anfang(QObject):
         super().__init__(kern)
         self.k = kern
         self.text = (skins.DATEN / "anfang.json").read_text("utf-8")
+        self.anleitungen_ = lies_anleitungen()
         self.stand, self.start, self.da, self.offen, self.ziel, self.wechselt = 0, None, False, False, "", False
         self.gewartet = QTimer(self, singleShot=True, interval=700)     # bis das neue Fenster seinen Platz gefunden hat
         self.gewartet.timeout.connect(self.merke_start)
@@ -90,6 +103,48 @@ class Anfang(QObject):
     def geschafft(self, kapitel):
         self.merke(fertig=[*self.e["fertig"], *([] if kapitel in self.e["fertig"] else [kapitel])], kapitel="", seite=0)
 
+    # ------------------------------------------------------------ Nach dem Anmelden
+    @pyqtProperty(bool, notify=geaendert)
+    def beimStart(self):
+        return self.e["start"]
+
+    @beimStart.setter
+    def beimStart(self, an):
+        self.merke(start=an)
+        if not an:      # Wer das Fenster abwählt, will auch nicht den Rundgang an seiner Stelle.
+            self.k.rundgang.merke("fertig")
+
+    def starte(self, angemeldet):
+        """Zeigt sich das Fenster von selbst? Nach dem Neuladen nur, solange die Einrichtung noch offen ist."""
+        if self.beimStart and (angemeldet or self.rundgangOffen):
+            QTimer.singleShot(1200, lambda: self.beimStart and self.oeffne())
+            return True
+        return False
+
+    # ------------------------------------------------------------ Anleitungen
+    @pyqtProperty(str, constant=True)
+    def anleitungen(self):
+        """Als JSON; warum, steht bei Regelung.seiten."""
+        return json.dumps(self.anleitungen_)
+
+    @pyqtProperty("QStringList", notify=geaendert)
+    def gelesen(self):
+        return self.e["gelesen"]
+
+    @pyqtSlot(str)
+    def merkeGelesen(self, kennung):
+        if kennung not in self.e["gelesen"]:
+            self.merke(gelesen=[*self.e["gelesen"], kennung])
+
+    @pyqtSlot(str)
+    def probiere(self, kennung):
+        """Der Knopf unter einer Anleitung: eine Aktion oder ein Fenster von Rastona."""
+        tun = next((a.get("tun") for a in self.anleitungen_["anleitungen"] if a["id"] == kennung), None)
+        if isinstance(tun, list):
+            self.k.starte_rastona(*tun)
+        elif tun:
+            self.k.tue(tun)
+
     # ------------------------------------------------------------ Worte, die vom Skin abhängen
     @pyqtProperty(str, notify=geaendert)
     def ecke(self):
@@ -112,17 +167,22 @@ class Anfang(QObject):
 
     @pyqtSlot()
     def einrichten(self):
-        """Weiter mit dem Rundgang: Aussehen, WLAN, erste Tasten."""
+        """Weiter mit dem Rundgang: Aussehen, WLAN, erste Tasten. Danach geht es hier weiter."""
         self.wechselt = True
         self.k.fensterobjekte["anfang"].close()
-        self.k.rundgang.weiter()
+        self.k.rundgang.zeige(danach=self.oeffne)
+
+    def zu(self):
+        """Endgültig, für Testsitzungen."""
+        self.beimStart, self.wechselt = False, self.k.fensterobjekte["anfang"].isVisible()
+        self.k.fensterobjekte["anfang"].close()
 
     @pyqtSlot()
     def geschlossen(self):
         self.zeige("")
         self.uebungsfensterZu()
-        if not self.wechselt and not self.gesagt:
-            self.gesagt = True      # einmal je Sitzung genügt
+        if not self.wechselt and not self.gesagt and not self.beimStart:
+            self.gesagt = True      # einmal je Sitzung genügt, und gar nicht, wenn es nach dem Anmelden von selbst wiederkommt
             self.k.selbstmeldung("Bis bald!", "Weiter geht es jederzeit: Öffne das Startmenü und tippe „Erste Schritte“.")
         self.wechselt = False
 

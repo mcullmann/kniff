@@ -12,9 +12,10 @@
 - Eine höhere Zahl in `paket/fassung` auf main veröffentlicht: GitHub baut, prüft und verteilt die Fassung an alle Rechner mit der Paketquelle (`docs/updates.md`). Vorher testen, Zahl nur erhöhen, nie zurücksetzen. Das Paket ist für alle gleich; was jemand abgewählt hat, steht in `/etc/rastona`.
 - Bedienelemente brauchen `Accessible.name`. Bleibt der Fokus im Suchfeld, während etwas anderes ausgewählt wird, sagt `Ansage.qml` es an. Farben immer über `skins.fertig(…, skins.stark(e))`, sonst fehlt dort der starke Kontrast (`docs/bedienungshilfen.md`).
 - Rastona verändert keine Einstellungen anderer Oberflächen. Eigene Werte liegen im dconf-Profil `rastona`, in `~/.config/rastona` und `~/.cache/rastona`.
-- Ein frisches Konto beginnt mit dem Rundgang; in Testsitzungen schließt ihn `rastona tue rundgang-zu` für immer (`test/in_sitzung.py` tut das selbst).
+- Ein frisches Konto beginnt mit der Startseite von „Erste Schritte“; in Testsitzungen schließt `rastona tue rundgang-zu` sie und den Rundgang für immer (`test/in_sitzung.py` tut das selbst).
 - Was die Dateien schützt, stellt sich im Rundgang mit einer Karte aus `rastona/daten/rundgang.json` vor. Form und Länge prüft `test/test_rundgang.py`.
 - „Erste Schritte“ (`rastona/daten/anfang.json`) erklärt Bedienung für Menschen ohne Vorkenntnisse. Wer Leiste, Startmenü oder Fensterknöpfe ändert, prüft die Texte dort mit; Form und Satzlänge prüft `test/test_anfang.py`.
+- Eine neue besondere Funktion bekommt eine Anleitung in `rastona/daten/anleitungen.json`: höchstens vier kurze Schritte, Tasten als `{t:aktion}`. Heißt ein Knopf künftig anders, die Anleitung mitändern.
 - Texte bleiben im Quelltext deutsch; `paket/sprachen` findet und übersetzt sie beim Packen (`docs/sprachen.md`). Angezeigte Texte daher nie als Schlüssel zum Vergleichen verwenden und Sätze nicht aus Wortteilen zusammensetzen. Nach neuen Texten `python3 paket/sprachen fehlend en` ausfüllen; ohne Übersetzung erscheinen sie auf Deutsch.
 - Vor dem Abschluss: `python3 -m unittest discover test`, danach `test/in_sitzung.py` in einer Testsitzung. Ungeprüftes als ungeprüft benennen.
 - Keine Passwörter, Tokens oder Anmelde-Links in Dateien.

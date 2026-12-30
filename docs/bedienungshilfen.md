@@ -4,7 +4,7 @@ Rastona enthält Bedienungshilfen für Menschen mit eingeschränktem Seh-, Hör-
 
 ## 1 Bedienung
 
-Die Einstellungsseite „Leichter bedienen“ (Win + Strg + U, ferner Suche im Startmenü und Beginn des Rundgangs) beginnt mit der Frage „Was fällt dir schwer?“. Sechs Karten schalten jeweils alle passenden Hilfen gemeinsam ein. Ein zweiter Klick stellt die Vorgaben wieder her; Werte, die eine andere eingeschaltete Karte benötigt oder die von Hand verändert wurden, bleiben bestehen. Darunter lässt sich jede Hilfe einzeln einstellen. Seltener benötigte Einstellungen stehen unter „Erweitert“.
+Die Einstellungsseite „Leichter bedienen“ (Win + Strg + U, ferner Suche im Startmenü, Startseite von „Erste Schritte“ und Beginn des Rundgangs) beginnt mit der Frage „Was fällt dir schwer?“. Sechs Karten schalten jeweils alle passenden Hilfen gemeinsam ein. Ein zweiter Klick stellt die Vorgaben wieder her; Werte, die eine andere eingeschaltete Karte benötigt oder die von Hand verändert wurden, bleiben bestehen. Darunter lässt sich jede Hilfe einzeln einstellen. Seltener benötigte Einstellungen stehen unter „Erweitert“.
 
 ![Einstellungsseite „Leichter bedienen“](bilder/leichter-bedienen.png)
 

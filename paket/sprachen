@@ -425,7 +425,7 @@ JSON_MARKE = re.compile(r'\s*(?:("(?:[^"\\]|\\.)*")|([{}\[\],:])|([^\s{}\[\],:"]
 def json_stellen(t, datei):
     aus, stapel, i, schluessel = [], [], 0, None
     ordner = "/skins/" in datei
-    nur = {"beschreibung"} if ordner else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "wort", "vorher"} if datei.endswith("/anfang.json") else FELDER
+    nur = {"beschreibung"} if ordner else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "wort", "vorher"} if datei.endswith("/anfang.json") else (FELDER - {"gruppe"}) | {"tipp"} if datei.endswith("/anleitungen.json") else FELDER
     mehr = {"software.json": {"debian", "fedora", "arch", "suse", "void", "alpine", "sonst", "oeffnen"}, "webseiten.json": {"adresse"}, "widgets.json": {"adresse"}, "windows.json": {"netz"}}.get(datei.rsplit("/", 1)[-1], set())
     while (m := JSON_MARKE.match(t, i)):
         i = m.end()
@@ -708,6 +708,8 @@ def pruefe(s, neu):
     luecken = {int(x) for x in re.findall(r"(?<!\{)\{(\d+)\}", s)}
     if luecken and not {x for x in zerlege(neu) if isinstance(x, int)} <= luecken:
         return "nennt eine Lücke, die es nicht gibt"
+    if sorted(re.findall(r"\{t:[^}]*\}", s)) != sorted(re.findall(r"\{t:[^}]*\}", neu)):
+        return "nennt andere Tasten"
     f = r"%(?:\(\w+\))?[sdrif]"
     if sorted(re.findall(f, s)) != sorted(re.findall(f, neu)) and not DATUM.search(s) and re.search(r"%[srif]", s):
         return "hat andere %-Platzhalter"

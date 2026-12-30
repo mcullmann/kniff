@@ -53,6 +53,9 @@ Item {
         }
         Grid {
             readonly property real k: Math.round(bild.dick * .42)
+            // Die Kästchen fragen nur hier nach: Beim Schließen lebt ein Kästchen kurz länger als „bild“.
+            readonly property color betont: bild.l.akzent
+            readonly property color sonst: bild.l.text
             x: bild.hoch ? (bild.dick - k) / 2 : bild.dick + k * .8
             y: bild.hoch ? k * .8 : (bild.dick - k) / 2
             spacing: k * .6
@@ -60,7 +63,7 @@ Item {
             columns: bild.hoch ? 1 : -1
             Repeater {
                 model: 4
-                Rectangle { required property int index; width: parent.k; height: parent.k; radius: 1; color: index < 1 ? bild.l.akzent : bild.l.text }
+                Rectangle { required property int index; width: parent.k; height: parent.k; radius: 1; color: index < 1 ? parent.betont : parent.sonst }
             }
         }
     }
