@@ -3910,6 +3910,18 @@ def sperrbild_und_hilfen():
             assert not any(beide()), "die Hilfen kommen vor dem Entsperren wieder"
             auf()
             assert warte(lambda: all(beide()), 8), "nach dem Entsperren fehlen die Hilfen"
+            # Stürzt die Oberfläche hinter dem Sperrbild ab, weiß die neue noch davon.
+            tue("sperren")
+            assert warte(gesperrt, 6)
+            time.sleep(2)
+            shell = lambda: subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "start.py rastona[.]shell"], capture_output=True, text=True).stdout.split()
+            alt = shell()
+            subprocess.run(["kill", "-9", *alt], check=True)
+            assert warte(lambda: shell() and shell() != alt, 10), "die Oberfläche startet nicht neu"
+            time.sleep(6)
+            assert gesperrt() and not any(beide()), "nach einem Absturz liegen die Hilfen über dem Sperrbild"
+            auf()
+            assert warte(lambda: all(beide()), 8), "nach Absturz und Entsperren fehlen die Hilfen"
         with Eingestellt(hilfe_bildtastatur="an"):
             assert warte(lambda: hilfsfenster("Bildschirmtastatur"), 8)
             assert ablauf() != "0", "die Sperre ist ohne Zustimmung aus"

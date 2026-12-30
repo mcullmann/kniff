@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -171,6 +172,19 @@ class Sperrbild(unittest.TestCase):
         h = self.hilfen(bildtastatur=False)
         hilfen.Hilfen.sperre_gleich(h)
         h.k.sperre.assert_called_once()
+
+    def test_sperrbild_nach_absturz(self):
+        """Die Oberfläche startet neu, während i3lock noch läuft."""
+        with tempfile.TemporaryDirectory() as t:
+            for nr, name, zustand, anzeige in (("5", "i3lock", "S", ":1"), ("6", "i3lock", "Z", ":0"), ("7", "bash", "S", ":0"), ("8", "i3lock", "S", ":0")):
+                p = Path(t, nr)
+                p.mkdir()
+                (p / "stat").write_text(f"{nr} ({name}) {zustand} 1 1")
+                (p / "environ").write_bytes(f"HOME=/x\0DISPLAY={anzeige}\0".encode())
+            self.assertEqual(hilfen.sperrbild_da(":0", Path(t)), 8)
+            self.assertEqual(hilfen.sperrbild_da(":1", Path(t)), 5)
+            self.assertIsNone(hilfen.sperrbild_da(":2", Path(t)))
+            self.assertFalse(hilfen.laeuft_noch(9, "i3lock", Path(t)))
 
     def test_meldungen_stapeln_sich_nicht(self):
         h = self.hilfen()

@@ -10,6 +10,7 @@ import math
 import os
 import shutil
 import time
+from pathlib import Path
 
 import gi
 from PyQt6.QtCore import QObject, QProcess, QSocketNotifier, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
@@ -89,6 +90,29 @@ def sprich(eltern, text, tempo, fertig):
     p.write(text[:LAENGE].encode("utf-8", "replace") + b"\n")
     p.closeWriteChannel()
     return p
+
+
+def laeuft_noch(nr, name, proc=Path("/proc")):
+    """Läuft unter dieser Nummer noch das Programm dieses Namens? Ein beendeter, noch nicht abgeholter Vorgang zählt nicht."""
+    try:
+        kopf, _, rest = (proc / str(nr) / "stat").read_text("utf-8", "replace").rpartition(")")
+    except OSError:
+        return False
+    return kopf.partition("(")[2] == name and rest.split()[:1] not in (["Z"], ["X"])
+
+
+def sperrbild_da(anzeige, proc=Path("/proc")):
+    """Die Nummer eines i3lock dieses Kontos auf dieser Anzeige oder None"""
+    for p in proc.glob("[0-9]*"):
+        try:
+            if p.stat().st_uid != os.getuid() or not laeuft_noch(p.name, "i3lock", proc):
+                continue
+            umgebung = (p / "environ").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if b"DISPLAY=" + os.fsencode(anzeige) in umgebung:
+            return int(p.name)
+    return None
 
 
 class Ansager(QObject):

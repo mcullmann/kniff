@@ -2081,14 +2081,9 @@ class Kern(QObject):
         datei = design.ordner() / "sperrbild.png"
         bild.save(str(datei))
         def offen(code, _a, _f):
-            self.gesperrt = False
-            self.hilfen.sperrbild(False)
-            self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
-            self.grund.sieh_nach()
-            if not code or self.aufgeschlossen:
-                self.werk.geschieht("entsperren")
-                self.kinder.nochmal()
-            else:
+            gelungen = not code or self.aufgeschlossen
+            self.entsperrt(gelungen)
+            if not gelungen:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt, self.aufgeschlossen = True, False
         self.hilfen.sperrbild(True)
@@ -2103,6 +2098,34 @@ class Kern(QObject):
         if any(f["beim_sperren"] and f["offen"] for f in geheim.liste()):
             self.starte_rastona("verschluesseln", "--sperren")
         self.befehle.los(["i3lock", "--nofork", "--ignore-empty-password", "--show-failed-attempts", "--image", str(datei), "--color", "101418"], offen)
+
+    def entsperrt(self, gelungen=True):
+        self.gesperrt = False
+        self.hilfen.sperrbild(False)
+        self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
+        self.grund.sieh_nach()
+        if gelungen:
+            self.werk.geschieht("entsperren")
+            self.kinder.nochmal()
+
+    def finde_sperrbild(self):
+        """Beim Start: Das Sperrbild ist ein eigenes Programm und steht noch, wenn die Oberfläche dahinter abgestürzt ist."""
+        steht = lambda: hilfen.sperrbild_da(os.environ.get("DISPLAY", ""))      # noqa: E731
+        if steht() is None:
+            return
+        self.gesperrt, self.aufgeschlossen = True, False
+        uhr = QTimer(self, interval=500)
+
+        def sieh():
+            nr = steht()
+            if nr is None:
+                uhr.stop()
+                uhr.deleteLater()
+                self.entsperrt()
+            elif self.aufgeschlossen:       # im Anmeldebild entsperrt
+                os.kill(nr, signal.SIGTERM)
+        uhr.timeout.connect(sieh)
+        uhr.start()
 
     # ------------------------------------------------------------ Bildschirme (Win+P)
     @pyqtSlot(str)
@@ -2252,6 +2275,7 @@ def main():
     for ms in (700, 2500, 6000):
         QTimer.singleShot(ms, lambda: k.durchsichtig != k.x.hat_schatten() and k.richte_ein())
     QTimer.singleShot(3000, k.sehprobe)
+    k.finde_sperrbild()     # vor allem, was sich danach richtet
     k.werk.start()
     k.grund.start()
     k.x.starte_wache()

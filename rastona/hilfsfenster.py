@@ -186,8 +186,9 @@ def main(a):
     bilder.ohne_grafikkarte()
     app.setApplicationName("rastona")
     app.setQuitOnLastWindowClosed(False)
+    eltern = os.getppid()
     puls = QTimer(interval=300)     # damit Python Signale auch bearbeitet, wenn sonst nichts geschieht
-    puls.timeout.connect(lambda: os.getppid() == 1 and app.exit(0))     # ohne Oberfläche hat das Fenster keinen Sinn mehr
+    puls.timeout.connect(lambda: os.getppid() != eltern and app.exit(0))     # ohne Oberfläche hat das Fenster keinen Sinn mehr; Waisen bekommt oft systemd, nicht Vorgang 1
     puls.start()
     h = baue(a[0], hand)
     for s in (signal.SIGTERM, signal.SIGINT):
