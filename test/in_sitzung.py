@@ -2108,14 +2108,14 @@ def terminals():
 class Tippe:
     """Tippt im Terminal von Rastona und liest, was die Shell darin sieht."""
     def __enter__(self):
-        subprocess.run(["pkill", "-f", "m rastona terminal"], check=False)
+        subprocess.run(["pkill", "-f", "start.py rastona terminal"], check=False)
         fenster(0)
         assert warte(lambda: not terminals()), "altes Terminal bleibt offen"
         self.ort = tempfile.TemporaryDirectory()
         return self
 
     def __exit__(self, *_):
-        subprocess.run(["pkill", "-f", "m rastona terminal"], check=False)
+        subprocess.run(["pkill", "-f", "start.py rastona terminal"], check=False)
         warte(lambda: not terminals())
         self.ort.cleanup()
 
@@ -2281,7 +2281,7 @@ class Gemischt(Tippe):
 
     @staticmethod
     def zu():
-        subprocess.run(["pkill", "-f", "m rastona dateien"], check=False)
+        subprocess.run(["pkill", "-f", "start.py rastona dateien"], check=False)
         assert warte(lambda: not dateifenster()), "altes Fenster von „Dateien“ bleibt offen"
         subprocess.run(["pkill", "-x", "xterm"], check=False)
 
@@ -2586,7 +2586,7 @@ def gaeste_ueberleben_absturz():
     with Gemischt() as t:
         n = t.oeffne()
         shell, netz = t.terminal_dazu(n), t.browser_dazu(n)
-        subprocess.run(["pkill", "-9", "-f", "m rastona dateien"], check=True)
+        subprocess.run(["pkill", "-9", "-f", "start.py rastona dateien"], check=True)
         assert warte(lambda: terminals() and any(f["klasse"] == "Rastonaprobe" for f in x.programme())), "ein Gast ist verschwunden"
         for f, wer in ((terminals()[0], shell), (next(f for f in x.programme() if f["klasse"] == "Rastonaprobe"), netz)):
             x.aktiviere(f["nr"])
@@ -2693,7 +2693,7 @@ def setup_stellt_alles_wieder_her():
         # Jetzt alles geschlossen und etwas anderes offen.
         for n in (ordner, zwei):
             x.schliesse(n)
-        subprocess.run(["pkill", "-f", "m rastona terminal"], check=False)     # vor dem Schließen zweier Felder fragt es
+        subprocess.run(["pkill", "-f", "start.py rastona terminal"], check=False)     # vor dem Schließen zweier Felder fragt es
         assert warte(lambda: not terminals() and not dateifenster() and zwei not in x.liste, 8), f"schließt nicht: {[f['titel'] for f in x.programme()]}"
         subprocess.Popen(["xterm", "-name", "fremd", "-class", "Fremd", "-T", "fremd", "-e", "cat"], stderr=subprocess.DEVNULL)
         assert warte(lambda: any(f["titel"] == "fremd" for f in x.programme()))
@@ -3670,7 +3670,7 @@ def bewegt_sich(dauer=1.2):
 
 def rechenzeit(dauer=2.5):
     """Wie viel vom Prozessor die Oberfläche braucht, 1 ist ein ganzer Kern."""
-    nr = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "m rastona[.]shell"], capture_output=True, text=True, check=True).stdout.split()[0]
+    nr = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "start.py rastona[.]shell"], capture_output=True, text=True, check=True).stdout.split()[0]
 
     def verbraucht():
         return sum(map(int, Path(f"/proc/{nr}/stat").read_text().rpartition(")")[2].split()[11:13])) / os.sysconf("SC_CLK_TCK")

@@ -230,11 +230,11 @@ class Sitzung:
         # Die Oberfläche malt selbst; Qt-Designs für Programme würden dabei nur stören. shell.py gibt sie an Programme weiter.
         # Feste Punktdichte: Sonst käme die Verdopplung aus xsettings noch einmal dazu und die Textgröße der Programme vergrößerte die Leiste.
         shell = {**{k: v for k, v in os.environ.items() if not k.startswith(("QT_", "RASTONA_BUS"))},
-                 **{"RASTONA_" + k: v for k, v in os.environ.items() if k.startswith("QT_")}, "PYTHONPATH": str(HIER), "QT_SCALE_FACTOR": str(faktor), "QT_FONT_DPI": "96", "QT_QPA_PLATFORM": "xcb",
-                 "RASTONA_AUTOSTART": "1", "PYTHONUNBUFFERED": "1"}
-        self.starte("oberflaeche", [sys.executable, "-m", "rastona.shell"], shell)
+                 **{"RASTONA_" + k: v for k, v in os.environ.items() if k.startswith("QT_")}, "QT_SCALE_FACTOR": str(faktor), "QT_FONT_DPI": "96", "QT_QPA_PLATFORM": "xcb",
+                 "RASTONA_AUTOSTART": "1"}
+        self.starte("oberflaeche", [sys.executable, "-u", *rastona.start("rastona.shell")[1:]], shell)
         if shutil.which("xss-lock"):
-            self.starte("sperre", ["xss-lock", "--", sys.executable, str(HIER / "rastona/__main__.py"), "tue", "sperren"])
+            self.starte("sperre", ["xss-lock", "--", *rastona.start("rastona", "tue", "sperren")])
 
     def wache(self):
         """Startet abgestürzte Teile neu. Beendet sich die Oberfläche von selbst, ist das die Abmeldung."""
@@ -296,5 +296,5 @@ def main():
         sys.exit("Rastona ist eine Oberfläche: bitte im Anmeldebild als Sitzung „Rastona“ wählen.")
     if not os.environ.get("DBUS_SESSION_BUS_ADDRESS") and not os.environ.get("RASTONA_BUS") and shutil.which("dbus-run-session"):
         os.environ["RASTONA_BUS"] = "1"
-        os.execvp("dbus-run-session", ["dbus-run-session", "--", sys.executable, "-m", "rastona", "sitzung"])
+        os.execvp("dbus-run-session", ["dbus-run-session", "--", *rastona.start("rastona", "sitzung")])
     Sitzung().lauf()

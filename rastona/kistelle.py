@@ -8,7 +8,6 @@ import os
 import re
 import secrets
 import shutil
-import sys
 import time
 from pathlib import Path
 
@@ -16,7 +15,7 @@ from gi.repository import GLib
 from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QProcessEnvironment, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QClipboard, QGuiApplication
 
-from . import einstellungen, ki, kifrage, kiholen, programme, regeln, skins
+from . import einstellungen, ki, kifrage, kiholen, programme, regeln, skins, start
 from .regelung import OPTIONEN
 
 ABSTURZ = "fc2e22bc6ee647b6b90729ab34a250b1"      # Kennung, unter der systemd-coredump einen Absturz ins Journal schreibt
@@ -419,8 +418,6 @@ class KI(QObject):
         self.nimm_an()
         p = QProcess(self)
         u = QProcessEnvironment.systemEnvironment()
-        u.insert("PYTHONPATH", str(Path(__file__).resolve().parent.parent))
-        u.insert("PYTHONDONTWRITEBYTECODE", "1")
         u.insert("RASTONA_KI_ZU", zu)
         p.setProcessEnvironment(u)
         self.frage = p
@@ -437,7 +434,8 @@ class KI(QObject):
             p.deleteLater()
             self.geaendert.emit()
         p.finished.connect(ende)
-        p.start("/usr/bin/python3" if os.access("/usr/bin/python3", os.X_OK) else sys.executable, ["-m", "rastona", "ki", "still"])
+        python, *rest = start("rastona", "ki", "still")
+        p.start("/usr/bin/python3" if os.access("/usr/bin/python3", os.X_OK) else python, rest)
         p.write(text.encode())
         p.closeWriteChannel()
         self.geaendert.emit()

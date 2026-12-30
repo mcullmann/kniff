@@ -43,6 +43,8 @@ import time
 import tty
 from pathlib import Path
 
+from . import start
+
 DATEN = Path(__file__).resolve().parent / "daten/ki"
 GRENZE = Path("/etc/rastona/ki.json")     # höchste Stufe, von der Verwaltung des Rechners festgelegt
 PROTOKOLL = ("grob", "normal", "genau", "alles")
@@ -964,7 +966,7 @@ class Lauf:
 
     def verwaltung(self):
         """sudo und pkexec fragen in einem Fenster, das Helfer und Befehl nennt. Gemerkt wird die Erlaubnis nicht."""
-        frage = f"PYTHONPATH={shlex.quote(str(DATEN.parent.parent.parent))} PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m rastona"
+        frage = shlex.join(["/usr/bin/python3", *start("rastona")[1:]])
         skript(self.dienst / "bin/rastona-frage", f"exec env NO_AT_BRIDGE=1 {frage} ki verwaltung\n")
         sudo = shutil.which("sudo", path="/usr/bin:/bin:/usr/sbin")
         if sudo:

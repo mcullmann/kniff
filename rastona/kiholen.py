@@ -11,7 +11,7 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-from . import ki, system
+from . import ki, start, system
 
 
 def heimname(z):
@@ -71,7 +71,7 @@ def installiere(z):
 
 
 def rastona(*a):
-    return [sys.executable, "-m", "rastona", "ki", *a]
+    return start("rastona", "ki", *a)
 
 
 def einrichten(kennung):
