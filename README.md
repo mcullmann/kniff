@@ -632,7 +632,18 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 **Fenster und Maus bei mehreren Bildschirmen.** Fenster eines abgesteckten Bildschirms werden verkleinert und kehren beim Wiederanstecken an ihren Platz zurück. An Kanten, die durch einen Höhenunterschied entstehen, gleitet die Maus auf den Nachbarn, statt hängen zu bleiben. Alle drei Verhaltensweisen sind abschaltbar.
 
-**Akkus von Zubehör.** Meldet ein kabelloses Gerät seinen Ladestand, erscheint in der Leiste links neben Netz und Ton das Zeichen des Geräts mit dem niedrigsten Stand und einem Balken. Ab 20 % kommt der Prozentwert hinzu, ab 5 % wird das Feld orange hinterlegt; an beiden Grenzen erfolgt je Entladung eine Meldung. Der Hinweis unter der Maus und das Menü nach einem Klick nennen alle Geräte. Unter „Anpassen“, „Leiste: Inhalt“, lässt sich die Anzeige auf fast leere Geräte beschränken oder abschalten; die Meldung und in der Expertenansicht die Grenze stehen unter „Akku und Energie“. Geräte, die nur grobe Stufen übermitteln, werden mit Worten statt Prozentwerten angezeigt. Voraussetzung ist, dass Linux-Kern oder Bluetooth-Dienst den Ladestand kennen: Kabellose Kopfhörer mit eigenem USB-Empfänger übermitteln ihn häufig nur an die Software des Herstellers, und Bluetooth-Kopfhörer benötigen auf älteren Systemen (etwa BlueZ 5.64 in Ubuntu 22.04) den Eintrag `Experimental = true` in `/etc/bluetooth/main.conf`.
+**Akkus von Zubehör.** Meldet ein kabelloses Gerät seinen Ladestand, erscheint in der Leiste links neben Netz und Ton das Zeichen des Geräts mit dem niedrigsten Stand und einem Balken. Ab 20 % kommt der Prozentwert hinzu, ab 5 % wird das Feld orange hinterlegt; an beiden Grenzen erfolgt je Entladung eine Meldung. Der Hinweis unter der Maus und das Menü nach einem Klick nennen alle Geräte. Unter „Anpassen“, „Leiste: Inhalt“, lässt sich die Anzeige auf fast leere Geräte beschränken oder abschalten; die Meldung und in der Expertenansicht die Grenze stehen unter „Akku und Energie“. Geräte, die nur grobe Stufen übermitteln, werden mit Worten statt Prozentwerten angezeigt. Voraussetzung ist, dass Linux-Kern oder Bluetooth-Dienst den Ladestand kennen: Bluetooth-Kopfhörer benötigen auf älteren Systemen (etwa BlueZ 5.64 in Ubuntu 22.04) den Eintrag `Experimental = true` in `/etc/bluetooth/main.conf`.
+
+Nicht jedes Gerät gibt seinen Ladestand an Linux weiter. Die folgende Übersicht nennt die Wege und ihre Grenzen:
+
+| Gerät | Quelle | Bemerkung |
+|---|---|---|
+| Bluetooth-Geräte mit Akkudienst | BlueZ | ohne Zusatz |
+| Funkgeräte von Logitech, Zeichenstifte, verbreitete Spielgeräte | Linux-Kern über UPower | Manche Mäuse von Logitech übermitteln während des Ladens keinen Stand; UPower setzt dann 50 % ein. Rastona zeigt stattdessen „wird geladen“ |
+| Kopfhörer mit eigenem USB-Empfänger | [HeadsetControl](https://github.com/Sapd/HeadsetControl), sofern installiert | Abfrage alle drei Minuten; unterstützte Modelle nennt das Projekt. Es fehlt in den Paketquellen von Ubuntu und Linux Mint und wird von Rastona nicht mitinstalliert |
+| Mäuse und Tastaturen von Razer | [OpenRazer](https://openrazer.github.io), sofern sein Dienst läuft | Abfrage alle drei Minuten |
+| Tastaturen von Keychron am USB-Empfänger „Keychron Link“ | keine | Die Firmware des Herstellers (Quelltext, Zweige `2025q3` und `hall_effect_playground`) sieht keine Abfrage vor. Über Bluetooth übermittelt die Tastatur den Stand; Widget und Einstellungen weisen darauf hin |
+| Übrige Geräte mit eigenem Funkprotokoll | keine | erscheinen nicht |
 
 ![Zeichen in der Leiste mit Menü, Widget „Akkus“ und Meldung](docs/bilder/akkus.png)
 
@@ -689,7 +700,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Temperatur des Prozessors | `/sys/class/hwmon` (`coretemp`, `k10temp`, `zenpower` und weitere; bevorzugt der Fühler für den gesamten Prozessor), ersatzweise `/sys/class/thermal` |
 | Temperatur der Festplatte, Lüfter | `/sys/class/hwmon` (`nvme`, `drivetemp`; `fan*_input`) |
 | Grafikkarte: Auslastung, Speicher, Temperatur | AMD: `/sys/class/drm` und `hwmon`; NVIDIA: `nvidia-smi`, sofern vorhanden, höchstens alle 5 Sekunden; Intel: allenfalls die Temperatur. Eine Karte im Ruhezustand wird nicht geweckt |
-| Akkus von Zubehör | UPower (`org.freedesktop.UPower`) und BlueZ (`org.bluez.Battery1`) am Systembus; Geräte in beiden Quellen werden anhand der Bluetooth-Adresse zusammengeführt |
+| Akkus von Zubehör | UPower (`org.freedesktop.UPower`) und BlueZ (`org.bluez.Battery1`) am Systembus, dazu HeadsetControl (`headsetcontrol -b -o json`) und OpenRazer (`org.razer` am Sitzungsbus), falls vorhanden; Geräte in beiden Quellen werden anhand der Bluetooth-Adresse zusammengeführt |
 | Akku, Stromverbrauch | `/sys/class/power_supply`; der Verbrauch entspricht der Entladeleistung des Akkus und ist im Netzbetrieb daher nicht bestimmbar |
 | Prozessor, Kerne, Tempo, Speicher, Last, Netz, Laufwerke, Programme | `/proc` und `/sys/devices/system/cpu` |
 | Adresse im Heimnetz | Wahl des Netzwegs durch den Kernel; es wird nichts übertragen |
@@ -830,7 +841,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
 - HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.
 - Gesten sind an einem Xorg-Server 21.1 mit nachgebautem Touchpad geprüft (`test/touchpad.conf`), nicht an einem echten Gerät; der nötige Weg ist deshalb ein Richtwert. Den Bewegungen der Finger folgt die Arbeitsfläche nicht stufenlos. Solange ein Menü offen oder der Bildschirm gesperrt ist, wirken Gesten nicht.
-- Bluetooth, Akku, Akkus von Zubehör (`test/akkus_nachgebaut.py`) und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
+- Bluetooth, Akku, Akkus von Zubehör (`test/akkus_nachgebaut.py`) und Zuklappen sind gegen nachgebaute Systemdienste geprüft, HeadsetControl und OpenRazer gegen nachgebaute Antworten nach deren Quelltext. Ungeprüft sind Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
 - Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox. Wetter und Ortssuche sind gegen den echten Dienst geprüft; ungeprüft ist die Einrichtung fehlender Programme über die Paketverwaltung.
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.

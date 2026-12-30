@@ -804,6 +804,15 @@ msgid "lädt"
 msgstr "ładuje się"
 
 #: rastona/auskunft.py
+msgid "Kabellose Tastatur"
+msgstr "Klawiatura bezprzewodowa"
+
+#. {0} = self.kern.zubehoer.stumm
+#: rastona/auskunft.py
+msgid "Am Funkstecker „{0}“ verrät sie ihren Akkustand nicht. Verbinde sie über Bluetooth, dann steht er hier."
+msgstr "Przez odbiornik USB „{0}” nie zdradza stanu baterii. Połącz ją przez Bluetooth, a pojawi się on tutaj."
+
+#: rastona/auskunft.py
 msgid "wird benutzt"
 msgstr "w użyciu"
 
@@ -23815,6 +23824,11 @@ msgstr "Wszystko dobrze naładowane."
 msgid "Schalte deine kabellose Maus, Tastatur oder Kopfhörer ein. Sie erscheinen hier von selbst. Manche Geräte verraten ihren Akkustand nicht."
 msgstr "Włącz bezprzewodową mysz, klawiaturę lub słuchawki. Pojawią się tu same. Niektóre urządzenia nie zdradzają stanu baterii."
 
+#. {0} = Zubehoer.stumm
+#: rastona/qml/WZubehoer.qml
+msgid "Die Tastatur am Funkstecker „{0}“ verrät ihren Akkustand nur über Bluetooth."
+msgstr "Klawiatura przy odbiorniku USB „{0}” zdradza stan baterii tylko przez Bluetooth."
+
 #: rastona/qml/WZufall.qml
 msgid "Kopf"
 msgstr "Orzeł"
@@ -34544,6 +34558,18 @@ msgstr "dobrze naładowane"
 #: rastona/zubehoer.py
 msgid "ganz voll"
 msgstr "całkiem pełne"
+
+#: rastona/zubehoer.py
+msgid "Razer"
+msgstr "Razer"
+
+#: rastona/zubehoer.py
+msgid "Keychron Link"
+msgstr "Keychron Link"
+
+#: rastona/zubehoer.py
+msgid "wird geladen"
+msgstr "ładuje się"
 
 #. {0} = z['name']
 #: rastona/zubehoer.py

@@ -899,7 +899,7 @@ Item {
                 Accessible.onPressAction: menue()
                 function menue() {
                     const p = mapToGlobal(0, 0);
-                    K.menueGezeigt({ zeilen: liste.map(z => ({ name: z.name + ": " + z.text + (z.laedt ? ", lädt" : ""), bild: z.zeichen, tun: () => K.oeffne_einstellungen("strom") })).concat([
+                    K.menueGezeigt({ zeilen: liste.map(z => ({ name: z.name + ": " + z.text + (z.laedt && z.bekannt ? ", lädt" : ""), bild: z.zeichen, tun: () => K.oeffne_einstellungen("strom") })).concat([
                         { trenner: true },
                         { name: "Nur zeigen, wenn einer fast leer ist", haken: leiste.w.zubehoer === "niedrig", tun: () => K.anpassen("zubehoer", leiste.w.zubehoer === "niedrig" ? "immer" : "niedrig") }],
                         Widgets.gibtEs("zubehoer") ? [] : [{ name: "Als Widget auf den Schreibtisch", bild: "plus", tun: () => Zubehoer.alsWidget() }],
@@ -924,6 +924,7 @@ Item {
                         width: 20; height: mass + 6
                         Bild { width: parent.mass; height: width; x: (20 - width) / 2; zeichen: zubehoer.g ? zubehoer.g.zeichen : ""; farbe: zubehoer.farbe }
                         Rectangle {
+                            visible: zubehoer.g !== null && zubehoer.g.bekannt       // sonst sähe es nach leer aus
                             y: parent.mass + 2.5; width: 20; height: 3; radius: 1.5
                             color: zubehoer.niedrig && !zubehoer.dringend ? Qt.alpha("#ff6a3d", .45) : Qt.alpha(zubehoer.farbe, .3)
                             Rectangle {
@@ -941,7 +942,7 @@ Item {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: zubehoer.menue()
                 }
-                Hinweis { id: zubehoerhinweis; wo: zubehoer; zeigen: zubehoermaus.containsMouse && K.modus === ""; text: zubehoer.liste.map(z => z.name + ": " + z.text + (z.laedt ? ", lädt" : "")).join("\n") }
+                Hinweis { id: zubehoerhinweis; wo: zubehoer; zeigen: zubehoermaus.containsMouse && K.modus === ""; text: zubehoer.liste.map(z => z.name + ": " + z.text + (z.laedt && z.bekannt ? ", lädt" : "")).join("\n") }
             }
 
             // ------------------------------------------------ Netz, Ton, Akku

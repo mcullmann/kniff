@@ -1,10 +1,14 @@
 """Akkus von Maus, Tastatur, Kopfhörern und anderem Zubehör. Als „Zubehoer“ in QML.
 
-Zwei Quellen: UPower kennt, was der Linux-Kern meldet (Funkmäuse, Spielgeräte), BlueZ die Geräte an Bluetooth. Manches steht in beiden,
-dann gilt eine gemeinsame Zeile. Gelesen wird nur auf ein Zeichen der beiden Dienste hin, nicht nach der Uhr."""
+Zwei Quellen gibt es immer: UPower kennt, was der Linux-Kern meldet (Funkmäuse, Spielgeräte), BlueZ die Geräte an Bluetooth. Manches steht in
+beiden, dann gilt eine gemeinsame Zeile. Gelesen wird dort nur auf ein Zeichen der beiden Dienste hin, nicht nach der Uhr.
+Zwei weitere zählen nur, wenn sie eingerichtet sind: HeadsetControl (Kopfhörer mit eigenem Funkstecker) und OpenRazer. Sie melden sich nicht von selbst."""
+import json
 import re
+import shutil
+from pathlib import Path
 
-from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
 from gi.repository import GLib
 
@@ -18,9 +22,15 @@ ARTEN = {5: ("maus", "Maus"), 6: ("tastatur", "Tastatur"), 7: ("handy", "Handy")
          19: ("kopfhoerer", "Kopfhörer"), 21: ("lautsprecher", "Tongerät"), 22: ("regler", "Fernbedienung"), 23: ("drucker", "Drucker"), 25: ("kamera", "Kamera"), 26: ("uhr", "Uhr")}
 RECHNER = (1, 3)                        # Netzteil und Notstrom gehören nicht zum Zubehör
 STUFEN = {3: "fast leer", 4: "so gut wie leer", 5: "so gut wie leer", 6: "gut gefüllt", 7: "gut gefüllt", 8: "ganz voll"}       # Manche Geräte kennen nur grobe Stufen
+UNBEKANNT = 0                           # Stufe bei UPower: Die Prozentzahl daneben ist dann erfunden (immer 50)
 LADEND, VOLL = 1, 4
 KRITISCH = 5                            # Prozent; dann wird noch einmal gewarnt
 ERHOLT = 10                             # So weit über der Grenze gilt ein Akku als wieder geladen
+TAKT = 3 * 60 * 1000                    # So oft werden HeadsetControl und OpenRazer gefragt
+RAZER, RAZERWEG = "org.razer", "/org/razer"
+RAZERARTEN = {"mouse": ("maus", "Maus"), "keyboard": ("tastatur", "Tastatur"), "keypad": ("tastatur", "Tastatur"), "headset": ("kopfhoerer", "Kopfhörer")}
+# Funkstecker, an denen Tastaturen ihren Stand verschweigen (Quelltext: github.com/Keychron/qmk_firmware, keyboards/keychron/common)
+STUMM = {(0x3434, 0xD030)}
 ADRESSE = re.compile(r"(?<![0-9a-f])(?:[0-9a-f]{2}[:_-]){5}[0-9a-f]{2}(?![0-9a-f])", re.I)
 
 
@@ -38,18 +48,72 @@ def aus_upower(pfad, w):
     grob = STUFEN.get(stufe, "")
     if zustand == 0 and not grob and w["Percentage"] <= 0:      # schläft und hat sich noch nie gemeldet
         return None
+    bekannt = stufe != UNBEKANNT
+    if not bekannt and zustand not in (LADEND, VOLL):           # ausgeschaltet, oder die Maus hängt gerade am Kabel und meldet sich dort
+        return None
     zeichen, wort = ARTEN.get(art, ("akku", "Gerät"))
-    return {"id": pfad, "adresse": adresse(w.get("Serial"), w.get("NativePath")), "name": (w.get("Model") or "").strip() or wort, "zeichen": zeichen, "art": wort,
-            "prozent": min(100, max(0, round(w["Percentage"]))), "stufe": stufe if grob else 0, "laedt": zustand == LADEND, "voll": zustand == VOLL}
+    return zeile(pfad, (w.get("Model") or "").strip() or wort, zeichen, wort, w["Percentage"] if bekannt else None, adresse(w.get("Serial"), w.get("NativePath")),
+                 stufe if grob else 0, zustand == LADEND, zustand == VOLL)
+
+
+def zeile(id, name, zeichen, art, prozent, adresse="", stufe=0, laedt=False, voll=False):
+    """Ein Gerät. prozent None: Es lädt, verrät aber nicht, wie voll es ist."""
+    return {"id": id, "adresse": adresse, "name": name, "zeichen": zeichen, "art": art, "bekannt": prozent is not None,
+            "prozent": 0 if prozent is None else min(100, max(0, round(prozent))), "stufe": stufe, "laedt": laedt, "voll": voll}
 
 
 def aus_bluez(geraete):
-    return [{"id": g["pfad"], "adresse": g["adresse"].upper(), "name": g["name"], "zeichen": "akku" if g["zeichen"] == "bluetooth" else g["zeichen"], "art": g["art"],
-             "prozent": g["akku"], "stufe": 0, "laedt": False, "voll": False} for g in geraete if g["verbunden"] and g["akku"] >= 0]
+    return [zeile(g["pfad"], g["name"], "akku" if g["zeichen"] == "bluetooth" else g["zeichen"], g["art"], g["akku"], g["adresse"].upper())
+            for g in geraete if g["verbunden"] and g["akku"] >= 0]
 
 
-def zusammen(upower, bluez, ab):
-    """Beide Quellen in einer Liste, Fastleeres zuerst. Bei Geräten in beiden weiß UPower, ob sie laden, BlueZ den Namen, den man selbst vergeben hat."""
+def aus_headsetcontrol(text):
+    """Zeilen aus „headsetcontrol -o json“. Ist der Kopfhörer aus, steht dort BATTERY_UNAVAILABLE."""
+    aus = []
+    try:
+        for g in json.loads(text)["devices"]:
+            akku = g.get("battery") or {}
+            stand, laedt = akku.get("level", -1), akku.get("status") == "BATTERY_CHARGING"
+            if laedt or akku.get("status") == "BATTERY_AVAILABLE" and stand >= 0:
+                aus.append(zeile(f"headset-{g.get('id_vendor')}-{g.get('id_product')}", str(g.get("device") or "").strip() or "Kopfhörer", "kopfhoerer", "Kopfhörer",
+                                 stand if stand >= 0 else None, laedt=laedt))
+    except (ValueError, KeyError, TypeError, AttributeError):       # ältere Fassungen kennen „-o json“ nicht
+        return []
+    return aus
+
+
+def aus_razer(nummer, name, art, prozent, laedt):
+    """Eine Zeile von OpenRazer oder None. 0 und -1 bedeuten dort „gerade nicht zu erfahren“, etwa weil die Maus schläft."""
+    if not laedt and not (prozent and prozent > 0):
+        return None
+    return zeile("razer-" + nummer, name or "Razer", *RAZERARTEN.get(art, ("akku", "Gerät")), prozent if prozent and prozent > 0 else None, laedt=bool(laedt))
+
+
+def modell(name):
+    """Woran sich dasselbe Gerät unter zwei Namen erkennen lässt: Wörter mit Ziffern, etwa „g733“."""
+    return {w for w in re.findall(r"\w+", name.casefold()) if re.search(r"\d", w)}
+
+
+def stumme(wurzel="/"):
+    """Namen angesteckter Funkstecker, die den Akkustand von Tastaturen nicht weitergeben."""
+    aus = set()
+    for d in Path(wurzel, "sys/class/hidraw").glob("*/device/uevent"):
+        try:
+            t = d.read_text("utf-8", "replace")
+        except OSError:
+            continue
+        m = re.search(r"^HID_ID=0003:([0-9A-F]+):([0-9A-F]+)$", t, re.M | re.I)
+        if m and (int(m[1], 16), int(m[2], 16)) in STUMM:
+            n = re.search(r"^HID_NAME=(.+)$", t, re.M)
+            worte = n[1].split() if n else []
+            aus.add(" ".join(w for i, w in enumerate(worte) if i == 0 or w != worte[i - 1]) or "Keychron Link")      # „Keychron Keychron Link“
+    return sorted(aus)
+
+
+def zusammen(upower, bluez, ab, weitere=()):
+    """Alle Quellen in einer Liste, Fastleeres zuerst. Bei Geräten in beiden weiß UPower, ob sie laden, BlueZ den Namen, den man selbst vergeben hat."""
+    da = [modell(z["name"]) for z in (*upower, *bluez) if z["zeichen"] not in ("maus", "tastatur")]
+    upower = [*upower, *(z for z in weitere if z["zeichen"] != "kopfhoerer" or not any(modell(z["name"]) & m for m in da))]
     aus, nach = [], {}
     for z in [*bluez, *upower]:
         alt = nach.get(z["adresse"]) if z["adresse"] else None
@@ -62,14 +126,14 @@ def zusammen(upower, bluez, ab):
         alt["laedt"], alt["voll"] = alt["laedt"] or z["laedt"], alt["voll"] or z["voll"]
         if alt["zeichen"] == "akku":
             alt["zeichen"], alt["art"] = z["zeichen"], z["art"]
-        if alt["stufe"] and not z["stufe"]:         # genaue Prozente gehen vor grobe Stufen
-            alt["prozent"], alt["stufe"] = z["prozent"], 0
+        if z["bekannt"] and (not alt["bekannt"] or alt["stufe"] and not z["stufe"]):         # genaue Prozente gehen vor grobe Stufen
+            alt["prozent"], alt["stufe"], alt["bekannt"] = z["prozent"], z["stufe"], True
     for z in aus:
-        laedt = z["laedt"] or z["voll"]
+        laedt = z["laedt"] or z["voll"] or not z["bekannt"]
         z["niedrig"] = not laedt and (z["stufe"] in (3, 4, 5) if z["stufe"] else z["prozent"] <= ab)
         z["kritisch"] = not laedt and (z["stufe"] in (4, 5) if z["stufe"] else z["prozent"] <= KRITISCH)
-        z["text"] = STUFEN[z["stufe"]] if z["stufe"] else f"{z['prozent']} %"
-    return sorted(aus, key=lambda z: (not z["kritisch"], not z["niedrig"], z["prozent"], z["name"].casefold(), z["id"]))
+        z["text"] = STUFEN[z["stufe"]] if z["stufe"] else f"{z['prozent']} %" if z["bekannt"] else "ganz voll" if z["voll"] else "wird geladen"
+    return sorted(aus, key=lambda z: (not z["kritisch"], not z["niedrig"], not z["bekannt"], z["prozent"], z["name"].casefold(), z["id"]))
 
 
 class Zubehoer(QObject):
@@ -79,6 +143,7 @@ class Zubehoer(QObject):
         super().__init__(k)
         self.k, self.bus = k, k.system_.dbus
         self.upower, self.liste_, self.gewarnt, self.runde = [], [], {}, 0
+        self.headsets, self.razer, self.stumm_, self.lauf = [], [], [], None
         self.uhr = QTimer(self, singleShot=True, interval=300)
         self.uhr.timeout.connect(self.lies)
         k.funk.geaendert.connect(self.rechne)
@@ -90,6 +155,89 @@ class Zubehoer(QObject):
             self.bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", None, UPOWER, 0, bald)
             self.lies()
         self.rechne()
+        self.sitzungsbus = getattr(k, "bus", None)
+        if self.sitzungsbus:
+            self.takt = QTimer(self, interval=TAKT)
+            self.takt.timeout.connect(self.frage)
+            self.takt.start()
+            self.sitzungsbus.signal_subscribe(RAZER, "razer.devices", None, None, None, 0, lambda *_: self.frage_razer())
+            QTimer.singleShot(4000, self.frage)         # erst, wenn die Oberfläche steht
+
+    # ------------------------------------------------------------ was sich nicht von selbst meldet
+    def frage(self):
+        stumm = stumme()
+        if stumm != self.stumm_:
+            self.stumm_ = stumm
+            self.geaendert.emit()
+        self.frage_headset()
+        self.frage_razer()
+
+    def frage_headset(self):
+        programm = shutil.which("headsetcontrol")
+        if self.lauf:                       # antwortet seit der letzten Runde nicht
+            self.lauf.kill()
+            return
+        if not programm:
+            if self.headsets:
+                self.headsets = []
+                self.rechne()
+            return
+        p = self.lauf = QProcess(self)
+
+        def ende(*_):
+            if self.lauf is p:
+                self.lauf = None
+                self.headsets = aus_headsetcontrol(bytes(p.readAllStandardOutput()).decode("utf-8", "replace"))
+                self.rechne()
+                p.deleteLater()
+        p.finished.connect(ende)
+        p.errorOccurred.connect(lambda f: f == QProcess.ProcessError.FailedToStart and ende())
+        p.start(programm, ["-b", "-o", "json"])
+
+    def frage_razer(self):
+        """Nur wenn OpenRazer schon läuft; eine Frage an den Dienst selbst würde ihn sonst starten."""
+        b = self.sitzungsbus
+
+        def besetzt(v):
+            if v and v[0]:
+                rufe(b, RAZER, RAZERWEG, "razer.devices", "getDevices", None, geraete)
+            elif self.razer:
+                self.razer = []
+                self.rechne()
+
+        def geraete(v):
+            nummern, zeilen = list(v[0]) if v else [], []
+            offen = len(nummern)
+
+            def fertig(z):
+                nonlocal offen
+                offen -= 1
+                if z:
+                    zeilen.append(z)
+                if offen <= 0:
+                    self.razer = sorted(zeilen, key=lambda z: z["id"])
+                    self.rechne()
+
+            def eines(n):
+                weg, w = f"{RAZERWEG}/device/{n}", []
+                fragen = [("misc", "getDeviceName"), ("misc", "getDeviceType"), ("power", "getBattery"), ("power", "isCharging")]
+
+                def weiter(v):
+                    w.append(v[0] if v else None)
+                    if len(w) < len(fragen):
+                        naechste()
+                    else:
+                        fertig(aus_razer(n, *w))
+
+                def naechste():
+                    teil, was = fragen[len(w)]
+                    rufe(b, RAZER, weg, "razer.device." + teil, was, None, weiter)
+                naechste()
+            for n in nummern:
+                eines(n)
+            if not nummern:
+                fertig(None)
+        rufe(b, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", GLib.Variant("(s)", (RAZER,)), besetzt)
 
     def lies(self):
         self.runde += 1
@@ -118,7 +266,7 @@ class Zubehoer(QObject):
         rufe(self.bus, UPOWER, WEG, UPOWER, "EnumerateDevices", None, alle)
 
     def rechne(self):
-        neu = zusammen(self.upower, aus_bluez(self.k.funk.geraete), self.k.regelung("strom.zubehoer_ab"))
+        neu = zusammen(self.upower, aus_bluez(self.k.funk.geraete), self.k.regelung("strom.zubehoer_ab"), [*self.headsets, *self.razer])
         if neu != self.liste_:
             self.liste_ = neu
             self.geaendert.emit()
@@ -141,6 +289,11 @@ class Zubehoer(QObject):
     @pyqtProperty("QVariantList", notify=geaendert)
     def liste(self):
         return self.liste_
+
+    @pyqtProperty(str, notify=geaendert)
+    def stumm(self):
+        """Der Funkstecker einer Tastatur, von der hier nichts zu erfahren ist; leer, sobald sie auf anderem Weg in der Liste steht."""
+        return "" if any(z["zeichen"] == "tastatur" for z in self.liste_) or not self.stumm_ else self.stumm_[0]
 
     @pyqtSlot()
     def alsWidget(self):

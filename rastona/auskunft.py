@@ -387,8 +387,11 @@ class Auskunft(QObject):
     # ------------------------------------------------------------ Strom
     def l_strom_akku(self, gib):
         """Der Akku des Rechners, darunter Maus, Tastatur, Kopfhörer und was sonst noch einen hat (zubehoer.py)."""
-        zubehoer = [{"id": z["id"], "name": z["name"], "hilfe": "lädt" if z["laedt"] else "", "art": "balken", "wert": z["prozent"], "text": z["text"], "bild": z["zeichen"],
-                     "rot": z["niedrig"], "haupt": False} for z in self.kern.zubehoer.liste]
+        zubehoer = [{"id": z["id"], "name": z["name"], "hilfe": "lädt" if z["laedt"] and z["bekannt"] else "", "bild": z["zeichen"],
+                     **({"art": "balken", "wert": z["prozent"], "text": z["text"]} if z["bekannt"] else {"art": "info", "wert": z["text"]}), "rot": z["niedrig"], "haupt": False} for z in self.kern.zubehoer.liste]
+        if self.kern.zubehoer.stumm:
+            zubehoer.append({"id": "stumm", "name": "Kabellose Tastatur", "hilfe": f"Am Funkstecker „{self.kern.zubehoer.stumm}“ verrät sie ihren Akkustand nicht. Verbinde sie über Bluetooth, dann steht er hier.",
+                             "art": "info", "wert": "", "bild": "tastatur"})
 
         def geraete(v, _f):
             pfade = list(v[0]) if v else []
