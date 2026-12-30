@@ -74,7 +74,7 @@ Window {
                     Layout.preferredWidth: 1
                     implicitHeight: 70
                     radius: F.ecke
-                    color: an ? F.karte : Qt.alpha(F.text, rm.containsMouse ? .09 : .04)
+                    color: Qt.alpha(F.karte, an ? 1 : 0)
                     border.width: an || activeFocus ? 2 : 1
                     border.color: an ? F.akzent : activeFocus ? F.text : F.linie
                     activeFocusOnTab: true
@@ -84,6 +84,7 @@ Window {
                     Keys.onSpacePressed: D.zeigeSeite(modelData.id)
                     Keys.onReturnPressed: D.zeigeSeite(modelData.id)
                     Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+                    Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, r.an ? 0 : rm.containsMouse ? .09 : .04); Behavior on color { ColorAnimation { duration: F.dauer / 2 } } }
                     Z { id: rz; x: 16; y: 13; width: 24; height: 24; zeichen: r.modelData.zeichen; farbe: r.an ? F.akzentwort : F.neben }
                     T { anchors { left: rz.right; leftMargin: 11; right: rt.left; rightMargin: 8; verticalCenter: rz.verticalCenter } text: w.width < 860 ? r.modelData.kurz : r.modelData.name; font.pixelSize: 15; font.weight: r.an ? Font.DemiBold : Font.Normal }
                     T { id: rt; anchors { right: parent.right; rightMargin: 16; verticalCenter: rz.verticalCenter } text: w.s[r.modelData.id].text; color: F.neben }

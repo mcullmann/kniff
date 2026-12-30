@@ -228,7 +228,7 @@ Item {
                     x: (parent.width - width) / 2; y: 4
                     width: fl.trefferbreite; height: Math.min(parent.height - 6, 10 + fl.groesse + 6 + wort.height + 8)
                     radius: F.klein + 2
-                    color: fl.zielzeile === k.index ? F.wahl : k.gewaehlt ? F.wahl : k.heiss ? F.kartenhauch : "transparent"
+                    color: fl.zielzeile === k.index ? F.wahl : k.gewaehlt ? F.wahl : Qt.alpha(F.kartenhauch, k.heiss ? 1 : 0)     // nie „transparent“: Das ist durchsichtiges Schwarz und blitzt beim Überblenden dunkel auf
                     border.width: fl.zielzeile === k.index ? 2 : k.gewaehlt || k.fokus && fl.activeFocus ? 1 : 0
                     border.color: fl.zielzeile === k.index || k.gewaehlt ? F.akzent : F.neben
                     Behavior on color { ColorAnimation { duration: F.dauer / 2 } }

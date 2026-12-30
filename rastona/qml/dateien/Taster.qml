@@ -23,8 +23,13 @@ AbstractButton {
     Accessible.name: wort || hilfe
     background: Rectangle {
         radius: F.klein
-        color: k.betont ? Qt.lighter(F.akzent, k.down ? .92 : k.hovered ? 1.1 : 1) : k.an ? F.wahl : k.down ? F.druck : Qt.alpha(F.text, k.hovered ? .09 : 0)
+        color: k.betont ? Qt.lighter(F.akzent, k.down ? .92 : k.hovered ? 1.1 : 1) : Qt.alpha(F.wahl, k.an ? 1 : 0)
         Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+        Rectangle {     // Maus: eigene Lage, denn Schrift- und Flächenfarbe ineinander überzublenden blitzt dunkel auf
+            anchors.fill: parent; radius: parent.radius
+            color: Qt.alpha(F.text, k.betont || k.an ? 0 : k.down ? .15 : k.hovered ? .09 : 0)
+            Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+        }
         Rectangle {     // Licht auf der Oberkante
             visible: k.betont
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 1; leftMargin: parent.radius; rightMargin: parent.radius }

@@ -490,9 +490,9 @@ Window {
                     readonly property bool an: index === w.aktuell
                     width: reiterreihe.breite; height: 34
                     radius: F.klein + 1
-                    color: an ? F.karte : Qt.alpha(F.text, rm.containsMouse || ziel.containsDrag ? .1 : .035)
+                    color: an ? F.karte : "transparent"      // sofort: Beim Einblenden schiene der Schatten dunkel durch
                     border.width: an ? 1 : 0; border.color: Qt.alpha(F.linie, .9)
-                    Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+                    Rectangle { visible: !r.an; anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, rm.containsMouse || ziel.containsDrag ? .1 : .035); Behavior on color { ColorAnimation { duration: F.dauer / 2 } } }
                     Schatten { visible: r.an; ecke: r.radius; staerke: .6; tief: 1 }
                     Rectangle { visible: r.an; width: 26; height: 3; radius: 1.5; color: F.akzent; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } }
                     Z { id: rz; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: w.zeichenVon(r.modelData ? r.modelData.aktiv : null); farbe: r.an ? F.akzent : F.neben }

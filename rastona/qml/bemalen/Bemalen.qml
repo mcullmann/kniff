@@ -211,9 +211,10 @@ Window {
                         onClicked: D.nimmWerkzeug(modelData.id)
                         background: Rectangle {
                             radius: F.klein
-                            color: wk.an ? F.akzent : wk.down ? F.druck : Qt.alpha(F.text, wk.hovered ? .08 : 0)
+                            color: Qt.alpha(F.akzent, wk.an ? 1 : 0)
                             border.width: wk.visualFocus ? 2 : 0; border.color: F.text
                             Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+                            Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, wk.an ? 0 : wk.down ? .15 : wk.hovered ? .08 : 0); Behavior on color { ColorAnimation { duration: F.dauer / 2 } } }
                         }
                         contentItem: Item {
                             Z { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height / 2 - 20; width: 22; height: 22; zeichen: wk.modelData.zeichen; farbe: wk.an ? F.akzenttext : F.text }
