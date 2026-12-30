@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Erste Schritte
+Comment=Den Computer kennenlernen: Maus, Tastatur, Fenster, Dateien und Internet
+Exec=/usr/bin/rastona tue erste-schritte
+Icon=rastona-anfang
+Categories=Education;
+Keywords=Anfänger;Einsteiger;Tutorial;Lernen;Hilfe;Erklärung;Wörterbuch;Wie heißt das;Beginner;
+OnlyShowIn=Rastona;
+StartupWMClass=rastona-anfang

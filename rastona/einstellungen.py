@@ -22,6 +22,7 @@ VORGABEN = {
     "kacheln": None,
     "schublade": "",        # Programm, das Win+^ öffnet
     "rundgang": "",         # rundgang.py: offen, bis ihn jemand beendet; leer, wer Rastona schon vorher hatte
+    "anfang": {"fertig": [], "kapitel": "", "seite": 0, "gross": False},     # „Erste Schritte“: geschaffte Kapitel, letzter Ort, große Schrift
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
     "terminal": False,      # dasselbe für „Terminal“
     "tasten": {},           # eigene Belegung, soweit sie von tasten.VORGABE abweicht
@@ -94,6 +95,9 @@ def gueltig(gelesen):
     for k in ("leiste", "kacheln"):
         if isinstance(gelesen.get(k), list):
             aus[k] = texte(gelesen[k])
+    a = gelesen.get("anfang") if isinstance(gelesen.get("anfang"), dict) else {}
+    aus["anfang"] = {"fertig": texte(a.get("fertig")), "kapitel": a["kapitel"] if ist_text(a.get("kapitel")) else "",
+                     "seite": a["seite"] if type(a.get("seite")) is int and 0 <= a["seite"] < 1000 else 0, "gross": a.get("gross") is True}
     alle = skins.lade_skins()
 
     def option(k, v):

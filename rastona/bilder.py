@@ -16,6 +16,7 @@ ZEICHEN = {
     "lupe": '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
     "monitor": '<rect x="2.500" y="4" width="19" height="12.500" rx="1.500"/><path d="M12 16.500V20M8 20.500h8"/>',
     "bluetooth": '<path d="M7 7.500l10 9L12 21V3l5 4.500-10 9"/>',
+    "zeiger": '<path d="M6 3.500v14l3.800-3.300 2.400 5.600 2.600-1.100-2.400-5.500h5.100z"/>',
     "maus": '<rect x="6.500" y="3" width="11" height="18" rx="5.500"/><path d="M12 6.500v3.500"/>',
     "kopfhoerer": '<path d="M4 14.500V12a8 8 0 0116 0v2.500"/><rect x="3" y="13.500" width="4" height="7" rx="1.500"/><rect x="17" y="13.500" width="4" height="7" rx="1.500"/>',
     "liedzurueck": '<path d="M19 5.500v13L9.500 12zM5.500 5.500v13"/>', "liedvor": '<path d="M5 5.500v13L14.500 12zM18.500 5.500v13"/>',
