@@ -26,6 +26,7 @@ VORGABEN = {
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
     "terminal": False,      # dasselbe für „Terminal“
     "mitgenommen": False,   # Die angehefteten Programme der bisherigen Oberfläche sind schon in der Leiste (mitnehmen.py)
+    "lichtfrage": False,    # Der Hinweis auf eine Tastatur, die mit Rastona leuchten kann, kam schon (leuchttasten.py)
     "tasten": {},           # eigene Belegung, soweit sie von tasten.VORGABE abweicht
     "regeln": [],           # Fensterregeln (regeln.py)
     "automatik": [],        # Wenn etwas passiert, tut Rastona etwas (regeln.py)

@@ -41,6 +41,7 @@ from .verbindung import Halter  # noqa: E402
 from .korb import Korb  # noqa: E402
 from .kinder import Kinder  # noqa: E402
 from .kistelle import KI  # noqa: E402
+from .leuchttasten import Leuchttasten  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .anfang import Anfang  # noqa: E402
@@ -250,6 +251,7 @@ class Kern(QObject):
         self.anfang = Anfang(self)
         self.kinder = Kinder(self)
         self.setups = setupwerk.Setups(self)
+        self.leuchttasten = Leuchttasten(self)
 
     def sehprobe(self):
         """Manche Grafiktreiber zeigen mit picom über OpenGL nur schwarze Fenster. Dann übernimmt das einfache Verfahren."""
@@ -2308,6 +2310,7 @@ def main():
     k.regelung.start()
     k.zappel.richte_ein()
     k.hilfen.start()
+    k.leuchttasten.start()
     k.ki.start()
     if not k.anfang.starte("RASTONA_AUTOSTART" in os.environ):
         k.rundgang.start()
@@ -2334,6 +2337,7 @@ def main():
     code = app.exec()
     k.film.schluss()
     k.hilfen.schluss()
+    k.leuchttasten.trenne()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind
     return code
 

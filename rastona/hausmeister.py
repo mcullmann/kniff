@@ -15,6 +15,8 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import GLib  # noqa: E402
 
+from . import leuchttasten  # noqa: E402
+
 PROFILE = ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")
 EIGEN = "org.freedesktop.DBus.Properties"
 BEDENKZEIT = 30         # Sekunden zwischen der Ankündigung und dem Schlafen oder Ausschalten
@@ -39,7 +41,8 @@ def geraete(wurzel="/"):
     netzteile = list((w / "sys/class/power_supply").glob("*"))
     return {"akku": any(lies(p / "type") == "Battery" and lies(p / "scope") != "Device" for p in netzteile),
             "deckel": any((w / "proc/acpi/button/lid").glob("*")) or "Lid Switch" in lies(w / "proc/bus/input/devices"),
-            "touchpad": re.search(r'^N: Name=".*(touchpad|trackpad|glidepoint|synaptics|bcm5974|elan\d{4})', lies(w / "proc/bus/input/devices"), re.M | re.I) is not None}
+            "touchpad": re.search(r'^N: Name=".*(touchpad|trackpad|glidepoint|synaptics|bcm5974|elan\d{4})', lies(w / "proc/bus/input/devices"), re.M | re.I) is not None,
+            "lichttastatur": leuchttasten.finde(wurzel) is not None}
 
 
 # ---------------------------------------------------------------- Papierkorb

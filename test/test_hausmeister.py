@@ -68,7 +68,7 @@ class Hausmeister(unittest.TestCase):
     def test_geraete(self):
         with tempfile.TemporaryDirectory() as t:
             w = Path(t)
-            self.assertEqual(hausmeister.geraete(w), {"akku": False, "deckel": False, "touchpad": False})
+            self.assertEqual(hausmeister.geraete(w), {"akku": False, "deckel": False, "touchpad": False, "lichttastatur": False})
             for n, art, wo in (("AC", "Mains", ""), ("maus", "Battery", "Device")):
                 (w / "sys/class/power_supply" / n).mkdir(parents=True)
                 (w / "sys/class/power_supply" / n / "type").write_text(art + "\n")
@@ -78,7 +78,7 @@ class Hausmeister(unittest.TestCase):
             (w / "sys/class/power_supply/BAT0/type").write_text("Battery\n")
             (w / "proc/bus/input").mkdir(parents=True)
             (w / "proc/bus/input/devices").write_text('N: Name="Lid Switch"\n\nN: Name="ELAN0501:00 04F3:3060 Touchpad"\n')
-            self.assertEqual(hausmeister.geraete(w), {"akku": True, "deckel": True, "touchpad": True})
+            self.assertEqual(hausmeister.geraete(w), {"akku": True, "deckel": True, "touchpad": True, "lichttastatur": False})
 
     def test_tonmodule(self):
         text = "1\tmodule-null-sink\tsink_name=laut\n25\tmodule-combine-sink\tsink_name=rastona_alle sink_properties=x\n26\tmodule-combine-sink\tsink_name=eigene\n"

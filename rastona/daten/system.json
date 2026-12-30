@@ -177,6 +177,11 @@
       {"id": "tastatur.num", "fein": true, "name": "Ziffernblock beim Anmelden einschalten", "art": "schalter", "vor": false, "worte": "numlock"},
       {"id": "tastatur.feststell", "fein": true, "name": "Feststelltaste", "art": "wahl", "werte": [["", "Normal"], ["caps:none", "Tut nichts"], ["ctrl:nocaps", "Ist noch eine Strg-Taste"], ["caps:escape", "Ist noch eine Esc-Taste"], ["caps:backspace", "Löscht wie die Rücktaste"]], "vor": "", "worte": "caps lock"},
       {"id": "tastatur.compose", "fein": true, "name": "Taste für Sonderzeichen", "hilfe": "Danach zwei Zeichen tippen: Aus e und = wird €.", "art": "wahl", "werte": [["", "Aus"], ["compose:rctrl", "Rechte Strg-Taste"], ["compose:menu", "Menütaste"], ["compose:rwin", "Rechte Win-Taste"]], "vor": ""}]},
+    {"titel": "Leuchttasten", "optionen": [
+      {"id": "licht.an", "nur": "lichttastatur", "name": "Rastona steuert das Licht der Tastatur", "hilfe": "Für die Keychron Q6 am Kabel. Schaltest du es aus, leuchtet sie wieder wie vorher.", "art": "schalter", "vor": false, "worte": "keychron q6 rgb beleuchtung leuchten leuchttasten led farbe qmk via"},
+      {"id": "licht.hilfe", "nur": "lichttastatur", "name": "Beim Halten von Win zeigen, was geht", "hilfe": "Nur die Tasten bleiben hell, die gerade etwas tun. Braucht eine neuere Firmware.", "art": "schalter", "vor": true, "wenn": "licht.an"},
+      {"id": "licht.grund", "nur": "lichttastatur", "name": "Sonst leuchtet sie", "art": "wahl", "werte": [["skin", "In der Farbe des Skins"], ["eigen", "Wie an der Tastatur eingestellt"]], "vor": "skin", "wenn": "licht.an"},
+      {"id": "licht.balken", "nur": "lichttastatur", "name": "Lautstärke auf F1 bis F12 zeigen", "hilfe": "Dreh am Knopf, und die Reihe füllt sich. Braucht eine neuere Firmware.", "art": "schalter", "vor": true, "wenn": "licht.an"}]},
     {"titel": "Weitere Umbauten", "fein": true, "liste": "tastatur.mehr"}]},
   {"id": "handy", "gruppe": "Geräte", "name": "Handy", "bild": "handy", "text": "Fotos, Dateien und Meldungen", "worte": "iphone android smartphone telefon kde connect qr code fotos übertragen airdrop whatsapp benachrichtigungen",
    "teile": [{"titel": "Verbinden", "liste": "handy"},

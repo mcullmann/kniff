@@ -1041,7 +1041,7 @@ msgstr "Her güncellemeden önce geri yükleme noktası"
 msgid "Geht nach einem Update etwas nicht mehr, stellst du das System damit wieder zurück."
 msgstr "Bir güncellemeden sonra bir şey çalışmazsa sistemi bununla eski hâline getirirsin."
 
-#: rastona/auskunft.py rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/leuchttasten.py rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Einschalten"
 msgstr "Aç"
 
@@ -2990,7 +2990,7 @@ msgstr "Shift"
 msgid "Strg"
 msgstr "Ctrl"
 
-#: rastona/bildtastatur.py rastona/qml/Tastaturkarte.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/rundgang/Uebungen.qml rastona/tasten.py
+#: rastona/bildtastatur.py rastona/qml/Tastaturkarte.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/rundgang/Uebungen.qml rastona/tasten.py rastona/werkstatt.py
 msgid "Win"
 msgstr "Win"
 
@@ -5767,6 +5767,34 @@ msgstr "Burada kopyala ve orada yapıştır."
 #: rastona/daten/anleitungen.json
 msgid "Übertragen wird nur Text, keine Bilder."
 msgstr "Yalnızca metin aktarılır, resim aktarılmaz."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Tastatur zeigt dir, was geht"
+msgstr "Klavye sana neyin işe yaradığını gösterir"
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Win-Taste, und nur die Tasten leuchten, die gerade etwas tun."
+msgstr "Win tuşunu basılı tut, yalnızca o anda bir iş yapan tuşlar yanar."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Einstellungen und schalte die Leuchttasten ein."
+msgstr "Ayarları aç ve ışıklı tuşları etkinleştir."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Win-Taste. Gleiche Farbe heißt: gehört zusammen."
+msgstr "Win tuşunu basılı tut. Aynı renk şu demek: bunlar birbirine ait."
+
+#: rastona/daten/anleitungen.json
+msgid "Nimm Umschalt oder Strg dazu. Dann leuchten andere Tasten."
+msgstr "Yanına Shift veya Ctrl ekle. O zaman başka tuşlar yanar."
+
+#: rastona/daten/anleitungen.json
+msgid "Dreh am Knopf. Die Lautstärke läuft über die Tasten F1 bis F12."
+msgstr "Düğmeyi çevir. Ses düzeyi F1 ile F12 arasındaki tuşlarda ilerler."
+
+#: rastona/daten/anleitungen.json
+msgid "Einzelne Tasten leuchten erst mit einer neueren Firmware. Sonst zeigt die Tastatur die Farbe des Skins."
+msgstr "Tuşlar ancak daha yeni bir aygıt yazılımıyla tek tek yanar. Yoksa klavye temanın rengini gösterir."
 
 #: rastona/daten/anleitungen.json
 msgid "Das Handy als Webcam nutzen"
@@ -9715,6 +9743,50 @@ msgstr "Sağ Ctrl tuşu"
 #: rastona/daten/system.json
 msgid "Rechte Win-Taste"
 msgstr "Sağ Win tuşu"
+
+#: rastona/daten/system.json
+msgid "Leuchttasten"
+msgstr "Işıklı tuşlar"
+
+#: rastona/daten/system.json
+msgid "Rastona steuert das Licht der Tastatur"
+msgstr "Klavyenin ışığını Rastona yönetir"
+
+#: rastona/daten/system.json
+msgid "Für die Keychron Q6 am Kabel. Schaltest du es aus, leuchtet sie wieder wie vorher."
+msgstr "Kabloyla bağlı Keychron Q6 için. Kapatırsan klavye yine eskisi gibi yanar."
+
+#: rastona/daten/system.json
+msgid "keychron q6 rgb beleuchtung leuchten leuchttasten led farbe qmk via"
+msgstr "keychron q6 rgb aydınlatma ışık ışıklı tuşlar led renk qmk via"
+
+#: rastona/daten/system.json
+msgid "Beim Halten von Win zeigen, was geht"
+msgstr "Win basılıyken neyin işe yaradığını göster"
+
+#: rastona/daten/system.json
+msgid "Nur die Tasten bleiben hell, die gerade etwas tun. Braucht eine neuere Firmware."
+msgstr "Yalnızca o anda bir iş yapan tuşlar yanık kalır. Daha yeni bir aygıt yazılımı gerekir."
+
+#: rastona/daten/system.json
+msgid "Sonst leuchtet sie"
+msgstr "Diğer zamanlarda ışığı"
+
+#: rastona/daten/system.json
+msgid "In der Farbe des Skins"
+msgstr "Temanın renginde"
+
+#: rastona/daten/system.json
+msgid "Wie an der Tastatur eingestellt"
+msgstr "Klavyede ayarlandığı gibi"
+
+#: rastona/daten/system.json
+msgid "Lautstärke auf F1 bis F12 zeigen"
+msgstr "Ses düzeyini F1 ile F12 arasında göster"
+
+#: rastona/daten/system.json
+msgid "Dreh am Knopf, und die Reihe füllt sich. Braucht eine neuere Firmware."
+msgstr "Düğmeyi çevir, sıra dolsun. Daha yeni bir aygıt yazılımı gerekir."
 
 #: rastona/daten/system.json
 msgid "Weitere Umbauten"
@@ -19733,6 +19805,68 @@ msgstr "Diğer yer imleri"
 #: rastona/lesezeichen.py
 msgid "Mobile Lesezeichen"
 msgstr "Telefondaki yer imleri"
+
+#: rastona/leuchttasten.py
+msgid "Tastatur weg"
+msgstr "Klavye çıkarıldı"
+
+#: rastona/leuchttasten.py
+msgid "Die Tastatur antwortet nicht"
+msgstr "Klavye yanıt vermiyor"
+
+#. {0} = self.zahl
+#: rastona/leuchttasten.py
+msgid "{0} Lämpchen passen zu keiner Q6"
+msgstr "{0} ışık hiçbir Q6 ile uyuşmuyor"
+
+#. {0} = was
+#: rastona/leuchttasten.py
+msgid "Die Tastatur lehnt ab: {0}"
+msgstr "Klavye reddediyor: {0}"
+
+#: rastona/leuchttasten.py
+msgid "rastona: Leuchttasten:"
+msgstr "rastona: ışıklı tuşlar:"
+
+#: rastona/leuchttasten.py
+msgid "Deine Tastatur kann mitmachen"
+msgstr "Klavyen de katılabilir"
+
+#: rastona/leuchttasten.py
+msgid "Hältst du Win, leuchten nur die Tasten, die gerade etwas tun."
+msgstr "Win tuşunu basılı tutarsan yalnızca o anda bir iş yapan tuşlar yanar."
+
+#: rastona/leuchttasten.py
+msgid "Die Tastatur lässt Rastona nicht hinein"
+msgstr "Klavye Rastona’yı içeri almıyor"
+
+#: rastona/leuchttasten.py
+msgid "Zieh das Kabel der Tastatur einmal ab und steck es wieder an."
+msgstr "Klavyenin kablosunu bir kez çıkarıp yeniden tak."
+
+#: rastona/leuchttasten.py
+msgid "Alle Tasten leuchten gleich"
+msgstr "Bütün tuşlar aynı yanıyor"
+
+#: rastona/leuchttasten.py
+msgid "Für einzelne Tasten braucht deine Tastatur eine neuere Firmware. Die Farbe des Skins hat sie schon."
+msgstr "Tek tek tuşlar için klavyenin daha yeni bir aygıt yazılımına ihtiyacı var. Temanın rengini şimdiden gösterebiliyor."
+
+#: rastona/leuchttasten.py
+msgid "Deine Tastatur braucht eine neuere Firmware"
+msgstr "Klavyenin daha yeni bir aygıt yazılımına ihtiyacı var"
+
+#: rastona/leuchttasten.py
+msgid "Erst damit kann Rastona ihr Licht steuern."
+msgstr "Rastona ışığını ancak o zaman yönetebilir."
+
+#: rastona/leuchttasten.py
+msgid "Steck sie einmal ab und wieder an."
+msgstr "Klavyeyi bir kez çıkarıp yeniden tak."
+
+#: rastona/leuchttasten.py
+msgid "So geht das"
+msgstr "Şöyle yapılır"
 
 #: rastona/lupe.py
 msgid "rastona: Lupe folgt dem Text hier nicht:"

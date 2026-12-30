@@ -10,7 +10,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 
-from . import design, einstellungen, programme, regeln, schirme, skins, tasten
+from . import design, einstellungen, leuchttasten, programme, regeln, schirme, skins, tasten
 from .fenster import platz_in
 
 UMGEBUNG = """# Umgebungsvariablen für Programme, die in Rastona starten. Eine je Zeile: NAME=Wert
@@ -274,6 +274,8 @@ class Werkstatt(QObject):
         aus = tasten.tipptasten(self.wirksam()) | self.k.gesten.tipps()
         if "diktieren" in aus:      # Halten und Antippen erklären sich verschieden
             aus["diktat:" + self.r("diktat.taste")] = aus["diktieren"]
+        if leuchttasten.finde():
+            aus["lichttastatur"] = ["Win"]
         return aus
 
     @pyqtProperty(int, notify=tastenGeaendert)

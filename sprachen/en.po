@@ -1040,7 +1040,7 @@ msgstr "Restore point before every update"
 msgid "Geht nach einem Update etwas nicht mehr, stellst du das System damit wieder zurück."
 msgstr "If something stops working after an update, you can use it to put the system back."
 
-#: rastona/auskunft.py rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/leuchttasten.py rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Einschalten"
 msgstr "Turn on"
 
@@ -2988,7 +2988,7 @@ msgstr "Shift"
 msgid "Strg"
 msgstr "Ctrl"
 
-#: rastona/bildtastatur.py rastona/qml/Tastaturkarte.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/rundgang/Uebungen.qml rastona/tasten.py
+#: rastona/bildtastatur.py rastona/qml/Tastaturkarte.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/rundgang/Uebungen.qml rastona/tasten.py rastona/werkstatt.py
 msgid "Win"
 msgstr "Win"
 
@@ -5760,6 +5760,34 @@ msgstr "Copy here and paste there."
 #: rastona/daten/anleitungen.json
 msgid "Übertragen wird nur Text, keine Bilder."
 msgstr "Only text is transferred, no pictures."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Tastatur zeigt dir, was geht"
+msgstr "The keyboard shows you what works"
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Win-Taste, und nur die Tasten leuchten, die gerade etwas tun."
+msgstr "Hold the Win key, and only the keys that do something right now light up."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne die Einstellungen und schalte die Leuchttasten ein."
+msgstr "Open the settings and turn on the glowing keys."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Win-Taste. Gleiche Farbe heißt: gehört zusammen."
+msgstr "Hold the Win key. The same color means: these belong together."
+
+#: rastona/daten/anleitungen.json
+msgid "Nimm Umschalt oder Strg dazu. Dann leuchten andere Tasten."
+msgstr "Add Shift or Ctrl. Then other keys light up."
+
+#: rastona/daten/anleitungen.json
+msgid "Dreh am Knopf. Die Lautstärke läuft über die Tasten F1 bis F12."
+msgstr "Turn the knob. The volume runs across the keys F1 to F12."
+
+#: rastona/daten/anleitungen.json
+msgid "Einzelne Tasten leuchten erst mit einer neueren Firmware. Sonst zeigt die Tastatur die Farbe des Skins."
+msgstr "Single keys only light up with newer firmware. Otherwise the keyboard shows the color of the skin."
 
 #: rastona/daten/anleitungen.json
 msgid "Das Handy als Webcam nutzen"
@@ -9700,6 +9728,50 @@ msgstr "Right Ctrl key"
 #: rastona/daten/system.json
 msgid "Rechte Win-Taste"
 msgstr "Right Win key"
+
+#: rastona/daten/system.json
+msgid "Leuchttasten"
+msgstr "Glowing keys"
+
+#: rastona/daten/system.json
+msgid "Rastona steuert das Licht der Tastatur"
+msgstr "Rastona controls the keyboard light"
+
+#: rastona/daten/system.json
+msgid "Für die Keychron Q6 am Kabel. Schaltest du es aus, leuchtet sie wieder wie vorher."
+msgstr "For the Keychron Q6 on its cable. Turn it off and the keyboard glows as it did before."
+
+#: rastona/daten/system.json
+msgid "keychron q6 rgb beleuchtung leuchten leuchttasten led farbe qmk via"
+msgstr "keychron q6 rgb backlight lighting glowing keys led color qmk via"
+
+#: rastona/daten/system.json
+msgid "Beim Halten von Win zeigen, was geht"
+msgstr "Show what works while you hold Win"
+
+#: rastona/daten/system.json
+msgid "Nur die Tasten bleiben hell, die gerade etwas tun. Braucht eine neuere Firmware."
+msgstr "Only the keys that do something right now stay lit. Needs newer firmware."
+
+#: rastona/daten/system.json
+msgid "Sonst leuchtet sie"
+msgstr "The rest of the time it glows"
+
+#: rastona/daten/system.json
+msgid "In der Farbe des Skins"
+msgstr "In the color of the skin"
+
+#: rastona/daten/system.json
+msgid "Wie an der Tastatur eingestellt"
+msgstr "As set on the keyboard"
+
+#: rastona/daten/system.json
+msgid "Lautstärke auf F1 bis F12 zeigen"
+msgstr "Show the volume on F1 to F12"
+
+#: rastona/daten/system.json
+msgid "Dreh am Knopf, und die Reihe füllt sich. Braucht eine neuere Firmware."
+msgstr "Turn the knob and the row fills up. Needs newer firmware."
 
 #: rastona/daten/system.json
 msgid "Weitere Umbauten"
@@ -19708,6 +19780,68 @@ msgstr "Other bookmarks"
 #: rastona/lesezeichen.py
 msgid "Mobile Lesezeichen"
 msgstr "Mobile bookmarks"
+
+#: rastona/leuchttasten.py
+msgid "Tastatur weg"
+msgstr "Keyboard gone"
+
+#: rastona/leuchttasten.py
+msgid "Die Tastatur antwortet nicht"
+msgstr "The keyboard does not answer"
+
+#. {0} = self.zahl
+#: rastona/leuchttasten.py
+msgid "{0} Lämpchen passen zu keiner Q6"
+msgstr "{0} lights do not match any Q6"
+
+#. {0} = was
+#: rastona/leuchttasten.py
+msgid "Die Tastatur lehnt ab: {0}"
+msgstr "The keyboard refuses: {0}"
+
+#: rastona/leuchttasten.py
+msgid "rastona: Leuchttasten:"
+msgstr "rastona: glowing keys:"
+
+#: rastona/leuchttasten.py
+msgid "Deine Tastatur kann mitmachen"
+msgstr "Your keyboard can join in"
+
+#: rastona/leuchttasten.py
+msgid "Hältst du Win, leuchten nur die Tasten, die gerade etwas tun."
+msgstr "When you hold Win, only the keys that do something right now light up."
+
+#: rastona/leuchttasten.py
+msgid "Die Tastatur lässt Rastona nicht hinein"
+msgstr "The keyboard does not let Rastona in"
+
+#: rastona/leuchttasten.py
+msgid "Zieh das Kabel der Tastatur einmal ab und steck es wieder an."
+msgstr "Unplug the keyboard cable once and plug it back in."
+
+#: rastona/leuchttasten.py
+msgid "Alle Tasten leuchten gleich"
+msgstr "All keys glow the same"
+
+#: rastona/leuchttasten.py
+msgid "Für einzelne Tasten braucht deine Tastatur eine neuere Firmware. Die Farbe des Skins hat sie schon."
+msgstr "For single keys, your keyboard needs newer firmware. It already shows the color of the skin."
+
+#: rastona/leuchttasten.py
+msgid "Deine Tastatur braucht eine neuere Firmware"
+msgstr "Your keyboard needs newer firmware"
+
+#: rastona/leuchttasten.py
+msgid "Erst damit kann Rastona ihr Licht steuern."
+msgstr "Only then can Rastona control its light."
+
+#: rastona/leuchttasten.py
+msgid "Steck sie einmal ab und wieder an."
+msgstr "Unplug it once and plug it back in."
+
+#: rastona/leuchttasten.py
+msgid "So geht das"
+msgstr "Here is how"
 
 #: rastona/lupe.py
 msgid "rastona: Lupe folgt dem Text hier nicht:"
