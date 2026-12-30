@@ -104,6 +104,15 @@ kbd{font:inherit;font-weight:700;font-size:.88em;padding:2px 8px;border-radius:5
 #gal img{width:100%;aspect-ratio:16/9;border-radius:8px;box-shadow:0 0 0 1px var(--linie);margin-bottom:8px}
 #gal button[aria-pressed=true] img{box-shadow:0 0 0 4px var(--akzent)}
 #skinsatz{margin-top:26px;min-height:3.1em}
+#gal img{transition:transform .15s}#gal button:hover img{transform:scale(1.03)}
+#gross{width:min(1240px,calc(100vw - 48px),calc((100vh - 230px)*16/9 + 56px));max-width:none;max-height:none;margin:auto;padding:24px 28px;border:0;border-radius:12px;background:var(--fenster);color:var(--text);box-shadow:0 0 0 1px var(--linie),0 40px 90px #000b}
+#gross::backdrop{background:#080b0fd9}
+#gross .kopf{display:flex;justify-content:space-between;align-items:start;gap:20px;margin-bottom:16px}#gross h2{font-size:30px;line-height:1.15}#gross .kopf p{color:var(--nebentext);margin-top:4px}
+#gross button:not(.knopf){flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--nebentext)}#gross button svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#gross button:disabled{opacity:.35;cursor:default}
+#band{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:8px;box-shadow:0 0 0 1px var(--linie);background:var(--flaeche)}#band::-webkit-scrollbar{display:none}
+#band img{flex:0 0 100%;width:100%;aspect-ratio:16/9;scroll-snap-align:start;scroll-snap-stop:always}
+#gross .fuss{display:flex;align-items:center;gap:14px;margin-top:16px}#gross .fuss p{min-width:0;font-weight:650}#gross .fuss p span{color:var(--nebentext);font-weight:400;margin-left:8px}#gross .fuss .knopf{margin-left:auto}
 
 /* Drin */
 .vier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px clamp(28px,4vw,56px);margin-top:48px}
@@ -158,7 +167,8 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 @media(max-width:1100px){#leute .k{grid-template-columns:repeat(2,minmax(0,1fr))}#leute .p:last-child{grid-column:1/-1}}
 @media(max-width:1000px){#gal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:820px){#handy .buehne,.funk{grid-template-columns:minmax(0,1fr)}.schirm{order:-1;aspect-ratio:4/3}.phon>div{min-height:0}#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}}
-@media(max-width:620px){#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
+@media(max-height:560px) and (min-width:561px){#gross{width:calc(100vw - 16px);padding:12px 14px;display:none;grid-template-columns:auto minmax(170px,1fr);grid-template-rows:auto 1fr;gap:10px 18px}#gross[open]{display:grid}#band{grid-row:1/3;width:min(calc((100vh - 40px)*16/9),calc(100vw - 260px));align-self:center}#gross .kopf{grid-column:2;grid-row:1;margin:0;gap:8px}#gross h2{font-size:22px}#gross .kopf p{font-size:14px;line-height:1.35}#gross .fuss{grid-column:2;margin:0;flex-wrap:wrap;align-self:end}#gross .fuss p{width:100%;order:-1}#gross .fuss .knopf{margin:0;padding-inline:14px;font-size:15px;width:100%;justify-content:center}}
+@media(max-width:620px){#gross{width:100vw;padding:18px 12px;border-radius:0}#gross .fuss{flex-wrap:wrap}#gross .fuss .knopf{width:100%;justify-content:center}#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
 @media(max-width:760px){.vier,.mehr,#wort dl{grid-template-columns:minmax(0,1fr)}.vier,.mehr{gap:48px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head><body>
@@ -188,7 +198,10 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <section id="leute"><div class="weiss band"><div class="in"><h2>Neun Leute, neun Schreibtische, ein Rastona</h2><p class="vor">Sonst muss sich die Familie auf ein Aussehen einigen. Rastona passt sich dem an, der sich anmeldet, vom ersten Klick bis zum eigenen Server.</p></div></div><div class="k"></div></section>
 
 
-<section id="skins" class="band"><div class="in"><h2>Zweiundzwanzig Skins, und jeder darf anders sein</h2><p class="vor">Ein Skin ändert Farben, Leiste, Startmenü und Fenster auf einmal. Klick einen an, diese Seite zieht mit um.</p><div id="gal"></div><p id="skinsatz" aria-live="polite"></p></div></section>
+<section id="skins" class="band"><div class="in"><h2>Zweiundzwanzig Skins, und jeder darf anders sein</h2><p class="vor">Ein Skin ändert Farben, Leiste, Startmenü und Fenster auf einmal. Klick einen an: Du siehst ihn groß in drei Bildern, und diese Seite zieht mit um.</p><div id="gal"></div><p id="skinsatz" aria-live="polite"></p></div></section>
+<dialog id="gross" aria-labelledby="gn"><div class="kopf"><div><h2 id="gn"></h2><p></p></div><button data-g="zu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="band" tabindex="0" role="group" aria-label="Drei Bilder zum Wischen"></div>
+<div class="fuss"><button data-g="-1" aria-label="Voriges Bild"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-g="1" aria-label="Nächstes Bild"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><p aria-live="polite"></p><button class="knopf" data-g="los">Diesen Skin ausprobieren</button></div></dialog>
 
 <section id="drin" class="weiss band"><div class="in"><h2>Vier Dinge, die du nie wieder hergibst</h2><p class="vor">Echte Bilder aus Rastona. Alle vier kannst du oben am Schreibtisch gleich anfassen.</p>
 <div class="vier">
@@ -306,7 +319,15 @@ $('.wahl').innerHTML=P.map(p=>`<button data-p="${p[0]}">${p[2]}</button>`).join(
 const person=(k,merke)=>{const p=P.find(p=>p[0]===k);desk.profil(k);skin(p[1],merke,k);$$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));$('#wersatz').innerHTML=`<b>${p[2]}</b> ${p[3]}`;$('#setuphin').classList.toggle('an',k==='buero')};
 {const p=P.find(p=>p[1]===alt);person(p?p[0]:'umsteiger');if(!p&&by(alt)){desk.skin(alt);skin(alt)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;person(b.dataset.p,1);if(b.dataset.hin)$('#probieren').scrollIntoView()});
-$$('#gal [data-s]').forEach(b=>b.addEventListener('click',()=>desk.skin(b.dataset.s)));
+/* Skins groß: drei Bilder zum Wischen */
+{const g=$('#gross'),band=$('#band'),T=['Fenster','Startmenü','Uhr und Widgets'];let n=0;
+const zeige=()=>{g.querySelector('.fuss p').innerHTML=`${T[n]}<span>${n+1} von 3</span>`;g.querySelector('[data-g="-1"]').disabled=!n;g.querySelector('[data-g="1"]').disabled=n===2};
+const geh=i=>{i=Math.max(0,Math.min(2,i));band.scrollTo({left:i*band.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+band.addEventListener('scroll',()=>{const i=Math.round(band.scrollLeft/band.clientWidth);if(i!==n&&i>=0&&i<3){n=i;zeige()}});
+g.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();e.stopPropagation();geh(n+d)}});
+g.addEventListener('close',()=>R.style.overflow='');
+g.addEventListener('click',e=>{if(e.target===g)return g.close();const b=e.target.closest('[data-g]')?.dataset.g;if(!b)return;if(b==='zu')g.close();else if(b==='los'){g.close();$('#probieren').scrollIntoView()}else geh(n+ +b)});
+$$('#gal [data-s]').forEach(b=>b.addEventListener('click',()=>{const s=by(b.dataset.s);desk.skin(s.id);$('#gn').textContent=s.n;g.querySelector('.kopf p').textContent=s.b;band.innerHTML=T.map((t,i)=>`<img src="img/gross/${s.id}-${i+1}.webp" alt="Skin ${s.n}: ${t}" width="1600" height="900">`).join('');n=0;zeige();g.showModal();R.style.overflow='hidden';band.scrollLeft=0;band.focus({preventScroll:true})}))}
 $('#kb').innerHTML='<span>Fenster schieben:</span>'+[['Q','oben links'],['W','oben rechts'],['A','unten links'],['S','unten rechts'],['ArrowLeft','linke Hälfte','←'],['ArrowRight','rechte Hälfte','→'],['ArrowUp','ganz groß','↑'],['ArrowDown','kleiner','↓']].map(t=>`<button data-t="${t[0]}" aria-label="Fenster: ${t[1]}" title="${t[1]}">${t[2]||t[0]}</button>`).join('');
 $('#kb').addEventListener('click',e=>{const b=e.target.closest('button');b&&desk.taste(b.dataset.t)});
 $('#oe').addEventListener('click',e=>{const o=e.target.closest('button')?.dataset.o;if(!o)return;e.stopPropagation();['ablage','zeit','einstellungen','ki'].includes(o)?desk.zeig(o):o==='start'?desk.startmenue():o==='spiel'?desk.spielmodus():desk.starte(o)});
