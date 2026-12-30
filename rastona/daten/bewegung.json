@@ -122,5 +122,13 @@
   {"teile": [6], "kasten": [120, 100, 300, 300], "runde": 70, "um": [270, 250]},
   {"teile": [7], "kasten": [368, 264, 140, 140], "runde": 31, "um": [438, 334]},
   {"teile": [8], "kasten": [830, 90, 360, 590]},
-  {"teile": [9], "kasten": [930, 640, 160, 170], "puls": 0.6, "dauer": 3, "weg": [0, 6]}]}
+  {"teile": [9], "kasten": [930, 640, 160, 170], "puls": 0.6, "dauer": 3, "weg": [0, 6]}]},
+ "zeichenregen": {"ebenen": [
+  {"teile": [2], "kasten": [0, 0, 1440, 900], "fall": 14},
+  {"teile": [3], "kasten": [0, 0, 1440, 900], "fall": 30},
+  {"teile": [4], "kasten": [0, 0, 1440, 900], "fall": 52}]},
+ "arena": {"ebenen": [
+  {"teile": [2], "kasten": [440, 0, 880, 340], "weg": [60, 14], "dauer": 34, "puls": 0.6},
+  {"teile": [3], "kasten": [960, 240, 480, 270], "dauer": 8, "puls": 0.8},
+  {"teile": [4], "kasten": [583, 246, 100, 100], "dauer": 5, "puls": 0.8}]}
 }
