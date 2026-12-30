@@ -88,13 +88,13 @@ if [ "$zurueck" = 1 ]; then
     ja "Rastona von diesem Rechner entfernen? Deine Dateien und die andere Oberfläche bleiben."
     p=rastona
     if [ ! -e /usr/share/rastona/rastona ] && [ -e /usr/share/kniff/kniff/daten ]; then p=kniff liste=/usr/share/kniff/dateiliste; fi      # der Name bis 0.62
-    if hat dpkg && dpkg -s $p >/dev/null 2>&1; then mit_rechten apt-get remove ${immer:+-y} $p
+    if hat dpkg && dpkg -s $p >/dev/null 2>&1; then mit_eingabe mit_rechten apt-get remove ${immer:+-y} $p
     elif hat rpm && rpm -q $p >/dev/null 2>&1; then
-        if hat dnf; then mit_rechten dnf remove ${immer:+-y} $p; else mit_rechten zypper ${immer:+-n} remove $p; fi
+        if hat dnf; then mit_eingabe mit_rechten dnf remove ${immer:+-y} --setopt=clean_requirements_on_remove=False $p; else mit_eingabe mit_rechten zypper ${immer:+-n} remove $p; fi
         # Der Schlüssel der Paketquelle; während des Entfernens ist die Datenbank dafür gesperrt.
         schluessel=$(rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*\(Rastona\|Kniff\) Paketquelle.*//p')
         if [ -n "$schluessel" ]; then mit_rechten rpm -e $schluessel; fi
-    elif hat pacman && pacman -Q $p >/dev/null 2>&1; then mit_rechten pacman -R ${immer:+--noconfirm} $p
+    elif hat pacman && pacman -Q $p >/dev/null 2>&1; then mit_eingabe mit_rechten pacman -R ${immer:+--noconfirm} $p
     elif [ -r "$liste" ]; then weg_nach_liste ganz $p
     else stopp "Rastona ist hier nicht eingerichtet."; fi
     echo "Rastona ist entfernt. Deine Einstellungen liegen noch in ~/.config/rastona."

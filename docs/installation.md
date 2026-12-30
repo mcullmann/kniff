@@ -175,7 +175,9 @@ Die bisherige Oberfläche, ihre Einstellungen und das Anmeldebild bleiben sonst 
 wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --zurueck
 ```
 
-Mitinstallierte Pakete bleiben zunächst. Unter Linux Mint, Ubuntu und Debian nennt `sudo apt autoremove` diejenigen, die kein anderes Programm mehr braucht. Vor der Bestätigung empfiehlt sich ein Blick auf die Liste.
+Zuerst fragt das Skript, danach die Paketverwaltung nach einer Bestätigung. Ohne Rückfragen, bis auf das Passwort: `--zurueck --ja`.
+
+Mitinstallierte Pakete bleiben zunächst. Diejenigen, die kein anderes Programm mehr braucht, nennt unter Linux Mint, Ubuntu und Debian `sudo apt autoremove`, unter Fedora `sudo dnf autoremove`, unter Arch `pacman -Qdt`. Vor der Bestätigung empfiehlt sich ein Blick auf die Liste.
 
 ## 6 Paketnamen je Distribution
 

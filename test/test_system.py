@@ -251,5 +251,13 @@ class Wege(unittest.TestCase):
         self.assertEqual(z("alpine", 0, "Installed:   Available:\nvlc-3.0-r0  < 3.1-r0\n"), 1)
 
 
+class Einrichten(unittest.TestCase):
+    def test_paketverwaltung_fragt_am_terminal(self):
+        """Bei „wget … | sh“ ist die Eingabe das Skript selbst. Fragt die Paketverwaltung dort nach, bricht sie ab."""
+        for nr, z in enumerate((WURZEL / "installieren").read_text("utf-8").splitlines(), 1):
+            for ruf in re.findall(r"(\S+ )?mit_rechten (?:apt-get|dnf|zypper|pacman) [^;]*(?:install|remove|-S|-U|-R)\b", z):
+                self.assertEqual(ruf, "mit_eingabe ", f"installieren:{nr}")
+
+
 if __name__ == "__main__":
     unittest.main()
