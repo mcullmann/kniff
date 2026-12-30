@@ -414,36 +414,75 @@ def widgets_hinter_der_uhr():
     assert warte(lambda: x.aktiv == a), "Escape schließt die Widgets nicht"
 
 
+def lege_widgets(inhalt):
+    """Startet die Oberfläche mit diesem Aufbau der Widgets neu; None: ohne eigenen."""
+    datei = ordner() / "widgets.json"
+    warte(lambda: False, .8)        # Was die Oberfläche noch zu speichern hat, käme sonst danach
+    if inhalt is None:
+        datei.unlink(missing_ok=True)
+    else:
+        datei.write_bytes(inhalt)
+    vorher = subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split()
+    subprocess.run(["rastona", "neustart"], check=True)
+    assert warte(lambda: subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split() not in (vorher, []), 6)
+
+
 @probe
 def widget_am_rand():
     """Ein angedocktes Widget nimmt Fenstern seinen Streifen weg, und wer es wegnimmt, gibt ihn zurück."""
     datei = ordner() / "widgets.json"
     alt = datei.read_bytes() if datei.is_file() else None
-
-    def neu(inhalt):
-        warte(lambda: False, .8)        # Was die Oberfläche noch zu speichern hat, käme sonst danach
-        if inhalt is None:
-            datei.unlink(missing_ok=True)
-        else:
-            datei.write_bytes(inhalt)
-        vorher = subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split()
-        subprocess.run(["rastona", "neustart"], check=True)
-        assert warte(lambda: subprocess.run(["pgrep", "-f", "rastona.shell"], capture_output=True, text=True).stdout.split() not in (vorher, []), 6)
-
     a, = fenster(1)
     breit = x.frei(0)[2]
     o = {"immer": True, "ebene": "platz", "ecke": "ro", "dx": 8, "dy": 8, "kbreite": 300, "text": "Hallo"}
     try:
-        neu(json.dumps({"spalten": [[{"id": "rand", "art": "notiz", "o": o}, {"id": "vorn", "art": "ablage", "o": {**o, "ebene": "vorn", "ecke": "lu"}}], [], []]}).encode())
+        lege_widgets(json.dumps({"spalten": [[{"id": "rand", "art": "notiz", "o": o}, {"id": "vorn", "art": "ablage", "o": {**o, "ebene": "vorn", "ecke": "lu"}}], [], []]}).encode())
         assert warte(lambda: x.frei(0)[2] == breit - 308, 8), ("Kein Platz gelassen", x.frei(0), breit)
         x.aktiviere(a)
         assert warte(lambda: x.aktiv == a)
         taste("super+Up")
         assert warte(lambda: x.rahmen(a)[2] <= breit - 308), ("Das große Fenster liegt unter dem Widget", x.rahmen(a))
     finally:
-        neu(alt)
+        lege_widgets(alt)
     assert warte(lambda: x.frei(0)[2] == breit, 8), ("Der Rand bleibt belegt", x.frei(0))
     warte(lambda: False, 3)     # erst dann hat die neu gestartete Oberfläche auch ihre Tasten wieder
+
+
+@probe
+def widgets_oben_und_auf_zwei_bildschirmen():
+    """Angedockt wird auch oben und an der Grenze zwischen zwei Bildschirmen; der andere Bildschirm bleibt jeweils frei."""
+    b, h = x.flaechenmass()
+    m = b // 2
+    datei = ordner() / "widgets.json"
+    alt = datei.read_bytes() if datei.is_file() else None
+    subprocess.run(["xrandr", "--setmonitor", "L", f"{m}/300x{h}/200+0+0", "screen"], check=True)
+    subprocess.run(["xrandr", "--setmonitor", "R", f"{b - m}/300x{h}/200+{m}+0", "none"], check=True)
+    o = {"immer": True, "ebene": "platz", "dx": 8, "dy": 8, "kbreite": 300, "khoehe": 120, "text": "Hallo"}
+    try:
+        assert warte(lambda: len(x.schirme()) == 2)
+        warte(lambda: False, 2)     # bis die Leiste auf ihren Bildschirm gerückt ist
+        links, rechts = x.frei(0), x.frei(1)
+        lege_widgets(json.dumps({"spalten": [[{"id": "oben", "art": "notiz", "o": {**o, "oben": True, "ecke": "lo", "schirm": "R"}},
+                                     {"id": "grenze", "art": "notiz", "o": {**o, "ecke": "ro", "schirm": "L"}}], [], []]}).encode())
+        assert warte(lambda: x.frei(1) == (m, 128, rechts[2], rechts[3] - 128), 8), ("Oben auf dem rechten Bildschirm kein Platz", x.frei(1), rechts)
+        assert warte(lambda: x.frei(0) == (0, links[1], links[2] - 308, links[3]), 8), ("An der Grenze kein Platz", x.frei(0), links)
+        a, = fenster(1)
+        for start, frei in ((m + 100, lambda: x.frei(1)), (100, lambda: x.frei(0))):
+            x.setze(a, (start, 300, 400, 300))
+            assert warte(lambda: abs(x.rahmen(a)[0] - start) < 5)
+            x.aktiviere(a)
+            assert warte(lambda: x.aktiv == a)
+            taste("super+Up")
+            f = frei()
+            assert warte(lambda: all(abs(i - j) < 14 for i, j in zip(x.rahmen(a), f))), ("Das große Fenster füllt die freie Fläche nicht", x.rahmen(a), f)
+            taste("super+Down")
+            warte(lambda: False, .5)
+    finally:
+        lege_widgets(alt)
+        for n in "RL":
+            subprocess.run(["xrandr", "--delmonitor", n], check=False)
+        warte(lambda: len(x.schirme()) == 1)
+    warte(lambda: False, 3)
 
 
 def titel(n):

@@ -6,19 +6,27 @@ ColumnLayout {
     id: feld
     required property var karte
     readonly property bool offen: Widgets.allgemein.bastler
-    readonly property string ort: !karte.o.immer ? "" : karte.o.ebene !== "platz" ? karte.o.ebene : karte.o.ecke[0] === "l" ? "links" : "rechts"
+    readonly property string ort: !karte.o.immer ? "" : karte.o.ebene !== "platz" ? karte.o.ebene : karte.o.oben ? "oben" : karte.o.ecke[0] === "l" ? "links" : "rechts"
     spacing: 8
     Umschalter { text: "Auf dem Schreibtisch zeigen"; checked: feld.karte.o.immer; onToggled: Widgets.docke(feld.karte.kennung, checked ? "tisch" : "") }
     Auswahl {
         visible: feld.karte.o.immer
         Layout.fillWidth: true
-        readonly property var orte: [["tisch", "Hinter den Fenstern"], ["vorn", "Immer im Vordergrund"], ["links", "Am linken Rand, Fenster daneben"], ["rechts", "Am rechten Rand, Fenster daneben"]]
+        readonly property var orte: [["tisch", "Hinter den Fenstern"], ["vorn", "Immer im Vordergrund"], ["links", "Am linken Rand, Fenster daneben"], ["rechts", "Am rechten Rand, Fenster daneben"], ["oben", "Am oberen Rand, Fenster darunter"]]
         Accessible.name: "Wo es liegt"
         model: orte.map(o => o[1])
         currentIndex: orte.findIndex(o => o[0] === feld.ort)
         onActivated: i => Widgets.docke(feld.karte.kennung, orte[i][0])
     }
-    Schrift { visible: feld.karte.o.immer; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Oder zieh das Widget mit der Maus an den linken oder rechten Bildschirmrand. Fenster legen sich dann daneben." }
+    Auswahl {
+        visible: feld.karte.o.immer && Widgets.schirme.length > 0
+        Layout.fillWidth: true
+        Accessible.name: "Auf welchem Bildschirm"
+        model: Widgets.schirme.map(s => s.text)
+        currentIndex: { feld.karte.o.schirm; return Widgets.schirme.findIndex(s => s.name === Widgets.schirmVon(feld.karte.kennung)); }
+        onActivated: i => Widgets.aufSchirm(feld.karte.kennung, Widgets.schirme[i].name)
+    }
+    Schrift { visible: feld.karte.o.immer; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Oder zieh das Widget mit der Maus nach links, rechts oder oben an den Bildschirmrand. Fenster machen ihm dann Platz." }
     Knopf { text: "Für Experten"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
     Loader {
         Layout.fillWidth: true

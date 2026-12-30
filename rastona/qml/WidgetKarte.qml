@@ -111,8 +111,8 @@ Item {
                             onCanceled: ende(null)
                             onReleased: {
                                 const m = mitte(), p = K.mausort();
-                                const s = Lage.schirmVon(p.x, p.y, K.lage.tisch, K.lage.schirmnr), rand = Lage.randVon(Qt.rect(s.echtx + 99, 0, 1, 1), p, s, K.lage.tisch);
-                                if (draussen && rand) { Widgets.lege(karte.kennung, { schirm: s.name }); Widgets.docke(karte.kennung, rand); }
+                                const s = Lage.schirmVon(p.x, p.y, K.lage.tisch, K.lage.schirmnr), rand = Lage.randVon(null, p, s, K.lage.tisch);
+                                if (draussen && rand) Widgets.dockeBei(karte.kennung, rand, s.name, null);
                                 else if (draussen) Widgets.lege(karte.kennung, Object.assign({ ebene: "tisch" }, Lage.ecke(Qt.rect(p.x - 60, p.y - 20, Widgets.allgemein.breite, flaeche.height), K.lage.tisch, K.lage.schirmnr)));
                                 ende(karte.gezogen ? karte.zeit.ort(karte.kennung, m.x, m.y) : null);
                             }

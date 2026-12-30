@@ -12,12 +12,13 @@ function schirmVon(x, y, schirme, haupt) {
     return schirme.find(s => x >= s.echtx && x < s.echtx + s.width && y >= s.echty && y < s.echty + s.height) || schirme[haupt] || schirme[0];
 }
 
-// Die Bildschirme ohne die Streifen, die angedockte Widgets am linken oder rechten Rand belegen
+// Die Bildschirme ohne die Streifen, die angedockte Widgets am linken, rechten oder oberen Rand belegen
 function neben(schirme, raender) {
     return schirme.map(s => {
         const f = s.frei, hier = seite => Math.max(0, ...raender.filter(r => r.seite === seite && r.x === s.echtx && r.y === s.echty).map(r => r.dicke));
         const l = Math.max(f.x, s.echtx + hier("links")), re = Math.min(f.x + f.width, s.echtx + s.width - hier("rechts"));
-        return Object.assign({}, s, { frei: Qt.rect(l, f.y, Math.max(re - l, 1), f.height) });
+        const o = Math.max(f.y, s.echty + hier("oben"));
+        return Object.assign({}, s, { frei: Qt.rect(l, o, Math.max(re - l, 1), Math.max(f.y + f.height - o, 1)) });
     });
 }
 
@@ -42,12 +43,20 @@ function naechste(kante, linien) {
     return beste;
 }
 
-// An welchem Rand es beim Loslassen andockt: Die Maus ist ganz außen, oder das Widget berührt den Rand. Liegt dort ein weiterer Bildschirm, zählt nur die Maus.
+// An welchem Rand es beim Loslassen andockt: Die Maus ist ganz außen, oder das Widget (r, darf fehlen) berührt den Rand oder die Leiste dort.
+// Liegt dahinter ein weiterer Bildschirm, muss die Kante genau am Rand liegen, sonst käme man nicht hinüber.
 function randVon(r, maus, s, schirme) {
-    const re = s.echtx + s.width, daneben = x => schirme.some(a => (a.echtx !== s.echtx || a.echty !== s.echty) && (a.echtx + a.width === x || a.echtx === x) && a.echty < s.echty + s.height && s.echty < a.echty + a.height);
-    if (maus.x <= s.echtx + 2 || r.x <= s.echtx + 4 && !daneben(s.echtx)) return "links";
-    if (maus.x >= re - 3 || r.x + r.width >= re - 4 && !daneben(re)) return "rechts";
-    return "";
+    const re = s.echtx + s.width, f = s.frei;
+    if (maus.x <= s.echtx + 2) return "links";
+    if (maus.x >= re - 3) return "rechts";
+    if (maus.y <= s.echty + 2) return "oben";
+    if (!r) return "";
+    const seitlich = x => schirme.some(a => (a.echtx + a.width === x || a.echtx === x) && (a.echtx !== s.echtx || a.echty !== s.echty) && a.echty < s.echty + s.height && s.echty < a.echty + a.height);
+    const darueber = schirme.some(a => a.echty + a.height === s.echty && a.echtx < re && s.echtx < a.echtx + a.width);
+    const beruehrt = (abstand, innen) => innen ? Math.abs(abstand) <= 7 : abstand <= 4;
+    if (beruehrt(r.x - f.x, seitlich(s.echtx))) return "links";
+    if (beruehrt(f.x + f.width - r.x - r.width, seitlich(re))) return "rechts";
+    return beruehrt(r.y - f.y, darueber) ? "oben" : "";
 }
 
 // Linien, an denen Kanten einrasten: der Rand des Bildschirms und die Kanten der anderen Widgets, bündig oder mit Abstand daneben.
@@ -111,6 +120,13 @@ function stapel(alle, abstand) {
         for (let i = g.length - 1, unten = f.y + f.height; i >= 0; i--) { y[i] = Math.max(f.y, Math.min(y[i], unten - h[i] - rand)); unten = y[i]; }
         g.forEach((a, i) => aus[a.id] = { y: y[i], h: h[i] });
     }
+    return aus;
+}
+
+// Dasselbe für den oberen Rand: nebeneinander statt untereinander. Antwort: id -> { x, b }
+function reihe(alle, abstand) {
+    const kipp = r => Qt.rect(r.y, r.x, r.height, r.width), aus = stapel(alle.map(a => Object.assign({}, a, { r: kipp(a.r), f: kipp(a.f) })), abstand);
+    for (const k in aus) aus[k] = { x: aus[k].y, b: aus[k].h };
     return aus;
 }
 

@@ -17948,7 +17948,7 @@ msgid "Arbeitsfläche {0}"
 msgstr "Desktop {0}"
 
 #. {0} = r['schirm']
-#: rastona/kistelle.py rastona/qml/Filmwahl.qml
+#: rastona/kistelle.py rastona/qml/Filmwahl.qml rastona/widgets.py
 msgid "Bildschirm {0}"
 msgstr "Screen {0}"
 
@@ -22177,6 +22177,10 @@ msgstr "At the left edge, windows next to it"
 msgid "Am rechten Rand, Fenster daneben"
 msgstr "At the right edge, windows next to it"
 
+#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+msgid "Am oberen Rand, Fenster darunter"
+msgstr "At the top edge, windows below it"
+
 #: rastona/qml/WidgetGriff.qml
 msgid "Größe wieder von allein"
 msgstr "Automatic size again"
@@ -22223,8 +22227,12 @@ msgid "Wo es liegt"
 msgstr "Where it is"
 
 #: rastona/qml/WidgetMehr.qml
-msgid "Oder zieh das Widget mit der Maus an den linken oder rechten Bildschirmrand. Fenster legen sich dann daneben."
-msgstr "Or drag the widget to the left or right edge of the screen with the mouse. Windows then go next to it."
+msgid "Auf welchem Bildschirm"
+msgstr "On which screen"
+
+#: rastona/qml/WidgetMehr.qml
+msgid "Oder zieh das Widget mit der Maus nach links, rechts oder oben an den Bildschirmrand. Fenster machen ihm dann Platz."
+msgstr "Or drag the widget with the mouse to the left, right or top edge of the screen. Windows will then make room for it."
 
 #: rastona/qml/WidgetMehr.qml
 msgid "Eigener Name"

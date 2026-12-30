@@ -89,12 +89,13 @@ QtObject {
     }
     // Was am selben Rand angedockt ist, überdeckt sich nicht.
     readonly property var randstapel: {
-        const alle = [];
+        const alle = [], oben = [];
         for (let i = 0; i < widgets.count; i++) {
             const w = widgets.objectAt(i), p = w ? w.platz : null;
-            if (p && p.o.ebene === "platz" && !p.zug) alle.push({ id: w.kennung, r: p.wunsch, wo: p.o.ecke[1] === "o" ? p.o.dy : 99999 - p.o.dy, f: p.frei });
+            if (p && p.o.ebene === "platz" && !p.zug && p.oben) oben.push({ id: w.kennung, r: p.wunsch, wo: p.o.ecke[0] === "l" ? p.o.dx : 99999 - p.o.dx, f: p.frei });
+            else if (p && p.o.ebene === "platz" && !p.zug) alle.push({ id: w.kennung, r: p.wunsch, wo: p.o.ecke[1] === "o" ? p.o.dy : 99999 - p.o.dy, f: p.frei });
         }
-        return Lage.stapel(alle, 8);
+        return Object.assign(Lage.stapel(alle, 8), Lage.reihe(oben, 8));
     }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }

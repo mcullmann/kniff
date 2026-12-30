@@ -32,8 +32,8 @@ NACH_ART = {a["art"]: a for a in ARTEN}
 SPALTEN = 5                             # höchstens; ab Werk sind es drei
 # Hat jedes Widget. Der Rest betrifft seinen Platz außerhalb der Fläche hinter der Uhr: „immer“ legt es auf den Schreibtisch, „ebene“
 # hinter die Fenster (tisch), davor (vorn) oder an den Rand, wo Fenster ihm Platz machen (platz). „ecke“ ist die nächste Ecke des
-# Bildschirms (l oder r, dann o oder u, leer: von allein), dx und dy der Abstand zu ihr. So bleibt es auch bei anderer Auflösung am Rand.
-JEDES = {"name": "", "farbe": "", "immer": False, "ebene": "tisch", "schirm": "", "ecke": "", "dx": 14, "dy": 14, "kbreite": 0, "khoehe": 0, "zoom": 100, "deckkraft": 86}
+# Bildschirms (l oder r, dann o oder u, leer: von allein), dx und dy der Abstand zu ihr. Angedockt wird an der Seite der Ecke oder oben. So bleibt es auch bei anderer Auflösung am Rand.
+JEDES = {"name": "", "farbe": "", "immer": False, "ebene": "tisch", "schirm": "", "ecke": "", "dx": 14, "dy": 14, "oben": False, "kbreite": 0, "khoehe": 0, "zoom": 100, "deckkraft": 86}
 GRENZEN = {"dx": (0, 20000), "dy": (0, 20000), "kbreite": (0, 4000), "khoehe": (0, 4000), "zoom": (50, 300), "deckkraft": (0, 100)}
 KLEINSTES = (140, 60)                   # Breite und Höhe, 0 heißt jeweils: von allein
 ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False}
@@ -115,6 +115,7 @@ def bereinigt(o, art):
         o[k] = max(o[k], kleinst) if o[k] else 0
     o["ebene"] = o["ebene"] if o["ebene"] in ("tisch", "vorn", "platz") else "tisch"
     o["ecke"] = o["ecke"] if o["ecke"] in ("lo", "lu", "ro", "ru") else ""
+    o["oben"] = o["oben"] and o["ebene"] == "platz"
     if art == "konzentration" and o["phase"] not in ("arbeit", "pause", "lang"):
         o["phase"] = "arbeit"
     if art == "fresser" and o["was"] not in ("platte", "ram", "cpu"):
@@ -235,6 +236,7 @@ class Widgets(QObject):
     _geprueft = pyqtSignal(object)
     aufbauGeaendert = pyqtSignal()
     randGeaendert = pyqtSignal()
+    schirmeGeaendert = pyqtSignal()
     verbunden = pyqtSignal(str, str)        # wofür, Fehlertext (leer: hat geklappt)
     orteGefunden = pyqtSignal(str, "QVariant")
 
@@ -261,6 +263,8 @@ class Widgets(QObject):
         self.rechner_ = {"last": 0, "speicher": 0, "platte": 0, "frei": "", "takt": None, "verlauf": [], "verlaufram": [], "verlaufgrad": [], "f": {}}
         self.fuehlt, self.alles_fuehlen = False, 0
         self._gefuehlt.connect(self.gefuehlt)
+        k.lageGeaendert.connect(self.schirmeGeaendert)
+        k.anzeige.geaendert.connect(self.schirmeGeaendert)
         self.sichern = QTimer(self, singleShot=True, interval=500)
         self.sichern.timeout.connect(self.speichere)
         self.merken = QTimer(self, singleShot=True, interval=2000)
@@ -333,30 +337,81 @@ class Widgets(QObject):
             self.geaendert()
 
     @pyqtSlot(str, str)
-    def docke(self, kennung, wo):
-        """wo: tisch, vorn, links, rechts oder leer (nur noch hinter der Uhr). Am Rand reiht es sich unter die, die schon dort sind."""
+    def docke(self, kennung, wo, lage=None):
+        """wo: tisch, vorn, links, rechts, oben oder leer (nur noch hinter der Uhr). Am Rand reiht es sich unter die, die schon dort sind."""
         w = self.finde(kennung)[2]
         if not w:
             return
         o = w["o"]
-        if wo in ("links", "rechts"):
+        dort = [a for a in self.alle() if a is not w and a["o"]["immer"] and a["o"]["ebene"] == "platz" and self.schirmname(a["o"]) == self.schirmname(o)]
+        if wo == "oben":
+            rechts = max((a["o"]["dx"] + self.masse.get(a["id"], (344, 0))[0] + 8 for a in dort if a["o"]["oben"] and a["o"]["ecke"] == "lo"), default=8)
+            o.update(immer=True, ebene="platz", oben=True, ecke="lo", dx=rechts, dy=8)
+        elif wo in ("links", "rechts"):
             seite = wo[0]
-            andere = [a for a in self.alle() if a is not w and a["o"]["immer"] and a["o"]["ebene"] == "platz" and a["o"]["ecke"] == seite + "o"]
+            andere = [a for a in dort if not a["o"]["oben"] and a["o"]["ecke"] == seite + "o"]
             unten = max((a["o"]["dy"] + self.masse.get(a["id"], (0, 200))[1] + 8 for a in andere), default=8)
-            o.update(immer=True, ebene="platz", schirm=andere[0]["o"]["schirm"] if andere else o["schirm"], ecke=seite + "o", dx=8, dy=unten)
+            o.update(immer=True, ebene="platz", oben=False, ecke=seite + "o", dx=8, dy=unten)
         elif wo in ("tisch", "vorn"):
             if wo == "vorn" and not o["ecke"]:
                 o["ecke"] = "ro"
             if o["ebene"] == "platz":       # vom Rand weg, sonst sähe man keinen Unterschied
                 o["ecke"] = o["ecke"] if wo == "vorn" else ""
-            o.update(immer=True, ebene=wo)
+            o.update(immer=True, ebene=wo, oben=False)
         else:
             o["immer"] = False
+        o.update(lage or {})
         self.geaendert()
         self.frische_auf(w)
         if w["art"] == "dateien":
             self.lies_quellen()
         self.stelle_uhr()
+
+    @pyqtSlot(str, str, str, "QVariant")
+    def dockeBei(self, kennung, rand, schirm, lage):
+        """Angedockt an der Stelle, an der es losgelassen wurde; ohne lage hinter die, die dort schon sind."""
+        w, lage = self.finde(kennung)[2], aus_js(lage)
+        if w and rand in ("links", "rechts", "oben"):
+            w["o"]["schirm"] = schirm
+            ort = {k: min(max(int(v), 0), GRENZEN[k][1]) for k, v in lage.items() if k in ("dx", "dy") and type(v) in (int, float)} if isinstance(lage, dict) else {}
+            if ort and rand == "oben" and lage.get("ecke") in ("lo", "ro"):
+                ort["ecke"] = lage["ecke"]
+            self.docke(kennung, rand, ort)
+
+    def schirmname(self, o):
+        """Der Bildschirm eines Widgets. Ist seiner gerade nicht angeschlossen, der Hauptbildschirm."""
+        namen = [s["name"] for s in self.k.lage["tisch"]]
+        return o["schirm"] if o["schirm"] in namen else namen[self.k.lage["schirmnr"]] if self.k.lage["schirmnr"] < len(namen) else namen[0]
+
+    @pyqtSlot(str, result=str)
+    def schirmVon(self, kennung):
+        w = self.finde(kennung)[2]
+        return self.schirmname(w["o"]) if w else ""
+
+    @pyqtProperty("QVariant", notify=schirmeGeaendert)
+    def schirme(self):
+        """Bildschirme zur Auswahl, mit derselben Nummer wie in den Einstellungen; bei nur einem gibt es nichts zu wählen."""
+        da = {s["name"]: s for s in self.k.anzeige.entwurf_}
+        namen = [s["name"] for s in self.k.lage["tisch"]]
+        texte = [(n, f"Bildschirm {da.get(n, {}).get('nr', i + 1)}", da.get(n, {}).get("titel", "")) for i, n in enumerate(namen)]
+        return [{"name": n, "text": f"{t} ({titel})" if titel else t} for n, t, titel in texte] if len(namen) > 1 else []
+
+    @pyqtSlot(str, str)
+    def aufSchirm(self, kennung, name):
+        """Auf einen anderen Bildschirm, an die gleiche Stelle. Angedocktes bleibt am gleichen Rand."""
+        w = self.finde(kennung)[2]
+        if not w or name not in [s["name"] for s in self.k.lage["tisch"]] or name == self.schirmname(w["o"]):
+            return
+        o = w["o"]
+        o["schirm"] = name
+        if o["ebene"] == "platz":
+            self.docke(kennung, "oben" if o["oben"] else "links" if o["ecke"][:1] == "l" else "rechts")
+            return
+        if not o["ecke"]:       # lag bisher von allein: dort unter das, was schon rechts oben liegt
+            unten = [a["o"]["dy"] + self.masse.get(a["id"], (0, 200))[1] + 12 for a in self.alle()
+                     if a is not w and a["o"]["immer"] and a["o"]["ecke"] == "ro" and a["o"]["ebene"] != "platz" and self.schirmname(a["o"]) == name]
+            o.update(ecke="ro", dx=14, dy=max(unten, default=14))
+        self.geaendert()
 
     @pyqtSlot(str, int, int)
     def merkeMass(self, kennung, breite, hoehe):

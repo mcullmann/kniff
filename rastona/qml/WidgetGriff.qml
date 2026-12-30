@@ -28,7 +28,7 @@ MouseArea {
     // Ein Doppelklick auf eine Kante gibt ihr die Größe von allein zurück.
     onDoubleClicked: e => { if (seiten !== "lrou" && !griffe.fest) Widgets.lege(griffe.karte.kennung, { kbreite: seiten.match(/[lr]/) ? 0 : griffe.karte.o.kbreite, khoehe: seiten.match(/[ou]/) ? 0 : griffe.karte.o.khoehe }); }
     function menue() {
-        const k = karte, i = k.kennung, ort = k.o.ebene === "platz" ? (k.o.ecke[0] === "l" ? "links" : "rechts") : k.o.ebene, p = K.mausort();
+        const k = karte, i = k.kennung, ort = k.o.ebene === "platz" ? (k.o.oben ? "oben" : k.o.ecke[0] === "l" ? "links" : "rechts") : k.o.ebene, p = K.mausort();
         K.menueGezeigt({ zeilen: [
             { name: "Einstellen", bild: "zahnrad", tun: () => k.einstellen = true },
             { trenner: true },
@@ -36,7 +36,10 @@ MouseArea {
             { name: "Immer im Vordergrund", bild: "fenster", haken: ort === "vorn", tun: () => Widgets.docke(i, "vorn") },
             { name: "Am linken Rand, Fenster daneben", bild: "zurueck", haken: ort === "links", tun: () => Widgets.docke(i, "links") },
             { name: "Am rechten Rand, Fenster daneben", bild: "vor", haken: ort === "rechts", tun: () => Widgets.docke(i, "rechts") },
+            { name: "Am oberen Rand, Fenster darunter", bild: "hoch", haken: ort === "oben", tun: () => Widgets.docke(i, "oben") },
             { trenner: true },
+            ...Widgets.schirme.map(s => ({ name: s.text, bild: "monitor", haken: s.name === Widgets.schirmVon(i), tun: () => Widgets.aufSchirm(i, s.name) })),
+            ...(Widgets.schirme.length ? [{ trenner: true }] : []),
             { name: "Größe wieder von allein", bild: "widerruf", aktiv: k.o.kbreite > 0 || k.o.khoehe > 0, tun: () => Widgets.lege(i, { kbreite: 0, khoehe: 0 }) },
             { name: "Alle Widgets festhalten", bild: "schloss", haken: griffe.fest, tun: () => Widgets.allgemeinSetzen("festgestellt", !griffe.fest) },
             { name: "Widget hinzufügen …", bild: "plus", tun: () => Widgets.waehleFuerTisch() },

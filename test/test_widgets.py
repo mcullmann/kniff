@@ -526,6 +526,17 @@ class Aufbau(unittest.TestCase):
         docke = lambda *a: widgets.Widgets.docke(w, *a)     # noqa: E731
         docke("a", "rechts"), docke("b", "rechts")
         self.assertEqual([(x["o"]["ebene"], x["o"]["ecke"], x["o"]["dy"]) for x in d], [("platz", "ro", 8), ("platz", "ro", 316)], "untereinander")
+        docke("b", "oben"), docke("a", "oben")
+        self.assertEqual([(x["o"]["oben"], x["o"]["ecke"], x["o"]["dx"], x["o"]["dy"]) for x in d], [(True, "lo", 8 + 344 + 8, 8), (True, "lo", 8, 8)], "nebeneinander")
+        docke("a", "rechts")
+        self.assertEqual((d[0]["o"]["oben"], d[0]["o"]["ecke"], d[0]["o"]["dy"]), (False, "ro", 8), "Was oben liegt, zählt am rechten Rand nicht mit")
+        w.schirmname.side_effect = lambda o: o["schirm"] or "A"
+        d[1]["o"]["schirm"] = "B"
+        docke("b", "rechts")
+        self.assertEqual((d[1]["o"]["schirm"], d[1]["o"]["dy"]), ("B", 8), "bleibt auf seinem Bildschirm, auch wenn auf dem anderen schon etwas angedockt ist")
+        w.docke.side_effect = docke
+        widgets.Widgets.dockeBei(w, "b", "oben", "A", {"ecke": "ro", "dx": 90.0, "dy": 8, "text": "fremd"})
+        self.assertEqual([d[1]["o"][k] for k in ("schirm", "oben", "ecke", "dx", "text")], ["A", True, "ro", 90, ""])
         docke("b", "tisch")
         self.assertEqual((d[1]["o"]["ebene"], d[1]["o"]["ecke"]), ("tisch", ""), "sucht sich vom Rand weg einen eigenen Platz")
         docke("a", "")
@@ -666,6 +677,24 @@ class Vorschriften(unittest.TestCase):
         self.assertEqual((rand(1700, 1800), rand(1500, 1918)), ("", "rechts"), "Zum zweiten Bildschirm hinüber zählt nur die Maus")
         self.assertEqual((rand(2900, 3000, 1), rand(1900, 2100, 1)), ("rechts", ""))
 
+    def test_andocken_oben_und_zwischen_bildschirmen(self):
+        r = js("Lage.js")
+        rand = lambda x, y, mx, my, i=0, S=self.S: r(f'randVon({{x:{x},y:{y},width:300,height:200}}, {{x:{mx},y:{my}}}, {S}[{i}], {S})')     # noqa: E731
+        self.assertEqual((rand(500, 3, 600, 60), rand(500, -50, 600, 9), rand(500, 14, 600, 60), rand(500, 300, 600, 1)), ("oben", "oben", "", "oben"))
+        self.assertEqual((rand(1616, 300, 1700, 310), rand(1925, 300, 2000, 310, 1), rand(1880, 300, 2000, 310, 1)), ("rechts", "links", ""), "Genau an der Grenze dockt es an, beim Hinüberziehen nicht")
+        self.assertEqual(rand(2000, 0, 2100, 20, 1), "oben")
+        S = '[{name:"O",echtx:0,echty:0,width:1920,height:1080,frei:{x:0,y:0,width:1920,height:1080}},{name:"U",echtx:0,echty:1080,width:1920,height:1080,frei:{x:0,y:1120,width:1920,height:1040}}]'
+        self.assertEqual((rand(500, 1118, 600, 1200, 1, S), rand(500, 1060, 600, 1200, 1, S)), ("oben", ""), "Eine Leiste oben zählt als Rand")
+        self.assertEqual(r(f'randVon(null, {{x:600,y:300}}, {self.S}[0], {self.S})'), "")
+
+    def test_reihe_am_oberen_rand(self):
+        r = js("Lage.js")
+        f = "f:{x:100,y:0,width:1000,height:700}"
+        a = r(f'reihe([{{id:"b",wo:200,r:{{x:300,y:8,width:344,height:100}},{f}}},{{id:"a",wo:8,r:{{x:108,y:8,width:344,height:250}},{f}}}], 8)')
+        self.assertEqual(a, {"a": {"x": 108, "b": 344}, "b": {"x": 460, "b": 344}})
+        eng = r(f'reihe([1,2,3,4].map(i => ({{id:"w"+i,wo:i,r:{{x:108,y:8,width:344,height:100}},{f}}})), 8)')
+        self.assertLessEqual(eng["w4"]["x"] + eng["w4"]["b"], 1100, "Reicht die Breite nicht, werden alle schmaler")
+
     def test_von_allein_ohne_ueberdecken(self):
         r = js("Lage.js")
         aus = list(r('vonAllein([["a",300,400],["b",420,400],["c",300,400],["d",300,900]], [{x:1600,y:0,width:300,height:300}], {x:0,y:0,width:1920,height:1030}, 12)').values())
@@ -690,6 +719,8 @@ class Vorschriften(unittest.TestCase):
     def test_neben_angedockten(self):
         f = js("Lage.js")(f'neben({self.S}, [{{x:0,y:0,seite:"rechts",dicke:352}},{{x:0,y:0,seite:"rechts",dicke:300}},{{x:1920,y:0,seite:"links",dicke:200}}]).map(s => s.frei)')
         self.assertEqual([(x["x"], x["width"]) for x in f], [(0, 1568), (2120, 1080)])
+        f = js("Lage.js")(f'neben({self.S}, [{{x:1920,y:0,seite:"oben",dicke:150}}]).map(s => s.frei)')
+        self.assertEqual([(x["y"], x["height"]) for x in f], [(0, 1030), (150, 874)])
 
 
 if __name__ == "__main__":
