@@ -62,7 +62,7 @@ FocusScope {
         }
         Bildknopf { visible: !feld.aendern && !feld.wahl; bild: "neustart"; groesse: 18; text: "Neu laden"; onClicked: Widgets.neuLaden() }
         Bildknopf { visible: !feld.aendern && !feld.wahl; bild: "stift"; groesse: 18; text: "Widgets ändern"; onClicked: feld.aendern = true }
-        Knopf { visible: feld.ordnen && Widgets.rueckholbar !== ""; bild: "widerruf"; text: feld.sichtbar > 1 ? Widgets.rueckholbar + " zurückholen" : "Zurück"; onClicked: Widgets.zurueckholen() }
+        Knopf { visible: !feld.wahl && !feld.bastler && Widgets.rueckholbar !== ""; bild: "widerruf"; text: feld.sichtbar > 1 ? Widgets.rueckholbar + " zurückholen" : "Zurückholen"; onClicked: Widgets.zurueckholen() }
         Bildknopf { visible: feld.ordnen; bild: "zahnrad"; groesse: 18; text: "Für Experten"; onClicked: feld.bastler = true }
         Knopf { visible: feld.ordnen; bild: "plus"; text: feld.sichtbar > 1 ? "Widget hinzufügen" : "Neu"; onClicked: feld.wahl = true }
         Knopf { visible: feld.aendern || feld.wahl; betont: true; text: feld.wahl || feld.bastler ? "Zurück" : "Fertig"; onClicked: feld.wahl ? feld.wahl = false : feld.bastler ? feld.bastler = false : feld.aendern = false }

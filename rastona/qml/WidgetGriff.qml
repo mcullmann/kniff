@@ -44,6 +44,7 @@ MouseArea {
             { name: "Alle Widgets festhalten", bild: "schloss", haken: griffe.fest, tun: () => Widgets.allgemeinSetzen("festgestellt", !griffe.fest) },
             { name: "Widget hinzufügen …", bild: "plus", tun: () => Widgets.waehleFuerTisch() },
             { trenner: true },
-            { name: "Vom Schreibtisch nehmen", bild: "zu", tun: () => Widgets.docke(i, "") }] }, p.x, p.y);
+            { name: "Nur noch hinter der Uhr zeigen", bild: "uhr", tun: () => Widgets.docke(i, "") },
+            { name: "Widget löschen", bild: "muell", tun: () => Widgets.weg(i) }] }, p.x, p.y);
     }
 }

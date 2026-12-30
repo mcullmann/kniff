@@ -10,7 +10,7 @@ ColumnLayout {
     spacing: 10
     RowLayout {
         Schrift { Layout.fillWidth: true; text: feld.karte.o.name ? "" : "Meldungen"; font.weight: Font.DemiBold }
-        Knopf { visible: K.meldungen.length > 0; Layout.rightMargin: feld.karte.o.name ? 0 : 30; text: "Alle löschen"; padding: 5; onClicked: K.meldungenLeeren() }
+        Knopf { visible: K.meldungen.length > 0; Layout.rightMargin: feld.karte.o.name ? 0 : feld.karte.knopfplatz; text: "Alle löschen"; padding: 5; onClicked: K.meldungenLeeren() }
     }
     Schrift { visible: K.meldungen.length === 0; text: "Nichts Neues."; color: Thema.neben }
     Repeater {

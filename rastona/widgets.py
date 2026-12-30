@@ -546,6 +546,18 @@ class Widgets(QObject):
             self.vergiss_daten(kennung)
             self.geaendert()
             self.merken.start()
+            if not self.offen:      # in der Fläche hinter der Uhr steht dafür ein Knopf
+                self.k.selbstmeldung("Widget gelöscht", f"„{w['o']['name'] or NACH_ART[w['art']]['name']}“ ist weg.", "Zurückholen", lambda: self.setze_ein(i, j, w), ueberall=False)
+
+    def setze_ein(self, i, j, w):
+        if self.finde(w["id"])[2]:
+            return
+        if self.entfernt and self.entfernt[2] is w:
+            self.entfernt = None
+        self.d["spalten"][i].insert(j, w)
+        self.geaendert()
+        self.frische_auf(w)
+        self.stelle_uhr()
 
     @pyqtProperty(str, notify=aufbauGeaendert)
     def rueckholbar(self):
@@ -555,12 +567,7 @@ class Widgets(QObject):
     @pyqtSlot()
     def zurueckholen(self):
         if self.entfernt:
-            i, j, w = self.entfernt
-            self.entfernt = None
-            self.d["spalten"][i].insert(j, w)
-            self.geaendert()
-            self.frische_auf(w)
-            self.stelle_uhr()
+            self.setze_ein(*self.entfernt)
 
     @pyqtSlot(str)
     def verdopple(self, kennung):

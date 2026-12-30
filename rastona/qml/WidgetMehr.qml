@@ -27,6 +27,7 @@ ColumnLayout {
         onActivated: i => Widgets.aufSchirm(feld.karte.kennung, Widgets.schirme[i].name)
     }
     Schrift { visible: feld.karte.o.immer; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Oder zieh das Widget mit der Maus nach links, rechts oder oben an den Bildschirmrand. Fenster machen ihm dann Platz." }
+    Knopf { text: "Widget löschen"; padding: 5; bild: "muell"; onClicked: Widgets.weg(feld.karte.kennung) }
     Knopf { text: "Für Experten"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
     Loader {
         Layout.fillWidth: true

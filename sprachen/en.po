@@ -3243,7 +3243,7 @@ msgstr "Move to the trash"
 msgid "Endgültig löschen"
 msgstr "Delete forever"
 
-#: rastona/dateien.py rastona/korb.py rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml
+#: rastona/dateien.py rastona/korb.py rastona/qml/Zeit.qml rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml rastona/widgets.py
 msgid "Zurückholen"
 msgstr "Restore"
 
@@ -19699,10 +19699,6 @@ msgstr "A program remembers your data here. If you throw this away, it starts fr
 msgid "Linux-Kern"
 msgstr "Linux kernel"
 
-#: rastona/mitnehmen.py
-msgid "Email"
-msgstr ""
-
 #: rastona/passwort.py
 msgid "Bitte tippe dein Passwort ein."
 msgstr "Please type your password."
@@ -19785,10 +19781,6 @@ msgstr "There are several typos in it. Compare each block once more."
 #: rastona/platten.py
 msgid "Bitte den Schlüssel eintippen."
 msgstr "Please type in the key."
-
-#: rastona/programme.py
-msgid " (Flatpak)"
-msgstr ""
 
 #. {0} = k
 #. {1} = e.message
@@ -23602,9 +23594,13 @@ msgstr "Automatic size again"
 msgid "Alle Widgets festhalten"
 msgstr "Lock all widgets in place"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml
-msgid "Vom Schreibtisch nehmen"
-msgstr "Take off the desktop"
+#: rastona/qml/WidgetGriff.qml
+msgid "Nur noch hinter der Uhr zeigen"
+msgstr "Show only behind the clock"
+
+#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+msgid "Widget löschen"
+msgstr "Delete widget"
 
 #: rastona/qml/WidgetKarte.qml
 msgid "Nach links"
@@ -23615,12 +23611,12 @@ msgid "Nach rechts"
 msgstr "To the right"
 
 #: rastona/qml/WidgetKarte.qml
-msgid "Auf den Schreibtisch legen"
-msgstr "Put on the desktop"
+msgid "Vom Schreibtisch nehmen"
+msgstr "Take off the desktop"
 
 #: rastona/qml/WidgetKarte.qml
-msgid "Widget wegnehmen"
-msgstr "Remove widget"
+msgid "Auf den Schreibtisch legen"
+msgstr "Put on the desktop"
 
 #. {0} = karte.name
 #: rastona/qml/WidgetKarte.qml
@@ -33860,6 +33856,15 @@ msgstr "Buenos Aires"
 #: rastona/widgets.py
 msgid "kein Aufbau"
 msgstr "not a layout"
+
+#: rastona/widgets.py
+msgid "Widget gelöscht"
+msgstr "Widget deleted"
+
+#. {0} = w['o']['name'] or NACH_ART[w['art']]['name']
+#: rastona/widgets.py
+msgid "„{0}“ ist weg."
+msgstr "“{0}” is gone."
 
 #: rastona/widgets.py
 msgid "--title=Wohin mit dem Aufbau?"

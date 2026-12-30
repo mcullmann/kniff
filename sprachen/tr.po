@@ -3245,7 +3245,7 @@ msgstr "Çöp kutusuna taşı"
 msgid "Endgültig löschen"
 msgstr "Kalıcı olarak sil"
 
-#: rastona/dateien.py rastona/korb.py rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml
+#: rastona/dateien.py rastona/korb.py rastona/qml/Zeit.qml rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml rastona/widgets.py
 msgid "Zurückholen"
 msgstr "Geri getir"
 
@@ -19724,10 +19724,6 @@ msgstr "Bir program burada verilerini saklar. Bunu atarsan baştan başlar."
 msgid "Linux-Kern"
 msgstr "Linux çekirdeği"
 
-#: rastona/mitnehmen.py
-msgid "Email"
-msgstr ""
-
 #: rastona/passwort.py
 msgid "Bitte tippe dein Passwort ein."
 msgstr "Lütfen parolanı yaz."
@@ -19810,10 +19806,6 @@ msgstr "Birden çok yazım hatası var. Her bloğu yeniden karşılaştır."
 #: rastona/platten.py
 msgid "Bitte den Schlüssel eintippen."
 msgstr "Lütfen anahtarı yaz."
-
-#: rastona/programme.py
-msgid " (Flatpak)"
-msgstr ""
 
 #. {0} = k
 #. {1} = e.message
@@ -23656,9 +23648,13 @@ msgstr "Boyut yeniden kendiliğinden"
 msgid "Alle Widgets festhalten"
 msgstr "Tüm widget’ları sabitle"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml
-msgid "Vom Schreibtisch nehmen"
-msgstr "Masaüstünden al"
+#: rastona/qml/WidgetGriff.qml
+msgid "Nur noch hinter der Uhr zeigen"
+msgstr "Yalnızca saatin arkasında göster"
+
+#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+msgid "Widget löschen"
+msgstr "Widget’ı sil"
 
 #: rastona/qml/WidgetKarte.qml
 msgid "Nach links"
@@ -23669,12 +23665,12 @@ msgid "Nach rechts"
 msgstr "Sağa"
 
 #: rastona/qml/WidgetKarte.qml
-msgid "Auf den Schreibtisch legen"
-msgstr "Masaüstüne koy"
+msgid "Vom Schreibtisch nehmen"
+msgstr "Masaüstünden al"
 
 #: rastona/qml/WidgetKarte.qml
-msgid "Widget wegnehmen"
-msgstr "Widget’ı kaldır"
+msgid "Auf den Schreibtisch legen"
+msgstr "Masaüstüne koy"
 
 #. {0} = karte.name
 #: rastona/qml/WidgetKarte.qml
@@ -33941,6 +33937,15 @@ msgstr "Buenos Aires"
 #: rastona/widgets.py
 msgid "kein Aufbau"
 msgstr "yerleşim değil"
+
+#: rastona/widgets.py
+msgid "Widget gelöscht"
+msgstr "Widget silindi"
+
+#. {0} = w['o']['name'] or NACH_ART[w['art']]['name']
+#: rastona/widgets.py
+msgid "„{0}“ ist weg."
+msgstr "“{0}” artık yok."
 
 #: rastona/widgets.py
 msgid "--title=Wohin mit dem Aufbau?"

@@ -547,6 +547,26 @@ class Aufbau(unittest.TestCase):
         self.assertEqual((o["immer"], o["ecke"], o["dx"], o["ebene"], o["text"]), (True, "lu", 40, "tisch", ""))
         self.assertLess(o["dy"], 10 ** 6)
 
+    def test_loeschen_und_zurueckholen(self):
+        w = mock.MagicMock(entfernt=None, offen=False)
+        w.d = widgets.gueltig({"spalten": [[{"id": "a", "art": "kalender"}, {"id": "b", "art": "notiz", "o": {"text": "wichtig", "immer": True}}]]})
+        w.finde.side_effect = lambda k: widgets.Widgets.finde(w, k)
+        w.setze_ein.side_effect = lambda *a: widgets.Widgets.setze_ein(w, *a)
+        ids = lambda: [x["id"] for x in w.d["spalten"][0]]       # noqa: E731
+        widgets.Widgets.weg(w, "b")
+        self.assertEqual(ids(), ["a"])
+        titel, text, knopf, tun = w.k.selbstmeldung.call_args.args
+        self.assertIn("Notiz", text)
+        widgets.Widgets.weg(w, "a")
+        tun(), tun()
+        self.assertEqual((ids(), w.d["spalten"][0][0]["o"]["text"]), (["b"], "wichtig"), "Der Knopf holt genau dieses zurück, und nur einmal")
+        widgets.Widgets.zurueckholen(w)
+        self.assertEqual(ids(), ["a", "b"])
+        w.k.selbstmeldung.reset_mock()
+        w.offen = True
+        widgets.Widgets.weg(w, "a")
+        w.k.selbstmeldung.assert_not_called()
+
     def test_eigene_termine(self):
         t = widgets.eigene_termine([{"id": "1", "tag": "2016-02-29", "titel": "Geburtstag", "jedesjahr": True}, {"id": "2", "tag": "2026-05-01", "uhr": "10:00", "titel": "Los"}, {"id": "3", "tag": "??"}],
                                    date(2026, 1, 1), date(2028, 12, 31))

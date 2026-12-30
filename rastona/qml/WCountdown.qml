@@ -39,7 +39,7 @@ ColumnLayout {
         Schrift { text: feld.n === 0 ? "🎉" : feld.zahl; font.pixelSize: 46; font.weight: Font.Light; color: Thema.akzent }
         ColumnLayout {
             spacing: 0
-            Schrift { Layout.fillWidth: true; Layout.rightMargin: 24; text: feld.n === 0 ? feld.worauf : feld.mass + (feld.n > 0 ? "bis " : "seit ") + feld.worauf; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+            Schrift { Layout.fillWidth: true; Layout.rightMargin: feld.karte.knopfplatz; text: feld.n === 0 ? feld.worauf : feld.mass + (feld.n > 0 ? "bis " : "seit ") + feld.worauf; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
             Schrift { Layout.fillWidth: true; text: feld.n === 0 ? "Heute ist es so weit!" : Worte.ausSchluessel(feld.tag).toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM yyyy"); color: Thema.neben; font.pixelSize: 12; elide: Text.ElideRight }
         }
     }

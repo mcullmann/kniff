@@ -32,7 +32,7 @@ ColumnLayout {
     spacing: 10
     RowLayout {
         spacing: 4
-        Layout.rightMargin: 30
+        Layout.rightMargin: feld.karte.knopfplatz
         Repeater { model: [["wuerfel", "Würfel"], ["muenze", "Münze"], ["namen", "Namen"]]; Knopf { required property var modelData; Layout.fillWidth: true; mittig: true; Layout.preferredWidth: 1; leftPadding: 4; rightPadding: 4; padding: 5; text: modelData[1]; betont: feld.was === modelData[0]; onClicked: feld.karte.setze("was", modelData[0]) } }
     }
     Flow {

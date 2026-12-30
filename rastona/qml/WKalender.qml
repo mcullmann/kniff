@@ -52,7 +52,7 @@ ColumnLayout {
     RowLayout {
         visible: !feld.karte.einstellen
         spacing: 0
-        Layout.rightMargin: 30
+        Layout.rightMargin: feld.karte.knopfplatz
         Schrift {
             Layout.fillWidth: true
             text: Qt.locale("de_DE").standaloneMonthName(feld.monat.getMonth()) + " " + feld.monat.getFullYear()     // eigene Form für den Monat allein: polnisch „grudzień“, nicht „grudnia“

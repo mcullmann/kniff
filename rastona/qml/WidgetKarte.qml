@@ -19,6 +19,9 @@ Item {
     readonly property var daten: Widgets.daten[kennung] || ({})
     readonly property var info: Widgets.arten.find(a => a.art === art)
     property bool einstellen: false
+    // So viel lässt der Inhalt oben rechts frei für Nadel, Zahnrad und Löschen.
+    readonly property bool angedockt: o.immer && o.ebene === "platz"
+    readonly property int knopfplatz: 30 + (Widgets.allgemein.festgestellt ? 0 : 34) + (angedockt ? 0 : 34)
     readonly property var selbst: karte
     property bool gezogen: false
     readonly property var inhalt: lader.item
@@ -137,7 +140,7 @@ Item {
                         Bildknopf { visible: karte.spalte < Widgets.allgemein.spalten - 1; farbe: karte.text; bild: "vor"; groesse: 14; padding: 6; text: "Nach rechts"; onClicked: Widgets.verschiebe(karte.kennung, karte.spalte + 1, karte.index) }
                     }
                     Bildknopf { farbe: karte.text; bild: "nadel"; groesse: 14; padding: 6; opacity: karte.o.immer ? 1 : .75; text: karte.o.immer ? "Vom Schreibtisch nehmen" : "Auf den Schreibtisch legen"; onClicked: Widgets.docke(karte.kennung, karte.o.immer ? "" : "tisch") }
-                    Bildknopf { farbe: karte.text; bild: "zu"; groesse: 14; padding: 6; text: "Widget wegnehmen"; onClicked: Widgets.weg(karte.kennung) }
+                    Bildknopf { farbe: karte.text; bild: "zu"; groesse: 14; padding: 6; text: "Widget löschen"; onClicked: Widgets.weg(karte.kennung) }
                 }
                 RowLayout {
                     id: kopfzeile
@@ -152,7 +155,7 @@ Item {
                         elide: Text.ElideRight
                         color: karte.text
                     }
-                    Item { visible: zahnrad.visible; implicitWidth: nadel.visible ? 54 : 26; implicitHeight: 1 }
+                    Item { visible: zahnrad.visible; implicitWidth: 26 + (Widgets.allgemein.festgestellt ? 0 : 34) + (nadel.visible ? 34 : 0); implicitHeight: 1 }
                 }
                 Loader {
                     id: lader
@@ -207,7 +210,7 @@ Item {
         Bildknopf {
             id: nadel
             readonly property bool vorn: karte.o.immer && karte.o.ebene !== "tisch"
-            visible: zahnrad.visible && !karte.einstellen && !(karte.o.immer && karte.o.ebene === "platz") && (maus.hovered || activeFocus || zahnrad.activeFocus)
+            visible: zahnrad.visible && !karte.einstellen && !karte.angedockt && (maus.hovered || activeFocus || zahnrad.activeFocus)
             anchors { right: zahnrad.left; top: parent.top; topMargin: 8 }
             farbe: vorn ? Thema.akzent : karte.text
             bild: "nadel"
@@ -220,13 +223,27 @@ Item {
             id: zahnrad
             visible: !karte.zeit.aendern
             opacity: maus.hovered || activeFocus || karte.einstellen ? 1 : karte.info.einstellbar && !karte.schreibtisch ? .65 : 0
-            anchors { right: parent.right; top: parent.top; margins: 8 }
+            // Sein Platz bleibt immer gleich, damit beim Zeigen darauf nicht plötzlich „Löschen“ unter der Maus liegt.
+            anchors { right: parent.right; top: parent.top; topMargin: 8; rightMargin: Widgets.allgemein.festgestellt ? 8 : 42 }
             farbe: karte.text
             bild: karte.einstellen ? "haken" : "zahnrad"
             groesse: 16
             padding: 7
             text: karte.einstellen ? "Fertig" : "Einstellen"
             onClicked: karte.einstellen = !karte.einstellen
+        }
+        // Auf dem Schreibtisch nur zu sehen, wenn die Maus oder die Tastatur da ist. Ein Versehen macht „Zurückholen“ ungeschehen.
+        Bildknopf {
+            id: loeschen
+            visible: zahnrad.visible && !karte.einstellen && !karte.gezogen && !Widgets.allgemein.festgestellt && (zahnrad.opacity > 0 || activeFocus)
+            opacity: zahnrad.opacity
+            anchors { right: parent.right; top: parent.top; margins: 8 }
+            farbe: karte.text
+            bild: "zu"
+            groesse: 16
+            padding: 7
+            text: "Widget löschen"
+            onClicked: Widgets.weg(karte.kennung)
         }
     }
 }
