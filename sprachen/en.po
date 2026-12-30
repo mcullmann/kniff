@@ -634,6 +634,22 @@ msgstr "Set up the firewall"
 msgid "Byte"
 msgstr "bytes"
 
+#: rastona/auskunft.py rastona/dateien.py
+msgid "KB"
+msgstr "KB"
+
+#: rastona/auskunft.py rastona/backup.py rastona/dateien.py
+msgid "MB"
+msgstr "MB"
+
+#: rastona/auskunft.py rastona/backup.py rastona/dateien.py
+msgid "GB"
+msgstr "GB"
+
+#: rastona/auskunft.py rastona/backup.py rastona/dateien.py
+msgid "TB"
+msgstr "TB"
+
 #: rastona/auskunft.py rastona/holen.py
 msgid "de"
 msgstr "en"
@@ -1285,6 +1301,10 @@ msgstr "Ready to update"
 #: rastona/auskunft.py
 msgid "{0} Pakete"
 msgstr "{0} packages"
+
+#: rastona/auskunft.py
+msgid "1 Paket"
+msgstr "1 package"
 
 #: rastona/auskunft.py
 msgid "Stand der letzten Suche des Systems"
@@ -2174,6 +2194,10 @@ msgstr ""
 "  rastona backup restic [NAME] -- ...    calls restic with the address and password of this backup\n"
 "\n"
 "Exit code: 0 good, 1 error, 3 backed up but some files are missing, 4 one is already running, 130 stopped.\n"
+
+#: rastona/backup.py
+msgid "kB"
+msgstr "kB"
 
 #: rastona/backup.py
 msgid "%d.%m.%Y um %H:%M"
@@ -3355,6 +3379,13 @@ msgstr "“{0}” is disconnected."
 msgid "Leer"
 msgstr "Empty"
 
+#. {0} = 'Guten Morgen' if 4 < h < 11 else 'Guten Abend' if h >= 18 or h <= 4 else 'Hallo'
+#. {1} = name[:1].upper()
+#. {2} = name[1:]
+#: rastona/dateien.py
+msgid "{0}, {1}{2}!"
+msgstr "{0}, {1}{2}!"
+
 #: rastona/dateien.py rastona/qml/Startmenue.qml
 msgid "Guten Morgen"
 msgstr "Good morning"
@@ -3909,7 +3940,7 @@ msgstr "It is in the taskbar, at the end."
 msgid "Ein Klick zeigt dir den Kalender."
 msgstr "One click shows you the calendar."
 
-#: rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/system.json rastona/qml/Filmwahl.qml rastona/tasten.py
+#: rastona/daten/anfang.json rastona/qml/Filmwahl.qml rastona/tasten.py
 msgid "Fenster"
 msgstr "Window"
 
@@ -4537,6 +4568,10 @@ msgstr "Click the clock in the taskbar. A second click closes the calendar."
 #: rastona/daten/anfang.json
 msgid "Das begegnet dir auch noch"
 msgstr "You will come across this, too"
+
+#: rastona/daten/anfang.json
+msgid "Die Fenster"
+msgstr "Windows"
 
 #: rastona/daten/anfang.json
 msgid "Verschieben, weglegen, schließen"
@@ -6419,6 +6454,11 @@ msgstr "Show names"
 #: rastona/daten/optionen.json
 msgid "Wirkt bei senkrechter Leiste."
 msgstr "Works with a vertical taskbar."
+
+#: rastona/daten/optionen.json
+msgctxt "rastona/daten/optionen.json"
+msgid "Fenster"
+msgstr "Windows"
 
 #: rastona/daten/optionen.json
 msgid "Farbe der Titelleiste"
@@ -8697,6 +8737,11 @@ msgstr "Icons"
 #: rastona/daten/system.json
 msgid "symboldesigns"
 msgstr "icon themes"
+
+#: rastona/daten/system.json
+msgctxt "rastona/daten/system.json"
+msgid "Fenster"
+msgstr "Windows"
 
 #: rastona/daten/system.json
 msgid "Knöpfe, Klicks, Arbeitsflächen"
@@ -11126,7 +11171,7 @@ msgstr "Work with focus, then take a break"
 msgid "Arbeiten"
 msgstr "Work"
 
-#: rastona/daten/widgets.json rastona/verweilen.py
+#: rastona/daten/widgets.json
 msgid "Pause"
 msgstr "Break"
 
@@ -12785,7 +12830,7 @@ msgid "{0} Stunden"
 msgstr "{0} hours"
 
 #. {0} = s // 60
-#: rastona/fehlersuche.py rastona/qml/einstellungen/Bildschirmzeit.qml rastona/widgets.py
+#: rastona/fehlersuche.py rastona/kinderzeit.py rastona/qml/einstellungen/Bildschirmzeit.qml rastona/regelung.py rastona/widgets.py
 msgid "{0} Minuten"
 msgstr "{0} minutes"
 
@@ -16205,6 +16250,30 @@ msgstr "Thuringia"
 msgid "Österreich"
 msgstr "Austria"
 
+#: rastona/kalender.py
+msgid "Frankreich"
+msgstr "France"
+
+#: rastona/kalender.py
+msgid "in ganz Spanien"
+msgstr "all of Spain"
+
+#: rastona/kalender.py
+msgid "Italien"
+msgstr "Italy"
+
+#: rastona/kalender.py
+msgid "Polen"
+msgstr "Poland"
+
+#: rastona/kalender.py
+msgid "Türkei"
+msgstr "Turkey"
+
+#: rastona/kalender.py
+msgid "England und Wales"
+msgstr "England and Wales"
+
 #: rastona/kalender.py rastona/qml/WCountdown.qml
 msgid "Neujahr"
 msgstr "New Year’s Day"
@@ -16294,8 +16363,120 @@ msgid "Christtag"
 msgstr "Christmas Day"
 
 #: rastona/kalender.py
+msgid "1. Weihnachtstag"
+msgstr "Christmas Day"
+
+#: rastona/kalender.py
 msgid "Stefanitag"
 msgstr "St. Stephen’s Day"
+
+#: rastona/kalender.py
+msgid "2. Weihnachtstag"
+msgstr "Boxing Day"
+
+#: rastona/kalender.py
+msgid "Tag des Sieges 1945"
+msgstr "Victory Day 1945"
+
+#: rastona/kalender.py
+msgid "Französischer Nationalfeiertag"
+msgstr "Bastille Day"
+
+#: rastona/kalender.py
+msgid "Spanischer Nationalfeiertag"
+msgstr "National Day of Spain"
+
+#: rastona/kalender.py
+msgid "Tag der Verfassung"
+msgstr "Constitution Day"
+
+#: rastona/kalender.py
+msgid "Tag der Befreiung"
+msgstr "Liberation Day"
+
+#: rastona/kalender.py
+msgid "Tag der Republik"
+msgstr "Republic Day"
+
+#: rastona/kalender.py
+msgid "Heiliger Franziskus"
+msgstr "Saint Francis"
+
+#: rastona/kalender.py
+msgid "Unabhängigkeitstag"
+msgstr "Independence Day"
+
+#: rastona/kalender.py
+msgid "Heiligabend"
+msgstr "Christmas Eve"
+
+#: rastona/kalender.py
+msgid "Ramadanfest"
+msgstr "Ramadan Feast"
+
+#: rastona/kalender.py
+msgid "Opferfest"
+msgstr "Feast of Sacrifice"
+
+#: rastona/kalender.py
+msgid "Tag der Kinder und der nationalen Souveränität"
+msgstr "National Sovereignty and Children’s Day"
+
+#: rastona/kalender.py
+msgid "Tag der Jugend und des Sports"
+msgstr "Youth and Sports Day"
+
+#: rastona/kalender.py
+msgid "Tag der Demokratie und der nationalen Einheit"
+msgstr "Democracy and National Unity Day"
+
+#: rastona/kalender.py
+msgid "Tag des Sieges"
+msgstr "Victory Day"
+
+#: rastona/kalender.py
+msgid "Martin-Luther-King-Tag"
+msgstr "Martin Luther King Jr. Day"
+
+#: rastona/kalender.py
+msgid "Tag der Präsidenten"
+msgstr "Presidents’ Day"
+
+#: rastona/kalender.py
+msgid "Gedenktag für Gefallene"
+msgstr "Memorial Day"
+
+#: rastona/kalender.py
+msgid "Ende der Sklaverei"
+msgstr "Juneteenth"
+
+#: rastona/kalender.py
+msgid "Kolumbus-Tag"
+msgstr "Columbus Day"
+
+#: rastona/kalender.py
+msgid "Tag der Veteranen"
+msgstr "Veterans Day"
+
+#: rastona/kalender.py
+msgid "Erntedank"
+msgstr "Thanksgiving"
+
+#: rastona/kalender.py
+msgid "Maifeiertag"
+msgstr "Early May bank holiday"
+
+#: rastona/kalender.py
+msgid "Frühlingsfeiertag"
+msgstr "Spring bank holiday"
+
+#: rastona/kalender.py
+msgid "Sommerfeiertag"
+msgstr "Summer bank holiday"
+
+#: rastona/kalender.py
+msgid "Ersatz für den Feiertag"
+msgstr "Substitute bank holiday"
 
 #: rastona/kdbx.py
 msgid "Der Sicherheitsstick antwortet nicht. Steckt er, und hast du ihn berührt?"
@@ -16627,6 +16808,16 @@ msgstr "{0} orphaned processes"
 #: rastona/ki.py
 msgid "Not-Aus: beendet "
 msgstr "Emergency stop: ended "
+
+#. {0} = n / 1000
+#: rastona/ki.py
+msgid "{0} kB"
+msgstr "{0} kB"
+
+#. {0} = n / 1e6
+#: rastona/ki.py
+msgid "{0} MB"
+msgstr "{0} MB"
 
 #: rastona/ki.py
 msgid "Für den eigenen Bildschirm fehlt das Paket mit „Xephyr“. „rastona pruefen“ im Terminal nennt den Befehl."
@@ -17481,10 +17672,9 @@ msgstr "Then no account without a limit would be left, and nobody could get into
 msgid "Kein anderes Konto könnte die Grenze wieder ausschalten. Es braucht zuerst ein Konto mit Verwaltungsrechten und Passwort."
 msgstr "No other account could turn off the limit again. First there must be an account with admin rights and a password."
 
-#. {0} = m
-#: rastona/kinderzeit.py rastona/regelung.py
-msgid "{0} Minute"
-msgstr "{0} minute"
+#: rastona/kinderzeit.py rastona/regelung.py rastona/widgets.py
+msgid "1 Minute"
+msgstr "1 minute"
 
 #. {0} = m // 60
 #: rastona/kinderzeit.py rastona/qml/WUhr.qml
@@ -17858,16 +18048,14 @@ msgstr "{0}. Until you sign out, this applies: {1}. After that the old permissio
 msgid "KI ist aus"
 msgstr "AI is off"
 
-#. {0} = n
-#. {1} = 'n' if n > 1 else ''
 #: rastona/kistelle.py
-msgid "{0} Helfer wurde{1} beendet."
-msgstr "{0} assistant{1} stopped."
+msgid "1 Helfer wurde beendet."
+msgstr "1 assistant was stopped."
 
+#. {0} = n
 #: rastona/kistelle.py
-msgctxt "rastona/kistelle.py"
-msgid "n"
-msgstr "s"
+msgid "{0} Helfer wurden beendet."
+msgstr "{0} assistants were stopped."
 
 #: rastona/kistelle.py
 msgid "Es lief kein KI-Helfer."
@@ -19320,11 +19508,11 @@ msgstr "dddd, MMMM d"
 
 #: rastona/qml/Leiste.qml
 msgid "dd.MM."
-msgstr "MM/dd"
+msgstr "MMM d"
 
-#: rastona/qml/Leiste.qml rastona/qml/WCountdown.qml
+#: rastona/qml/Leiste.qml
 msgid "dd.MM.yyyy"
-msgstr "MM/dd/yyyy"
+msgstr "MMM d, yyyy"
 
 #: rastona/qml/Leiste.qml rastona/qml/WCountdown.qml
 msgid "dddd, d. MMMM yyyy"
@@ -20555,6 +20743,10 @@ msgid "hilft, wenn ein Programm hängt"
 msgstr "helps when a program is stuck"
 
 #: rastona/qml/Tipps.js
+msgid "3 Finger"
+msgstr "3 fingers"
+
+#: rastona/qml/Tipps.js
 msgid "Auf dem Touchpad: nächste Arbeitsfläche"
 msgstr "On the touchpad: next desktop"
 
@@ -20569,6 +20761,10 @@ msgstr "On the touchpad: see all windows"
 #: rastona/qml/Tipps.js
 msgid "auf dem Touchpad wischen: zeigt alle Fenster"
 msgstr "swipe on the touchpad: shows all windows"
+
+#: rastona/qml/Tipps.js
+msgid "4 Finger"
+msgstr "4 fingers"
 
 #: rastona/qml/Tipps.js
 msgid "Auf dem Touchpad: Fenster nach links"
@@ -20731,6 +20927,10 @@ msgid "Heute 15 Minuten weniger"
 msgstr "15 minutes less today"
 
 #: rastona/qml/WArbeitszeit.qml
+msgid "+15 Min."
+msgstr "+15 min"
+
+#: rastona/qml/WArbeitszeit.qml
 msgid "Heute 15 Minuten mehr"
 msgstr "15 minutes more today"
 
@@ -20832,6 +21032,11 @@ msgstr "What are you looking forward to?"
 #: rastona/qml/WCountdown.qml
 msgid "Datum, zum Beispiel 24.12."
 msgstr "Date, for example 12/24"
+
+#: rastona/qml/WCountdown.qml
+msgctxt "rastona/qml/WCountdown.qml"
+msgid "dd.MM.yyyy"
+msgstr "MM/dd/yyyy"
 
 #: rastona/qml/WCountdown.qml rastona/qml/WKalender.qml
 msgid "Jedes Jahr"
@@ -21638,6 +21843,12 @@ msgstr "divided by"
 msgid "minus"
 msgstr "minus"
 
+#. {0} = Math.floor(s / 86400)
+#. {1} = Math.floor(s % 86400 / 3600)
+#: rastona/qml/WRechner.qml
+msgid "{0} T. {1} Std."
+msgstr "{0} d {1} hr"
+
 #. {0} = gb(s.belegt)
 #. {1} = gb(s.ganz)
 #: rastona/qml/WRechner.qml rastona/widgets.py
@@ -21972,7 +22183,7 @@ msgstr "Roll"
 msgid "Werfen"
 msgstr "Flip"
 
-#: rastona/qml/WZufall.qml rastona/verweilen.py
+#: rastona/qml/WZufall.qml
 msgid "Ziehen"
 msgstr "Draw"
 
@@ -22438,6 +22649,10 @@ msgstr "Click “Restore”."
 #: rastona/qml/anfang/UKorb.qml rastona/qml/anfang/USortieren.qml
 msgid "Strand"
 msgstr "Beach"
+
+#: rastona/qml/anfang/UKorb.qml rastona/qml/anfang/USortieren.qml
+msgid "1 Datei"
+msgstr "1 file"
 
 #: rastona/qml/anfang/UNetzsuche.qml
 msgid "Klick in das Suchfeld und schreib, was du suchst, zum Beispiel: Apfelkuchen"
@@ -23022,6 +23237,10 @@ msgstr "Upload speed at most"
 #: rastona/qml/backup/Bastler.qml
 msgid "Gilt auch für Platten. 0 heißt unbegrenzt."
 msgstr "Also applies to drives. 0 means no limit."
+
+#: rastona/qml/backup/Bastler.qml
+msgid " kB/s"
+msgstr " kB/s"
 
 #: rastona/qml/backup/Bastler.qml
 msgid "Tempo beim Herunterladen höchstens"
@@ -25324,6 +25543,10 @@ msgstr "Hz"
 msgid "Ohne Grenze"
 msgstr "No limit"
 
+#: rastona/qml/einstellungen/Bildschirmzeit.qml rastona/regelung.py
+msgid "1 Stunde"
+msgstr "1 hour"
+
 #: rastona/qml/einstellungen/Bildschirmzeit.qml
 msgid " Std."
 msgstr " h"
@@ -26506,6 +26729,10 @@ msgstr "End this process (with Shift: right away)"
 msgid "{0} vorgemerkt, {1}"
 msgstr "{0} marked, {1}"
 
+#: rastona/qml/fresser/Fresser.qml
+msgid "1 Ding"
+msgstr "1 item"
+
 #. {0} = w.marken.zahl
 #: rastona/qml/fresser/Fresser.qml
 msgid "{0} Dinge"
@@ -27098,7 +27325,7 @@ msgstr "The screen can be seen"
 #. {0} = (w.mikro ? " und als Mikrofon „Handy-Mikrofon“" : "")
 #: rastona/qml/handy/Handy.qml
 msgid "Wähle jetzt im Programm für den Videoanruf als Kamera „Handy-Kamera“{0}. Steht sie dort nicht, schließe das Programm und öffne es noch einmal."
-msgstr "Now choose “Phone camera” as the camera in the video call program{0}. If it is not there, close the program and open it again."
+msgstr "Now choose “Handy-Kamera” as the camera in the video call program{0}. If it is not there, close the program and open it again."
 
 #: rastona/qml/handy/Handy.qml
 msgid " und als Mikrofon „Handy-Mikrofon“"
@@ -27144,7 +27371,7 @@ msgstr "Prepare the computer once"
 
 #: rastona/qml/handy/Handy.qml
 msgid "Der Rechner bekommt eine zusätzliche Kamera mit dem Namen „Handy-Kamera“. Danach findet sie jedes Programm für Videoanrufe. Dafür braucht Rastona dein Passwort."
-msgstr "The computer gets an extra camera called “Phone camera”. After that every program for video calls finds it. Rastona needs your password for this."
+msgstr "The computer gets an extra camera called “Handy-Kamera”. After that every program for video calls finds it. Rastona needs your password for this."
 
 #: rastona/qml/handy/Handy.qml
 msgid "Richtet ein …"
@@ -27246,7 +27473,7 @@ msgstr "iPhone and computer must be in the same Wi-Fi. You see the screen here a
 
 #: rastona/qml/handy/Handy.qml
 msgid "Die Kamera „Handy-Kamera“ ist auch da, wenn kein Handy angesteckt ist. Du kannst sie wieder entfernen."
-msgstr "The camera “Phone camera” is there even when no phone is plugged in. You can remove it again."
+msgstr "The camera “Handy-Kamera” is there even when no phone is plugged in. You can remove it again."
 
 #: rastona/qml/handy/Handy.qml
 msgid "Kamera entfernen"
@@ -28017,6 +28244,18 @@ msgid "Mehr bremst Angreifer, aber auch dich beim Öffnen. Jede Stufe verdoppelt
 msgstr "More slows down attackers, but also you when opening. Each step doubles time and memory."
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "2¹⁶ (64 MB)"
+msgstr "2¹⁶ (64 MB)"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "2¹⁸ (256 MB)"
+msgstr "2¹⁸ (256 MB)"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "2²⁰ (1 GB)"
+msgstr "2²⁰ (1 GB)"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Dateinamen lesbar lassen"
 msgstr "Leave file names readable"
 
@@ -28063,6 +28302,22 @@ msgstr "Effort for guessing (Argon2id)"
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "So viel Arbeitsspeicher braucht jeder Versuch. Ein Rechner mit weniger kann das Laufwerk nicht öffnen."
 msgstr "Every attempt needs this much memory. A computer with less cannot open the drive."
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "128 MB"
+msgstr "128 MB"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "512 MB"
+msgstr "512 MB"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "1 GB"
+msgstr "1 GB"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "2 GB"
+msgstr "2 GB"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Sektorgröße"
@@ -28905,6 +29160,10 @@ msgid "Spielmodus geht aus"
 msgstr "Game mode turns off"
 
 #: rastona/regelung.py
+msgid "2 Stunden"
+msgstr "2 hours"
+
+#: rastona/regelung.py
 msgid "Mit leerem Schreibtisch"
 msgstr "With an empty desktop"
 
@@ -29423,7 +29682,7 @@ msgstr ""
 
 #: rastona/setups.py
 msgid ", Stand %d.%m.%Y %H:%M"
-msgstr ", version from %m/%d/%Y %H:%M"
+msgstr ", version from %Y-%m-%d %H:%M"
 
 #: rastona/setups.py
 msgid "Noch kein Setup gemerkt. Fenster zurechtlegen, dann: rastona setup --merke NAME"
@@ -29448,7 +29707,7 @@ msgstr "rastona: setups:"
 
 #: rastona/setupwerk.py
 msgid "%d.%m.%Y, %H:%M"
-msgstr "%m/%d/%Y, %H:%M"
+msgstr "%Y-%m-%d, %H:%M"
 
 #: rastona/setupwerk.py
 msgid "vom Skin"
@@ -31004,15 +31263,14 @@ msgstr "A separate folder for the servers …"
 msgid "Ordner mit den Servern öffnen"
 msgstr "Open the folder with the servers"
 
-#. {0} = len(fehlt)
-#. {1} = 'n' if len(fehlt) == 1 else ''
 #: rastona/terminal.py
-msgid "{0} weitere{1} Server dazuholen"
-msgstr "Add {0} more from the settings file"
+msgid "1 weiteren Server dazuholen"
+msgstr "Add 1 more server"
 
+#. {0} = len(fehlt)
 #: rastona/terminal.py
-msgid "n"
-msgstr "∅"
+msgid "{0} weitere Server dazuholen"
+msgstr "Add {0} more servers"
 
 #: rastona/terminal.py
 msgid "Ordner für die Server ändern …"
@@ -31831,6 +32089,16 @@ msgstr "Copied."
 #: rastona/verweilen.py
 msgid "Klick"
 msgstr "Click"
+
+#: rastona/verweilen.py
+msgctxt "rastona/verweilen.py"
+msgid "Ziehen"
+msgstr "Drag"
+
+#: rastona/verweilen.py
+msgctxt "rastona/verweilen.py"
+msgid "Pause"
+msgstr "Pause"
 
 #: rastona/vonkniff.py
 msgid "rastona: Nicht kopiert:"

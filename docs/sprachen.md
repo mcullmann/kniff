@@ -51,6 +51,8 @@ Ein Eintrag mit `msgctxt` gilt nur für die genannte Datei und dient mehrdeutige
 | `X-Komma` | Dezimaltrennzeichen | `,` |
 | `X-Texterkennung` | Paketendungen von Tesseract (Debian, openSUSE) | `fra french` |
 
+Gehört das Land der Anmeldung zur gewählten Sprache (etwa `en_GB`), gelten dessen Formen für Datum und Zahlen; `X-Gebiet` ist nur die Vorgabe.
+
 Außer Sätzen enthalten die Kataloge einige sprachabhängige Festlegungen: die Tastenreihen der Tastaturbilder, Datumsformen, Suchwörter des Startmenüs, Rechenwörter und Übungswörter der „Ersten Schritte“. Übungswörter müssen sich auf der üblichen Tastatur der Sprache ohne Sondertasten schreiben lassen.
 
 ## 5 Prüfung

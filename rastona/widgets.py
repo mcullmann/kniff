@@ -23,7 +23,8 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 from . import design, einstellungen, erreichbar, fuehler, holen, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
 from .dienste import rufe  # noqa: E402
-from .kalender import LAENDER, feiertage  # noqa: E402
+from . import sprache  # noqa: E402
+from .kalender import LAENDER, feiertage, heimat  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
 ARTEN = json.loads((Path(__file__).parent / "daten/widgets.json").read_text("utf-8"))
@@ -35,7 +36,7 @@ SPALTEN = 5                             # höchstens; ab Werk sind es drei
 JEDES = {"name": "", "farbe": "", "immer": False, "ebene": "tisch", "schirm": "", "ecke": "", "dx": 14, "dy": 14, "kbreite": 0, "khoehe": 0, "zoom": 100, "deckkraft": 86}
 GRENZEN = {"dx": (0, 20000), "dy": (0, 20000), "kbreite": (0, 4000), "khoehe": (0, 4000), "zoom": (50, 300), "deckkraft": (0, 100)}
 KLEINSTES = (140, 60)                   # Breite und Höhe, 0 heißt jeweils: von allein
-ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": "DE", "bastler": False, "festgestellt": False}
+ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False}
 ANFANG = [["uhr", "wetter", "dateien"], ["kalender", "meldungen"], [], [], []]
 FARBEN = ["#3b82f6", "#e0533d", "#2ba56b", "#b45ad6", "#e39a13", "#17a2b8", "#d6457f", "#7a7f87"]
 FRISCH = {"wetter": 1800, "nachrichten": 1800, "dateien": 180, "fotos": 86400, "fresser": 86400, "kalender": 900, "quellen": 60, "kurse": 43200}      # Sekunden

@@ -34,7 +34,7 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 | openSUSE | vorbereitet, Paketnamen nicht geprüft |
 | Anmeldebild, echte Hardware, Grafikbeschleunigung | noch nicht geprüft |
 
-Rastona erscheint in der Sprache der Anmeldung, bisher auf Deutsch und Englisch, und lässt sich in den Einstellungen umstellen: [Mehrsprachigkeit](docs/sprachen.md).
+Rastona erscheint in der Sprache der Anmeldung, bisher auf Deutsch, Englisch und Französisch, und lässt sich in den Einstellungen umstellen: [Mehrsprachigkeit](docs/sprachen.md).
 
 Neue Fassungen sollen künftig zusammen mit den Updates von Linux eintreffen; Verfahren und Stand: [Aktualisierung mit dem System](docs/updates.md).
 
@@ -694,7 +694,7 @@ Für Experten einstellbar sind Schlüsseldatei, Sicherheitsstick (YubiKey), beid
 
 **Ablage.** Aufbau, Notizen, Aufgaben und selbst eingetragene Termine stehen in `~/.config/rastona/widgets.json`, zuletzt abgerufene Daten in `~/.cache/rastona`. Beide Orte sind nur für die angemeldete Person lesbar.
 
-**Feiertage.** Gesetzliche Feiertage der deutschen Länder und Österreichs werden berechnet und nicht abgerufen. Regelungen einzelner Gemeinden bleiben unberücksichtigt.
+**Feiertage.** Gesetzliche Feiertage der deutschen Länder und Österreichs sowie die landesweiten Feiertage von Frankreich, Spanien, Italien, Polen, der Türkei, England und Wales und den USA werden berechnet und nicht abgerufen. Die Vorgabe folgt dem Land der Anmeldung. Ramadanfest und Opferfest sind nur für die Jahre 2026 und 2027 hinterlegt, da spätere Termine nicht übereinstimmend belegt sind. Regelungen einzelner Gemeinden bleiben unberücksichtigt.
 
 **Für Experten.** Weitergehende Optionen sind ab Werk eingeklappt und stehen hinter dem Zahnrad des jeweiligen Widgets. Die Felder sind in `rastona/daten/widgets.json` beschrieben.
 

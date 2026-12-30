@@ -2048,7 +2048,7 @@ menu.rastona-menue separator {{ background: {c["linie"]}; min-height: 1px; margi
             return [("Eigener Ordner für die Server …", lambda: self.ordner_dialog(fenster))]
         fehlt = server.fehlende()
         return [("Ordner mit den Servern öffnen", lambda: self.zeige_ordner(o)),
-                (f"{len(fehlt)} weitere{'n' if len(fehlt) == 1 else ''} Server dazuholen", lambda: self.aendere_server(server.hole_fehlende)) if fehlt else None,
+                ("1 weiteren Server dazuholen" if len(fehlt) == 1 else f"{len(fehlt)} weitere Server dazuholen", lambda: self.aendere_server(server.hole_fehlende)) if fehlt else None,
                 ("Ordner für die Server ändern …", lambda: self.ordner_dialog(fenster))]
 
     def zeige_ordner(self, o):
