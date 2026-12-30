@@ -1,6 +1,6 @@
 # Leuchttasten
 
-Dieses Dokument beschreibt, wie Rastona die Beleuchtung einer Keychron Q6 nutzt, welche Firmware dafür nötig ist und was geprüft wurde.
+Dieses Dokument beschreibt, wie Rastona die Beleuchtung einer Keychron Q6, Q6 HE oder Q6 Max nutzt, welche Firmware dafür nötig ist und was geprüft wurde.
 
 ![Beleuchtung beim Halten von Win, mit Umschalt, mit Strg und bei der Lautstärke](bilder/leuchttasten.png)
 
@@ -42,28 +42,43 @@ rastona einstellen licht.an=aus
 
 ## 3 Voraussetzungen
 
-| Firmware der Q6 | Wirkung |
-|---|---|
-| mit „Per Key RGB“ (Quelltext von Keychron, Zweig `2025q3`) | voller Umfang |
-| älter, mit VIA-Protokoll ab Fassung 11 | gesamte Tastatur in der Farbe des Skins |
-| älter, VIA-Protokoll bis Fassung 10 | keine; Rastona weist darauf hin |
-
-Keychron führte auf der [Downloadseite](https://www.keychron.com/pages/firmware-and-json-files-of-the-keychron-qmk-keyboards) (gespeicherter Stand vom 29.12.2026) für die ursprüngliche Q6 nur die Firmware 1.5 mit der Datumsangabe „02/09/2023“. Eine Steuerung einzelner Tasten ist dort nicht genannt. Der [öffentliche Quelltext](https://github.com/Keychron/qmk_firmware/tree/2025q3/keyboards/keychron/q6) enthält sie für die Q6. Ob die Firmware 1.5 das VIA-Protokoll ab Fassung 11 spricht und ob der Keychron Launcher für die Q6 eine neuere Fassung anbietet, ließ sich ohne Gerät nicht klären.
-
-Berücksichtigt sind außerdem Q6 Max und Q6 HE am Kabel, weil ihre Lichtarten dieselben Nummern tragen. Über Funk ist die Schnittstelle nicht erreichbar.
-
-## 4 Firmware einspielen
-
-Der Vorgang ist freiwillig und betrifft das Gerät, nicht Rastona. Er wurde an keinem echten Gerät erprobt. Der Weg zurück besteht, weil der Startlader der Tastatur (STM32 DFU) in einem festen Speicher liegt, den eine Firmware nicht überschreibt.
-
-**4.1 Vorbereitung.** Eigene Tastenbelegungen im [Keychron Launcher](https://launcher.keychron.com/) (Chrome oder Edge) sichern; sie können beim Wechsel verloren gehen. Dort zuerst nachsehen, ob Keychron selbst eine neuere Firmware anbietet; diese ist vorzuziehen. Zusätzlich die offizielle Fassung 1.5 von der Downloadseite für den Rückweg speichern.
-
-**4.2 Bauart bestimmen.** Die falsche Datei führt zu falsch zugeordneten Tasten, lässt sich aber auf demselben Weg ersetzen.
+Unter dem Namen Q6 führt Keychron mehrere technisch verschiedene Tastaturen. Zuerst ist das Modell zu bestimmen (Aufdruck auf der Unterseite oder Kennung am Kabel):
 
 ```sh
-# im Terminal auf dem Rechner, an dem die Tastatur steckt
+# im Terminal auf dem Rechner, an dem die Tastatur mit dem Kabel steckt
 lsusb -d 3434:
 ```
+
+| Kennung | Modell | Einzelne Tasten |
+|---|---|---|
+| `3434:0b60` bis `0b62` | Q6 HE (ANSI, ISO, JIS) | offizielle Firmware ab 1.2.0 |
+| `3434:0860`, `0861` | Q6 Max (ANSI, ISO) | offizielle Firmware mit „Per Key RGB“ |
+| `3434:0160` bis `0163` | einfache Q6 ohne Funk | nur selbst übersetzte Firmware, Abschnitt 5 |
+| `3434:d030` | Funkempfänger „Keychron Link“, keine Tastatur | siehe Abschnitt 3.1 |
+
+Mit älterer Firmware nimmt die Tastatur ab VIA-Protokoll 11 die Farbe des Skins als Ganzes an; darunter weist Rastona auf die fehlende Unterstützung hin.
+
+### 3.1 Kabel erforderlich
+
+Q6 HE und Q6 Max müssen für die Leuchttasten mit dem Kabel verbunden sein, der Schalter an der Tastatur auf „Cable“. Der Empfänger bietet zwar eine Schnittstelle für dieselben Befehle an, im [Quelltext der Firmware](https://github.com/Keychron/qmk_firmware/blob/2025q3/keyboards/keychron/common/wireless/wireless.c) (Commit 57e682c) ist deren Bearbeitung jedoch hinter einem Schalter verborgen, den kein Modell setzt. Eine Korrektur ist [vorgeschlagen](https://github.com/Keychron/qmk_firmware/pull/549), nach letztem bekannten Stand vom Dezember 2026 aber nicht übernommen. Über Bluetooth besteht die Schnittstelle nicht. Tippen über Funk ist davon unberührt; die Tastatur zeigt dann ihr eigenes Licht.
+
+## 4 Firmware der Q6 HE und der Q6 Max
+
+Eine selbst übersetzte Firmware ist hier weder nötig noch vorgesehen. Laut [Downloadseite von Keychron](https://www.keychron.com/pages/firmware-and-json-files-of-the-keychron-qmk-q-he-and-q-he-8k-series-keyboards) enthält die Firmware der Q6 HE seit 1.2.0 (28.05.2025) „Per-key RGB/Mixed RGB lighting effects mode“; für ANSI und ISO ist 1.2.1 (Juni 2025) verzeichnet, für JIS nur 1.1.0. Fassung und Aktualisierung zeigt der [Keychron Launcher](https://launcher.keychron.com/) in Chrome oder Edge bei angestecktem Kabel.
+
+Eine Aktualisierung ist nur erforderlich, wenn Rastona meldet, dass alle Tasten gleich leuchten.
+
+## 5 Firmware der einfachen Q6
+
+> **Nur für die Kennungen `3434:0160` bis `3434:0163`.** Q6 HE und Q6 Max enthalten einen anderen Prozessor (STM32F401 statt STM32L432) und bei der HE eine andere Tastentechnik. Die hier erzeugten Dateien dürfen dort nicht eingespielt werden. Im Startlader melden sich alle diese Modelle gleich (`0483:df11`); das Übertragungsprogramm bemerkt eine Verwechslung daher nicht. Die Kennung ist vor Schritt 5.4 im normalen Betrieb zu prüfen.
+
+Keychron führte auf der [Downloadseite](https://www.keychron.com/pages/firmware-and-json-files-of-the-keychron-qmk-keyboards) (gespeicherter Stand vom 29.12.2026) für die einfache Q6 nur die Firmware 1.5 mit der Datumsangabe „02/09/2023“. Eine Steuerung einzelner Tasten ist dort nicht genannt. Der [öffentliche Quelltext](https://github.com/Keychron/qmk_firmware/tree/2025q3/keyboards/keychron/q6) enthält sie. Ob die Firmware 1.5 das VIA-Protokoll ab Fassung 11 spricht, ließ sich ohne Gerät nicht klären.
+
+Der Vorgang ist freiwillig und wurde an keinem echten Gerät erprobt. Der Weg zurück besteht, weil der Startlader der Tastatur (STM32 DFU) in einem festen Speicher liegt, den eine Firmware nicht überschreibt.
+
+**5.1 Vorbereitung.** Eigene Tastenbelegungen im Keychron Launcher sichern; sie können beim Wechsel verloren gehen. Dort zuerst nachsehen, ob Keychron selbst eine neuere Firmware anbietet; diese ist vorzuziehen. Zusätzlich die offizielle Fassung 1.5 für den Rückweg speichern.
+
+**5.2 Bauart bestimmen** (`lsusb -d 3434:`).
 
 | Kennung | Bauart | Ziel im Quelltext |
 |---|---|---|
@@ -72,9 +87,7 @@ lsusb -d 3434:
 | `3434:0162` | ISO (deutsche Tastatur) | `keychron/q6/iso` |
 | `3434:0163` | ISO mit Drehknopf | `keychron/q6/iso_encoder` |
 
-Für jede andere Kennung (etwa Q6 Max oder Q6 HE) sind diese Dateien ungeeignet.
-
-**4.3 Übersetzen.**
+**5.3 Übersetzen.**
 
 ```sh
 # im Terminal, mit eingerichteter Umgebung von QMK (https://docs.qmk.fm)
@@ -83,7 +96,7 @@ cd qmk_firmware
 make keychron/q6/iso_encoder:keychron
 ```
 
-**4.4 Übertragen.** Kabel abziehen, Esc gedrückt halten, Kabel anstecken. Die Tastatur leuchtet dann nicht und meldet sich als `0483:df11`. Gelingt das nicht, liegt ein Taster für denselben Zweck auf der Platine links neben dem Schalter der Leertaste, erreichbar nach Abziehen der Tastenkappe. Zum Tippen ist währenddessen eine zweite Tastatur nötig.
+**5.4 Übertragen.** Kabel abziehen, Esc gedrückt halten, Kabel anstecken. Die Tastatur leuchtet dann nicht und meldet sich als `0483:df11`. Gelingt das nicht, liegt ein Taster für denselben Zweck auf der Platine links neben dem Schalter der Leertaste, erreichbar nach Abziehen der Tastenkappe. Zum Tippen ist währenddessen eine zweite Tastatur nötig.
 
 ```sh
 # im Terminal auf dem Rechner, an dem die Tastatur steckt
@@ -92,9 +105,9 @@ lsusb -d 0483:df11
 sudo dfu-util -a 0 -d 0483:DF11 -s 0x08000000:leave -D keychron_q6_iso_encoder_keychron.bin
 ```
 
-**4.5 Rückweg.** Derselbe Ablauf mit der offiziellen Datei.
+**5.5 Rückweg.** Derselbe Ablauf mit der offiziellen Datei.
 
-## 5 Umsetzung
+## 6 Umsetzung
 
 `rastona/leuchttasten.py` spricht die Schnittstelle an, die auch VIA und der Keychron Launcher verwenden (Raw HID, Usage Page FF60, Meldungen zu 32 Byte). Ein eigener Faden führt den Austausch, damit die Oberfläche nie auf die Tastatur wartet; er führt stets nur den letzten Wunsch aus.
 
@@ -102,28 +115,29 @@ Die Lichtart „Per Key RGB“ kennt keine dunklen Tasten, weil sie die Helligke
 
 Die Anzeige beginnt 140 ms nach dem Drücken von Win. Geläufige Tastenkürzel lösen dadurch kein Aufblitzen aus.
 
-## 6 Sicherheit
+## 7 Sicherheit
 
 - **Keine Einsicht in Tastendrücke.** Die Regel `70-rastona-tastatur.rules` gibt der angemeldeten Person nur die Schnittstelle 01 der genannten Modelle frei. Die Tastatureingaben laufen über die Schnittstelle 00, die verschlossen bleibt. Schnittstelle 01 erlaubt allerdings jedem Programm dieser Person, die Tastatur umzubelegen; das entspricht dem Zugriff, den VIA und der Launcher benötigen.
 - **Kein Schreiben in den festen Speicher.** Alle Änderungen gelten bis zum Abstecken. Der Befehl zum dauerhaften Speichern ist nicht enthalten.
 - **Wiederherstellung.** Das zuvor eingestellte Licht wird gelesen, in `~/.cache/rastona/tastaturlicht.json` festgehalten und beim Ausschalten oder Abmelden zurückgeschrieben, nach einem Absturz beim nächsten Start. Wird die Lichtart an der Tastatur geändert, gilt diese Wahl als neuer Stand.
 - **Geprüfte Nummern.** Die Firmware prüft Nummern von Lämpchen nur teilweise. Rastona sendet ausschließlich Nummern innerhalb der gemeldeten Anzahl und bricht bei unplausiblen Angaben ab.
 
-## 7 Prüfstand
+## 8 Prüfstand
 
-Stand 30.12.2026, Fassung 0.77.0.
+Stand 30.12.2026, Fassung 0.77.1.
 
 | Gegenstand | Verfahren | Ergebnis |
 |---|---|---|
 | Protokoll, Farben, Wiederherstellung | Lichtteil und Protokoll aus dem Quelltext von Keychron (Commit 57e682c), für den Rechner übersetzt, Speicherzugriffe überwacht | bestanden; kein Schreibzugriff auf den festen Speicher |
 | Dauer | ebenda, 1 ms je Meldung und Richtung angenommen | erstes Bild 25 ms, Welle etwa 0,4 s |
+| Zuordnung der Tasten bei der Q6 HE | derselbe Weg mit Belegung und Lämpchen der Q6 HE (ISO) | bestanden; bis 0.77.0 waren die Tasten verschoben, weil die HE 21 statt 20 Spalten hat |
 | Bedienung | Testsitzung mit echten Tastendrücken auf virtuellem Bildschirm, daran die Nachbildung statt der Tastatur | bestanden, einschließlich Ab- und Anstecken |
-| Firmware | alle vier Bauarten übersetzt | fehlerfrei übersetzt, nicht eingespielt |
+| Firmware der einfachen Q6 | alle vier Bauarten übersetzt | fehlerfrei übersetzt, nicht eingespielt |
 | Rechenwege, Schutz, Regel | `test/test_leuchttasten.py` | bestanden |
 
-Nicht geprüft: jede echte Tastatur, die Zugriffsregel an einem echten USB-Gerät, das Einspielen der Firmware, Q6 Max und Q6 HE.
+Nicht geprüft: jede echte Tastatur, die Zugriffsregel an einem echten USB-Gerät, jedes Einspielen von Firmware sowie die Q6 Max mit ihrer eigenen Belegung. Der Lichtteil wurde ohne die Analogtechnik und den Funkteil der Q6 HE übersetzt.
 
-## 8 Grenzen
+## 9 Grenzen
 
 - Andere Modelle von Keychron sind nicht freigegeben, weil ihre Lichtarten abweichende Nummern tragen können.
 - Ist gleichzeitig der Keychron Launcher oder VIA geöffnet, können sich beide Programme gegenseitig überschreiben.

@@ -20,8 +20,8 @@ ZAHL = 108
 class Nachbau:
     """Der Teil der Firmware, den Rastona anspricht, samt ihrer Eigenheiten. Unbekannte und schreibende Befehle lässt er auffliegen."""
 
-    def __init__(self, neu=True, via=12):
-        self.neu, self.via = neu, via
+    def __init__(self, neu=True, via=12, spalten=20):
+        self.neu, self.via, self.spalten = neu, via, spalten
         self.licht = {1: [130], 2: [5], 3: [127], 4: [10, 200]}
         self.weise, self.arten = 1, [[3 + g, 1, 2, 3, 0, 0, 0, 0] + [0] * 16 if not a else [0] * 16 for g in (0, 1) for a in (0, 3)]
         self.farben = [b for i in range(ZAHL) for b in (i, 255 - i, 200)]
@@ -63,8 +63,9 @@ class Nachbau:
 
     def belegung(self):
         """Ebene 2: Buchstaben a bis t in der ersten Zeile, F1 bis F12 in der zweiten, sonst nichts."""
-        codes = [*range(4, 24), *range(0x3A, 0x46)]
-        return bytes(240 * 2) + b"".join(c.to_bytes(2, "big") for c in codes + [0] * (120 - len(codes)))
+        codes = [*range(4, 24), *[0] * (self.spalten - 20), *range(0x3A, 0x46)]
+        groesse = 6 * self.spalten
+        return bytes(groesse * 4) + b"".join(c.to_bytes(2, "big") for c in codes + [0] * (groesse - len(codes)))
 
     def rgb(self, was, b):
         def teil(liste, je, hoechstens):
@@ -73,7 +74,8 @@ class Nachbau:
         if was == 5:
             return [ZAHL]
         if was == 6:
-            return [i if (i := b[0] * 20 + s) < ZAHL else 255 for s in range(20)]
+            assert int.from_bytes(bytes(b[1:4]), "little") == (1 << self.spalten) - 1
+            return [i if (i := b[0] * self.spalten + s) < ZAHL else 255 for s in range(self.spalten)]
         if was == 7:
             return [self.weise]
         if was == 8:
@@ -134,7 +136,7 @@ class Erkennen(unittest.TestCase):
         self.assertIn('ENV{ID_USB_INTERFACE_NUM}=="01"', r)
         import fnmatch
         muster = r.split('ENV{ID_MODEL_ID}=="')[1].split('"')[0].split("|")
-        self.assertEqual({m for m in range(0x10000) if any(fnmatch.fnmatchcase(f"{m:04x}", x) for x in muster)}, L.MODELLE)
+        self.assertEqual({m for m in range(0x10000) if any(fnmatch.fnmatchcase(f"{m:04x}", x) for x in muster)}, set(L.MODELLE))
 
 
 class Sprechen(unittest.TestCase):
@@ -179,6 +181,12 @@ class Sprechen(unittest.TestCase):
         t = L.Tastatur(Nachbau(), self.zettel)
         self.assertEqual(t.orte[38], [0])           # A
         self.assertEqual([t.orte[c] for c in L.F_REIHE], [[i] for i in range(20, 32)])
+
+    def test_q6_he_hat_eine_spalte_mehr(self):
+        """Sonst wäre ab der zweiten Zeile jede Taste verschoben."""
+        self.assertEqual({m: n for m, n in L.MODELLE.items() if n != 20}, dict.fromkeys((0x0B60, 0x0B61, 0x0B62), 21))
+        t = L.Tastatur(Nachbau(spalten=21), self.zettel, 21)
+        self.assertEqual([t.orte[c] for c in (38, *L.F_REIHE)], [[0]] + [[i] for i in range(21, 33)])
 
     def test_nummern_ausserhalb_erreichen_die_tastatur_nie(self):
         n = Nachbau()

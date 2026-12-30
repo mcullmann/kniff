@@ -26,9 +26,10 @@ from .rundgang import OFFEN  # noqa: E402
 
 HERSTELLER = 0x3434
 # Q6, Q6 Max und Q6 HE am Kabel. Bei allen drei haben die Lichtarten dieselben Nummern (Dateien via_json von Keychron); andere bitte erst nachsehen.
-MODELLE = {*range(0x0160, 0x0164), 0x0860, 0x0861, 0x0B60, 0x0B61, 0x0B62}
+# Dahinter die Spalten ihrer Schaltmatrix. Eine falsche Zahl verschiebt ab der zweiten Zeile alle Tasten (MATRIX_COLS in Keychrons Quelltext).
+MODELLE = {**dict.fromkeys((*range(0x0160, 0x0164), 0x0860, 0x0861), 20), **dict.fromkeys((0x0B60, 0x0B61, 0x0B62), 21)}
 EINFARBIG, REAGIERT, EINZELN, GEMISCHT = 1, 18, 23, 24
-ZEILEN, SPALTEN = 6, 20
+ZEILEN = 6
 ROHSEITE = bytes((0x06, 0x60, 0xFF))        # Anfang der Beschreibung: Usage Page FF60
 ANLEITUNG = "https://github.com/mcullmann/rastona/blob/main/docs/leuchttasten.md"
 
@@ -50,12 +51,17 @@ FARBEN = {"Fenster ordnen": (150, 255), "Fenster": (125, 255), "Arbeitsflächen"
 GRUPPE = {a: g for g, l in tasten.AKTIONEN for a, _ in l}
 
 
+def modell(name, wurzel="/"):
+    """Die Nummer des Modells hinter einem Eintrag wie „hidraw3“, sonst None."""
+    m = re.search(r"^HID_ID=0003:0*([0-9A-F]+):0*([0-9A-F]+)$", Path(wurzel, "sys/class/hidraw", name, "device/uevent").read_text("utf-8", "replace"), re.M | re.I)
+    return int(m[2], 16) if m and int(m[1], 16) == HERSTELLER and int(m[2], 16) in MODELLE else None
+
+
 def finde(wurzel="/"):
     """Der Weg zur Schnittstelle einer passenden Tastatur oder None. Lesen darf das jeder, auch ohne Rechte am Gerät."""
     for o in sorted(Path(wurzel, "sys/class/hidraw").glob("*")):
         try:
-            m = re.search(r"^HID_ID=0003:0*([0-9A-F]+):0*([0-9A-F]+)$", (o / "device/uevent").read_text("utf-8", "replace"), re.M | re.I)
-            if m and int(m[1], 16) == HERSTELLER and int(m[2], 16) in MODELLE and (o / "device/report_descriptor").read_bytes().startswith(ROHSEITE):
+            if modell(o.name, wurzel) and (o / "device/report_descriptor").read_bytes().startswith(ROHSEITE):
                 return str(Path(wurzel, "dev", o.name))
         except OSError:
             continue
@@ -109,8 +115,8 @@ class Leitung:
 class Tastatur:
     """Licht einer Tastatur. einzeln: Jede Taste kann ihre eigene Farbe haben. Die Tastatur prüft Nummern kaum, deshalb geschieht das hier."""
 
-    def __init__(self, leitung, merkdatei=None):
-        self.l, self.merkdatei = leitung, merkdatei
+    def __init__(self, leitung, merkdatei=None, spalten=20):
+        self.l, self.merkdatei, self.spalten = leitung, merkdatei, spalten
         a = leitung.frage(1, kopf=1)
         self.lenkbar = a[0] == 1 and a[1] << 8 | a[2] >= 11         # erst ab dieser Fassung von VIA lässt sich das Licht so stellen
         a = leitung.frage(0xA2, kopf=1)
@@ -146,17 +152,17 @@ class Tastatur:
 
     def lies_orte(self):
         """Welches Lämpchen unter welcher Taste sitzt: Lämpchen je Zeile und Spalte, dazu die Belegung, die in der Tastatur steht."""
-        lampen = [self.rgb(6, z, 0xFF, 0xFF, 0x0F)[3:3 + SPALTEN] for z in range(ZEILEN)]
+        lampen = [self.rgb(6, z, *((1 << self.spalten) - 1).to_bytes(3, "little"))[3:3 + self.spalten] for z in range(ZEILEN)]
         ebene = self.l.frage(0xA3, kopf=1)[1]       # Schalter „Mac/Win“ an der Tastatur
-        roh, groesse = b"", ZEILEN * SPALTEN * 2
+        roh, groesse = b"", ZEILEN * self.spalten * 2
         while len(roh) < groesse:
             ab, n = (ebene if ebene < 4 else 0) * groesse + len(roh), min(28, groesse - len(roh))
             roh += self.l.frage(0x12, ab >> 8, ab & 255, n, kopf=4)[4:4 + n]
         self.orte, self.spalte = {}, {}
-        for i in range(ZEILEN * SPALTEN):
-            nr, code = lampen[i // SPALTEN][i % SPALTEN], roh[2 * i] << 8 | roh[2 * i + 1]
+        for i in range(ZEILEN * self.spalten):
+            nr, code = lampen[i // self.spalten][i % self.spalten], roh[2 * i] << 8 | roh[2 * i + 1]
             if nr < self.zahl:
-                self.spalte[nr] = i % SPALTEN
+                self.spalte[nr] = i % self.spalten
                 if code in USB:
                     self.orte.setdefault(USB[code] + 8, []).append(nr)
 
@@ -347,7 +353,7 @@ class Faden(threading.Thread):
         leitung = None
         try:
             leitung = Leitung(self.pfad)
-            t = Tastatur(leitung, self.merkdatei)
+            t = Tastatur(leitung, self.merkdatei, MODELLE[modell(Path(self.pfad).name)])
             self.melde("einzeln" if t.einzeln else "einfarbig" if t.lenkbar else "alt")
             if not t.lenkbar:
                 return
