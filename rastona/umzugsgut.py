@@ -20,9 +20,9 @@ from .dateiarbeit import teile
 # Kennung, Name in der Oberfläche, Eintrag in der Registrierung, Ordnername, Namen innerhalb von OneDrive, Ordner in Linux (GLib.UserDirectory)
 ORDNER = (
     ("schreibtisch", "Schreibtisch", "Desktop", "Desktop", ("Desktop",), "DESKTOP"),
-    ("dokumente", "Dokumente", "Personal", "Documents", ("Dokumente", "Documents"), "DOCUMENTS"),
-    ("bilder", "Bilder", "My Pictures", "Pictures", ("Bilder", "Pictures"), "PICTURES"),
-    ("musik", "Musik", "My Music", "Music", ("Musik", "Music"), "MUSIC"),
+    ("dokumente", "Dokumente", "Personal", "Documents", ("Dokumente", "Documents", "Documentos", "Documenti", "Dokumenty", "Belgeler"), "DOCUMENTS"),
+    ("bilder", "Bilder", "My Pictures", "Pictures", ("Bilder", "Pictures", "Images", "Imágenes", "Immagini", "Obrazy", "Resimler"), "PICTURES"),
+    ("musik", "Musik", "My Music", "Music", ("Musik", "Music", "Musique", "Música", "Musica", "Muzyka", "Müzik"), "MUSIC"),
     ("videos", "Videos", "My Video", "Videos", ("Videos",), "VIDEOS"),
     ("downloads", "Downloads", "{374DE290-123F-4565-9164-39C4925E467B}", "Downloads", (), "DOWNLOAD"),
 )

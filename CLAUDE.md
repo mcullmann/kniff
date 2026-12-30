@@ -13,5 +13,6 @@
 - Ein frisches Konto beginnt mit dem Rundgang; in Testsitzungen schließt ihn `rastona tue rundgang-zu` für immer (`test/in_sitzung.py` tut das selbst).
 - Was die Dateien schützt, stellt sich im Rundgang mit einer Karte aus `rastona/daten/rundgang.json` vor. Form und Länge prüft `test/test_rundgang.py`.
 - „Erste Schritte“ (`rastona/daten/anfang.json`) erklärt Bedienung für Menschen ohne Vorkenntnisse. Wer Leiste, Startmenü oder Fensterknöpfe ändert, prüft die Texte dort mit; Form und Satzlänge prüft `test/test_anfang.py`.
+- Texte bleiben im Quelltext deutsch; `paket/sprachen` findet und übersetzt sie beim Packen (`docs/sprachen.md`). Angezeigte Texte daher nie als Schlüssel zum Vergleichen verwenden und Sätze nicht aus Wortteilen zusammensetzen. Nach neuen Texten `python3 paket/sprachen fehlend en` ausfüllen; ohne Übersetzung erscheinen sie auf Deutsch.
 - Vor dem Abschluss: `python3 -m unittest discover test`, danach `test/in_sitzung.py` in einer Testsitzung. Ungeprüftes als ungeprüft benennen.
 - Keine Passwörter, Tokens oder Anmelde-Links in Dateien.

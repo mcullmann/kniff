@@ -56,6 +56,9 @@ TASTENKENNUNG = ("rastona/tasten.py", "rastona/fenster.py")       # hier sind �
 SCHLUESSEL = re.compile(r"[{,]\s*$")
 
 
+VERTRAG = re.compile(r"setContextProperty\($|qmlRegisterType\([^()]*$")
+
+
 class Ausnahmen:
     def __init__(self):
         self.kein = {tuple(z) if isinstance(z, list) else z for z in zeilen(PO / "kein-text.jsonl")}
@@ -67,6 +70,8 @@ class Ausnahmen:
         """davor: der Quelltext vor dem Text. Damit lassen sich gleiche Wörter unterscheiden, von denen nur eines angezeigt wird."""
         if s in self.kein or (datei, s) in self.kein:
             return False
+        if VERTRAG.search(davor.rpartition("\n")[2]) or davor.endswith("(") and re.match(r", k\.\w+\)", danach):
+            return False                # Namen, unter denen Python der Oberfläche etwas übergibt
         if (datei, s) in self.doch:
             return any(davor.endswith(x) for x in self.doch[datei, s])
         if SCHLUESSEL.search(davor) and re.match(r"\s*:(?!:)", danach) or re.search(r"[\w\])]\[$", davor) and danach[:1] == "]" or davor.endswith(".get("):

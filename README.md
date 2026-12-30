@@ -34,6 +34,8 @@ Das Skript erkennt die Distribution, baut ein passendes Paket und übergibt es d
 | openSUSE | vorbereitet, Paketnamen nicht geprüft |
 | Anmeldebild, echte Hardware, Grafikbeschleunigung | noch nicht geprüft |
 
+Rastona erscheint in der Sprache der Anmeldung, bisher auf Deutsch und Englisch, und lässt sich in den Einstellungen umstellen: [Mehrsprachigkeit](docs/sprachen.md).
+
 Neue Fassungen sollen künftig zusammen mit den Updates von Linux eintreffen; Verfahren und Stand: [Aktualisierung mit dem System](docs/updates.md).
 
 Bis Fassung 0.62 hieß Rastona „Kniff“. Derselbe Befehl stellt um; Einstellungen bleiben erhalten: [Umbenennung von Kniff in Rastona](docs/von-kniff.md).
