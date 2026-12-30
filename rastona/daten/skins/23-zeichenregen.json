@@ -1,0 +1,82 @@
+{
+  "nummer": 23,
+  "id": "zeichenregen",
+  "name": "Zeichenregen",
+  "beschreibung": "Grüne Zeichen rieseln über tiefes Schwarz: scharfe Kanten, leuchtendes Grün, viel Platz für Technik.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#06130c",
+    "flaeche": "#030c07",
+    "text": "#c9ffdb",
+    "nebentext": "#7fc79a",
+    "linie": "#14502d",
+    "auswahl": "#0d4a26",
+    "akzent": "#3dff7c",
+    "akzenttext": "#001f0b"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 60,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#020a05"
+    ],
+    "rand": "#1c7a43",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#d3ffe2",
+    "akzent": "#3dff7c",
+    "suche": "keine",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#293dff7c",
+    "radius": 0,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "karte",
+    "anzahl": 4,
+    "flaeche": "#0a2114",
+    "text": "#d3ffe2",
+    "rand": "#1c7a43",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#0a2114",
+    "text": "#d3ffe2",
+    "knopf": "#3dff7c",
+    "knopftext": "#001f0b",
+    "rand": "#1c7a43"
+  },
+  "fenster": {
+    "titel": "#030c07",
+    "titelAktiv": "#0a2a17",
+    "titelText": "#7fc79a",
+    "titelTextAktiv": "#d3ffe2",
+    "rand": "#1c7a43",
+    "radius": 0,
+    "schatten": 0.5,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#001f0b",
+    "#0d4a26"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#5dff95",
+      "#17b34d"
+    ],
+    "ecke": 0
+  },
+  "klappengrund": "#020a05",
+  "vorgaben": {
+    "klappendeckung": 96
+  },
+  "fensterbild": 50
+}

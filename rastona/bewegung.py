@@ -24,6 +24,7 @@ def zeichnung(skin):
     """Die Elemente eines Hintergrundbilds als Text, dazu die Nummern der Farbverläufe."""
     wurzel = ET.parse(DATEN / f"skins/hintergrund/{skin}.svg").getroot()
     ET.register_namespace("", SVG)
+    ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")      # Qt erkennt eingebettete Bilder nur an genau diesem Kürzel.
     return [ET.tostring(e, "unicode") for e in wurzel], {i for i, e in enumerate(wurzel) if e.tag in VERLAEUFE}
 
 

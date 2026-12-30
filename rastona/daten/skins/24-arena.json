@@ -1,0 +1,81 @@
+{
+  "nummer": 24,
+  "id": "arena",
+  "name": "Arena",
+  "beschreibung": "Für Spieler: eine Spielszene in Violett, dunkle Fenster, durch die das Bild schimmert, und warmes Orange.",
+  "dunkel": true,
+  "farben": {
+    "fenster": "#1c1a30",
+    "flaeche": "#141126",
+    "text": "#eef0fa",
+    "nebentext": "#a9b0cc",
+    "linie": "#3a3258",
+    "auswahl": "#40305f",
+    "akzent": "#ff9d7a",
+    "akzenttext": "#2a0d02"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 56,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#10121f"
+    ],
+    "rand": "#4a3a70",
+    "lichtkante": null,
+    "schatten": 0.25,
+    "text": "#eef0fa",
+    "akzent": "#ff9d7a",
+    "suche": "symbol",
+    "mausglanz": null
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "strich",
+    "groesse": 24,
+    "feld": "#1fffffff",
+    "radius": 10,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 4,
+    "flaeche": "#34395a",
+    "text": "#eef0fa",
+    "rand": "#59618c",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#1a1d2e",
+    "text": "#eef0fa",
+    "knopf": "#ff9d7a",
+    "knopftext": "#2a0d02",
+    "rand": "#59618c"
+  },
+  "fenster": {
+    "titel": "#17132a",
+    "titelAktiv": "#2f2350",
+    "titelText": "#a9b0cc",
+    "titelTextAktiv": "#eef0fa",
+    "rand": "#54407c",
+    "radius": 12,
+    "schatten": 0.5,
+    "lichtkante": null
+  },
+  "startknopf": [
+    "#10121f",
+    "#4b2350"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#ffa889",
+      "#e07f93"
+    ],
+    "ecke": 16
+  },
+  "vorgaben": {
+    "mauseffekt": "heben"
+  },
+  "fensterbild": 45
+}

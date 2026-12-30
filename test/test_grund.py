@@ -74,6 +74,20 @@ class Zeichnungen(unittest.TestCase):
                     falsch += max(abs(a.red() - b.red()), abs(a.green() - b.green()), abs(a.blue() - b.blue())) > 40
             self.assertLess(falsch, 25, skin)     # Kanten dürfen um einen Bildpunkt abweichen
 
+    def test_was_faellt_schliesst_an(self):
+        """Ein endlos fallendes Teil füllt das ganze Bild und passt unten an oben: Kein Zeichen wird an der Kante zerschnitten."""
+        for skin, szene in SZENEN.items():
+            for nr, e in enumerate(szene["ebenen"]):
+                if e.get("fall"):
+                    self.assertEqual(e["kasten"], [0, 0, 1440, 900], skin)
+                    b = bewegung.ebene(skin, nr, 1440)
+                    rand = max(abs(b.pixelColor(x, 0).alpha() - b.pixelColor(x, b.height() - 1).alpha()) for x in range(0, 1440, 3))
+                    self.assertLess(rand, 90, (skin, nr))
+
+    def test_eingebettete_bilder_bleiben_in_den_ebenen(self):
+        """„Arena“ enthält ein Foto; ohne das Kürzel xlink ließe Qt es stillschweigend weg."""
+        self.assertGreater(bewegung.ebene("arena", -1, 480).pixelColor(400, 40).alpha(), 250)
+
     def test_zeichnungen(self):
         for name in bewegung.ZEICHNUNGEN:
             self.assertFalse(bewegung.bild([name, "ff8040", "1"][:3 if name in ("welle", "schleier") else 2]).isNull(), name)
