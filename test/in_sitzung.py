@@ -116,6 +116,18 @@ def zwei_oder_vier():
     taste("super+z")
     erwarte(d, "links")
     erwarte(c, "rechts")
+    taste("super+z")
+    assert warte(lambda: x.liste[d]["gross"] and x.aktiv == d), "Win+Z zeigt nicht nur ein Fenster"
+    taste("super+z")
+    for n, p in ((d, "obenlinks"), (c, "obenrechts"), (b, "untenlinks"), (a, "untenrechts")):
+        erwarte(n, p)
+    a, = fenster(1)
+    taste("super+z")
+    erwarte(a, "obenlinks")
+    taste("super+z")
+    erwarte(a, "links")
+    taste("super+z")
+    assert warte(lambda: x.liste[a]["gross"]), "Win+Z macht ein einzelnes Fenster nicht groß"
 
 
 @probe
@@ -2198,14 +2210,71 @@ class Tippe:
         return ziel.read_text().strip()
 
 
+def neue_fenster(wo):
+    """Die übrigen Proben rechnen mit frei liegenden Fenstern; nur wer den gemerkten Platz prüft, stellt die Vorgabe („“) ein."""
+    subprocess.run(["rastona", "einstellen", f"fenster.wo={wo}"], check=True)
+    warte(lambda: False, .8)
+
+
+@probe
+def programme_kommen_an_ihren_platz():
+    """Ohne Liste gilt es für jedes Programm. Ein nie bewegtes Extrafenster verdirbt dem Hauptfenster den Platz nicht."""
+    def auf(titel, *mehr):
+        subprocess.Popen(["xterm", "-class", "Beispiel", "-T", titel, *mehr, "-e", "cat"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: any(f["titel"] == titel for f in x.programme())), f"{titel} öffnet sich nicht"
+        warte(lambda: False, 2.6)        # vorher gilt eine Bewegung ohne Maus und Win-Taste als Eigenheit des Programms
+        return next(f["nr"] for f in x.programme() if f["titel"] == titel)
+
+    def zu(n):
+        warte(lambda: False, .4)
+        x.schliesse(n)
+        assert warte(lambda: n not in x.liste)
+
+    nah = lambda n, r: all(abs(i - j) <= 20 for i, j in zip(x.rahmen(n), r))     # noqa: E731    xterm wächst nur in ganzen Zeichen
+    fenster(0)
+    neue_fenster("")
+    try:
+        n = auf("haupt")
+        ziel = (70, 90, 700, 480)
+        x.setze(n, ziel)
+        zu(n)
+        n = auf("haupt")
+        assert nah(n, ziel), ("öffnet sich woanders", x.rahmen(n))
+        m = auf("zweites")
+        assert not nah(m, ziel), "Das zweite verdeckt das erste"
+        zu(m)
+        zu(n)
+        n = auf("haupt")
+        assert nah(n, ziel), ("Das nie bewegte zweite hat den Platz verändert", x.rahmen(n))
+        for taste_, p in (("super+Right", "rechts"), ("super+Up", "obenrechts")):
+            x.aktiviere(n)
+            assert warte(lambda: x.aktiv == n)
+            taste(taste_)
+            erwarte(n, p)
+            zu(n)
+            n = auf("haupt")
+            erwarte(n, p)
+        x.mache_gross(n)
+        assert warte(lambda: x.liste[n]["gross"])
+        zu(n)
+        n = auf("haupt")
+        assert warte(lambda: x.liste[n]["gross"]), "öffnet sich nicht wieder ganz groß"
+        zu(n)
+    finally:
+        neue_fenster("mitte")
+        fenster(0)
+
+
 @probe
 def fenster_kommen_an_ihren_platz():
     """Terminal und Dateien gehen dort wieder auf, wo sie zugingen, auch neben einem angedockten Widget; ein zweites verdeckt das erste nicht."""
+    neue_fenster("")
     def auf(was):
         vorher = {f["nr"] for f in x.programme()}
         subprocess.Popen(["rastona", was], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         neu = lambda: [f["nr"] for f in x.programme() if f["nr"] not in vorher and f["klasse"] == "rastona-" + was]
         assert warte(neu, 12), f"{was} öffnet sich nicht"
+        warte(lambda: False, 2.6)
         return neu()[0]
 
     def liegt(n, r):
@@ -2247,6 +2316,7 @@ def fenster_kommen_an_ihren_platz():
                 zu(n)
         finally:
             lege_widgets(alt)
+    neue_fenster("mitte")
     warte(lambda: False, 3)
 
 
@@ -2442,7 +2512,7 @@ def reiter_mischen():
         taste("alt+Next")
         assert t.frage("echo $$") == netz, "Alt+Bild ab führt nicht zum Browser"
         taste("alt+2")
-        x.mache_gross(n)        # Win+↑ täte das nur aus freier Lage, das Fenster kommt aber an seinen letzten Platz
+        taste("super+Up")
         assert warte(lambda: x.liste[n]["gross"]), "nicht groß"
         breit = int(t.frage("stty size").split()[1])
         taste("super+Down")
@@ -2603,7 +2673,7 @@ def terminal_neben_ordner():
     """Terminal und Browser neben einem Ordner: Der Klick holt die Tasten, Alt+Pfeil wechselt, Reiter lassen sich neben ein Feld ziehen."""
     with Gemischt() as t:
         n, ordner = t.oeffne(), Path(t.ort.name).name
-        x.mache_gross(n)        # Win+↑ täte das nur aus freier Lage, das Fenster kommt aber an seinen letzten Platz
+        taste("super+Up")
         assert warte(lambda: x.liste[n]["gross"])
         titel = lambda: x.liste[n]["titel"]      # noqa: E731
         shell = t.terminal_dazu(n)
@@ -4081,6 +4151,7 @@ def warnton_leuchtet_auf():
 if __name__ == "__main__":
     schlecht = 0
     subprocess.run(["rastona", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem
+    neue_fenster(os.environ.get("RASTONA_PROBE_WO", "mitte"))
     for f in proben:
         if sys.argv[1:] and f.__name__ not in sys.argv[1:]:
             continue

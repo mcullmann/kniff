@@ -5133,8 +5133,8 @@ msgid "Mach es mit den anderen Fenstern genauso."
 msgstr "Öteki pencerelerle de aynısını yap."
 
 #: rastona/daten/anleitungen.json
-msgid "{t:zwei-vier} wechselt zwischen zwei und vier Fenstern."
-msgstr "{t:zwei-vier} iki ve dört pencere arasında geçiş yapar."
+msgid "{t:zwei-vier} zeigt vier Fenster, dann zwei, dann nur eins."
+msgstr "{t:zwei-vier} dört pencereyi, sonra ikisini, sonra yalnızca birini gösterir."
 
 #: rastona/daten/anleitungen.json
 msgid "Mit der Maus geht es auch: Zieh ein Fenster in eine Ecke des Bildschirms."
@@ -10302,6 +10302,10 @@ msgstr "odak"
 #: rastona/daten/system.json
 msgid "Neue Fenster erscheinen"
 msgstr "Yeni pencerelerin çıktığı yer"
+
+#: rastona/daten/system.json
+msgid "Wo sie zuletzt waren"
+msgstr "En son oldukları yerde"
 
 #: rastona/daten/system.json
 msgid "Wo Platz ist"
@@ -21744,8 +21748,8 @@ msgid "Fenster auf die halbe Seite"
 msgstr "Pencere yarım ekrana"
 
 #: rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/tasten.py
-msgid "2 oder 4 Fenster nebeneinander"
-msgstr "2 ya da 4 pencere yan yana"
+msgid "1, 2 oder 4 Fenster zeigen"
+msgstr "1, 2 veya 4 pencere göster"
 
 #: rastona/qml/Tastenhilfe.qml
 msgid "Programm in der Leiste öffnen"
@@ -21850,8 +21854,8 @@ msgid "gedrückt halten: So siehst du alle Tasten"
 msgstr "basılı tut: Böylece tüm tuşları görürsün"
 
 #: rastona/qml/Tipps.js
-msgid "wechselt zwischen 2 und 4 Fenstern"
-msgstr "2 ve 4 pencere arasında geçer"
+msgid "zeigt 4 Fenster, dann 2, dann nur eins"
+msgstr "4 pencereyi, sonra 2’sini, sonra yalnızca birini gösterir"
 
 #: rastona/qml/Tipps.js rastona/tasten.py
 msgid "Fenster nach oben links"

@@ -210,7 +210,7 @@ def openbox_regeln(schrift, faktor=1, ampel=False):
         leiste = leiste.replace("N", "")        # ein buntes Symbol neben den Punkten sähe aus wie ein vierter Knopf
     mitte = {"hinten": tut("Lower"), "rollen": tut("ToggleShade"), "zu": tut("Close")}.get(w("fenster.mitte", "nichts"))
     griff = w("fenster.greif", "A")
-    wo = w("fenster.wo", "mitte")
+    wo = w("fenster.wo", "zuletzt")
     doppelt = {"rollen": tut("ToggleShade"), "klein": tut("Iconify"), "nichts": ""}.get(WAHL.get("fenster.doppelklick"), tut("ToggleMaximize"))
     groesser = {"Top": "top", "Bottom": "bottom", "Left": "left", "Right": "right",
                 "TLCorner": "topleft", "TRCorner": "topright", "BLCorner": "bottomleft", "BRCorner": "bottomright"}
@@ -219,7 +219,7 @@ def openbox_regeln(schrift, faktor=1, ampel=False):
 <resistance><strength>{w("fenster.haften", 10)}</strength><screen_edge_strength>0</screen_edge_strength></resistance>
 <focus><focusNew>{ja(w("fenster.fokus_neu", True))}</focusNew><followMouse>{ja(w("fenster.maus", False))}</followMouse><focusLast>yes</focusLast><underMouse>no</underMouse>
 <focusDelay>{w("fenster.verzug", 0)}</focusDelay><raiseOnFocus>{ja(w("fenster.maus", False) and w("fenster.heben", False))}</raiseOnFocus></focus>
-<placement><policy>{"UnderMouse" if wo == "maus" else "Smart"}</policy><center>{ja(wo == "mitte")}</center><monitor>Active</monitor><primaryMonitor>1</primaryMonitor></placement>
+<placement><policy>{"UnderMouse" if wo == "maus" else "Smart"}</policy><center>{ja(wo in ("zuletzt", "mitte"))}</center><monitor>Active</monitor><primaryMonitor>1</primaryMonitor></placement>
 <theme><name>Rastona</name><titleLayout>{leiste}</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
 {"".join(f'<font place="{p}"><name>{escape(schrift)}</name><size>{w("schrift.titel", 11) if "Window" in p else 10}</size><weight>{g}</weight><slant>Normal</slant></font>'
          for p, g in (("ActiveWindow", "Normal"), ("InactiveWindow", "Normal"), ("MenuHeader", "Bold"), ("MenuItem", "Normal"),

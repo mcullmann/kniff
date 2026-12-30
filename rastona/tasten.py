@@ -35,7 +35,7 @@ AKTIONEN = [
         ("untenlinks", "Fenster nach unten links"), ("untenrechts", "Fenster nach unten rechts"),
         ("drittel-links", "Linkes Drittel"), ("drittel-mitte", "Mittleres Drittel"), ("drittel-rechts", "Rechtes Drittel"),
         ("zweidrittel-links", "Zwei Drittel links"), ("zweidrittel-rechts", "Zwei Drittel rechts"), ("fenster-mitte", "Fenster in die Mitte"),
-        ("zwei-vier", "2 oder 4 Fenster nebeneinander"), ("tausche-links", "Mit linkem Fenster tauschen"), ("tausche-rechts", "Mit rechtem Fenster tauschen"),
+        ("zwei-vier", "1, 2 oder 4 Fenster zeigen"), ("tausche-links", "Mit linkem Fenster tauschen"), ("tausche-rechts", "Mit rechtem Fenster tauschen"),
         ("tausche-oben", "Mit oberem Fenster tauschen"), ("tausche-unten", "Mit unterem Fenster tauschen"),
         ("ordnen", "Fenster ordnen sich selbst: an und aus"), ("fenster-lose", "Fenster vom Ordnen ausnehmen"),
         ("platz-mehr", "Beim Ordnen: mehr Platz für das Fenster"), ("platz-weniger", "Beim Ordnen: weniger Platz für das Fenster"),

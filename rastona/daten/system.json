@@ -266,7 +266,7 @@
       {"id": "fenster.heben", "fein": true, "name": "Und kommt nach vorn", "art": "schalter", "vor": false, "wenn": "fenster.maus"},
       {"id": "fenster.greif", "fein": true, "name": "Fenster überall greifen", "hilfe": "Taste halten: Links ziehen verschiebt, rechts ziehen ändert die Größe.", "art": "wahl", "werte": [["A", "Mit Alt"], ["W", "Mit Win"], ["", "Aus"]], "vor": "A", "worte": "alt ziehen verschieben bewegen"},
       {"id": "fenster.fokus_neu", "fein": true, "name": "Neue Fenster werden aktiv", "art": "schalter", "vor": true, "worte": "fokus"},
-      {"id": "fenster.wo", "fein": true, "name": "Neue Fenster erscheinen", "art": "wahl", "werte": [["klug", "Wo Platz ist"], ["mitte", "Wo Platz ist, sonst in der Mitte"], ["maus", "Unter der Maus"]], "vor": "mitte", "worte": "platzierung"},
+      {"id": "fenster.wo", "fein": true, "name": "Neue Fenster erscheinen", "art": "wahl", "werte": [["zuletzt", "Wo sie zuletzt waren"], ["klug", "Wo Platz ist"], ["mitte", "Wo Platz ist, sonst in der Mitte"], ["maus", "Unter der Maus"]], "vor": "zuletzt", "worte": "platzierung"},
       {"id": "fenster.alttab", "fein": true, "name": "Alt + Tab zeigt", "art": "wahl", "werte": [["liste", "Eine Liste mit Namen"], ["symbole", "Nur Symbole"], ["nichts", "Nichts, wechselt sofort"]], "vor": "liste", "worte": "umschalter wechsler"},
       {"id": "fenster.alttab_alle", "fein": true, "name": "Alt + Tab geht über alle Arbeitsflächen", "art": "schalter", "vor": false},
       {"id": "fenster.flaechen", "fein": true, "name": "Zahl der Arbeitsflächen", "hilfe": "Wechseln mit Win + Strg + Pfeil.", "art": "regler", "von": 1, "bis": 9, "schritt": 1, "einheit": "", "vor": 4},

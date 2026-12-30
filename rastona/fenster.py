@@ -708,6 +708,7 @@ class Fenster(QObject):
             self.setze(nummer, (x + b // 6, y + h // 8, b * 2 // 3, h * 3 // 4))
 
     def zwei_vier(self):
+        """Win+Z: der Reihe nach vier Fenster, zwei Fenster, nur das vordere ganz groß."""
         self.lies()
         n = self.ziel()
         if not n:
@@ -719,6 +720,11 @@ class Fenster(QObject):
             alle.remove(n)
             alle.insert(0, n)
         vier = all(welcher_platz(self.rahmen(f), frei) in VIERTEL and not self.liste[f]["gross"] for f in alle[:4])
+        zwei = {welcher_platz(self.rahmen(f), frei) for f in alle[:2]} <= {"links", "rechts"} and not any(self.liste[f]["gross"] for f in alle[:2])
+        if zwei:
+            self.merke(n)
+            self.mache_gross(n)
+            return
         plaetze = ("links", "rechts") if vier else VIERTEL
         for f, p in reversed(list(zip(alle, plaetze))):
             self.merke(f)

@@ -12,7 +12,7 @@ var alle = [
     { id: "links", tasten: ["Win", "←"], name: "Fenster nach links", text: "schiebt das Fenster nach links", ab: 1, aktion: "links" },
     { id: "rechts", tasten: ["Win", "→"], name: "Fenster nach rechts", text: "schiebt das Fenster nach rechts", ab: 1, aktion: "rechts" },
     { id: "hilfe", tasten: ["Win"], name: "Alle Tasten sehen", text: "gedrückt halten: So siehst du alle Tasten", ab: 0 },
-    { id: "zweivier", tasten: ["Win", "Z"], name: "2 oder 4 Fenster nebeneinander", text: "wechselt zwischen 2 und 4 Fenstern", ab: 2, nurSelbst: true, aktion: "zwei-vier" },
+    { id: "zweivier", tasten: ["Win", "Z"], name: "1, 2 oder 4 Fenster zeigen", text: "zeigt 4 Fenster, dann 2, dann nur eins", ab: 2, nurSelbst: true, aktion: "zwei-vier" },
     { id: "obenlinks", tasten: ["Win", "Q"], name: "Fenster nach oben links", text: "legt das Fenster oben links ab", ab: 2, aktion: "obenlinks" },
     { id: "obenrechts", tasten: ["Win", "W"], name: "Fenster nach oben rechts", text: "legt das Fenster oben rechts ab", ab: 2, aktion: "obenrechts" },
     { id: "untenlinks", tasten: ["Win", "A"], name: "Fenster nach unten links", text: "legt das Fenster unten links ab", ab: 2, aktion: "untenlinks" },

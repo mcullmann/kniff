@@ -51,7 +51,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/
 | Win + ← / → | Fenster auf die linke / rechte Hälfte |
 | Win + ↑ / ↓ | Fenster vergrößern / verkleinern |
 | Win + Q / W / A / S | Fenster in das Viertel oben links / oben rechts / unten links / unten rechts |
-| Win + Z | zwischen zwei und vier Fenstern wechseln |
+| Win + Z | der Reihe nach vier Fenster, zwei Fenster und nur das vordere zeigen |
 | Win + Umschalt + Pfeil | Fenster mit dem Nachbarn tauschen oder auf den nächsten Bildschirm legen |
 | Win + Alt + Pfeil | zum Fenster in dieser Richtung wechseln |
 | Win + O, Win + Umschalt + O | Fenster ordnen sich selbst: an und aus; das vordere Fenster davon ausnehmen |
@@ -354,6 +354,8 @@ rastona fresser platte ~/Bilder          # Speicherplatz in diesem Ordner
 rastona fresser ram                      # Arbeitsspeicher; ebenso: cpu
 ```
 
+**Letzter Platz.** Jedes Programm öffnet sich dort, wo sein Fenster zuletzt geschlossen wurde, mit derselben Größe und auf demselben Bildschirm. Das gilt für alle Programme ohne Ausnahmeliste; unterschiedliche Fensterarten eines Programms (etwa Postfach und neue Nachricht in Thunderbird) und jeder Server im Terminal haben eigene Plätze. Hälften, Viertel und ganz große Fenster richten sich nach der jeweils freien Fläche, Leisten und angedockte Widgets bleiben also unverdeckt. Liegt an der Stelle bereits ein Fenster des Programms, erhält das neue einen anderen Platz. Wurde ein Fenster nie bewegt, merkt sich Rastona nur den Ort und überlässt die Größe dem Programm. Nicht betroffen sind Dialoge, herausgezogene Reiter, Fenster, die immer vorn liegen, sowie Vollbild; Fensterregeln, Setups und selbstordnende Fenster haben Vorrang. In der Expertenansicht lässt sich unter Einstellungen, „Fenster“, „Neue Fenster erscheinen“ ein anderes Verhalten wählen. Die Plätze stehen in `~/.cache/rastona/fensterplaetze.json`.
+
 **Terminal.** Win + T öffnet das eigene Programm „Terminal“. Seine Reiter verhalten sich wie in einem Browser: Sie lassen sich umsortieren, mit der Maus zu einem eigenen Fenster herausziehen und in die Reiterreihe eines anderen Fensters zurücklegen. Wird ein Reiter über der Fläche eines Terminals losgelassen, teilt er sie; eine Markierung zeigt vorher die Seite an. Die Knöpfe neben den Reitern halbieren oder vierteln das Fenster. Beim Zurückschalten wird jedes überzählige Terminal zu einem Reiter und kehrt beim nächsten Teilen an seinen Platz zurück. Sind darüber hinaus weitere Terminals offen, fragt das Fenster beim Halbieren und Vierteln, womit die neuen Plätze gefüllt werden: mit den offenen Reitern, mit einzeln angehakten Terminals (auch aus anderen Fenstern; der Rest beginnt neu) oder ausschließlich mit neuen. Unter Einstellungen, „Terminal“, „Beim Halbieren und Vierteln“ lässt sich die Antwort in der Expertenansicht fest vorgeben. Laufende Programme bleiben bei allen Umzügen erhalten, weil sämtliche Fenster zu einem Vorgang gehören.
 
 | Tasten im Terminal | Wirkung |
@@ -373,8 +375,6 @@ rastona fresser ram                      # Arbeitsspeicher; ebenso: cpu
 Wird neben einem Server geteilt, erscheint im neuen Feld zunächst eine Auswahl: „Dieser Rechner“ (Eingabe) oder einer der Server (Ziffer oder Klick). Ein Klick in der Serverleiste füllt ebenfalls das erste freie Feld. Neben einem gewöhnlichen Terminal entsteht weiterhin sofort ein zweites im selben Ordner.
 
 Über Rechtsklick auf einen Server, „Eigener Ordner für die Server …“, lassen sich alle Server als Dateien in einem frei wählbaren Ordner führen (Vorschlag: `~/Server`). Ab dann gilt ausschließlich dessen Inhalt: Der Dateiname ist der Name des Knopfes, Umbenennen und Löschen wirken sofort, ein Doppelklick verbindet. Vorhandene Verknüpfungen (`.desktop`) werden erkannt, sofern sie `ssh` mit höchstens Benutzername und Anschluss aufrufen oder auf `ssh://` verweisen; ausgewertet wird nur die Adresse, der Aufruf in der Datei wird nicht ausgeführt. Enthält eine nicht von Rastona geschriebene oder nachträglich geänderte Datei einen Befehl für den Server (`X-Rastona-Befehl`), zeigt das Terminal ihn vor dem Verbinden im Wortlaut an und führt ihn nur nach Zustimmung aus. Platz und Ziffer eines Servers gelten nur zusammen mit seiner Adresse: Wer die Adresse in der Datei von Hand ändert, erhält einen neuen Eintrag am Ende der Reihe. `~/.ssh/config` bleibt unverändert, dort neu hinzugekommene Server lassen sich über dasselbe Menü nachholen.
-
-**Platz auf dem Bildschirm.** „Terminal“ und „Dateien“ öffnen sich dort, wo zuletzt ein Fenster derselben Art geschlossen wurde, mit derselben Größe und auf demselben Bildschirm; für jeden Server gilt ein eigener Platz. Hälften, Viertel und ganz große Fenster richten sich dabei nach der jeweils freien Fläche, Leisten und angedockte Widgets bleiben also unverdeckt. Liegt an der Stelle bereits ein solches Fenster, wählt der Fensterverwalter einen anderen Platz. Fensterregeln, Setups, selbstordnende Fenster und die Einstellung „Neue Fenster erscheinen: Unter der Maus“ haben Vorrang. Die Plätze stehen in `~/.cache/rastona/fensterplaetze.json`.
 
 **Beginn und Arbeitsplätze.** Unter Einstellungen, „Terminal“, „Beginnt mit“ ist wählbar, ob ein neues Fenster ungeteilt, halbiert oder geviertelt erscheint oder mit einem Arbeitsplatz beginnt. Ein Arbeitsplatz ist eine benannte Aufteilung: „⋯“, „Arbeitsplatz speichern …“ übernimmt Reiter, Aufteilung und Größenverhältnisse des Fensters und erlaubt je Feld die Wahl von Ziel (dieser Rechner oder ein Server), Startbefehl und Weiterlaufen. Danach steht er als Knopf in der Serverleiste sowie als Programm in Startmenü, Suche und Leiste.
 
@@ -738,7 +738,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/shell.py`, `rastona/qml/` | Leiste, Startmenü und alle weiteren Flächen |
 | `rastona/fenster.py` | Fensteranordnung und Tastenkürzel |
 | `rastona/platzwahl.py` | Aufteilungen zur Wahl beim Ziehen nach oben |
-| `rastona/fensterplatz.py` | Merkt sich, wo „Terminal“ und „Dateien“ zuletzt zugingen |
+| `rastona/fensterplatz.py` | Merkt sich, wo die Fenster der Programme zuletzt zugingen |
 | `rastona/selbstordnen.py`, `rastona/anordnung.py` | selbstordnende Fenster; Rechenteil ohne Bildschirm |
 | `rastona/aufnehmen.py`, `rastona/mitgehen.py` | Bildschirmaufnahme; bindet `ffmpeg` an die Oberfläche |
 | `rastona/bemalen.py`, `rastona/malen.py`, `rastona/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
