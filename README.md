@@ -3,7 +3,7 @@
 Statische Seite für die Linux-Oberfläche [Rastona](https://github.com/mcullmann/rastona), ohne Bauschritt und ohne fremde Server. GitHub Pages liefert diesen Zweig unter rastona.de aus (Datei `CNAME`).
 
 - `index.html`: Seite; `desk.js`, `desk.css`, `desk-daten.js`: bedienbarer Nachbau des Schreibtischs. Farben, Maße und Zeichen stammen aus `rastona/daten/skins`.
-- `bg/`: Hintergründe aus Rastona; `matrix.webp` und `zeichen.webp` selbst erzeugt; `qr.svg` führt auf rastona.de; `arena.svg`, `spiel*.webp` und die Spielszenen in `img/` (`p-spieler`, `t-spieler`, `arena`, `gross/arena-*`) sind selbst aufgenommen in [Red Eclipse](https://www.redeclipse.net/) (© Red Eclipse Team, Karte „Cutec“ © Raiden), zugeschnitten, Lizenz [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.de); `img/`: Bildschirmfotos aus einer Testumgebung mit erfundenen Konten.
+- `bg/`: Hintergründe aus Rastona; `matrix.webp` und `zeichen.webp` selbst erzeugt; `qr.svg` führt auf rastona.de; `arena.svg` ist die 3D-Szene aus Rastona, verkleinert; `spiel*.webp` und die Vorschaubilder im Ordner Screenshots (`img/p-spieler.webp`) sind selbst aufgenommen in [Red Eclipse](https://www.redeclipse.net/) (© Red Eclipse Team, Karte „Cutec“ © Raiden), zugeschnitten, Lizenz [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.de); `img/`: Bildschirmfotos aus einer Testumgebung mit erfundenen Konten.
 - `sym/`: Programmsymbole aus [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) und aus Rastona. Logos gehören ihren Inhabern.
 - `font/`: Onest (SIL Open Font License 1.1).
 

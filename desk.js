@@ -591,7 +591,7 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
   function spielmodus() {
     spiel = !spiel; dk.classList.toggle('ruhig', spiel); $('.spl')?.remove(); $('.meld')?.remove(); $('.post')?.remove();
     if (spiel) {
-      spielVor = { skin, eigen, anp }; const neu = skin === 'kommando' ? 'klavierlack' : 'kommando'; spielVor.neu = neu; anp = { bild: 'bg/spiel3.webp' }; setzeSkin(neu, false, false, true);
+      spielVor = { skin, eigen, anp }; const neu = skin === 'arena' ? 'kommando' : 'arena'; spielVor.neu = neu; anp = neu === 'arena' ? {} : { bild: 'bg/spiel3.webp' }; setzeSkin(neu, false, false, true);
       spielWin = el('', 'spw'); spielWin.setAttribute('role', 'status'); dk.append(spielWin); spielFeld(); const x = el(`${ic('spielgeraet')}<b>Spielmodus</b>`, 'spl'); dk.append(x); setTimeout(() => x.remove(), 1500);
       spaeter(4000, () => spiel && melden('Lina', 'Nachrichten', 'Skatepark um vier?'));
     } else {
