@@ -51,7 +51,7 @@ Column {
                     x: 76; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - 12
                     spacing: 3
-                    Schrift { width: parent.width; text: karte.modelData.name; font.pixelSize: 16; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Schrift { width: parent.width; text: karte.modelData.name; font.pixelSize: 16; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Schrift { width: parent.width; text: karte.modelData.text; textFormat: Text.PlainText; color: Thema.neben; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                 }
                 MouseArea { id: zeiger; anchors.fill: parent; hoverEnabled: true; onClicked: karte.oeffne() }

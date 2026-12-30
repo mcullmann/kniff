@@ -65,6 +65,18 @@ class Kalender(unittest.TestCase):
         self.assertEqual((zahl[""], zahl["DE"], zahl["NW"], zahl["BB"], zahl["SN"], zahl["AT"]), (0, 9, 11, 12, 11, 13))
         self.assertIn((date(2026, 11, 18), "Buß- und Bettag"), feiertage("SN", 2026))
         self.assertIn((date(2027, 5, 27), "Fronleichnam"), feiertage("AT", 2027))
+        self.assertEqual([len(feiertage(k, 2026)) for k in ("FR", "ES", "IT", "PL", "TR", "US")], [11, 10, 13, 14, 14, 11])
+        self.assertEqual([str(t) for t, _ in feiertage("US", 2026)], ["2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-04", "2026-09-07",
+                                                                      "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25"])
+        self.assertEqual([str(t) for t, _ in feiertage("GB", 2027)], ["2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-31", "2027-08-30", "2027-12-25",
+                                                                      "2027-12-26", "2027-12-27", "2027-12-28"])
+        self.assertIn((date(2027, 5, 19), "Opferfest"), feiertage("TR", 2027))
+        self.assertNotIn("Ramadanfest", [n for _, n in feiertage("TR", 2035)], "Unbekannte Termine nicht erfinden")
+
+    def test_heimat(self):
+        from rastona.kalender import heimat
+        self.assertEqual([heimat(*x) for x in (("de", "de_DE.UTF-8"), ("de", "de_AT.UTF-8"), ("fr", "fr_FR.UTF-8"), ("en", "en_GB.UTF-8"), ("en", "en_IN"), ("de", ""), ("fr", "C"),
+                                               ("de", "de_CH.UTF-8"))], ["DE", "AT", "FR", "GB", "", "DE", "FR", ""])
 
     def test_lange_reihe_ist_schnell(self):
         text = ics(*[f"UID:{i}\r\nDTSTART:19900101T{i % 24:02}0000\r\nRRULE:FREQ=DAILY" for i in range(100)])

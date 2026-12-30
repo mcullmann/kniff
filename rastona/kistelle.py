@@ -300,7 +300,7 @@ class KI(QObject):
         n += ki.notaus()        # was dazwischen noch gestartet ist
         self.gedrueckt = time.monotonic()
         self.lies()
-        self.k.selbstmeldung("KI ist aus", f"{n} Helfer wurde{'n' if n > 1 else ''} beendet." if n else "Es lief kein KI-Helfer.")
+        self.k.selbstmeldung("KI ist aus", "1 Helfer wurde beendet." if n == 1 else f"{n} Helfer wurden beendet." if n else "Es lief kein KI-Helfer.")
 
     gedrueckt = -9
 

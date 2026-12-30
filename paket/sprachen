@@ -42,7 +42,7 @@ def ist_text(s):
         return True
     if re.search(r"[^\W\d_]{2,}[,.:!?]? +(\d+:? +)?[^\W\d_]{2,}", ohne):
         return True
-    return bool(re.fullmatch(r"\W*[A-ZÄÖÜ][a-zß]+(-[A-ZÄÖÜa-zß]+)*\W*|\W*[A-ZÄÖÜ]{2,}-[A-ZÄÖÜa-zß]+\W*", ohne))       # „InterfacesAdded“ und „PATH“ sind Kennungen
+    return bool(re.fullmatch(r"[\W\d]*[A-ZÄÖÜ][a-zß]+(-[A-ZÄÖÜa-zß]+)*\W*|\W*[A-ZÄÖÜ]{2,}-[A-ZÄÖÜa-zß]+\W*", ohne))       # „InterfacesAdded“ und „PATH“ sind Kennungen
 
 
 def zeilen(datei):
@@ -800,7 +800,8 @@ def baue(ziel, sprache):
         if d.endswith("/bausteine.txt") and (lesen := kopf.get("X-Texterkennung")):       # Pakete für „Text aus Bildern lesen“
             kurz, suse = lesen.split()
             t = re.sub(r"(tesseract\S*-)(deu|german)\b", lambda m: m[1] + (kurz if m[2] == "deu" else suse), t)
-        t = t.replace('Qt.locale("de_DE")', f'Qt.locale("{kopf["X-Gebiet"]}")')
+        g = kopf["X-Gebiet"]            # Wer sich etwa mit en_GB angemeldet hat, sieht das Datum, wie es dort üblich ist
+        t = t.replace('Qt.locale("de_DE")', f'Qt.locale(Qt.locale().name.startsWith("{g[:3]}") ? Qt.locale().name : "{g}")')
         neu.write_text(t, "utf-8")
     (wurzel / "rastona/daten/meldungen.json").write_text(json.dumps({s: w for _, s in helfertexte() if (w := katalog.get(("", s)))}, ensure_ascii=False, indent=1) + "\n", "utf-8")
     fassung = HIER / "paket/fassung"

@@ -84,7 +84,7 @@
     {"art": "uebung", "titel": "Öffne das Startmenü", "text": "Klick auf den Startknopf, um den der Rahmen leuchtet. Klick ihn danach noch einmal an, dann geht das Menü wieder zu.", "uebung": "Startmenue", "zeige": "start"},
     {"art": "uebung", "titel": "Schau in den Kalender", "text": "Klick auf die Uhr in der Leiste. Ein zweiter Klick schließt den Kalender.", "uebung": "Uhr", "zeige": "zeit"},
     {"art": "dinge", "titel": "Das begegnet dir auch noch", "dinge": ["menue", "meldung", "einstellungen"]}]},
-  {"id": "fenster", "name": "Fenster", "bild": "fenster", "kurz": "Verschieben, weglegen, schließen", "seiten": [
+  {"id": "fenster", "name": "Die Fenster", "bild": "fenster", "kurz": "Verschieben, weglegen, schließen", "seiten": [
     {"art": "dinge", "titel": "Programme wohnen in Fenstern", "dinge": ["fenster", "titelleiste"]},
     {"art": "knoepfe", "titel": "Drei Knöpfe hat fast jedes Fenster", "text": "Du findest sie {ecke} am Fenster."},
     {"art": "uebung", "titel": "Probier es an einem Fenster aus", "text": "Klick auf „Fenster öffnen“. In dem neuen Fenster steht dann, was du tun sollst. Kaputt geht dabei nichts.", "uebung": "Fensterproben"}]},

@@ -26,7 +26,7 @@ KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").rea
 SKINOPTIONEN = {o["id"]: o for g in json.loads((Path(__file__).resolve().parent / "daten/optionen.json").read_text("utf-8")) for o in g["optionen"]}
 AUSWAERTS = {k for s in KATALOG for t in s["teile"] for k in t.get("skinoptionen", [])}      # Skin-Optionen, die auf einer anderen Seite stehen
 OPTIONEN = {o["id"]: o for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
-MINUTEN = [[m, f"{m} Minute" + ("n" if m > 1 else "")] for m in (1, 2, 3, 5, 10, 15, 20, 30, 45)] + [[60, "1 Stunde"], [120, "2 Stunden"], [0, "Nie"]]
+MINUTEN = [[1, "1 Minute"]] + [[m, f"{m} Minuten"] for m in (2, 3, 5, 10, 15, 20, 30, 45)] + [[60, "1 Stunde"], [120, "2 Stunden"], [0, "Nie"]]
 UHRZEITEN = [[f"{h:02}:{m:02}", f"{h}:{m:02} Uhr"] for h in range(24) for m in (0, 30)]
 LOGIN = ("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")
 HEMMXML = """<node><interface name="org.freedesktop.ScreenSaver">

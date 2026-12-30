@@ -202,8 +202,10 @@ Item {
         Rectangle {
             id: schalter
             anchors { right: suche.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-            width: 132; height: 36; radius: F.klein + 2
+            width: Math.max(132, 2 * Math.ceil(Math.max(mass0.implicitWidth, mass1.implicitWidth) + 22)); height: 36; radius: F.klein + 2       // in anderen Sprachen länger
             color: Qt.alpha(F.text, .08)
+            T { id: mass0; visible: false; text: "Ordner"; font.weight: Font.DemiBold }
+            T { id: mass1; visible: false; text: "Pfad"; font.weight: Font.DemiBold }
             Rectangle {
                 x: D.werte.pfadzeile ? parent.width / 2 : 3; y: 3; width: parent.width / 2 - 3; height: parent.height - 6; radius: F.klein
                 color: F.akzent

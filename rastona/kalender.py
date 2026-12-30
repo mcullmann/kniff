@@ -265,13 +265,25 @@ def ostern(jahr):
 LAENDER = {"": "keine", "DE": "in ganz Deutschland", "BW": "Baden-Württemberg", "BY": "Bayern", "BE": "Berlin", "BB": "Brandenburg", "HB": "Bremen",
            "HH": "Hamburg", "HE": "Hessen", "MV": "Mecklenburg-Vorpommern", "NI": "Niedersachsen", "NW": "Nordrhein-Westfalen",
            "RP": "Rheinland-Pfalz", "SL": "Saarland", "SN": "Sachsen", "ST": "Sachsen-Anhalt", "SH": "Schleswig-Holstein", "TH": "Thüringen",
-           "AT": "Österreich"}
+           "AT": "Österreich", "FR": "Frankreich", "ES": "in ganz Spanien", "IT": "Italien", "PL": "Polen", "TR": "Türkei", "GB": "England und Wales", "US": "USA"}
+# Ramadanfest und Opferfest richten sich nach dem Mond. Hier stehen nur Jahre, die in der Türkei amtlich bekannt sind: (Monat, erster Tag) je Fest
+MONDFESTE = {2026: ((3, 20), (5, 27)), 2027: ((3, 9), (5, 16))}
+
+
+def heimat(sprache, ort):
+    """Vorgabe für die Feiertage, bis jemand selbst wählt: das Land der Anmeldung (de_AT.UTF-8), sonst das übliche Land der Sprache."""
+    land = ort.split(".")[0].split("@")[0].partition("_")[2].upper()
+    if land in ("DE", "AT", "FR", "ES", "IT", "PL", "TR", "GB", "US"):
+        return land
+    return "" if land else {"de": "DE", "en": "US"}.get(sprache, sprache.upper() if sprache.upper() in LAENDER else "")
 
 
 def feiertage(land, jahr):
     """Gesetzliche Feiertage als (Tag, Name). Regeln einzelner Gemeinden bleiben außen vor, bis auf den genannten Hinweis für Bayern."""
     if land not in LAENDER or not land:
         return []
+    if land in ("FR", "ES", "IT", "PL", "TR", "GB", "US"):
+        return sorted(_anderswo(land, jahr))
     o = ostern(jahr)
     um = lambda n: o + timedelta(days=n)       # noqa: E731
     at = land == "AT"
@@ -287,3 +299,52 @@ def feiertage(land, jahr):
         (date(jahr, 11, 1), "Allerheiligen", "BW BY NW RP SL AT"), (busstag, "Buß- und Bettag", "SN"), (date(jahr, 12, 8), "Mariä Empfängnis", "AT"),
         (date(jahr, 12, 25), "Christtag" if at else "1. Weihnachtstag", "*"), (date(jahr, 12, 26), "Stefanitag" if at else "2. Weihnachtstag", "*")]
     return [(t, n) for t, n, wo in alle if wo == "*" or land in wo.split() or wo == "DE" and not at]
+
+
+def _anderswo(land, jahr):
+    """Landesweite Feiertage außerhalb von Deutschland und Österreich"""
+    o = ostern(jahr)
+    um = lambda n: o + timedelta(days=n)       # noqa: E731
+
+    def ter(monat, n, tag=0):
+        """Der n-te Wochentag im Monat (0 = Montag), -1: der letzte"""
+        if n < 0:
+            e = date(jahr, monat + 1, 1) - timedelta(days=1)
+            return e - timedelta(days=(e.weekday() - tag) % 7)
+        a = date(jahr, monat, 1)
+        return a + timedelta(days=(tag - a.weekday()) % 7 + 7 * (n - 1))
+
+    neujahr, weihnachten, zweiter = (date(jahr, 1, 1), "Neujahr"), (date(jahr, 12, 25), "1. Weihnachtstag"), (date(jahr, 12, 26), "2. Weihnachtstag")
+    koenige, ostermontag = (date(jahr, 1, 6), "Heilige Drei Könige"), (um(1), "Ostermontag")
+    arbeit, himmel, heilige = (date(jahr, 5, 1), "Tag der Arbeit"), (date(jahr, 8, 15), "Mariä Himmelfahrt"), (date(jahr, 11, 1), "Allerheiligen")
+    if land == "FR":
+        return [neujahr, ostermontag, arbeit, (date(jahr, 5, 8), "Tag des Sieges 1945"), (um(39), "Christi Himmelfahrt"), (um(50), "Pfingstmontag"),
+                (date(jahr, 7, 14), "Französischer Nationalfeiertag"), himmel, heilige, (date(jahr, 11, 11), "Waffenstillstand 1918"), weihnachten]
+    if land == "ES":
+        return [neujahr, koenige, (um(-2), "Karfreitag"), arbeit, himmel, (date(jahr, 10, 12), "Spanischer Nationalfeiertag"), heilige,
+                (date(jahr, 12, 6), "Tag der Verfassung"), (date(jahr, 12, 8), "Mariä Empfängnis"), weihnachten]
+    if land == "IT":
+        return [neujahr, koenige, (o, "Ostersonntag"), ostermontag, (date(jahr, 4, 25), "Tag der Befreiung"), arbeit, (date(jahr, 6, 2), "Tag der Republik"), himmel,
+                *([(date(jahr, 10, 4), "Heiliger Franziskus")] if jahr >= 2026 else []), heilige, (date(jahr, 12, 8), "Mariä Empfängnis"), weihnachten, zweiter]
+    if land == "PL":
+        return [neujahr, koenige, (o, "Ostersonntag"), ostermontag, arbeit, (date(jahr, 5, 3), "Tag der Verfassung"), (um(49), "Pfingstsonntag"), (um(60), "Fronleichnam"),
+                himmel, heilige, (date(jahr, 11, 11), "Unabhängigkeitstag"), *([(date(jahr, 12, 24), "Heiligabend")] if jahr >= 2025 else []), weihnachten, zweiter]
+    if land == "TR":
+        feste = [(date(jahr, *f) + timedelta(days=i), n) for f, n, dauer in zip(MONDFESTE.get(jahr, ()), ("Ramadanfest", "Opferfest"), (3, 4)) for i in range(dauer)]
+        return [neujahr, (date(jahr, 4, 23), "Tag der Kinder und der nationalen Souveränität"), arbeit, (date(jahr, 5, 19), "Tag der Jugend und des Sports"),
+                (date(jahr, 7, 15), "Tag der Demokratie und der nationalen Einheit"), (date(jahr, 8, 30), "Tag des Sieges"), (date(jahr, 10, 29), "Tag der Republik"), *feste]
+    if land == "US":
+        return [neujahr, (ter(1, 3), "Martin-Luther-King-Tag"), (ter(2, 3), "Tag der Präsidenten"), (ter(5, -1), "Gedenktag für Gefallene"), (date(jahr, 6, 19), "Ende der Sklaverei"),
+                (date(jahr, 7, 4), "Unabhängigkeitstag"), (ter(9, 1), "Tag der Arbeit"), (ter(10, 2), "Kolumbus-Tag"), (date(jahr, 11, 11), "Tag der Veteranen"),
+                (ter(11, 4, 3), "Erntedank"), weihnachten]
+    # England und Wales: Fällt ein fester Feiertag aufs Wochenende, ist der nächste freie Werktag frei
+    fest = [neujahr, weihnachten, zweiter]
+    aus = [*fest, (um(-2), "Karfreitag"), ostermontag, (ter(5, 1), "Maifeiertag"), (ter(5, -1), "Frühlingsfeiertag"), (ter(8, -1), "Sommerfeiertag")]
+    belegt = {t for t, _ in aus}
+    for t, _ in fest:
+        if t.weekday() > 4:
+            while t.weekday() > 4 or t in belegt:
+                t += timedelta(days=1)
+            belegt.add(t)
+            aus.append((t, "Ersatz für den Feiertag"))
+    return aus

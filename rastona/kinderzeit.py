@@ -235,7 +235,7 @@ def lege_nach(regel, heute, frei_bis, jetzt, minuten):
 def dauer(sekunden):
     m = max(0, int(-(-sekunden // 60)))
     if m < 60:
-        return f"{m} Minute" + ("" if m == 1 else "n")
+        return "1 Minute" if m == 1 else f"{m} Minuten"
     return f"{m // 60} Std." + (f" {m % 60} Min." if m % 60 else "")
 
 
