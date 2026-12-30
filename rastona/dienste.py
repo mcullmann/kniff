@@ -4,7 +4,6 @@ import re
 import shutil
 import struct
 import subprocess
-import sys
 import time
 
 import gi
@@ -12,6 +11,8 @@ from PyQt6.QtCore import QByteArray, QObject, QProcess, QProcessEnvironment, QTi
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
+
+from . import start  # noqa: E402
 
 
 def englisch():
@@ -546,6 +547,6 @@ def zeige_im_ordner(bus):
 
     def ruf(_b, _w, _p, _s, was, werte, antwort):
         antwort.return_value(None)
-        subprocess.Popen([sys.executable, "-m", "rastona", "dateien", *([] if was == "ShowFolders" else ["--zeige"]), *werte.unpack()[0]], start_new_session=True)
+        subprocess.Popen(start("rastona", "dateien", *([] if was == "ShowFolders" else ["--zeige"]), *werte.unpack()[0]), start_new_session=True)
     bus.register_object("/org/freedesktop/FileManager1", Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], ruf, None, None)
     Gio.bus_own_name_on_connection(bus, name, Gio.BusNameOwnerFlags.NONE, None, None)

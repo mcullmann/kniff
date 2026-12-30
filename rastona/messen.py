@@ -376,6 +376,7 @@ SYSTEM = re.compile(r"(systemd\S*|\(sd-pam\)|init|dbus-\S+|Xorg|Xwayland|openbox
                     r"kglobalaccel\S*|xembedsniproxy|kwalletd\d|xfce4-(session|panel)|xfwm4|xfdesktop|xfsettingsd|mate-(session|panel|settings-daemon)|marco|lxqt-(session|panel)|lxsession|nemo-desktop|"
                     r"dconf-service|gnome-keyring\S*|ssh-agent|gpg-agent|xdg-\S*portal\S*|xdg-document-portal|xdg-permission-store|lxpolkit|\S*polkit\S*|lightdm(-session|-gtk-greeter)?|gdm\S*|sddm\S*|login|rastona)$")
 KERN = "linux"
+TEILE = ("dateien", "terminal", "windows", "fresser", "bemalen")       # eigene Fenster von Rastona, die einzeln zählen
 
 
 def deute(comm, exe, argumente):
@@ -388,10 +389,10 @@ def deute(comm, exe, argumente):
         return re.sub(r"([.-](bin|real|wrapped))$", "", name)
     for i, w in enumerate(a[1:], 1):
         if w in ("-m", "-jar") and i + 1 < len(a):
-            if w == "-m" and a[i + 1].split(".")[0] == "rastona":
-                teil = a[i + 2] if a[i + 1] == "rastona" and i + 2 < len(a) else ""
-                return "rastona-" + teil if teil in ("dateien", "terminal", "windows", "fresser", "bemalen") else "rastona"
             return re.sub(r"\.jar$", "", os.path.basename(a[i + 1]))
+        if w.endswith("/rastona/start.py") and i + 1 < len(a):
+            teil = a[i + 2] if a[i + 1] == "rastona" and i + 2 < len(a) else ""
+            return "rastona-" + teil if teil in TEILE else "rastona"
         if w in ("-c", "-e"):
             break
         if not w.startswith("-") and (w.startswith(("/", ".")) or "." in w or "/" in w):

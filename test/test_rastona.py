@@ -11,7 +11,7 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from rastona import dateibilder, dateiverwalter, design, einstellungen, skins, suchen, tasten  # noqa: E402
+from rastona import dateibilder, dateiverwalter, design, einstellungen, skins, start, suchen, tasten  # noqa: E402
 
 try:
     from rastona import fenster
@@ -279,12 +279,37 @@ class Dateien(unittest.TestCase):
             e.speichern()
             self.assertEqual(einstellungen.Einstellungen(d)["skin"], "glas")
 
+    def test_kein_fremder_code_aus_dem_ordner(self):
+        """Im aktuellen Ordner, etwa den Downloads, liegt ein falsches gi.py, json.py oder ein Ordner rastona. Nichts davon darf laufen."""
+        with tempfile.TemporaryDirectory() as t:
+            falle = f"open({t + '/gelaufen'!r}, 'a').write(__file__ + '\\n')\n"
+            ordner = Path(t) / "Downloads"
+            (ordner / "rastona").mkdir(parents=True)
+            for n in ("gi.py", "json.py", "PyQt6.py", "sitecustomize.py", "rastona/__init__.py", "rastona/__main__.py", "rastona/shell.py", "rastona/start.py"):
+                (ordner / n).write_text(falle)
+            u = {**os.environ, "XDG_CONFIG_HOME": t, "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nirgendwo"}
+            kopie = Path(t) / "rastona.sh"          # wie eingerichtet, nur mit dem Programm aus diesem Ordner
+            kopie.write_text((WURZEL / "paket/rastona.sh").read_text("utf-8").replace("/usr/share/rastona/", f"{WURZEL}/").replace("/usr/bin/python3", sys.executable), "utf-8")
+            for befehl in (start("rastona"), ["sh", str(kopie)]):
+                for pfad in (None, "", ".", f":{WURZEL}"):          # ein leerer Eintrag heißt ebenfalls „aktueller Ordner“
+                    env = {k: v for k, v in u.items() if k != "PYTHONPATH"} | ({} if pfad is None else {"PYTHONPATH": pfad})
+                    for angabe in (["--version"], ["setze", "4"]):   # das zweite lädt auch gi
+                        with self.subTest(befehl=befehl[0], pfad=pfad, angabe=angabe):
+                            r = subprocess.run([*befehl, *angabe], cwd=ordner, env=env, capture_output=True, text=True)
+                            self.assertEqual((r.returncode, (Path(t) / "gelaufen").exists()), (0, False), r.stderr)
+
+    def test_nie_mit_m_gestartet(self):
+        """„-m“ sucht zuerst im aktuellen Ordner (siehe rastona/start.py), eigene Python-Programme brauchen deshalb „-I“."""
+        for d in [*(WURZEL / "rastona").rglob("*.py"), *(p for p in (WURZEL / "paket").iterdir() if p.is_file() and p.suffix not in (".png", ".gz")), WURZEL / "installieren"]:
+            for nr, z in enumerate(d.read_text("utf-8", "replace").splitlines(), 1):
+                self.assertNotRegex(z, r"""["']-m["'], *["']rastona|exec.*-m rastona|/python3 -m""", f"{d.name}:{nr}")
+
     def test_befehl(self):
         with tempfile.TemporaryDirectory() as t:
-            u = {**os.environ, "XDG_CONFIG_HOME": t, "PYTHONPATH": str(WURZEL), "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nirgendwo"}
+            u = {**os.environ, "XDG_CONFIG_HOME": t, "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nirgendwo"}
 
             def rastona(*a):
-                return subprocess.run([sys.executable, "-m", "rastona", *a], env=u, capture_output=True, text=True)
+                return subprocess.run(start("rastona", *a), env=u, capture_output=True, text=True)
             self.assertEqual(rastona("setze", "4").returncode, 0)
             self.assertIn("* ", next(z for z in rastona("liste").stdout.splitlines() if " glas " in z))
             self.assertEqual(rastona("anpassen", "leuchten=60", "figur=an").returncode, 0)

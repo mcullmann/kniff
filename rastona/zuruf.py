@@ -4,12 +4,13 @@ Das Terminal zeichnet mit GTK, „Dateien“ mit Qt. Was beide brauchen, steht d
 """
 import shutil
 import sys
-from pathlib import Path
 
 import gi
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
+
+from . import start  # noqa: E402
 
 DATEIEN, DATEIENPFAD = "io.github.mcullmann.Rastona.Dateien", "/io/github/mcullmann/Rastona/Dateien"
 TERMINAL, GASTPFAD = "io.github.mcullmann.Rastona.Terminal", "/io/github/mcullmann/Rastona/Terminal/Gaeste"
@@ -20,7 +21,7 @@ STANDXML = '<method name="Stand"><arg type="s" direction="out"/></method>'      
 def rastona():
     """Der Befehl rastona; aus dem Quellordner heraus geht es auch ohne Einrichtung."""
     k = shutil.which("rastona")
-    return [k] if k else [sys.executable, str(Path(__file__).parent / "__main__.py")]
+    return [k] if k else start("rastona")
 
 
 def rufe(name, pfad, was, *werte, sonst=None):

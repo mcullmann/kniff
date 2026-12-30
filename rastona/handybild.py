@@ -24,6 +24,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from . import start
+
 FASSUNG, SUMME, GROESSE = "5.2", "b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d", 18213104
 QUELLE = f"https://github.com/Genymobile/scrcpy/releases/download/v{FASSUNG}/scrcpy-linux-x86_64-v{FASSUNG}.tar.gz"
 HOLEN = Path("/usr/share/rastona/handybild-holen")
@@ -217,7 +219,7 @@ def beende(frist=6):
 def starte(auftrag):
     """auftrag: {art, geraet, seite, mikro, drehung, pin, titel}. Läuft weiter, auch wenn das Fenster „Handy“ zugeht."""
     beende()
-    p = subprocess.Popen([sys.executable, "-m", "rastona.handybild"], cwd=Path(__file__).parent.parent,
+    p = subprocess.Popen(start("rastona.handybild"), cwd=Path(__file__).parent.parent,
                      stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True)
     with p.stdin:           # über die Eingabe, weil andere Konten Befehlszeilen lesen können
         p.stdin.write(json.dumps({**auftrag, "fenster": os.getpid()}).encode())

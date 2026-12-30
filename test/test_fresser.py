@@ -292,9 +292,9 @@ class Programme(unittest.TestCase):
         for (comm, exe, zeile), soll in {
                 ("firefox-bin", "/usr/lib/firefox/firefox-bin", ("/usr/lib/firefox/firefox-bin",)): "firefox",
                 ("Isolated Web Co", "/usr/lib/firefox/firefox-bin", ("/usr/lib/firefox/firefox-bin", "-contentproc")): "firefox",
-                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "rastona", "dateien")): "rastona-dateien",
-                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "rastona.shell")): "rastona",
-                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-m", "rastona", "sitzung")): "rastona",
+                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-I", "-B", "/usr/share/rastona/rastona/start.py", "rastona", "dateien")): "rastona-dateien",
+                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-I", "-B", "/usr/share/rastona/rastona/start.py", "rastona.shell")): "rastona",
+                ("python3", "/usr/bin/python3.12", ("/usr/bin/python3", "-I", "-B", "/usr/share/rastona/rastona/start.py", "rastona", "sitzung")): "rastona",
                 ("mintinstall", "/usr/bin/python3.12", ("/usr/bin/python3", "/usr/lib/linuxmint/mintinstall/mintinstall.py")): "mintinstall",
                 ("node", "/usr/bin/node", ("node", "/opt/werkzeug/index.js")): "werkzeug",
                 ("java", "/usr/bin/java", ("java", "-Xmx2G", "-jar", "/spiele/minecraft.jar")): "minecraft",

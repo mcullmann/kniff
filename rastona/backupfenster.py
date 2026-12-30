@@ -508,9 +508,8 @@ class Fenster(QObject):
             self.meldung.emit("Es läuft schon ein Backup.", False)
             return
         geheim = self.geheim.get(kennung)
-        umgebung = {**os.environ, "PYTHONUNBUFFERED": "1"}
         self.fehltext = backup.ablage()
-        self.vorgang = subprocess.Popen([*zuruf.rastona(), "backup", *a, *(["--geheim"] if geheim else [])], cwd=Path.home(), env=umgebung, stdin=subprocess.PIPE if geheim else subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.fehltext, start_new_session=True)
+        self.vorgang = subprocess.Popen([*zuruf.rastona(), "backup", *a, *(["--geheim"] if geheim else [])], cwd=Path.home(), stdin=subprocess.PIPE if geheim else subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.fehltext, start_new_session=True)
         self.vorgang.kennung, self.vorgang.seit = kennung, time.time()
         if geheim:
             self.vorgang.stdin.write((json.dumps(geheim) + "\n").encode())

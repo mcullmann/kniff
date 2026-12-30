@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 # Bis 0.62 hieß Rastona „Kniff“. Startet sich eine Oberfläche von damals nach dem Update neu, bringt sie ihre Umgebung noch unter dem alten Namen mit.
@@ -46,6 +47,11 @@ def _waehle(hier):
 
 _sprache, _ordner, WURZEL = _waehle(Path(__file__).resolve().parent)
 __path__ = [str(_ordner)]
+
+
+def start(modul, *angaben):
+    """Aufruf, der ein Modul von Rastona in einem eigenen Vorgang startet. Nie „-m“: Das lädt Code aus dem aktuellen Ordner, siehe start.py"""
+    return [sys.executable, "-I", "-B", str(WURZEL / "rastona/start.py"), modul, *angaben]
 
 
 def sprache():
