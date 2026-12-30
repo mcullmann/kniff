@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import "Worte.js" as Worte
 
 // Fenster verkleinert nebeneinander: Ziffer, Pfeiltasten oder Klick wählt eines aus.
 Window {
@@ -56,7 +57,7 @@ Window {
         focus: true
         Keys.onPressed: e => {
             const n = wahl.anzahl;
-            const zahl = e.key >= Qt.Key_1 && e.key <= Qt.Key_9 ? e.key - Qt.Key_1 : -1;
+            const zahl = Worte.ziffer(e) - 1;
             const schritt = ({ [Qt.Key_Right]: 1, [Qt.Key_Tab]: 1, [Qt.Key_Left]: -1, [Qt.Key_Backtab]: -1, [Qt.Key_Down]: wahl.spalten, [Qt.Key_Up]: -wahl.spalten })[e.key];
             e.accepted = true;
             if (zahl >= 0) wahl.waehle(zahl);

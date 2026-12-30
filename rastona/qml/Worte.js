@@ -2,6 +2,12 @@
 
 const tage = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
+// Die gedrückte Ziffer 0 bis 9, sonst -1. Wo die Ziffern nur mit Umschalt kommen, etwa auf der französischen Tastatur, zählt der Platz der Taste.
+function ziffer(e) {
+    if (e.key >= 0x30 && e.key <= 0x39) return e.key - 0x30;
+    return e.nativeScanCode >= 10 && e.nativeScanCode <= 19 ? (e.nativeScanCode - 9) % 10 : -1;
+}
+
 function zwei(n) { return (n < 10 ? "0" : "") + n; }
 
 // Tag als "2026-12-25", so wie ihn auch Python schreibt

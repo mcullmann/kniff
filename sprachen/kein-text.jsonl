@@ -819,3 +819,14 @@
 ["rastona/umzugsgut.py", "Muzyka"]
 ["rastona/umzugsgut.py", "Müzik"]
 ["rastona/handybild.py", "Handy-Kamera"]
+"Rastona-Blitz"
+"Rastona-Klickwahl"
+"Rastona-Klickring"
+"Rastona-Leselineal"
+"Rastona-Lupe"
+"Rastona-Bildschirmtastatur"
+"Atspi"
+["rastona/hilfsfenster.py", "Lupe"]
+["rastona/hilfsfenster.py", "Lineal"]
+["rastona/hilfsfenster.py", "Verweilen"]
+["rastona/hilfsfenster.py", "Bildtastatur"]

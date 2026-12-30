@@ -179,3 +179,5 @@
 ["rastona/umzugsgut.py", "Videos", "(\"videos\", "]
 ["rastona/umzugsgut.py", "Downloads", "(\"downloads\", "]
 ["rastona/umzugsgut.py", "Desktop", "(kein Text)"]
+["rastona/tasten.py", "^", "\"asciicircum\": "]
+["rastona/qml/Tipps.js", "^", "\"Win\", ", "\"Umschalt\", "]

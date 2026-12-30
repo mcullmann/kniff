@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Worte.js" as Worte
 
 // Setups (Win+U): Eine Karte öffnet alles, was dazugehört, an seinem Platz. Darunter lässt sich der jetzige Stand merken.
 FocusScope {
@@ -65,7 +66,7 @@ FocusScope {
                 Keys.onReturnPressed: feld.oeffne(feld.jetzt)
                 Keys.onEnterPressed: feld.oeffne(feld.jetzt)
                 Keys.onPressed: e => {
-                    const n = e.key - Qt.Key_1;
+                    const n = Worte.ziffer(e) - 1;
                     if (n >= 0 && n < 9 && feld.liste[n]) { feld.oeffne(n); e.accepted = true; }
                 }
                 Repeater {

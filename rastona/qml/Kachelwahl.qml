@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Worte.js" as Worte
 
 // Wenige große Möglichkeiten nebeneinander: Pfeiltasten und Eingabe, die Ziffer oder ein Klick.
 FocusScope {
@@ -10,7 +11,7 @@ FocusScope {
     readonly property int breite: Math.max(kacheln.length * 138 + 32, 420)
     readonly property int hoehe: 206
     Keys.onPressed: e => {
-        const n = e.key - Qt.Key_1;
+        const n = Worte.ziffer(e) - 1;
         if (n >= 0 && n < kacheln.length) {
             kacheln[n].tun();
             e.accepted = true;

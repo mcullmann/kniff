@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Worte.js" as Worte
 
 // Win+V: feste Texte und Kopiertes. Eine Ziffer, Klick oder Eingabe fügt dort ein, wo man gerade schreibt.
 FocusScope {
@@ -54,7 +55,7 @@ FocusScope {
     focus: true
     Keys.onPressed: e => {
         if (suche.activeFocus) return;      // dort gehören die Tasten zum Schreiben
-        const nummer = e.key - Qt.Key_0;
+        const nummer = Worte.ziffer(e);
         e.accepted = true;
         if (pfeil(e.key)) return;
         if (e.key === Qt.Key_F && e.modifiers & Qt.ControlModifier || e.key === Qt.Key_Tab) suche.forceActiveFocus();
