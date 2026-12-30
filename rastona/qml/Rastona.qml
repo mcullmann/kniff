@@ -93,6 +93,18 @@ QtObject {
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
     readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }
     readonly property Window rundgang: Rundgang { objectName: "rundgang" }
+    readonly property Window anfang: ErsteSchritte { objectName: "anfang" }
+    readonly property Window uebungsfenster: Uebungsfenster { objectName: "uebungsfenster" }
+    // Was die „Ersten Schritte“ gerade erklären, bekommt einen leuchtenden Rahmen. Fehlt es in diesem Skin, bleibt er weg.
+    readonly property Fingerzeig fingerzeig: Fingerzeig {
+        ort: {
+            const was = Anfang.zeigtAuf, l = K.lage;
+            if (was === "") return null;
+            if (was === "leiste") return Qt.rect(l.fenster.x + l.kasten.x, l.fenster.y + l.kasten.y, l.kasten.width, l.kasten.height);
+            const r = alles.finde(was);
+            return r && r.inhalt.anker(was);
+        }
+    }
     readonly property Instantiator nummern: Instantiator { model: Schirme.liste.filter(s => s.an && !s.gleich); delegate: Schirmnummern {} }
     readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
     readonly property Window filmzeichen: Filmzeichen { objectName: "filmzeichen"; lage: alles.lage }

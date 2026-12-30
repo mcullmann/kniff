@@ -42,6 +42,7 @@ from .kinder import Kinder  # noqa: E402
 from .kistelle import KI  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
+from .anfang import Anfang  # noqa: E402
 from .rundgang import OFFEN, Rundgang, erster_start  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
 from .schuetteln import Schuetteln  # noqa: E402
@@ -237,6 +238,7 @@ class Kern(QObject):
         self.verbindung = Halter(lambda: self.regelung("handy.halten") is not False, lambda: "org.kde.kdeconnect.daemon.desktop" not in self.regelung.gemerkt.get("autostart.aus", []), self.frisch_kopiert)
         self.verbindung.start()
         self.rundgang = Rundgang(self)
+        self.anfang = Anfang(self)
         self.kinder = Kinder(self)
         self.setups = setupwerk.Setups(self)
 
@@ -1395,6 +1397,10 @@ class Kern(QObject):
         if aktion.startswith("einstellungen"):
             self.oeffne_einstellungen(aktion.partition("-")[2])
             return True
+        if aktion == "erste-schritte":
+            self.klappe_zu()
+            self.anfang.oeffne()
+            return True
         if aktion.partition("-")[0] == "rundgang":
             self.klappe_zu()
             (self.rundgang.zu if aktion == "rundgang-zu" else self.rundgang.zeige)()
@@ -1607,6 +1613,7 @@ class Kern(QObject):
             self.e[k] = self.e[k] if self.e[k] is not None else self.programme.vorschlag()
         self.regelung.neu_lesen()
         self.ki.geaendert.emit()
+        self.anfang.geaendert.emit()
         design.waehle(skins.bedienung(self.e, self.skins), self.e["regeln"])
         self.werk.neu_lesen()
         self.zeige_skin()
@@ -2212,7 +2219,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Rastona.qml")))

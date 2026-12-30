@@ -1,4 +1,4 @@
-"""Der Rundgang beim ersten Start: Skin, WLAN, erste Tasten, Schutz der eigenen Dateien. Fenster: qml/Rundgang.qml"""
+"""Der Rundgang beim ersten Start: Frage nach dem Vorwissen, Skin, WLAN, erste Tasten, Schutz der eigenen Dateien. Fenster: qml/Rundgang.qml"""
 import json
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
@@ -24,6 +24,7 @@ def erster_start(e, notstart=False):
 class Rundgang(QObject):
     gedrueckt = pyqtSignal(str)     # Aktion, die gerade jemand mit einer Tastenkombination ausgelöst hat
     begonnen = pyqtSignal()
+    uebersprungen = pyqtSignal()    # die erste Frage ist schon beantwortet
 
     def __init__(self, kern):
         super().__init__(kern)
@@ -44,6 +45,20 @@ class Rundgang(QObject):
         """Nach der Anmeldung. Wer Rastona mittendrin neu lädt, bekommt den Rundgang noch einmal."""
         if self.k.e["rundgang"] == OFFEN:
             QTimer.singleShot(1200, lambda: self.k.e["rundgang"] == OFFEN and self.zeige())
+
+    @pyqtSlot()
+    def ersteSchritte(self):
+        """Wer noch nie an einem Computer saß, lernt ihn erst kennen. Der Rundgang bleibt offen und kommt danach."""
+        self.wechselt = True
+        self.fenster.close()
+        self.k.anfang.oeffne()
+
+    def weiter(self):
+        """Nach den „Ersten Schritten“, gleich mit der Seite hinter der Frage."""
+        self.zeige()
+        self.uebersprungen.emit()
+
+    wechselt = False
 
     def zeige(self):
         w = self.fenster
@@ -70,7 +85,10 @@ class Rundgang(QObject):
 
     @pyqtSlot(bool)
     def beendet(self, bis_zum_ende):
-        """Auch wer das Fenster schließt, will nicht noch einmal gefragt werden."""
+        """Auch wer das Fenster schließt, will nicht noch einmal gefragt werden. Wer zu den „Ersten Schritten“ geht, kommt wieder."""
+        if self.wechselt:
+            self.wechselt = False
+            return
         if self.k.e["rundgang"] == OFFEN and not bis_zum_ende:
             self.k.selbstmeldung("Rundgang", "Du kannst ihn jederzeit nachholen: Tippe „Rundgang“ ins Startmenü.")
         self.merke(FERTIG)

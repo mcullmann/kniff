@@ -884,7 +884,7 @@ class Dateien(QObject):
         self.speichern = QTimer(self, singleShot=True, interval=500)
         self.speichern.timeout.connect(self.speichere)
         self.schrift = design.schriftart()
-        self.grund_, self.grundstand = None, 0
+        self.grund_, self.grundstand, self.fensterbild = None, 0, VORGABEN["grundstaerke"]
         self.lies_skin()
         ordner = einstellungen.ordner()
         ordner.mkdir(parents=True, exist_ok=True)
@@ -949,6 +949,9 @@ class Dateien(QObject):
             self.bildquelle.grund = bilder.weich(bild, 20) if not bild.isNull() else QImage()
             self.grundstand += 1
         self.vorlesen, self.sprechtempo = e["system"].get("hilfe.vorleser") is True, e["system"].get("hilfe.sprechtempo") or 100
+        if self.fensterbild != (neu := s.get("fensterbild", VORGABEN["grundstaerke"])):
+            self.fensterbild = neu
+            self.werteGeaendert.emit()
         if self.e["bastler"] != (an := e["system"].get("rastona.erweitert") is True):
             self.e["bastler"] = an
             self.werteGeaendert.emit()
@@ -968,9 +971,13 @@ class Dateien(QObject):
         h, s, v = max(c.hsvHueF(), 0), c.hsvSaturationF(), c.valueF()
         return QColor.fromHsvF(h, min(s, .82) if s > .1 else s, min(max(v, .78), .93)).name()
 
+    def grundstaerke(self):
+        """Wie stark das Bild durch die Fenster schimmert, darf ein Skin vorschlagen („fensterbild“). Wer es selbst einstellt, hat Vorrang."""
+        return self.fensterbild if self.e["grundstaerke"] == VORGABEN["grundstaerke"] else self.e["grundstaerke"]
+
     farben = pyqtProperty("QVariant", lambda s: s.farben_, notify=skinGeaendert)
     kiDa = pyqtProperty(bool, lambda s: s.ki_an, notify=werteGeaendert)
-    werte = pyqtProperty("QVariant", lambda s: {k: v for k, v in s.e.items() if k not in ("ansichten", "etiketten", "reiter")}, notify=werteGeaendert)
+    werte = pyqtProperty("QVariant", lambda s: {**{k: v for k, v in s.e.items() if k not in ("ansichten", "etiketten", "reiter")}, "grundstaerke": s.grundstaerke()}, notify=werteGeaendert)
     ordnerfarben = pyqtProperty("QVariant", lambda s: ORDNERFARBEN, constant=True)
 
     @pyqtSlot(str, "QVariant")
@@ -980,6 +987,8 @@ class Dateien(QObject):
         v = v.toVariant() if isinstance(v, QJSValue) else v
         if isinstance(VORGABEN[k], int) and not isinstance(VORGABEN[k], bool):
             v = int(v)
+        if k == "grundstaerke" and v == VORGABEN[k] != self.fensterbild:
+            v += 1          # Genau die Vorgabe hieße „wie der Skin will“, hier ist aber der Wert selbst gemeint.
         if self.e[k] == v:
             return
         self.e[k] = v

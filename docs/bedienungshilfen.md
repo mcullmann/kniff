@@ -4,7 +4,7 @@ Rastona enthält Bedienungshilfen für Menschen mit eingeschränktem Seh-, Hör-
 
 ## 1 Bedienung
 
-Die Einstellungsseite „Leichter bedienen“ (Win + Strg + U, ferner Startmenü, Suche und erste Seite des Rundgangs) beginnt mit der Frage „Was fällt dir schwer?“. Sechs Karten schalten jeweils alle passenden Hilfen gemeinsam ein. Ein zweiter Klick stellt die Vorgaben wieder her; Werte, die eine andere eingeschaltete Karte benötigt oder die von Hand verändert wurden, bleiben bestehen. Darunter lässt sich jede Hilfe einzeln einstellen. Seltener benötigte Einstellungen stehen unter „Mehr“.
+Die Einstellungsseite „Leichter bedienen“ (Win + Strg + U, ferner Suche im Startmenü und Beginn des Rundgangs) beginnt mit der Frage „Was fällt dir schwer?“. Sechs Karten schalten jeweils alle passenden Hilfen gemeinsam ein. Ein zweiter Klick stellt die Vorgaben wieder her; Werte, die eine andere eingeschaltete Karte benötigt oder die von Hand verändert wurden, bleiben bestehen. Darunter lässt sich jede Hilfe einzeln einstellen. Seltener benötigte Einstellungen stehen unter „Erweitert“.
 
 | Karte | Eingeschaltete Hilfen |
 |---|---|
@@ -23,11 +23,11 @@ Die Einstellungsseite „Leichter bedienen“ (Win + Strg + U, ferner Startmenü
 | Win + Strg + O | Bildschirmtastatur ein- und ausschalten |
 | Win + Strg + U | Einstellungsseite öffnen |
 
-Leselineal und Klicken durch Stillhalten lassen sich unter „Tasten und Automatik“ ebenfalls mit Tasten belegen.
+Leselineal und Klicken durch Stillhalten lassen sich unter „Tasten und Tipps“ ebenfalls mit Tasten belegen.
 
 ## 2 Verfahren
 
-**Lupe.** Der Ausschnitt um den Mauszeiger wird etwa dreißigmal je Sekunde vom Grafikserver gelesen und 1,5- bis 8-fach vergrößert. In der Form „Streifen“ belegt die Lupe einen Rand des Bildschirms, den maximierte und angeordnete Fenster freilassen; in der Form „kleines Fenster“ steht sie neben dem Mauszeiger. In beiden Fällen liegt sie außerhalb des Ausschnitts und bildet sich daher nicht selbst ab. Beim Schreiben folgt sie der Schreibmarke, sofern das Programm deren Lage über die Schnittstelle AT-SPI mitteilt.
+**Lupe.** Der Ausschnitt um den Mauszeiger wird etwa dreißigmal je Sekunde vom Grafikserver gelesen und 1,5- bis 8-fach vergrößert. In der Form „Streifen“ belegt die Lupe den oberen Rand des Bildschirms, den maximierte und angeordnete Fenster freilassen; in der Form „kleines Fenster“ steht sie neben dem Mauszeiger. In beiden Fällen liegt sie außerhalb des Ausschnitts und bildet sich daher nicht selbst ab. Beim Schreiben folgt sie der Schreibmarke, sofern das Programm deren Lage über die Schnittstelle AT-SPI mitteilt.
 
 **Starker Kontrast.** Schrift, Flächen und Akzentfarbe jedes Skins werden durch Schwarz, Weiß und eine kräftige Farbe ersetzt; Lichtwirkungen entfallen. Das Verhältnis der Leuchtdichten beträgt in Menüs mindestens 7 : 1 und entspricht damit der Stufe AAA des Erfolgskriteriums 1.4.6 der WCAG 2.2; ein Test prüft dies für jeden Skin. Programme auf Grundlage von GTK erhalten das Design „HighContrast“ beziehungsweise „HighContrastInverse“.
 
@@ -60,7 +60,7 @@ Rastona holt sie auf Knopfdruck auf der Einstellungsseite; das System fragt zuvo
 
 ## 5 Grenzen
 
-- Auf dem Sperrbild und im Anmeldebild stehen die Hilfen nicht zur Verfügung. Wer auf die Bildschirmtastatur angewiesen ist, sollte „Von selbst sperren“ auf „Nie“ stellen und die Anmeldung ohne Passwort erwägen.
+- Auf dem Sperrbild und im Anmeldebild stehen die Hilfen nicht zur Verfügung. Wer auf die Bildschirmtastatur angewiesen ist, sollte „Von selbst sperren nach“ auf „Nie“ stellen und die Anmeldung ohne Passwort erwägen.
 - Programme auf Grundlage von GTK 4 teilen die Lage der Schreibmarke nicht mit; die Lupe folgt dort nur der Maus. Ihre Darstellung bei starkem Kontrast bestimmen sie selbst.
 - Die Lupe vergrößert den fertigen Bildinhalt; Schrift erscheint bei starker Vergrößerung daher weich. Schärfer sind „Alles doppelt so groß“ und die Größe der Anzeige.
 - Die Stimme von eSpeak NG ist verständlich, klingt jedoch künstlich.

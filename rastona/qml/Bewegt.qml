@@ -68,16 +68,18 @@ Item {
                     origin.y: ebene.modelData.um ? (ebene.modelData.um[1] - ebene.kasten[1]) * buehne.m : 0
                     angle: ebene.modelData.runde ? 360 * feld.zeit / ebene.modelData.runde : (ebene.modelData.wippen || 0) * Math.sin(ebene.lauf)
                 }
+                // Läuft ein Teil ohne Ende durchs Bild („zug“ nach rechts, „fall“ nach unten), folgt ihm ein zweites Mal dasselbe.
                 readonly property real zug: ebene.modelData.zug ? feld.rund(feld.zeit * ebene.modelData.zug, 1440) * buehne.m : 0
+                readonly property real fall: ebene.modelData.fall ? feld.rund(feld.zeit * ebene.modelData.fall, 900) * buehne.m : 0
                 Image {
                     id: teil
-                    x: ebene.zug
+                    x: ebene.zug; y: ebene.fall
                     width: parent.width; height: parent.height
                     asynchronous: true
                     source: buehne.quelle(ebene.index)
                     onStatusChanged: if (status === Image.Ready) buehne.fertig++
                 }
-                Image { visible: ebene.zug > 0; x: ebene.zug - parent.width; width: parent.width; height: parent.height; source: visible ? teil.source : ""; asynchronous: true }
+                Image { visible: ebene.zug > 0 || ebene.fall > 0; x: ebene.zug > 0 ? ebene.zug - parent.width : 0; y: ebene.fall > 0 ? ebene.fall - parent.height : 0; width: parent.width; height: parent.height; source: visible ? teil.source : ""; asynchronous: true }
             }
         }
     }

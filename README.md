@@ -1,8 +1,8 @@
 # Rastona
 
-Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, zweiundzwanzig umschaltbaren Skins und dezenten Lernhinweisen.
+Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, vierundzwanzig umschaltbaren Skins und dezenten Lernhinweisen.
 
-![Alle zweiundzwanzig Skins](docs/bilder/alle-skins.png)
+![Alle vierundzwanzig Skins](docs/bilder/alle-skins.png)
 
 ## Zielsetzung
 
@@ -157,7 +157,11 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
-**Rundgang.** Bei der ersten Anmeldung öffnet sich ein Fenster mit höchstens fünf Seiten: Auswahl des Skins mit sofortiger Wirkung, Verbindung mit einem WLAN (nur ohne bestehende Verbindung), Übung der ersten Tastenkombinationen, Schutz der eigenen Dateien und zwei Schalter für Lernhinweise und erweiterte Einstellungen. Geübt wird am Fenster des Rundgangs selbst, das den Tasten folgt; ein Stern bestätigt jeden Schritt. Keine Seite verlangt eine Eingabe, „Überspringen“ beendet den Rundgang dauerhaft. Wer Rastona bereits vor dieser Fassung genutzt hat, wird nicht unterbrochen. Erneut aufrufen lässt er sich über das Startmenü („Rundgang“), Einstellungen → Tasten und Tipps oder `rastona tue rundgang`. Die Seite zum Schutz der Dateien erscheint, sobald ein Teil von Rastona dafür eine Karte in `rastona/daten/rundgang.json` hinterlegt.
+**Erste Schritte.** Ein Lehrgang für Personen, die noch nie an einem Computer gearbeitet haben; vorausgesetzt wird allein das Lesen. Neun Kapitel behandeln Maus, Tastatur, Bildschirm, Fenster, Programme, Dateien, Internet, Sicherheit sowie Ausschalten und Hilfe. Zu jedem Gegenstand nennt der Lehrgang, was er ist, wie er heißt und wozu er dient. Geübt wird an der wirklichen Leiste und an einem wirklichen Fenster, deren Zustand die Übung auswertet; ein leuchtender Rahmen zeigt auf den besprochenen Teil der Leiste. Dateien, Papierkorb und Browser sind nachgebildet, sodass eigene Daten unberührt bleiben und keine Verbindung ins Internet entsteht. Jede Übung lässt sich auslassen, der Stand bleibt über das Schließen hinaus erhalten. „Wie heißt das?“ erschließt alle 56 Begriffe über eine Suche, die auch verbreitete Zweitnamen wie „Desktop“ oder „Explorer“ kennt. Aufruf: erste Seite des Rundgangs, Startmenü („Erste Schritte“), Einstellungen → Tasten und Tipps oder `rastona tue erste-schritte`. Die Texte stehen in `rastona/daten/anfang.json`. Eine Erprobung mit Personen ohne Computererfahrung steht aus.
+
+![Erste Schritte: Übungsfenster, Rechtsklick, Schreiben, Suchen im Internet](docs/bilder/erste-schritte.png)
+
+**Rundgang.** Bei der ersten Anmeldung öffnet sich ein Fenster mit höchstens sechs Seiten: Frage nach dem Vorwissen (Personen ohne jede Erfahrung gelangen von dort zu „Erste Schritte“), Auswahl des Skins mit sofortiger Wirkung, Verbindung mit einem WLAN (nur ohne bestehende Verbindung), Übung der ersten Tastenkombinationen, Schutz der eigenen Dateien und zwei Schalter für Lernhinweise und erweiterte Einstellungen. Geübt wird am Fenster des Rundgangs selbst, das den Tasten folgt; ein Stern bestätigt jeden Schritt. Keine Seite verlangt eine Eingabe, „Überspringen“ beendet den Rundgang dauerhaft. Wer Rastona bereits vor dieser Fassung genutzt hat, wird nicht unterbrochen. Erneut aufrufen lässt er sich über das Startmenü („Rundgang“), Einstellungen → Tasten und Tipps oder `rastona tue rundgang`. Die Seite zum Schutz der Dateien erscheint, sobald ein Teil von Rastona dafür eine Karte in `rastona/daten/rundgang.json` hinterlegt.
 
 ![Rundgang: Skin wählen, WLAN, Tasten üben](docs/bilder/rundgang.png)
 
@@ -490,7 +494,7 @@ Der Bereich „Anpassen …“ im Skin-Fenster (Win + Y) zeigt zunächst nur sec
 
 **Skin nach Tageszeit.** Unter „Skins“ in den Einstellungen wechselt Rastona auf Wunsch zwischen einem hellen Skin am Tag und einem dunklen am Abend. Maßgeblich ist der Sonnenstand, den Rastona aus der Zeitzone berechnet, oder ein fester Zeitraum. Ein von Hand gewählter Skin gilt fortan für die jeweilige Tageszeit. Während eines Vollbildprogramms, einer Bildschirmaufnahme oder des Spielmodus unterbleibt der Wechsel und wird anschließend nachgeholt.
 
-**Bewegte Hintergründe.** Unter „Hintergrundbild“ lässt sich das Bild in Bewegung setzen; ab Werk ist dies ausgeschaltet. „Das Bild selbst“ zerlegt die mitgelieferten Zeichnungen in Ebenen, die gegeneinander schwingen. Eigene Fotos erhalten eine langsame Kamerafahrt, GIF- und WebP-Dateien mit mehreren Einzelbildern werden abgespielt. Sieben Motive (Lichtwellen, Polarlicht, Sterne, Glühwürmchen, Seifenblasen, Schnee, Blätter) laufen über jedem Bild. Alle Zeichnungen sind eigene und stehen unter der Lizenz von Rastona. Die Bewegung hält an, sobald Fenster den Schreibtisch eines Bildschirms vollständig verdecken, ferner im Akkubetrieb (abschaltbar), bei gesperrtem oder abgeschaltetem Bildschirm, im Spielmodus und wenn Bewegungen unter „Leichter bedienen“ ausgeschaltet sind. Tempo, Menge, Stärke und Bildrate sind unter „Für Experten“ einstellbar. Fehlt eine Grafikkarte, begrenzt Rastona die Bildrate auf fünf Bilder je Sekunde. Videodateien werden nicht unterstützt.
+**Bewegte Hintergründe.** Unter „Hintergrundbild“ lässt sich das Bild in Bewegung setzen; ab Werk ist dies ausgeschaltet. „Das Bild selbst“ zerlegt die mitgelieferten Zeichnungen in Ebenen, die gegeneinander schwingen. Eigene Fotos erhalten eine langsame Kamerafahrt, GIF- und WebP-Dateien mit mehreren Einzelbildern werden abgespielt. Sieben Motive (Lichtwellen, Polarlicht, Sterne, Glühwürmchen, Seifenblasen, Schnee, Blätter) laufen über jedem Bild. Alle Zeichnungen sind eigene und stehen unter der Lizenz von Rastona; ausgenommen ist die Spielszene des Skins „Arena“ (siehe „Lizenz“). Die Bewegung hält an, sobald Fenster den Schreibtisch eines Bildschirms vollständig verdecken, ferner im Akkubetrieb (abschaltbar), bei gesperrtem oder abgeschaltetem Bildschirm, im Spielmodus und wenn Bewegungen unter „Leichter bedienen“ ausgeschaltet sind. Tempo, Menge, Stärke und Bildrate sind unter „Für Experten“ einstellbar. Fehlt eine Grafikkarte, begrenzt Rastona die Bildrate auf fünf Bilder je Sekunde. Videodateien werden nicht unterstützt.
 
 **Farben aus dem Hintergrundbild.** Unter „Hintergrundbild“ übernimmt der Skin auf Wunsch die Farben eines Fotos, entweder nur für Knöpfe und Hervorhebungen oder zusätzlich für Leiste, Menüs, Fenstertitel und Lichtkanten. Rastona ordnet die Bildpunkte im Farbraum OKLCH nach Farbwinkel und gewichtet sie mit Fläche und Buntheit; bis zu fünf gefundene Farben stehen zur Wahl. Leiste und Fenstertitel behalten annähernd die Helligkeit des Skins und übernehmen nur den Farbton. Die Schrift erreicht dabei einen Kontrast von mindestens 4,5 : 1 (Nebentext 3 : 1) nach WCAG 2.2; eine durchscheinende Leiste wird so weit gedeckt, dass dies auch über der hellsten und der dunkelsten Stelle des Bildes gilt. Bilder ohne nennenswerte Farbe lassen den Skin unverändert. Wer eine der Farben selbst ändert, beendet die Übernahme; die übrigen Farben bleiben stehen.
 
@@ -515,7 +519,7 @@ rastona einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, 
 
 „Weitblick“ ist als heutige, helle Oberfläche ohne gestalterischen Bezug zu Windows entworfen. Sämtliche Werte lassen sich je Skin unter „Anpassen“ verändern.
 
-**Skins mit eigenem Thema.** Die Skins 19 bis 22 richten Farben, Leiste und Bewegung an je einem Motiv aus:
+**Skins mit eigenem Thema.** Die Skins 19 bis 24 richten Farben, Leiste und Bewegung an je einem Motiv aus:
 
 | Skin | Motiv | Besonderheit |
 |---|---|---|
@@ -523,6 +527,10 @@ rastona einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, 
 | 20 „Pixelwelt“ | Landschaft aus Klötzchen | Leiste als Erdschicht mit Gras, eckige Kacheln, hüpfende Symbole |
 | 21 „Kirschblüte“ | Berg und Kirschzweig im Frühling | schmale Leiste oben, Programme genau in der Mitte, Abstand zwischen Fenstern |
 | 22 „Bauplan“ | technische Zeichnung | einfarbige Symbole, weiße Umrisse, keine Schatten |
+| 23 „Zeichenregen“ | herabfallende Zeichen in Grün auf Schwarz | scharfe Kanten, grüne Linien; das Bild fällt als „bewegter Hintergrund“ endlos |
+| 24 „Arena“ | Szene aus dem freien Spiel Red Eclipse | Farben und Leiste von „Kommando“, violettes Bild |
+
+„Zeichenregen“ und „Arena“ entsprechen den Beispielen „Nerds“ und „Spieler“ der Website. Beide legen mit `fensterbild` fest, wie stark das Hintergrundbild durch die Fenster von „Dateien“ schimmert (50 % und 45 % statt 18 %); ein dort selbst gewählter Wert hat Vorrang.
 
 **Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`rastona einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
 
@@ -750,6 +758,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/dateiarbeit.py`, `rastona/dateibilder.py` | Kopieren, Verschieben, Löschen, Zurücknehmen; Symbole und Vorschaubilder |
 | `rastona/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
 | `rastona/rundgang.py`, `rastona/qml/Rundgang.qml`, `rastona/qml/rundgang/` | Rundgang beim ersten Start |
+| `rastona/anfang.py`, `rastona/qml/ErsteSchritte.qml`, `rastona/qml/anfang/`, `rastona/daten/anfang.json` | „Erste Schritte“: Lehrgang für Personen ohne Vorkenntnisse, Übungen (`U….qml`), Wörterbuch |
 | `rastona/backup.py`, `rastona/backupfenster.py`, `rastona/backupwache.py`, `rastona/qml/backup/` | „Backup“: Kern ohne Oberfläche und Terminalbefehle, Fenster (eigener Vorgang), selbsttätiges Sichern und Erinnern in der Sitzung |
 | `paket/rueckweg`, `paket/backup-holen` | Hilfsprogramme mit Verwaltungsrechten: Sicherungspunkte mit Timeshift, Einrichten von restic |
 | `rastona/fresser.py`, `rastona/messen.py`, `rastona/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
@@ -811,4 +820,4 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 ## Lizenz
 
-GPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Schriften in `paket/schriften/` stehen unter der SIL Open Font License 1.1, siehe [OFL.txt](paket/schriften/OFL.txt).
+GPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Schriften in `paket/schriften/` stehen unter der SIL Open Font License 1.1, siehe [OFL.txt](paket/schriften/OFL.txt). Das Hintergrundbild `rastona/daten/skins/hintergrund/arena.svg` enthält eine selbst aufgenommene, zugeschnittene und mit Lichtern ergänzte Szene aus [Red Eclipse](https://www.redeclipse.net/), © Red Eclipse Team, Karte „Cutec“ © Raiden; es steht unter [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.de).

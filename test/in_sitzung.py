@@ -1136,6 +1136,87 @@ def einstellungsfenster():
 
 
 @probe
+def erste_schritte():
+    """Von der ersten Frage im Rundgang ins Tutorial, schreiben, am echten Fenster üben, aufhören und dort weitermachen."""
+    datei = Path.home() / ".config/rastona/einstellungen.json"
+    protokoll = Path.home() / ".cache/rastona/sitzung.log"
+    vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
+    alt = Einstellungen()["anfang"]
+
+    def da(klasse="rastona-anfang"):
+        return next((f["nr"] for f in x.programme() if f["klasse"] == klasse), 0)
+
+    def ort():
+        a = json.loads(datei.read_text("utf-8"))["anfang"]
+        return a["kapitel"], a["seite"]
+
+    def beginne(kapitel, seite):
+        e = Einstellungen()
+        e["anfang"] = {"fertig": ["maus"], "kapitel": kapitel, "seite": seite, "gross": False} if kapitel == "tastatur" else {"fertig": ["maus", "tastatur", "bildschirm"], "kapitel": kapitel, "seite": seite, "gross": False}
+        e.speichern()
+        rufe("NeuLesen")
+        time.sleep(.6)
+        subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "das Tutorial öffnet sich nicht"
+        time.sleep(.6)
+        taste("Tab", "Tab", "Return")       # Größere Schrift, dann „Weitermachen“
+        time.sleep(.6)
+    from rastona.__main__ import rufe
+    fenster(0)
+    try:
+        subprocess.run(["rastona", "tue", "rundgang"], check=True)
+        assert warte(lambda: da("rastona-rundgang") and x.aktiv == da("rastona-rundgang")), "der Rundgang öffnet sich nicht"
+        time.sleep(.5)
+        taste("shift+Tab", "Return")        # „Nein, das ist neu für mich“
+        assert warte(lambda: da() and not da("rastona-rundgang")), "die erste Frage führt nicht ins Tutorial"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "das Tutorial schließt nicht"
+
+        beginne("tastatur", 0)
+        subprocess.run(["xdotool", "type", "--delay", "60", "hallo"], check=True)
+        time.sleep(.5)
+        taste("Return")         # Fertig geschrieben, also liegt die Tastatur auf „Weiter“
+        assert warte(lambda: ort() == ("tastatur", 1)), f"nach dem Wort geht es nicht weiter: {ort()}"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "das Tutorial schließt nicht"
+
+        beginne("fenster", 2)
+        taste("Tab", "Tab", "Tab", "Return")       # Übersicht, Schrift, dann „Fenster öffnen“
+        assert warte(lambda: da("rastona-uebung")), "das Übungsfenster öffnet sich nicht"
+        n = da("rastona-uebung")
+        time.sleep(1)
+        r = x.rahmen(n)
+        subprocess.run(["xdotool", "windowmove", str(n), str(r[0] + 90), str(r[1] + 60)], check=True)
+        time.sleep(.5)
+        taste("super+Up")
+        assert warte(lambda: x.liste[n]["gross"]), "das Übungsfenster wird nicht groß"
+        taste("super+Down")
+        assert warte(lambda: not x.liste[n]["gross"]), "das Übungsfenster bleibt groß"
+        time.sleep(.4)
+        x.minimiere(n)
+        assert warte(lambda: x.liste[n]["minimiert"]), "das Übungsfenster lässt sich nicht weglegen"
+        time.sleep(.4)
+        x.aktiviere(n)
+        assert warte(lambda: not x.liste[n]["minimiert"] and x.aktiv == n), "das Übungsfenster kommt nicht zurück"
+        time.sleep(.4)
+        taste("alt+F4")
+        assert warte(lambda: not da("rastona-uebung") and x.aktiv == da()), "nach dem Üben ist das Tutorial nicht vorn"
+        time.sleep(.4)
+        taste("Return")         # „Weiter“ hat die Tastatur nur, wenn alle sechs Schritte zählen
+        assert warte(lambda: "fenster" in json.loads(datei.read_text("utf-8"))["anfang"]["fertig"]), "die Übung am Fenster zählt nicht"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "das Tutorial schließt nicht"
+    finally:
+        subprocess.run(["rastona", "tue", "rundgang-zu"], check=True)
+        e = Einstellungen()
+        e["anfang"] = alt
+        e.speichern()
+        rufe("NeuLesen")
+    if protokoll.exists():
+        assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
+
+
+@probe
 def rundgang():
     """Beim ersten Start von selbst offen; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
     datei = Path.home() / ".config/rastona/einstellungen.json"
@@ -1159,6 +1240,8 @@ def rundgang():
         assert da() == n, "der Rundgang übersteht den Skinwechsel nicht"
         x.aktiviere(n)
         time.sleep(.3)
+        taste("Return")     # „Ja, ich kenne mich aus“ ist vorgewählt
+        time.sleep(.5)
         taste("Return")     # weiter zu den Tasten; hat der Rechner WLAN ohne Verbindung, liegt eine Seite dazwischen
         time.sleep(.5)
         taste("super+Left")
@@ -1169,7 +1252,7 @@ def rundgang():
         assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "das Startmenü bleibt zu"
         taste("Super_L")
         assert warte(lambda: x.aktiv == n), "der Rundgang ist nach dem Startmenü nicht mehr vorn"
-        for _ in range(5):
+        for _ in range(6):
             if da():
                 taste("Return")
                 time.sleep(.5)
