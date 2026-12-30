@@ -351,7 +351,7 @@ class Regelung(QObject):
             for t in s["teile"]:
                 for i, o in enumerate(t.get("optionen", [])):
                     if "wie" in o:
-                        o = t["optionen"][i] = json.loads(json.dumps(OPTIONEN[o["wie"]]))
+                        o = t["optionen"][i] = json.loads(json.dumps(OPTIONEN[o["wie"]] | {k: v for k, v in o.items() if k not in ("id", "wie")}))
                     w = MINUTEN if o["art"] == "minuten" else UHRZEITEN if o["art"] == "zeit" else o.get("werte")
                     if w is not None:
                         o["art"] = "wahl"
@@ -467,6 +467,8 @@ class Regelung(QObject):
             self.kern.x.melde(self.kern.x.wurzel, "_NET_NUMBER_OF_DESKTOPS", [self.alle["fenster.flaechen"]])
         if "hilfe.kontrast" in self.angefasst:
             self.kern.zeige_skin(False)
+        if "schrift.art" in self.angefasst:
+            self.kern.schrift = design.schriftart()
         if gruppen & {"schrift", "design", "fenster", "flaeche", "maus", "bild"} or self.angefasst & {"hilfe.kontrast", "hilfe.farben"}:
             design.waehle(skins.bedienung(self.kern.e, self.kern.skins), self.kern.e["regeln"])
             self.kern.trage_auf()

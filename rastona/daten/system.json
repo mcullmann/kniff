@@ -399,7 +399,7 @@
     {"titel": "Hören", "optionen": [
       {"id": "hilfe.blitz", "name": "Bildschirm leuchtet statt Ton", "hilfe": "Bei einer Meldung oder einem Warnton leuchtet kurz der Rand auf.", "art": "schalter", "vor": false, "worte": "gehörlos taub schwerhörig blitz blinken"},
       {"id": "hilfe.mono", "name": "Beide Ohren hören alles", "hilfe": "Gut, wenn du auf einem Ohr schlecht hörst. Neue Kopfhörer angeschlossen? Dann einmal aus- und wieder einschalten.", "art": "schalter", "vor": false, "worte": "mono einohrig stereo links rechts"},
-      {"id": "meldung.dauer", "fein": true, "wie": "meldung.dauer"}]},
+      {"id": "meldung.dauer", "fein": true, "name": "So lange sind Meldungen zu sehen", "wie": "meldung.dauer"}]},
     {"titel": "Klicken und Zeigen", "optionen": [
       {"id": "hilfe.verweilen", "name": "Klicken durch Stillhalten", "hilfe": "Halt die Maus still, dann klickt Rastona für dich.", "art": "schalter", "vor": false, "worte": "verweilklick dwell autoklick ohne taste"},
       {"id": "hilfe.verweilzeit", "wenn": "hilfe.verweilen", "name": "So lange stillhalten", "art": "wahl", "werte": [[700, "Kurz"], [1200, "Mittel"], [2000, "Lang"], [3000, "Sehr lang"]], "vor": 1200},
