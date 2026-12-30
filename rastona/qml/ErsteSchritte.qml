@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Window
 import "anfang"
 
-// „Erste Schritte“: für alle, die noch nie an einem Computer saßen. Übersicht, Kapitel mit Übungen, Wörterbuch.
-// Texte und Reihenfolge stehen in daten/anfang.json, die Übungen in anfang/U….qml.
+// „Erste Schritte“: Startseite nach dem Anmelden. Von dort zum Lehrgang für alle, die noch nie an einem Computer saßen
+// (daten/anfang.json, Übungen in anfang/U….qml), zu den Anleitungen (daten/anleitungen.json) und zum Wörterbuch.
 Window {
     id: fenster
     title: "Erste Schritte"
@@ -14,7 +14,11 @@ Window {
     minimumHeight: 480
     readonly property var daten: JSON.parse(Anfang.daten)
     readonly property var begriff: { const b = {}; for (const x of daten.begriffe) b[x.id] = x; return b; }
-    property string ansicht: "uebersicht"       // uebersicht, kapitel, geschafft, woerter
+    readonly property var hefte: JSON.parse(Anfang.anleitungen)
+    readonly property var liste: hefte.anleitungen.filter(a => !a.braucht || Werk.tasten[a.braucht])     // ohne Touchpad keine Gesten
+    property string ansicht: "start"       // start, uebersicht, kapitel, geschafft, woerter, anleitungen, anleitung
+    property string gruppe: hefte.gruppen[0].id
+    property int heft: 0
     property int kap: 0
     property int nr: 0
     readonly property var kapitel: daten.kapitel[kap]
@@ -43,15 +47,29 @@ Window {
         } else if (um < 0 && nr === 0) zurUebersicht();
         else oeffne(kap, nr + um);
     }
-    function zurUebersicht() { ansicht = "uebersicht"; blende(); }
+    function zurUebersicht() { gehezu("uebersicht"); }
+    function gehezu(neu) {
+        if (neu === "einrichten") { Anfang.einrichten(); return; }
+        ansicht = neu;
+        blende();
+    }
+    function lies(i) {
+        heft = i;
+        gruppe = liste[i].gruppe;
+        Anfang.merkeGelesen(liste[i].id);
+        gehezu("anleitung");
+    }
     function weiter() { if (alles) oeffne(0, 0); else oeffne(offenes, daten.kapitel[offenes].id === Anfang.ortKapitel ? Anfang.ortSeite : 0); }
     function blende() {
         erscheine.restart();
-        // Schreibübungen und das Wörterbuch holen sich die Tastatur gleich danach selbst.
-        if (ansicht !== "woerter" && !(blatt && ["Schreiben", "Speichern"].includes(blatt.uebung))) (ansicht === "kapitel" ? vor : inhalt).forceActiveFocus();
+        // Schreibübungen, Wörterbuch und Suche holen sich die Tastatur gleich danach selbst.
+        if (ansicht === "start") startseite.waehle();
+        else if (ansicht === "anleitung") anleitung.waehle();
+        else if (ansicht === "uebersicht") los.forceActiveFocus();
+        else if (!["woerter", "anleitungen"].includes(ansicht) && !(blatt && ["Schreiben", "Speichern"].includes(blatt.uebung))) (ansicht === "kapitel" ? vor : inhalt).forceActiveFocus();
     }
-    Connections { target: Anfang; function onBegonnen() { fenster.zurUebersicht(); } }
-    onVisibleChanged: if (!visible) { ansicht = "uebersicht"; Anfang.geschlossen(); }
+    Connections { target: Anfang; function onBegonnen() { fenster.gehezu("start"); } }
+    onVisibleChanged: if (!visible) { ansicht = "start"; Anfang.geschlossen(); }
 
     // ---- Kopf: wo bin ich, und wie groß ist die Schrift
     RowLayout {
@@ -59,7 +77,13 @@ Window {
         x: 28; y: 18
         width: parent.width - 56
         spacing: 12
-        Taster { visible: fenster.ansicht !== "uebersicht"; bild: "gitter"; px: 16; padding: 9; text: "Übersicht"; onClicked: fenster.zurUebersicht() }
+        Taster {
+            readonly property string wohin: ({ kapitel: "uebersicht", geschafft: "uebersicht", anleitung: "anleitungen", start: "" })[fenster.ansicht] ?? "start"
+            visible: wohin !== ""
+            bild: wohin === "start" ? "zurueck" : "gitter"; px: 16; padding: 9
+            text: wohin === "start" ? "Startseite" : wohin === "uebersicht" ? "Übersicht" : "Alle Anleitungen"
+            onClicked: fenster.gehezu(wohin)
+        }
         Satz { Layout.fillWidth: true; px: 17; color: Thema.neben; elide: Text.ElideRight; wrapMode: Text.NoWrap
                text: fenster.ansicht === "kapitel" ? "Kapitel " + (fenster.kap + 1) + ": " + fenster.kapitel.name : "" }
         Taster { bild: "text"; px: 16; padding: 9; text: Anfang.gross ? "Kleinere Schrift" : "Größere Schrift"; onClicked: Anfang.gross = !Anfang.gross }
@@ -70,7 +94,37 @@ Window {
         anchors { top: kopf.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 28; rightMargin: 28; bottomMargin: 18 }
         NumberAnimation { id: erscheine; target: inhalt; property: "opacity"; from: 0; to: 1; duration: Thema.dauer }
 
-        // ---- Übersicht
+        Startseite {
+            id: startseite
+            anchors.fill: parent
+            visible: fenster.ansicht === "start"
+            du: fenster.du
+            kapitel: fenster.daten.kapitel.length
+            geschafft: fenster.getan.length
+            anleitungen: fenster.liste.length
+            onWahl: neu => fenster.gehezu(neu)
+        }
+        Loader {
+            anchors.fill: parent
+            active: fenster.ansicht === "anleitungen"
+            sourceComponent: Anleitungen {
+                liste: fenster.liste
+                gruppen: fenster.hefte.gruppen
+                gruppe: fenster.gruppe
+                onGruppeGewaehlt: id => fenster.gruppe = id
+                onWahl: id => fenster.lies(fenster.liste.findIndex(a => a.id === id))
+            }
+        }
+        Anleitung {
+            id: anleitung
+            anchors.fill: parent
+            visible: fenster.ansicht === "anleitung"
+            a: fenster.liste[fenster.heft] || null
+            letzte: fenster.heft >= fenster.liste.length - 1
+            onWeiter: letzte ? fenster.gehezu("anleitungen") : fenster.lies(fenster.heft + 1)
+        }
+
+        // ---- Übersicht des Lehrgangs
         Rollfeld {
             id: rolle
             anchors.fill: parent
@@ -82,9 +136,8 @@ Window {
                 Satz { width: parent.width; px: 18; color: Thema.neben; text: fenster.alles ? "Du kannst jedes Kapitel wiederholen, so oft du magst." : "Ganz in Ruhe, Schritt für Schritt. Du kannst jederzeit aufhören und später weitermachen. Kaputt machst du dabei nichts." }
                 Row {
                     spacing: 12
-                    Taster { betont: true; bild: fenster.alles ? "neustart" : "spiel"; px: 20; text: fenster.alles ? "Von vorn" : fenster.getan.length || Anfang.ortSeite > 0 ? "Weitermachen" : "Anfangen"; onClicked: fenster.weiter() }
-                    Taster { bild: "lupe"; text: "Wie heißt das?"; onClicked: { fenster.ansicht = "woerter"; fenster.blende(); } }
-                    Taster { visible: Anfang.rundgangOffen; text: fenster.alles ? "Weiter zum Einrichten" : "Computer einrichten"; betont: fenster.alles; onClicked: Anfang.einrichten() }
+                    Taster { id: los; betont: true; bild: fenster.alles ? "neustart" : "spiel"; px: 20; text: fenster.alles ? "Von vorn" : fenster.getan.length || Anfang.ortSeite > 0 ? "Weitermachen" : "Anfangen"; onClicked: fenster.weiter() }
+                    Taster { visible: Anfang.rundgangOffen && fenster.alles; text: "Weiter zum Einrichten"; betont: fenster.alles; onClicked: Anfang.einrichten() }
                 }
                 Grid {
                     id: gitter
@@ -93,34 +146,18 @@ Window {
                     spacing: 12
                     Repeater {
                         model: fenster.daten.kapitel
-                        Rectangle {
-                            id: karte
+                        Wahlfeld {
                             required property var modelData
                             required property int index
-                            readonly property bool fertig: fenster.getan.includes(modelData.id)
-                            readonly property bool dran: !fenster.alles && index === fenster.offenes
+                            fertig: fenster.getan.includes(modelData.id) ? "sternvoll" : ""
+                            dran: !fenster.alles && index === fenster.offenes
                             width: (gitter.width - (gitter.columns - 1) * 12) / gitter.columns
                             height: Anfang.gross ? 126 : 106
-                            radius: Math.max(10, Thema.ecke)
-                            color: Qt.alpha(fertig ? Thema.akzent : Thema.text, (fertig ? .16 : .055) + (maus.containsMouse ? .08 : 0))
-                            border.width: dran || activeFocus ? 2 : 1
-                            border.color: dran || activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .09)
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
+                            bild: modelData.bild
+                            name: (index + 1) + ". " + modelData.name
+                            text: modelData.kurz
                             Accessible.name: "Kapitel " + (index + 1) + ": " + modelData.name + (fertig ? ", geschafft" : "")
-                            Accessible.onPressAction: fenster.oeffne(index, 0)
-                            Keys.onReturnPressed: fenster.oeffne(index, 0)
-                            Keys.onSpacePressed: fenster.oeffne(index, 0)
-                            Bild { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; zeichen: karte.modelData.bild; farbe: Thema.akzent }
-                            Column {
-                                x: 70; anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - x - 12
-                                spacing: 2
-                                Satz { width: parent.width - (karte.fertig ? 24 : 0); px: 18; font.weight: Font.Bold; text: (karte.index + 1) + ". " + karte.modelData.name }
-                                Satz { width: parent.width; px: 14; color: Thema.neben; text: karte.modelData.kurz }
-                            }
-                            Bild { visible: karte.fertig; anchors { right: parent.right; top: parent.top; margins: 10 } width: 22; height: 22; zeichen: "sternvoll"; farbe: "#f2b134" }
-                            MouseArea { id: maus; anchors.fill: parent; hoverEnabled: true; onClicked: fenster.oeffne(karte.index, 0) }
+                            onNimm: fenster.oeffne(index, 0)
                         }
                     }
                 }

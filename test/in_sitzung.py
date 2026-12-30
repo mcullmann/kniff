@@ -1176,7 +1176,7 @@ def einstellungsfenster():
 
 @probe
 def erste_schritte():
-    """Von der ersten Frage im Rundgang ins Tutorial, schreiben, am echten Fenster üben, aufhören und dort weitermachen."""
+    """Startseite, eine Anleitung, Einrichten und zurück, abwählen, dann das Tutorial: schreiben, am echten Fenster üben, aufhören und dort weitermachen."""
     datei = Path.home() / ".config/rastona/einstellungen.json"
     protokoll = Path.home() / ".cache/rastona/sitzung.log"
     vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
@@ -1198,18 +1198,48 @@ def erste_schritte():
         subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
         assert warte(lambda: da() and x.aktiv == da()), "das Tutorial öffnet sich nicht"
         time.sleep(.6)
-        taste("Tab", "Tab", "Return")       # Größere Schrift, dann „Weitermachen“
+        taste("Return")         # „Ich bin neu am Computer“
+        time.sleep(.5)
+        taste("Return")         # „Weitermachen“
         time.sleep(.6)
     from rastona.__main__ import rufe
     fenster(0)
     try:
-        subprocess.run(["rastona", "tue", "rundgang"], check=True)
-        assert warte(lambda: da("rastona-rundgang") and x.aktiv == da("rastona-rundgang")), "der Rundgang öffnet sich nicht"
+        e = Einstellungen()
+        e["anfang"] = {**e["anfang"], "start": True, "gelesen": []}
+        e.speichern()
+        rufe("NeuLesen")
+        time.sleep(.6)
+        subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "die Startseite öffnet sich nicht"
+        time.sleep(.6)
+        taste("Tab", "Return")          # „Ich kenne Computer, aber nicht Rastona“
         time.sleep(.5)
-        taste("shift+Tab", "Return")        # „Nein, das ist neu für mich“
-        assert warte(lambda: da() and not da("rastona-rundgang")), "die erste Frage führt nicht ins Tutorial"
+        subprocess.run(["xdotool", "type", "--delay", "60", "tastaturkarte"], check=True)
+        taste("Return")                 # der beste Treffer
+        assert warte(lambda: "tasten" in Einstellungen()["anfang"]["gelesen"]), "die Anleitung öffnet sich nicht"
+        time.sleep(.5)
+        taste("shift+Tab", "Return")    # „Ausprobieren“
+        assert warte(lambda: x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "der Knopf der Anleitung zeigt die Tastaturkarte nicht"
+        taste("Escape")
+        assert warte(lambda: x.aktiv == da()), "nach dem Ausprobieren ist das Fenster nicht wieder vorn"
         taste("alt+F4")
-        assert warte(lambda: not da()), "das Tutorial schließt nicht"
+        assert warte(lambda: not da()), "das Fenster schließt nicht"
+        assert Einstellungen()["anfang"]["start"], "Schließen allein wählt das Fenster nicht ab"
+
+        subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "die Startseite öffnet sich nicht noch einmal"
+        time.sleep(.6)
+        taste("Tab", "Tab", "Return")   # „Computer einrichten“
+        assert warte(lambda: da("rastona-rundgang") and not da()), "„Computer einrichten“ führt nicht in den Rundgang"
+        time.sleep(.5)
+        taste("alt+F4")
+        assert warte(lambda: da() and not da("rastona-rundgang")), "nach dem Rundgang kommt die Startseite nicht wieder"
+        time.sleep(.6)
+        taste("Tab", "Tab", "Tab", "Tab", "space")      # der Schalter ganz unten
+        assert warte(lambda: not Einstellungen()["anfang"]["start"]), "das Fenster lässt sich nicht abwählen"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "das Fenster schließt nicht"
 
         beginne("tastatur", 0)
         subprocess.run(["xdotool", "type", "--delay", "60", "hallo"], check=True)
@@ -1257,7 +1287,7 @@ def erste_schritte():
 
 @probe
 def rundgang():
-    """Beim ersten Start von selbst offen; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
+    """Öffnet sich über „Computer einrichten“; Üben mit echten Tasten, Skinwechsel, Schließen. Danach kommt er nicht wieder."""
     datei = Path.home() / ".config/rastona/einstellungen.json"
     protokoll = Path.home() / ".cache/rastona/sitzung.log"
     vorher = protokoll.read_text("utf-8", "replace").count(".qml:") if protokoll.exists() else 0
@@ -1279,8 +1309,6 @@ def rundgang():
         assert da() == n, "der Rundgang übersteht den Skinwechsel nicht"
         x.aktiviere(n)
         time.sleep(.3)
-        taste("Return")     # „Ja, ich kenne mich aus“ ist vorgewählt
-        time.sleep(.5)
         taste("Return")     # weiter zu den Tasten; hat der Rechner WLAN ohne Verbindung, liegt eine Seite dazwischen
         time.sleep(.5)
         taste("super+Left")

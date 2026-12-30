@@ -15,7 +15,8 @@ Column {
         Stellzeile { width: parent.width; z_: ({ name: "Lerntipps in der Leiste zeigen", art: "schalter", bild: "tipp" }); wert: K.tippsAn; onGeaendert: neu => K.tippsAn = neu }
         Stellzeile { width: parent.width; strich: true; z_: ({ name: "Trick-Sammlung", hilfe: Tipps.lernbar(Werk.tasten).filter(t => K.gelernt.includes(t.id)).length + " von " + Tipps.lernbar(Werk.tasten).length + " gelernt", art: "knopf", bild: "stern" }); wert: "Öffnen"; onGeaendert: K.tue("tricks") }
         Stellzeile { width: parent.width; strich: true; z_: ({ name: "Tastaturkarte", art: "knopf", bild: "tastatur" }); wert: "Öffnen"; onGeaendert: K.tue("karte") }
-        Stellzeile { width: parent.width; strich: true; z_: ({ name: "Erste Schritte", hilfe: "Maus, Tastatur, Fenster, Dateien und Internet, von Anfang an erklärt", art: "knopf", bild: "stern" }); wert: "Starten"; onGeaendert: K.tue("erste-schritte") }
+        Stellzeile { width: parent.width; strich: true; z_: ({ name: "Erste Schritte", hilfe: "Der Computer von Anfang an erklärt und Anleitungen zu allem, was Rastona kann", art: "knopf", bild: "stern" }); wert: "Starten"; onGeaendert: K.tue("erste-schritte") }
+        Stellzeile { width: parent.width; strich: true; z_: ({ name: "„Erste Schritte“ nach dem Anmelden zeigen", art: "schalter", bild: "monitor" }); wert: Anfang.beimStart; onGeaendert: neu => Anfang.beimStart = neu }
         Stellzeile { width: parent.width; strich: true; z_: ({ name: "Rundgang", hilfe: "Skin, WLAN, die ersten Tasten und deine Dateien, wie beim ersten Start", art: "knopf", bild: "fahne" }); wert: "Starten"; onGeaendert: K.tue("rundgang") }
     }
     Karte {
