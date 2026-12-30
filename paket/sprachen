@@ -420,7 +420,7 @@ JSON_MARKE = re.compile(r'\s*(?:("(?:[^"\\]|\\.)*")|([{}\[\],:])|([^\s{}\[\],:"]
 def json_stellen(t, datei):
     aus, stapel, i, schluessel = [], [], 0, None
     ordner = "/skins/" in datei
-    nur = {"beschreibung"} if ordner else FELDER
+    nur = {"beschreibung"} if ordner else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "wort", "vorher"} if datei.endswith("/anfang.json") else FELDER
     mehr = {"software.json": {"debian", "fedora", "arch", "suse", "void", "alpine", "sonst", "oeffnen"}, "webseiten.json": {"adresse"}, "widgets.json": {"adresse"}, "windows.json": {"netz"}}.get(datei.rsplit("/", 1)[-1], set())
     while (m := JSON_MARKE.match(t, i)):
         i = m.end()

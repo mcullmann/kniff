@@ -7,15 +7,16 @@ from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from . import design, skins
 
 KLASSE, UEBUNG = "rastona-anfang", "rastona-uebung"
+ECKEN = {"links": "oben links", "rechts": "oben rechts"}      # wo die Knöpfe am Fenster sitzen
 SEITEN = {"unten": "unten", "oben": "oben", "links": "links", "rechts": "rechts"}
 # (Kennung, Auftrag, Hilfe dazu). Reihenfolge der Übung am echten Fenster
 FENSTER = [
     ("schieben", "Verschieb dieses Fenster.", "Bring den Pfeil auf den Streifen ganz oben. Halte die linke Taste fest, bewege die Maus und lass wieder los."),
-    ("gross", "Mach das Fenster ganz groß.", "Klick auf das Viereck oben {ecke}."),
+    ("gross", "Mach das Fenster ganz groß.", "Klick auf das Viereck {ecke}."),
     ("kleiner", "Mach es wieder kleiner.", "Klick noch einmal auf dieselbe Stelle."),
-    ("ablegen", "Leg das Fenster weg.", "Klick auf den Strich oben {ecke}. Hol es danach zurück: Klick {leiste} in der Leiste auf den roten Luftballon."),
+    ("ablegen", "Leg das Fenster weg.", "Klick auf den Strich {ecke}. Hol es danach zurück: Klick {leiste} in der Leiste auf den roten Luftballon."),
     ("holen", "Hol das Fenster zurück.", "Klick in der Leiste auf den roten Luftballon."),
-    ("zu", "Schließ das Fenster.", "Klick auf das Kreuz oben {ecke}."),
+    ("zu", "Schließ das Fenster.", "Klick auf das Kreuz {ecke}."),
 ]
 
 
@@ -97,7 +98,7 @@ class Anfang(QObject):
 
     @pyqtSlot(str, result=str)
     def satz(self, text):
-        return text.replace("{ecke}", self.ecke).replace("{leiste}", SEITEN.get(self.k.lage["seite"], "unten"))
+        return text.replace("{ecke}", ECKEN[self.ecke]).replace("{leiste}", SEITEN.get(self.k.lage["seite"], SEITEN["unten"]))
 
     # ------------------------------------------------------------ Hauptfenster
     @pyqtSlot()

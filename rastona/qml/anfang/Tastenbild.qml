@@ -7,11 +7,16 @@ Flaeche {
     property var an: []
     property real einheit: Math.min((width - 24) / 15.2, 34)
     // Je Taste: Aufschrift, Breite, Kennung. Die Kennung zählt nur, wo die Aufschrift ein Zeichen ist.
+    // Die Zeichen jeder Reihe sind ein Text, damit eine Übersetzung die Tastatur ihres Landes zeigen kann. Die Ränder gleichen aus, wie viele es sind.
+    function reihe(davor, zeichen, danach, soll) {
+        const z = zeichen.split(" ").map(t => [t]), rest = Math.max(0, soll - z.length);
+        return davor.concat(z, danach.length ? [[danach[0], danach[1] + rest].concat(danach.slice(2))] : []);
+    }
     readonly property var reihen: [
-        [["Esc", 1.2], ["1"], ["2"], ["3"], ["4"], ["5"], ["6"], ["7"], ["8"], ["9"], ["0"], ["ß"], ["´"], ["←", 1.9, "Rück"]],
-        [["⇥", 1.6], ["Q"], ["W"], ["E"], ["R"], ["T"], ["Z"], ["U"], ["I"], ["O"], ["P"], ["Ü"], ["+"], ["↵", 1.5, "Eingabe"]],
-        [["⇩", 1.8], ["A"], ["S"], ["D"], ["F"], ["G"], ["H"], ["J"], ["K"], ["L"], ["Ö"], ["Ä"], ["#"], ["↵", 1.3, "Eingabe"]],
-        [["⇧", 1.4, "Umschalt"], ["<"], ["Y"], ["X"], ["C"], ["V"], ["B"], ["N"], ["M"], [","], ["."], ["-"], ["⇧", 2.7, "Umschalt"]],
+        reihe([["Esc", 1.2]], "1 2 3 4 5 6 7 8 9 0 ß ´", ["←", 1.9, "Rück"], 12),
+        reihe([["⇥", 1.6]], "Q W E R T Z U I O P Ü +", ["↵", 1.5, "Eingabe"], 12),
+        reihe([["⇩", 1.8]], "A S D F G H J K L Ö Ä #", ["↵", 1.3, "Eingabe"], 12),
+        reihe([["⇧", 1.4, "Umschalt"]], "< Y X C V B N M , . -", ["⇧", 2.7, "Umschalt"], 11),
         [["Strg", 1.5], ["Win", 1.3], ["Alt", 1.3], ["", 6.4, "Leertaste"], ["Alt Gr", 1.5, "AltGr"], ["", 1.1], ["Strg", 2]]]
     implicitHeight: 5 * einheit + 24
     Column {

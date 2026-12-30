@@ -86,7 +86,7 @@
     {"art": "dinge", "titel": "Das begegnet dir auch noch", "dinge": ["menue", "meldung", "einstellungen"]}]},
   {"id": "fenster", "name": "Fenster", "bild": "fenster", "kurz": "Verschieben, weglegen, schließen", "seiten": [
     {"art": "dinge", "titel": "Programme wohnen in Fenstern", "dinge": ["fenster", "titelleiste"]},
-    {"art": "knoepfe", "titel": "Drei Knöpfe hat fast jedes Fenster", "text": "Du findest sie oben {ecke} am Fenster."},
+    {"art": "knoepfe", "titel": "Drei Knöpfe hat fast jedes Fenster", "text": "Du findest sie {ecke} am Fenster."},
     {"art": "uebung", "titel": "Probier es an einem Fenster aus", "text": "Klick auf „Fenster öffnen“. In dem neuen Fenster steht dann, was du tun sollst. Kaputt geht dabei nichts.", "uebung": "Fensterproben"}]},
   {"id": "programme", "name": "Programme", "bild": "paket", "kurz": "Öffnen, benutzen, schließen", "seiten": [
     {"art": "dinge", "titel": "Programme sind Werkzeuge", "dinge": ["programm"]},

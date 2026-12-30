@@ -13,6 +13,6 @@ Uebung {
     Schrittliste {
         width: parent.width
         stand: feld.stand
-        schritte: ["Klick auf den Startknopf.", "Tippe: dateien. Drück die Eingabetaste.", "Das Programm „Dateien“ ist offen. Schließ es wieder mit dem Kreuz oben " + Anfang.ecke + "."]
+        schritte: ["Klick auf den Startknopf.", "Tippe: dateien. Drück die Eingabetaste.", "Das Programm „Dateien“ ist offen. Schließ es wieder mit dem Kreuz " + Anfang.satz("{ecke}") + "."]
     }
 }

@@ -15,6 +15,8 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+import rastona  # noqa: E402
+
 FELDER = "NAME,PATH,TYPE,SIZE,FSTYPE,LABEL,MODEL,VENDOR,SERIAL,TRAN,RM,HOTPLUG,RO,MOUNTPOINTS,FSVER,UUID,PTUUID,PARTUUID"
 UD, UDPFAD = "org.freedesktop.UDisks2", "/org/freedesktop/UDisks2"
 WECHSELORTE = ("/media/", "/run/media/", "/mnt/")

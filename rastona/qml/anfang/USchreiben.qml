@@ -14,7 +14,7 @@ Uebung {
     readonly property bool zuviel: text.length > gut
     readonly property bool gross: naechste !== naechste.toLowerCase()
     readonly property var leuchten: zuviel ? ["Rück"] : fertig || naechste === "" ? [] : naechste === " " ? ["Leertaste"] : naechste === "\n" ? ["Eingabe"]
-        : naechste === "@" ? ["AltGr", "Q"] : (gross ? ["Umschalt"] : []).concat([naechste.toUpperCase()])
+        : naechste === "@" ? "AltGr Q".split(" ") : (gross ? ["Umschalt"] : []).concat([naechste.toUpperCase()])
     onTextChanged: if (text === ziel) fertig = true
     hinweis: fertig ? "" : !eingabe.activeFocus ? "Klick in das helle Feld, dann kannst du schreiben." : zuviel && !mit.vorher ? "Da ist ein falscher Buchstabe. Lösch ihn mit der Rücktaste, sie leuchtet auf dem Bild." : "Auf dem Bild leuchtet die Taste, die als Nächstes dran ist."
     Component.onCompleted: { eingabe.text = mit.vorher || ""; eingabe.cursorPosition = eingabe.text.length; eingabe.forceActiveFocus(); }
