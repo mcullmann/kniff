@@ -16,7 +16,7 @@ from .dienste import rufe
 from .fenster import PLAETZE, welcher_platz
 from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, TERMINAL
 
-OHNE = {"rastona", "rastona-einstellungen", "rastona-rundgang", "Xephyr"}     # Hilfsfenster und der Bildschirm der KI gehören in kein Setup
+OHNE = {"rastona", "rastona-einstellungen", "rastona-rundgang", "rastona-anfang", "rastona-uebung", "Xephyr"}     # Hilfsfenster und der Bildschirm der KI gehören in kein Setup
 FRIST = 40.             # so lange dürfen Programme zum Starten brauchen
 ALLE = 0xFFFFFFFF
 VORSCHLAEGE = ("Arbeit", "Privat", "Schule", "Spielen", "Lernen")
