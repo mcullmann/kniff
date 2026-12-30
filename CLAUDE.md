@@ -9,6 +9,7 @@
 - „Backup“ überschreibt und löscht nichts ohne ausdrückliche Wahl; Änderungen daran mit `RASTONA_GANZ=1` prüfen (`docs/backup.md`).
 - Ein Lernhinweis nennt nur Tasten, die wirklich belegt sind (`test/test_rastona.py` prüft das).
 - Eine höhere Zahl in `paket/fassung` auf main veröffentlicht: GitHub baut, prüft und verteilt die Fassung an alle Rechner mit der Paketquelle (`docs/updates.md`). Vorher testen, Zahl nur erhöhen, nie zurücksetzen. Das Paket ist für alle gleich; was jemand abgewählt hat, steht in `/etc/rastona`.
+- Bedienelemente brauchen `Accessible.name`. Bleibt der Fokus im Suchfeld, während etwas anderes ausgewählt wird, sagt `Ansage.qml` es an. Farben immer über `skins.fertig(…, skins.stark(e))`, sonst fehlt dort der starke Kontrast (`docs/bedienungshilfen.md`).
 - Rastona verändert keine Einstellungen anderer Oberflächen. Eigene Werte liegen im dconf-Profil `rastona`, in `~/.config/rastona` und `~/.cache/rastona`.
 - Ein frisches Konto beginnt mit dem Rundgang; in Testsitzungen schließt ihn `rastona tue rundgang-zu` für immer (`test/in_sitzung.py` tut das selbst).
 - Was die Dateien schützt, stellt sich im Rundgang mit einer Karte aus `rastona/daten/rundgang.json` vor. Form und Länge prüft `test/test_rundgang.py`.

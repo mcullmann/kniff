@@ -21,7 +21,7 @@ a = QGuiApplication([])
 e = QQmlEngine()
 for d in sorted(Path(sys.argv[1]).rglob("*.qml")):
     k = QQmlComponent(e, QUrl.fromLocalFile(str(d)))
-    fehler = [f.toString() for f in k.errors() if "Rastona.Bemalen" not in f.toString()]       # dieses Modul meldet erst bemalen.py an
+    fehler = [f.toString() for f in k.errors() if not any(m in f.toString() for m in ("Rastona.Bemalen", "Rastona.Hilfen"))]       # diese Module melden erst bemalen.py und lupe.py an
     if fehler:
         print(d.name + ":", *fehler)
 """

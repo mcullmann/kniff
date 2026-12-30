@@ -23,6 +23,7 @@ Window {
             uhr.restart();
         }
     }
+    Ansage { an: fenster.visible; text: fenster.wort }
     Timer { id: uhr; interval: 1300; onTriggered: fenster.visible = false }
     Kasten {
         anchors.fill: parent

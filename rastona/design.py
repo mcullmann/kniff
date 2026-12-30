@@ -387,7 +387,7 @@ def programmdesign(s):
     if bild == "Mint-Y":
         bild = dateiverwalter.ordnerfarbe(s["farben"]["akzent"], lambda n: vorhanden("icons", [n]))
     if WAHL.get("hilfe.kontrast"):
-        gtk = "HighContrast"
+        gtk = "HighContrastInverse" if s["dunkel"] else "HighContrast"
     return WAHL.get("design.programme") or gtk, WAHL.get("design.symbole") or bild
 
 

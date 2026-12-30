@@ -101,6 +101,8 @@ Klappfenster {
                 ListView {
                     id: liste
                     clip: true
+                    readonly property var gewaehlt: currentIndex >= 0 && model[currentIndex] || null
+                    Ansage { an: menue.visible && menue.sucht; text: liste.count === 0 ? "Dazu finde ich nichts." : liste.gewaehlt ? liste.gewaehlt.name + ", " + liste.gewaehlt.text : "" }
                     model: menue.sucht ? K.suche(eingabe.text) : K.alleProgramme
                     function starte(i) {
                         if (i >= 0 && i < count) {

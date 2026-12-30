@@ -92,9 +92,9 @@ Item {
         Knopf { id: ja; text: "Ja"; betont: true; onClicked: { zeile.knopf(zeile.fragt); zeile.fragt = ""; } }
     }
 
-    Component { id: info; Schrift { text: String(zeile.gezeigt === undefined || zeile.gezeigt === null ? "" : zeile.gezeigt); color: zeile.z_.rot ? "#e5534b" : Thema.neben; elide: Text.ElideRight; width: Math.min(implicitWidth, zeile.width * .5) ; wrapMode: Text.Wrap; maximumLineCount: 2; horizontalAlignment: Text.AlignRight } }
-    Component { id: schalter; Umschalter { Accessible.name: zeile.z_.name; checked: zeile.gezeigt === true; onToggled: zeile.nimm(checked) } }
-    Component { id: einfach; Knopf { text: zeile.wert || "Öffnen"; onClicked: zeile.geaendert(true) } }
+    Component { id: info; Schrift { Accessible.role: Accessible.StaticText; Accessible.name: zeile.z_.name + ": " + text; text: String(zeile.gezeigt === undefined || zeile.gezeigt === null ? "" : zeile.gezeigt); color: zeile.z_.rot ? "#e5534b" : Thema.neben; elide: Text.ElideRight; width: Math.min(implicitWidth, zeile.width * .5) ; wrapMode: Text.Wrap; maximumLineCount: 2; horizontalAlignment: Text.AlignRight } }
+    Component { id: schalter; Umschalter { Accessible.name: zeile.z_.name; Accessible.description: zeile.z_.hilfe || ""; checked: zeile.gezeigt === true; onToggled: zeile.nimm(checked) } }
+    Component { id: einfach; Knopf { Accessible.name: zeile.z_.name; Accessible.description: text; text: zeile.wert || "Öffnen"; onClicked: zeile.geaendert(true) } }
     Component {
         id: regler
         RowLayout {
@@ -104,6 +104,7 @@ Item {
                 Layout.fillWidth: true
                 from: zeile.z_.von; to: zeile.z_.bis; stepSize: zeile.z_.schritt
                 Accessible.name: zeile.z_.name
+                Accessible.description: zeile.z_.hilfe || ""
                 onMoved: { stand.text = stand.schreibe(value); if (!takt.running) takt.start(); }
                 onPressedChanged: if (!pressed && takt.running) { takt.stop(); zeile.nimm(Math.round(value)); }
                 Binding on value { when: !schieber.pressed && !takt.running; value: Number(zeile.gezeigt); restoreMode: Binding.RestoreNone }

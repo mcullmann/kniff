@@ -305,7 +305,7 @@ class Tasten(unittest.TestCase):
 
     def test_tipps_nennen_nur_belegte_tasten(self):
         belegt = set(tasten.VORGABE)
-        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next", ".": "period", "Esc": "Escape"}
+        namen = {"←": "Left", "→": "Right", "↑": "Up", "↓": "Down", "Leertaste": "space", "^": "asciicircum", "Bild ab": "Next", ".": "period", "Esc": "Escape", "+": "plus"}
         for t in re.findall(r"tasten: (\[[^\]]+\])", self.tipps):
             t = json.loads(t)
             if "Finger" in t[0]:        # Gesten auf dem Touchpad

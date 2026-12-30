@@ -1728,9 +1728,9 @@ class Terminal(Gtk.Application):
         design.waehle(skins.bedienung(e, alle))
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
-            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]), skins.stark(e))
         except (ValueError, TypeError, KeyError):
-            s = skins.fertig(grund, {})
+            s = skins.fertig(grund, {}, skins.stark(e))
         c = dateiverwalter.farben(s)
         grund_, text = c["karte"], c["text"]
         if self.werte["terminal.farben"] == "dunkel" and not s["dunkel"]:

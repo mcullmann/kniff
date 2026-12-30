@@ -212,9 +212,9 @@ class Sitzung:
         still("xdg-user-dirs-update")       # legt bei neuen Konten Dokumente, Bilder usw. an; braucht die Sprache von oben
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
-            skin = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+            skin = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]), skins.stark(e))
         except (ValueError, TypeError, KeyError):
-            skin = skins.fertig(grund, {})
+            skin = skins.fertig(grund, {}, skins.stark(e))
         glx = beschleunigt() if not design.WAHL.get("bild.art") else design.WAHL["bild.art"] == "glx"
         os.environ["RASTONA_PICOM"] = "glx" if glx else "xrender"
         design.anwenden(skin, faktor, design.schriftart(), glx)

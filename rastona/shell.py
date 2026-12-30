@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, leisten, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, hilfen, leisten, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
 from .altsymbole import Altsymbole  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
@@ -33,6 +33,7 @@ from .fenster import PLAETZE, Fenster  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
 from .grund import Grund, ist_bewegt  # noqa: E402
+from .hilfen import Hilfen  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .iphone import IPhone  # noqa: E402
 from .verbindung import Halter  # noqa: E402
@@ -163,6 +164,7 @@ class Kern(QObject):
         self.gesten = Gesten(self)
         self.zappel = Schuetteln(self)
         self.werk = Werkstatt(self)
+        self.hilfen = Hilfen(self)
         self.gesten.geaendert.connect(self.werk.tastenGeaendert)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):
             self.speichern.start()
@@ -277,7 +279,7 @@ class Kern(QObject):
                 gueltig[k] = skins.pruefe(k, v, self.skins)
             except ValueError as f:
                 print("rastona:", f)
-        self.skin_ = skins.fertig(grund, gueltig)
+        self.skin_ = skins.fertig(grund, gueltig, skins.stark(self.e))
         self.lage_ = self.leisten_ = None
         self.bilder.skin = self.skin_
 
@@ -1460,8 +1462,8 @@ class Kern(QObject):
             self.starte_rastona("verschluesseln")
         elif aktion == "faecher-zu":
             self.starte_rastona("verschluesseln", "--schliesse")
-        elif aktion == "lupe":
-            self.starte_eines(("magnus", "org.kde.kmag", "kmag"), "Lupe", "Dafür fehlt noch das Programm „magnus“ aus der Softwareverwaltung.")
+        elif aktion in ("lupe", "lupe-kleiner", "vorlesen", "vorleser", "bildtastatur", "lineal", "verweilen"):
+            self.hilfen.tue(aktion)
         elif aktion == "terminal":
             t = self.terminal()
             if t:
@@ -1892,6 +1894,8 @@ class Kern(QObject):
             self.meldungen_.liste = [x for x in self.meldungen_.liste if x["id"] != m["id"]]
         if not self.gesperrt and self.regelung.darf_stoeren(m):       # über dem Sperrbild soll niemand mitlesen
             self.neueMeldung.emit(m)
+            self.hilfen.blitze()
+            self.hilfen.sage(f"{m['titel']}. {m['text']}")
             if self.regelung("meldung.ton"):
                 self.befehle.los(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"])
 
@@ -2187,6 +2191,7 @@ def main():
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     QQuickWindow.setDefaultAlphaBuffer(True)
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    hilfen.vor_dem_start(Einstellungen()["system"])
     app = QGuiApplication([sys.argv[0], "-name", "rastona"])
     ohne_grafikkarte()
     # Ab hier gilt die Umgebung für Programme, die Rastona startet: ohne die eigenen Angaben, mit denen der Sitzung.
@@ -2214,7 +2219,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Rastona.qml")))
@@ -2231,7 +2236,7 @@ def main():
     k.richte_leisten()
     for leiste in list(k.leistenfenster.values()):
         leiste.show()
-    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger"):
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger", "blitz"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -2243,6 +2248,7 @@ def main():
     k.x.starte_wache()
     k.regelung.start()
     k.zappel.richte_ein()
+    k.hilfen.start()
     k.ki.start()
     k.rundgang.start()
     k.kinder.start()
@@ -2266,6 +2272,7 @@ def main():
         k.setups.angefangen = True      # nur neu geladen: Die Fenster sind alle noch da
     code = app.exec()
     k.film.schluss()
+    k.hilfen.schluss()
     del maschine        # vor allem anderen, sonst sucht die Oberfläche beim Aufräumen nach Werten, die schon weg sind
     return code
 

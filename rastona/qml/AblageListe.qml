@@ -18,6 +18,7 @@ FocusScope {
     readonly property var gewaehlt: zeilen[wahl] || null
     onZeilenChanged: wahl = Math.max(0, Math.min(wahl, zeilen.length - 1))
 
+    Ansage { an: feld.visible; text: feld.gewaehlt ? feld.gewaehlt.name || (feld.gewaehlt.bild ? "Bild" : feld.gewaehlt.text.slice(0, 200)) : "" }
     Connections {
         target: K
         function onAblageGeaendert() { feld.stand++; }

@@ -23,7 +23,7 @@ VORGABE = {
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
     "XF86PowerOff": "netztaste",
-    "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Strg+Umschalt+Escape": "aufgaben",
+    "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Win+minus": "lupe-kleiner", "Win+Umschalt+h": "vorlesen", "Win+Strg+Return": "vorleser", "Win+Strg+o": "bildtastatur", "Win+Strg+u": "einstellungen-hilfe", "Strg+Umschalt+Escape": "aufgaben",
 }
 VORGABE |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)} | {f"Win+Strg+{i}": f"server-{i}" for i in range(1, 10)} | {f"Win+Alt+{i}": f"einfuegen-{i}" for i in range(1, 10)}
 
@@ -53,10 +53,13 @@ AKTIONEN = [
     ("Öffnen", [
         ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"),
         ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("setups", "Setups: alles auf einmal öffnen"), ("setup-zurueck", "Setup: zurück zum Stand davor"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("rundgang", "Rundgang"), ("erste-schritte", "Erste Schritte am Computer"), ("zeichen", "Smileys und Zeichen"),
-        ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("lupe", "Lupe"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("fehlersuche", "Fehlersuche: Was klappt nicht?"), ("backup", "Backup: sichern und zurückholen"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
+        ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("fehlersuche", "Fehlersuche: Was klappt nicht?"), ("backup", "Backup: sichern und zurückholen"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),
         ("einstellungen-ton", "Einstellungen: Ton"), ("bildschirme", "Bildschirme umschalten"), ("ki-start", "KI-Helfer starten"), ("ki-frage", "KI zu markiertem Text fragen"), ("ki", "Was darf die KI?")]
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)] + [(f"einfuegen-{i}", f"Platz {i} der Zwischenablage einfügen") for i in range(1, 10)]),
+    ("Leichter bedienen", [
+        ("lupe", "Lupe: an und größer"), ("lupe-kleiner", "Lupe: kleiner und aus"), ("vorlesen", "Markierten Text vorlesen, noch einmal: aufhören"), ("vorleser", "Bildschirm vorlesen an und aus"),
+        ("bildtastatur", "Tastatur auf dem Bildschirm"), ("lineal", "Leselineal"), ("verweilen", "Klicken durch Stillhalten"), ("einstellungen-hilfe", "Einstellungen: Leichter bedienen")]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("bemalen", "Bildschirmfoto machen und bemalen"), ("schirmmalen", "Auf dem Bildschirm malen"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
         ("text", "Text aus einem Bild kopieren"), ("film", "Bildschirm aufnehmen, noch einmal: beenden"),

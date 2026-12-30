@@ -44,9 +44,6 @@ WERKZEUGE = {
     "sprache": [("mintlocale", "Sprachen und Region des Rechners"), ("gnome-language-selector", "Sprachen und Region des Rechners")],
     "firewall": [("gufw", "Firewall einstellen")],
 }
-HILFEN = [("orca", "Vorlesen", "Liest vor, was auf dem Bildschirm steht.", "ton"), ("onboard", "Bildschirmtastatur", "Tippen mit der Maus.", "tastatur"),
-          ("magnus", "Lupe", "Zeigt einen Ausschnitt größer.", "lupe"), ("kmag", "Lupe", "Zeigt einen Ausschnitt größer.", "lupe")]
-
 
 def groesse(b):
     for e in ("Byte", "KB", "MB", "GB", "TB"):
@@ -1178,17 +1175,27 @@ class Auskunft(QObject):
             self.t_updates(k, v)
 
     def l_hilfsprogramme(self, gib):
-        aus, gesehen = [], set()
-        for befehl, name, hilfe, bild in HILFEN:
-            da = shutil.which(befehl) is not None
-            if name not in gesehen and (da or not any(shutil.which(b) for b, n, *_ in HILFEN if n == name)):
-                gesehen.add(name)
-                aus.append({"id": befehl, "name": name, "hilfe": hilfe if da else f"Dafür fehlt das Programm „{befehl}“.", "bild": bild, "art": "knopf" if da else "info", "wert": "Starten" if da else ""})
-        gib(aus)
+        h, aus = self.kern.hilfen, []
+        if h.fehlt("vorleser"):
+            aus.append({"id": "vorleser", "name": "Stimme und Vorleseprogramm", "bild": "lautsprecher", "hilfe": "Beides fehlt noch. Rastona holt es aus den Paketquellen von Linux."})
+        else:
+            aus.append({"id": "probe", "name": "Markierten Text vorlesen", "bild": "lautsprecher", "wert": "Probe hören",
+                        "hilfe": "Text mit der Maus markieren, dann Win + Umschalt + H. Noch einmal drücken: aufhören."})
+        if not h.fehlt("leseschrift"):
+            aus.append({"id": "schrift", "name": "Schrift „OpenDyslexic“ benutzen", "bild": "text", "art": "schalter", "wert": self.r("schrift.art") == "OpenDyslexic",
+                        "hilfe": "Buchstaben mit schwerem Fuß. Manchen hilft das bei Leseschwäche."})
+        elif h.pakete("leseschrift"):
+            aus.append({"id": "leseschrift", "name": "Schrift „OpenDyslexic“ holen", "bild": "text", "hilfe": "Buchstaben mit schwerem Fuß. Manchen hilft das bei Leseschwäche."})
+        gib([{"art": "knopf", "wert": "Wird geholt …" if h.richtet == z["id"] else "Einrichten", "aktiv": not h.richtet, **z} for z in aus])
 
-    def t_hilfsprogramme(self, k, _v):
-        if k in [h[0] for h in HILFEN]:
-            self.b.los([k])
+    def t_hilfsprogramme(self, k, v):
+        if k == "probe":
+            self.kern.hilfen.probe()
+        elif k == "schrift":
+            self.r.setze("schrift.art", "OpenDyslexic" if v else "")
+            self.auffrischen("hilfsprogramme")
+        else:
+            self.kern.hilfen.richteEin(k)
 
     # ------------------------------------------------------------ Text in Bildern
     def l_bildtext(self, gib):
