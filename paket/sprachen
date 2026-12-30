@@ -1,0 +1,815 @@
+#!/usr/bin/env python3
+"""Übersetzt Rastona. Beschreibung: docs/sprachen.md
+
+  paket/sprachen bauen ZIEL [SPRACHE …]   erzeugt je Sprache eine übersetzte Fassung in ZIEL/SPRACHE/rastona
+  paket/sprachen abgleichen [SPRACHE …]   trägt neue Texte in sprachen/SPRACHE.po ein und nimmt verschwundene heraus
+  paket/sprachen fehlend SPRACHE          zeigt Texte ohne Übersetzung, als JSON zum Ausfüllen
+  paket/sprachen einsetzen SPRACHE DATEI  übernimmt ausgefüllte Texte: je Zeile [Text, Übersetzung] oder [Text, Übersetzung, Datei]
+  paket/sprachen stand                    wie viel in jeder Sprache fertig ist
+  paket/sprachen starter SPRACHTEXT …     schreibt die Übersetzungen in die .desktop-Dateien und die Rechtefragen eines Zielordners
+
+Die Texte stehen auf Deutsch in Python, QML, JavaScript, JSON und HTML. Das Programm findet sie selbst; im Quelltext ist nichts zu tun.
+Braucht nur Python 3.9 und keine weiteren Bausteine.
+"""
+import ast
+import json
+import re
+import shutil
+import sys
+from collections import OrderedDict
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent.parent
+PO = HIER / "sprachen"
+
+
+# ------------------------------------------------------------ Was ist ein Text?
+WORT = re.compile(r"[^\W\d_]{2,}")
+DATUM = re.compile(r"%d\.%m|\bd\. MMM|dd\.MM")
+KEINER = re.compile(r"https?://\S+$|[\w.+-]+@[\w.-]+$|(--?|[#./~$<%])[\w./#=:$<>-]*$|\s*[\w.-]+/[\w./*{}-]+$")
+
+
+def ist_text(s):
+    """Faustregel für Texte in Programmen. Ausnahmen stehen in sprachen/kein-text.jsonl und sprachen/doch-text.jsonl."""
+    if DATUM.search(s):
+        return True
+    ohne = re.sub(r"\{\d+\}", " ", s)
+    if not WORT.search(ohne) or KEINER.match(s):
+        return False
+    if re.match(r"\s*<[a-zA-Z!/?]", ohne) and not WORT.search(re.sub(r"<[^<>]*>?", " ", ohne)):       # Bilder und Auszeichnung ohne Worte
+        return False
+    if re.search(r"[äöüßÄÖÜ„“…]", ohne):
+        return True
+    if re.search(r"[^\W\d_]{2,}[,.:!?]? +[^\W\d_]{2,}", ohne):
+        return True
+    return bool(re.fullmatch(r"\W*[A-ZÄÖÜ][a-zß]+(-[A-ZÄÖÜa-zß]+)*\W*|\W*[A-ZÄÖÜ]{2,}-[A-ZÄÖÜa-zß]+\W*", ohne))       # „InterfacesAdded“ und „PATH“ sind Kennungen
+
+
+def zeilen(datei):
+    if not datei.exists():
+        return []
+    return [json.loads(z) for z in datei.read_text("utf-8").splitlines() if z.strip() and not z.startswith("//")]
+
+
+SCHLUESSEL = re.compile(r"[{,]\s*$")
+
+
+class Ausnahmen:
+    def __init__(self):
+        self.kein = {tuple(z) if isinstance(z, list) else z for z in zeilen(PO / "kein-text.jsonl")}
+        self.doch = {}
+        for d, s, *davor in zeilen(PO / "doch-text.jsonl"):
+            self.doch.setdefault((d, s), []).extend(davor or [""])
+
+    def text(self, datei, s, sicher, davor, danach):
+        """davor: der Quelltext vor dem Text. Damit lassen sich gleiche Wörter unterscheiden, von denen nur eines angezeigt wird."""
+        if s in self.kein or (datei, s) in self.kein:
+            return False
+        if (datei, s) in self.doch:
+            return any(davor.endswith(x) for x in self.doch[datei, s])
+        if SCHLUESSEL.search(davor) and re.match(r"\s*:(?!:)", danach) or re.search(r"[\w\])]\[$", davor) and danach[:1] == "]" or davor.endswith(".get("):
+            return False                # x["Name"], x.get("Name") und {"Name": …} fragen ein Feld ab, sie zeigen nichts an
+        return bool(WORT.search(s)) if sicher else ist_text(s)
+
+
+# ------------------------------------------------------------ Fundstellen
+class Stelle:
+    """Ein Text im Quelltext von a bis b. teile: abwechselnd fester Text und Ausdruck (als Quelltext mit eigenen Fundstellen)"""
+    __slots__ = ("a", "b", "teile", "art", "extra", "sicher")
+
+    def __init__(self, a, b, teile, art, extra=None, sicher=False):
+        self.a, self.b, self.teile, self.art, self.extra, self.sicher = a, b, teile, art, extra, sicher
+
+    def ausdruecke(self):
+        return [t for t in self.teile if not isinstance(t, str)]
+
+    def msgid(self):
+        """Mit Ausdrücken heißen die Lücken {0}, {1} …, und geschweifte Klammern stehen doppelt."""
+        if not self.ausdruecke():
+            return "".join(self.teile)
+        aus, n = "", 0
+        for t in self.teile:
+            if isinstance(t, str):
+                aus += t.replace("{", "{{").replace("}", "}}")
+            else:
+                aus += "{%d}" % n
+                n += 1
+        return aus
+
+
+def zerlege(s):
+    """„a {0} b“ → ["a ", 0, " b"]"""
+    aus, fest = [], ""
+    for m in re.finditer(r"\{\{|\}\}|\{(\d+)\}|[^{}]+|[{}]", s):
+        if m[1] is not None:
+            aus += [fest, int(m[1])]
+            fest = ""
+        else:
+            fest += {"{{": "{", "}}": "}"}.get(m[0], m[0])
+    return aus + [fest]
+
+
+class Ausdruck:
+    """Ein Stück Quelltext in einer Lücke, vor und nach ihm Zeichen wie „:.1f“"""
+    __slots__ = ("a", "b", "stellen", "nach")
+
+    def __init__(self, a, b, stellen, nach=""):
+        self.a, self.b, self.stellen, self.nach = a, b, stellen, nach
+
+
+# ---- Python
+PY_LITERAL = re.compile(r"""(?i)\b(?P<p>[rbfu]{0,2})(?P<q>\"\"\"|'''|"|')|(?P<q2>\"\"\"|'''|"|')""")
+
+
+def py_literal(t, i, p, q):
+    """Liest ein Literal ab dem Anführungszeichen bei i. Liefert (Ende, Teile)."""
+    f, roh = "f" in p.lower(), "r" in p.lower()
+    j = i + len(q)
+    teile, fest = [], ""
+
+    def wert(s):
+        if not s:
+            return ""
+        if roh:
+            return s
+        return ast.literal_eval('"""' + re.sub(r'(?<!\\)((?:\\\\)*)"', r'\1\\"', s) + '"""')
+
+    while True:
+        if j >= len(t):
+            raise SyntaxError(f"Literal ohne Ende bei {i}")
+        if t.startswith(q, j):
+            teile.append(wert(fest))
+            return j + len(q), teile
+        c = t[j]
+        if c == "\\":
+            if t[j + 1] == "\n" and not roh:
+                j += 2
+                continue
+            fest += t[j:j + 2]
+            j += 2
+        elif f and t[j:j + 2] in ("{{", "}}"):
+            fest += c
+            j += 2
+        elif f and c == "{":
+            teile.append(wert(fest))
+            fest = ""
+            k, stellen = py_ausdruck(t, j + 1)
+            ende = k
+            if t[k] == "!" or t[k] == ":":      # Umwandlung und Format, darin dürfen wieder Lücken stehen
+                tiefe = 0
+                while t[ende] != "}" or tiefe:
+                    tiefe += {"{": 1, "}": -1}.get(t[ende], 0)
+                    ende += 1
+            teile.append(Ausdruck(j + 1, k, stellen, t[k:ende]))
+            j = ende + 1
+        else:
+            fest += c
+            j += 1
+
+
+def py_ausdruck(t, i):
+    """Bis zur schließenden Klammer, zum Format oder zur Umwandlung"""
+    tiefe, stellen = 0, []
+    while True:
+        m = PY_LITERAL.match(t, i)
+        if m and (m["q2"] or t[i - 1:i].isalnum() is False):
+            q = m["q"] or m["q2"]
+            a = i
+            i, teile = py_literal(t, m.end() - len(q), m["p"] or "", q)
+            if "b" not in (m["p"] or "").lower():
+                stellen.append(Stelle(a, i, teile, "py", (m["p"] or "", q)))
+            continue
+        c = t[i]
+        if c in "([{":
+            tiefe += 1
+        elif c in ")]" or c == "}" and tiefe:
+            tiefe -= 1
+        elif not tiefe and (c == "}" or c == ":" or c == "!" and t[i + 1] != "="):
+            return i, stellen
+        i += 1
+
+
+def py_stellen(t):
+    roh, i, tiefe, anfang, erste = [], 0, 0, True, True
+    hilfe = "print(__doc__" in t or "exit(__doc__" in t
+    while i < len(t):
+        c = t[i]
+        if c == "#":
+            i = t.find("\n", i) if "\n" in t[i:] else len(t)
+            roh.append(None)
+            continue
+        if c == "\n":
+            if not tiefe:
+                anfang = True
+                roh.append(None)
+            i += 1
+            continue
+        if c in " \t\r\\":
+            i += 1
+            continue
+        m = PY_LITERAL.match(t, i)
+        if m:
+            q = m["q"] or m["q2"]
+            p = m["p"] or ""
+            ende, teile = py_literal(t, m.end() - len(q), p, q)
+            if "b" in p.lower():
+                roh.append(None)
+            elif anfang and not tiefe:       # eine Beschreibung; nur die einer Datei kann als Hilfe erscheinen
+                roh.append(None)
+                if erste and hilfe:
+                    roh += [Stelle(i, ende, teile, "py", (p, q), True), None]
+            else:
+                s = Stelle(i, ende, teile, "py", (p, q))
+                if roh and roh[-1] and tiefe:
+                    s = verbinde(roh.pop(), s)
+                roh.append(s)
+            i, anfang, erste = ende, False, False
+            continue
+        if c in "([{":
+            tiefe += 1
+        elif c in ")]}":
+            tiefe -= 1
+        roh.append(None)
+        anfang = erste = False
+        m = re.compile(r"\w+").match(t, i)
+        i = m.end() if m else i + 1
+        if m and m[0] in ("else", "try", "finally") or c == ":" and not tiefe:
+            pass
+    return [s for s in roh if s]
+
+
+def verbinde(a, b):
+    """Nebeneinander stehende Literale sind in Python eines."""
+    teile = a.teile[:-1] + [a.teile[-1] + b.teile[0]] + b.teile[1:]
+    p = "f" if "f" in (a.extra[0] + b.extra[0]).lower() else ""
+    return Stelle(a.a, b.b, teile, "py", (p, a.extra[1]))
+
+
+# ---- JavaScript und QML
+JS = re.compile(r"""
+ (?P<leer>[ \t\r]+)|(?P<nl>\n)|(?P<komm>//[^\n]*|/\*.*?\*/)|(?P<str>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')
+ |(?P<vor>`)|(?P<zahl>\d[\w.]*|\.\d+)|(?P<name>[\w$]+)
+ |(?P<op>===|!==|==|!=|<=|>=|=>|\?\?=?|\?\.(?!\d)|&&|\|\||\+\+|--|[-+*/%&|^]=|\*\*|\.\.\.|<<|>>|.)""", re.X | re.S)
+REGEX = re.compile(r"/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*")
+
+
+def js_lies(t, i=0, bis=None):
+    """Zerlegt in Marken (Art, a, b, Stelle). Endet hinter der Klammer, die eine Lücke in `…` schließt."""
+    marken, tiefe = [], 0
+    while i < len(t):
+        if bis and t[i] == bis and not tiefe:
+            return marken, i
+        m = JS.match(t, i)
+        art = m.lastgroup
+        if art in ("leer", "komm"):
+            i = m.end()
+            continue
+        if art == "op" and m[0] == "/" and (r := REGEX.match(t, i)):
+            davor = marken[-1] if marken else None
+            if not davor or davor[0] == "nl" or davor[0] == "op" and davor[4] not in (")", "]", "}") or davor[4] in ("return", "typeof", "case"):
+                marken.append(("wert", i, r.end(), None, ""))
+                i = r.end()
+                continue
+        if art == "str":
+            marken.append(("str", i, m.end(), Stelle(i, m.end(), [js_wert(m[0])], "js", m[0][0]), ""))
+        elif art == "vor":
+            j, teile, fest = i + 1, [], ""
+            while t[j] != "`":
+                if t[j] == "\\":
+                    fest += t[j:j + 2]
+                    j += 2
+                elif t[j:j + 2] == "${":
+                    drin, k = js_lies(t, j + 2, "}")
+                    teile += [js_wert('"' + fest + '"'), Ausdruck(j + 2, k, js_verbinde(t, drin))]
+                    fest, j = "", k + 1
+                else:
+                    fest += t[j]
+                    j += 1
+            teile.append(js_wert('"' + fest + '"'))
+            marken.append(("str", i, j + 1, Stelle(i, j + 1, teile, "vorlage", "`"), ""))
+            i = j + 1
+            continue
+        else:
+            if m[0] in ("(", "[", "{"):
+                tiefe += 1
+            elif m[0] in (")", "]", "}"):
+                tiefe -= 1
+            marken.append((art, i, m.end(), None, m[0]))
+        i = m.end()
+    return marken, i
+
+
+JS_ZEICHEN = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0", "\n": ""}
+
+
+def js_wert(s):
+    """Der Inhalt eines Literals samt Anführungszeichen"""
+    return re.sub(r"\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)", lambda m: chr(int(m[1][1:].strip("{}"), 16)) if len(m[1]) > 1 else JS_ZEICHEN.get(m[1], m[1]), s[1:-1], flags=re.S).encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+TRENNT = {",", ";", "?", ":", "=", "=>", "===", "!==", "==", "!=", "<", ">", "<=", ">=", "&&", "||", "??", "&", "|", "^", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "{", "}", "(", "[", ")", "]", "??="}
+WORTTRENNER = {"return", "case", "typeof", "in", "instanceof", "new", "throw", "else", "of", "delete", "void", "default", "const", "let", "var"}
+HAKT = TRENNT | {"+", "-", "*", "/", "%", ".", "?.", "!", "**"}
+
+
+def js_verbinde(t, marken):
+    """Fügt "a" + x + "b" zu einem Text mit Lücken zusammen und liefert alle Fundstellen der Ebene."""
+    paare, stapel = {}, []
+    for n, m in enumerate(marken):
+        if m[4] in ("(", "[", "{"):
+            stapel.append(n)
+        elif m[4] in (")", "]", "}") and stapel:
+            paare[stapel.pop()] = n
+
+    def bereich(von, bis):
+        aus, kette, glied = [], [], None
+
+        def schluss():
+            """Glied ab, dann die Kette auswerten"""
+            nonlocal kette, glied
+            if glied is not None:
+                kette.append(glied)
+            glied = None
+            glieder, kette = kette, []
+            if not glieder:
+                return
+            erste = next((k for k, g in enumerate(glieder) if einzel(g)), None)
+            if len(glieder) == 1 or erste is None:
+                for g in glieder:
+                    aus.extend(innen(g))
+                return
+            teile, a = [""], marken[glieder[0][0]][1]
+            if erste:                          # vor dem ersten Text wird noch gerechnet: zusammen eine Lücke
+                teile += [Ausdruck(a, marken[glieder[erste - 1][1] - 1][2], [s for g in glieder[:erste] for s in innen(g)]), ""]
+            for g in glieder[erste:]:
+                if s := einzel(g):
+                    teile = teile[:-1] + [teile[-1] + s.teile[0]] + s.teile[1:]
+                else:
+                    teile += [Ausdruck(marken[g[0]][1], marken[g[1] - 1][2], innen(g)), ""]
+            aus.append(Stelle(a, marken[glieder[-1][1] - 1][2], teile, "kette"))
+
+        def einzel(g):
+            return marken[g[0]][3] if g[1] - g[0] == 1 else None
+
+        def innen(g):
+            erg, n = [], g[0]
+            while n < g[1]:
+                if n in paare and paare[n] < g[1]:
+                    erg += bereich(n + 1, paare[n])
+                    n = paare[n]
+                elif marken[n][3]:
+                    erg.append(marken[n][3])
+                n += 1
+            return erg
+
+        n = von
+        while n < bis:
+            art, a, b, stelle, wort = marken[n]
+            if art == "nl":
+                k = n + 1
+                while k < bis and marken[k][0] == "nl":
+                    k += 1
+                vor = marken[n - 1] if n > von else None
+                nach = marken[k] if k < bis else None
+                weiter = vor and vor[4] in HAKT - {")", "]", "}"} or nach and nach[4] in HAKT - {"(", "[", "{", "}", "!"}
+                if not weiter:
+                    schluss()
+                n = k
+                continue
+            if wort == "+" and glied is not None:
+                kette.append(glied)
+                glied = None
+                n += 1
+                continue
+            if wort in WORTTRENNER or wort in TRENNT and not (wort in ("(", "[") and glied is not None or wort in ("(", "[", "{") and n in paare):
+                schluss()
+                n += 1
+                continue
+            ende = paare[n] + 1 if n in paare else n + 1
+            if wort == "{" and glied is not None:           # Text { … }: ein Block, kein Wert
+                schluss()
+            if glied is None:
+                glied = [n, ende]
+            else:
+                glied[1] = ende
+            n = ende
+            if wort == "{":
+                schluss()
+        schluss()
+        return aus
+
+    return bereich(0, len(marken))
+
+
+def js_stellen(t):
+    return js_verbinde(t, js_lies(t)[0])
+
+
+# ---- JSON
+FELDER = {"name", "hilfe", "text", "titel", "worte", "leer", "gruppe", "knopf", "platz", "einheit", "beschreibung", "frage", "werte", "erklaerung", "untertitel", "kurz", "lang", "aufgabe", "antwort", "schritte", "bildtext"}
+JSON_MARKE = re.compile(r'\s*(?:("(?:[^"\\]|\\.)*")|([{}\[\],:])|([^\s{}\[\],:"]+))')
+
+
+def json_stellen(t, datei):
+    aus, stapel, i, schluessel = [], [], 0, None
+    ordner = "/skins/" in datei
+    nur = {"beschreibung"} if ordner else FELDER
+    mehr = {"software.json": {"debian", "fedora", "arch", "suse", "void", "alpine", "sonst", "oeffnen"}, "webseiten.json": {"adresse"}, "widgets.json": {"adresse"}, "windows.json": {"netz"}}.get(datei.rsplit("/", 1)[-1], set())
+    while (m := JSON_MARKE.match(t, i)):
+        i = m.end()
+        if m[2]:
+            z = m[2]
+            if z in "{[":
+                stapel.append([z, schluessel, 0, z == "{"])     # Klammer, Feld, wievielter Eintrag, wartet auf ein Feld
+            elif z in "}]":
+                stapel.pop()
+            elif z == ",":
+                stapel[-1][2] += 1
+                stapel[-1][3] = stapel[-1][0] == "{"
+            elif z == ":":
+                stapel[-1][3] = False
+            if stapel and z in "}]":
+                schluessel = stapel[-1][1]
+            continue
+        if not m[1]:
+            continue
+        wert = json.loads(m[1])
+        if stapel and stapel[-1][3]:
+            feld = wert
+            schluessel = feld
+            continue
+        feld = schluessel
+        if stapel and stapel[-1][0] == "{" and stapel[-1][1] in ("werte",):
+            feld = "werte"
+        elif stapel and stapel[-1][0] == "[":
+            feld = stapel[-1][1]
+            if len(stapel) > 1 and stapel[-2][0] == "[" and stapel[-2][1] == "werte" and stapel[-1][2] == 0:
+                continue                            # ["kennung", "Text"]
+        if feld in nur or feld in mehr:
+            sicher = feld not in ("einheit", "platz", "text") and feld not in mehr
+            if feld == "adresse" or feld in ("oeffnen", "netz"):
+                sicher = True
+            aus.append(Stelle(m.start(1), m.end(1), [wert], "json", sicher=sicher))
+    return aus
+
+
+# ---- Tabellen, HTML, Markdown
+SPALTEN = {"funktionen.txt": (1, 2, 3, 5), "bausteine.txt": (3,), "diktatmodelle.txt": None}
+
+
+def tabelle_stellen(t, name):
+    aus, ab = [], 0
+    for z in t.splitlines(True):
+        if z.strip() and not z.startswith("#"):
+            a = ab
+            for n, s in enumerate(z.rstrip("\n").split("|")):
+                if (SPALTEN[name] is None or n in SPALTEN[name]) and s.strip():
+                    l = a + len(s) - len(s.lstrip())
+                    aus.append(Stelle(l, l + len(s.strip()), [s.strip()], "roh", sicher=SPALTEN[name] is not None))
+                a += len(s) + 1
+        ab += len(z)
+    return aus
+
+
+def html_stellen(t):
+    aus = []
+    for m in re.finditer(r"<(script|style)\b[^>]*>(.*?)</\1>|<!--.*?-->|<[^>]+>|[^<]+", t, re.S):
+        if m[1] == "script":
+            for s in js_stellen(m[2]):
+                versetze(s, m.start(2))
+                aus.append(s)
+        elif m[1] or m[0].startswith("<!--"):
+            continue
+        elif m[0].startswith("<"):
+            for n in re.finditer(r'(aria-label|title|placeholder|alt|lang)="([^"]*)"', m[0]):
+                aus.append(Stelle(m.start() + n.start(2), m.start() + n.end(2), [n[2]], "roh", sicher=n[1] != "lang"))
+        elif s := m[0].strip():
+            a = m.start() + m[0].index(s)
+            aus.append(Stelle(a, a + len(s), [s], "roh", sicher=True))
+    return aus
+
+
+def versetze(s, um):
+    s.a += um
+    s.b += um
+    for e in s.ausdruecke():
+        e.a += um
+        e.b += um
+        for x in e.stellen:
+            versetze(x, um)
+
+
+def md_stellen(t):
+    return [Stelle(m.start(), m.end(), [m[0]], "roh", sicher=True) for m in re.finditer(r"[^\n]*\S[^\n]*", t)]
+
+
+def stellen(datei, t):
+    name = datei.rsplit("/", 1)[-1]
+    if name.endswith(".py"):
+        return py_stellen(t)
+    if name.endswith((".qml", ".js")):
+        return js_stellen(t)
+    if name.endswith(".json"):
+        return json_stellen(t, datei)
+    if name in SPALTEN:
+        return tabelle_stellen(t, name)
+    if name.endswith(".html"):
+        return html_stellen(t)
+    if name.endswith(".md"):
+        return md_stellen(t)
+    return None
+
+
+# ------------------------------------------------------------ Einsetzen
+def py_schreibe(s, teile, src):
+    p, q = s.extra
+    if not s.ausdruecke():
+        p = ""
+    elif "r" in p.lower():
+        p = p.replace("r", "").replace("R", "")
+    aus = ""
+    for t in teile:
+        if isinstance(t, str):
+            t = t.replace("\\", "\\\\")
+            t = t.replace("\r", "\\r").replace("\t", "\\t")
+            t = "".join(c if c == "\n" or c.isprintable() else c.encode("unicode_escape").decode() for c in t)
+            t = t.replace("\n", "\\n") if len(q) == 1 else t.replace('"""', '\\"""')
+            t = t.replace(q, "\\" + q) if len(q) == 1 else t
+            if len(q) == 3 and t.endswith(q[0]):
+                t = t[:-1] + "\\" + q[0]
+            if s.ausdruecke():
+                t = t.replace("{", "{{").replace("}", "}}")
+            aus += t
+        else:
+            aus += "{" + src(t) + t.nach + "}"
+    return p + q + aus + q
+
+
+def js_text(t, q):
+    t = json.dumps(t, ensure_ascii=False)[1:-1].replace('\\"', '"').replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    return q + t.replace(q, "\\" + q) + q
+
+
+def js_schreibe(s, teile, src):
+    if s.art == "vorlage":
+        return "`" + "".join(t.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${") if isinstance(t, str) else "${" + src(t) + "}" for t in teile) + "`"
+    if s.art == "js":
+        return js_text("".join(teile), s.extra)
+    aus = [js_text(t, '"') if isinstance(t, str) else "(" + src(t) + ")" for t in teile if t != ""]
+    if not teile[0] and not s.teile[0] and s.teile[0] == teile[0] and len(teile) > 2 and teile[1] is s.teile[1] and teile[2]:
+        pass                                    # fängt schon im Original mit einem Ausdruck an und danach kommt Text
+    elif not teile[0]:
+        aus.insert(0, '""')
+    return "(" + " + ".join(aus) + ")"
+
+
+class Fehler(Exception):
+    pass
+
+
+def uebersetze(t, funde, hole):
+    """hole(Stelle) → Übersetzung oder None"""
+    def quelle(e):
+        return ersetze(e.a, e.b, e.stellen)
+
+    def eine(s):
+        neu = hole(s)
+        if neu is None and not any(x for e in s.ausdruecke() for x in e.stellen):
+            return t[s.a:s.b]
+        if s.art == "json":
+            return json.dumps(neu, ensure_ascii=False) if neu is not None else t[s.a:s.b]
+        if s.art == "roh":
+            return neu if neu is not None else t[s.a:s.b]
+        if neu is None:
+            teile = s.teile
+        elif s.ausdruecke():
+            aus = s.ausdruecke()
+            try:
+                teile = [x if isinstance(x, str) else aus[x] for x in zerlege(neu)]
+            except IndexError:
+                raise Fehler(f"Lücke gibt es nicht: {neu!r}")
+        else:
+            teile = [neu]
+        return py_schreibe(s, teile, quelle) if s.art == "py" else js_schreibe(s, teile, quelle)
+
+    def ersetze(a, b, liste):
+        aus = ""
+        for s in sorted(liste, key=lambda x: x.a):
+            aus += t[a:s.a] + eine(s)
+            a = s.b
+        return aus + t[a:b]
+
+    return ersetze(0, len(t), funde)
+
+
+def alle(funde):
+    for s in funde:
+        yield s
+        for e in s.ausdruecke():
+            yield from alle(e.stellen)
+
+
+# ------------------------------------------------------------ Kataloge
+def po_text(s):
+    return "\n".join(json.dumps(z, ensure_ascii=False) for z in ([""] + s.splitlines(True) if "\n" in s.rstrip("\n") else [s]))
+
+
+def lies_po(datei):
+    """{(Datei oder "", Text): Übersetzung}, Kopf"""
+    aus, kopf = {}, {}
+    if not datei.exists():
+        return aus, kopf
+    for block in datei.read_text("utf-8").split("\n\n"):
+        d, feld = {"msgctxt": "", "msgid": None, "msgstr": ""}, None
+        fraglich = False
+        for z in block.splitlines():
+            if z.startswith("#,") and "fuzzy" in z:
+                fraglich = True
+            if z.startswith("#") or not z.strip():
+                continue
+            m = re.match(r'(msgctxt|msgid|msgstr) (".*")$', z)
+            if m:
+                feld = m[1]
+                d[feld] = json.loads(m[2])
+            elif z.startswith('"') and feld:
+                d[feld] += json.loads(z)
+            else:
+                raise Fehler(f"{datei.name}: unlesbare Zeile {z!r}")
+        if d["msgid"] == "":
+            kopf = dict(z.split(": ", 1) for z in d["msgstr"].splitlines() if ": " in z)
+        elif d["msgid"] is not None and not fraglich:
+            aus[d["msgctxt"], d["msgid"]] = d["msgstr"]
+    return aus, kopf
+
+
+KOMMENTAR = 110
+LEER = "∅"         # als Übersetzung: Hier steht in dieser Sprache nichts (ein leerer Eintrag hieße: noch nicht übersetzt)
+
+
+def schreibe_po(datei, katalog, kopf, texte):
+    aus = ['msgid ""\nmsgstr ' + po_text("".join(f"{k}: {v}\n" for k, v in kopf.items()))]
+    for (wo, s), t in texte.items():
+        z = [f"#. {{{n}}} = {q}" for n, q in enumerate(t["luecken"])] + ["#: " + " ".join(t["dateien"])]
+        if wo:
+            z.append("msgctxt " + po_text(wo))
+        aus.append("\n".join(z + ["msgid " + po_text(s), "msgstr " + po_text(katalog.get((wo, s), ""))]))
+    datei.write_text("\n\n".join(aus) + "\n", "utf-8")
+
+
+def quelldateien(wurzel):
+    for p in sorted((wurzel / "rastona").rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts:
+            yield p, p.relative_to(wurzel).as_posix()
+
+
+def sammle(kataloge=()):
+    """Alle Texte in der Reihenfolge der Dateien. Mehrdeutige haben je Datei einen eigenen Eintrag, sobald ein Katalog einen führt."""
+    ausn, texte = Ausnahmen(), OrderedDict()
+    eigene = {k for kat in kataloge for k in kat if k[0]}
+    dateien = [(d, p.read_text("utf-8")) for p, d in quelldateien(HIER) if p.suffix in (".py", ".qml", ".js", ".json", ".html", ".md", ".txt")]
+    for d, t in dateien:
+        for s in alle(stellen(d, t) or []):
+            m = s.msgid()
+            if ausn.text(d, m, s.sicher, t[max(0, s.a - 80):s.a], t[s.b:s.b + 20]):
+                k = (d, m) if (d, m) in eigene else ("", m)
+                e = texte.setdefault(k, {"luecken": [" ".join(t[e.a:e.b].split())[:KOMMENTAR] for e in s.ausdruecke()], "dateien": []})
+                if d not in e["dateien"]:
+                    e["dateien"].append(d)
+    for d, m in starttexte():
+        texte.setdefault(("", m), {"luecken": [], "dateien": []})["dateien"].append(d)
+    return texte
+
+
+def glatt(s, python_alt=False):
+    """Gerade Apostrophe zwischen Buchstaben würden Zeichenketten beenden und sehen auch nicht gut aus."""
+    return re.sub(r"(?<=[^\W\d_])'(?=[^\W\d_])", "’", s)
+
+
+def pruefe(s, neu):
+    """Was an einer Übersetzung nicht stimmen kann"""
+    if neu in ("", LEER):
+        return ""
+    luecken = {int(x) for x in re.findall(r"(?<!\{)\{(\d+)\}", s)}
+    if luecken and not {x for x in zerlege(neu) if isinstance(x, int)} <= luecken:
+        return "nennt eine Lücke, die es nicht gibt"
+    f = r"%(?:\(\w+\))?[sdrif]"
+    if sorted(re.findall(f, s)) != sorted(re.findall(f, neu)) and not DATUM.search(s) and re.search(r"%[srif]", s):
+        return "hat andere %-Platzhalter"
+    if (s[:1] == " ") != (neu[:1] == " ") and s[:1] == " " and neu[:1].isalnum() or s[-1:] == " " and neu[-1:].isalnum():
+        return "verliert ein Leerzeichen am Rand"
+    return ""
+
+
+# ------------------------------------------------------------ Starter und Rechtefragen
+def starttexte():
+    for p in sorted((HIER / "paket").glob("*.desktop")):
+        for z in p.read_text("utf-8").splitlines():
+            if m := re.match(r"(Name|GenericName|Comment|Keywords)=(.+)", z):
+                if m[2] not in ("Rastona", "Kniff"):
+                    yield "paket/" + p.name, m[2]
+    p = HIER / "paket/io.github.mcullmann.rastona.policy"
+    for m in re.finditer(r"<(description|message)>([^<]+)</\1>", p.read_text("utf-8")):
+        yield "paket/" + p.name, m[2]
+
+
+def starter(ziel):
+    """Ergänzt Name[en]=… und <message xml:lang="en">"""
+    kataloge = {s: lies_po(PO / f"{s}.po")[0] for s in sprachen()}
+    for p in [*ziel.glob("usr/share/applications/rastona*.desktop"), *ziel.glob("usr/share/xsessions/rastona.desktop")]:
+        aus = []
+        for z in p.read_text("utf-8").splitlines():
+            aus.append(z)
+            if m := re.match(r"(Name|GenericName|Comment|Keywords)=(.+)", z):
+                aus += [f"{m[1]}[{s}]={k['', m[2]]}" for s, k in kataloge.items() if k.get(("", m[2]))]
+        p.write_text("\n".join(aus) + "\n", "utf-8")
+    for p in ziel.glob("usr/share/polkit-1/actions/io.github.mcullmann.rastona.policy"):
+        t = p.read_text("utf-8")
+        t = re.sub(r"( *)<(description|message)>([^<]+)</\2>", lambda m: m[0] + "".join(
+            f"\n{m[1]}<{m[2]} xml:lang=\"{s}\">{k['', m[3]]}</{m[2]}>" for s, k in kataloge.items() if k.get(("", m[3]))), t)
+        p.write_text(t, "utf-8")
+
+
+# ------------------------------------------------------------ Befehle
+def sprachen():
+    return sorted(p.stem for p in PO.glob("*.po"))
+
+
+KOMMA = re.compile(r"""\.replace\((["'])\.\1, (["']),\2""")
+
+
+def baue(ziel, sprache):
+    katalog, kopf = lies_po(PO / f"{sprache}.po")
+    ausn = Ausnahmen()
+    wurzel = ziel / sprache
+    if wurzel.exists():
+        shutil.rmtree(wurzel)
+    punkt = kopf.get("X-Komma") == "."
+    for p, d in quelldateien(HIER):
+        neu = wurzel / d
+        neu.parent.mkdir(parents=True, exist_ok=True)
+        funde = stellen(d, t) if p.suffix in (".py", ".qml", ".js", ".json", ".html", ".md", ".txt") and (t := p.read_text("utf-8")) is not None else None
+        if funde is None:
+            shutil.copyfile(p, neu)
+            continue
+
+        def hole(s):
+            m = s.msgid()
+            if not ausn.text(d, m, s.sicher, t[max(0, s.a - 80):s.a], t[s.b:s.b + 20]):
+                return None
+            w = katalog.get((d, m)) or katalog.get(("", m))
+            if not w:
+                return None
+            if f := pruefe(m, w):
+                raise Fehler(f"{sprache}.po: {m!r} {f}: {w!r}")
+            return "" if w == LEER else glatt(w)
+
+        t = uebersetze(t, funde, hole)
+        if punkt:
+            t = KOMMA.sub(r".replace(\1.\1, \2.\2", t)
+        t = t.replace('Qt.locale("de_DE")', f'Qt.locale("{kopf["X-Gebiet"]}")')
+        neu.write_text(t, "utf-8")
+    fassung = HIER / "paket/fassung"
+    if not (wurzel / "rastona/fassung").exists():
+        shutil.copyfile(fassung, wurzel / "rastona/fassung")
+    (wurzel / "rastona/sprache").write_text(sprache + "\n", "utf-8")
+    return wurzel
+
+
+def main(a):
+    if not a or a[0] not in ("bauen", "abgleichen", "fehlend", "einsetzen", "stand", "starter"):
+        print(__doc__)
+        return 2
+    if a[0] == "bauen":
+        for s in a[2:] or sprachen():
+            baue(Path(a[1]), s)
+        return 0
+    if a[0] == "starter":
+        starter(Path(a[1]))
+        return 0
+    welche = a[1:] if a[0] == "abgleichen" and a[1:] else sprachen() if a[0] in ("abgleichen", "stand") else [a[1]]
+    for s in welche:
+        katalog, kopf = lies_po(PO / f"{s}.po")
+        kopf = kopf or {"Project-Id-Version": "rastona", "Language": s, "MIME-Version": "1.0", "Content-Type": "text/plain; charset=UTF-8", "Content-Transfer-Encoding": "8bit", "X-Gebiet": f"{s}_{s.upper()}", "X-Komma": ","}
+        if a[0] == "einsetzen":
+            for n, z in enumerate(zeilen(Path(a[2])), 1):
+                if f := pruefe(z[0], z[1]):
+                    print(f"Zeile {n}: {z[0]!r} {f}", file=sys.stderr)
+                    continue
+                katalog[z[2] if len(z) > 2 else "", z[0]] = z[1]
+        texte = sammle([katalog])
+        fehlt = [k for k in texte if not katalog.get(k)]
+        if a[0] == "stand":
+            print(f"{s}: {len(texte) - len(fehlt)} von {len(texte)} Texten")
+        elif a[0] == "fehlend":
+            for k in fehlt:
+                print(json.dumps([k[1], "", *([k[0]] if k[0] else [])], ensure_ascii=False))
+        else:
+            schreibe_po(PO / f"{s}.po", katalog, kopf, texte)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Fehler as f:
+        sys.exit(str(f))
