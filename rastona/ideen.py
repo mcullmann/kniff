@@ -9,7 +9,7 @@ import time
 from PyQt6.QtCore import QObject, QProcess, Qt, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 
-from . import design, diktat
+from . import bildtext, design, diktat
 from .fenster import REITER, platz_in
 from .modell import Zeilen
 from .selbstordnen import Selbstordner
@@ -425,7 +425,7 @@ class Ideen(QObject):
                 datei.unlink(missing_ok=True)
                 self.k.selbstmeldung("Text lesen", "Dafür fehlt noch ein Baustein. „rastona pruefen“ im Terminal nennt den Befehl, der ihn holt.")
                 return
-            da = [s for s in ("deu", "eng") if s in (aus + fehl).split()]
+            da = [s for s in bildtext.LESESPRACHEN.split() if s in (aus + fehl).split()]
             self.k.befehle.los([leser, str(datei), "-", "--psm", "6"] + (["-l", "+".join(da)] if da else []), fertig)
         leser = "tesseract" if shutil.which("tesseract") else "tesseract-ocr"      # so heißt es auf Void
         self.k.befehle.los([leser, "--list-langs"], sprachen)

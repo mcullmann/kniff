@@ -14,6 +14,12 @@ RUFE = {"wurzel": math.sqrt, "sqrt": math.sqrt, "sin": math.sin, "cos": math.cos
 HOECHSTENS = 10 ** 60
 
 
+DEZIMAL = ","       # trennt die Nachkommastellen; das jeweils andere Zeichen gliedert Tausender
+VON = "von"         # 10 % von 50
+WURZEL = "wurzel"
+RUFE[WURZEL] = math.sqrt
+
+
 class Fehler(Exception):
     pass
 
@@ -56,13 +62,17 @@ def rechne(text):
     if len(text) > 300:
         raise Fehler("Die Aufgabe ist zu lang.")
     t = text.lower().strip().rstrip("=")
+    if DEZIMAL == ".":
+        t = re.sub(r"(?<![\w,.])\d{1,3}(,\d{3})+(?![\d,])", lambda m: m[0].replace(",", ""), t).replace(DEZIMAL, ",")
     t = re.sub(r"(?<![\w,.])\d{1,3}(\.\d{3})+(?![\d.])", lambda m: m[0].replace(".", ""), t)       # 1.000 ist hier tausend
     t = re.sub(r"(?<=\d),(?=\d)", ".", t).replace(";", ",")
     t = re.sub(r"(?<=[\d)])\s*x\s*(?=[\d(])", "*", t) if not t.startswith("0x") and " 0x" not in t else t
+    if WURZEL != "wurzel":
+        t = t.replace(WURZEL, "wurzel")
     for a, b in (("×", "*"), ("·", "*"), ("÷", "/"), (":", "/"), ("−", "-"), ("√", "wurzel"), ("^", "**"), ("²", "**2"), ("³", "**3"), ("π", "pi")):
         t = t.replace(a, b)
     t = re.sub(r"wurzel\s*(\d+(\.\d+)?)", r"wurzel(\1)", t)
-    t = re.sub(r"(\d+(?:\.\d+)?)\s*%\s*von\b", r"\1/100*", t)
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*%\s*(?:von|" + VON + r")\b", r"\1/100*", t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\d(a-z])", r"prozent(\1)", t)
     t = re.sub(r"(?<![a-z\d.])(\d+(?:\.\d+)?)\s*(?=\(|pi\b|wurzel)", r"\1*", t)        # 2(3+4), 2π
     t = re.sub(r"\)\s*(?=[\d(]|pi\b|wurzel)", ")*", t)
@@ -80,11 +90,11 @@ def rechne(text):
 def schreibe(z, stellen=8):
     """Eine Zahl, wie man sie hier schreibt: 1.234,5"""
     if isinstance(z, float) and z and (abs(z) >= 1e15 or round(z, stellen) == 0):
-        return f"{z:.{min(stellen, 14)}g}".replace(".", ",").replace("e", " · 10^").replace("^+", "^").replace("^-0", "^-").replace("^0", "^")
+        return f"{z:.{min(stellen, 14)}g}".replace(".", DEZIMAL).replace("e", " · 10^").replace("^+", "^").replace("^-0", "^-").replace("^0", "^")
     ganz, _, rest = f"{round(z, stellen):.{stellen}f}".partition(".") if isinstance(z, float) else (str(z), "", "")
     minus, ganz, rest = "−" if ganz.startswith("-") else "", ganz.lstrip("-"), rest.rstrip("0")
     minus = minus if ganz.strip("0") or rest else ""
-    return minus + re.sub(r"(?<=\d)(?=(\d{3})+$)", ".", ganz) + ("," + rest if rest else "")
+    return minus + re.sub(r"(?<=\d)(?=(\d{3})+$)", "," if DEZIMAL == "." else ".", ganz) + (DEZIMAL + rest if rest else "")
 
 
 def antwort(text, stellen=8, basis=False):

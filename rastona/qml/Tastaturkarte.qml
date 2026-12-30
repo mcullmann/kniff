@@ -13,15 +13,16 @@ FocusScope {
 
     function erklaere(taste) { return Tipps.fuerTaste(taste, Werk.tasten, liste, nr => K.leistenname(nr - 1)); }
 
-    // Breite einer Taste in Tastenbreiten, wo sie von 1 abweicht
-    readonly property var breiten: ({ "Tab": 1.5, "Umschalt": 2.2, "Strg": 1.5, "Win": 1.5, "Alt": 1.3, "Leertaste": 5.4, "^": .6 })
+    // Jede Reihe ist ein Text, damit eine Übersetzung die Tasten ihres Landes zeigen kann.
     readonly property var reihen: [
-        ["^", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "ß"],
-        ["Tab", "Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "Ü"],
-        ["", "A", "S", "D", "F", "G", "H", "J", "K", "L", "Ö", "Ä"],
-        ["Umschalt", "Y", "X", "C", "V", "B", "N", "M"],
+        "^ 1 2 3 4 5 6 7 8 9 0 ß".split(" "),
+        ["Tab"].concat("Q W E R T Z U I O P Ü".split(" ")),
+        [""].concat("A S D F G H J K L Ö Ä".split(" ")),
+        ["Umschalt"].concat("Y X C V B N M".split(" ")),
         ["Strg", "Win", "Alt", "Leertaste", "←", "↑", "↓", "→"]
     ]
+    // Breite in Tastenbreiten, wo sie von 1 abweicht: je Reihe die ersten Tasten
+    readonly property var breiten: [[.6], [1.5], [1.8], [2.2], [1.5, 1.5, 1.3, 5.4]]
 
     focus: true
     Keys.onPressed: ereignis => {
@@ -60,17 +61,20 @@ FocusScope {
             Row {
                 required property var modelData
                 required property int index
+                readonly property int reihe: index
                 spacing: 6
                 leftPadding: 0
+                id: zeile
                 Repeater {
-                    model: parent.modelData
+                    model: zeile.modelData
                     Rectangle {
                         id: taste
                         required property string modelData
+                        required property int index
                         readonly property var t: karte.erklaere(modelData)
                         readonly property bool win: modelData === "Win"
                         readonly property bool kann: t !== null && K.gelernt.indexOf(t.id) >= 0
-                        width: 66 * (modelData === "" ? 1.8 : karte.breiten[modelData] || 1)
+                        width: 66 * (karte.breiten[zeile.reihe][index] || 1)
                         height: 54
                         radius: 7
                         opacity: modelData === "" ? 0 : 1

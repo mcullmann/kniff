@@ -86,7 +86,7 @@ def guete(passwort):
         return 0, "Das errät jeder schnell. Nimm etwas anderes."
     if len(p) >= 20 or len({w for w in klein.split() if len(w) > 2}) >= 4:
         return 3, "Sehr gut."
-    arten = sum(bool(re.search(m, p)) for m in (r"[a-zäöüß]", r"[A-ZÄÖÜ]", r"\d", r"[^\w\s]"))
+    arten = sum(bool(re.search(m, p)) for m in (r"[a-zß-öø-ÿ]", r"[A-ZÀ-ÖØ-Þ]", r"\d", r"[^\w\s]"))
     if len(p) >= 14 or len(p) >= 11 and arten >= 3:
         return 2, "Gut."
     return 1, "Geht. Länger ist besser: Mehrere Wörter hintereinander merkst du dir leicht."

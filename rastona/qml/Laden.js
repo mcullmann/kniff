@@ -16,7 +16,7 @@ const REGALE = [
 const REST = "Sonst noch";
 
 function regal(text) {
-    const worte = text.toLowerCase().split(/[^a-zäöüß]+/).filter(w => w);
+    const worte = text.toLowerCase().split(/[^a-z\u00c0-\u024f]+/).filter(w => w);
     for (const passt of [(w, s) => w === s, (w, s) => s.length > 3 && w.startsWith(s), (w, s) => s.length > 3 && w.endsWith(s)])
         for (const r of REGALE) if (worte.some(w => r[1].some(s => passt(w, s)))) return r[0];
     return REST;

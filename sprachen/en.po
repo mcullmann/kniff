@@ -186,6 +186,10 @@ msgstr "rastona: icons of older programs do not work here: Composite, DAMAGE or 
 msgid "rastona: Ein anderes Programm zeigt schon die Symbole älterer Programme"
 msgstr "rastona: another program is already showing the icons of older programs"
 
+#: rastona/anzeige.py
+msgid "  (empfohlen)"
+msgstr "  (recommended)"
+
 #. {0} = r
 #: rastona/anzeige.py
 msgid "{0} Hz"
@@ -224,6 +228,14 @@ msgstr "{0} pixels per inch"
 #: rastona/anzeige.py rastona/qml/dateien/Angaben.qml
 msgid "Maße"
 msgstr "Size"
+
+#. {0} = s['zoll']
+#. {1} = s['breite_mm'] / 10
+#. {2} = s['hoehe_mm'] / 10
+#. {3} = punkte
+#: rastona/anzeige.py
+msgid "{0} Zoll, {1} × {2} cm, {3}"
+msgstr "{0} inches, {1} × {2} cm, {3}"
 
 #: rastona/anzeige.py rastona/auskunft.py
 msgid "Anschluss"
@@ -284,6 +296,10 @@ msgstr "The screen does not accept this resolution."
 #: rastona/anzeige.py
 msgid "--title=Farbprofil wählen"
 msgstr "--title=Choose a color profile"
+
+#: rastona/anzeige.py
+msgid "--file-filter=Farbprofile | *.icc *.icm *.ICC *.ICM"
+msgstr "--file-filter=Color profiles | *.icc *.icm *.ICC *.ICM"
 
 #: rastona/anzeige.py
 msgid "Diese Datei ist kein Farbprofil, das Rastona lesen kann."
@@ -560,6 +576,10 @@ msgstr "Shows part of the screen bigger."
 msgid "Byte"
 msgstr "bytes"
 
+#: rastona/auskunft.py rastona/holen.py
+msgid "de"
+msgstr "en"
+
 #: rastona/auskunft.py rastona/qml/WMuell.qml
 msgid "Papier"
 msgstr "Paper"
@@ -607,6 +627,10 @@ msgstr "Gray"
 #: rastona/auskunft.py rastona/daten/optionen.json
 msgid "Bunt"
 msgstr "Color"
+
+#: rastona/auskunft.py
+msgid "Bunt (CMYK)"
+msgstr "Color (CMYK)"
 
 #: rastona/auskunft.py
 msgid "Entwurf"
@@ -1000,6 +1024,10 @@ msgstr "Find the problem"
 msgid "Handy, Internet, Ton, Drucker und mehr: Rastona sieht nach, woran es liegt."
 msgstr "Phone, internet, sound, printer and more: Rastona checks what the problem is."
 
+#: rastona/auskunft.py rastona/qml/Schnell.qml rastona/qml/einstellungen/Wlan.qml
+msgid "verbunden"
+msgstr "connected"
+
 #: rastona/auskunft.py
 msgid "Adresse "
 msgstr "Address "
@@ -1170,7 +1198,7 @@ msgstr "Forget"
 msgid "„{0}“ vergessen? Beim nächsten Mal brauchst du das Passwort wieder."
 msgstr "Forget “{0}”? Next time you will need the password again."
 
-#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/windows.json rastona/gaeste.py rastona/qml/Leiste.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Startseite.qml rastona/setupwerk.py rastona/shell.py rastona/tasten.py rastona/terminal.py paket/rastona-terminal.desktop paket/rastona-terminal.desktop
+#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/windows.json rastona/gaeste.py rastona/qml/Leiste.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Startseite.qml rastona/setupwerk.py rastona/shell.py rastona/tasten.py rastona/terminal.py paket/rastona-terminal.desktop
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -1397,6 +1425,18 @@ msgid "Bitte so schreiben: 2026-12-31 18:30"
 msgstr "Please write it like this: 2026-12-31 18:30"
 
 #: rastona/auskunft.py
+msgid "Sprache von Rastona"
+msgstr "Rastona’s language"
+
+#: rastona/auskunft.py
+msgid "Rastona lädt sich dann kurz neu. Deine Fenster bleiben offen."
+msgstr "Rastona then reloads for a moment. Your windows stay open."
+
+#: rastona/auskunft.py
+msgid "Wie die Programme"
+msgstr "Same as the programs"
+
+#: rastona/auskunft.py
 msgid "Sprache der Programme"
 msgstr "Language of programs"
 
@@ -1453,6 +1493,10 @@ msgid "--title=Bild wählen"
 msgstr "--title=Choose a picture"
 
 #: rastona/auskunft.py
+msgid "--file-filter=Bilder | *.png *.jpg *.jpeg"
+msgstr "--file-filter=Pictures | *.png *.jpg *.jpeg"
+
+#: rastona/auskunft.py
 msgid "sh -c 'passwd; echo; echo Eingabe drücken zum Schließen; read x'"
 msgstr "sh -c 'passwd; echo; echo Press Enter to close; read x'"
 
@@ -1472,6 +1516,14 @@ msgstr "Firewall"
 msgid "Blockt Verbindungen, die von außen kommen."
 msgstr "Blocks connections coming from outside."
 
+#: rastona/auskunft.py rastona/qml/dateien/Befehlssuche.qml
+msgid "an"
+msgstr "on"
+
+#: rastona/auskunft.py rastona/qml/Einblendung.qml rastona/qml/Leiste.qml rastona/qml/Schnell.qml rastona/qml/dateien/Befehlssuche.qml
+msgid "aus"
+msgstr "off"
+
 #: rastona/auskunft.py
 msgid "Festplatte verschlüsselt"
 msgstr "Hard drive encrypted"
@@ -1479,6 +1531,10 @@ msgstr "Hard drive encrypted"
 #: rastona/auskunft.py
 msgid "Schützt deine Dateien, wenn der Rechner gestohlen wird."
 msgstr "Protects your files if the computer is stolen."
+
+#: rastona/auskunft.py
+msgid "unklar"
+msgstr "unclear"
 
 #: rastona/auskunft.py
 msgid "Geheimfächer und Laufwerke"
@@ -1497,7 +1553,7 @@ msgid "Sicherheitsupdates von selbst"
 msgstr "Automatic security updates"
 
 #. {0} = befehl
-#: rastona/auskunft.py
+#: rastona/auskunft.py paket/laufwerk-schloss
 msgid "Dafür fehlt das Programm „{0}“."
 msgstr "The program “{0}” is missing for this."
 
@@ -1580,8 +1636,18 @@ msgstr "Delete"
 msgid "{0} löschen? Du kannst es jederzeit neu laden."
 msgstr "Delete {0}? You can download it again any time."
 
+#. {0} = m['name']
+#. {1} = m['mb']
+#: rastona/auskunft.py rastona/qml/Diktat.qml
+msgid "{0} laden ({1} MB)"
+msgstr "Download {0} ({1} MB)"
+
+#: rastona/auskunft.py
+msgid " (empfohlen)"
+msgstr " (recommended)"
+
 #. {0} = m['text']
-#. {1} = f"{m['ram'] / 1000:.1f}".replace('.', ',')
+#. {1} = str(round(m['ram'] / 1000, 1)).replace('.', ',')
 #: rastona/auskunft.py
 msgid "{0} Beim Diktieren braucht es etwa {1} GB Arbeitsspeicher."
 msgstr "{0} While dictating it needs about {1} GB of memory."
@@ -1606,6 +1672,10 @@ msgstr "{0} cores"
 #: rastona/auskunft.py rastona/daten/widgets.json rastona/fresser.py rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
 msgid "Arbeitsspeicher"
 msgstr "Memory"
+
+#: rastona/auskunft.py
+msgid " vom "
+msgstr " from "
 
 #: rastona/auskunft.py
 msgid "Startart"
@@ -2037,6 +2107,12 @@ msgstr "no file to compare"
 msgid "{0} zufällige Dateien zurückgeholt und geprüft"
 msgstr "{0} random files restored and checked"
 
+#. {0} = z['name']
+#. {1} = wann_text(s.get('zeit'))
+#: rastona/backup.py
+msgid "{0}: zuletzt {1}"
+msgstr "{0}: last {1}"
+
 #. {0} = probentext(s['probe'])
 #: rastona/backup.py
 msgid ", Probe: {0}"
@@ -2141,9 +2217,20 @@ msgstr "Your files are coming back …"
 msgid "Fast fertig …"
 msgstr "Almost done …"
 
+#. {0} = TAGE[z.tm_wday]
+#: rastona/backupfenster.py
+msgid "am {0}"
+msgstr "on {0}"
+
 #: rastona/backupfenster.py
 msgid "am %d.%m.%Y"
 msgstr "on %Y-%m-%d"
+
+#. {0} = tag
+#. {1} = time.strftime('%H:%M', z)
+#: rastona/backupfenster.py
+msgid "{0} um {1}"
+msgstr "{0} at {1}"
 
 #: rastona/backupfenster.py
 msgid "gleich fertig"
@@ -2172,6 +2259,10 @@ msgstr "For “{0}” the earlier password will apply again afterwards."
 #: rastona/backupfenster.py
 msgid "Hier liegen Dateien, die seitdem neu oder geändert sind. Sie gehen mit zurück oder verschwinden:\n"
 msgstr "These places have files that are new or changed since then. They will go back too, or disappear:\n"
+
+#: rastona/backupfenster.py
+msgid "mindestens "
+msgstr "at least "
 
 #: rastona/backupfenster.py rastona/dateibilder.py rastona/daten/handy.html rastona/fresser.py rastona/handyweb.py rastona/holen.py rastona/qml/KalenderListe.qml rastona/umzug.py
 msgid "Datei"
@@ -2321,6 +2412,12 @@ msgstr "Test passed: {0} restored and checked"
 msgid "Probe nicht bestanden"
 msgstr "Test failed"
 
+#. {0} = backup.groesse(l.get('bytes', 0))
+#. {1} = backup.groesse(l['allebytes'])
+#: rastona/backupfenster.py rastona/dateien.py
+msgid "{0} von {1}"
+msgstr "{0} of {1}"
+
 #: rastona/backupfenster.py
 msgid "Der Baustein „restic“ ließ sich nicht holen. Hast du Internet?"
 msgstr "The component “restic” could not be fetched. Are you online?"
@@ -2399,6 +2496,11 @@ msgstr "You can tear up the old one."
 msgid "Vielleicht gilt auch ein älterer noch. Bewahre ihn weiter sicher auf."
 msgstr "An older one may still be valid too. Keep it in a safe place."
 
+#. {0} = zahl(n, 'alter Stand', 'alte Stände')
+#: rastona/backupfenster.py
+msgid "{0} entfernt."
+msgstr "{0} removed."
+
 #: rastona/backupfenster.py
 msgid "alter Stand"
 msgstr "old version"
@@ -2439,6 +2541,12 @@ msgstr "The backup could not be read."
 msgid "%d.%m.%Y %H:%M"
 msgstr "%Y-%m-%d %H:%M"
 
+#. {0} = s['wer']
+#. {1} = s['rechner']
+#: rastona/backupfenster.py
+msgid "{0} auf {1}"
+msgstr "{0} on {1}"
+
 #: rastona/backupfenster.py
 msgid "Frühere Fassungen gibt es erst, wenn ein Backup eingerichtet ist."
 msgstr "Earlier versions are only available once a backup is set up."
@@ -2456,7 +2564,7 @@ msgstr "On your computer “Timeshift” does this itself. Choose the point {0} 
 msgid "Ohne Passwort geht das nicht."
 msgstr "This does not work without a password."
 
-#: rastona/backupfenster.py
+#: rastona/backupfenster.py paket/rueckweg
 msgid "Der Sicherungspunkt ist fertig."
 msgstr "The restore point is ready."
 
@@ -2659,6 +2767,11 @@ msgstr "rastona: settings of Draw not saved:"
 msgid "Halte die Maustaste gedrückt und zieh."
 msgstr "Hold down the mouse button and drag."
 
+#. {0} = self.pfad.stem
+#: rastona/bemalen.py
+msgid "{0} bemalt"
+msgstr "{0} drawn on"
+
 #: rastona/bemalen.py
 msgid "bemalt"
 msgstr "drawn on"
@@ -2710,6 +2823,10 @@ msgid "Dafür fehlt das Programm „zenity“ aus der Softwareverwaltung."
 msgstr "The program “zenity” from the software manager is missing for this."
 
 #: rastona/bemalen.py
+msgid "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.bmp *.gif *.PNG *.JPG *.JPEG"
+msgstr "--file-filter=Pictures | *.png *.jpg *.jpeg *.webp *.bmp *.gif *.PNG *.JPG *.JPEG"
+
+#: rastona/bemalen.py
 msgid "Speichere erst dieses Bild."
 msgstr "Save this picture first."
 
@@ -2741,6 +2858,10 @@ msgstr "rastona: no graphics driver, the processor does the drawing"
 #: rastona/bilder.py rastona/holen.py
 msgid "Bildschirmfotos"
 msgstr "Screenshots"
+
+#: rastona/bildtext.py
+msgid "deu eng"
+msgstr "eng deu"
 
 #: rastona/bildtext.py
 msgid "rastona: Text in Bildern:"
@@ -3118,6 +3239,10 @@ msgstr "Path copied."
 msgid "Einfügen"
 msgstr "Paste"
 
+#: rastona/dateien.py
+msgid "  ·  noch "
+msgstr "  ·  still to go: "
+
 #. {0} = round(rest)
 #: rastona/dateien.py rastona/widgets.py
 msgid "{0} Sekunden"
@@ -3147,6 +3272,11 @@ msgstr "item is"
 #: rastona/dateien.py
 msgid "Elemente liegen"
 msgstr "items are"
+
+#. {0} = zahl(n, 'Element', 'Elemente')
+#: rastona/dateien.py
+msgid "{0} verschoben."
+msgstr "{0} moved."
 
 #: rastona/dateien.py
 msgid "Endgültig gelöscht."
@@ -3233,9 +3363,9 @@ msgstr "Ended with error {0}"
 msgid "Ende mit Fehler {0}\n"
 msgstr "Ended with error {0}\n"
 
-#: rastona/dateien.py rastona/daten/system.json rastona/setupwerk.py rastona/terminal.py
-msgid "Stand"
-msgstr "Date"
+#: rastona/dateiwerkzeuge.py
+msgid "ganz=ganz"
+msgstr "type=typ kind=art extension=endung ext=endung size=große since=seit after=seit before=vor content=inhalt contains=inhalt today=heute yesterday=gestern picture=bild photo=bild image=bild movie=film music=musik audio=musik sound=musik document=dokument spreadsheet=tabelle table=tabelle slides=folien presentation=folien archive=archiv program=programm app=programm font=schrift folder=ordner d=t day=t days=t week=w weeks=w month=m months=m y=j year=j years=j"
 
 #: rastona/dateiwerkzeuge.py
 msgid "%d.%m.%Y"
@@ -3244,10 +3374,6 @@ msgstr "%Y-%m-%d"
 #: rastona/dateiwerkzeuge.py
 msgid "Dieses Muster ist unvollständig."
 msgstr "This pattern is incomplete."
-
-#: rastona/dateiwerkzeuge.py
-msgid "große:"
-msgstr "big:"
 
 #. {0} = e
 #: rastona/dateiwerkzeuge.py
@@ -4998,6 +5124,14 @@ msgstr "Gentle and calm like a spring morning: a narrow bar at the top, programs
 msgid "Weiße Linien auf blauem Papier: Symbole in einer Farbe, frei stehende Knöpfe, keine Schatten."
 msgstr "White lines on blue paper: icons in one color, free-standing buttons, no shadows."
 
+#: rastona/daten/skins/23-zeichenregen.json
+msgid "Grüne Zeichen rieseln über tiefes Schwarz: scharfe Kanten, leuchtendes Grün, viel Platz für Technik."
+msgstr "Green characters trickle over deep black: sharp edges, glowing green, lots of room for tech."
+
+#: rastona/daten/skins/24-arena.json
+msgid "Für Spieler: eine Spielszene in Violett, dunkle Fenster, durch die das Bild schimmert, und warmes Orange."
+msgstr "For gamers: a game scene in purple, dark windows with the picture shimmering through, and warm orange."
+
 #: rastona/daten/software.json
 msgid "1. Im Programmladen"
 msgstr "1. In the app store"
@@ -5766,7 +5900,7 @@ msgstr "Then your palm does not get in the way. You need a mouse or a game contr
 msgid "tastfeld laptop"
 msgstr "trackpad laptop"
 
-#: rastona/daten/system.json rastona/qml/dateien/Befehle.qml
+#: rastona/daten/system.json rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml
 msgid "Bedienung"
 msgstr "Controls"
 
@@ -5985,6 +6119,10 @@ msgstr "The battery then runs out sooner."
 #: rastona/daten/system.json
 msgid "akku strom"
 msgstr "battery power"
+
+#: rastona/daten/system.json
+msgid "Stand"
+msgstr "Date"
 
 #: rastona/daten/system.json
 msgid "Sprechen statt tippen: womit Rastona mitschreibt"
@@ -10490,7 +10628,7 @@ msgstr "pi"
 msgid "unendlich"
 msgstr "infinity"
 
-#: rastona/daten/zeichen.json
+#: rastona/daten/zeichen.json rastona/rechnen.py
 msgid "wurzel"
 msgstr "root"
 
@@ -10528,10 +10666,19 @@ msgstr "tilde"
 msgid "rastona: {0} wird übergangen: {1}"
 msgstr "rastona: {0} is skipped: {1}"
 
+#: rastona/dienste.py
+msgid " fehlt"
+msgstr " is missing"
+
 #. {0} = text
 #: rastona/dienste.py
 msgid "voll in {0}"
 msgstr "full in {0}"
+
+#. {0} = text
+#: rastona/dienste.py
+msgid "noch {0}"
+msgstr "{0} left"
 
 #. {0} = neu
 #: rastona/dienste.py
@@ -11529,6 +11676,10 @@ msgid "Terminal öffnen"
 msgstr "Open terminal"
 
 #: rastona/fehlersuche.py
+msgid "Windows-Freigabe (SMB)"
+msgstr "Windows share (SMB)"
+
+#: rastona/fehlersuche.py
 msgid "SFTP über ssh"
 msgstr "SFTP over ssh"
 
@@ -11773,6 +11924,10 @@ msgid "Fast alle KI-Helfer brauchen es."
 msgstr "Almost all AI assistants need it."
 
 #: rastona/fehlersuche.py
+msgid " zu "
+msgstr " to "
+
+#: rastona/fehlersuche.py
 msgid "abgelehnt: Verbindung zu "
 msgstr "rejected: connection to "
 
@@ -11878,6 +12033,10 @@ msgstr "Printers in the network (IPP, JetDirect, LPD), depending on the model"
 #: rastona/fehlersuche.py
 msgid "Drucker finden (mDNS), nur im selben Netz"
 msgstr "Find printers (mDNS), only in the same network"
+
+#: rastona/fehlersuche.py
+msgid "TCP 22 oder 443"
+msgstr "TCP 22 or 443"
 
 #: rastona/fehlersuche.py
 msgid "nur bei einem Backup auf einem Server oder im Internet; mit USB-Platte nichts"
@@ -12179,6 +12338,12 @@ msgstr "Whole computer"
 msgid "Kleinkram"
 msgstr "Small stuff"
 
+#. {0} = self.masstext(klein)
+#. {1} = zahl(anzahl, 'Datei', 'Dateien')
+#: rastona/fresser.py
+msgid "{0} in {1}"
+msgstr "{0} in {1}"
+
 #: rastona/fresser.py
 msgid "Darin ist nur Kleinkram."
 msgstr "There is only small stuff in it."
@@ -12305,6 +12470,10 @@ msgstr "Emptying frees up space"
 #: rastona/fresser.py rastona/handyhilfe.py
 msgid "Bausteine"
 msgstr "Components"
+
+#: rastona/fresser.py
+msgid " frei"
+msgstr " free"
 
 #: rastona/fresser.py
 msgid "Aufruf: rastona fresser [platte|ram|cpu] [ORDNER]"
@@ -13284,6 +13453,19 @@ msgstr "Unlock the phone and check again, because sleeping phones do not answer.
 #: rastona/handyhilfe.py
 msgid "Schalte die Isolation im Router für dieses WLAN aus oder erlaube dort genau diese beiden Geräte."
 msgstr "Turn off the isolation for this Wi-Fi in the router, or allow exactly these two devices there."
+
+#: rastona/handyhilfe.py
+msgid " oder "
+msgstr " or "
+
+#. {0} = n['ip']
+#. {1} = n['netz']
+#. {2} = n['mac'] or 'unbekannt'
+#. {3} = 'WLAN' if n['funk'] else 'Kabel'
+#. {4} = n['name']
+#: rastona/handyhilfe.py
+msgid "{0}, Netz {1}, MAC {2}, {3} ({4})"
+msgstr "{0}, network {1}, MAC {2}, {3} ({4})"
 
 #: rastona/handyhilfe.py
 msgid "Kabel"
@@ -14386,7 +14568,7 @@ msgstr "Unlocking took too long."
 msgid "KeePassXC lässt sich nicht starten."
 msgstr "KeePassXC cannot be started."
 
-#: rastona/kdbx.py
+#: rastona/kdbx.py paket/laufwerk-schloss
 msgid "Das Passwort passt nicht."
 msgstr "The password does not match."
 
@@ -15113,10 +15295,6 @@ msgstr "Files from a vault"
 msgid "markiertem Text"
 msgstr "marked text"
 
-#: rastona/kifrage.py rastona/shell.py
-msgid "Frage"
-msgstr "Question"
-
 #: rastona/kifrage.py
 msgid "Das ließ sich nicht lesen."
 msgstr "That could not be read."
@@ -15163,6 +15341,10 @@ msgid "Der Bildschirm für die KI ist geschlossen."
 msgstr "The screen for the AI is closed."
 
 #: rastona/kihand.py
+msgid "abgelehnt: "
+msgstr "rejected: "
+
+#: rastona/kihand.py
 msgid "auf den Bildschirm sehen"
 msgstr "look at the screen"
 
@@ -15191,6 +15373,16 @@ msgstr "This program is not allowed. Allowed are: "
 #: rastona/kihand.py
 msgid "öffnet {0}"
 msgstr "opens {0}"
+
+#. {0} = a[1]
+#: rastona/kihand.py
+msgid " mit {0}"
+msgstr " with {0}"
+
+#. {0} = frei[k]
+#: rastona/kihand.py
+msgid "{0} startet."
+msgstr "{0} is starting."
 
 #: rastona/kihand.py
 msgid "macht ein Bildschirmfoto"
@@ -15252,6 +15444,11 @@ msgstr " (error {0})"
 msgid ". Oben steht vielleicht, warum. Mehr dazu: {0}"
 msgstr ". Maybe the reason is shown above. More about it: {0}"
 
+#. {0} = z['name']
+#: rastona/kiholen.py rastona/qml/KiFeld.qml rastona/qml/einstellungen/KiHelfer.qml
+msgid "{0} einrichten"
+msgstr "Set up {0}"
+
 #. {0} = z['text']
 #. {1} = z['von']
 #. {2} = z['konto']
@@ -15262,6 +15459,10 @@ msgid ""
 msgstr ""
 "{0} Comes from {1}.\n"
 "{2}"
+
+#: rastona/kiholen.py
+msgid "Schritt 1 von 2: Installieren"
+msgstr "Step 1 of 2: Install"
 
 #. {0} = z['name']
 #: rastona/kiholen.py
@@ -15309,6 +15510,10 @@ msgid ""
 msgstr ""
 "\n"
 "{0} is installed."
+
+#: rastona/kiholen.py
+msgid "Schritt 2 von 2: Anmelden"
+msgstr "Step 2 of 2: Sign in"
 
 #: rastona/kiholen.py
 msgid " Ohne sie startet der Helfer nur in der Stufe „Alles“."
@@ -15426,6 +15631,10 @@ msgstr "A program for accounts is missing here. In the terminal it works with: s
 #: rastona/kinder.py
 msgid "Ohne das Passwort eines Elternteils ändert sich nichts."
 msgstr "Nothing changes without a parent’s password."
+
+#: rastona/kinder.py
+msgid "Die Passwortfrage ist nicht verfügbar. Im Terminal geht es mit: sudo rastona kinderzeit"
+msgstr "The password prompt is not available. In the terminal it works with: sudo rastona kinderzeit"
 
 #: rastona/kinder.py
 msgid "Keine Zeit nachgelegt"
@@ -15610,6 +15819,11 @@ msgstr "No limit applies right now."
 
 #. {0} = name
 #: rastona/kinderzeit.py
+msgid "{0}: ausgeschaltet"
+msgstr "{0}: turned off"
+
+#. {0} = name
+#: rastona/kinderzeit.py
 msgid "{0}: keine Grenze, darf den Rechner verwalten"
 msgstr "{0}: no limit, may manage the computer"
 
@@ -15712,6 +15926,13 @@ msgstr "miscalculated"
 #: rastona/kistelle.py
 msgid "enthält einen Befehl, den dein Prozessor nicht kennt"
 msgstr "contains a command that your processor does not know"
+
+#. {0} = m[1]
+#. {1} = funktion
+#. {2} = Path(m[3]).name[:60]
+#: rastona/kistelle.py
+msgid "#{0} {1} in {2}"
+msgstr "#{0} {1} in {2}"
 
 #. {0} = name
 #: rastona/kistelle.py
@@ -16146,10 +16367,6 @@ msgid "--title=Schlüsseldatei wählen"
 msgstr "--title=Choose key file"
 
 #: rastona/platten.py
-msgid "Partition"
-msgstr "Partition"
-
-#: rastona/platten.py
 msgid "Ohne Passwort darf Rastona die Platte nicht öffnen."
 msgstr "Rastona is not allowed to open the drive without the password."
 
@@ -16196,7 +16413,7 @@ msgstr "The key has 48 digits, here there are {0}."
 msgid "In Block {0} steckt ein Tippfehler."
 msgstr "There is a typo in block {0}."
 
-#: rastona/platten.py
+#: rastona/platten.py rastona/qml/rundgang/Uebungen.qml rastona/terminal.py rastona/widgetwerk.py
 msgid " und "
 msgstr " and "
 
@@ -16243,6 +16460,10 @@ msgstr "Clipboard "
 #: rastona/qml/AblageListe.qml
 msgid "Alles Kopierte"
 msgstr "Everything you copied"
+
+#: rastona/qml/AblageListe.qml
+msgid "Suchen (Tab)"
+msgstr "Search (Tab)"
 
 #: rastona/qml/AblageListe.qml
 msgid "In der Zwischenablage suchen"
@@ -16434,6 +16655,11 @@ msgstr "Choose storage"
 msgid "Speicher verbinden"
 msgstr "Connect storage"
 
+#. {0} = datei.modelData.wer
+#: rastona/qml/DateiListe.qml
+msgid "von {0}"
+msgstr "by {0}"
+
 #: rastona/qml/DateiListe.qml rastona/qml/handy/Handy.qml
 msgid "Ordner öffnen"
 msgstr "Open folder"
@@ -16467,6 +16693,10 @@ msgstr "For this, Rastona downloads a speech recognition from the internet once.
 #: rastona/qml/Diktat.qml
 msgid "Dein Rechner hat {0} GB Arbeitsspeicher. Dazu passt {1} am besten."
 msgstr "Your computer has {0} GB of memory. {1} suits it best."
+
+#: rastona/qml/Diktat.qml
+msgid "  ·  empfohlen"
+msgstr "  ·  recommended"
 
 #. {0} = (karte.modelData.da ? "Schon geladen" : karte.modelData.mb + " MB zum Laden")
 #. {1} = (karte.modelData.ram / 1000).toLocaleString(Qt.locale("de_DE"), "f", 1)
@@ -16812,6 +17042,11 @@ msgstr "The programs start fresh there: without your sign-ins, bookmarks and oth
 msgid "Was die KI lesen darf, geht an ihren Anbieter.{0}"
 msgstr "What the AI may read goes to its provider.{0}"
 
+#. {0} = feld.s.helfer
+#: rastona/qml/KiFeld.qml rastona/qml/Leiste.qml
+msgid "{0} starten"
+msgstr "Start {0}"
+
 #: rastona/qml/KiFeld.qml
 msgid "Not-Aus"
 msgstr "Emergency stop"
@@ -16890,6 +17125,10 @@ msgstr "Add program"
 #: rastona/qml/KiProgramme.qml rastona/qml/Schublade.qml rastona/qml/dateien/Kasten.qml
 msgid "Programm suchen"
 msgstr "Search for a program"
+
+#: rastona/qml/KiProgramme.qml
+msgid ", erlaubt"
+msgstr ", allowed"
 
 #: rastona/qml/KiProgramme.qml
 msgid "Kein Programm heißt so."
@@ -17065,6 +17304,11 @@ msgstr "Stop recording"
 msgid "Das Video wird gespeichert …"
 msgstr "The video is being saved …"
 
+#. {0} = s.stufenname
+#: rastona/qml/Leiste.qml rastona/qml/Schnell.qml
+msgid "KI: {0}"
+msgstr "AI: {0}"
+
 #: rastona/qml/Leiste.qml
 msgid "Zu markiertem Text fragen …"
 msgstr "Ask about marked text …"
@@ -17072,6 +17316,12 @@ msgstr "Ask about marked text …"
 #: rastona/qml/Leiste.qml rastona/setups.py
 msgid "KI ausschalten"
 msgstr "Turn off AI"
+
+#. {0} = kiknopf.s.stufenname
+#. {1} = (kiknopf.s.laeuft.length ? ", läuft gerade" : "")
+#: rastona/qml/Leiste.qml
+msgid "KI: {0}{1}"
+msgstr "AI: {0}{1}"
 
 #: rastona/qml/Leiste.qml
 msgid ", läuft gerade"
@@ -17126,10 +17376,6 @@ msgstr ""
 "\n"
 "Sound {0}"
 
-#: rastona/qml/Leiste.qml rastona/qml/dateien/Befehlssuche.qml
-msgid "aus"
-msgstr "off"
-
 #. {0} = lagebild.s.akku
 #. {1} = (lagebild.s.akkutext ? ", " + lagebild.s.akkutext : "")
 #: rastona/qml/Leiste.qml
@@ -17143,6 +17389,12 @@ msgstr ""
 #: rastona/qml/Leiste.qml
 msgid "Uhr, Kalender und Meldungen"
 msgstr "Clock, calendar and notifications"
+
+#. {0} = uhr.woche(uhr.jetzt)
+#. {1} = (leiste.hochkant ? "\n" : " ")
+#: rastona/qml/Leiste.qml
+msgid "KW {0}{1}"
+msgstr "Week {0}{1}"
 
 #: rastona/qml/Leiste.qml
 msgid "ddd, d. MMM"
@@ -17266,6 +17518,10 @@ msgid "Tonnen"
 msgstr "Metric tons"
 
 #: rastona/qml/Masse.js
+msgid "Pfund (USA)"
+msgstr "Pounds (US)"
+
+#: rastona/qml/Masse.js
 msgid "Unzen"
 msgstr "Ounces"
 
@@ -17288,6 +17544,10 @@ msgstr "Tablespoons"
 #: rastona/qml/Masse.js
 msgid "Teelöffel"
 msgstr "Teaspoons"
+
+#: rastona/qml/Masse.js
+msgid "Tassen (USA)"
+msgstr "Cups (US)"
 
 #: rastona/qml/Masse.js
 msgid "fl. oz (USA)"
@@ -17535,6 +17795,10 @@ msgstr "Empty trash"
 msgid "Ja, alles endgültig löschen"
 msgstr "Yes, delete everything forever"
 
+#: rastona/qml/Papierkorb.qml
+msgid "Papierkorb (leer)"
+msgstr "Trash (empty)"
+
 #: rastona/qml/Platzwahl.qml
 msgid "Lass das Fenster auf einem Feld los"
 msgstr "Let go of the window on a field"
@@ -17664,10 +17928,6 @@ msgstr "Looking for networks …"
 msgid "Keine Netze gefunden."
 msgstr "No networks found."
 
-#: rastona/qml/Schnell.qml
-msgid "verbunden"
-msgstr "connected"
-
 #: rastona/qml/Schnell.qml rastona/qml/einstellungen/Wlan.qml
 msgid "WLAN-Passwort"
 msgstr "Wi-Fi password"
@@ -17793,6 +18053,12 @@ msgstr "Remember it as it is now"
 msgid "Gerade ist nichts offen. Öffne zuerst die Programme, die dazugehören sollen."
 msgstr "Nothing is open right now. First open the programs that should belong to it."
 
+#. {0} = (n === 1 ? "Ein Fenster kommt" : n + " Fenster kommen")
+#. {1} = (feld.nurHier ? ", nur die von dieser Arbeitsfläche." : feld.offen.flaechen > 1 ? ", von " + feld.offen.flaech
+#: rastona/qml/Setupwahl.qml
+msgid "{0} hinein{1}"
+msgstr "{0} in{1}"
+
 #: rastona/qml/Setupwahl.qml
 msgid "Ein Fenster kommt"
 msgstr "One window is included"
@@ -17836,6 +18102,11 @@ msgstr "Also the {0} windows that are down in the taskbar"
 #: rastona/qml/Sicher.qml
 msgid "Wirklich?"
 msgstr "Really?"
+
+#. {0} = wahl.skin.name
+#: rastona/qml/SkinWahl.qml
+msgid "{0} anpassen"
+msgstr "Customize {0}"
 
 #: rastona/qml/SkinWahl.qml
 msgid "Skin wählen"
@@ -17925,9 +18196,25 @@ msgstr "Move back in the taskbar"
 msgid "Alle Fenster schließen"
 msgstr "Close all windows"
 
+#: rastona/qml/Tastaturkarte.qml
+msgid "^ 1 2 3 4 5 6 7 8 9 0 ß"
+msgstr "^ 1 2 3 4 5 6 7 8 9 0 -"
+
+#: rastona/qml/Tastaturkarte.qml
+msgid "Q W E R T Z U I O P Ü"
+msgstr "Q W E R T Y U I O P ["
+
+#: rastona/qml/Tastaturkarte.qml
+msgid "A S D F G H J K L Ö Ä"
+msgstr "A S D F G H J K L ; '"
+
 #: rastona/qml/Tastaturkarte.qml rastona/qml/Tipps.js rastona/qml/dateien/Befehle.qml rastona/tasten.py
 msgid "Umschalt"
 msgstr "Shift"
+
+#: rastona/qml/Tastaturkarte.qml
+msgid "Y X C V B N M"
+msgstr "Z X C V B N M , . /"
 
 #: rastona/qml/Tastaturkarte.qml rastona/qml/Tipps.js rastona/qml/dateien/Befehle.qml rastona/tasten.py
 msgid "Strg"
@@ -18025,6 +18312,11 @@ msgstr "all day"
 #: rastona/qml/Terminzeile.qml rastona/qml/einstellungen/Bildschirmzeit.qml
 msgid "{0} Uhr"
 msgstr "{0}"
+
+#. {0} = zeile.t.ende
+#: rastona/qml/Terminzeile.qml
+msgid " bis {0}"
+msgstr " to {0}"
 
 #: rastona/qml/Terminzeile.qml
 msgid "  ·  jede Woche"
@@ -18509,7 +18801,7 @@ msgstr "{0}:{1} h"
 msgid "Da seit {0}"
 msgstr "Here since {0}"
 
-#: rastona/qml/WArbeitszeit.qml
+#: rastona/qml/WArbeitszeit.qml rastona/qml/WGewohnheiten.qml rastona/qml/WMuell.qml
 msgid "heute"
 msgstr "today"
 
@@ -18528,6 +18820,11 @@ msgstr "What are you working on?"
 #: rastona/qml/WArbeitszeit.qml
 msgid "Diese Woche"
 msgstr "This week"
+
+#. {0} = feld.o.soll
+#: rastona/qml/WArbeitszeit.qml
+msgid " von {0}"
+msgstr " of {0}"
 
 #: rastona/qml/WArbeitszeit.qml
 msgid "Vergessen?"
@@ -18586,6 +18883,12 @@ msgstr "week "
 msgid "Wochen "
 msgstr "weeks "
 
+#. {0} = Math.abs(n) % 7
+#. {1} = (Math.abs(n) % 7 === 1 ? " Tag " : " Tage ")
+#: rastona/qml/WCountdown.qml
+msgid "und {0}{1}"
+msgstr "and {0}{1}"
+
 #: rastona/qml/WCountdown.qml
 msgid " Tag "
 msgstr " day "
@@ -18613,6 +18916,10 @@ msgstr "days "
 #: rastona/qml/WCountdown.qml rastona/qml/WKalender.qml
 msgid "d. MMMM"
 msgstr "MMMM d"
+
+#: rastona/qml/WCountdown.qml
+msgid "bis "
+msgstr "until "
 
 #: rastona/qml/WCountdown.qml
 msgid "seit "
@@ -18701,6 +19008,11 @@ msgstr "Your computer still needs a small program for this (rclone). If you have
 #: rastona/qml/WDateien.qml
 msgid "Dafür braucht dein Rechner noch ein kleines Programm (Online-Konten). Darin meldest du dich einmal an, dann erscheint der Speicher hier."
 msgstr "Your computer still needs a small program for this (Online Accounts). You sign in there once, then the storage appears here."
+
+#. {0} = formular.dienst.name
+#: rastona/qml/WDateien.qml
+msgid "{0} verbinden"
+msgstr "Connect {0}"
 
 #: rastona/qml/WDateien.qml
 msgid "Seite für das Token öffnen"
@@ -18829,6 +19141,10 @@ msgstr " turns "
 msgid "Heute!"
 msgstr "Today!"
 
+#: rastona/qml/WGeburtstage.qml rastona/qml/WMuell.qml
+msgid "morgen"
+msgstr "tomorrow"
+
 #. {0} = z.modelData.in_
 #: rastona/qml/WGeburtstage.qml rastona/qml/WMuell.qml
 msgid "in {0} Tagen"
@@ -18837,6 +19153,10 @@ msgstr "in {0} days"
 #: rastona/qml/WGeburtstage.qml
 msgid "Wer?"
 msgstr "Who?"
+
+#: rastona/qml/WGeburtstage.qml
+msgid "3.5.2015"
+msgstr "5/3/2015"
 
 #: rastona/qml/WGeburtstage.qml
 msgid "Geburtstag, das Jahr darf fehlen"
@@ -18960,6 +19280,11 @@ msgstr "Nothing entered."
 #: rastona/qml/WKalender.qml
 msgid "Nummern der Wochen"
 msgstr "Week numbers"
+
+#. {0} = neu.length + (neu.length === 1 ? " Karte" : " Karten")
+#: rastona/qml/WKarten.qml
+msgid "{0} dazu."
+msgstr "{0} added."
 
 #: rastona/qml/WKarten.qml
 msgid " Karte"
@@ -19132,6 +19457,18 @@ msgstr "New bin"
 #: rastona/qml/WMuell.qml
 msgid "Nächste Abholung, zum Beispiel 14.1."
 msgstr "Next pickup, for example 1/14"
+
+#: rastona/qml/WMuell.qml
+msgid "Alle 2 Wochen"
+msgstr "Every 2 weeks"
+
+#: rastona/qml/WMuell.qml
+msgid "Alle 3 Wochen"
+msgstr "Every 3 weeks"
+
+#: rastona/qml/WMuell.qml
+msgid "Alle 4 Wochen"
+msgstr "Every 4 weeks"
 
 #: rastona/qml/WMusik.qml
 msgid "Gerade spielt nichts. Starte Musik oder ein Video, dann erscheint es hier."
@@ -19400,6 +19737,11 @@ msgstr "not spinning"
 msgid ", lädt"
 msgstr ", charging"
 
+#. {0} = dauer(a.minuten * 60)
+#: rastona/qml/WRechner.qml
+msgid ", noch {0}"
+msgstr ", {0} left"
+
 #. {0} = komma(a.watt, 1)
 #. {1} = (a.laedt ? " beim Laden" : "")
 #: rastona/qml/WRechner.qml
@@ -19563,6 +19905,14 @@ msgstr "Reset"
 #: rastona/qml/WUhr.qml
 msgid "Woche {0}, {1}"
 msgstr "Week {0}, {1}"
+
+#: rastona/qml/WUhr.qml
+msgid "morgen, "
+msgstr "tomorrow, "
+
+#: rastona/qml/WUhr.qml
+msgid "gestern, "
+msgstr "yesterday, "
 
 #: rastona/qml/WUhr.qml
 msgid "gleiche Zeit"
@@ -19758,6 +20108,11 @@ msgstr "Put on the desktop"
 msgid "Widget wegnehmen"
 msgstr "Remove widget"
 
+#. {0} = karte.name
+#: rastona/qml/WidgetKarte.qml
+msgid "{0} einstellen"
+msgstr "Adjust {0}"
+
 #: rastona/qml/WidgetKarte.qml
 msgid "Wieder hinter die Fenster"
 msgstr "Behind the windows again"
@@ -19840,6 +20195,14 @@ msgid "Noch eins für Experten"
 msgstr "One more for experts"
 
 #: rastona/qml/Worte.js
+msgid "T.M."
+msgstr "M/T"
+
+#: rastona/qml/Worte.js
+msgid "T.M.J"
+msgstr "M/T/J"
+
+#: rastona/qml/Worte.js
 msgid "gerade eben"
 msgstr "just now"
 
@@ -19853,6 +20216,10 @@ msgstr "{0} min ago"
 #: rastona/qml/Worte.js rastona/qml/einstellungen/Bildschirmzeit.qml rastona/regelung.py
 msgid "{0}:{1} Uhr"
 msgstr "{0}:{1}"
+
+#: rastona/qml/Worte.js
+msgid "gestern"
+msgstr "yesterday"
 
 #. {0} = n
 #: rastona/qml/Worte.js
@@ -20459,6 +20826,10 @@ msgstr "Rastona reminds you after two weeks."
 msgid "Von wann?"
 msgstr "From when?"
 
+#: rastona/qml/backup/Holen.qml
+msgid " (neueste)"
+msgstr " (newest)"
+
 #: rastona/qml/backup/Holen.qml rastona/qml/dateien/Befehle.qml
 msgid "Eine Ebene höher"
 msgstr "One level up"
@@ -20603,6 +20974,10 @@ msgstr "Then nobody can open the backup, not even Rastona. As long as your compu
 #: rastona/qml/backup/Ortswahl.qml
 msgid "Stecke jetzt eine USB-Platte oder einen großen USB-Stick an. Sie erscheint dann von selbst hier."
 msgstr "Now plug in a USB drive or a big USB stick. It then shows up here by itself."
+
+#: rastona/qml/backup/Ortswahl.qml
+msgid ", eingebaut"
+msgstr ", built in"
 
 #: rastona/qml/backup/Ortswahl.qml
 msgid "Was schon auf der Platte ist, bleibt unberührt. Rastona legt nur einen neuen Ordner „Rastona-Backup“ an."
@@ -20998,6 +21373,10 @@ msgid "Rückgängig (Strg+Z)"
 msgstr "Undo (Ctrl+Z)"
 
 #: rastona/qml/bemalen/Bemalen.qml
+msgid "Wiederholen (Strg+Y)"
+msgstr "Redo (Ctrl+Y)"
+
+#: rastona/qml/bemalen/Bemalen.qml
 msgid "Eigene Farbe"
 msgstr "Your own color"
 
@@ -21058,6 +21437,10 @@ msgid "Anderes Bild öffnen …"
 msgstr "Open another picture …"
 
 #: rastona/qml/bemalen/Bemalen.qml
+msgid "Strg+O"
+msgstr "Ctrl+O"
+
+#: rastona/qml/bemalen/Bemalen.qml
 msgid "Was möchtest du bemalen?"
 msgstr "What would you like to draw on?"
 
@@ -21080,6 +21463,10 @@ msgstr "Enter: done · Shift + Enter: new line"
 #: rastona/qml/bemalen/Bemalen.qml
 msgid "Zieh an den Ecken oder markiere den Teil, der bleiben soll."
 msgstr "Drag the corners or mark the part that should stay."
+
+#: rastona/qml/bemalen/Bemalen.qml
+msgid "Kleiner (Strg+-)"
+msgstr "Smaller (Ctrl+-)"
 
 #: rastona/qml/bemalen/Bemalen.qml
 msgid "Ganzes Bild zeigen (Strg+0)"
@@ -21377,6 +21764,10 @@ msgstr "Open with admin rights"
 msgid "Bild auf"
 msgstr "Page Up"
 
+#: rastona/qml/dateien/Befehle.qml
+msgid "Pos1"
+msgstr "Home"
+
 #: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/tasten.py
 msgid "Entf"
 msgstr "Del"
@@ -21385,7 +21776,7 @@ msgstr "Del"
 msgid "Rücktaste"
 msgstr "Backspace"
 
-#: rastona/qml/dateien/Befehle.qml
+#: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml
 msgid "Ansicht"
 msgstr "View"
 
@@ -21489,7 +21880,7 @@ msgstr "Open the last tabs at start"
 msgid "Neue Fenster beginnen bei"
 msgstr "New windows start at"
 
-#: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Inhalt.qml
+#: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml rastona/qml/dateien/Inhalt.qml
 msgid "Werkzeuge"
 msgstr "Tools"
 
@@ -21512,10 +21903,6 @@ msgstr "Show Git status"
 #: rastona/qml/dateien/Befehle.qml
 msgid "Zeigt Zweig und geänderte Dateien. Jedem Ordner musst du einmal zustimmen, denn git kann darin hinterlegte Befehle starten"
 msgstr "Shows the branch and changed files. You have to agree once for every folder, because git can start commands stored in it"
-
-#: rastona/qml/dateien/Befehlssuche.qml
-msgid "an"
-msgstr "on"
 
 #: rastona/qml/dateien/Befehlssuche.qml
 msgid "Was möchtest du tun?"
@@ -21828,6 +22215,10 @@ msgstr "Ascending"
 msgid "Absteigend"
 msgstr "Descending"
 
+#: rastona/qml/dateien/Inhalt.qml rastona/terminal.py
+msgid "Strg+Umschalt+N"
+msgstr "Ctrl+Shift+N"
+
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Textdatei"
 msgstr "Text file"
@@ -21840,6 +22231,10 @@ msgstr "New file.txt"
 msgid "Alles auswählen"
 msgstr "Select all"
 
+#: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml
+msgid "Strg+A"
+msgstr "Ctrl+A"
+
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Erweitert …"
 msgstr "Advanced …"
@@ -21849,6 +22244,10 @@ msgid "Eigenschaften"
 msgstr "Properties"
 
 #: rastona/qml/dateien/Inhalt.qml
+msgid "Strg+V"
+msgstr "Ctrl+V"
+
+#: rastona/qml/dateien/Inhalt.qml
 msgid "Sortieren"
 msgstr "Sort"
 
@@ -21856,6 +22255,10 @@ msgstr "Sort"
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Rückgängig: {0}"
 msgstr "Undo: {0}"
+
+#: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml
+msgid "Strg+Z"
+msgstr "Ctrl+Z"
 
 #: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/tasten.py rastona/terminal.py
 msgid "Eingabe"
@@ -21876,6 +22279,14 @@ msgstr "Ask AI about it …"
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Hier auspacken"
 msgstr "Unpack here"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Strg+C"
+msgstr "Ctrl+C"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Strg+X"
+msgstr "Ctrl+X"
 
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Weitere"
@@ -21929,6 +22340,10 @@ msgstr "Copy only the name"
 msgid "Pfad mit Anführungszeichen kopieren"
 msgstr "Copy path with quotation marks"
 
+#: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml
+msgid "Alt+Eingabe"
+msgstr "Alt+Enter"
+
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Papierkorb leeren?"
 msgstr "Empty trash?"
@@ -21940,6 +22355,10 @@ msgstr "Everything in it is then gone forever."
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Zurück (Alt+←)"
 msgstr "Back (Alt+←)"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Vor (Alt+→)"
+msgstr "Forward (Alt+→)"
 
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Eine Ebene höher (Alt+↑)"
@@ -21962,6 +22381,14 @@ msgid "Auch: *.jpg   größe:>10mb   seit:7t   typ:bild   inhalt:Wort   re:Ausdr
 msgstr "Also: *.jpg   size:>10mb   since:7d   type:picture   content:word   re:expression"
 
 #: rastona/qml/dateien/Inhalt.qml
+msgid "Kopieren (Strg+C)"
+msgstr "Copy (Ctrl+C)"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Ausschneiden (Strg+X)"
+msgstr "Cut (Ctrl+X)"
+
+#: rastona/qml/dateien/Inhalt.qml
 msgid "In den Papierkorb (Entf)"
 msgstr "Move to trash (Del)"
 
@@ -21977,6 +22404,14 @@ msgstr "Undo: {0} (Ctrl+Z)"
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Reihenfolge der Dateien"
 msgstr "Order of the files"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Kacheln (Strg+1)"
+msgstr "Tiles (Ctrl+1)"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Liste (Strg+2)"
+msgstr "List (Ctrl+2)"
 
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Große Bilder (Strg+3)"
@@ -22035,6 +22470,10 @@ msgstr "Always open files like this with it"
 #: rastona/qml/dateien/Kasten.qml
 msgid "Schnell ansehen"
 msgstr "Quick look"
+
+#: rastona/qml/dateien/Kasten.qml
+msgid "Strg+C, X, V"
+msgstr "Ctrl+C, X, V"
 
 #: rastona/qml/dateien/Kasten.qml
 msgid "Kopieren, Ausschneiden, Einfügen"
@@ -22462,6 +22901,10 @@ msgstr "Its own picture (extended)"
 msgid "Dasselbe wie {0}"
 msgstr "The same as {0}"
 
+#: rastona/qml/einstellungen/Bildschirme.qml
+msgid "Nichts (ausgeschaltet)"
+msgstr "Nothing (turned off)"
+
 #: rastona/qml/einstellungen/Bildschirme.qml rastona/werkstatt.py
 msgid "Hauptbildschirm"
 msgstr "Main screen"
@@ -22850,6 +23293,10 @@ msgstr "“{0}” would like to connect. Do you know the device?"
 #: rastona/qml/einstellungen/Bluetooth.qml
 msgid "Deine Geräte"
 msgstr "Your devices"
+
+#: rastona/qml/einstellungen/Bluetooth.qml
+msgid ", verbunden"
+msgstr ", connected"
 
 #: rastona/qml/einstellungen/Bluetooth.qml rastona/qml/handy/Handy.qml
 msgid "Trennen"
@@ -23323,6 +23770,10 @@ msgid "Mit Befehlen laden"
 msgstr "Load with commands"
 
 #: rastona/qml/einstellungen/Sichern.qml
+msgid "Profile"
+msgstr "Profiles"
+
+#: rastona/qml/einstellungen/Sichern.qml
 msgid "Mit dem jetzigen Stand überschreiben"
 msgstr "Overwrite with how it is now"
 
@@ -23431,6 +23882,16 @@ msgstr "Go to the setting"
 #: rastona/qml/einstellungen/Start.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml
 msgid "Zurück zur Vorgabe"
 msgstr "Back to the default"
+
+#. {0} = zeile.z_.name
+#: rastona/qml/einstellungen/Stellzeile.qml
+msgid "{0}: weniger"
+msgstr "{0}: less"
+
+#. {0} = zeile.z_.name
+#: rastona/qml/einstellungen/Stellzeile.qml
+msgid "{0}: mehr"
+msgstr "{0}: more"
 
 #: rastona/qml/einstellungen/Tasten.qml rastona/setupwerk.py
 msgid "Lernen"
@@ -23762,6 +24223,12 @@ msgstr "Processes"
 msgid "Diesen Vorgang beenden (mit Umschalt sofort)"
 msgstr "End this process (with Shift: right away)"
 
+#. {0} = (w.marken.zahl === 1 ? "1 Ding" : w.marken.zahl + " Dinge")
+#. {1} = w.marken.summe
+#: rastona/qml/fresser/Fresser.qml
+msgid "{0} vorgemerkt, {1}"
+msgstr "{0} marked, {1}"
+
 #. {0} = w.marken.zahl
 #: rastona/qml/fresser/Fresser.qml
 msgid "{0} Dinge"
@@ -24021,6 +24488,11 @@ msgstr "This is ready on the page on the phone:"
 #: rastona/qml/handy/Handy.qml
 msgid "Ziehe Dateien hierher oder suche sie aus. Sie erscheinen dann auf der Seite im Handy."
 msgstr "Drag files here or choose them. They then appear on the page on the phone."
+
+#. {0} = modelData.name
+#: rastona/qml/handy/Handy.qml rastona/qml/webseiten/Webseiten.qml
+msgid "{0} entfernen"
+msgstr "Remove {0}"
 
 #: rastona/qml/handy/Handy.qml
 msgid "Dateien aussuchen"
@@ -25046,6 +25518,10 @@ msgid " mit BitLocker (Windows)"
 msgstr " with BitLocker (Windows)"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid ", offen"
+msgstr ", open"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid ", schreibgeschützt"
 msgstr ", read-only"
 
@@ -25247,7 +25723,7 @@ msgstr "Leave file names readable"
 msgid "Hilft beim Abgleich mit einer Cloud, verrät aber die Namen."
 msgstr "Helps when syncing with a cloud, but gives away the names."
 
-#: rastona/qml/verschluesseln/Verschluesseln.qml
+#: rastona/qml/verschluesseln/Verschluesseln.qml paket/laufwerk-schloss
 msgid "Alte Daten überschreiben"
 msgstr "Overwrite old data"
 
@@ -25266,6 +25742,14 @@ msgstr "exFAT does not know owners; handy if several Linux computers use the dri
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Adiantum ist auf Prozessoren ohne AES-Einheit deutlich schneller."
 msgstr "Adiantum is much faster on processors without an AES unit."
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "AES-XTS, 256 Bit"
+msgstr "AES-XTS, 256 bits"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "AES-XTS, 128 Bit"
+msgstr "AES-XTS, 128 bits"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "LUKS1 nur für sehr alte Systeme. Damit gibt es keinen Rettungszettel; trage später einen weiteren Schlüssel ein."
@@ -25418,6 +25902,22 @@ msgid "Von selbst schließen, wenn niemand es benutzt"
 msgstr "Close by itself when nobody is using it"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "nach 10 Minuten"
+msgstr "after 10 minutes"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "nach 30 Minuten"
+msgstr "after 30 minutes"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "nach 1 Stunde"
+msgstr "after 1 hour"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "nach 4 Stunden"
+msgstr "after 4 hours"
+
+#: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Beim Sperren des Bildschirms schließen"
 msgstr "Close when the screen is locked"
 
@@ -25448,6 +25948,14 @@ msgstr "Copy the encrypted folder as a whole, preferably while the vault is clos
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Aus der Liste nehmen"
 msgstr "Remove from the list"
+
+#. {0} = d.version
+#. {1} = d.chiffre
+#. {2} = d.bits
+#. {3} = (d.sektor ? ", Sektoren mit " + d.sektor + " Byte" : "")
+#: rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "LUKS{0}, {1}, {2} Bit{3}"
+msgstr "LUKS{0}, {1}, {2} bits{3}"
 
 #. {0} = d.sektor
 #: rastona/qml/verschluesseln/Verschluesseln.qml
@@ -25986,6 +26494,14 @@ msgstr "Install"
 #: rastona/qr.py
 msgid "Text zu lang für diesen QR-Code"
 msgstr "Text too long for this QR code"
+
+#: rastona/rechnen.py
+msgid ","
+msgstr "."
+
+#: rastona/rechnen.py
+msgid "von"
+msgstr "of"
 
 #: rastona/rechnen.py
 msgid "Die Zahl wird zu groß."
@@ -26743,6 +27259,10 @@ msgid "--title=Skin aus einer Datei holen"
 msgstr "--title=Get a skin from a file"
 
 #: rastona/shell.py
+msgid "--file-filter=Rastona-Skins | *.json"
+msgstr "--file-filter=Rastona skins | *.json"
+
+#: rastona/shell.py
 msgid "Diese Datei enthält keinen Skin, den Rastona versteht."
 msgstr "This file does not contain a skin that Rastona understands."
 
@@ -26770,6 +27290,10 @@ msgstr "rastona: websites:"
 #: rastona/shell.py
 msgid "--title=Hintergrundbild wählen"
 msgstr "--title=Choose a background picture"
+
+#: rastona/shell.py
+msgid "--file-filter=Bilder | *.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif"
+msgstr "--file-filter=Pictures | *.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif"
 
 #: rastona/shell.py
 msgid "Das lässt sich nicht öffnen"
@@ -27266,6 +27790,10 @@ msgid "  – gibt es für dieses System nicht"
 msgstr "  – does not exist for this system"
 
 #: rastona/system.py
+msgid "  – fehlt"
+msgstr "  – missing"
+
+#: rastona/system.py
 msgid ", nötig"
 msgstr ", required"
 
@@ -27661,8 +28189,16 @@ msgid "Reiter"
 msgstr "Tabs"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+T"
+msgstr "Ctrl+Shift+T"
+
+#: rastona/terminal.py
 msgid "neuer Reiter"
 msgstr "new tab"
+
+#: rastona/terminal.py
+msgid "Strg+Tab"
+msgstr "Ctrl+Tab"
 
 #: rastona/terminal.py
 msgid "nächster Reiter"
@@ -27677,6 +28213,10 @@ msgid "zu diesem Reiter"
 msgstr "to this tab"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+O"
+msgstr "Ctrl+Shift+O"
+
+#: rastona/terminal.py
 msgid "herausnehmen und zurücklegen"
 msgstr "take out and put back"
 
@@ -27685,12 +28225,32 @@ msgid "neues Fenster"
 msgstr "new window"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+E"
+msgstr "Ctrl+Shift+E"
+
+#: rastona/terminal.py
 msgid "Ordner als Reiter dazu"
 msgstr "Add folder as a tab"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+B"
+msgstr "Ctrl+Shift+B"
+
+#: rastona/terminal.py
 msgid "Browser als Reiter dazu"
 msgstr "Add browser as a tab"
+
+#: rastona/terminal.py
+msgid "Strg+Umschalt+2"
+msgstr "Ctrl+Shift+2"
+
+#: rastona/terminal.py
+msgid "Strg+Umschalt+4"
+msgstr "Ctrl+Shift+4"
+
+#: rastona/terminal.py
+msgid "Strg+Umschalt+1"
+msgstr "Ctrl+Shift+1"
 
 #: rastona/terminal.py
 msgid "wieder eins, der Rest wird zu Reitern"
@@ -27699,6 +28259,10 @@ msgstr "back to one, the rest become tabs"
 #: rastona/terminal.py
 msgid "zum Nachbarn"
 msgstr "to the neighbor"
+
+#: rastona/terminal.py
+msgid "Strg+Umschalt+→ ↓"
+msgstr "Ctrl+Shift+→ ↓"
 
 #: rastona/terminal.py
 msgid "nur dieses Feld teilen"
@@ -27717,12 +28281,24 @@ msgid "Server für ein neues, leeres Feld wählen"
 msgstr "choose a server for a new, empty pane"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+S"
+msgstr "Ctrl+Shift+S"
+
+#: rastona/terminal.py
 msgid "Liste der Server"
 msgstr "list of servers"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+C, V"
+msgstr "Ctrl+Shift+C, V"
+
+#: rastona/terminal.py
 msgid "kopieren, einfügen"
 msgstr "copy, paste"
+
+#: rastona/terminal.py
+msgid "Strg+Umschalt+F"
+msgstr "Ctrl+Shift+F"
 
 #: rastona/terminal.py
 msgid "Strg und +, −, 0"
@@ -27731,6 +28307,10 @@ msgstr "Ctrl and +, −, 0"
 #: rastona/terminal.py
 msgid "größer, kleiner, normal"
 msgstr "bigger, smaller, normal"
+
+#: rastona/terminal.py
+msgid "Strg+Umschalt+W"
+msgstr "Ctrl+Shift+W"
 
 #: rastona/terminal.py
 msgid "schließen"
@@ -27919,6 +28499,14 @@ msgstr "Further to the right"
 #: rastona/terminal.py
 msgid "Nur eins, der Rest wird zu Reitern (Strg+Umschalt+1)"
 msgstr "Only one, the rest become tabs (Ctrl+Shift+1)"
+
+#: rastona/terminal.py
+msgid "Halbieren (Strg+Umschalt+2)"
+msgstr "Split in two (Ctrl+Shift+2)"
+
+#: rastona/terminal.py
+msgid "Vierteln (Strg+Umschalt+4)"
+msgstr "Split in four (Ctrl+Shift+4)"
 
 #: rastona/terminal.py
 msgid "Neuer Reiter (Strg+Umschalt+T)"
@@ -28190,6 +28778,17 @@ msgstr ". Plus {0}."
 #: rastona/terminal.py
 msgid "ein neues"
 msgstr "a new one"
+
+#. {0} = leer
+#: rastona/terminal.py
+msgid "{0} neue"
+msgstr "{0} new ones"
+
+#. {0} = 'Ein weiteres bleibt' if mehr == 1 else f'{mehr} weitere bleiben'
+#. {1} = 'es ist' if mehr == 1 else 'sie sind'
+#: rastona/terminal.py
+msgid ". {0}, wo {1}."
+msgstr ". {0} where {1}."
 
 #: rastona/terminal.py
 msgid "Ein weiteres bleibt"
@@ -28676,6 +29275,12 @@ msgstr "The printer does not accept the sheet. Copy the key by hand."
 msgid "--title=Wohin mit dem Zettel? Am besten auf einen USB-Stick"
 msgstr "--title=Where should the sheet go? Best on a USB stick"
 
+#. {0} = Path.home()
+#. {1} = name
+#: rastona/verschluesseln.py
+msgid "--filename={0}/Rettungszettel {1}.pdf"
+msgstr "--filename={0}/Rescue sheet {1}.pdf"
+
 #: rastona/verschluesseln.py
 msgid "Gespeichert. Auf diesem Rechner nützt der Zettel dir nichts, wenn er kaputtgeht: Leg ihn woandershin."
 msgstr "Saved. On this computer the sheet does not help you if the computer breaks: put it somewhere else."
@@ -28869,6 +29474,10 @@ msgid "rastona: Die Einstellungen von Kniff ließen sich nicht ganz übernehmen:
 msgstr "rastona: the Kniff settings could not be taken over completely:"
 
 #: rastona/webseiten.py
+msgid "de,en;q=0.7"
+msgstr "en"
+
+#: rastona/webseiten.py
 msgid "Bitte die Adresse der Webseite eintragen, zum Beispiel: wikipedia.org"
 msgstr "Please enter the address of the website, for example: wikipedia.org"
 
@@ -28928,6 +29537,10 @@ msgstr "“{0}” already exists. If you create the page once more, it gets its 
 #: rastona/webseiten.py
 msgid "--title=Bild aussuchen"
 msgstr "--title=Choose a picture"
+
+#: rastona/webseiten.py
+msgid "--file-filter=Bilder | *.png *.jpg *.jpeg *.svg *.ico *.webp"
+msgstr "--file-filter=Pictures | *.png *.jpg *.jpeg *.svg *.ico *.webp"
 
 #: rastona/webseiten.py
 msgid "Dieses Bild kann Rastona nicht anzeigen."
@@ -29082,6 +29695,10 @@ msgid "--title=Gesicherte Einstellungen öffnen"
 msgstr "--title=Open saved settings"
 
 #: rastona/werkstatt.py
+msgid "--file-filter=Einstellungen | *.json"
+msgstr "--file-filter=Settings | *.json"
+
+#: rastona/werkstatt.py
 msgid "Laden klappt nicht"
 msgstr "Loading does not work"
 
@@ -29206,6 +29823,10 @@ msgid "--title=Aufbau laden"
 msgstr "--title=Load layout"
 
 #: rastona/widgets.py
+msgid "--file-filter=Aufbau | *.json"
+msgstr "--file-filter=Layout | *.json"
+
+#: rastona/widgets.py
 msgid "Das ist kein gespeicherter Aufbau."
 msgstr "That is not a saved layout."
 
@@ -29271,6 +29892,10 @@ msgstr "My calendar"
 #: rastona/widgets.py
 msgid "--title=Kalenderdatei wählen"
 msgstr "--title=Choose calendar file"
+
+#: rastona/widgets.py
+msgid "--file-filter=Kalender | *.ics *.ical"
+msgstr "--file-filter=Calendars | *.ics *.ical"
 
 #. {0} = date.today()
 #: rastona/widgets.py
@@ -29442,6 +30067,10 @@ msgid "--title=Windows-Programm aussuchen"
 msgstr "--title=Choose a Windows program"
 
 #: rastona/windows.py
+msgid "--file-filter=Windows-Programme | *.exe *.EXE *.msi *.MSI"
+msgstr "--file-filter=Windows programs | *.exe *.EXE *.msi *.MSI"
+
+#: rastona/windows.py
 msgid "Öffne „Dateien“ und klicke das Programm dort doppelt an."
 msgstr "Open “Files” and double-click the program there."
 
@@ -29503,6 +30132,206 @@ msgstr "a value points outside the file"
 #: rastona/windowsdatei.py
 msgid "Datei ist zu verschachtelt"
 msgstr "file is nested too deeply"
+
+#: paket/laufwerk-schloss
+msgid "Das alte Format LUKS1 merkt sich nicht, welcher Schlüssel zum Zettel gehört. Deshalb gibt es hier keinen Rettungszettel. Trage stattdessen unter „Für Experten“ einen weiteren Schlüssel ein."
+msgstr "The old LUKS1 format does not remember which key belongs to the sheet. That is why there is no rescue sheet here. Instead, add another key under “For experts”."
+
+#: paket/laufwerk-schloss
+msgid "Das Laufwerk antwortet nicht mehr."
+msgstr "The drive no longer answers."
+
+#: paket/laufwerk-schloss
+msgid "„{0}“ meldet: {1}"
+msgstr "“{0}” reports: {1}"
+
+#: paket/laufwerk-schloss
+msgid "Das ist kein Laufwerk."
+msgstr "This is not a drive."
+
+#: paket/laufwerk-schloss
+msgid "Es geht nur mit ganzen Laufwerken, nicht mit einzelnen Teilen."
+msgstr "This only works with whole drives, not with single parts."
+
+#: paket/laufwerk-schloss
+msgid "Das ist nicht mehr dasselbe Laufwerk wie eben, oder sein Inhalt hat sich geändert. Es wurde nichts gelöscht. Fang bitte noch einmal von vorn an."
+msgstr "This is no longer the same drive as a moment ago, or what is on it has changed. Nothing was deleted. Please start again from the beginning."
+
+#: paket/laufwerk-schloss
+msgid "Das Laufwerk ist schreibgeschützt. Manche Sticks und Karten haben dafür einen kleinen Schieber."
+msgstr "The drive is write-protected. Some sticks and cards have a small slider for that."
+
+#: paket/laufwerk-schloss
+msgid "Das Laufwerk ist zu klein."
+msgstr "The drive is too small."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Laufwerk gehört zu einem Verbund (RAID oder LVM). Rastona fasst es nicht an."
+msgstr "This drive belongs to a group of drives (RAID or LVM). Rastona will not touch it."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Laufwerk gehört zu einem Verbund (RAID, LVM oder ZFS). Rastona fasst es nicht an."
+msgstr "This drive belongs to a group of drives (RAID, LVM or ZFS). Rastona will not touch it."
+
+#: paket/laufwerk-schloss
+msgid "Auf diesem Laufwerk liegt ein Teil deines Systems. Rastona fasst es nicht an."
+msgstr "Part of your system is on this drive. Rastona will not touch it."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Laufwerk benutzt dein System gerade. Rastona fasst es nicht an."
+msgstr "Your system is using this drive right now. Rastona will not touch it."
+
+#: paket/laufwerk-schloss
+msgid "Auf dem Laufwerk ist noch etwas offen. Schließe Dateien und Fenster davon und versuche es noch einmal."
+msgstr "Something on the drive is still open. Close its files and windows and try again."
+
+#: paket/laufwerk-schloss
+msgid "Ein anderes Programm benutzt das Laufwerk gerade. Schließe es und versuche es noch einmal."
+msgstr "Another program is using the drive right now. Close it and try again."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Verfahren kennt Rastona nicht."
+msgstr "Rastona does not know this method."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Dateisystem kennt Rastona nicht."
+msgstr "Rastona does not know this file system."
+
+#: paket/laufwerk-schloss
+msgid "Dafür fehlt der Baustein „dmsetup“."
+msgstr "The component “dmsetup” is missing for this."
+
+#: paket/laufwerk-schloss
+msgid "Das Passwort fehlt."
+msgstr "The password is missing."
+
+#: paket/laufwerk-schloss
+msgid "Laufwerk frei machen"
+msgstr "Freeing up the drive"
+
+#: paket/laufwerk-schloss
+msgid "Altes entfernen"
+msgstr "Removing the old contents"
+
+#: paket/laufwerk-schloss
+msgid "Das Laufwerk meldet sich nach dem Einteilen nicht zurück. Stecke es ab und wieder an."
+msgstr "The drive does not come back after partitioning. Unplug it and plug it in again."
+
+#: paket/laufwerk-schloss
+msgid "Verschlüsselung anlegen"
+msgstr "Setting up encryption"
+
+#: paket/laufwerk-schloss
+msgid "Rettungsschlüssel eintragen"
+msgstr "Adding the rescue key"
+
+#: paket/laufwerk-schloss
+msgid "Laufwerk einrichten"
+msgstr "Preparing the drive"
+
+#: paket/laufwerk-schloss
+msgid "Abgebrochen. Das Laufwerk ist jetzt leer und noch nicht benutzbar."
+msgstr "Canceled. The drive is now empty and cannot be used yet."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Laufwerk ist nicht mit LUKS verschlüsselt."
+msgstr "This drive is not encrypted with LUKS."
+
+#: paket/laufwerk-schloss
+msgid "Dieses Passwort gilt schon. Nimm ein anderes."
+msgstr "This password is already in use. Choose another one."
+
+#: paket/laufwerk-schloss
+msgid "Der neue Schlüssel ließ sich nicht prüfen. Das alte Passwort gilt weiter."
+msgstr "The new key could not be checked. The old password still works."
+
+#: paket/laufwerk-schloss
+msgid "Zum Entfernen braucht es ein anderes Passwort, das danach noch gilt."
+msgstr "To remove it you need another password that will still work afterward."
+
+#: paket/laufwerk-schloss
+msgid "Die Prüfung nach dem Entfernen ist gescheitert."
+msgstr "The check after removing failed."
+
+#: paket/laufwerk-schloss
+msgid "Diesen Schlüssel gibt es nicht mehr."
+msgstr "This key no longer exists."
+
+#: paket/rueckweg
+msgid "Für einen Sicherungspunkt fehlen auf der Festplatte noch {0} GB."
+msgstr "The disk is short of {0} GB for a restore point."
+
+#: paket/rueckweg
+msgid "Timeshift konnte keinen Sicherungspunkt anlegen."
+msgstr "Timeshift could not create a restore point."
+
+#: paket/rueckweg
+msgid "Timeshift wird geholt …"
+msgstr "Getting Timeshift …"
+
+#: paket/rueckweg
+msgid "Dein System bietet „Timeshift“ nicht an, oder es ließ sich nicht holen."
+msgstr "Your system does not offer “Timeshift”, or it could not be downloaded."
+
+#: paket/rueckweg
+msgid "Diese Paketverwaltung kennt Rastona nicht. Bitte „timeshift“ von Hand installieren."
+msgstr "Rastona does not know this package manager. Please install “timeshift” by hand."
+
+#: paket/rueckweg
+msgid "Diesen Sicherungspunkt gibt es nicht mehr."
+msgstr "This restore point no longer exists."
+
+#: paket/rueckweg
+msgid "Rastona sieht nach, was dabei verloren ginge …"
+msgstr "Rastona is checking what would be lost …"
+
+#: paket/rueckweg
+msgid "Vorher wird der jetzige Zustand gesichert …"
+msgstr "Saving the current state first …"
+
+#: paket/rueckweg
+msgid "Das System geht zurück und startet gleich neu …"
+msgstr "The system is going back and will restart in a moment …"
+
+#: paket/rueckweg
+msgid "Timeshift hat das Zurückgehen nicht begonnen. Öffne „Timeshift“ und wähle dort den Punkt aus."
+msgstr "Timeshift did not start going back. Open “Timeshift” and choose the point there."
+
+#: paket/rueckweg
+msgid "Rastona legt vor dem Update einen Sicherungspunkt an. Das kann ein paar Minuten dauern …"
+msgstr "Rastona creates a restore point before the update. This can take a few minutes …"
+
+#: paket/rueckweg
+msgid "Dieses System nutzt Btrfs mit eigener Aufteilung. Timeshift kopiert deshalb, statt Schnappschüsse zu machen."
+msgstr "This system uses Btrfs with its own layout. So Timeshift copies instead of taking snapshots."
+
+#: paket/rueckweg
+msgid "Der erste Sicherungspunkt entsteht. Das kann einige Minuten dauern …"
+msgstr "The first restore point is being created. This can take several minutes …"
+
+#: paket/rueckweg
+msgid "Der Sicherungspunkt entsteht …"
+msgstr "The restore point is being created …"
+
+#: paket/rueckweg
+msgid "Bitte eine Zahl von {0} bis {1} angeben."
+msgstr "Please enter a number from {0} to {1}."
+
+#: paket/rueckweg
+msgid "Bitte den Namen eines Sicherungspunkts angeben."
+msgstr "Please enter the name of a restore point."
+
+#: paket/rueckweg
+msgid "Dieser Sicherungspunkt ließ sich nicht löschen."
+msgstr "This restore point could not be deleted."
+
+#: paket/backup-holen
+msgid "Eine Paketquelle antwortet nicht. Es geht mit den übrigen weiter."
+msgstr "One package source is not answering. Continuing with the others."
+
+#: paket/backup-holen
+msgid "Diese Paketverwaltung kennt Rastona nicht. Bitte „restic“ von Hand installieren."
+msgstr "Rastona does not know this package manager. Please install “restic” by hand."
 
 #: paket/rastona-backup.desktop
 msgid "Dateien sichern und zurückholen"

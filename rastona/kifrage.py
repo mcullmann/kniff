@@ -101,7 +101,7 @@ def aus_bild(pfad):
         raise ki.Nein("Aus Bildern kann Rastona hier keinen Text lesen. Dafür fehlt das Programm „tesseract“.")
     _, aus = bildtext.los([programm, "--list-langs"])
     sprachen = aus.decode("utf-8", "replace").split()
-    sprache = next((s for s in ("deu", "eng") if s in sprachen), "")
+    sprache = next((s for s in bildtext.LESESPRACHEN.split() if s in sprachen), "")
     if not sprache:
         raise ki.Nein("Aus Bildern kann Rastona hier keinen Text lesen. Dafür fehlt die deutsche Sprache für „tesseract“.")
     return programm, sprache

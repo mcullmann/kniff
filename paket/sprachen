@@ -40,7 +40,7 @@ def ist_text(s):
         return False
     if re.search(r"[äöüßÄÖÜ„“…]", ohne):
         return True
-    if re.search(r"[^\W\d_]{2,}[,.:!?]? +[^\W\d_]{2,}", ohne):
+    if re.search(r"[^\W\d_]{2,}[,.:!?]? +(\d+:? +)?[^\W\d_]{2,}", ohne):
         return True
     return bool(re.fullmatch(r"\W*[A-ZÄÖÜ][a-zß]+(-[A-ZÄÖÜa-zß]+)*\W*|\W*[A-ZÄÖÜ]{2,}-[A-ZÄÖÜa-zß]+\W*", ohne))       # „InterfacesAdded“ und „PATH“ sind Kennungen
 
@@ -51,6 +51,8 @@ def zeilen(datei):
     return [json.loads(z) for z in datei.read_text("utf-8").splitlines() if z.strip() and not z.startswith("//")]
 
 
+TASTE = re.compile(r"\b(Strg|Umschalt|Eingabe|Entf|Einfg|Pos1|Leertaste|Rücktaste)\b")
+TASTENKENNUNG = ("rastona/tasten.py", "rastona/fenster.py")       # hier sind „Strg“ und „Umschalt“ Kennungen; angezeigt werden sie über SCHRIFT
 SCHLUESSEL = re.compile(r"[{,]\s*$")
 
 
@@ -69,6 +71,8 @@ class Ausnahmen:
             return any(davor.endswith(x) for x in self.doch[datei, s])
         if SCHLUESSEL.search(davor) and re.match(r"\s*:(?!:)", danach) or re.search(r"[\w\])]\[$", davor) and danach[:1] == "]" or davor.endswith(".get("):
             return False                # x["Name"], x.get("Name") und {"Name": …} fragen ein Feld ab, sie zeigen nichts an
+        if TASTE.search(s):
+            return datei not in TASTENKENNUNG or ist_text(s) and "Strg" != s != "Umschalt"
         return bool(WORT.search(s)) if sicher else ist_text(s)
 
 
@@ -197,6 +201,9 @@ def py_stellen(t):
         if c == "#":
             i = t.find("\n", i) if "\n" in t[i:] else len(t)
             roh.append(None)
+            continue
+        if t.startswith("\\\n", i):          # die Zeile geht weiter
+            i += 2
             continue
         if c == "\n":
             if not tiefe:
@@ -675,8 +682,10 @@ def sammle(kataloge=()):
                 e = texte.setdefault(k, {"luecken": [" ".join(t[e.a:e.b].split())[:KOMMENTAR] for e in s.ausdruecke()], "dateien": []})
                 if d not in e["dateien"]:
                     e["dateien"].append(d)
-    for d, m in starttexte():
-        texte.setdefault(("", m), {"luecken": [], "dateien": []})["dateien"].append(d)
+    for d, m in [*helfertexte(), *starttexte()]:
+        e = texte.setdefault(("", m), {"luecken": [], "dateien": []})["dateien"]
+        if d not in e:
+            e.append(d)
     return texte
 
 
@@ -700,6 +709,23 @@ def pruefe(s, neu):
     return ""
 
 
+# ------------------------------------------------------------ Hilfsprogramme mit Verwaltungsrechten
+HELFER = ("laufwerk-schloss", "rueckweg", "backup-holen")
+
+
+def helfertexte():
+    """Sie liegen außerhalb von rastona/ und sprechen Deutsch; die Oberfläche übersetzt ihre Meldungen mit rastona.meldung()."""
+    for name in HELFER:
+        t = (HIER / "paket" / name).read_text("utf-8")
+        if t.startswith("#!/bin/sh"):
+            texte = [m[1] for m in re.finditer(r'echo "([^"$]+)"', t)]
+        else:
+            texte = [s.msgid() for s in py_stellen(t) if re.search(r"(Fehler\(f?|melde\(|schritt=|OHNE_ZETTEL = )$", t[:s.a][-20:]) or re.search(r"Fehler\($", t[:s.a][-10:])]
+        for s in texte:
+            if ist_text(s) and not s.startswith("{"):
+                yield "paket/" + name, s
+
+
 # ------------------------------------------------------------ Starter und Rechtefragen
 def starttexte():
     for p in sorted((HIER / "paket").glob("*.desktop")):
@@ -715,7 +741,7 @@ def starttexte():
 def starter(ziel):
     """Ergänzt Name[en]=… und <message xml:lang="en">"""
     kataloge = {s: lies_po(PO / f"{s}.po")[0] for s in sprachen()}
-    for p in [*ziel.glob("usr/share/applications/rastona*.desktop"), *ziel.glob("usr/share/xsessions/rastona.desktop")]:
+    for p in [p for o in ("applications", "xsessions") for d in sorted((HIER / "paket").glob("*.desktop")) if (p := ziel / "usr/share" / o / d.name).exists()]:
         aus = []
         for z in p.read_text("utf-8").splitlines():
             aus.append(z)
@@ -766,8 +792,12 @@ def baue(ziel, sprache):
         t = uebersetze(t, funde, hole)
         if punkt:
             t = KOMMA.sub(r".replace(\1.\1, \2.\2", t)
+        if d.endswith("/bausteine.txt") and (lesen := kopf.get("X-Texterkennung")):       # Pakete für „Text aus Bildern lesen“
+            kurz, suse = lesen.split()
+            t = re.sub(r"(tesseract\S*-)(deu|german)\b", lambda m: m[1] + (kurz if m[2] == "deu" else suse), t)
         t = t.replace('Qt.locale("de_DE")', f'Qt.locale("{kopf["X-Gebiet"]}")')
         neu.write_text(t, "utf-8")
+    (wurzel / "rastona/daten/meldungen.json").write_text(json.dumps({s: w for _, s in helfertexte() if (w := katalog.get(("", s)))}, ensure_ascii=False, indent=1) + "\n", "utf-8")
     fassung = HIER / "paket/fassung"
     if not (wurzel / "rastona/fassung").exists():
         shutil.copyfile(fassung, wurzel / "rastona/fassung")

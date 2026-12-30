@@ -33,6 +33,7 @@ FASSUNG = 1                 # Aufbau des Verzeichnisses; eine andere Zahl legt e
 BILDER = ("jpg", "jpeg", "jpe", "png", "webp", "bmp", "tif", "tiff", "heic", "heif", "avif")
 PUNKTE = 4_500_000          # so groß bekommt die Erkennung ein Bild; mehr kostet Zeit und bringt nichts
 SEITEN = 10                 # so viele Seiten einer PDF-Datei
+LESESPRACHEN = "deu eng"     # Sprachen für tesseract, die erste vorhandene gilt
 ZEICHEN = 20_000            # so viel Text je Datei
 VERSUCHE = 2                # so oft darf das Lesen einer Datei abstürzen
 UNLESBAR = 9
@@ -316,7 +317,7 @@ def lies_pdf(pfad, programm, sprache):
 
 
 def ablegen(d, pfad, text):
-    text = re.sub(r"(\w)[-\u00ad]\n(?=[a-zäöüß])", r"\1", text[:ZEICHEN * 2])       # Ge-\ntrenntes
+    text = re.sub(r"(\w)[-\u00ad]\n(?=[a-zß-öø-ÿ])", r"\1", text[:ZEICHEN * 2])       # Ge-\ntrenntes
     text = " ".join(text.split())[:ZEICHEN]
     such = " ".join(dict.fromkeys(einfach(text).split()))
     d.execute("UPDATE bild SET such = ?, text = ?, versuche = 0 WHERE pfad = ?", (such, zlib.compress(text.encode("utf-8", "replace"), 9), pfad))
@@ -341,7 +342,7 @@ def lies(wo="ordner", ohne="", zuegig=False):
         r = subprocess.run([programm, "--list-langs"], capture_output=True, text=True, timeout=30)
         sprachen = (r.stdout + r.stderr).split()
         # Eine Sprache genügt: Das deutsche Modell liest auch englische Wörter, zwei brauchen ein Drittel mehr Strom.
-        sprache = next((s for s in ("deu", "eng") if s in sprachen), "")
+        sprache = next((s for s in LESESPRACHEN.split() if s in sprachen), "")
         if not sprache:
             merke("fehlt", "sprache")
             return 3

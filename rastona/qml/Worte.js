@@ -12,6 +12,19 @@ function ausSchluessel(s) {
     return new Date(t[0], t[1] - 1, t[2]);
 }
 
+// So schreibt man hier ein Datum. In anderen Sprachen steht auch einmal der Monat vorn.
+const datumsform = ["T.M.", "T.M.J"];
+function kurzdatum(d, mitJahr) {
+    return datumsform[mitJahr ? 1 : 0].replace("T", d.getDate()).replace("M", d.getMonth() + 1).replace("J", d.getFullYear());
+}
+
+// "24.12.2026", "24.12." oder "24/12" -> [Tag, Monat, Jahr oder ""]; null, wenn es keins ist. Mit Punkten steht der Tag immer vorn.
+function tagUndMonat(text) {
+    const m = /^\s*(\d{1,2})(?:\.\s*(\d{1,2})\.?|\/(\d{1,2})\/?)\s*(\d{4}|\d{2})?\s*$/.exec(text);
+    if (!m) return null;
+    return m[3] && datumsform[1].indexOf("M") < datumsform[1].indexOf("T") ? [Number(m[3]), Number(m[1]), m[4] || ""] : [Number(m[1]), Number(m[2] || m[3]), m[4] || ""];
+}
+
 // Ganze Tage zwischen zwei Daten; mittags gerechnet, damit die Zeitumstellung nicht stört
 function tageBis(von, bis) {
     return Math.round((new Date(bis.getFullYear(), bis.getMonth(), bis.getDate(), 12) - new Date(von.getFullYear(), von.getMonth(), von.getDate(), 12)) / 864e5);
@@ -26,18 +39,18 @@ function vor(sekunden, jetzt) {
     if (n === 0) return zwei(d.getHours()) + ":" + zwei(d.getMinutes()) + " Uhr";
     if (n === 1) return "gestern";
     if (n < 7) return "vor " + n + " Tagen";
-    return d.getDate() + "." + (d.getMonth() + 1) + (d.getFullYear() === jetzt.getFullYear() ? "." : "." + d.getFullYear());
+    return kurzdatum(d, d.getFullYear() !== jetzt.getFullYear());
 }
 
 function tagname(s, jetzt) {
     const d = ausSchluessel(s), n = tageBis(jetzt, d);
-    return n === 0 ? "Heute" : n === 1 ? "Morgen" : tage[d.getDay()] + ", " + d.getDate() + "." + (d.getMonth() + 1) + ".";
+    return n === 0 ? "Heute" : n === 1 ? "Morgen" : tage[d.getDay()] + ", " + kurzdatum(d, false);
 }
 
 // "24.12.2026", "24.12." oder "2026-12-24" -> Schlüssel; leer, wenn es kein Datum ist
 function lies(text, jetzt) {
-    let m = /^\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}|\d{2})?\s*$/.exec(text), t;
-    if (m) t = [m[3] ? Number(m[3]) + (m[3].length === 2 ? 2000 : 0) : 0, Number(m[2]), Number(m[1])];
+    let m = /^\s*\d+\.\s*\d+\s*$/.test(text) ? null : tagUndMonat(text), t;
+    if (m) t = [m[2] ? Number(m[2]) + (m[2].length === 2 ? 2000 : 0) : 0, m[1], m[0]];
     else if ((m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(text))) t = [Number(m[1]), Number(m[2]), Number(m[3])];
     else return "";
     if (!t[0]) {

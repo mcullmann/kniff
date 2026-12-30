@@ -176,7 +176,7 @@ def main(a):
                     print("Diese Datei bringt Befehle mit:")
                     for wo, b in fremde:
                         print(f"  {wo}: {b}")
-                    if not sys.stdin.isatty() or input("Mit diesen Befehlen laden? [j/N] ").strip().lower() not in ("j", "ja"):
+                    if not sys.stdin.isatty() or input("Mit diesen Befehlen laden? [j/N] ").strip().lower() not in system.JA:
                         neu = ohne_befehle(neu)
                         print("Geladen wird ohne Befehle.")
                 e.uebernimm(neu)

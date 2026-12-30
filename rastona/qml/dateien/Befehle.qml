@@ -77,8 +77,7 @@ QtObject {
     function tastenVon(x) { const e = w.tasten[x.id]; return e === undefined ? x.tasten.concat(x.laie && !w.bastler ? x.laie : []) : e ? [e] : []; }
     function taste(id) { const x = alle.find(y => y.id === id), t = x ? tastenVon(x) : []; return t.length ? deutsch(t[0]) : ""; }
     function deutsch(t) {
-        return t.replace("Ctrl", "Strg").replace("Shift", "Umschalt").replace("PgDown", "Bild ab").replace("PgUp", "Bild auf").replace("Home", "Pos1").replace("End", "Ende").replace("Del", "Entf").replace("Backspace", "Rücktaste")
-            .replace("Left", "←").replace("Right", "→").replace("Up", "↑").replace("Down", "↓");
+        return t.replace(/\bLeft\b/, "←").replace(/\bRight\b/, "→").replace(/\bUp\b/, "↑").replace(/\bDown\b/, "↓").replace("Ctrl", "Strg").replace("Shift", "Umschalt").replace("PgDown", "Bild ab").replace("PgUp", "Bild auf").replace("Home", "Pos1").replace("End", "Ende").replace("Del", "Entf").replace("Backspace", "Rücktaste");
     }
     function geht(x) { return !x.geht || x.geht(); }
     function tu(id) { const x = gueltig.find(y => y.id === id); if (x && geht(x)) x.tu(); }

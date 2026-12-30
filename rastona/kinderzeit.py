@@ -634,5 +634,23 @@ def main(a):
     return 0
 
 
+def uebersetzt():
+    """Diese Datei in der Sprache des Rechners, wenn es sie gibt. Gestartet wird immer die deutsche: Umgebung und Einstellungen der aufrufenden Person zählen hier nicht."""
+    hier = Path(__file__).resolve().parent
+    if (hier / "sprache").exists():
+        return None
+    for d in ("/etc/default/locale", "/etc/locale.conf", "/etc/sysconfig/language"):
+        try:
+            m = re.search(r'^(?:LANG|RC_LANG)="?([a-z]{2})_', Path(d).read_text("utf-8"), re.M)
+        except (OSError, ValueError):
+            continue
+        if m:
+            wege = [hier.parent / "sprachen" / s / "rastona/kinderzeit.py" for s in ([m[1], "en"] if m[1] != "de" else [])]
+            return next((w for w in wege if w.exists()), None)
+    return None
+
+
 if __name__ == "__main__":
+    if andere := uebersetzt():
+        os.execv(sys.executable, [sys.executable, "-I", "-B", str(andere), *sys.argv[1:]])
     sys.exit(main(sys.argv[1:]))

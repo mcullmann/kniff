@@ -56,6 +56,11 @@ install -m 644 "$q/paket/fassung" "$z/usr/share/rastona/rastona/fassung"
 install -m 644 "$q/paket/rastona-portals.conf" "$z/usr/share/xdg-desktop-portal/rastona-portals.conf"
 install -m 644 "$q/LICENSE" "$z/usr/share/doc/rastona/copyright"
 install -m 644 "$q/nemo/rastona_dateien.py" "$z/usr/share/nemo-python/extensions/rastona_dateien.py"
+# Rastona in anderen Sprachen: je Sprache eine übersetzte Kopie, dazu die Namen im Startmenü und die Rechtefragen (docs/sprachen.md)
+python=/usr/bin/python3
+[ -x "$python" ] || python=python3
+"$python" "$q/paket/sprachen" bauen "$z/usr/share/rastona/sprachen"
+"$python" "$q/paket/sprachen" starter "$z"
 install -m 755 "$q/paket/picom-nur-hier" "$z/usr/share/rastona/picom-nur-hier"
 # Was beim Einrichten gewählt wurde, steht in /etc/rastona und nicht im Paket: So ist es überall dasselbe und lässt sich aktualisieren.
 install -m 755 "$q/paket/auswahl-merken" "$z/usr/share/rastona/auswahl-merken"

@@ -20,6 +20,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+import rastona  # noqa: E402
 from . import backup, bildtext, design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
@@ -1105,7 +1106,10 @@ class Auskunft(QObject):
         def da(_c, aus, _f):
             namen = {"de": "Deutsch", "en": "English", "fr": "Français", "es": "Español", "it": "Italiano", "nl": "Nederlands", "pl": "Polski", "tr": "Türkçe", "pt": "Português", "ru": "Русский", "uk": "Українська"}
             alle = sorted({z.replace("utf8", "UTF-8") for z in aus.split() if z.lower().endswith(("utf8", "utf-8")) and not z.startswith("C.")})
-            gib([{"id": "sprache", "name": "Sprache der Programme", "hilfe": "Gilt in Rastona nach der nächsten Anmeldung.", "art": "wahl", "bild": "welt", "wert": self.r.gemerkt.get("sprache", ""),
+            eigene = [[s, namen.get(s, s)] for s in rastona.sprachen()]
+            gib([len(eigene) > 1 and {"id": "rastona", "name": "Sprache von Rastona", "hilfe": "Rastona lädt sich dann kurz neu. Deine Fenster bleiben offen.", "art": "wahl", "bild": "blase",
+                  "wert": self.r.gemerkt.get("rastona.sprache", ""), "werte": [["", "Wie die Programme"]] + eigene},
+                 {"id": "sprache", "name": "Sprache der Programme", "hilfe": "Gilt in Rastona nach der nächsten Anmeldung.", "art": "wahl", "bild": "welt", "wert": self.r.gemerkt.get("sprache", ""),
                   "werte": [["", "Wie das System"]] + [[z, f"{namen.get(z[:2], z[:2])} ({z[3:5]})"] for z in alle]},
                  {"id": "formate", "fein": True, "name": "Datum, Zahlen und Papier", "hilfe": "Zum Beispiel Programme auf Englisch, aber Datum und Komma wie in Deutschland. Gilt nach der nächsten Anmeldung.", "art": "wahl", "wert": self.r.gemerkt.get("formate", ""),
                   "werte": [["", "Wie die Sprache"]] + [[z, f"{namen.get(z[:2], z[:2])} ({z[3:5]}): {beispiel(z)}"] for z in alle]}] + self.werkzeug("sprache"))
@@ -1113,12 +1117,14 @@ class Auskunft(QObject):
 
     def t_sprache(self, k, v):
         if not self.werkzeug_oeffnen(k):
-            k = "formate" if k == "formate" else "sprache"
+            k = {"formate": k, "rastona": "rastona.sprache"}.get(k, "sprache")
             self.r.gemerkt.pop(k, None)
             if v:
                 self.r.gemerkt[k] = v
             self.kern.speichern.start()
             self.lade("sprache")
+            if k == "rastona.sprache":
+                self.kern.tue("neustart")
 
     # ------------------------------------------------------------ Konto
     KONTEN = ("org.freedesktop.Accounts", "/org/freedesktop/Accounts")
@@ -1219,7 +1225,7 @@ class Auskunft(QObject):
             stand = f"{i.d['prozent']} %" if laedt and jetzt else "Wird benutzt" if m["da"] and jetzt and not aus else "Geladen" if m["da"] else ""
             knopf = [] if laedt else [{"id": "weg", "name": "Löschen", "bild": "muell", "frage": f"{m['name']} löschen? Du kannst es jederzeit neu laden."}] if m["da"] \
                 else [{"id": "laden", "name": f"{m['name']} laden ({m['mb']} MB)", "bild": "runterladen"}]
-            return {"id": m["id"], "name": m["name"] + (" (empfohlen)" if m["empfohlen"] else ""), "hilfe": f"{m['text']} Beim Diktieren braucht es etwa {f"{m['ram'] / 1000:.1f}".replace('.', ',')} GB Arbeitsspeicher.",
+            return {"id": m["id"], "name": m["name"] + (" (empfohlen)" if m["empfohlen"] else ""), "hilfe": f"{m['text']} Beim Diktieren braucht es etwa {str(round(m['ram'] / 1000, 1)).replace('.', ',')} GB Arbeitsspeicher.",
                     "bild": "mikrofon", "art": "info", "wert": stand, "knoepfe": knopf}
         gib([zeile(m) for m in modelle] if modelle or aus else
             [{"id": "keine", "name": "Für diesen Rechner gibt es noch keine Spracherkennung.", "bild": "mikrofon", "art": "info", "wert": ""}])

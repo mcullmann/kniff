@@ -74,7 +74,7 @@ NAMEN = {k: n for _, l in AKTIONEN for k, n in l}
 EIGENE = ("befehl:", "start:")      # Befehl für die Shell, Kennung eines Programms
 
 MODS = ("Win", "Strg", "Alt", "Umschalt")
-SCHRIFT = {"Left": "←", "Right": "→", "Up": "↑", "Down": "↓", "space": "Leertaste", "asciicircum": "^", "Next": "Bild ab", "Prior": "Bild auf",
+SCHRIFT = {"Win": "Win", "Strg": "Strg", "Alt": "Alt", "Umschalt": "Umschalt", "Left": "←", "Right": "→", "Up": "↑", "Down": "↓", "space": "Leertaste", "asciicircum": "^", "Next": "Bild ab", "Prior": "Bild auf",
            "Return": "Eingabe", "Escape": "Esc", "BackSpace": "Rücktaste", "Delete": "Entf", "Insert": "Einfg", "Home": "Pos1", "End": "Ende", "Print": "Druck",
            "udiaeresis": "Ü", "odiaeresis": "Ö", "adiaeresis": "Ä", "ssharp": "ß", "plus": "+", "minus": "-", "comma": ",", "period": ".", "numbersign": "#",
            "less": "<", "acute": "´", "dead_acute": "´", "Menu": "Menü", "Pause": "Pause",
@@ -131,7 +131,7 @@ def abweichung(neu):
 def zeige(kombi):
     """„Win+Umschalt+Left“ -> ["Win", "Umschalt", "←"], wie es auf den Tasten steht."""
     *mods, t = kombi.split("+")
-    return mods + [SCHRIFT.get(t) or (t.upper() if len(t) == 1 else t.removeprefix("XF86").replace("_", " "))]
+    return [SCHRIFT[m] for m in mods] + [SCHRIFT.get(t) or (t.upper() if len(t) == 1 else t.removeprefix("XF86").replace("_", " "))]
 
 
 def tipptasten(belegung):

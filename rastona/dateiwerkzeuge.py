@@ -16,17 +16,22 @@ ARTEN = {"bild": "bild", "foto": "bild", "film": "film", "video": "film", "musik
 EINHEITEN = {"": 1, "b": 1, "k": 1e3, "kb": 1e3, "m": 1e6, "mb": 1e6, "g": 1e9, "gb": 1e9, "t": 1e12, "tb": 1e12}
 SPANNEN = {"t": 1, "tag": 1, "tage": 1, "w": 7, "woche": 7, "wochen": 7, "m": 30, "monat": 30, "monate": 30, "j": 365, "jahr": 365, "jahre": 365}
 
+# Dieselben Wörter in der Sprache der Oberfläche, wenn sie übersetzt ist: „picture=bild since=seit“. Die deutschen gelten immer.
+FREMD = "ganz=ganz"
+FREMD = {einfach(f): d for f, _, d in (p.partition("=") for p in FREMD.split()) if d}
+
 
 def zeitpunkt(text, jetzt=None):
     """„7t“, „heute“, „gestern“, „2 wochen“, „2025“, „12.2025“, „24.12.2025“ oder „2025-12-24“ -> Sekunden; None, wenn es kein Datum ist."""
     jetzt = jetzt or datetime.now()
     heute = jetzt.replace(hour=0, minute=0, second=0, microsecond=0)
     text = einfach(text)
+    text = FREMD.get(text, text)
     if text in ("heute", "gestern"):
         return (heute - timedelta(days=text == "gestern")).timestamp()
-    if m := re.fullmatch(r"(\d*)\s*([a-z]+)", text):
-        return (jetzt - timedelta(days=int(m[1] or 1) * SPANNEN[m[2]])).timestamp() if m[2] in SPANNEN and len(m[1]) < 5 else None
-    for form in ("%Y", "%m.%Y", "%d.%m.%Y", "%Y-%m", "%Y-%m-%d"):
+    if (m := re.fullmatch(r"(\d*)\s*([^\W\d_]+)", text)) and (m[2] in SPANNEN or FREMD.get(m[2]) in SPANNEN):
+        return (jetzt - timedelta(days=int(m[1] or 1) * SPANNEN[m[2] if m[2] in SPANNEN else FREMD[m[2]]])).timestamp() if len(m[1]) < 5 else None
+    for form in ("%Y", "%m.%Y", "%m/%Y", "%d.%m.%Y", "%Y-%m", "%Y-%m-%d"):
         try:
             return datetime.strptime(text, form).timestamp()
         except (ValueError, OverflowError):
@@ -42,13 +47,14 @@ class Suche:
         teile = [(m[1] or "", m[2] if m[2] is not None else m[3]) for m in re.finditer(r'(\w+:)?(?:"([^"]*)"?|(\S+))', text)]
         for schluessel, wert in teile:
             k = einfach(schluessel)
+            k = FREMD.get(k[:-1], k[:-1]) + ":" if k else k
             if k == "re:":
                 try:
                     self.muster.append(re.compile(wert, re.I).search)
                 except re.error:
                     self.fehler = "Dieses Muster ist unvollständig."
             elif k in ("typ:", "art:"):
-                g = ARTEN.get(einfach(wert))
+                g = ARTEN.get(einfach(wert)) or ARTEN.get(FREMD.get(einfach(wert)))
                 self.regeln.append(lambda z, g=g: z["gruppe"] == g)
             elif k in ("endung:", "ext:"):
                 self.regeln.append(lambda z, e=tuple("." + x.strip(".").lower() for x in wert.split(",") if x): not z["ordner"] and z["name"].lower().endswith(e))

@@ -15,8 +15,9 @@ ColumnLayout {
     }).sort((a, b) => a.in_ - b.in_)
     // "3.5.2015" oder "3.5." -> [Tag, Jahr oder 0]
     function lies(s) {
-        const m = /^\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(\d{4})?\s*$/.exec(s);
-        if (!m) return null;
+        const t = Worte.tagUndMonat(s);
+        if (!t || t[2].length === 2) return null;
+        const m = [0, t[0], t[1], t[2]];
         const d = new Date(m[3] ? Number(m[3]) : 2000, m[2] - 1, m[1]);
         return d.getDate() === Number(m[1]) && d.getMonth() === m[2] - 1 && (!m[3] || Number(m[3]) > 1900 && Number(m[3]) <= karte.zeit.jetzt.getFullYear()) ? [Worte.zwei(d.getMonth() + 1) + "-" + Worte.zwei(d.getDate()), Number(m[3] || 0)] : null;
     }

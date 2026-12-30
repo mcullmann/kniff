@@ -14,6 +14,7 @@ from pathlib import Path
 
 HANDBUCH = "https://github.com/mcullmann/rastona/blob/main/docs/installation.md"
 AENDERN = "wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --auswahl"
+JA = ("j", "ja", "y", "yes", "o", "oui", "s", "si", "sí", "sì", "t", "tak", "e", "evet")        # Antworten auf eine Frage im Terminal
 ANLEITUNG = "https://github.com/mcullmann/rastona/blob/main/docs/software-installieren.md"
 DATEN = Path(__file__).resolve().parent / "daten"
 AUSWAHL = Path("/etc/rastona/abgewaehlt")

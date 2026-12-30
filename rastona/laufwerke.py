@@ -234,13 +234,13 @@ class Auftrag:
                 continue
             self.geloescht = self.geloescht or bool(letzte.get("geloescht"))
             if "schritt" in letzte:
-                self.melde(letzte)
+                self.melde({**letzte, "schritt": rastona.meldung(letzte["schritt"])})
         self.halt()
         code = self.p.wait()
         if "ok" in letzte:
             return letzte["ok"]
         if letzte.get("fehler"):
-            raise (Falsch if "Passwort passt nicht" in letzte["fehler"] else Fehler)(letzte["fehler"])
+            raise (Falsch if "Passwort passt nicht" in letzte["fehler"] else Fehler)(rastona.meldung(letzte["fehler"]))
         raise Fehler("Ohne das Passwort für den Rechner geht das nicht. Es ist nichts verändert." if code in (126, 127) and not self.geloescht else "Das hat nicht geklappt.")
 
     @staticmethod

@@ -24,6 +24,7 @@ from PyQt6.QtQml import QJSValue, QQmlApplicationEngine
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+import rastona  # noqa: E402
 from . import backup, bilder, dateibilder, dateiverwalter, design, einstellungen, programme, rettung, skins, system, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = "io.github.mcullmann.Rastona.Backup", "/io/github/mcullmann/Rastona/Backup"
@@ -251,7 +252,7 @@ class Fenster(QObject):
                     if z.strip():
                         letzte = z.strip()
                         if not letzte.startswith("{"):
-                            self.rufe(lambda t=letzte[:160]: self.setze(zeile=t))
+                            self.rufe(lambda t=letzte[:160]: self.setze(zeile=rastona.meldung(t)))
                 code = p.wait()
             except OSError as f:
                 letzte = str(f)
@@ -702,7 +703,7 @@ class Fenster(QObject):
             elif code == 126:
                 self.meldung.emit("Ohne Passwort geht das nicht.", False)
             elif code:
-                self.setze(fehler=letzte.removeprefix("Rastona: ") or "Das hat nicht geklappt.")
+                self.setze(fehler=rastona.meldung(letzte.removeprefix("Rastona: ")) or "Das hat nicht geklappt.")
             elif was in ("einrichten", "punkt"):
                 self.meldung.emit("Der Sicherungspunkt ist fertig.", False)
         self.verwalte("rueckweg", [str(RUECKWEG), *a], fertig)

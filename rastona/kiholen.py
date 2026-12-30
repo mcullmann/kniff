@@ -11,7 +11,7 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-from . import ki
+from . import ki, system
 
 
 def heimname(z):
@@ -33,7 +33,7 @@ def stand(kennung, stufe="reden"):
 def frage(text):
     """Ja nur, wenn jemand es wirklich tippt."""
     try:
-        return input(f"{text} [j/n] ").strip().lower() in ("j", "ja", "y", "yes")
+        return input(f"{text} [j/n] ").strip().lower() in system.JA
     except EOFError:
         return False
 
@@ -60,7 +60,6 @@ def lade(adresse, ziel):
 
 def installiere(z):
     if not shutil.which("curl"):        # damit laden die Programme der Hersteller den Rest
-        from . import system
         holen = system.HOLEN.get(system.familie())
         raise ki.Nein("Dafür fehlt das kleine Programm „curl“." + (f" Hol es in einem Terminal auf diesem Rechner, dann versuche es noch einmal:\n\n  {holen} curl" if holen else ""))
     with tempfile.TemporaryDirectory(prefix="rastona-ki-") as o:

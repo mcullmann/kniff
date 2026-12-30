@@ -9,7 +9,7 @@ Tafel {
     property string faengt: ""      // Befehl, der gerade auf eine neue Taste wartet
     property string fehler: ""
     readonly property var seiten: befehle.optionen.map(x => x.seite).concat(D.werte.bastler ? ["Eigene Aktionen", "Tasten"] : [])
-    readonly property var zeichen: ({ "Ansicht": "auge", "Bedienung": "maus", "Werkzeuge": "zahnrad", "Eigene Aktionen": "blitz", "Tasten": "tastatur" })
+    readonly property var zeichen: Object.fromEntries([["Ansicht", "auge"], ["Bedienung", "maus"], ["Werkzeuge", "zahnrad"], ["Eigene Aktionen", "blitz"], ["Tasten", "tastatur"]])
     titel: "Erweitert"
     width: Math.min(780, parent ? parent.width - 40 : 780); height: Math.min(560, parent ? parent.height - 40 : 560)
     closePolicy: faengt ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside

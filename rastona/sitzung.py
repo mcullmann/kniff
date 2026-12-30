@@ -13,11 +13,13 @@ import time
 import traceback
 from pathlib import Path
 
+import rastona
+
 from . import anzeige, design, einstellungen, geheim, skins, werkstatt
 from .einstellungen import Einstellungen
 from .system import RECHTEFRAGE
 
-HIER = Path(__file__).resolve().parent.parent
+HIER = rastona.WURZEL        # nicht der Ordner einer Übersetzung: Jeder Start sucht die Sprache neu aus
 WEITERGEBEN = ("DISPLAY", "XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_TYPE",
                "DCONF_PROFILE", "GTK_THEME", "QT_QPA_PLATFORMTHEME", "GDK_SCALE", "LANG", "LANGUAGE", "XCURSOR_SIZE", "XCURSOR_THEME",
                "XDG_DATA_DIRS")      # ohne den eigenen Ordner fänden über D-Bus gestartete Programme das Design nicht

@@ -27,7 +27,6 @@
 "State"
 "Capacity"
 "Model"
-"Profile"
 "Profiles"
 "Set"
 "Trash"
@@ -790,3 +789,14 @@
 "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Wine\\Fonts\\Replacements]\r\n"
 "^Name=(.+)$"
 "Wine Mono is not installed"
+"[a-zß-öø-ÿ]"
+"[A-ZÀ-ÖØ-Þ]"
+"(\\w)[-\\u00ad]\\n(?=[a-zß-öø-ÿ])"
+["rastona/shell.py", "Frage"]
+["rastona/kifrage.py", "Frage"]
+["rastona/terminal.py", "Stand"]
+["rastona/dateien.py", "Stand"]
+["rastona/setupwerk.py", "Stand"]
+["rastona/lesezeichen.py", "Profile"]
+["rastona/platten.py", "Partition"]
+["rastona/dateiwerkzeuge.py", "große:"]
