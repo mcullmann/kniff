@@ -239,17 +239,20 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 
 <section id="holen" class="band"><div class="in"><h2>Ein Befehl für viele Linux-Systeme</h2><p class="vor">Rastona zieht neben deiner jetzigen Oberfläche ein. Die bleibt, wie sie ist, und du wählst bei jeder Anmeldung neu.</p>
 <div class="holen"><div>
-<div class="befehl"><div>Im Terminal deines Linux-Rechners<button id="kopie">Kopieren</button></div><code id="bef">wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh</code></div>
+<div class="befehl"><div>Im Terminal deines Linux-Rechners<button data-kopie="bef">Kopieren</button></div><code id="bef">wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh</code></div>
 <ol class="schritte"><li>Der Assistent fragt: Express oder selbst auswählen? Jede Wahl ist erklärt.</li><li>Abmelden und im Anmeldebild die Sitzung „Rastona“ wählen.</li><li>Anmelden. Ein kurzer Rundgang zeigt Skins und erste Tasten, „Überspringen“ geht immer.</li></ol>
+<h3 id="weg" style="margin:44px 0 6px">Gefällt dir nicht? So wirst du es wieder los</h3><p style="margin-bottom:16px;color:var(--nebentext)">Melde dich vorher in deiner alten Oberfläche an. Sie bleibt, und deine Dateien bleiben auch.</p>
+<div class="befehl"><div>Im Terminal deines Linux-Rechners<button data-kopie="befweg">Kopieren</button></div><code id="befweg">wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --zurueck --ja</code></div>
+<p style="margin-top:14px;color:var(--nebentext);font-size:15px">Der Befehl entfernt Rastona ohne weitere Rückfrage, nur dein Passwort will er wissen. Deine Einstellungen und zusätzlich installierte Pakete bleiben auf dem Rechner, falls du wiederkommst.</p>
 <p style="margin-top:24px"><a href="https://github.com/mcullmann/rastona">Quelltext auf GitHub</a> · <a href="https://github.com/mcullmann/rastona/blob/main/docs/installation.md">Handbuch zu jedem Paket</a></p>
 </div><div><h3>Wo es schon geprüft ist</h3><ul class="sys"></ul><p style="margin-top:16px;color:var(--nebentext);font-size:15px">Geprüft heißt: in Testumgebungen mit virtuellem Bildschirm eingerichtet, bedient und wieder entfernt, zuletzt mit unterschiedlichen Fassungen. Eine systematische Prüfung auf echten Rechnern steht noch aus.</p></div></div></div></section>
 
 <section class="weiss band"><div class="in"><h2>Was alle zuerst fragen</h2><div class="fragen">
 <div><h3>Was heißt Rastona?</h3><p>Der Name kommt vom altgriechischen Wort „rhastōnē“. Es bedeutet Leichtigkeit und Bequemlichkeit, und genau so soll sich dein Rechner anfühlen.</p></div>
 <div><h3>Was kostet Rastona?</h3><p>Nichts. Rastona ist freie Software unter der GPL 3 oder neuer. Jeder darf es nutzen, ansehen, ändern und weitergeben.</p></div>
-<div><h3>Muss ich mein Linux neu installieren?</h3><p>Nein. Rastona ist eine Oberfläche, kein eigenes Betriebssystem. Es kommt als Paket dazu und lässt sich genauso wieder entfernen.</p></div>
+<div><h3>Muss ich mein Linux neu installieren?</h3><p>Nein. Rastona ist eine Oberfläche, kein eigenes Betriebssystem. Es kommt als Paket dazu und lässt sich mit <a href="#weg">einem Befehl</a> wieder entfernen.</p></div>
 <div><h3>Ich habe noch Windows. Geht das?</h3><p>Du brauchst zuerst ein Linux, zum Beispiel Linux Mint. Sichere vorher deine Dateien. Danach holt der Umzugshelfer sie von der Windows-Platte.</p></div>
-<div><h3>Ist es schon fertig?</h3><p>Rastona ist in der Testphase, aber schon voll funktional. Ausprobieren ist ausdrücklich erwünscht. Es steht bei Fassung 0.73 und wächst schnell. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
+<div><h3>Ist es schon fertig?</h3><p>Rastona ist in der Testphase, aber schon voll funktional. Ausprobieren ist ausdrücklich erwünscht. Es steht bei Fassung 0.79 und wächst schnell. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
 </div></div></section>
 
 <section id="ende"><div class="in"><div class="fen"><h2>Und wer sitzt bei dir davor?</h2><p class="vor">Richte Rastona einmal ein und lass alle selbst wählen.</p><div class="tun"><a class="knopf" href="#holen">Rastona holen</a><a class="knopf leer" href="#start">Noch einmal umschalten</a></div></div></div></section>
@@ -341,7 +344,7 @@ const voll=an=>{$('#desk').classList.toggle('voll',an);R.style.overflow=an?'hidd
 $('#voll').addEventListener('click',()=>voll(true));$('#dv').addEventListener('click',()=>voll(false));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#desk').classList.contains('voll'))voll(false)});
 
-$('#kopie').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('#bef').textContent);b.textContent='Kopiert'}catch{getSelection().selectAllChildren($('#bef'));b.textContent='Markiert, jetzt Strg + C'}setTimeout(()=>b.textContent='Kopieren',2500)});
+$$('[data-kopie]').forEach(k=>k.addEventListener('click',async e=>{const b=e.currentTarget,c=$('#'+b.dataset.kopie);try{await navigator.clipboard.writeText(c.textContent);b.textContent='Kopiert'}catch{getSelection().selectAllChildren(c);b.textContent='Markiert, jetzt Strg + C'}setTimeout(()=>b.textContent='Kopieren',2500)}));
 const L=$$('#leiste a:not(.st)');
 const nav=new IntersectionObserver(es=>es.forEach(e=>{const a=L.find(a=>a.hash==='#'+e.target.id);a&&a.classList.toggle('da',e.isIntersecting)}),{rootMargin:'-45% 0px -50%'});
 L.forEach(a=>nav.observe($(a.hash)));
