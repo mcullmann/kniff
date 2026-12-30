@@ -3881,6 +3881,51 @@ def klicken_durch_stillhalten():
 
 
 @probe
+def sperrbild_und_hilfen():
+    """Lineal und Klickwahl verschwinden vor dem Sperrbild und kommen wieder. Mit Bildschirmtastatur bleibt Zeit zum Abbrechen, und wer es will, wird nie von selbst gesperrt."""
+    gesperrt = lambda: subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "i3lock"], capture_output=True).returncode == 0
+    auf = lambda: subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "i3lock"], check=False)
+    tue = lambda a: subprocess.run(["rastona", "tue", a], check=True)
+    ablauf = lambda: subprocess.run(["xset", "q"], capture_output=True, text=True).stdout.split("timeout:")[1].split()[0]
+    fenster(0)
+    try:
+        with Eingestellt(hilfe_lineal="an", hilfe_verweilen="an"):
+            beide = lambda: [bool(hilfsfenster(n)) for n in ("Leselineal", "Klickwahl")]
+            assert warte(lambda: all(beide()), 8), "die Hilfen kommen nicht"
+            tue("sperren")
+            assert warte(gesperrt, 6), "es sperrt nicht"
+            assert warte(lambda: not any(beide()), 4), "die Hilfen liegen über dem Sperrbild"
+            time.sleep(2)
+            assert not any(beide()), "die Hilfen kommen vor dem Entsperren wieder"
+            auf()
+            assert warte(lambda: all(beide()), 8), "nach dem Entsperren fehlen die Hilfen"
+        with Eingestellt(hilfe_bildtastatur="an"):
+            assert warte(lambda: hilfsfenster("Bildschirmtastatur"), 8)
+            assert ablauf() != "0", "die Sperre ist ohne Zustimmung aus"
+            tue("sperren")
+            time.sleep(2)
+            assert not gesperrt(), "es sperrt ohne Vorwarnung"
+            tue("sperren")
+            assert warte(gesperrt, 6), "das zweite Mal sperrt nicht"
+            auf()
+            assert warte(lambda: not gesperrt())
+            time.sleep(1)
+            tue("sperren-selbst")
+            assert warte(gesperrt, 6), "ohne Zustimmung muss sich der Rechner weiter von selbst sperren"
+            auf()
+            assert warte(lambda: not gesperrt())
+            subprocess.run(["rastona", "einstellen", "hilfe.ohnesperre=an"], check=True)
+            assert warte(lambda: ablauf() == "0"), "die Zeit läuft weiter"
+            tue("sperren-selbst")
+            time.sleep(2)
+            assert not gesperrt(), "es sperrt trotzdem von selbst"
+        assert warte(lambda: ablauf() != "0"), "ohne Bildschirmtastatur gilt die Sperre nicht wieder"
+    finally:
+        auf()
+        subprocess.run(["rastona", "einstellen", "hilfe.ohnesperre=aus"], check=False)
+
+
+@probe
 def warnton_leuchtet_auf():
     """Statt eines Warntons leuchtet einmal der Rand auf."""
     fenster(0)

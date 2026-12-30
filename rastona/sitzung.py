@@ -234,7 +234,7 @@ class Sitzung:
                  "RASTONA_AUTOSTART": "1", "PYTHONUNBUFFERED": "1"}
         self.starte("oberflaeche", [sys.executable, "-m", "rastona.shell"], shell)
         if shutil.which("xss-lock"):
-            self.starte("sperre", ["xss-lock", "--", sys.executable, str(HIER / "rastona/__main__.py"), "tue", "sperren"])
+            self.starte("sperre", ["xss-lock", "--", sys.executable, str(HIER / "rastona/__main__.py"), "tue", "sperren-selbst"])
 
     def wache(self):
         """Startet abgestürzte Teile neu. Beendet sich die Oberfläche von selbst, ist das die Abmeldung."""

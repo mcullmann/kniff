@@ -26,6 +26,8 @@ A11Y = ("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties")
 UMGEBUNG = {"QT_LINUX_ACCESSIBILITY_ALWAYS_ON": "1", "ACCESSIBILITY_ENABLED": "1", "GNOME_ACCESSIBILITY": "1"}
 BLITZPAUSE = 1.0        # Sekunden; häufiges Blinken kann Anfälle auslösen, erlaubt wären höchstens drei je Sekunde
 beschrieben = False     # die Fenster der Oberfläche beschreiben sich dem Vorleseprogramm
+FREI = {"hilfe.lineal", "hilfe.verweilen", "hilfe.lupe"}       # liegen über allem und kämen auch vor das Sperrbild
+SPERRFRIST = 15         # Sekunden bis zum Sperren, wenn dort die Tastatur fehlen wird
 LAENGE = 20000          # so viele Zeichen liest Rastona höchstens vor
 # Freiwillige Programme: Kennung -> (Prüfung, Pakete je Paketverwaltung)
 PAKETE = {
@@ -176,6 +178,8 @@ class Hilfen(QObject):
         self.orca = self.sprecher = self.glocke = None
         self.ansager = Ansager(self, lambda: self.r("hilfe.sprechtempo"))
         self.geblitzt = 0.0
+        self.frist = QTimer(self, singleShot=True, interval=SPERRFRIST * 1000)
+        self.frist.timeout.connect(self.k.sperre)
         self.richtet = ""           # was gerade eingerichtet wird
 
     # ------------------------------------------------------------ An und aus
@@ -187,6 +191,10 @@ class Hilfen(QObject):
         for k in namen & set(FENSTER):
             self.stuerze.pop(k, None)
             (self.oeffne if self.r(k) else self.schliesse)(k)
+        if namen & {"hilfe.bildtastatur", "hilfe.ohnesperre"} and not beim_anmelden:
+            self.r.energie()
+            if "hilfe.bildtastatur" in namen:
+                self.frage_nach_sperre()
         if "hilfe.blitz" in namen:
             if self.r("hilfe.blitz") and not self.glocke:
                 self.glocke = Glocke(self, self.blitze)
@@ -205,7 +213,7 @@ class Hilfen(QObject):
             melde_bereitschaft(True, self.r("hilfe.vorleser"))
 
     def oeffne(self, k):
-        if k in self.laeuft:
+        if k in self.laeuft or k in FREI and self.k.gesperrt:
             return
         p = QProcess(self)
         p.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
@@ -237,6 +245,38 @@ class Hilfen(QObject):
             self.k.selbstmeldung("Leichter bedienen", "Diese Hilfe läuft hier nicht. Rastona hat sie wieder ausgeschaltet.")
             return
         QTimer.singleShot(500, lambda: self.r(k) and self.oeffne(k))
+
+    # ------------------------------------------------------------ Sperrbild
+    def ohne_sperre(self):
+        """Soll sich der Rechner nicht von selbst sperren? Gilt nur, solange die Bildschirmtastatur an ist, denn das Sperrbild verdeckt sie."""
+        return self.r("hilfe.bildtastatur") and self.r("hilfe.ohnesperre")
+
+    def frage_nach_sperre(self):
+        """Wer nur mit der Maus tippt, käme am Sperrbild nicht mehr herein. Entscheiden muss das der Mensch: Ohne Sperre ist der Rechner offen."""
+        if self.r("hilfe.bildtastatur") and not self.r("hilfe.ohnesperre"):
+            self.k.selbstmeldung("Kommst du wieder herein?", "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt.",
+                                 "Nicht mehr von selbst sperren", lambda: self.r.setze("hilfe.ohnesperre", True), ueberall=False, wichtig=True)
+
+    def sperre_gleich(self):
+        """Jemand will sperren. Mit Bildschirmtastatur bleibt etwas Zeit, es sich anders zu überlegen; ein zweites Mal sperrt sofort."""
+        if not self.r("hilfe.bildtastatur") or self.frist.isActive() or self.k.gesperrt:
+            self.k.sperre()
+            return
+        self.frist.start()
+        self.k.selbstmeldung("Gleich wird gesperrt", "Zum Entsperren brauchst du eine richtige Tastatur. Die auf dem Bildschirm fehlt dort.", "Nicht sperren", self.frist.stop, ueberall=False, wichtig=True)
+
+    def sperrbild(self, da):
+        """Vor dem Sperren und nach dem Entsperren: Dort verdunkelte das Lineal das Passwortfeld, und niemand soll mithören."""
+        if da:
+            self.frist.stop()
+            self.ansager.still()
+            if self.sprecher:
+                self.lies_markiertes()
+        for k in FREI:
+            if da:
+                self.schliesse(k)
+            elif self.r(k):
+                self.oeffne(k)
 
     def ruecke_nach(self):
         """Lupe und Tastatur halten einen Rand frei. Angeordnete Fenster rücken nach, sobald er da oder wieder weg ist."""

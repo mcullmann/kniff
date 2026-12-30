@@ -558,7 +558,7 @@ class Regelung(QObject):
     # ------------------------------------------------------------ Bildschirm aus, schlafen, Deckel
     def energie(self):
         art = "akku" if self.akkubetrieb else "netz"
-        self.stelle_strom(strombefehle(self.alle["strom.aus_" + art], self.alle["sperre.nach"], self.gehemmt()))
+        self.stelle_strom(strombefehle(self.alle["strom.aus_" + art], 0 if self.kern.hilfen.ohne_sperre() else self.alle["sperre.nach"], self.gehemmt()))
         (self.schlafuhr.start if self.alle["strom.schlaf_" + art] and self.kann_leerlauf else self.schlafuhr.stop)()
 
     stromliste = None       # was gerade eingestellt wird
@@ -657,7 +657,7 @@ class Regelung(QObject):
     def klappe(self, was):
         aussen = [s for s in self.kern.anzeige.schirme_ if s["da"] and s["an"] and not s["innen"]]
         if was == "sperren":
-            self.kern.sperre()
+            self.kern.sperre_selbst()
         elif was in ("schlaf", "aus") and not aussen:
             self.kern.strom(was)
 

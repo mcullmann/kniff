@@ -62,7 +62,8 @@ Rastona holt sie auf Knopfdruck auf der Einstellungsseite; das System fragt zuvo
 
 ## 5 Grenzen
 
-- Auf dem Sperrbild und im Anmeldebild stehen die Hilfen nicht zur Verfügung. Wer auf die Bildschirmtastatur angewiesen ist, sollte „Von selbst sperren nach“ auf „Nie“ stellen und die Anmeldung ohne Passwort erwägen.
+- Auf dem Sperrbild und im Anmeldebild stehen die Hilfen nicht zur Verfügung. Leselineal, Lupe und Klicken durch Stillhalten werden beim Sperren beendet und danach wieder gestartet.
+- Wer keine andere Tastatur bedienen kann, kommt am Sperrbild nicht weiter. Beim Einschalten der Bildschirmtastatur fragt Rastona daher, ob die selbsttätige Sperre entfallen soll („Nicht von selbst sperren“). Die Wahl gilt für Zeitablauf, Zuklappen und Schlafen, jedoch nur, solange die Bildschirmtastatur eingeschaltet ist; ohne Zustimmung bleibt die Sperre bestehen. Wer selbst sperrt, erhält zuvor 15 Sekunden lang einen Hinweis mit der Möglichkeit abzubrechen; ein zweiter Aufruf sperrt sofort. Ein Sperrbefehl des Anmeldedienstes (`loginctl lock-session`) gilt als selbsttätig. Für den Start des Rechners kommt die Anmeldung ohne Passwort in Betracht. Beides hebt den Schutz vor fremdem Zugriff auf.
 - Programme auf Grundlage von GTK 4 teilen die Lage der Schreibmarke nicht mit; die Lupe folgt dort nur der Maus. Ihre Darstellung bei starkem Kontrast bestimmen sie selbst.
 - Die Lupe vergrößert den fertigen Bildinhalt; Schrift erscheint bei starker Vergrößerung daher weich. Schärfer sind „Alles doppelt so groß“ und die Größe der Anzeige.
 - Die Stimme von eSpeak NG ist verständlich, klingt jedoch künstlich.

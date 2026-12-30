@@ -133,6 +133,56 @@ class Karten(unittest.TestCase):
             self.assertEqual(tasten.VORGABE[k], a)
 
 
+class Sperrbild(unittest.TestCase):
+    """Das Sperrbild verdeckt die Bildschirmtastatur: Niemand soll ausgesperrt werden, und nichts soll still den Schutz schwächen."""
+
+    def hilfen(self, **werte):
+        w = {"hilfe.bildtastatur": True, "hilfe.ohnesperre": False} | {"hilfe." + k: v for k, v in werte.items()}
+        h = mock.Mock(r=mock.Mock(side_effect=lambda k: w.get(k, False)), sprecher=None)
+        h.frist.isActive.return_value = h.k.gesperrt = False
+        return h
+
+    def test_ohne_sperre_nur_mit_tastatur_und_zustimmung(self):
+        f = hilfen.Hilfen.ohne_sperre
+        self.assertFalse(f(self.hilfen()))
+        self.assertTrue(f(self.hilfen(ohnesperre=True)))
+        self.assertFalse(f(self.hilfen(ohnesperre=True, bildtastatur=False)), "ohne Tastatur gilt die Sperre wieder")
+
+    def test_frage_schaltet_nichts_still_um(self):
+        h = self.hilfen()
+        hilfen.Hilfen.frage_nach_sperre(h)
+        h.r.setze.assert_not_called()
+        self.assertIs(h.k.selbstmeldung.call_args.kwargs["ueberall"], False, "ein Klick neben den Knopf darf die Sperre nicht abschalten")
+        h.k.selbstmeldung.call_args.args[3]()
+        h.r.setze.assert_called_once_with("hilfe.ohnesperre", True)
+        for ruhig in (self.hilfen(ohnesperre=True), self.hilfen(bildtastatur=False)):
+            hilfen.Hilfen.frage_nach_sperre(ruhig)
+            ruhig.k.selbstmeldung.assert_not_called()
+
+    def test_selbst_sperren(self):
+        h = self.hilfen()
+        hilfen.Hilfen.sperre_gleich(h)
+        h.k.sperre.assert_not_called()
+        h.frist.start.assert_called_once()
+        h.frist.isActive.return_value = True
+        hilfen.Hilfen.sperre_gleich(h)
+        h.k.sperre.assert_called_once()
+        h = self.hilfen(bildtastatur=False)
+        hilfen.Hilfen.sperre_gleich(h)
+        h.k.sperre.assert_called_once()
+
+    def test_nichts_liegt_ueber_dem_sperrbild(self):
+        h = self.hilfen(lineal=True)
+        hilfen.Hilfen.sperrbild(h, True)
+        self.assertEqual({a.args[0] for a in h.schliesse.call_args_list}, hilfen.FREI)
+        hilfen.Hilfen.sperrbild(h, False)
+        h.oeffne.assert_called_once_with("hilfe.lineal")
+        h = self.hilfen()
+        h.k.gesperrt, h.laeuft = True, {}
+        hilfen.Hilfen.oeffne(h, "hilfe.lineal")
+        self.assertEqual(h.laeuft, {})
+
+
 class Vorlesen(unittest.TestCase):
     def test_text_steht_nie_im_befehl(self):
         with mock.patch("shutil.which", lambda n: "/usr/bin/" + n):

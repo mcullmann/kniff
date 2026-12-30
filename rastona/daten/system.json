@@ -407,6 +407,7 @@
       {"id": "hilfe.maustasten", "fein": true, "name": "Mauszeiger mit dem Ziffernblock bewegen", "hilfe": "8 hoch, 2 runter, 4 links, 6 rechts, 5 klickt.", "art": "schalter", "vor": false}]},
     {"titel": "Tippen", "optionen": [
       {"id": "hilfe.bildtastatur", "name": "Tastatur auf dem Bildschirm", "hilfe": "Tippen mit der Maus oder dem Finger.", "art": "schalter", "vor": false, "worte": "bildschirmtastatur onscreen virtuelle touch"},
+      {"id": "hilfe.ohnesperre", "wenn": "hilfe.bildtastatur", "name": "Nicht von selbst sperren", "hilfe": "Auf dem Sperrbild fehlt diese Tastatur. Ohne Sperre kann aber jeder an den Rechner, der davorsitzt.", "art": "schalter", "vor": false, "worte": "sperrbild aussperren passwort"},
       {"id": "hilfe.tastengroesse", "wenn": "hilfe.bildtastatur", "name": "Größe der Tasten", "art": "wahl", "werte": [["klein", "Klein"], ["mittel", "Mittel"], ["gross", "Groß"]], "vor": "mittel"},
       {"id": "hilfe.einrasten", "name": "Tasten nacheinander drücken", "hilfe": "Umschalt, Strg und Alt rasten ein. So reicht ein Finger.", "art": "schalter", "vor": false, "worte": "einrastfunktion sticky keys"},
       {"id": "hilfe.langsam", "fein": true, "name": "Kurze Berührungen übergehen", "hilfe": "Eine Taste zählt erst, wenn du sie kurz hältst.", "art": "schalter", "vor": false, "worte": "anschlagverzögerung slow keys"},

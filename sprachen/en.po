@@ -9959,6 +9959,18 @@ msgid "bildschirmtastatur onscreen virtuelle touch"
 msgstr "on-screen keyboard virtual touch"
 
 #: rastona/daten/system.json
+msgid "Nicht von selbst sperren"
+msgstr "Don’t lock automatically"
+
+#: rastona/daten/system.json
+msgid "Auf dem Sperrbild fehlt diese Tastatur. Ohne Sperre kann aber jeder an den Rechner, der davorsitzt."
+msgstr "This keyboard is missing on the lock screen. But without a lock, anyone sitting in front of the computer can use it."
+
+#: rastona/daten/system.json
+msgid "sperrbild aussperren passwort"
+msgstr "lock screen locked out password"
+
+#: rastona/daten/system.json
 msgid "Größe der Tasten"
 msgstr "Size of the keys"
 
@@ -15768,6 +15780,30 @@ msgstr "rastona: warning sound:"
 #: rastona/hilfen.py
 msgid "Diese Hilfe läuft hier nicht. Rastona hat sie wieder ausgeschaltet."
 msgstr "This aid doesn't work here. Rastona has turned it off again."
+
+#: rastona/hilfen.py
+msgid "Kommst du wieder herein?"
+msgstr "Can you get back in?"
+
+#: rastona/hilfen.py
+msgid "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt."
+msgstr "The on-screen keyboard is missing on the lock screen. Should the computer stop locking by itself? But then anyone sitting in front of it can use it."
+
+#: rastona/hilfen.py
+msgid "Nicht mehr von selbst sperren"
+msgstr "Stop locking automatically"
+
+#: rastona/hilfen.py
+msgid "Gleich wird gesperrt"
+msgstr "Locking in a moment"
+
+#: rastona/hilfen.py
+msgid "Zum Entsperren brauchst du eine richtige Tastatur. Die auf dem Bildschirm fehlt dort."
+msgstr "To unlock it, you need a real keyboard. The on-screen one is missing there."
+
+#: rastona/hilfen.py
+msgid "Nicht sperren"
+msgstr "Don’t lock"
 
 #: rastona/hilfen.py
 msgid "Dafür fehlt noch ein Programm. Rastona kann es für dich holen."

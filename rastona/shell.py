@@ -62,7 +62,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Rastona">
 
 KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups")
 # Was „rastona tue“ außer Tasten und Klappen noch annimmt
-WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu"}
+WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu", "sperren-selbst"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
             "org.kde.ksysguard", "net.nokyan.Resources", "io.missioncenter.MissionCenter", "lxtask", "btop", "htop")
 
@@ -1443,7 +1443,9 @@ class Kern(QObject):
                 self.x.gehe(neu % self.x.flaechen)
                 self.zeige_flaeche(neu % self.x.flaechen)
         elif aktion == "sperren":
-            self.sperre()
+            self.hilfen.sperre_gleich()
+        elif aktion == "sperren-selbst":        # von xss-lock: Zeit abgelaufen oder der Rechner schläft ein
+            self.sperre_selbst()
         elif aktion == "dateien":
             programme.oeffne(Path.home())
         elif aktion == "schnellmenue":
@@ -2017,10 +2019,10 @@ class Kern(QObject):
             self.e.speichern()
             self.app.exit(0)
         elif was == "sperren":
-            self.sperre()
+            self.hilfen.sperre_gleich()
         else:
             if was == "schlaf":
-                self.sperre()
+                self.sperre_selbst()
             QTimer.singleShot(700 if was == "schlaf" else 0, lambda: self.system_.strom(was))
 
     def achte_auf_entsperren(self):
@@ -2043,6 +2045,10 @@ class Kern(QObject):
         for p in list(self.befehle.laufend):
             if p.program() == "i3lock":
                 p.terminate()
+
+    def sperre_selbst(self):
+        if not self.hilfen.ohne_sperre():
+            self.sperre()
 
     def sperre(self):
         """Sperrbild: der weichgezeichnete Hintergrund mit einem Satz, was zu tun ist."""
@@ -2075,6 +2081,7 @@ class Kern(QObject):
         bild.save(str(datei))
         def offen(code, _a, _f):
             self.gesperrt = False
+            self.hilfen.sperrbild(False)
             self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
             self.grund.sieh_nach()
             if not code or self.aufgeschlossen:
@@ -2083,6 +2090,7 @@ class Kern(QObject):
             else:
                 self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
         self.gesperrt, self.aufgeschlossen = True, False
+        self.hilfen.sperrbild(True)
         self.spiel.wende_an()
         self.grund.sieh_nach()
         if self.regelung("ablage.sperre"):
