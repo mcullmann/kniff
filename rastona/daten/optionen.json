@@ -40,6 +40,7 @@
     {"id": "netzzeigen", "name": "Netz anzeigen", "art": "schalter", "vor": true},
     {"id": "tonzeigen", "name": "Ton anzeigen", "art": "schalter", "vor": true},
     {"id": "akkuzeigen", "name": "Akku anzeigen", "art": "schalter", "vor": true},
+    {"id": "zubehoer", "name": "Akku von Maus, Tastatur und Kopfhörern", "hilfe": "Das Zeichen erscheint, sobald ein kabelloses Gerät seinen Akkustand verrät.", "art": "wahl", "werte": {"immer": "Immer zeigen", "niedrig": "Nur wenn einer fast leer ist", "nie": "Nicht zeigen"}, "vor": "immer"},
     {"id": "leistenfest", "name": "Leiste festhalten", "hilfe": "Dann verrutscht beim Klicken nichts mehr aus Versehen.", "art": "schalter", "vor": false}
   ]},
   {"gruppe": "Leiste: Programme", "optionen": [

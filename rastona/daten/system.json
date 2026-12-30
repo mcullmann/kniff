@@ -43,9 +43,12 @@
       {"id": "meldung.ton", "fein": true, "name": "Mit einem Ton", "art": "schalter", "vor": false, "worte": "klang sound"},
       {"id": "einblendung.an", "fein": true, "name": "Anzeige bei Lautstärke und Helligkeit", "art": "schalter", "vor": true, "worte": "osd"}]},
     {"titel": "Wer darf sich melden?", "liste": "meldung.programme", "leer": "Hier erscheinen die Programme, die sich seit der Anmeldung gemeldet haben."}]},
-  {"id": "strom", "gruppe": "Rechner", "name": "Akku und Energie", "bild": "akku", "text": "Sparen, Bildschirm aus, Schlafen, Deckel", "worte": "energie batterie ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf",
+  {"id": "strom", "gruppe": "Rechner", "name": "Akku und Energie", "bild": "akku", "text": "Sparen, Bildschirm aus, Schlafen, Deckel", "worte": "energie batterie maus tastatur kopfhörer ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf",
    "teile": [
     {"titel": "Akku", "liste": "strom.akku", "leer": "Dieser Rechner hat keinen Akku."},
+    {"titel": "Maus, Tastatur und Kopfhörer", "optionen": [
+      {"id": "strom.zubehoer", "name": "Bescheid sagen, wenn ein Akku fast leer ist", "hilfe": "Das gilt für alles Kabellose, das seinen Akkustand verrät.", "art": "schalter", "vor": true, "worte": "warnen zubehör controller headset batterie funkmaus bluetooth"},
+      {"id": "strom.zubehoer_ab", "fein": true, "name": "Maus und Kopfhörer: fast leer ab", "hilfe": "Ab hier wird auch das Zeichen in der Leiste auffällig.", "art": "regler", "von": 10, "bis": 50, "schritt": 5, "einheit": "%", "vor": 20}]},
     {"titel": "Akku schonen", "fein": true, "liste": "strom.schonen", "leer": "Dieser Akku lässt sich nicht begrenzen."},
     {"titel": "Leistung", "liste": "strom.profil", "leer": "Dieser Rechner bietet keine Leistungsstufen an."},
     {"titel": "Beim Ab- und Anstecken des Ladekabels", "fein": true, "optionen": [

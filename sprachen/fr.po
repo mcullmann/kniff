@@ -833,10 +833,6 @@ msgstr "{0} charges"
 msgid "Akku"
 msgstr "Batterie"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py
-msgid "Gerät"
-msgstr "Appareil"
-
 #: rastona/auskunft.py
 msgid "Sparsam: Der Akku hält länger"
 msgstr "Économe : la batterie tient plus longtemps"
@@ -906,7 +902,7 @@ msgstr "La batterie vit plus longtemps si le portable est presque toujours branc
 msgid "Akku schonen"
 msgstr "Ménager la batterie"
 
-#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
+#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/WZubehoer.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
 msgid "Dieser Rechner"
 msgstr "Cet ordinateur"
 
@@ -1004,7 +1000,7 @@ msgstr "Ajouter une imprimante"
 msgid "Öffnet die Druckerverwaltung im Browser."
 msgstr "Ouvre la gestion des imprimantes dans le navigateur."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/qml/einstellungen/Start.qml
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/qml/einstellungen/Start.qml rastona/zubehoer.py
 msgid "Drucker"
 msgstr "Imprimantes"
 
@@ -1489,7 +1485,7 @@ msgstr "Partager l’horloge avec Windows"
 msgid "Gegen eine falsche Uhr, wenn auf diesem Rechner auch Windows startet. Die eingebaute Uhr läuft dann in Ortszeit."
 msgstr "Contre une heure fausse, si Windows démarre aussi sur cet ordinateur. L’horloge interne suit alors l’heure locale."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/widgets.json
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/widgets.json rastona/zubehoer.py
 msgid "Uhr"
 msgstr "Horloge"
 
@@ -1763,6 +1759,10 @@ msgstr "Nom de l’ordinateur"
 #: rastona/auskunft.py
 msgid "So heißt er im Netz."
 msgstr "C’est son nom sur le réseau."
+
+#: rastona/auskunft.py rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/zubehoer.py
+msgid "Gerät"
+msgstr "Appareil"
 
 #. {0} = os.cpu_count()
 #: rastona/auskunft.py
@@ -2801,7 +2801,7 @@ msgstr "Surligneur"
 msgid "Über den Text ziehen"
 msgstr "Tirer sur le texte"
 
-#: rastona/bemalen.py
+#: rastona/bemalen.py rastona/zubehoer.py
 msgid "Stift"
 msgstr "Crayon"
 
@@ -3608,7 +3608,7 @@ msgstr "Tu le regardes. Pas besoin de le toucher, la souris est là pour ça."
 msgid "Monitor, Display"
 msgstr "Moniteur, affichage"
 
-#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py rastona/zubehoer.py
 msgid "Maus"
 msgstr "Souris"
 
@@ -3620,7 +3620,7 @@ msgstr "Le petit appareil à côté du clavier. Il fait bouger la flèche à l�
 msgid "Du schiebst sie über den Tisch und drückst ihre Tasten."
 msgstr "Tu la fais glisser sur la table et tu appuies sur ses boutons."
 
-#: rastona/daten/anfang.json rastona/daten/system.json
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/zubehoer.py
 msgid "Touchpad"
 msgstr "Pavé tactile"
 
@@ -3636,7 +3636,7 @@ msgstr "Tu glisses un doigt dessus et tu tapotes. Deux doigts font défiler la p
 msgid "Mausfeld"
 msgstr "Touchpad, trackpad"
 
-#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py rastona/zubehoer.py
 msgid "Tastatur"
 msgstr "Clavier"
 
@@ -3652,7 +3652,7 @@ msgstr "Avec lui, tu écris des lettres, des nombres et des signes."
 msgid "Keyboard"
 msgstr "Touches"
 
-#: rastona/daten/anfang.json rastona/funk.py
+#: rastona/daten/anfang.json rastona/funk.py rastona/zubehoer.py
 msgid "Lautsprecher"
 msgstr "Haut-parleur"
 
@@ -5786,6 +5786,34 @@ msgstr "Dans l’appel vidéo, choisis « Handy-Kamera » et « Micro du télép
 msgid "Ein iPhone kann hier nur seinen Bildschirm zeigen."
 msgstr "Ici, un iPhone peut seulement montrer son écran."
 
+#: rastona/daten/anleitungen.json
+msgid "Akkus von Maus und Kopfhörern im Blick"
+msgstr "Les batteries de la souris et du casque à l’œil"
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona sagt dir rechtzeitig, wenn Maus, Tastatur oder Kopfhörer fast leer sind."
+msgstr "Rastona te prévient à temps quand la souris, le clavier ou le casque sont presque vides."
+
+#: rastona/daten/anleitungen.json
+msgid "Verbinde das Gerät. Neben der Uhr erscheint sein Zeichen mit einem kleinen Balken."
+msgstr "Connecte l’appareil. Son symbole apparaît près de l’horloge avec une petite barre."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Maus darauf. Dann siehst du alle Geräte."
+msgstr "Passe la souris dessus. Tu vois alors tous les appareils."
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Klick darauf bietet dir auch das Widget „Akkus“ an."
+msgstr "Un clic dessus te propose aussi le widget « Batteries »."
+
+#: rastona/daten/anleitungen.json
+msgid "Manche Geräte verraten ihren Akkustand nicht. Sie fehlen dann in der Liste."
+msgstr "Certains appareils n’indiquent pas leur niveau de batterie. Ils manquent alors dans la liste."
+
+#: rastona/daten/anleitungen.json
+msgid "Akkus ansehen"
+msgstr "Voir les batteries"
+
 #: rastona/daten/anleitungen.json rastona/qml/umzug/Umzug.qml
 msgid "Dateien von Windows holen"
 msgstr "Récupérer des fichiers de Windows"
@@ -7335,6 +7363,26 @@ msgid "Akku anzeigen"
 msgstr "Afficher la batterie"
 
 #: rastona/daten/optionen.json
+msgid "Akku von Maus, Tastatur und Kopfhörern"
+msgstr "Batterie de la souris, du clavier et du casque"
+
+#: rastona/daten/optionen.json
+msgid "Das Zeichen erscheint, sobald ein kabelloses Gerät seinen Akkustand verrät."
+msgstr "Le symbole apparaît dès qu’un appareil sans fil indique son niveau de batterie."
+
+#: rastona/daten/optionen.json
+msgid "Immer zeigen"
+msgstr "Toujours afficher"
+
+#: rastona/daten/optionen.json
+msgid "Nur wenn einer fast leer ist"
+msgstr "Seulement quand une est presque vide"
+
+#: rastona/daten/optionen.json
+msgid "Nicht zeigen"
+msgstr "Ne pas afficher"
+
+#: rastona/daten/optionen.json
 msgid "Leiste festhalten"
 msgstr "Fixer la barre"
 
@@ -8646,12 +8694,36 @@ msgid "Sparen, Bildschirm aus, Schlafen, Deckel"
 msgstr "Économiser, écran éteint, veille, couvercle"
 
 #: rastona/daten/system.json
-msgid "energie batterie ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf"
-msgstr "énergie batterie veille prolongée veille couvercle portable puissance économiser bouton marche"
+msgid "energie batterie maus tastatur kopfhörer ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf"
+msgstr "énergie batterie souris clavier casque hibernation veille standby capot portable performance économiser bouton marche"
 
 #: rastona/daten/system.json
 msgid "Dieser Rechner hat keinen Akku."
 msgstr "Cet ordinateur n’a pas de batterie."
+
+#: rastona/daten/system.json
+msgid "Maus, Tastatur und Kopfhörer"
+msgstr "Souris, clavier et casque"
+
+#: rastona/daten/system.json
+msgid "Bescheid sagen, wenn ein Akku fast leer ist"
+msgstr "Me prévenir quand une batterie est presque vide"
+
+#: rastona/daten/system.json
+msgid "Das gilt für alles Kabellose, das seinen Akkustand verrät."
+msgstr "Cela vaut pour tout appareil sans fil qui indique son niveau de batterie."
+
+#: rastona/daten/system.json
+msgid "warnen zubehör controller headset batterie funkmaus bluetooth"
+msgstr "avertir accessoires manette casque batterie souris sans fil bluetooth"
+
+#: rastona/daten/system.json
+msgid "Maus und Kopfhörer: fast leer ab"
+msgstr "Souris et casque : presque vide à partir de"
+
+#: rastona/daten/system.json
+msgid "Ab hier wird auch das Zeichen in der Leiste auffällig."
+msgstr "À partir de là, le symbole dans la barre se remarque aussi."
 
 #: rastona/daten/system.json
 msgid "Dieser Akku lässt sich nicht begrenzen."
@@ -9634,7 +9706,7 @@ msgstr "Touche Win droite"
 msgid "Weitere Umbauten"
 msgstr "Autres modifications"
 
-#: rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/handy.py rastona/handyhilfe.py rastona/qml/handy/Handy.qml paket/rastona-handy.desktop
+#: rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/handy.py rastona/handyhilfe.py rastona/qml/handy/Handy.qml rastona/zubehoer.py paket/rastona-handy.desktop
 msgid "Handy"
 msgstr "Téléphone"
 
@@ -12644,6 +12716,22 @@ msgstr "Faces"
 msgid "Jeden Namen nur einmal ziehen"
 msgstr "Ne tirer chaque nom qu’une fois"
 
+#: rastona/daten/widgets.json rastona/qml/WZubehoer.qml
+msgid "Akkus"
+msgstr "Batteries"
+
+#: rastona/daten/widgets.json
+msgid "Wie voll sind Maus, Tastatur, Kopfhörer und Spielgerät?"
+msgstr "Où en sont la souris, le clavier, le casque et la manette ?"
+
+#: rastona/daten/widgets.json
+msgid "Auch den Akku vom Rechner zeigen"
+msgstr "Afficher aussi la batterie de l’ordinateur"
+
+#: rastona/daten/widgets.json
+msgid "Nur zeigen, was fast leer ist"
+msgstr "N’afficher que ce qui est presque vide"
+
 #: rastona/daten/widgets.json
 msgid "Geht das Internet, und wie schnell antwortet es?"
 msgstr "Internet marche-t-il, et répond-il vite ?"
@@ -15635,19 +15723,19 @@ msgstr "absent"
 msgid "{0} GB frei"
 msgstr "{0} Go libres"
 
-#: rastona/funk.py
+#: rastona/funk.py rastona/zubehoer.py
 msgid "Kopfhörer"
 msgstr "Casque"
 
-#: rastona/funk.py
+#: rastona/funk.py rastona/zubehoer.py
 msgid "Spielgerät"
 msgstr "Manette"
 
-#: rastona/funk.py
+#: rastona/funk.py rastona/zubehoer.py
 msgid "Zeichentablett"
 msgstr "Tablette graphique"
 
-#: rastona/funk.py rastona/qml/handy/Handy.qml
+#: rastona/funk.py rastona/qml/handy/Handy.qml rastona/zubehoer.py
 msgid "Kamera"
 msgstr "Appareil photo"
 
@@ -17186,7 +17274,7 @@ msgstr " et un service de son qui en est capable. Le réglage est de nouveau dé
 msgid "rastona: Leistung:"
 msgstr "rastona : performances :"
 
-#: rastona/hausmeister.py rastona/iphone.py rastona/shell.py
+#: rastona/hausmeister.py rastona/iphone.py rastona/shell.py rastona/zubehoer.py
 msgid "Akku fast leer"
 msgstr "Batterie presque vide"
 
@@ -20849,6 +20937,22 @@ msgstr "Le temps est écoulé"
 msgid "Kleine Symbole zeigen"
 msgstr "Montrer les petites icônes"
 
+#: rastona/qml/Leiste.qml rastona/qml/WRechner.qml rastona/qml/WZubehoer.qml rastona/qml/handy/Handy.qml
+msgid ", lädt"
+msgstr ", en charge"
+
+#: rastona/qml/Leiste.qml
+msgid "Nur zeigen, wenn einer fast leer ist"
+msgstr "N’afficher que si une est presque vide"
+
+#: rastona/qml/Leiste.qml
+msgid "Als Widget auf den Schreibtisch"
+msgstr "Mettre en widget sur le bureau"
+
+#: rastona/qml/Leiste.qml
+msgid "Akku und Energie …"
+msgstr "Batterie et énergie…"
+
 #. {0} = lagebild.s.netz
 #: rastona/qml/Leiste.qml rastona/qml/einstellungen/Start.qml rastona/qml/einstellungen/Wlan.qml
 msgid "Verbunden mit {0}"
@@ -23225,10 +23329,6 @@ msgstr "{0} sur {1} Go"
 msgid "steht still"
 msgstr "à l’arrêt"
 
-#: rastona/qml/WRechner.qml rastona/qml/handy/Handy.qml
-msgid ", lädt"
-msgstr ", en charge"
-
 #. {0} = dauer(a.minuten * 60)
 #: rastona/qml/WRechner.qml
 msgid ", noch {0}"
@@ -23524,6 +23624,14 @@ msgstr "Pour quel lieu veux-tu voir la météo ?"
 #: rastona/qml/WWetter.qml rastona/qml/dateien/Angaben.qml
 msgid "Ort"
 msgstr "Lieu"
+
+#: rastona/qml/WZubehoer.qml
+msgid "Alles gut geladen."
+msgstr "Tout est bien chargé."
+
+#: rastona/qml/WZubehoer.qml
+msgid "Schalte deine kabellose Maus, Tastatur oder Kopfhörer ein. Sie erscheinen hier von selbst. Manche Geräte verraten ihren Akkustand nicht."
+msgstr "Allume ta souris, ton clavier ou ton casque sans fil. Ils apparaissent ici tout seuls. Certains appareils n’indiquent pas leur niveau de batterie."
 
 #: rastona/qml/WZufall.qml
 msgid "Kopf"
@@ -34199,6 +34307,45 @@ msgstr "L’indication mène hors du fichier"
 #: rastona/windowsdatei.py
 msgid "Datei ist zu verschachtelt"
 msgstr "Le fichier est trop imbriqué"
+
+#: rastona/zubehoer.py
+msgid "Musikspieler"
+msgstr "Lecteur de musique"
+
+#: rastona/zubehoer.py
+msgid "Tongerät"
+msgstr "Appareil audio"
+
+#: rastona/zubehoer.py
+msgid "Fernbedienung"
+msgstr "Télécommande"
+
+#: rastona/zubehoer.py
+msgid "fast leer"
+msgstr "presque vide"
+
+#: rastona/zubehoer.py
+msgid "so gut wie leer"
+msgstr "pour ainsi dire vide"
+
+#: rastona/zubehoer.py
+msgid "gut gefüllt"
+msgstr "bien chargé"
+
+#: rastona/zubehoer.py
+msgid "ganz voll"
+msgstr "tout à fait plein"
+
+#. {0} = z['name']
+#: rastona/zubehoer.py
+msgid "„{0}“ ist fast leer. Bitte bald laden."
+msgstr "« {0} » est presque vide. Pense à le recharger bientôt."
+
+#. {0} = z['name']
+#. {1} = z['prozent']
+#: rastona/zubehoer.py
+msgid "„{0}“ hat noch {1} %. Bitte bald laden."
+msgstr "« {0} » n’a plus que {1} %. Pense à le recharger bientôt."
 
 #: paket/laufwerk-schloss
 msgid "Das alte Format LUKS1 merkt sich nicht, welcher Schlüssel zum Zettel gehört. Deshalb gibt es hier keinen Rettungszettel. Trage stattdessen unter „Für Experten“ einen weiteren Schlüssel ein."

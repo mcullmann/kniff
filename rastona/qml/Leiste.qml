@@ -75,6 +75,8 @@ Item {
     readonly property string meldeort: ["info", "lage", "uhr"].find(hat) || ""
     readonly property bool meldet: meldeort !== "" || !zweit && !["info", "lage", "uhr"].some(k => drueben.includes(k))
     readonly property int meldeplatz: meldeort ? platz(meldeort) - 4 : inhalt.length * block + 5
+    // Akkus von Maus, Tastatur und Kopfhörern stehen direkt vor dem Netz, sonst vor der Uhr oder nach den kleinen Symbolen; bei zwei Leisten nur in einer.
+    readonly property string zubehoerort: { const k = ["lage", "uhr", "info"].find(k => hat(k) || drueben.includes(k) || zweit && w.inhalt.split(",").includes(k)); return k && hat(k) ? k : ""; }
     function spalte(n) { return hochkant ? 0 : n; }
     function zeile(n) { return hochkant ? n : 0; }
     readonly property bool dehnbar: hat("tipp") || hat("luft")
@@ -878,14 +880,78 @@ Item {
                 }
             }
 
+            // ------------------------------------------------ Akkus von Maus, Tastatur, Kopfhörern: das leerste Gerät, auffällig erst, wenn es fast leer ist
+            Item {
+                id: zubehoer
+                readonly property var liste: Zubehoer.liste
+                readonly property var g: liste.length ? liste[0] : null
+                readonly property bool niedrig: g !== null && g.niedrig
+                readonly property bool dringend: g !== null && g.kritisch
+                readonly property color farbe: dringend ? "#ffffff" : leiste.l.text
+                readonly property int ort: leiste.platz(leiste.zubehoerort) + (leiste.zubehoerort === "info" ? 190 : 0)
+                visible: leiste.zubehoerort !== "" && g !== null && (leiste.w.zubehoer === "immer" || leiste.w.zubehoer === "niedrig" && niedrig)
+                Layout.column: leiste.spalte(ort)
+                Layout.row: leiste.zeile(ort)
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : zubehoerzeile.implicitWidth + 16
+                Layout.preferredHeight: leiste.hochkant ? zubehoerzeile.implicitHeight + 14 : leiste.dicke
+                Accessible.role: Accessible.Button
+                Accessible.name: zubehoerhinweis.text
+                Accessible.onPressAction: menue()
+                function menue() {
+                    const p = mapToGlobal(0, 0);
+                    K.menueGezeigt({ zeilen: liste.map(z => ({ name: z.name + ": " + z.text + (z.laedt ? ", lädt" : ""), bild: z.zeichen, tun: () => K.oeffne_einstellungen("strom") })).concat([
+                        { trenner: true },
+                        { name: "Nur zeigen, wenn einer fast leer ist", haken: leiste.w.zubehoer === "niedrig", tun: () => K.anpassen("zubehoer", leiste.w.zubehoer === "niedrig" ? "immer" : "niedrig") }],
+                        Widgets.gibtEs("zubehoer") ? [] : [{ name: "Als Widget auf den Schreibtisch", bild: "plus", tun: () => Zubehoer.alsWidget() }],
+                        [{ name: "Akku und Energie …", bild: "zahnrad", tun: () => K.oeffne_einstellungen("strom") }]) }, p.x, p.y);
+                }
+                Lasche {
+                    anchors.fill: parent
+                    fest: leiste.fest
+                    ecke: leiste.ecke
+                    anchors.margins: leiste.fest ? 0 : 5
+                    farbe: zubehoer.dringend ? (zubehoermaus.containsMouse ? "#d9661f" : "#b84f0c") : Qt.alpha(leiste.l.text, zubehoermaus.containsMouse ? .13 : 0)
+                }
+                Grid {
+                    id: zubehoerzeile
+                    anchors.centerIn: parent
+                    columns: leiste.hochkant ? 1 : 2
+                    spacing: leiste.hochkant ? 2 : 5
+                    horizontalItemAlignment: Grid.AlignHCenter
+                    verticalItemAlignment: Grid.AlignVCenter
+                    Item {
+                        readonly property int mass: leiste.dicke < 34 ? 14 : 18       // in schmalen Leisten kleiner, sonst stößt der Balken an den Rand
+                        width: 20; height: mass + 6
+                        Bild { width: parent.mass; height: width; x: (20 - width) / 2; zeichen: zubehoer.g ? zubehoer.g.zeichen : ""; farbe: zubehoer.farbe }
+                        Rectangle {
+                            y: parent.mass + 2.5; width: 20; height: 3; radius: 1.5
+                            color: zubehoer.niedrig && !zubehoer.dringend ? Qt.alpha("#ff6a3d", .45) : Qt.alpha(zubehoer.farbe, .3)
+                            Rectangle {
+                                width: zubehoer.g ? Math.max(3, 20 * zubehoer.g.prozent / 100) : 0; height: 3; radius: 1.5
+                                color: zubehoer.niedrig && !zubehoer.dringend ? "#ff6a3d" : zubehoer.farbe
+                            }
+                        }
+                    }
+                    Schrift { visible: zubehoer.niedrig; text: zubehoer.g ? zubehoer.g.text : ""; color: zubehoer.farbe; font.pixelSize: leiste.hochkant ? 11 : 13; font.weight: Font.DemiBold }
+                }
+                MouseArea {
+                    id: zubehoermaus
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: zubehoer.menue()
+                }
+                Hinweis { id: zubehoerhinweis; wo: zubehoer; zeigen: zubehoermaus.containsMouse && K.modus === ""; text: zubehoer.liste.map(z => z.name + ": " + z.text + (z.laedt ? ", lädt" : "")).join("\n") }
+            }
+
             // ------------------------------------------------ Netz, Ton, Akku
             Item {
                 id: lagebild
                 readonly property var s: K.system
                 readonly property bool akku: s.akku >= 0 && leiste.w.akkuzeigen
                 visible: leiste.hat("lage")
-                Layout.column: leiste.spalte(leiste.platz("lage"))
-                Layout.row: leiste.zeile(leiste.platz("lage"))
+                Layout.column: leiste.spalte(leiste.platz("lage") + 1)
+                Layout.row: leiste.zeile(leiste.platz("lage") + 1)
                 Layout.preferredWidth: leiste.hochkant ? leiste.dicke : lagereihe.implicitWidth + 24
                 Layout.preferredHeight: leiste.hochkant ? lagereihe.implicitHeight + 16 : leiste.dicke
                 Accessible.role: Accessible.Button
@@ -950,8 +1016,8 @@ Item {
                 id: uhr
                 property date jetzt: new Date()
                 visible: leiste.hat("uhr")
-                Layout.column: leiste.spalte(leiste.platz("uhr"))
-                Layout.row: leiste.zeile(leiste.platz("uhr"))
+                Layout.column: leiste.spalte(leiste.platz("uhr") + 1)
+                Layout.row: leiste.zeile(leiste.platz("uhr") + 1)
                 readonly property bool eine: !leiste.hochkant && (leiste.w.uhrzeilen === "eine" || leiste.zweit && leiste.dicke < 38)
                 function woche(d) {     // nach ISO 8601: Die Woche gehört zu dem Jahr, in dem ihr Donnerstag liegt.
                     const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));

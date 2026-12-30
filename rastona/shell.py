@@ -52,6 +52,7 @@ from .schirmwechsel import Schirmwechsel  # noqa: E402
 from .backupwache import Backupwache  # noqa: E402
 from .downloads import Downloads  # noqa: E402
 from .werkstatt import Werkstatt  # noqa: E402
+from .zubehoer import Zubehoer  # noqa: E402
 from .widgets import Widgets  # noqa: E402
 
 BUSNAME, BUSPFAD = "io.github.mcullmann.Rastona", "/io/github/mcullmann/Rastona"
@@ -234,6 +235,8 @@ class Kern(QObject):
         self.geheimuhr = QTimer(self, singleShot=True)
         self.geheimuhr.timeout.connect(self.raeume_geheimes)
         self.widgets = Widgets(self)
+        self.zubehoer = Zubehoer(self)
+        self.zubehoer.geaendert.connect(lambda: self.auskunft.auffrischen("strom.akku"))
         self.downloads = Downloads(self)
         self.backupwache = Backupwache(self)
         self.korb = Korb(self)
@@ -2274,7 +2277,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Rastona.qml")))

@@ -161,7 +161,7 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 
 **Erste Schritte.** Auf einem neuen Konto öffnet sich nach jeder Anmeldung eine Startseite mit vier Wegen: Lehrgang für Personen ohne Computererfahrung, Anleitungen für Personen, die Computer, aber nicht Rastona kennen, Einrichtung (Rundgang) und Wörterbuch. Der Schalter „Dieses Fenster nach dem Anmelden zeigen“ beendet das selbsttätige Öffnen; unter Einstellungen → Tasten und Tipps lässt es sich jederzeit wieder einschalten. Bestehende Konten bleiben unverändert.
 
-**Anleitungen.** 62 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
+**Anleitungen.** 63 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
 
 ![Anleitungen: Startseite, Übersicht in zwei Skins, eine Anleitung](docs/bilder/anleitungen.png)
 
@@ -263,6 +263,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Stempeluhr | Arbeitszeit je Tag und Woche, auf Wunsch je Aufgabe und mit Sollzeit, Ausgabe als CSV-Datei |
 | Umrechnen | Länge, Gewicht, Küchenmaße, Temperatur, Tempo, Fläche, Zeit, Datenmengen, Druck und Währungen |
 | Würfel und Zufall | Würfel, Münze, Ziehen von Namen mit oder ohne Zurücklegen |
+| Akkus | Ladestand von Maus, Tastatur, Kopfhörern, Spielgeräten und des Rechners, Fastleeres zuerst |
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
 
@@ -627,6 +628,10 @@ Das Einstellungsfenster (Win + I, Zahnrad im Startmenü oder Rechtsklick auf den
 
 **Fenster und Maus bei mehreren Bildschirmen.** Fenster eines abgesteckten Bildschirms werden verkleinert und kehren beim Wiederanstecken an ihren Platz zurück. An Kanten, die durch einen Höhenunterschied entstehen, gleitet die Maus auf den Nachbarn, statt hängen zu bleiben. Alle drei Verhaltensweisen sind abschaltbar.
 
+**Akkus von Zubehör.** Meldet ein kabelloses Gerät seinen Ladestand, erscheint in der Leiste links neben Netz und Ton das Zeichen des Geräts mit dem niedrigsten Stand und einem Balken. Ab 20 % kommt der Prozentwert hinzu, ab 5 % wird das Feld orange hinterlegt; an beiden Grenzen erfolgt je Entladung eine Meldung. Der Hinweis unter der Maus und das Menü nach einem Klick nennen alle Geräte. Unter „Anpassen“, „Leiste: Inhalt“, lässt sich die Anzeige auf fast leere Geräte beschränken oder abschalten; die Meldung und in der Expertenansicht die Grenze stehen unter „Akku und Energie“. Geräte, die nur grobe Stufen übermitteln, werden mit Worten statt Prozentwerten angezeigt. Voraussetzung ist, dass Linux-Kern oder Bluetooth-Dienst den Ladestand kennen: Kabellose Kopfhörer mit eigenem USB-Empfänger übermitteln ihn häufig nur an die Software des Herstellers, und Bluetooth-Kopfhörer benötigen auf älteren Systemen (etwa BlueZ 5.64 in Ubuntu 22.04) den Eintrag `Experimental = true` in `/etc/bluetooth/main.conf`.
+
+![Zeichen in der Leiste mit Menü, Widget „Akkus“ und Meldung](docs/bilder/akkus.png)
+
 **Ton, Energie und Ordnung für Experten.** Der Ton kann auf allen Ausgabegeräten zugleich erklingen (`module-combine-sink`), und das Mikrofonsignal lässt sich von Rauschen und Echo befreien (`module-echo-cancel` mit WebRTC). Beim Wechsel zwischen Ladekabel und Akku stellt Rastona auf Wunsch die Leistungsstufe und eine Obergrenze der Helligkeit ein; bei fast leerem Akku schläft der Rechner nach einer Ankündigung von 30 Sekunden oder schaltet sich aus. Der Papierkorb des Kontos kann Dateien nach 7 bis 90 Tagen endgültig löschen; Einträge ohne lesbares Löschdatum und Papierkörbe auf Wechseldatenträgern bleiben unberührt. Alle diese Funktionen sind ab Werk ausgeschaltet.
 
 **Farbfilter.** Unter „Leichter bedienen“ stehen eine Umkehrung der Farben, eine Graustufendarstellung und drei Filter für Rot-, Grün- und Blauschwäche zur Wahl (Modell der Farbschwäche nach Machado u. a. 2009). Die Umkehrung nutzt die Farbtabelle der Grafikkarte; die übrigen Filter benötigen picom ab Fassung 10 mit OpenGL.
@@ -680,6 +685,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Temperatur des Prozessors | `/sys/class/hwmon` (`coretemp`, `k10temp`, `zenpower` und weitere; bevorzugt der Fühler für den gesamten Prozessor), ersatzweise `/sys/class/thermal` |
 | Temperatur der Festplatte, Lüfter | `/sys/class/hwmon` (`nvme`, `drivetemp`; `fan*_input`) |
 | Grafikkarte: Auslastung, Speicher, Temperatur | AMD: `/sys/class/drm` und `hwmon`; NVIDIA: `nvidia-smi`, sofern vorhanden, höchstens alle 5 Sekunden; Intel: allenfalls die Temperatur. Eine Karte im Ruhezustand wird nicht geweckt |
+| Akkus von Zubehör | UPower (`org.freedesktop.UPower`) und BlueZ (`org.bluez.Battery1`) am Systembus; Geräte in beiden Quellen werden anhand der Bluetooth-Adresse zusammengeführt |
 | Akku, Stromverbrauch | `/sys/class/power_supply`; der Verbrauch entspricht der Entladeleistung des Akkus und ist im Netzbetrieb daher nicht bestimmbar |
 | Prozessor, Kerne, Tempo, Speicher, Last, Netz, Laufwerke, Programme | `/proc` und `/sys/devices/system/cpu` |
 | Adresse im Heimnetz | Wahl des Netzwegs durch den Kernel; es wird nichts übertragen |
@@ -747,6 +753,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/ideen.py`, `rastona/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `rastona/spielmodus.py`, `rastona/daten/spiele.json` | Spielmodus: überlagert Einstellungen auf Zeit, startet Programme mit; vorgeschlagene Programme |
 | `rastona/altsymbole.py` | Symbole älterer Programme neben der Uhr (XEmbed) |
+| `rastona/zubehoer.py` | Akkus von Maus, Tastatur, Kopfhörern und anderem Zubehör, Warnung bei niedrigem Stand |
 | `rastona/dienste.py` | Benachrichtigungen, Infobereich, Ton, Netz, Akku, Energie |
 | `rastona/bildfarben.py` | Prägende Farben eines Bildes, Übertragung auf den Skin, Lesbarkeit über dem Bild |
 | `rastona/grund.py`, `rastona/bewegung.py`, `rastona/daten/bewegung.json` | Skin nach Tageszeit, Anhalten der Bewegung; Ebenen und Motive der bewegten Hintergründe |
@@ -818,7 +825,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 - Mehrere Bildschirme sind an einem virtuellen X-Server mit bis zu drei Ausgängen und angepasstem Treiber geprüft (Anordnen mit Höhenunterschied, Skalieren, Drehen, Spiegeln, Duplizieren ungleicher Auflösungen, An- und Abstecken, Farbprofil). An echter Hardware ist dies ungeprüft.
 - HDR, kabellose Bildschirme (Miracast), veränderliche Bildfrequenz und die Helligkeitsregelung externer Bildschirme über deren eigene Elektronik fehlen; HDR ist unter X11 nicht möglich.
 - Gesten sind an einem Xorg-Server 21.1 mit nachgebautem Touchpad geprüft (`test/touchpad.conf`), nicht an einem echten Gerät; der nötige Weg ist deshalb ein Richtwert. Den Bewegungen der Finger folgt die Arbeitsfläche nicht stufenlos. Solange ein Menü offen oder der Bildschirm gesperrt ist, wirken Gesten nicht.
-- Bluetooth, Akku und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
+- Bluetooth, Akku, Akkus von Zubehör (`test/akkus_nachgebaut.py`) und Zuklappen sind gegen nachgebaute Systemdienste geprüft. Ungeprüft sind Drucker, Flugmodus und Änderungen, die ein Verwaltungspasswort verlangen.
 - Kalender, kDrive und Nextcloud sind gegen nachgebaute Server geprüft, der Schlüsselbund gegen `gnome-keyring`. Ungeprüft sind die Verbindungen mit echten Konten sowie Google Drive, OneDrive und Dropbox. Wetter und Ortssuche sind gegen den echten Dienst geprüft; ungeprüft ist die Einrichtung fehlender Programme über die Paketverwaltung.
 - Externe Termine werden für zwei Monate zurück und dreizehn Monate voraus geladen; Kalender werden nicht verändert.
 - Vorschaubilder verkleinerter Fenster fehlen im Überblick; dort steht das Programmsymbol.

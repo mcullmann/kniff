@@ -386,33 +386,34 @@ class Auskunft(QObject):
 
     # ------------------------------------------------------------ Strom
     def l_strom_akku(self, gib):
+        """Der Akku des Rechners, darunter Maus, Tastatur, Kopfhörer und was sonst noch einen hat (zubehoer.py)."""
+        zubehoer = [{"id": z["id"], "name": z["name"], "hilfe": "lädt" if z["laedt"] else "", "art": "balken", "wert": z["prozent"], "text": z["text"], "bild": z["zeichen"],
+                     "rot": z["niedrig"], "haupt": False} for z in self.kern.zubehoer.liste]
+
         def geraete(v, _f):
             pfade = list(v[0]) if v else []
-            zeilen = {}
+            zeilen = []
             offen = len(pfade)
             if not pfade:
-                gib([])
+                gib(zubehoer)
 
             def eines(p, w):
                 nonlocal offen
                 offen -= 1
                 w = w[0] if w else {}
-                if w.get("Type", 1) != 1 and w.get("IsPresent", True) and w.get("Percentage") is not None:
-                    haupt = w["Type"] == 2 and w.get("PowerSupply")
-                    text = []
-                    if haupt:
-                        text.append({1: "lädt", 2: "wird benutzt", 4: "voll", 5: "wartet auf Strom", 6: "wartet"}.get(w.get("State"), ""))
-                        rest = w.get("TimeToFull" if w.get("State") == 1 else "TimeToEmpty", 0)
-                        if rest:
-                            text.append(("voll in " if w.get("State") == 1 else "reicht noch ") + dauer(rest))
-                        if 0 < w.get("Capacity", 0) <= 100:
-                            text.append(f"Zustand {w['Capacity']:.0f} % vom Neuwert")
-                        if w.get("ChargeCycles", -1) > 0:
-                            text.append(f"{w['ChargeCycles']} Mal geladen")
-                    zeilen[p] = {"id": p, "name": "Akku" if haupt else w.get("Model") or "Gerät", "hilfe": ", ".join(t for t in text if t), "art": "balken",
-                                 "wert": round(w["Percentage"]), "text": f"{w['Percentage']:.0f} %", "bild": "blitz" if w.get("State") == 1 else "akku", "rot": w["Percentage"] <= 10, "haupt": bool(haupt)}
+                if w.get("Type") == 2 and w.get("PowerSupply") and w.get("IsPresent", True) and w.get("Percentage") is not None:
+                    text = [{1: "lädt", 2: "wird benutzt", 4: "voll", 5: "wartet auf Strom", 6: "wartet"}.get(w.get("State"), "")]
+                    rest = w.get("TimeToFull" if w.get("State") == 1 else "TimeToEmpty", 0)
+                    if rest:
+                        text.append(("voll in " if w.get("State") == 1 else "reicht noch ") + dauer(rest))
+                    if 0 < w.get("Capacity", 0) <= 100:
+                        text.append(f"Zustand {w['Capacity']:.0f} % vom Neuwert")
+                    if w.get("ChargeCycles", -1) > 0:
+                        text.append(f"{w['ChargeCycles']} Mal geladen")
+                    zeilen.append({"id": p, "name": "Akku", "hilfe": ", ".join(t for t in text if t), "art": "balken",
+                                   "wert": round(w["Percentage"]), "text": f"{w['Percentage']:.0f} %", "bild": "blitz" if w.get("State") == 1 else "akku", "rot": w["Percentage"] <= 10, "haupt": True})
                 if not offen:
-                    gib(sorted(zeilen.values(), key=lambda z: (not z["haupt"], z["name"])))
+                    gib(sorted(zeilen, key=lambda z: z["id"]) + zubehoer)
             for p in pfade:
                 self.dbus("org.freedesktop.UPower", p, EIGEN, "GetAll", GLib.Variant("(s)", ("org.freedesktop.UPower.Device",)), lambda w, _f, p=p: eines(p, w))
         self.dbus("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower", "EnumerateDevices", None, geraete)

@@ -143,6 +143,9 @@
   {"id": "wuerfel", "name": "Würfel", "art": "regler", "von": 1, "bis": 6, "schritt": 1, "einheit": ""},
   {"id": "seiten", "name": "Seiten", "art": "wahl", "werte": {"4": "4", "6": "6", "8": "8", "10": "10", "12": "12", "20": "20", "100": "100"}, "zahl": true},
   {"id": "einmal", "name": "Jeden Namen nur einmal ziehen", "art": "schalter"}]},
+ {"art": "zubehoer", "name": "Akkus", "bild": "akku", "fuer": ["zuhause", "arbeit", "spielen", "technik"], "waechst": "", "hilfe": "Wie voll sind Maus, Tastatur, Kopfhörer und Spielgerät?", "einstellbar": false, "vorgabe": {"eigener": true, "nurniedrig": false}, "mehr": [
+  {"id": "eigener", "name": "Auch den Akku vom Rechner zeigen", "art": "schalter"},
+  {"id": "nurniedrig", "name": "Nur zeigen, was fast leer ist", "art": "schalter"}]},
  {"art": "netz", "name": "Internet", "bild": "wlan", "fuer": ["spielen", "technik"], "waechst": "bild", "hilfe": "Geht das Internet, und wie schnell antwortet es?", "einstellbar": false, "vorgabe": {"ziel": "1.1.1.1:443", "takt": 10, "verkehr": true}, "mehr": [
   {"id": "verkehr", "name": "Laden und Senden zeigen", "art": "schalter"},
   {"id": "takt", "name": "Messen alle", "art": "regler", "von": 2, "bis": 120, "schritt": 1, "einheit": "Sek."},

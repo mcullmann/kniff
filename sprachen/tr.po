@@ -833,10 +833,6 @@ msgstr "{0} kez dolduruldu"
 msgid "Akku"
 msgstr "Pil"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py
-msgid "Gerät"
-msgstr "Aygıt"
-
 #: rastona/auskunft.py
 msgid "Sparsam: Der Akku hält länger"
 msgstr "Tasarruflu: Pil daha uzun dayanır"
@@ -906,7 +902,7 @@ msgstr "Dizüstü bilgisayar çoğunlukla fişe takılıysa pilin ömrü uzar."
 msgid "Akku schonen"
 msgstr "Pili koru"
 
-#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
+#: rastona/auskunft.py rastona/dateien.py rastona/holen.py rastona/qml/DateiListe.qml rastona/qml/WZubehoer.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/rettung.py rastona/terminal.py
 msgid "Dieser Rechner"
 msgstr "Bu bilgisayar"
 
@@ -1004,7 +1000,7 @@ msgstr "Yazıcı ekle"
 msgid "Öffnet die Druckerverwaltung im Browser."
 msgstr "Yazıcı yönetimini tarayıcıda açar."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/qml/einstellungen/Start.qml
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/qml/einstellungen/Start.qml rastona/zubehoer.py
 msgid "Drucker"
 msgstr "Yazıcılar"
 
@@ -1489,7 +1485,7 @@ msgstr "Saati Windows ile paylaş"
 msgid "Gegen eine falsche Uhr, wenn auf diesem Rechner auch Windows startet. Die eingebaute Uhr läuft dann in Ortszeit."
 msgstr "Bu bilgisayarda Windows da açılıyorsa yanlış saati önler. İçteki saat o zaman yerel saate göre çalışır."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/widgets.json
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/widgets.json rastona/zubehoer.py
 msgid "Uhr"
 msgstr "Saat"
 
@@ -1763,6 +1759,10 @@ msgstr "Bilgisayarın adı"
 #: rastona/auskunft.py
 msgid "So heißt er im Netz."
 msgstr "Ağda bu adla görünür."
+
+#: rastona/auskunft.py rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/zubehoer.py
+msgid "Gerät"
+msgstr "Aygıt"
 
 #. {0} = os.cpu_count()
 #: rastona/auskunft.py
@@ -2801,7 +2801,7 @@ msgstr "Fosforlu kalem"
 msgid "Über den Text ziehen"
 msgstr "Yazının üzerinden geçir"
 
-#: rastona/bemalen.py
+#: rastona/bemalen.py rastona/zubehoer.py
 msgid "Stift"
 msgstr "Kalem"
 
@@ -3609,7 +3609,7 @@ msgstr "Sen bakarsın. Dokunman gerekmez, bunun için fare var."
 msgid "Monitor, Display"
 msgstr "Monitör"
 
-#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py rastona/zubehoer.py
 msgid "Maus"
 msgstr "Fare"
 
@@ -3621,7 +3621,7 @@ msgstr "Klavyenin yanındaki küçük aygıt. Ekrandaki oku hareket ettirir."
 msgid "Du schiebst sie über den Tisch und drückst ihre Tasten."
 msgstr "Onu masanın üzerinde kaydırır ve düğmelerine basarsın."
 
-#: rastona/daten/anfang.json rastona/daten/system.json
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/zubehoer.py
 msgid "Touchpad"
 msgstr "Dokunmatik yüzey"
 
@@ -3637,7 +3637,7 @@ msgstr "Üzerinde bir parmağını gezdirir ve dokunursun. İki parmak sayfayı 
 msgid "Mausfeld"
 msgstr "Touchpad"
 
-#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/funk.py rastona/zubehoer.py
 msgid "Tastatur"
 msgstr "Klavye"
 
@@ -3653,7 +3653,7 @@ msgstr "Onunla harf, sayı ve işaret yazarsın."
 msgid "Keyboard"
 msgstr "Tuş takımı"
 
-#: rastona/daten/anfang.json rastona/funk.py
+#: rastona/daten/anfang.json rastona/funk.py rastona/zubehoer.py
 msgid "Lautsprecher"
 msgstr "Hoparlör"
 
@@ -5792,6 +5792,34 @@ msgstr "Görüntülü görüşmede “Handy-Kamera” ve “Telefon mikrofonu”
 msgid "Ein iPhone kann hier nur seinen Bildschirm zeigen."
 msgstr "iPhone burada yalnızca ekranını gösterebilir."
 
+#: rastona/daten/anleitungen.json
+msgid "Akkus von Maus und Kopfhörern im Blick"
+msgstr "Fare ve kulaklık pilleri göz önünde"
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona sagt dir rechtzeitig, wenn Maus, Tastatur oder Kopfhörer fast leer sind."
+msgstr "Fare, klavye veya kulaklığın pili bitmek üzereyken Rastona sana zamanında haber verir."
+
+#: rastona/daten/anleitungen.json
+msgid "Verbinde das Gerät. Neben der Uhr erscheint sein Zeichen mit einem kleinen Balken."
+msgstr "Cihazı bağla. Saatin yanında küçük bir çubukla simgesi görünür."
+
+#: rastona/daten/anleitungen.json
+msgid "Halte die Maus darauf. Dann siehst du alle Geräte."
+msgstr "Fareyi üzerine getir. O zaman tüm cihazları görürsün."
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Klick darauf bietet dir auch das Widget „Akkus“ an."
+msgstr "Tıklayınca “Piller” widget’ı da önerilir."
+
+#: rastona/daten/anleitungen.json
+msgid "Manche Geräte verraten ihren Akkustand nicht. Sie fehlen dann in der Liste."
+msgstr "Bazı cihazlar pil durumunu bildirmez. O zaman listede yer almazlar."
+
+#: rastona/daten/anleitungen.json
+msgid "Akkus ansehen"
+msgstr "Pilleri göster"
+
 #: rastona/daten/anleitungen.json rastona/qml/umzug/Umzug.qml
 msgid "Dateien von Windows holen"
 msgstr "Windows’tan dosya al"
@@ -7341,6 +7369,26 @@ msgid "Akku anzeigen"
 msgstr "Pili göster"
 
 #: rastona/daten/optionen.json
+msgid "Akku von Maus, Tastatur und Kopfhörern"
+msgstr "Fare, klavye ve kulaklık pili"
+
+#: rastona/daten/optionen.json
+msgid "Das Zeichen erscheint, sobald ein kabelloses Gerät seinen Akkustand verrät."
+msgstr "Kablosuz bir cihaz pil durumunu bildirir bildirmez simge görünür."
+
+#: rastona/daten/optionen.json
+msgid "Immer zeigen"
+msgstr "Her zaman göster"
+
+#: rastona/daten/optionen.json
+msgid "Nur wenn einer fast leer ist"
+msgstr "Yalnızca biri bitmek üzereyken"
+
+#: rastona/daten/optionen.json
+msgid "Nicht zeigen"
+msgstr "Gösterme"
+
+#: rastona/daten/optionen.json
 msgid "Leiste festhalten"
 msgstr "Çubuğu sabitle"
 
@@ -8652,12 +8700,36 @@ msgid "Sparen, Bildschirm aus, Schlafen, Deckel"
 msgstr "Tasarruf, ekranı kapatma, uyku, kapak"
 
 #: rastona/daten/system.json
-msgid "energie batterie ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf"
-msgstr "enerji pil uyku bekleme kapak dizüstü güç tasarruf güç düğmesi standby"
+msgid "energie batterie maus tastatur kopfhörer ruhezustand bereitschaft standby deckel laptop leistung sparen einschaltknopf"
+msgstr "enerji pil fare klavye kulaklık hazırda bekletme uyku standby kapak laptop performans tasarruf güç düğmesi"
 
 #: rastona/daten/system.json
 msgid "Dieser Rechner hat keinen Akku."
 msgstr "Bu bilgisayarın pili yok."
+
+#: rastona/daten/system.json
+msgid "Maus, Tastatur und Kopfhörer"
+msgstr "Fare, klavye ve kulaklık"
+
+#: rastona/daten/system.json
+msgid "Bescheid sagen, wenn ein Akku fast leer ist"
+msgstr "Bir pil bitmek üzereyken haber ver"
+
+#: rastona/daten/system.json
+msgid "Das gilt für alles Kabellose, das seinen Akkustand verrät."
+msgstr "Pil durumunu bildiren tüm kablosuz cihazlar için geçerlidir."
+
+#: rastona/daten/system.json
+msgid "warnen zubehör controller headset batterie funkmaus bluetooth"
+msgstr "uyarı aksesuar kumanda kulaklık pil kablosuz fare bluetooth"
+
+#: rastona/daten/system.json
+msgid "Maus und Kopfhörer: fast leer ab"
+msgstr "Fare ve kulaklık: bitmek üzere sınırı"
+
+#: rastona/daten/system.json
+msgid "Ab hier wird auch das Zeichen in der Leiste auffällig."
+msgstr "Bu noktadan sonra çubuktaki simge de dikkat çeker."
 
 #: rastona/daten/system.json
 msgid "Dieser Akku lässt sich nicht begrenzen."
@@ -9648,7 +9720,7 @@ msgstr "Sağ Win tuşu"
 msgid "Weitere Umbauten"
 msgstr "Diğer değişiklikler"
 
-#: rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/handy.py rastona/handyhilfe.py rastona/qml/handy/Handy.qml paket/rastona-handy.desktop
+#: rastona/daten/system.json rastona/fehlersuche.py rastona/funk.py rastona/handy.py rastona/handyhilfe.py rastona/qml/handy/Handy.qml rastona/zubehoer.py paket/rastona-handy.desktop
 msgid "Handy"
 msgstr "Telefon"
 
@@ -12667,6 +12739,22 @@ msgstr "Yüz sayısı"
 msgid "Jeden Namen nur einmal ziehen"
 msgstr "Her adı yalnızca bir kez çek"
 
+#: rastona/daten/widgets.json rastona/qml/WZubehoer.qml
+msgid "Akkus"
+msgstr "Piller"
+
+#: rastona/daten/widgets.json
+msgid "Wie voll sind Maus, Tastatur, Kopfhörer und Spielgerät?"
+msgstr "Fare, klavye, kulaklık ve oyun kumandası ne kadar dolu?"
+
+#: rastona/daten/widgets.json
+msgid "Auch den Akku vom Rechner zeigen"
+msgstr "Bilgisayarın pilini de göster"
+
+#: rastona/daten/widgets.json
+msgid "Nur zeigen, was fast leer ist"
+msgstr "Yalnızca bitmek üzere olanları göster"
+
 #: rastona/daten/widgets.json
 msgid "Geht das Internet, und wie schnell antwortet es?"
 msgstr "İnternet çalışıyor mu ve ne kadar hızlı yanıt veriyor?"
@@ -15659,19 +15747,19 @@ msgstr "yok"
 msgid "{0} GB frei"
 msgstr "{0} GB boş"
 
-#: rastona/funk.py
+#: rastona/funk.py rastona/zubehoer.py
 msgid "Kopfhörer"
 msgstr "Kulaklık"
 
-#: rastona/funk.py
+#: rastona/funk.py rastona/zubehoer.py
 msgid "Spielgerät"
 msgstr "Oyun kolu"
 
-#: rastona/funk.py
+#: rastona/funk.py rastona/zubehoer.py
 msgid "Zeichentablett"
 msgstr "Çizim tableti"
 
-#: rastona/funk.py rastona/qml/handy/Handy.qml
+#: rastona/funk.py rastona/qml/handy/Handy.qml rastona/zubehoer.py
 msgid "Kamera"
 msgstr "Kamera"
 
@@ -17210,7 +17298,7 @@ msgstr " ve bunu yapabilen bir ses hizmeti. Ayar yeniden kapatıldı."
 msgid "rastona: Leistung:"
 msgstr "rastona: güç:"
 
-#: rastona/hausmeister.py rastona/iphone.py rastona/shell.py
+#: rastona/hausmeister.py rastona/iphone.py rastona/shell.py rastona/zubehoer.py
 msgid "Akku fast leer"
 msgstr "Pil neredeyse boş"
 
@@ -20873,6 +20961,22 @@ msgstr "Süre doldu"
 msgid "Kleine Symbole zeigen"
 msgstr "Küçük simgeleri göster"
 
+#: rastona/qml/Leiste.qml rastona/qml/WRechner.qml rastona/qml/WZubehoer.qml rastona/qml/handy/Handy.qml
+msgid ", lädt"
+msgstr ", şarj oluyor"
+
+#: rastona/qml/Leiste.qml
+msgid "Nur zeigen, wenn einer fast leer ist"
+msgstr "Yalnızca biri bitmek üzereyken göster"
+
+#: rastona/qml/Leiste.qml
+msgid "Als Widget auf den Schreibtisch"
+msgstr "Widget olarak masaüstüne koy"
+
+#: rastona/qml/Leiste.qml
+msgid "Akku und Energie …"
+msgstr "Pil ve enerji…"
+
 #. {0} = lagebild.s.netz
 #: rastona/qml/Leiste.qml rastona/qml/einstellungen/Start.qml rastona/qml/einstellungen/Wlan.qml
 msgid "Verbunden mit {0}"
@@ -23268,10 +23372,6 @@ msgstr "{0} / {1} GB"
 msgid "steht still"
 msgstr "duruyor"
 
-#: rastona/qml/WRechner.qml rastona/qml/handy/Handy.qml
-msgid ", lädt"
-msgstr ", şarj oluyor"
-
 #. {0} = dauer(a.minuten * 60)
 #: rastona/qml/WRechner.qml
 msgid ", noch {0}"
@@ -23572,6 +23672,14 @@ msgstr "Hangi yerin hava durumunu görmek istersin?"
 #: rastona/qml/WWetter.qml rastona/qml/dateien/Angaben.qml
 msgid "Ort"
 msgstr "Yer"
+
+#: rastona/qml/WZubehoer.qml
+msgid "Alles gut geladen."
+msgstr "Hepsinin şarjı iyi."
+
+#: rastona/qml/WZubehoer.qml
+msgid "Schalte deine kabellose Maus, Tastatur oder Kopfhörer ein. Sie erscheinen hier von selbst. Manche Geräte verraten ihren Akkustand nicht."
+msgstr "Kablosuz fareni, klavyeni veya kulaklığını aç. Burada kendiliğinden görünürler. Bazı cihazlar pil durumunu bildirmez."
 
 #: rastona/qml/WZufall.qml
 msgid "Kopf"
@@ -34274,6 +34382,45 @@ msgstr "Bilgi dosyanın dışını gösteriyor"
 #: rastona/windowsdatei.py
 msgid "Datei ist zu verschachtelt"
 msgstr "Dosya çok fazla iç içe"
+
+#: rastona/zubehoer.py
+msgid "Musikspieler"
+msgstr "Müzik çalar"
+
+#: rastona/zubehoer.py
+msgid "Tongerät"
+msgstr "Ses cihazı"
+
+#: rastona/zubehoer.py
+msgid "Fernbedienung"
+msgstr "Uzaktan kumanda"
+
+#: rastona/zubehoer.py
+msgid "fast leer"
+msgstr "bitmek üzere"
+
+#: rastona/zubehoer.py
+msgid "so gut wie leer"
+msgstr "bitti sayılır"
+
+#: rastona/zubehoer.py
+msgid "gut gefüllt"
+msgstr "şarjı iyi"
+
+#: rastona/zubehoer.py
+msgid "ganz voll"
+msgstr "tamamen dolu"
+
+#. {0} = z['name']
+#: rastona/zubehoer.py
+msgid "„{0}“ ist fast leer. Bitte bald laden."
+msgstr "“{0}” bitmek üzere. Lütfen yakında şarj et."
+
+#. {0} = z['name']
+#. {1} = z['prozent']
+#: rastona/zubehoer.py
+msgid "„{0}“ hat noch {1} %. Bitte bald laden."
+msgstr "“{0}” için %{1} kaldı. Lütfen yakında şarj et."
 
 #: paket/laufwerk-schloss
 msgid "Das alte Format LUKS1 merkt sich nicht, welcher Schlüssel zum Zettel gehört. Deshalb gibt es hier keinen Rettungszettel. Trage stattdessen unter „Für Experten“ einen weiteren Schlüssel ein."
