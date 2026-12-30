@@ -291,9 +291,19 @@ class Sitzung:
             geheim.schliesse_alle(trotzdem=True)
 
 
+def lege_ordner_an():
+    """Bei einem neuen Konto fehlen diese Ordner. Papierkorb (gvfsd-trash) und Oberfläche suchen sie nur beim Start und bemerkten sie später nicht mehr."""
+    for o in (Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"), einstellungen.ordner()):
+        try:
+            o.mkdir(parents=True, exist_ok=True)
+        except OSError as f:        # Eine Anmeldung ohne sie ist besser als keine.
+            print("rastona:", f, file=sys.stderr)
+
+
 def main():
     if not os.environ.get("DISPLAY"):
         sys.exit("Rastona ist eine Oberfläche: bitte im Anmeldebild als Sitzung „Rastona“ wählen.")
+    lege_ordner_an()        # bevor D-Bus Dienste startet
     if not os.environ.get("DBUS_SESSION_BUS_ADDRESS") and not os.environ.get("RASTONA_BUS") and shutil.which("dbus-run-session"):
         os.environ["RASTONA_BUS"] = "1"
         os.execvp("dbus-run-session", ["dbus-run-session", "--", *rastona.start("rastona", "sitzung")])

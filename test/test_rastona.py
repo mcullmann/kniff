@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
@@ -303,6 +304,17 @@ class Dateien(unittest.TestCase):
         for d in [*(WURZEL / "rastona").rglob("*.py"), *(p for p in (WURZEL / "paket").iterdir() if p.is_file() and p.suffix not in (".png", ".gz")), WURZEL / "installieren"]:
             for nr, z in enumerate(d.read_text("utf-8", "replace").splitlines(), 1):
                 self.assertNotRegex(z, r"""["']-m["'], *["']rastona|exec.*-m rastona|/python3 -m""", f"{d.name}:{nr}")
+
+    def test_ordner_eines_neuen_kontos(self):
+        """Fehlen sie beim Start der Dienste, geht in der ersten Sitzung nichts aus dem Papierkorb zurück."""
+        from rastona import sitzung
+        with tempfile.TemporaryDirectory() as t:
+            ohne = {k: v for k, v in os.environ.items() if k not in ("XDG_DATA_HOME", "XDG_CONFIG_HOME")}
+            for u, soll in (({}, (".local/share", ".config/rastona")), ({"XDG_DATA_HOME": t + "/d", "XDG_CONFIG_HOME": t + "/c"}, ("d", "c/rastona"))):
+                with mock.patch.dict(os.environ, {**ohne, "HOME": t, **u}, clear=True):
+                    sitzung.lege_ordner_an()
+                    sitzung.lege_ordner_an()        # ein zweites Mal schadet nicht
+                self.assertTrue(all((Path(t) / o).is_dir() for o in soll))
 
     def test_befehl(self):
         with tempfile.TemporaryDirectory() as t:
