@@ -153,6 +153,11 @@
  {"art": "server", "name": "Läuft alles?", "bild": "schild", "fuer": ["technik", "arbeit"], "waechst": "liste", "hilfe": "Grün oder rot: Webseiten, Server und Geräte im Blick", "einstellbar": true, "listen": {"liste": {"ziel": "", "text": ""}}, "vorgabe": {"liste": [], "takt": 60, "melden": true}, "mehr": [
   {"id": "takt", "name": "Nachsehen alle", "art": "regler", "von": 10, "bis": 3600, "schritt": 10, "einheit": "Sek."},
   {"id": "melden", "name": "Bescheid sagen, wenn etwas ausfällt", "art": "schalter"}]},
+ {"art": "claude", "name": "Neues von Claude", "bild": "ki", "fuer": ["arbeit", "technik"], "waechst": "liste", "hilfe": "Sagt, in welchem Projekt Claude fertig ist oder etwas wissen will", "einstellbar": true, "vorgabe": {"zeigen": "alles", "anzahl": 5, "takt": 2, "melden": true}, "mehr": [
+  {"id": "zeigen", "name": "Zeigen", "art": "wahl", "werte": {"alles": "Fragen und Fertiges", "fragen": "nur Fragen", "fertig": "nur Fertiges"}},
+  {"id": "anzahl", "name": "Fertiges", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
+  {"id": "takt", "name": "Nachsehen alle", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": "Min."},
+  {"id": "melden", "name": "Bescheid sagen, wenn es etwas Neues gibt", "art": "schalter"}]},
  {"art": "befehl", "name": "Eigener Befehl", "bild": "text", "fuer": ["technik"], "waechst": "liste", "hilfe": "Zeigt, was ein Befehl ausgibt", "einstellbar": true, "bastler": true, "vorgabe": {"befehl": "", "an": false, "alle": 60, "zeilen": 12, "klein": true}, "mehr": [
   {"id": "alle", "name": "Ausführen alle", "art": "regler", "von": 5, "bis": 3600, "schritt": 5, "einheit": "Sek."},
   {"id": "zeilen", "name": "Zeilen", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": ""},

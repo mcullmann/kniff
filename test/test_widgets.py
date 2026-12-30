@@ -113,6 +113,14 @@ KURSE = """<?xml version="1.0" encoding="UTF-8"?><gesmes:Envelope xmlns:gesmes="
 <gesmes:subject>Reference rates</gesmes:subject><Cube><Cube time='2026-12-24'><Cube currency='USD' rate='1.25'/><Cube currency='CHF' rate='0.93'/><Cube currency='XXX' rate='kaputt'/></Cube></Cube></gesmes:Envelope>"""
 
 
+VIKUNJA = [
+    {"id": 98, "title": "Garten", "updated": "2026-12-30T16:32:35+01:00", "description": "<p><strong>Claude macht gerade:</strong> Beete planen.</p><p><strong>Offene Entscheidungen:</strong> Rosen &amp; Tulpen?</p> "
+     "<p><strong>Von dir als Nächstes:</strong> <strong>Erde</strong> kaufen.</p><p><strong>In Arbeit:</strong></p><ul><li>nichts</li></ul>"
+     "<p><strong>Zuletzt erledigt:</strong></p><ul><li><p><strong>Zaun:</strong> gestrichen</p></li><li>Rasen gemäht</li></ul><p>Stand 30.12.2026</p>"},
+    {"id": 99, "title": "Haus", "updated": "kaputt", "description": "<p><strong>Von dir als Nächstes:</strong> Derzeit nichts.</p><p><strong>Offene Entscheidungen:</strong></p><ul><li>Farbe?</li><li>Tür?</li></ul><p><strong>Zuletzt erledigt:</strong></p>"},
+    {"id": 100, "title": "Alt", "is_archived": True, "description": "<p><strong>Von dir als Nächstes:</strong> x</p>"}]
+
+
 class Server(http.server.BaseHTTPRequestHandler):
     gesehen = []
 
@@ -150,6 +158,12 @@ class Server(http.server.BaseHTTPRequestHandler):
                 return self.antworte(401)
             return self.antworte(200, json.dumps({"result": "success", "data": [
                 {"id": 5, "name": "Plan.odt", "type": "file", "path": "/Common documents/Schule/Plan.odt", "last_modified_at": 1766650000}, {"id": 6, "name": "Schule", "type": "dir"}]}))
+        if p.startswith("/api/v1/projects?"):
+            if an != "Bearer marke":
+                return self.antworte(401)
+            seite = int(p.rpartition("=")[2])
+            alle = [{"id": i, "title": f"Leer {i}", "description": "<p>Nur Text</p>"} for i in range(1, 51)] + VIKUNJA
+            return self.antworte(200, json.dumps(alle[50 * seite - 50:50 * seite]))
         if p == "/kurse":
             return self.antworte(200, KURSE)
         if p == "/geht":
@@ -258,6 +272,25 @@ class Holen(unittest.TestCase):
         self.assertEqual(q["adresse"], self.a)
         f, = holen.dateien({"liste": [q]})["liste"]
         self.assertEqual((f["name"], f["wo"], f["link"], f["zeit"]), ("Zoo Tag.jpg", "Fotos", self.a + "/index.php/f/42", int(datetime(2026, 12, 25, 9, tzinfo=timezone.utc).timestamp())))
+
+    def test_claude(self):
+        d = holen.verbinde_claude({"adresse": self.a + "/projects/98?x=1", "passwort": " marke "})
+        self.assertEqual((d["adresse"], self.tresor), (self.a, {"claude": {"adresse": self.a, "token": "marke"}}))
+        self.assertNotIn("marke", json.dumps(d))
+        garten, haus = holen.claude({})["projekte"]
+        self.assertEqual(garten, {"nr": 98, "name": "Garten", "zeit": 1798644755, "link": self.a + "/projects/98", "frage": "Erde kaufen.", "offen": "Rosen & Tulpen?",
+                                  "fertig": ["Zaun: gestrichen", "Rasen gemäht"]})
+        self.assertEqual((haus["frage"], haus["offen"], haus["fertig"], haus["zeit"]), ("", "Farbe? Tür?", [], 0))
+        self.assertTrue(all(g[0] == "GET" for g in Server.gesehen))
+        with self.assertRaisesRegex(holen.Fehler, "Token"):
+            holen.verbinde_claude({"adresse": self.a, "passwort": "falsch"})
+        self.assertEqual(list(self.tresor), ["claude"])
+
+    def test_leere_fragen(self):
+        for text in ("Nichts.", "Derzeit nichts", "Zurzeit nichts zu tun.", "Keine offen", "–", "Keine Entscheidungen offen", "Nichts, Claude arbeitet weiter."):
+            self.assertTrue(holen.LEER.match(text), text)
+        for text in ("Nichts Neues kaufen, bevor der Test läuft", "Keine Sorge: Bitte Erde kaufen", "Den Test starten"):
+            self.assertFalse(holen.LEER.match(text), text)
 
     def test_wetter_und_schlagzeilen(self):
         with mock.patch.object(holen, "WETTER", self.a + "/wetter"):
@@ -518,6 +551,34 @@ class Aufbau(unittest.TestCase):
             self.assertNotIn("speicher", json.loads(dateien[0].read_text()))
             self.assertIn("nicht geklappt", widgets.Widgets.lege_ab(w, dateien[0] / "x"))
 
+    def test_claude_meldet(self):
+        w = mock.MagicMock(claude_={"projekte": {}, "liste": []})
+        w.alle.return_value = [widgets.widget("claude", zeigen="fragen")]
+        p = {"nr": 1, "name": "Garten", "zeit": 1, "link": "https://x/1", "frage": "", "offen": "", "fertig": []}
+        da = lambda *projekte: widgets.Widgets.claude_da(w, list(projekte))      # noqa: E731
+        da(p)
+        da({**p, "frage": "Erde?", "fertig": ["Zaun"]})
+        w.k.selbstmeldung.assert_called_once()
+        titel, text, _, tun = w.k.selbstmeldung.call_args.args
+        self.assertEqual((titel, text), ("Frage: Garten", "Erde?"))
+        tun()
+        w.oeffne.assert_called_once_with("", "https://x/1")
+        w.k.selbstmeldung.reset_mock()
+        da(*({**p, "nr": n, "frage": "neu"} for n in range(1, 8)))
+        w.k.selbstmeldung.assert_called_once()
+        w.alle.return_value[0]["o"]["melden"] = False
+        da({**p, "frage": "noch neuer"})
+        w.k.selbstmeldung.assert_called_once()
+
+    def test_claude_adresse_bleibt_hier(self):
+        with tempfile.TemporaryDirectory() as o:
+            w = mock.MagicMock(d=widgets.gueltig({"allgemein": {"claude": "https://geheim.example"}}), datei=Path(o, "widgets.json"))
+            widgets.Widgets.lege_ab(w, Path(o))
+            datei, = Path(o).iterdir()
+            self.assertNotIn("geheim", datei.read_text())
+            widgets.Widgets.uebernimm(w, datei)
+            self.assertEqual(w.d["allgemein"]["claude"], "https://geheim.example")
+
     def test_andocken(self):
         w = mock.MagicMock(masse={"a": (344, 300)})
         d = widgets.gueltig({"spalten": [[{"id": "a", "art": "kalender"}, {"id": "b", "art": "notiz"}]]})["spalten"][0]
@@ -593,6 +654,29 @@ class Werk(unittest.TestCase):
                          [{"text": "a", "zahl": 3, "an": False, "tage": ["x"]}, {"text": "b", "zahl": widgetwerk.GROSS, "an": False, "tage": []}])
         self.assertEqual(widgetwerk.reine_liste("x", f), [])
         self.assertEqual(len(widgetwerk.reine_liste([{"text": "a"}] * 9999, f)), widgetwerk.VIELE)
+
+    def test_neues_von_claude(self):
+        def p(nr=1, frage="", offen="", fertig=(), zeit=10):
+            return {"nr": nr, "name": f"P{nr}", "zeit": zeit, "link": f"https://x/{nr}", "frage": frage, "offen": offen, "fertig": list(fertig)}
+        neues, leer = widgetwerk.neues_von_claude, {"projekte": {}, "liste": []}
+        kurz = lambda liste: [(m["nr"], m["art"], m["text"]) for m in liste]        # noqa: E731
+        a, neu = neues(leer, [p(1, "Erde?", "Rosen?", ["b", "a"]), p(2, zeit=20)])
+        self.assertEqual((kurz(a["liste"]), neu), ([("1", "frage", "Erde?"), ("1", "fertig", "b")], []), "Am Anfang nur der jetzige Stand, ohne Meldung")
+        b, neu = neues(a, [p(1, "Erde?", "Rosen?", ["b", "a"], 30), p(2)])
+        self.assertEqual((b["liste"], neu), (a["liste"], []))
+        c, neu = neues(b, [p(1, "Erde?", "Rosen?", ["d", "c", "b, umformuliert", "a"], 40), p(2, "Farbe?", zeit=50)])
+        self.assertEqual(kurz(neu), [("1", "fertig", "d"), ("1", "fertig", "c"), ("1", "fertig", "b, umformuliert"), ("2", "frage", "Farbe?")])
+        self.assertEqual(kurz(c["liste"])[:2], [("2", "frage", "Farbe?"), ("1", "frage", "Erde?")])
+        c["liste"] = [m for m in c["liste"] if m["nr"] != "2"]
+        d, neu = neues(c, [p(1, "", "Rosen?", ["d", "c"], 60), p(2, "Farbe?", zeit=70)])
+        self.assertEqual((neu, kurz(d["liste"])[0]), ([], ("1", "frage", "Rosen?")), "Beantwortetes geht, Weggeklicktes bleibt weg")
+        e, neu = neues(d, [p(1, fertig=[]), p(2, "Farbe?")])
+        self.assertEqual((neu, [m for m in e["liste"] if m["art"] == "frage"]), ([], []))
+        self.assertEqual(neues(e, [p(1, fertig=["d", "c"])])[1], [], "Fehlt die Liste kurz, ist danach nicht alles neu")
+        self.assertEqual(neues(e, [])[0], leer, "Das Projekt gibt es nicht mehr")
+        self.assertEqual(widgetwerk.claude_gemerkt(json.loads(json.dumps(e))), e)
+        for unsinn in (None, 3, {}, {"projekte": [], "liste": []}, {"projekte": {"1": 3}, "liste": []}, {"projekte": {}, "liste": [{"id": 1}]}):
+            self.assertEqual(widgetwerk.claude_gemerkt(unsinn), leer)
 
     def test_muellabfuhr(self):
         w = {"art": "muell", "o": self.o("muell", liste=[{"text": "Papier", "tag": "2026-01-07", "wochen": 2, "farbe": ""}, {"text": "Bio", "tag": "2026-01-14", "wochen": 1, "farbe": ""}])}

@@ -1,5 +1,6 @@
 """Rechenregeln einzelner Widgets, die auch ohne sichtbare Oberfläche gelten: Listen säubern, Erinnerungen, Lernzeit, Stempeluhr. Ohne Qt."""
 import csv
+import hashlib
 import io
 from datetime import date, datetime, timedelta
 
@@ -87,6 +88,57 @@ def erinnerungen(widget, jetzt):
     if aus:
         o["gemeldet"] = str(heute)
     return aus
+
+
+# ---------------------------------------------------------------- Neues von Claude
+def neues_von_claude(alt, projekte):
+    """Vergleicht den Stand der Projekte mit dem letzten. alt und Ergebnis: {"projekte": je Nummer Frage, Offenes und Fertiges, "liste": Meldungen}.
+    Dazu kommt, was gerade neu ist. Beim allerersten Mal ist nichts neu, die Liste zeigt dann den jetzigen Stand."""
+    erstes = not alt["projekte"]
+    stand, liste, neu = {}, [], []
+    for p in projekte:
+        nr, vor = str(p["nr"]), alt["projekte"].get(str(p["nr"]))
+        bisher = [m for m in alt["liste"] if m["nr"] == nr]
+
+        def melde(art, text, dazu=""):
+            m = {"id": hashlib.sha1(f"{nr} {art} {p['zeit']} {text}".encode()).hexdigest()[:12], "nr": nr, "art": art, "text": text, "dazu": dazu,
+                 "zeit": p["zeit"], "projekt": p["name"], "link": p["link"]}
+            liste.append(m)
+            if not erstes:
+                neu.append(m)
+        frage, offen = p["frage"], p["offen"]
+        if vor and (vor["frage"], vor["offen"]) == (frage, offen):
+            liste += [m for m in bisher if m["art"] == "frage"]        # weggeklickt bleibt weg, bis Claude etwas anderes fragt
+        elif frage and (not vor or vor["frage"] != frage):
+            melde("frage", frage, offen)
+        elif offen and (not vor or vor["offen"] != offen):
+            melde("frage", offen, frage)
+        elif frage or offen:        # eine von beiden ist beantwortet, die andere steht noch da
+            liste += [{**m, "text": frage or offen, "dazu": ""} for m in bisher if m["art"] == "frage"]
+        # Das Neueste steht oben. Neu ist, was über dem ersten Bekannten steht; ein umformulierter alter Punkt zählt so nicht.
+        kennt = set(vor["fertig"]) if vor else set()
+        bis = next((i for i, t in enumerate(p["fertig"]) if t in kennt), 1 if kennt or not vor else 5)
+        for t in p["fertig"][:min(bis, 5)]:
+            melde("fertig", t)
+        liste += [m for m in bisher if m["art"] == "fertig"]
+        stand[nr] = {"frage": frage, "offen": offen, "fertig": p["fertig"][:30] or (vor["fertig"] if vor else [])}
+    liste = [{**m, "projekt": next(p["name"] for p in projekte if str(p["nr"]) == m["nr"])} for m in liste]
+    liste.sort(key=lambda m: -m["zeit"])
+    fragen, fertig = ([m for m in liste if m["art"] == a] for a in ("frage", "fertig"))
+    return {"projekte": stand, "liste": fragen + fertig[:60]}, neu
+
+
+def claude_gemerkt(d):
+    """Der gespeicherte Stand, soweit er ganz ist; sonst beginnt der Vergleich von vorn."""
+    text = lambda x, *k: isinstance(x, dict) and all(isinstance(x.get(i), str) for i in k)      # noqa: E731
+    leer = {"projekte": {}, "liste": []}
+    if not isinstance(d, dict) or not isinstance(d.get("projekte"), dict) or not isinstance(d.get("liste"), list):
+        return leer
+    if not all(text(p, "frage", "offen") and isinstance(p.get("fertig"), list) and all(isinstance(t, str) for t in p["fertig"]) for p in d["projekte"].values()):
+        return leer
+    if not all(text(m, "id", "nr", "art", "text", "dazu", "projekt", "link") and type(m.get("zeit")) is int for m in d["liste"]):
+        return leer
+    return {k: d[k] for k in leer}
 
 
 # ---------------------------------------------------------------- Lernzeit

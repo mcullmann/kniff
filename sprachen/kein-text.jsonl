@@ -835,3 +835,6 @@
 ["rastona/design.py", "Normal"]
 ["rastona/mitnehmen.py", "Email"]
 ["rastona/programme.py", " (Flatpak)"]
+["rastona/holen.py", "von \\w+ als nächstes"]
+["rastona/holen.py", "[\\W_]*$|(\\w+ ){0,3}(nichts|keine?)( (offen|nötig|weiter|weiteres|zu tun|entscheidung(en)?|fragen?|mehr|neues))*(, .*|\\W*)$"]
+"Vikunja"

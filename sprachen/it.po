@@ -523,7 +523,7 @@ msgstr "Quello che c’è si trova"
 msgid "Sie liegt"
 msgstr "Si trova"
 
-#: rastona/aufnehmen.py rastona/auskunft.py rastona/daten/rundgang.json rastona/kistelle.py
+#: rastona/aufnehmen.py rastona/auskunft.py rastona/daten/rundgang.json rastona/kistelle.py rastona/widgets.py
 msgid "Ansehen"
 msgstr "Guarda"
 
@@ -7357,7 +7357,7 @@ msgstr "Campo"
 msgid "Nur Lupe"
 msgstr "Solo lente"
 
-#: rastona/daten/optionen.json rastona/terminal.py
+#: rastona/daten/optionen.json rastona/qml/WClaude.qml rastona/terminal.py
 msgid "Ausblenden"
 msgstr "Nascondi"
 
@@ -9813,7 +9813,7 @@ msgstr "Foto, file e notifiche"
 msgid "iphone android smartphone telefon kde connect qr code fotos übertragen airdrop whatsapp benachrichtigungen"
 msgstr "iphone android smartphone telefono cellulare kde connect codice qr foto trasferire airdrop whatsapp notifiche"
 
-#: rastona/daten/system.json rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WDateien.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Wlan.qml rastona/qml/handy/Handy.qml
+#: rastona/daten/system.json rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WClaude.qml rastona/qml/WDateien.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Wlan.qml rastona/qml/handy/Handy.qml
 msgid "Verbinden"
 msgstr "Collega"
 
@@ -12868,6 +12868,34 @@ msgstr "Controlla ogni"
 msgid "Bescheid sagen, wenn etwas ausfällt"
 msgstr "Avvisa se qualcosa non risponde"
 
+#: rastona/daten/widgets.json rastona/qml/WClaude.qml rastona/widgets.py
+msgid "Neues von Claude"
+msgstr "Novità da Claude"
+
+#: rastona/daten/widgets.json
+msgid "Sagt, in welchem Projekt Claude fertig ist oder etwas wissen will"
+msgstr "Dice in quale progetto Claude ha finito o ha una domanda"
+
+#: rastona/daten/widgets.json
+msgid "Fragen und Fertiges"
+msgstr "Domande e lavori finiti"
+
+#: rastona/daten/widgets.json
+msgid "nur Fragen"
+msgstr "solo domande"
+
+#: rastona/daten/widgets.json
+msgid "nur Fertiges"
+msgstr "solo lavori finiti"
+
+#: rastona/daten/widgets.json
+msgid "Fertiges"
+msgstr "Lavori finiti"
+
+#: rastona/daten/widgets.json
+msgid "Bescheid sagen, wenn es etwas Neues gibt"
+msgstr "Avvisami quando c’è qualcosa di nuovo"
+
 #: rastona/daten/widgets.json
 msgid "Zeigt, was ein Befehl ausgibt"
 msgstr "Mostra che cosa risponde un comando"
@@ -15884,7 +15912,7 @@ msgstr "Bluetooth non si può accendere. Sul computer c’è un tasto o un inter
 msgid "Das hat nicht geklappt. Ist das Gerät an und in der Nähe?"
 msgstr "Non ha funzionato. Il dispositivo è acceso e vicino?"
 
-#: rastona/funk.py rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WDateien.qml rastona/qml/einstellungen/Wlan.qml
+#: rastona/funk.py rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WClaude.qml rastona/qml/WDateien.qml rastona/qml/einstellungen/Wlan.qml
 msgid "Verbinde …"
 msgstr "Collegamento…"
 
@@ -17476,14 +17504,6 @@ msgstr "Fatto. I programmi lo usano adesso, Rastona stesso dopo il prossimo acce
 msgid "Das startet Rastona selbst: Einstellungen, „Leichter bedienen“."
 msgstr "Questo lo avvia Rastona: Impostazioni, «Più facile da usare»."
 
-#: rastona/holen.py rastona/webseiten.py
-msgid "Diese Adresse stimmt nicht."
-msgstr "Questo indirizzo non è giusto."
-
-#: rastona/holen.py
-msgid "Passwörter gehen nur über sichere Adressen. Die Adresse muss mit https:// anfangen."
-msgstr "Le password passano solo da indirizzi sicuri. L’indirizzo deve cominciare con https://."
-
 #: rastona/holen.py
 msgid "Name oder Passwort stimmen nicht."
 msgstr "Nome o password non sono giusti."
@@ -17499,6 +17519,14 @@ msgstr "A questo indirizzo non c’è niente."
 #: rastona/holen.py
 msgid "Zu viele Anfragen. Bitte später noch einmal."
 msgstr "Troppe richieste. Riprova più tardi, per favore."
+
+#: rastona/holen.py rastona/webseiten.py
+msgid "Diese Adresse stimmt nicht."
+msgstr "Questo indirizzo non è giusto."
+
+#: rastona/holen.py
+msgid "Passwörter gehen nur über sichere Adressen. Die Adresse muss mit https:// anfangen."
+msgstr "Le password passano solo da indirizzi sicuri. L’indirizzo deve cominciare con https://."
 
 #. {0} = e.code
 #: rastona/holen.py
@@ -17593,6 +17621,14 @@ msgstr "{0}: la risposta non si può leggere."
 #: rastona/holen.py
 msgid "In der Adresse fehlt die Nummer deines kDrive. Öffne kDrive im Browser und kopiere die ganze Adresse."
 msgstr "Nell’indirizzo manca il numero del tuo kDrive. Apri kDrive nel browser e copia tutto l’indirizzo."
+
+#: rastona/holen.py
+msgid "Unter dieser Adresse antwortet kein Vikunja."
+msgstr "A questo indirizzo non risponde nessun Vikunja."
+
+#: rastona/holen.py
+msgid "Vikunja nimmt das Token nicht an. Hast du es ganz kopiert, und darf es Projekte lesen?"
+msgstr "Vikunja non accetta il token. L’hai copiato tutto, e può leggere i progetti?"
 
 #: rastona/holen.py
 msgid "Bitte einen Ordner mit Bildern auswählen."
@@ -18832,7 +18868,7 @@ msgstr ""
 "La tua risposta: {1}"
 
 #. {0} = frage
-#: rastona/kifrage.py
+#: rastona/kifrage.py rastona/widgets.py
 msgid "Frage: {0}"
 msgstr "Domanda: {0}"
 
@@ -20252,7 +20288,7 @@ msgstr "Questo archivio qui non esiste."
 msgid "Hier ist Platz für einen zweiten Speicher."
 msgstr "Qui c’è posto per un secondo archivio."
 
-#: rastona/qml/DateiListe.qml rastona/qml/WNachrichten.qml
+#: rastona/qml/DateiListe.qml rastona/qml/WClaude.qml rastona/qml/WNachrichten.qml
 msgid "Schaue nach …"
 msgstr "Guardo…"
 
@@ -20281,7 +20317,7 @@ msgstr "di {0}"
 msgid "Ordner öffnen"
 msgstr "Apri cartella"
 
-#: rastona/qml/DateiListe.qml rastona/qml/WNachrichten.qml rastona/qml/WTermine.qml
+#: rastona/qml/DateiListe.qml rastona/qml/WClaude.qml rastona/qml/WNachrichten.qml rastona/qml/WTermine.qml
 msgid "Mehr zeigen"
 msgstr "Mostra altro"
 
@@ -20484,7 +20520,7 @@ msgstr "Fai una pausa"
 msgid "Weiter: {0}"
 msgstr "Continua: {0}"
 
-#: rastona/qml/ErsteSchritte.qml rastona/qml/KiFeld.qml rastona/qml/KiProgramme.qml rastona/qml/Setupwahl.qml rastona/qml/WGeburtstage.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml rastona/qml/anfang/Anleitung.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Kasten.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml
+#: rastona/qml/ErsteSchritte.qml rastona/qml/KiFeld.qml rastona/qml/KiProgramme.qml rastona/qml/Setupwahl.qml rastona/qml/WClaude.qml rastona/qml/WGeburtstage.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml rastona/qml/anfang/Anleitung.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Kasten.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Fertig"
 msgstr "Fatto"
 
@@ -21121,7 +21157,7 @@ msgid "Akku und Energie …"
 msgstr "Batteria ed energia…"
 
 #. {0} = lagebild.s.netz
-#: rastona/qml/Leiste.qml rastona/qml/einstellungen/Start.qml rastona/qml/einstellungen/Wlan.qml
+#: rastona/qml/Leiste.qml rastona/qml/WClaude.qml rastona/qml/einstellungen/Start.qml rastona/qml/einstellungen/Wlan.qml
 msgid "Verbunden mit {0}"
 msgstr "Collegato a {0}"
 
@@ -22621,6 +22657,55 @@ msgstr "Il risultato compare nel widget. Il comando funziona solo finché i widg
 msgid "Übernehmen"
 msgstr "Applica"
 
+#. {0} = fragen.length
+#: rastona/qml/WClaude.qml
+msgid "Claude wartet auf dich ({0})"
+msgstr "Claude ti aspetta ({0})"
+
+#: rastona/qml/WClaude.qml
+msgid "Hier steht, in welchem Projekt Claude fertig ist oder etwas von dir wissen will."
+msgstr "Qui vedi in quale progetto Claude ha finito o vuole sapere qualcosa da te."
+
+#: rastona/qml/WClaude.qml rastona/qml/WMeldungen.qml
+msgid "Nichts Neues."
+msgstr "Niente di nuovo."
+
+#: rastona/qml/WClaude.qml
+msgid "Frage"
+msgstr "Domanda"
+
+#: rastona/qml/WClaude.qml
+msgid "In Vikunja öffnen"
+msgstr "Apri in Vikunja"
+
+#: rastona/qml/WClaude.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/handy/Handy.qml
+msgid "Trennen"
+msgstr "Scollega"
+
+#: rastona/qml/WClaude.qml
+msgid "Claude schreibt den Stand deiner Projekte in deine Aufgabenverwaltung Vikunja. Rastona liest ihn dort."
+msgstr "Claude scrive lo stato dei tuoi progetti nel tuo gestore di attività Vikunja. Rastona lo legge lì."
+
+#: rastona/qml/WClaude.qml
+msgid "Adresse deines Vikunja"
+msgstr "Indirizzo del tuo Vikunja"
+
+#: rastona/qml/WClaude.qml rastona/qml/WDateien.qml
+msgid "Seite für das Token öffnen"
+msgstr "Apri la pagina del token"
+
+#: rastona/qml/WClaude.qml
+msgid "Dort ist schon alles ausgefüllt. Klick auf den Knopf zum Erstellen, kopiere das Token und füge es hier ein."
+msgstr "Lì è già tutto compilato. Fai clic sul pulsante per crearlo, copia il token e incollalo qui."
+
+#: rastona/qml/WClaude.qml rastona/qml/WDateien.qml
+msgid "Token"
+msgstr "Token"
+
+#: rastona/qml/WClaude.qml rastona/qml/WDateien.qml
+msgid "Die Zugangsdaten bleiben auf diesem Rechner, im Schlüsselbund. Rastona liest nur, es ändert nichts."
+msgstr "I dati di accesso restano su questo computer, nel portachiavi. Rastona legge soltanto, non cambia niente."
+
 #: rastona/qml/WCountdown.qml
 msgid "Woche "
 msgstr "settimana "
@@ -22700,10 +22785,6 @@ msgid "Adresse deines kDrive"
 msgstr "Indirizzo del tuo kDrive"
 
 #: rastona/qml/WDateien.qml
-msgid "Token"
-msgstr "Token"
-
-#: rastona/qml/WDateien.qml
 msgid "Passwort: ein App-Passwort aus den Einstellungen deiner Nextcloud unter „Sicherheit“."
 msgstr "Password: una password per app dalle impostazioni del tuo Nextcloud, in «Sicurezza»."
 
@@ -22759,14 +22840,6 @@ msgstr "Per questo il tuo computer ha bisogno di un altro piccolo programma (Acc
 #: rastona/qml/WDateien.qml
 msgid "{0} verbinden"
 msgstr "Collega {0}"
-
-#: rastona/qml/WDateien.qml
-msgid "Seite für das Token öffnen"
-msgstr "Apri la pagina del token"
-
-#: rastona/qml/WDateien.qml
-msgid "Die Zugangsdaten bleiben auf diesem Rechner, im Schlüsselbund. Rastona liest nur, es ändert nichts."
-msgstr "I dati di accesso restano su questo computer, nel portachiavi. Rastona legge soltanto, non cambia niente."
 
 #: rastona/qml/WDateien.qml rastona/qml/WPasswort.qml
 msgid "Wird eingerichtet …"
@@ -23156,10 +23229,6 @@ msgstr "{0} minuti di lavoro, {1} minuti di pausa"
 #: rastona/qml/WMeldungen.qml
 msgid "Alle löschen"
 msgstr "Elimina tutto"
-
-#: rastona/qml/WMeldungen.qml
-msgid "Nichts Neues."
-msgstr "Niente di nuovo."
 
 #. {0} = (K.meldungen.length - feld.anzahl)
 #: rastona/qml/WMeldungen.qml
@@ -27546,10 +27615,6 @@ msgstr "I tuoi dispositivi"
 #: rastona/qml/einstellungen/Bluetooth.qml
 msgid ", verbunden"
 msgstr ", collegato"
-
-#: rastona/qml/einstellungen/Bluetooth.qml rastona/qml/handy/Handy.qml
-msgid "Trennen"
-msgstr "Scollega"
 
 #: rastona/qml/einstellungen/Bluetooth.qml
 msgid "Datei senden …"
@@ -34342,6 +34407,16 @@ msgstr "Adesso, alle {0}"
 #: rastona/widgets.py
 msgid "{0}:{1} Minuten"
 msgstr "{0}:{1} minuti"
+
+#. {0} = len(neu)
+#: rastona/widgets.py
+msgid "{0} Meldungen aus deinen Projekten"
+msgstr "{0} messaggi dai tuoi progetti"
+
+#. {0} = m['projekt']
+#: rastona/widgets.py
+msgid "Fertig: {0}"
+msgstr "Finito: {0}"
 
 #: rastona/widgets.py
 msgid "rastona: Nachsehen im Netz misslang:"

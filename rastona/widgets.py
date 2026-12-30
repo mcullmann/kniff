@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import sys
+import textwrap
 import threading
 import time
 import uuid
@@ -38,7 +39,8 @@ SPALTEN = 5                             # höchstens; ab Werk sind es drei
 JEDES = {"name": "", "farbe": "", "immer": False, "ebene": "tisch", "schirm": "", "ecke": "", "dx": 14, "dy": 14, "oben": False, "kbreite": 0, "khoehe": 0, "zoom": 100, "deckkraft": 86}
 GRENZEN = {"dx": (0, 20000), "dy": (0, 20000), "kbreite": (0, 4000), "khoehe": (0, 4000), "zoom": (50, 300), "deckkraft": (0, 100)}
 KLEINSTES = (140, 60)                   # Breite und Höhe, 0 heißt jeweils: von allein
-ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False}
+ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False,
+             "claude": ""}      # Adresse von Vikunja, sobald „Neues von Claude“ verbunden ist
 ANFANG = [["uhr", "wetter", "dateien"], ["kalender", "meldungen"], [], [], []]
 FARBEN = ["#3b82f6", "#e0533d", "#2ba56b", "#b45ad6", "#e39a13", "#17a2b8", "#d6457f", "#7a7f87"]
 FRISCH = {"wetter": 1800, "nachrichten": 1800, "dateien": 180, "fotos": 86400, "fresser": 86400, "kalender": 900, "quellen": 60, "kurse": 43200}      # Sekunden
@@ -240,6 +242,7 @@ class Widgets(QObject):
     randGeaendert = pyqtSignal()
     schirmeGeaendert = pyqtSignal()
     verbunden = pyqtSignal(str, str)        # wofür, Fehlertext (leer: hat geklappt)
+    claudeGeaendert = pyqtSignal()
     orteGefunden = pyqtSignal(str, "QVariant")
 
     def __init__(self, k):
@@ -250,6 +253,8 @@ class Widgets(QObject):
         self.d = lade_aufbau(self.datei)
         m = lies_json(self.merkdatei)
         self.daten_, self.fremd = gemerktes(m)
+        self.claude_ = {**widgetwerk.claude_gemerkt(m.get("claude")), "fehler": "", "laedt": False, "geholt": False}
+        self.claude_versucht = 0
         self.quellen_ = {"quellen": [], "kalenderkonten": [], "rclone": False, "onlinekonten": False}
         self.modelle = [Zeilen(["id", "art", "o"], self) for _ in range(SPALTEN)]
         self.grund = Zeilen(["id", "art", "o"], self)
@@ -270,7 +275,7 @@ class Widgets(QObject):
         self.sichern = QTimer(self, singleShot=True, interval=500)
         self.sichern.timeout.connect(self.speichere)
         self.merken = QTimer(self, singleShot=True, interval=2000)
-        self.merken.timeout.connect(lambda: einstellungen.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd}))
+        self.merken.timeout.connect(lambda: einstellungen.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd, "claude": {k: self.claude_[k] for k in ("projekte", "liste")}}))
         self.uhr = QTimer(self, interval=15000)
         self.uhr.timeout.connect(self.schlag)
         self.gesehen = datetime.now()
@@ -616,7 +621,7 @@ class Widgets(QObject):
         name = f"rastona-widgets-{date.today()}"
         ziel = next(z for z in (ordner / f"{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
         try:
-            einstellungen.sichere(ziel, {"rastona-widgets": 1, **{k: self.d[k] for k in ("spalten", "allgemein", "eigene")}})
+            einstellungen.sichere(ziel, {"rastona-widgets": 1, **{k: self.d[k] for k in ("spalten", "eigene")}, "allgemein": {**self.d["allgemein"], "claude": ""}})
         except OSError as e:
             return f"Das Speichern hat nicht geklappt: {e.strerror}"
         return f"Gespeichert: {ziel}"
@@ -645,6 +650,7 @@ class Widgets(QObject):
                 w["o"]["an"] = False
         kopie = self.datei.with_suffix(".vorher.json")
         einstellungen.sichere(kopie, self.d)
+        neu["allgemein"]["claude"] = self.d["allgemein"]["claude"]
         self.d = {**neu, "kalender": self.d["kalender"], "speicher": self.d["speicher"]}
         self.daten_, self.versucht, self.entfernt = {}, {}, None
         self.geaendert()
@@ -838,6 +844,7 @@ class Widgets(QObject):
                 self.frische_auf(w)
         self.lies_quellen()
         self.hole_kalender()
+        self.hole_claude()
         self.lies_musik()
         self.stelle_uhr()
         self.rechner_["takt"] = None
@@ -858,6 +865,7 @@ class Widgets(QObject):
                 self.frische_auf(w, True)
         self.lies_quellen(True)
         self.hole_kalender(True)
+        self.hole_claude(True)
 
     @pyqtSlot(str)
     def ortSuchen(self, name):
@@ -887,9 +895,8 @@ class Widgets(QObject):
     def merke_verbindung(self, wofuer, a, name):
         """Sagt Bescheid, ob eine Verbindung geklappt hat. Ist die Fläche schon zu, kommt eine Meldung."""
         fehler = a.get("fehler", "")
-        if self.offen:
-            self.verbunden.emit(wofuer, fehler)
-        else:
+        self.verbunden.emit(wofuer, fehler)     # auch für Widgets auf dem Schreibtisch, sonst warteten sie ewig
+        if not self.offen and not any(w["art"] == wofuer for w in self.sichtbare()):
             self.k.selbstmeldung(name, fehler or "Verbunden. Du findest alles bei der Uhr.")
         return not fehler
 
@@ -1304,6 +1311,7 @@ class Widgets(QObject):
             self.gesehen = jetzt
         for w in self.sichtbare():
             self.frische_auf(w, geduld=300)
+        self.hole_claude()
 
     @staticmethod
     def lang(s):
@@ -1314,6 +1322,78 @@ class Widgets(QObject):
                     if os.path.exists(p)), None)
         if ton and shutil.which("paplay"):
             self.k.befehle.los(["paplay", ton])
+
+    # ------------------------------------------------------------ Neues von Claude
+    @pyqtProperty("QVariant", notify=claudeGeaendert)
+    def claude(self):
+        return {k: v for k, v in self.claude_.items() if k != "projekte"}
+
+    def hole_claude(self, erzwinge=False):
+        """Sieht in Vikunja nach, solange ein Widget zu sehen ist oder Bescheid sagen soll. Mehrere Widgets teilen sich einen Abruf."""
+        sichtbar = {w["id"] for w in self.sichtbare()}
+        takte = [w["o"]["takt"] for w in self.alle() if w["art"] == "claude" and (w["id"] in sichtbar or w["o"]["melden"])]
+        adresse = self.d["allgemein"]["claude"]
+        if not takte or not adresse or not erzwinge and time.time() - self.claude_versucht < min(takte) * 60:
+            return
+
+        def da(a):
+            if self.d["allgemein"]["claude"] != adresse:        # inzwischen getrennt
+                return
+            if "fehler" in a:
+                self.claude_.update(laedt=False, fehler=a["fehler"])
+                self.claudeGeaendert.emit()
+            else:
+                self.claude_da(a["projekte"])
+        self.claude_versucht = time.time()
+        if self.auftrag("claude", {"was": "claude", "fragen": erzwinge}, da):
+            self.claude_["laedt"] = True
+            self.claudeGeaendert.emit()
+
+    def claude_da(self, projekte):
+        stand, neu = widgetwerk.neues_von_claude(self.claude_, projekte)
+        self.claude_ = {**stand, "fehler": "", "laedt": False, "geholt": True}
+        self.claudeGeaendert.emit()
+        self.merken.start()
+        zeigen = {w["o"]["zeigen"] for w in self.alle() if w["art"] == "claude" and w["o"]["melden"]}
+        neu = [m for m in neu if zeigen & {"alles", "fragen" if m["art"] == "frage" else "fertig"}]
+        je = list({(m["nr"], m["art"]): m for m in reversed(neu)}.values())       # von jedem Projekt nur das Neueste
+        if len(je) > 4:       # der Rechner war länger aus
+            self.k.selbstmeldung("Neues von Claude", f"{len(neu)} Meldungen aus deinen Projekten", "Ansehen", lambda: self.k.zeige("zeit"), bild="rastona-frage")
+            return
+        for m in je:
+            text = textwrap.shorten(m["text"], 200, placeholder=" …")
+            self.k.selbstmeldung(f"Frage: {m['projekt']}" if m["art"] == "frage" else f"Fertig: {m['projekt']}", text, "Ansehen", lambda link=m["link"]: self.oeffne("", link),
+                                 bild="rastona-frage" if m["art"] == "frage" else "rastona-fertig")
+
+    @pyqtSlot(str, str)
+    def verbindeClaude(self, adresse, token):
+        def da(a):
+            if self.merke_verbindung("claude", a, "Neues von Claude"):
+                self.d["allgemein"]["claude"] = a["adresse"]
+                self.claude_ = {"projekte": {}, "liste": []}
+                self.claude_versucht = time.time()
+                self.claude_da(a["projekte"])
+                self.aufbauGeaendert.emit()
+                self.sichern.start()
+        self.auftrag("verbinde", {"was": "verbinde_claude", "adresse": adresse, "passwort": token}, da)
+
+    @pyqtSlot()
+    def trenneClaude(self):
+        self.d["allgemein"]["claude"] = ""
+        self.claude_ = {"projekte": {}, "liste": [], "fehler": "", "laedt": False, "geholt": False}
+        self.claude_versucht = 0
+        self.vergiss(holen.CLAUDE)
+        self.claudeGeaendert.emit()
+        self.aufbauGeaendert.emit()
+        self.sichern.start()
+        self.merken.start()
+
+    @pyqtSlot(str)
+    def claudeGelesen(self, kennung):
+        """Nimmt eine Meldung aus der Liste, nur auf diesem Rechner."""
+        self.claude_["liste"] = [m for m in self.claude_["liste"] if m["id"] != kennung]
+        self.claudeGeaendert.emit()
+        self.merken.start()
 
     # ------------------------------------------------------------ Musik
     @pyqtProperty("QVariant", notify=musikGeaendert)

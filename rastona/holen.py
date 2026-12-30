@@ -23,6 +23,7 @@ import uuid
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 if not __package__:
@@ -38,6 +39,10 @@ GRENZE = 25_000_000     # größere Antworten sind weder Kalender noch Wetter
 FRIST = 20
 VIELE = 40              # so viele Dateien je Speicher merkt sich die Liste
 D, C, OC = "{DAV:}", "{urn:ietf:params:xml:ns:caldav}", "{http://apple.com/ns/ical/}"
+
+
+HTTP = {401: "Name oder Passwort stimmen nicht.", 403: "Der Zugang ist nicht erlaubt.", 404: "Unter dieser Adresse gibt es nichts.",
+        429: "Zu viele Anfragen. Bitte später noch einmal."}
 
 
 class Fehler(Exception):
@@ -107,8 +112,7 @@ def abruf(adresse, kopf=None, anmeldung=None, art="GET", inhalt=None, frist=FRIS
             if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
                 adresse = pruefe_adresse(urllib.parse.urljoin(adresse, e.headers["Location"]))
                 continue
-            raise Fehler({401: "Name oder Passwort stimmen nicht.", 403: "Der Zugang ist nicht erlaubt.", 404: "Unter dieser Adresse gibt es nichts.",
-                          429: "Zu viele Anfragen. Bitte später noch einmal."}.get(e.code, f"Der Server meldet Fehler {e.code}.")) from None
+            raise Fehler(HTTP.get(e.code, f"Der Server meldet Fehler {e.code}.")) from None
         except (OSError, ValueError) as e:       # auch URLError und Zeitüberschreitung
             raise Fehler("Keine Verbindung. Ist das Internet an?" if not daheim(t.hostname) else "Der Rechner antwortet nicht.") from e
         if len(daten) > GRENZE:
@@ -714,6 +718,109 @@ def verbinde_speicher(a):
     return {"speicher": q}
 
 
+# ---------------------------------------------------------------- Stand der Claude-Projekte aus Vikunja
+CLAUDE = "claude"       # so heißt der Zugang im Schlüsselbund, einer für alle Widgets
+SEITE = 50              # mehr Projekte gibt Vikunja je Anfrage nicht heraus
+UEBERSCHRIFTEN = [(re.compile(m, re.I), was) for m, was in (
+    (r"von \w+ als nächstes", "frage"), (r"offene (entscheidung|frage)", "offen"), (r"(zuletzt )?erledigt|fertig", "fertig"))]
+LEER = re.compile(r"[\W_]*$|(\w+ ){0,3}(nichts|keine?)( (offen|nötig|weiter|weiteres|zu tun|entscheidung(en)?|fragen?|mehr|neues))*(, .*|\W*)$", re.I)
+
+
+class Stand(HTMLParser):
+    """Zerlegt die Beschreibung eines Projekts in ihre Abschnitte. Eine Überschrift ist fett und beginnt einen Absatz."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.teile = {"frage": "", "offen": "", "fertig": []}
+        self.gefunden, self.wo, self.absatz, self.punkt, self.fett, self.betitelt = False, "", "", None, None, False
+        self.feed(text)
+        self.close()
+        self.ende_punkt()
+        self.ende_absatz()
+
+    def handle_starttag(self, tag, _a):
+        if tag == "li":
+            self.ende_punkt()
+            self.ende_absatz()
+            self.punkt = ""
+        elif tag in ("strong", "b") and self.punkt is None and not self.absatz.strip():
+            self.fett = ""
+        elif tag in ("p", "br", "ul", "ol", "div"):
+            self.handle_data(" ")
+
+    def handle_endtag(self, tag):
+        if tag in ("strong", "b") and self.fett is not None:
+            fett, self.fett = self.fett, None
+            was = next((w for m, w in UEBERSCHRIFTEN if m.match(fett.strip())), "")
+            if was or fett.strip().endswith(":"):
+                self.wo, self.absatz, self.betitelt = was, "", True
+                self.gefunden = self.gefunden or bool(was)
+            else:
+                self.absatz += fett
+        elif tag == "li":
+            self.ende_punkt()
+        elif tag == "p" and self.punkt is None:
+            self.ende_absatz()
+
+    def handle_data(self, data):
+        if self.fett is not None:
+            self.fett += data
+        elif self.punkt is not None:
+            self.punkt += data
+        else:
+            self.absatz += data
+
+    def nimm(self, text):
+        text = re.sub(r"\s+", " ", text).strip()
+        if self.wo and not LEER.match(text):
+            if self.wo == "fertig":
+                self.teile["fertig"].append(text)
+            else:
+                self.teile[self.wo] = (self.teile[self.wo] + " " + text).strip()
+
+    def ende_punkt(self):
+        if self.punkt is not None:
+            self.nimm(self.punkt)
+            self.punkt = None
+
+    def ende_absatz(self):
+        text, self.absatz = self.absatz.strip().removeprefix(":"), ""
+        if self.betitelt or not re.match(r"Stand\b", text):     # „Stand 30.12.2026“ gehört zu keinem Abschnitt
+            self.nimm(text)
+        self.betitelt = False
+
+
+def claude(a, zugang=None):
+    """Je Projekt, was Claude wissen will und was fertig ist, so wie Claude es in die Beschreibung schreibt."""
+    z = zugang or geheim(CLAUDE, a.get("fragen"))
+    aus = []
+    for seite in range(1, 21):
+        d = json_von(f"{z['adresse']}/api/v1/projects?per_page={SEITE}&page={seite}", anmeldung="Bearer " + z["token"])
+        if not isinstance(d, list):
+            raise Fehler("Unter dieser Adresse antwortet kein Vikunja.")
+        for p in d:
+            if not isinstance(p, dict) or not isinstance(p.get("id"), int) or p["id"] <= 0 or p.get("is_archived"):
+                continue
+            s = Stand(str(p.get("description") or ""))
+            if s.gefunden:
+                aus.append({"nr": p["id"], "name": str(p.get("title") or ""), "zeit": sekunden(p.get("updated")), "link": f"{z['adresse']}/projects/{p['id']}", **s.teile})
+        if len(d) < SEITE:
+            break
+    return {"projekte": aus}
+
+
+def verbinde_claude(a):
+    """Prüft Adresse und Token mit einer echten Abfrage, erst danach kommen sie in den Schlüsselbund."""
+    adresse = re.sub(r"/(api|projects|user|login)(/.*)?$|/+$", "", pruefe_adresse(a["adresse"]).split("?")[0].split("#")[0])
+    z = {"adresse": adresse, "token": a["passwort"].strip()}
+    try:
+        d = claude(a, z)
+    except Fehler as e:
+        raise Fehler("Vikunja nimmt das Token nicht an. Hast du es ganz kopiert, und darf es Projekte lesen?") if str(e) in (HTTP[401], HTTP[403]) else e from None
+    merke(CLAUDE, "Vikunja", z)
+    return {"adresse": adresse, **d}
+
+
 # ---------------------------------------------------------------- Fotos
 def fotos(a):
     """Bilder eines Ordners, in zufälliger Reihenfolge."""
@@ -740,7 +847,7 @@ def fresser(a):
     return messen.ueberblick(ort)
 
 
-AUFTRAEGE = {f.__name__: f for f in (orte, wetter, kurse, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, vergiss, fotos, fresser)}
+AUFTRAEGE = {f.__name__: f for f in (orte, wetter, kurse, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, claude, verbinde_claude, vergiss, fotos, fresser)}
 
 
 def main():

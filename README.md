@@ -270,6 +270,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Akkus | Ladestand von Maus, Tastatur, Kopfhörern, Spielgeräten und des Rechners, Fastleeres zuerst |
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
+| Neues von Claude | offene Fragen und Fertiges je Claude-Projekt, gelesen aus der Aufgabenverwaltung Vikunja, Meldung bei jeder Neuigkeit |
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
 
@@ -688,6 +689,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Währungen (Umrechnen) | keiner | Referenzkurse der [Europäischen Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), Abruf nur bei der Wahl „Geld“ |
 | Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
+| Neues von Claude | Token von Vikunja mit dem einzigen Recht `projects:read_all` | Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Rastona. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
@@ -704,6 +706,18 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Akku, Stromverbrauch | `/sys/class/power_supply`; der Verbrauch entspricht der Entladeleistung des Akkus und ist im Netzbetrieb daher nicht bestimmbar |
 | Prozessor, Kerne, Tempo, Speicher, Last, Netz, Laufwerke, Programme | `/proc` und `/sys/devices/system/cpu` |
 | Adresse im Heimnetz | Wahl des Netzwegs durch den Kernel; es wird nichts übertragen |
+
+**Neues von Claude.** Eine öffentliche Schnittstelle, über die sich der Stand der Projekte in der Claude-App abfragen ließe, ist nicht bekannt. Das Widget setzt deshalb voraus, dass Claude (per Projektanweisung) den Stand in die Beschreibung des zugehörigen Vikunja-Projekts schreibt. Ausgewertet werden drei Abschnitte, deren Überschrift fett gesetzt ist und einen Absatz beginnt:
+
+| Überschrift | Bedeutung im Widget |
+|---|---|
+| „Von … als Nächstes:“ | Frage |
+| „Offene Entscheidungen:“ oder „Offene Fragen:“ | Frage, sofern die vorige fehlt; sonst Zusatz in der aufgeklappten Meldung |
+| „Zuletzt erledigt:“ (Liste, Neuestes zuerst) | Fertiges |
+
+Eine Frage bleibt stehen, bis Claude sie ändert oder entfernt oder sie ausgeblendet wird. Als fertig gemeldet wird nur, was über dem ersten bereits bekannten Punkt der Liste steht; umformulierte ältere Punkte lösen keine Meldung aus. Beim ersten Abruf erscheint der gegenwärtige Stand ohne Meldung. Die Zeitangabe ist der Zeitpunkt der letzten Änderung des Vikunja-Projekts. Wie aktuell das Widget ist, hängt somit davon ab, wie zeitnah Claude den Stand nachträgt.
+
+![Widget „Neues von Claude“ mit Beispieldaten und zwei Meldungen](docs/bilder/neues-von-claude.png)
 
 **Passwörter aus KeePassXC.** Das Widget setzt ein eingerichtetes KeePassXC voraus und schlägt die dort zuletzt geöffnete Datenbank (`.kdbx`) vor. Zum Entschlüsseln dient ausschließlich dessen Kommandozeilenprogramm `keepassxc-cli`; die Datenbank wird nur gelesen. Angelegt und geändert werden Einträge in KeePassXC selbst; Änderungen an der Datei übernimmt das Widget bei der nächsten Suche.
 
