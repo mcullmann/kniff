@@ -397,6 +397,8 @@ Window {
         x = p.length ? p[0] : Screen.virtualX + Math.max(0, (Screen.width - width) / 2) + versatz * 28;
         y = p.length ? Math.max(Screen.virtualY, p[1]) : Screen.virtualY + Math.max(0, (Screen.height - height) / 2 - 20) + versatz * 28;
         nr = G.melde_an(w);
+        if (!p.length && !setup)
+            G.ohneOrt(nr);
         if (setup) {
             G.kennzeichne(nr, setup.marke);
             const neue = setup.reiter.map(b => amt.blattplan.createObject(amt, { baum: ausSetup(b) }));

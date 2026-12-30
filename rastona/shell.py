@@ -30,6 +30,7 @@ from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
+from .fensterplatz import Fensterplatz  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
 from .grund import Grund, ist_bewegt  # noqa: E402
@@ -164,6 +165,7 @@ class Kern(QObject):
         self.gesten = Gesten(self)
         self.zappel = Schuetteln(self)
         self.werk = Werkstatt(self)
+        self.fensterplatz = Fensterplatz(self)
         self.hilfen = Hilfen(self)
         self.gesten.geaendert.connect(self.werk.tastenGeaendert)
         if programme.uebernimm_dateien(self.e, self.programme.alle) | programme.uebernimm_terminal(self.e, self.programme.alle):

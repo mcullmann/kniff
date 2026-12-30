@@ -264,6 +264,12 @@ class Gaeste(QObject):
         self.x(nr).change_property(self.a("WM_WINDOW_ROLE"), Xatom.STRING, 8, (setups.ROLLE + marke).encode())
         self.d.flush()
 
+    @pyqtSlot(int)
+    def ohneOrt(self, nr):
+        """Dieses Fenster darf dorthin, wo zuletzt eines zuging."""
+        self.x(nr).change_property(self.a("WM_WINDOW_ROLE"), Xatom.STRING, 8, setups.OHNE_ORT.encode())
+        self.d.flush()
+
     @pyqtSlot(str, str, int, result=QObject)
     def ausSetup(self, id, marke, nummer):
         """Das Terminal an dieser Stelle eines gemerkten Fensters. Das Terminal liest selbst nach, was darin war."""

@@ -2199,6 +2199,58 @@ class Tippe:
 
 
 @probe
+def fenster_kommen_an_ihren_platz():
+    """Terminal und Dateien gehen dort wieder auf, wo sie zugingen, auch neben einem angedockten Widget; ein zweites verdeckt das erste nicht."""
+    def auf(was):
+        vorher = {f["nr"] for f in x.programme()}
+        subprocess.Popen(["rastona", was], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        neu = lambda: [f["nr"] for f in x.programme() if f["nr"] not in vorher and f["klasse"] == "rastona-" + was]
+        assert warte(neu, 12), f"{was} öffnet sich nicht"
+        return neu()[0]
+
+    def liegt(n, r):
+        return warte(lambda: all(abs(i - j) <= 2 for i, j in zip(x.rahmen(n), r)))
+
+    def zu(n):
+        warte(lambda: False, .4)
+        x.schliesse(n)
+        assert warte(lambda: n not in x.liste)
+
+    datei = ordner() / "widgets.json"
+    alt = datei.read_bytes() if datei.is_file() else None
+    with Tippe():
+        try:
+            for was in ("terminal", "dateien"):
+                n = auf(was)
+                for r in ((60, 200, 900, 560), (90, 60, 860, 600)):
+                    warte(lambda: False, .6)
+                    x.setze(n, r)
+                    assert liegt(n, r), (was, x.rahmen(n), r)
+                    zu(n)
+                    n = auf(was)
+                    assert liegt(n, r), (was, "öffnet sich woanders", x.rahmen(n), r)
+                x.lege(n, "rechts")
+                assert warte(lambda: platz(n) == "rechts")
+                zu(n)
+            o = {"immer": True, "ebene": "platz", "ecke": "ro", "dx": 8, "dy": 8, "kbreite": 300, "text": "Hallo"}
+            breit = x.frei(0)[2]
+            lege_widgets(json.dumps({"spalten": [[{"id": "rand", "art": "notiz", "o": o}], [], []]}).encode())
+            assert warte(lambda: x.frei(0)[2] == breit - 308, 8), "Kein Platz für das Widget"
+            warte(lambda: False, 2)
+            for was in ("terminal", "dateien"):
+                n = auf(was)
+                assert warte(lambda: platz(n) == "rechts"), (was, "liegt nicht rechts neben dem Widget", x.rahmen(n), x.frei(0))
+                m = auf(was)
+                warte(lambda: False, .5)
+                assert platz(m) != "rechts", (was, "Das zweite verdeckt das erste", x.rahmen(m))
+                zu(m)
+                zu(n)
+        finally:
+            lege_widgets(alt)
+    warte(lambda: False, 3)
+
+
+@probe
 def terminal_teilen_und_reiter():
     """Halbieren, vierteln und zurück; herausnehmen und zurücklegen. Die Shells laufen dabei weiter."""
     with Tippe() as t:
@@ -2390,7 +2442,7 @@ def reiter_mischen():
         taste("alt+Next")
         assert t.frage("echo $$") == netz, "Alt+Bild ab führt nicht zum Browser"
         taste("alt+2")
-        taste("super+Up")
+        x.mache_gross(n)        # Win+↑ täte das nur aus freier Lage, das Fenster kommt aber an seinen letzten Platz
         assert warte(lambda: x.liste[n]["gross"]), "nicht groß"
         breit = int(t.frage("stty size").split()[1])
         taste("super+Down")
@@ -2551,7 +2603,7 @@ def terminal_neben_ordner():
     """Terminal und Browser neben einem Ordner: Der Klick holt die Tasten, Alt+Pfeil wechselt, Reiter lassen sich neben ein Feld ziehen."""
     with Gemischt() as t:
         n, ordner = t.oeffne(), Path(t.ort.name).name
-        taste("super+Up")
+        x.mache_gross(n)        # Win+↑ täte das nur aus freier Lage, das Fenster kommt aber an seinen letzten Platz
         assert warte(lambda: x.liste[n]["gross"])
         titel = lambda: x.liste[n]["titel"]      # noqa: E731
         shell = t.terminal_dazu(n)

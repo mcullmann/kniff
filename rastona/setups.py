@@ -26,6 +26,7 @@ from . import arbeitsplatz, design, einstellungen, server
 VORNE = "setup--"
 LETZTE = "setup--"          # Kennung der von selbst gemerkten Sitzung: ohne Namen, also nie die eines gespeicherten Setups
 ROLLE = "rastona-setup:"      # WM_WINDOW_ROLE eines Fensters, das „Terminal“ oder „Dateien“ für ein Setup öffnet; dahinter steht die Marke
+OHNE_ORT = "rastona-ohne-ort"    # WM_WINDOW_ROLE eines Fensters von „Dateien“, dessen Platz niemand bestimmt hat (fensterplatz.py)
 KENNUNG = re.compile(r"setup--[a-z0-9-]{1,40}")
 ZUSTAENDE = ("", "gross", "voll", "klein")
 ANDERE = {"klein": "In die Leiste legen", "lassen": "Stehen lassen", "zu": "Schließen"}
