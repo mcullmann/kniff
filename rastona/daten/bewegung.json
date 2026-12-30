@@ -128,7 +128,8 @@
   {"teile": [3], "kasten": [0, 0, 1440, 900], "fall": 30},
   {"teile": [4], "kasten": [0, 0, 1440, 900], "fall": 52}]},
  "arena": {"ebenen": [
-  {"teile": [2], "kasten": [440, 0, 880, 340], "weg": [60, 14], "dauer": 34, "puls": 0.6},
-  {"teile": [3], "kasten": [960, 240, 480, 270], "dauer": 8, "puls": 0.8},
-  {"teile": [4], "kasten": [583, 246, 100, 100], "dauer": 5, "puls": 0.8}]}
+  {"teile": [2], "kasten": [442, 19, 760, 760], "dauer": 11, "puls": 0.9},
+  {"teile": [3], "kasten": [510, 36, 390, 324], "weg": [26, -20], "dauer": 13},
+  {"teile": [4], "kasten": [0, 100, 1440, 680], "weg": [24, -46], "dauer": 17, "puls": 0.5},
+  {"teile": [5], "kasten": [0, 100, 1440, 680], "weg": [-40, -70], "dauer": 12, "puls": 0.6}]}
 }

@@ -4,7 +4,7 @@ Dieses Dokument beschreibt, wie Rastona in andere Sprachen übertragen wird, wie
 
 ## 1 Ansatz
 
-Der Quelltext bleibt deutsch. Übersetzungen liegen in Katalogen (`sprachen/<kürzel>.po`, Format gettext PO). Beim Packen erzeugt `paket/sprachen` für jede Sprache eine vollständige, übersetzte Kopie des Ordners `rastona/`. Zur Laufzeit wählt `rastona/__init__.py` eine dieser Kopien aus, bevor weitere Teile geladen werden.
+Der Quelltext bleibt deutsch. Übersetzungen liegen in Katalogen (`sprachen/<kürzel>.po`, Format gettext PO). Beim Packen erzeugt `paket/sprachen` für jede Sprache eine vollständige, übersetzte Kopie des Ordners `rastona/`; die Hintergrundbilder der Skins sind darin Verweise auf das Original, weil sie keinen Text enthalten. Zur Laufzeit wählt `rastona/__init__.py` eine dieser Kopien aus, bevor weitere Teile geladen werden.
 
 Gegenüber einem Aufruf der Art `_("Text")` an jeder Stelle hat das Verfahren zwei Vorteile: Der Quelltext bleibt frei von Übersetzungsaufrufen, und neue Texte sind ohne Zutun der Entwickelnden erfasst. Nachteilig ist der zusätzliche Speicherbedarf je Sprache sowie die Notwendigkeit, Texte von Kennungen zu unterscheiden (Abschnitt 3).
 

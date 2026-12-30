@@ -13,6 +13,7 @@ Braucht nur Python 3.9 und keine weiteren Bausteine.
 """
 import ast
 import json
+import os
 import re
 import shutil
 import sys
@@ -782,7 +783,11 @@ def baue(ziel, sprache):
         neu.parent.mkdir(parents=True, exist_ok=True)
         funde = stellen(d, t) if p.suffix in (".py", ".qml", ".js", ".json", ".html", ".md", ".txt") and (t := p.read_text("utf-8")) is not None else None
         if funde is None:
-            shutil.copyfile(p, neu)
+            # Hintergrundbilder sind groß und in jeder Sprache gleich: im Paket genügt ein Verweis. Je Datei, denn dpkg macht aus einem vorhandenen Ordner keinen Verweis.
+            if "hintergrund" in Path(d).parts and (ziel.parent / d).exists():
+                neu.symlink_to(os.path.relpath(ziel.parent / d, neu.parent))
+            else:
+                shutil.copyfile(p, neu)
             continue
 
         def hole(s):

@@ -85,7 +85,7 @@ class Zeichnungen(unittest.TestCase):
                     self.assertLess(rand, 90, (skin, nr))
 
     def test_eingebettete_bilder_bleiben_in_den_ebenen(self):
-        """„Arena“ enthält ein Foto; ohne das Kürzel xlink ließe Qt es stillschweigend weg."""
+        """„Arena“ enthält ein berechnetes Bild; ohne das Kürzel xlink ließe Qt es stillschweigend weg."""
         self.assertGreater(bewegung.ebene("arena", -1, 480).pixelColor(400, 40).alpha(), 250)
 
     def test_zeichnungen(self):
