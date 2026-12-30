@@ -20,6 +20,8 @@ EIGEN = "org.freedesktop.DBus.Properties"
 BEDENKZEIT = 30         # Sekunden zwischen der Ankündigung und dem Schlafen oder Ausschalten
 TONWEGE = {     # Einstellung: (Modul, Name, Angaben, Art)
     "ton.alle": ("module-combine-sink", "rastona_alle", ["sink_name=rastona_alle", 'sink_properties=\'device.description="Alle Lautsprecher"\''], "sink"),
+    # Links und rechts gemischt; geht an den Ausgang, der beim Einschalten der Standard ist.
+    "hilfe.mono": ("module-remap-sink", "rastona_mono", ["sink_name=rastona_mono", "channels=2", "channel_map=mono,mono", 'sink_properties=\'device.description="Beide Ohren gleich"\''], "sink"),
     "ton.ruhig": ("module-echo-cancel", "rastona_ruhig", ["source_name=rastona_ruhig", "sink_name=rastona_ruhig_aus", "aec_method=webrtc",
                                                        'source_properties=\'device.description="Mikrofon ohne Rauschen"\'', 'sink_properties=\'device.description="Wiedergabe ohne Echo"\''], "source")}
 

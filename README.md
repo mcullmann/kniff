@@ -75,7 +75,10 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/
 | Win + C | Kalender, Wetter und Widgets (auch: Klick auf die Uhr) |
 | Win + . | Smileys und Sonderzeichen suchen und einsetzen |
 | Win + X | Schnellmenü am Startknopf |
-| Win + + | Bildschirmlupe, sofern „magnus“ oder KMag eingerichtet ist |
+| Win + +, Win + - | Lupe: an und größer, kleiner und aus |
+| Win + Umschalt + H | markierten Text vorlesen |
+| Win + Strg + U | „Leichter bedienen“: Hilfen für Sehen, Hören, Klicken, Tippen und Lesen |
+| Win + Strg + Eingabe, Win + Strg + O | Bildschirm vorlesen, Tastatur auf dem Bildschirm |
 | Strg + Umschalt + Esc | laufende Programme beenden (Systemüberwachung des Rechners; fehlt sie, „Fresser“) |
 | Win + T, Strg + Alt + T | Terminal |
 | Win + Strg + 1 … 9 | Server mit dieser Nummer öffnen oder nach vorn holen |
@@ -137,6 +140,8 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 **Verschlüsseln.** „Verschlüsseln“ im Startmenü legt Geheimfächer an (Ordner mit Passwort), verschlüsselt USB-Sticks und externe Platten und packt Dateien verschlüsselt zum Verschicken. Zu jedem Fach und Laufwerk gehört ein Rettungszettel, mit dem sich ein vergessenes Passwort ersetzen lässt. Ordner lassen sich jederzeit nachträglich verschlüsseln, Laufwerke werden dabei geleert, die Systemplatte nur bei einer Neuinstallation. Verfahren, Bedrohungsmodell, Grenzen und Prüfstand: [Verschlüsselung](docs/verschluesselung.md).
 
 ![Verschlüsseln: Überblick, Rettungszettel, Geheimfach in „Dateien“](docs/bilder/verschluesselung.png)
+
+**Leichter bedienen.** Win + Strg + U öffnet Hilfen für Menschen, denen Sehen, Hören, Klicken, Tippen oder Lesen schwerfällt. Die Seite fragt „Was fällt dir schwer?“ und schaltet mit einem Klick alles Passende ein: Lupe, starker Kontrast in Oberfläche und Programmen, Vorlesen des Bildschirms mit Orca oder nur von markiertem Text, Bildschirmtastatur, Klicken durch Stillhalten, Leselineal, Aufleuchten statt Ton und Ton für beide Ohren. Verfahren, Grenzen und Prüfstand: [Leichter bedienen](docs/bedienungshilfen.md).
 
 **Setups.** Win + U merkt sich unter einem Namen, welche Programme geöffnet sind, was sie zeigen und wo ihre Fenster liegen, auch über mehrere Arbeitsflächen hinweg. Ein Klick stellt alles wieder her: Offene Fenster rücken an ihren Platz, fehlende Programme starten, übrige Fenster wandern in die Leiste, und „Zurück“ macht den Wechsel rückgängig. Skin, Hintergrundbild, Leiste, Lautstärke und weitere Einstellungen können je Setup dazugehören. Auf Wunsch setzt Rastona nach dem Anmelden die letzte Sitzung fort. Verfahren, Datenschutz, Grenzen und Prüfstand: [Setups](docs/setups.md).
 

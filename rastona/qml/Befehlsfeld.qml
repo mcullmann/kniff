@@ -59,6 +59,7 @@ FocusScope {
             ListView {
                 id: liste
                 model: feld.treffer
+                Ansage { an: feld.visible; text: feld.treffer[liste.currentIndex] ? feld.treffer[liste.currentIndex].name : "" }
                 clip: true
                 delegate: Zeile {
                     id: zeile

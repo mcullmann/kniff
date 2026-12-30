@@ -82,7 +82,7 @@ class Hausmeister(unittest.TestCase):
 
     def test_tonmodule(self):
         text = "1\tmodule-null-sink\tsink_name=laut\n25\tmodule-combine-sink\tsink_name=rastona_alle sink_properties=x\n26\tmodule-combine-sink\tsink_name=eigene\n"
-        self.assertEqual(hausmeister.module(text), {"ton.alle": ["25"], "ton.ruhig": []})
+        self.assertEqual(hausmeister.module(text), {"ton.alle": ["25"], "ton.ruhig": [], "hilfe.mono": []})
 
     def test_druckvorgaben(self):
         z = auskunft.druckvorgaben("PageSize/Media Size: Letter *A4 Custom.WIDTHxHEIGHT\nDuplex/2-Sided Printing: *None DuplexNoTumble DuplexTumble\nOption1/X: *a b\nMediaType/T: *Plain\n")

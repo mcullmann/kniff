@@ -3716,6 +3716,98 @@ def farben_aus_dem_bild():
             rufe("NeuLesen")
 
 
+def hilfsfenster(name):
+    """Lage eines Fensters von „Leichter bedienen“ oder None"""
+    r = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", f"^Rastona-{name}$", "getwindowgeometry", "--shell"], capture_output=True, text=True).stdout
+    z = dict(l.split("=") for l in r.split() if "=" in l)
+    return {k: int(z[k]) for k in ("X", "Y", "WIDTH", "HEIGHT")} if "HEIGHT" in z else None
+
+
+def ruhe_auf(px, py):
+    """Fährt die Maus hin und lässt sie dort liegen."""
+    for dx in (25, 0):
+        subprocess.run(["xdotool", "mousemove", str(px + dx), str(py)], check=True)
+        time.sleep(.15)
+
+
+@probe
+def lupe_an_und_aus():
+    """Win und + zeigt die Lupe und hält ihr den Rand frei, Win und - nimmt sie wieder weg."""
+    a, = fenster(1)
+    with Eingestellt(hilfe_lupenkraft=200, hilfe_lupe="aus", hilfe_lupenform="streifen"):
+        taste("super+Up")
+        assert warte(lambda: x.rahmen(a)[1] <= 2), "das Fenster ist nicht groß"
+        taste("super+plus")
+        assert warte(lambda: hilfsfenster("Lupe"), 8), "die Lupe kommt nicht"
+        unten = lambda: (lambda l: l["Y"] + l["HEIGHT"])(hilfsfenster("Lupe"))
+        assert warte(lambda: x.rahmen(a)[1] >= unten() - 2, 6), "das große Fenster liegt unter der Lupe"
+        taste("super+minus")
+        assert warte(lambda: Einstellungen()["system"].get("hilfe.lupenkraft") == 150), "Win und - verkleinert nicht"
+        taste("super+minus")
+        assert warte(lambda: not hilfsfenster("Lupe"), 5), "die Lupe bleibt stehen"
+        assert warte(lambda: x.rahmen(a)[1] <= 2, 6), "der Rand bleibt frei, obwohl die Lupe weg ist"
+
+
+@probe
+def tastatur_auf_dem_bildschirm():
+    """Angetippte Tasten kommen im Fenster an, auch groß und auch, wenn kurze Berührungen nicht zählen."""
+    with tempfile.TemporaryDirectory() as t, Eingestellt(hilfe_bildtastatur="an", hilfe_langsam="an"):
+        fenster(0)
+        assert warte(lambda: hilfsfenster("Bildschirmtastatur"), 8), "die Tastatur kommt nicht"
+        p = subprocess.Popen(["xterm", "-T", "schreib", "-e", f"cat > {t}/text"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: any(f["titel"] == "schreib" for f in x.programme()))
+        time.sleep(.6)
+        l = hilfsfenster("Bildschirmtastatur")
+        def tippe(reihe, spalte):
+            subprocess.run(["xdotool", "mousemove", str(round(l["X"] + 6 + (l["WIDTH"] - 12) * spalte / 16)), str(round(l["Y"] + 8 + (l["HEIGHT"] - 16) * (reihe + .5) / 5)), "sleep", ".1", "click", "1"], check=True)
+            time.sleep(.2)
+        for wo in ((1, 4), (1, 4), (3, 1), (1, 4), (1, 13.9)):        # e e Umschalt e Eingabe
+            tippe(*wo)
+        assert warte(lambda: Path(t, "text").read_text() == "eeE\n"), f"es kommt an: {Path(t, 'text').read_text()!r}"
+        tippe(4, 15.2)      # „Schließen“
+        assert warte(lambda: not hilfsfenster("Bildschirmtastatur"), 6), "sie schließt sich nicht"
+        assert warte(lambda: not Einstellungen()["system"].get("hilfe.bildtastatur")), "die Einstellung bleibt an"
+        p.terminate()
+
+
+@probe
+def klicken_durch_stillhalten():
+    """Wer stillhält, klickt: Das hintere Fenster kommt nach vorn. „Ziehen“ verschiebt eines."""
+    a, b = fenster(2)
+    with Eingestellt(hilfe_verweilen="an", hilfe_verweilzeit=700):
+        assert warte(lambda: hilfsfenster("Klickwahl"), 8), "die Klickwahl kommt nicht"
+        x.setze(a, (80, 80, 500, 300))
+        x.setze(b, (700, 80, 500, 300))
+        x.aktiviere(b)
+        assert warte(lambda: x.aktiv == b)
+        time.sleep(.5)
+        ruhe_auf(300, 250)
+        assert warte(lambda: x.aktiv == a, 4), "Stillhalten klickt nicht"
+        w = hilfsfenster("Klickwahl")
+        ruhe_auf(w["X"] + w["WIDTH"] // 2, w["Y"] + round(w["HEIGHT"] * .7))
+        time.sleep(1.4)
+        vorher = x.rahmen(a)
+        ruhe_auf(300, 92)
+        time.sleep(1.2)
+        for i in range(1, 9):
+            subprocess.run(["xdotool", "mousemove", str(300 + 15 * i), str(92 + 10 * i)], check=True)
+            time.sleep(.04)
+        assert warte(lambda: x.rahmen(a)[0] > vorher[0] + 60, 4), "„Ziehen“ verschiebt das Fenster nicht"
+        time.sleep(1.4)
+    assert warte(lambda: not hilfsfenster("Klickwahl"), 5), "die Klickwahl bleibt stehen"
+
+
+@probe
+def warnton_leuchtet_auf():
+    """Statt eines Warntons leuchtet einmal der Rand auf."""
+    fenster(0)
+    with Eingestellt(hilfe_blitz="an"):
+        time.sleep(.5)
+        subprocess.Popen(["xterm", "-T", "eins", "-e", "sleep 1; printf '\\a'; sleep 2"], stderr=subprocess.DEVNULL)
+        assert warte(lambda: hilfsfenster("Blitz"), 6), "der Rand leuchtet nicht auf"
+        assert warte(lambda: not hilfsfenster("Blitz"), 4), "der Rand leuchtet weiter"
+
+
 if __name__ == "__main__":
     schlecht = 0
     subprocess.run(["rastona", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem

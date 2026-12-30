@@ -465,6 +465,8 @@ class Regelung(QObject):
             self.eingabe(self.angefasst)
         if "fenster.flaechen" in self.angefasst:
             self.kern.x.melde(self.kern.x.wurzel, "_NET_NUMBER_OF_DESKTOPS", [self.alle["fenster.flaechen"]])
+        if "hilfe.kontrast" in self.angefasst:
+            self.kern.zeige_skin(False)
         if gruppen & {"schrift", "design", "fenster", "flaeche", "maus", "bild"} or self.angefasst & {"hilfe.kontrast", "hilfe.farben"}:
             design.waehle(skins.bedienung(self.kern.e, self.kern.skins), self.kern.e["regeln"])
             self.kern.trage_auf()
@@ -480,6 +482,7 @@ class Regelung(QObject):
                 xkb(num=True)
         if "hilfe" in gruppen:
             self.hilfen(self.angefasst)
+            self.kern.hilfen.stelle(set(self.angefasst))
         if gruppen & {"strom", "sperre"}:
             self.energie()
             self.halte()

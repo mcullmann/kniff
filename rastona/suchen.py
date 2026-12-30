@@ -20,6 +20,13 @@ AKTIONEN = (
     ("karte", "Tastaturkarte", "input-keyboard", "tasten shortcuts tastenkürzel hilfe"),
     ("faecher-zu", "Alle Geheimfächer schließen", "system-lock-screen", "verschlüsselt abschließen"),
     ("setups", "Setups: alles auf einmal öffnen", "view-grid", "sitzung speichern wiederherstellen profil arbeitsplatz arbeitsfläche fenster merken layout"),
+    ("lupe", "Lupe", "zoom-in", "vergrößern größer sehen zoom bildschirmlupe leichter bedienen"),
+    ("vorlesen", "Markierten Text vorlesen", "audio-volume-high", "vorlesen sprechen stimme hören leichter bedienen"),
+    ("vorleser", "Bildschirm vorlesen an und aus", "audio-volume-high", "blind screenreader orca sprachausgabe stimme leichter bedienen"),
+    ("bildtastatur", "Tastatur auf dem Bildschirm", "input-keyboard", "bildschirmtastatur tippen finger touch leichter bedienen"),
+    ("lineal", "Leselineal", "accessories-text-editor", "lesen zeile streifen legasthenie leichter bedienen"),
+    ("verweilen", "Klicken durch Stillhalten", "input-mouse", "verweilklick maus leichter bedienen"),
+    ("einstellungen-hilfe", "Leichter bedienen: Was fällt dir schwer?", "preferences-desktop-accessibility", "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"),
     ("tricks", "Alle Tricks", "help-contents", "tipps hilfe lernen"),
 )
 

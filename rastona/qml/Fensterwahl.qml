@@ -42,6 +42,7 @@ Window {
         color: Qt.alpha(Thema.grund, K.lage.stand && wahl.d.zweck === "partner" ? .97 : .95)
         MouseArea { anchors.fill: parent; onClicked: Ideen.wahl_zu() }
     }
+    Ansage { an: wahl.visible; text: wahl.d.fenster[wahl.jetzt] ? wahl.d.fenster[wahl.jetzt].titel : "" }
     Ueberschrift { id: titel; x: 28; y: 20; text: wahl.d.titel; font.pixelSize: 22 }
     Schrift {
         anchors { right: parent.right; rightMargin: 28; baseline: titel.baseline }

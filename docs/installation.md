@@ -145,6 +145,7 @@ Nichts davon gehört zu Express. Rastona fragt vorher und verlangt, wo Verwaltun
 | Handy verbinden | KDE Connect und `sshfs` | etwa 200 MB | „Handy verbinden“; Austausch per QR-Code geht ohne |
 | Spracherkennung für das Diktieren | nach Wahl Parakeet mit onnxruntime oder Whisper „small“ mit whisper.cpp, von PyPI und Hugging Face, mit Prüfsummen, siehe [Diktieren](diktieren.md) | etwa 680 MB (Parakeet) oder 195 MB (Whisper) im eigenen Konto | erstes Diktat |
 | Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `rastona schriften holen` oder Einstellungen |
+| Vorlesen (Orca, eSpeak NG) und Schrift OpenDyslexic | Pakete der Distribution, siehe [Leichter bedienen](bedienungshilfen.md) | je nach Vorhandenem | „Einrichten“ unter Einstellungen, „Leichter bedienen“ |
 | KI-Helfer | nichts bei der Einrichtung von Rastona; später auf Wunsch das Installationsprogramm des Herstellers (Einstellungen, „KI-Helfer“) | – | ausdrückliche Zustimmung im Terminal; setzt `curl` voraus |
 | Ordner in Cloud-Speichern | nichts; Rastona nutzt vorhandenes `rclone` | – | eigene Installation |
 

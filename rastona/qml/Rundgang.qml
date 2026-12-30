@@ -85,6 +85,7 @@ Window {
         height: 40
         spacing: 10
         Knopf { visible: !fenster.letzte; text: "Überspringen"; onClicked: fenster.close() }
+        Knopf { visible: fenster.nr === 0; bild: "auge"; text: "Leichter bedienen"; onClicked: K.oeffne_einstellungen("hilfe") }
         Item { Layout.fillWidth: true }
         Row {
             spacing: 8

@@ -127,9 +127,9 @@ class Fenster(QObject):
         alle = skins.alle_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
-            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]), skins.stark(e))
         except (ValueError, TypeError, KeyError):
-            s = skins.fertig(grund, {})
+            s = skins.fertig(grund, {}, skins.stark(e))
         f = dateiverwalter.farben(s)
         self.farben_ = {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
         self.bastler = e["system"].get("rastona.erweitert") is True

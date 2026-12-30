@@ -326,14 +326,38 @@ def anwenden(skin, werte):
     return s
 
 
-def fertig(skin, werte):
-    """Der angepasste Skin mit allem, was die Oberfläche zum Zeichnen braucht."""
+def stark(e):
+    """Hat jemand unter „Leichter bedienen“ starken Kontrast eingeschaltet?"""
+    return e["system"].get("hilfe.kontrast") is True
+
+
+def mit_starkem_kontrast(s):
+    """Schwarz und Weiß mit einer Signalfarbe, ohne Durchsichtiges und ohne Verläufe. Form und Größe bleiben wie im Skin."""
+    grund, schrift, akzent = ("#000000", "#ffffff", "#ffe100") if s["dunkel"] else ("#ffffff", "#000000", "#0000a8")
+    darauf = lesbar_auf(akzent)
+    s["farben"].update(fenster=grund, flaeche=grund, text=schrift, nebentext=schrift, linie=schrift, akzent=akzent, akzenttext=darauf,
+                       auswahl="#00487a" if s["dunkel"] else "#ffe680")
+    s["leiste"].update(fuellung=[grund] * len(s["leiste"]["fuellung"]), rand=schrift, lichtkante=None, text=schrift, akzent=akzent, unschaerfe=False)
+    if s["symbole"]["feld"]:
+        s["symbole"]["feld"] = mit_deckung(schrift, 25)
+    s["ablage"].update(flaeche=grund, text=schrift, rand=schrift, farben=None)
+    s["tipp"].update(flaeche=grund, text=schrift, knopf=akzent, knopftext=darauf, rand=schrift)
+    s["fenster"].update(titel=grund, titelAktiv=akzent, titelText=schrift, titelTextAktiv=darauf, rand=schrift, lichtkante=None)
+    s["startfeld"]["fuellung"], s["startknopf"], s["klappengrund"] = [akzent, akzent], [darauf, darauf], grund
+    s["werte"].update(leuchten=0, mausglanz=0, glanz=0, spiegelung=0, klappendeckung=100, ruhedeckkraft=100, ruhedunkel=0, fensterunschaerfe=False)
+    return s
+
+
+def fertig(skin, werte, stark=False):
+    """Der angepasste Skin mit allem, was die Oberfläche zum Zeichnen braucht. stark: in Schwarz und Weiß, siehe mit_starkem_kontrast."""
     s = anwenden(skin, werte)
+    if stark:
+        s = mit_starkem_kontrast(s)
     l = s["leiste"]
     # Startmenü und Fenster der Leiste tragen deren Farbe; alles darin richtet sich nach ihr.
-    grund = leistengrund(l) if "leistenfarbe" in {**skin.get("vorgabe", {}), **werte} else s.get("klappengrund") or leistengrund(l)
+    grund = leistengrund(l) if not stark and "leistenfarbe" in {**skin.get("vorgabe", {}), **werte} else s.get("klappengrund") or leistengrund(l)
     s["klappe"] = {
-        "grund": grund, "feld": misch(grund, l["text"], .06), "text": l["text"], "neben": misch(l["text"], grund, .3),
+        "grund": grund, "feld": misch(grund, l["text"], .06), "text": l["text"], "neben": l["text"] if stark else misch(l["text"], grund, .3),
         "akzent": l["akzent"], "akzenttext": lesbar_auf(l["akzent"]),
         "rand": l["rand"] or s["fenster"]["rand"] or misch(grund, l["text"], .2), "licht": l["lichtkante"],
         "radius": min(s["fenster"]["radius"], 14), "deckung": s["werte"]["klappendeckung"], "schatten": l["schatten"],

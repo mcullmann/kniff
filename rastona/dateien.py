@@ -29,7 +29,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, kifrage, programme, setups, skins, zuruf  # noqa: E402
+from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, hilfen, kifrage, programme, setups, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}{zuruf.STANDXML}</interface></node>"""
@@ -736,6 +736,9 @@ class Blick(QObject):
             l.auswahl = {l.zeilen[i]["uri"]}
             self.anker = i
         self.fokus_ = i
+        if i >= 0 and self.d.vorlesen:
+            z = l.zeilen[i]
+            self.d.ansage.sage(", ".join(x for x in (z["name"], "Ordner" if z["ordner"] else "", "ausgewählt" if art == "um" and z["uri"] in l.auswahl else "") if x), sofort=True)
         l.male()
         self.auswahlGeaendert.emit()
 
@@ -909,6 +912,7 @@ class Dateien(QObject):
         self.auftraguhr = QTimer(self, singleShot=True, interval=350)     # kurze Vorgänge zeigen gar nichts erst an
         self.auftraguhr.timeout.connect(self.auftraegeGeaendert)
         self.lauf_befehl = None
+        self.ansage = hilfen.Ansager(self, lambda: self.sprechtempo)        # Pfeiltasten in der Liste bemerkt ein Vorleseprogramm nicht
         self.nachspiel, self.zieht, self.fenster, self.schluss_gesperrt = None, False, 0, False
 
     # ---- Hintergrundfäden
@@ -926,9 +930,9 @@ class Dateien(QObject):
         alle = skins.alle_skins()
         grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
         try:
-            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]))
+            s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]), skins.stark(e))
         except (ValueError, TypeError, KeyError):
-            s = skins.fertig(grund, {})
+            s = skins.fertig(grund, {}, skins.stark(e))
         f = dateiverwalter.farben(s)
         w = s["fenster"]
         self.farben_ = {**f, "dunkel": s["dunkel"], "titel": w["titelTextAktiv"], "ecke": dateiverwalter.ecken(s),
@@ -944,6 +948,7 @@ class Dateien(QObject):
             bild = bilder.lies_bild(pfad, 480, 300)
             self.bildquelle.grund = bilder.weich(bild, 20) if not bild.isNull() else QImage()
             self.grundstand += 1
+        self.vorlesen, self.sprechtempo = e["system"].get("hilfe.vorleser") is True, e["system"].get("hilfe.sprechtempo") or 100
         if self.e["bastler"] != (an := e["system"].get("rastona.erweitert") is True):
             self.e["bastler"] = an
             self.werteGeaendert.emit()
