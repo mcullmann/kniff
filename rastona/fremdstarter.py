@@ -1,0 +1,222 @@
+"""Starter (.desktop-Dateien), die jemand auf den Schreibtisch oder in einen Ordner gelegt hat: Erst fragt Rastona, dann laufen sie.
+
+Dass eine Datei „ausführbar“ ist, zeigt keine Zustimmung: Archive und viele Datenträger bringen das mit. Rastona merkt sich deshalb selbst,
+was die Person erlaubt hat, und erkennt es am Inhalt. Ändert sich die Datei, fragt es wieder. Ohne Frage laufen nur Starter, die genau so
+auch im Startmenü eingerichtet sind, und Verknüpfungen zu bekannten Servern, denn dafür führt Rastona nichts aus der Datei aus.
+"""
+import hashlib
+import json
+import os
+import shlex
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+from . import einstellungen, server, zuruf  # noqa: E402
+from .sichtbar import sichtbar  # noqa: E402
+
+GRENZE = 1_000_000      # größere Dateien sind keine Starter
+GRUPPE = "Desktop Entry"
+SERVERSTART = "/usr/bin/rastona terminal --server %k"       # so schreibt sie server.schreibe_datei()
+NEUTRAL = "application-x-executable"
+
+
+def datei():
+    return einstellungen.ordner() / "starter.json"
+
+
+def gemerkte():
+    try:
+        d = json.loads(datei().read_text("utf-8")).get("vertraut")
+    except (OSError, ValueError, AttributeError, RecursionError):
+        d = None
+    return {k: v for k, v in d.items() if isinstance(v, str)} if isinstance(d, dict) else {}
+
+
+class Starter:
+    """Der Inhalt einer Datei zu genau einem Zeitpunkt. Gestartet wird dieser Inhalt, auch wenn die Datei inzwischen eine andere ist."""
+
+    def __init__(self, pfad):
+        self.pfad = os.path.abspath(pfad)
+        self.info, self.roh, self.mit_ort = None, "", False
+        try:
+            with open(self.pfad, "rb") as f:
+                self.inhalt = f.read(GRENZE + 1)
+                self.darf = bool(os.fstat(f.fileno()).st_mode & 0o111) and os.access(self.pfad, os.X_OK)
+        except OSError:
+            self.inhalt, self.darf = b"", False
+            return
+        if len(self.inhalt) > GRENZE:
+            return
+        k = GLib.KeyFile()
+        try:
+            k.load_from_bytes(GLib.Bytes.new(self.inhalt), GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+            befehl = k.get_string(GRUPPE, "Exec")
+            self.mit_ort = "%k" in befehl
+            # Wie Gio selbst: %k ist der Weg zur Datei. Ohne Datei bliebe er leer.
+            k.set_string(GRUPPE, "Exec", befehl.replace("%k", shlex.quote(self.pfad).replace("%", "%%")))
+            self.info = Gio.DesktopAppInfo.new_from_keyfile(k)
+        except (GLib.Error, TypeError):
+            return
+        self.roh = befehl
+
+    def kennung(self):
+        """Erkannt am Inhalt, damit Umbenennen und Verschieben nichts kosten. Greift der Befehl auf Nachbardateien zu, zählt der Ordner mit."""
+        return hashlib.sha256(self.inhalt).hexdigest() + (":" + os.path.dirname(self.pfad) if self.mit_ort else "")
+
+    def ist_server(self):
+        """Eine Verknüpfung, wie Rastona sie anlegt, zu einem Server, den die Person schon hat. Nach Befehlen darin fragt das Terminal selbst."""
+        if self.roh != SERVERSTART:
+            return False
+        s = server.fremde_datei(self.pfad)
+        return s is not None and server.adresse(s) in {v["adresse"] for v in (server.lies()["vertraut"] or {}).values()} | {server.adresse(z) for z in server.liste(True)}
+
+    def ist_eingerichtet(self):
+        """Steht derselbe Starter auch im Startmenü? Dort kommt nur hinein, was eingerichtet wurde."""
+        for o in (GLib.get_user_data_dir(), *GLib.get_system_data_dirs()):
+            for p in (Path(o) / "applications").rglob("*.desktop"):
+                if p.name == os.path.basename(self.pfad):
+                    try:
+                        if p.read_bytes() == self.inhalt:
+                            return True
+                    except OSError:
+                        pass
+        return False
+
+    def bekannt(self):
+        return self.info is not None and (self.kennung() in gemerkte() or self.ist_eingerichtet() or self.ist_server())
+
+    def name(self):
+        return self.info.get_display_name() if self.info else ""
+
+    def bild(self):
+        b = self.info.get_icon() if self.info else None
+        return b.to_string() if b else "text-x-generic"
+
+    def befehl(self):
+        return sichtbar(self.info.get_commandline() or "")
+
+    def merke(self):
+        with einstellungen.allein(datei().parent):
+            einstellungen.sichere(datei(), {"vertraut": {**gemerkte(), self.kennung(): os.path.basename(self.pfad)}})
+
+    def starte(self):
+        os.chdir(Path.home())
+        if self.roh == SERVERSTART:
+            subprocess.Popen([*zuruf.rastona(), "terminal", "--server", self.pfad], stdin=subprocess.DEVNULL, start_new_session=True)
+        else:
+            self.info.launch([], None)
+
+
+def ansicht(pfad):
+    """(Name, Symbol) für den Schreibtisch. Was noch niemand erlaubt hat, steht dort mit seinem Dateinamen und einem Symbol für Programme:
+    Name und Bild aus der Datei könnten sonst ein Dokument vortäuschen."""
+    s = Starter(pfad)
+    if s.info is None:
+        return os.path.basename(pfad), "text-x-generic"
+    return (s.name(), s.bild()) if s.bekannt() else (os.path.basename(pfad), NEUTRAL)
+
+
+def oeffne(pfad):
+    """Startet Bekanntes sofort und fragt sonst in einem eigenen Fenster. Nein, wenn die Datei kein Starter oder nicht ausführbar ist."""
+    s = Starter(pfad)
+    if s.info is None or not s.darf:
+        return False
+    if s.bekannt():
+        s.starte()
+    else:
+        subprocess.Popen([*zuruf.rastona(), "starter", s.pfad], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
+# ------------------------------------------------------------ Das Fenster mit der Frage
+def helfer_klasse():
+    from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot
+
+    from . import dateiverwalter, design, skins
+
+    class Helfer(QObject):
+        geaendert = pyqtSignal()
+        schluss = pyqtSignal()
+
+        def __init__(self, pfad):
+            super().__init__()
+            self.s = Starter(pfad)
+            self.fehler_ = ""
+            e = einstellungen.Einstellungen()
+            alle = skins.alle_skins()
+            grund = next((s for s in alle if s["id"] == e["skin"]), alle[-1])
+            try:
+                s = skins.fertig(grund, skins.eigene(e["anpassungen"], grund["id"]), skins.stark(e))
+            except (ValueError, TypeError, KeyError):
+                s = skins.fertig(grund, {}, skins.stark(e))
+            f = dateiverwalter.farben(s)
+            self.schrift = design.schriftart()
+            self.farben_ = {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
+
+        farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
+        datei = pyqtProperty(str, lambda s: sichtbar(os.path.basename(s.s.pfad)), constant=True)
+        ordner = pyqtProperty(str, lambda s: sichtbar(os.path.dirname(s.s.pfad)), constant=True)
+        name = pyqtProperty(str, lambda s: sichtbar(s.s.name()), constant=True)
+        befehl = pyqtProperty(str, lambda s: s.s.befehl(), constant=True)
+        fehler = pyqtProperty(str, lambda s: s.fehler_, notify=geaendert)
+
+        @pyqtSlot()
+        def starte(self):
+            """Merkt sich den gezeigten Inhalt und startet genau ihn."""
+            try:
+                self.s.merke()
+                self.s.starte()
+            except (OSError, GLib.Error) as f:
+                self.fehler_ = f.message if isinstance(f, GLib.Error) else f.strerror or str(f)
+                self.geaendert.emit()
+                return
+            self.schluss.emit()
+    return Helfer
+
+
+def main(a):
+    if len(a) != 1 or Starter(a[0]).info is None:
+        print("Aufruf: rastona starter DATEI.desktop", file=sys.stderr)
+        return 2
+    from PyQt6.QtCore import QTimer, QUrl
+    from PyQt6.QtGui import QGuiApplication
+    from PyQt6.QtQml import QQmlApplicationEngine
+
+    from . import bilder, dateibilder, design
+    from .shell import fehler
+    sys.excepthook = fehler
+    for v in [v for v in os.environ if v.startswith("QT_") and v != "QT_QPA_PLATFORM"]:
+        del os.environ[v]
+    os.environ.update(design.qt_masse())
+    os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
+    app = QGuiApplication([sys.argv[0], "-name", "rastona-starter"])
+    bilder.ohne_grafikkarte()
+    for v in ("QT_SCALE_FACTOR", "QT_FONT_DPI", "QT_QUICK_CONTROLS_STYLE"):     # sonst erbte sie das gestartete Programm
+        os.environ.pop(v, None)
+    app.setApplicationName("rastona-starter")
+    for s in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, lambda *_: app.quit())
+    puls = QTimer(interval=500)         # damit Python Signale bemerkt
+    puls.timeout.connect(lambda: None)
+    puls.start()
+    h = helfer_klasse()(a[0])
+    schrift = app.font()
+    schrift.setFamily(h.schrift)
+    app.setFont(schrift)
+    maschine = QQmlApplicationEngine()
+    maschine.addImageProvider("datei", dateibilder.Dateibilder())
+    maschine.rootContext().setContextProperty("D", h)
+    h.schluss.connect(app.quit)
+    maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/starter/Starter.qml")))
+    if not maschine.rootObjects():
+        return 3
+    code = app.exec()
+    del maschine
+    return code

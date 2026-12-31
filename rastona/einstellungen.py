@@ -1,6 +1,7 @@
 """Alles, was sich Rastona merkt: eine JSON-Datei unter ~/.config/rastona."""
 import contextlib
 import fcntl
+import functools
 import json
 import math
 import os
@@ -10,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 from . import regeln, skins, tasten, vonkniff
+from .sichtbar import sichtbar
 
 VORGABEN = {
     "skin": "lichtkante",
@@ -37,6 +39,10 @@ VORGABEN = {
 SYSTEMLISTEN = ("meldung.stumm", "handy.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner", "ki.nurlesen")
 # Grenzen für die KI: Eine geladene Datei oder ein Profil ändert sie nie, sonst ließe sich damit unbemerkt etwas lockern.
 KIGRENZEN = ("ki.ordner", "ki.programme", "ki.nurlesen", "ki.netz", "ki.adressen", "ki.gesperrt", "ki.zeit", "ki.abmelden", "ki.sehen", "ki.handeln", "ki.verwaltung", "ki.schluessel", "ki.protokoll")
+# Wer das ändert, kann den Verkehr mitlesen, die Sperre abschalten, etwas mitstarten oder den KI-Helfer austauschen: Rastona zeigt es vor dem Laden.
+SCHUTZ = ("proxy.art", "proxy.url", "proxy.rechner", "proxy.ohne", "sperre.nach", "hilfe.ohnesperre", "autostart.dazu", "autostart.aus", "ki.helfer", "film.geraet")
+SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "Startet beim Anmelden nicht mehr"}
+AUSFUEHREN = ("befehl:", "start:datei:", "start:webseite:")
 SYSTEMTEXTE = ("terminal", "sprache", "rastona.sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
@@ -134,20 +140,78 @@ def gueltig(gelesen):
     return aus
 
 
+@functools.lru_cache(None)
+def katalog():
+    """{Kennung: (Seite, Option)} aller Systemeinstellungen, für ihre Namen"""
+    return {o["id"]: (s["name"], o) for s in json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8")) for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
+
+
+def fuehrt_aus(a):
+    """Startet diese Aktion etwas, das die Person nicht kennen muss: einen Befehl, eine Datei oder eine Webseite?"""
+    return isinstance(a, str) and a.startswith(AUSFUEHREN)
+
+
 def befehle(daten):
-    """Alle Befehle, die mit diesen Einstellungen einmal laufen würden: [(wann, Befehl)]"""
+    """Alles, was mit diesen Einstellungen einmal laufen würde: [(wann, Befehl)]"""
+    namen = katalog()
     stellen = [(" + ".join(tasten.zeige(k)), a) for k, a in tasten.gueltige(daten["tasten"]).items()]
     stellen += [(regeln.EREIGNISSE[a["wann"]], a["was"]) for a in daten["automatik"]]
-    stellen += [("Bildschirmecke" if k.startswith("ecke.") else "Maustaste", a) for k, a in daten["system"].items() if k.startswith(("ecke.", "maus.taste"))]
+    # Nicht nach dem Namen der Einstellung fragen, sondern nach ihrem Wert: Sonst fehlte hier jede neue Einstellung, die Befehle annimmt.
+    stellen += [(f"{namen[k][0]}, {namen[k][1]['name']}" if k in namen else k, a) for k, a in daten["system"].items()]
     stellen += [("KI-Helfer", "befehl:" + daten["system"]["ki.befehl"])] if isinstance(daten["system"].get("ki.befehl"), str) else []
-    return [(wo, a[7:]) for wo, a in stellen if isinstance(a, str) and a.startswith("befehl:")]
+    return [(wo, a.removeprefix("befehl:").removeprefix("start:")) for wo, a in stellen if fuehrt_aus(a)]
 
 
-def ohne_befehle(daten):
-    def harmlos(a):
-        return not (isinstance(a, str) and a.startswith("befehl:"))
-    return {**daten, "tasten": {k: a for k, a in daten["tasten"].items() if harmlos(a)}, "automatik": [a for a in daten["automatik"] if harmlos(a["was"])],
-            "system": {k: a for k, a in daten["system"].items() if harmlos(a) and k != "ki.befehl"}}
+def vorgabe(k):
+    return [] if k in SYSTEMLISTEN else katalog()[k][1]["vor"] if k in katalog() else None
+
+
+def in_worten(k, wert):
+    """Ein Wert, wie ihn die Einstellungen zeigen"""
+    o = katalog().get(k, ("", {}))[1]
+    if isinstance(wert, list):
+        return ", ".join(wert) or "nichts"
+    if isinstance(wert, bool):
+        return "An" if wert else "Aus"
+    if o.get("art") == "minuten":
+        return f"{wert:g} Minuten" if isinstance(wert, (int, float)) and wert else "Nie"
+    if isinstance(o.get("werte"), list):
+        return next((n for w, n in o["werte"] if w == wert), str(wert))
+    return str(wert) if wert not in ("", None) else "nichts"
+
+
+def schutzwerte(neu, alt):
+    """Einstellungen, die den Rechner schützen und in „neu“ anders sind als in „alt“: [(Kennung, Name, was sich ändert)]"""
+    namen, aus = katalog(), []
+    for k in SCHUTZ:
+        n, a = neu["system"].get(k, vorgabe(k)), alt["system"].get(k, vorgabe(k))
+        if n != a:
+            name = SCHUTZNAMEN[k] if k in SCHUTZNAMEN else f"{namen[k][0]}, {namen[k][1]['name']}"
+            aus.append((k, name, f"neu: {in_worten(k, n)}, bisher: {in_worten(k, a)}"))
+    return aus
+
+
+def heikles(neu, alt):
+    """Was die Person sehen muss, bevor eine fremde Datei gilt: neue Befehle und geänderter Schutz. [(wo, was)], in lesbarer Form"""
+    da = set(befehle(alt))
+    return [(sichtbar(wo), sichtbar(was)) for wo, was in [z for z in befehle(neu) if z not in da] + [z[1:] for z in schutzwerte(neu, alt)]]
+
+
+def ohne_heikles(neu, alt):
+    """„neu“ ohne alles, was heikles() nennt. An diesen Stellen bleibt der bisherige Stand."""
+    aus = kopie(neu)
+    for k, a in list(aus["tasten"].items()):
+        if fuehrt_aus(a) and alt["tasten"].get(k) != a:
+            del aus["tasten"][k]
+            if k in alt["tasten"]:
+                aus["tasten"][k] = alt["tasten"][k]
+    aus["automatik"] = [a for a in aus["automatik"] if not fuehrt_aus(a["was"]) or any((a["wann"], a["was"]) == (b["wann"], b["was"]) for b in alt["automatik"])]
+    weg = [k for k, a in aus["system"].items() if (fuehrt_aus(a) or k == "ki.befehl") and alt["system"].get(k) != a] + [k for k, *_ in schutzwerte(neu, alt)]
+    for k in weg:
+        aus["system"].pop(k, None)
+        if k in alt["system"]:
+            aus["system"][k] = kopie(alt["system"][k])
+    return aus
 
 
 def lies_sicherung(datei):

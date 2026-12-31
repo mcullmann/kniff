@@ -473,7 +473,7 @@ def regeln_ki(stufe, helfer, kasten, ordnerfehler, schirm, netz, hoechstens="all
     if not netz and proxy:
         aus.append(p(ACHTUNG, "Der KI-Helfer kennt den Proxy nicht", "Das Internet läuft hier über einen Vermittler. Browser finden ihn in den Einstellungen, KI-Helfer nicht." + ("" if proxy == "?" else " Der Befehl trägt ihn für alle Programme ein; danach neu anmelden."),
                      ["Frage deine Schule oder Firma, welchen Proxy Programme im Terminal brauchen."] if proxy == "?" else (), ("Internet prüfen", ["fehlersuche", "internet"]),
-                     befehl="" if proxy == "?" else "echo " + shlex.quote(f"export HTTPS_PROXY=http://{proxy} https_proxy=http://{proxy}") + " >> ~/.profile"))
+                     befehl="" if proxy == "?" else "echo " + shlex.quote(f"export HTTPS_PROXY={shlex.quote('http://' + proxy)} https_proxy={shlex.quote('http://' + proxy)}") + " >> ~/.profile"))
         return aus
     aus.append(p(GUT, "Das Internet ist erreichbar") if netz else p(SCHLECHT, "Der Rechner ist nicht im Internet", "Fast alle KI-Helfer brauchen es.", (), ("Internet prüfen", ["fehlersuche", "internet"])))
     return aus

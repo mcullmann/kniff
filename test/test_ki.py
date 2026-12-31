@@ -361,7 +361,7 @@ class Freigabe(Heim):
         self.assertNotIn("ki.stufe", neu["system"])
         self.assertTrue(neu["system"]["nacht.an"])
         self.assertIn(("KI-Helfer", "boese"), einstellungen.befehle(neu))
-        self.assertNotIn("ki.befehl", einstellungen.ohne_befehle(neu)["system"])
+        self.assertNotIn("ki.befehl", einstellungen.ohne_heikles(neu, einstellungen.gueltig({}))["system"])
 
     def test_aufruf_eines_starters(self):
         self.assertEqual(ki.aufruf("gimp %U", "/a b"), ["gimp", "/a b"])

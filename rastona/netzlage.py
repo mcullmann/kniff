@@ -79,7 +79,7 @@ def zerlege_proxy(adresse):
     """„http://name:wort@rechner:3128“ -> (Rechner, Anschluss, Ausweis); anderes als HTTP lässt sich nicht prüfen: ("", 0, "")"""
     try:
         u = urllib.parse.urlsplit(adresse if "://" in adresse else "http://" + adresse)
-        if u.scheme != "http" or not u.hostname:
+        if u.scheme != "http" or not re.fullmatch(r"[A-Za-z0-9._:-]+", u.hostname or ""):     # Der Name steht später in einem Befehl zum Kopieren
             return "", 0, ""
         wer = f"{urllib.parse.unquote(u.username)}:{urllib.parse.unquote(u.password or '')}" if u.username else ""
         return u.hostname, u.port or 80, "Basic " + base64.b64encode(wer.encode()).decode() if wer else ""

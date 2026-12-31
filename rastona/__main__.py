@@ -14,7 +14,7 @@
   rastona setup                      zeigt alle Setups; --merke NAME speichert den jetzigen Stand, --zurueck nimmt den Wechsel zurück
   rastona neustart                   lädt die Oberfläche neu, offene Programme bleiben offen
   rastona sichern DATEI              alle Einstellungen in eine Datei schreiben
-  rastona laden DATEI                gesicherte Einstellungen übernehmen; bringt die Datei Befehle mit, fragt Rastona vorher
+  rastona laden DATEI                gesicherte Einstellungen übernehmen; bei Befehlen und geändertem Schutz fragt Rastona vorher
   rastona laden DATEI --mit-befehlen dasselbe ohne Rückfrage, für eigene Skripte
   rastona dateien [ORDNER ...]       öffnet den Dateimanager
   rastona terminal [ORDNER]          öffnet ein Terminal
@@ -58,7 +58,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from rastona import skins, system, vonkniff  # noqa: E402
-from rastona.einstellungen import Einstellungen, befehle, lies_sicherung, ohne_befehle, sichere  # noqa: E402
+from rastona.einstellungen import Einstellungen, heikles, lies_sicherung, ohne_heikles, sichere  # noqa: E402
 
 
 def rufe(was, *werte):
@@ -118,6 +118,9 @@ def main(a):
     if a[0] == "windows":
         from rastona import windows
         return windows.main(a[1:]) or 0
+    if a[0] == "starter":          # Frage vor einem fremden Starter; ruft nur Rastona selbst auf
+        from rastona import fremdstarter
+        return fremdstarter.main(a[1:]) or 0
     if a[0] == "umzug":
         from rastona import umzug
         return umzug.main(a[1:]) or 0
@@ -180,15 +183,14 @@ def main(a):
                 sichere(Path(a[1]).absolute(), e)
             else:
                 neu = lies_sicherung(a[1])
-                bekannt = {b for _, b in befehle(e)}
-                fremde = [z for z in befehle(neu) if z[1] not in bekannt]
+                fremde = heikles(neu, e)
                 if fremde and not mit_befehlen:
-                    print("Diese Datei bringt Befehle mit:")
+                    print("Diese Datei bringt Befehle mit oder ändert, was deinen Rechner schützt:")
                     for wo, b in fremde:
                         print(f"  {wo}: {b}")
-                    if not sys.stdin.isatty() or input("Mit diesen Befehlen laden? [j/N] ").strip().lower() not in system.JA:
-                        neu = ohne_befehle(neu)
-                        print("Geladen wird ohne Befehle.")
+                    if not sys.stdin.isatty() or input("Alles davon übernehmen? [j/N] ").strip().lower() not in system.JA:
+                        neu = ohne_heikles(neu, e)
+                        print("Geladen wird ohne diese Punkte.")
                 e.uebernimm(neu)
                 rufe("NeuLesen")
         except OSError as f:

@@ -29,7 +29,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, gaeste, geheim, hilfen, kifrage, programme, setups, skins, zuruf  # noqa: E402
+from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, fremdstarter, gaeste, geheim, hilfen, kifrage, programme, setups, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}{zuruf.STANDXML}</interface></node>"""
@@ -1313,14 +1313,11 @@ class Dateien(QObject):
         for u in uris:
             p = lokal(u)
             if p.endswith(".desktop"):
-                i = programme.starter(p)
-                if i and os.access(p, os.X_OK):
-                    try:
-                        i.launch([], None)
-                    except GLib.Error as e:
-                        self.meldung.emit(dateiarbeit.klartext(e), False)
-                else:
-                    self.meldung.emit("Dieser Starter ist gesperrt. Unter „Eigenschaften“ kannst du ihn erlauben.", False)
+                try:
+                    if not fremdstarter.oeffne(p):
+                        self.meldung.emit("Dieser Starter ist gesperrt. Unter „Eigenschaften“ kannst du ihn erlauben.", False)
+                except GLib.Error as e:
+                    self.meldung.emit(dateiarbeit.klartext(e), False)
                 continue
             f = Gio.File.new_for_uri(u)
             try:

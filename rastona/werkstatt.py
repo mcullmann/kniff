@@ -616,12 +616,11 @@ class Werkstatt(QObject):
             self.k.selbstmeldung("Laden klappt nicht", str(e) if type(e) is ValueError else "Diese Datei kann Rastona nicht lesen.")
 
     def pruefe_fremde(self, pfad):
-        """Bringt eine Datei Befehle mit, die es hier noch nicht gibt, entscheidet erst der Mensch."""
+        """Bringt eine Datei neue Befehle mit oder ändert sie, was den Rechner schützt, entscheidet erst der Mensch."""
         neu = self.lies_datei(pfad)
         if neu is None:
             return
-        bekannt = {b for _, b in einstellungen.befehle(self.k.e)}
-        fremde = [[wo, b] for wo, b in einstellungen.befehle(neu) if b not in bekannt]
+        fremde = [list(z) for z in einstellungen.heikles(neu, self.k.e)]
         if fremde:
             self.fremd_ = {"name": Path(pfad).name, "befehle": fremde, "daten": neu}
             self.fremdGeaendert.emit()
@@ -630,16 +629,16 @@ class Werkstatt(QObject):
 
     @pyqtProperty("QVariant", notify=fremdGeaendert)
     def fremd(self):
-        """Wartet eine Datei mit Befehlen? {name, befehle: [[wann, Befehl]]}"""
+        """Wartet eine Datei mit Befehlen oder geändertem Schutz? {name, befehle: [[wo, was]]}"""
         return {k: self.fremd_[k] for k in ("name", "befehle")} if self.fremd_ else None
 
     @pyqtSlot(str)
     def fremdeAntwort(self, was):
-        """„mit“ oder „ohne“ Befehle übernehmen, sonst gar nicht."""
+        """„mit“ oder „ohne“ das Gezeigte übernehmen, sonst gar nicht."""
         f, self.fremd_ = self.fremd_, None
         self.fremdGeaendert.emit()
         if f and was in ("mit", "ohne"):
-            self.uebernimm(f["daten"] if was == "mit" else einstellungen.ohne_befehle(f["daten"]))
+            self.uebernimm(f["daten"] if was == "mit" else einstellungen.ohne_heikles(f["daten"], self.k.e))
 
     def uebernimm(self, neu, grenzen=False):
         """Übernimmt einen Stand oder eine eigene Datei von Rastona. Die Grenzen für die KI ändert nur der eigene letzte Stand oder „Alles auf Anfang“."""

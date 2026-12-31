@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, fremdstarter, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
 from .altsymbole import Altsymbole  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
@@ -1266,6 +1266,10 @@ class Kern(QObject):
         self.schreibtischwache.connect("changed", lambda *_: self.schreibtischuhr.start())
         self.schreibtischuhr = QTimer(self, singleShot=True, interval=300)
         self.schreibtischuhr.timeout.connect(self.lies_dateien)
+        # Hat die Person einen Starter erlaubt, bekommt er seinen Namen und sein Bild.
+        einstellungen.ordner().mkdir(parents=True, exist_ok=True)
+        self.starterwache = Gio.File.new_for_path(str(einstellungen.ordner())).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self.starterwache.connect("changed", lambda _m, f, g, *_: any(x and x.get_basename() == "starter.json" for x in (f, g)) and self.schreibtischuhr.start())
         self.lies_dateien()
 
     def lies_dateien(self):
@@ -1275,9 +1279,7 @@ class Kern(QObject):
                 continue
             name, bild = p.name, "text-x-generic"
             if p.suffix == ".desktop":
-                i = programme.starter(p)
-                if i:
-                    name, bild = i.get_display_name(), i.get_icon().to_string() if i.get_icon() else bild
+                name, bild = fremdstarter.ansicht(p)
             else:
                 try:
                     b = Gio.File.new_for_path(str(p)).query_info("standard::icon", 0, None).get_icon()
@@ -1302,10 +1304,12 @@ class Kern(QObject):
     @pyqtSlot(str)
     def oeffneDatei(self, pfad):
         if pfad.endswith(".desktop"):
-            i = programme.starter(pfad)
-            # Wie im Dateiverwalter: Fremde Starter laufen erst, wenn sie als ausführbar markiert sind.
-            if i and os.access(pfad, os.X_OK):
-                i.launch([], None)
+            # Wie im Dateiverwalter: Fremde Starter laufen erst, wenn sie als ausführbar markiert sind und die Person zugestimmt hat.
+            try:
+                if fremdstarter.oeffne(pfad):
+                    return
+            except GLib.Error as f:
+                self.selbstmeldung("Programm startet nicht", f.message)
                 return
             self.selbstmeldung("Starter gesperrt", "Bitte im Dateiverwalter mit der rechten Maustaste erlauben, dass diese Datei startet.")
             return

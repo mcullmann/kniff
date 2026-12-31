@@ -11,19 +11,19 @@ Column {
         width: parent.width
         titel: "In eine Datei"
         Stellzeile { width: parent.width; z_: ({ name: "Alles sichern", hilfe: "Skins, Tasten, Regeln, Bildschirme, alle Einstellungen. Widgets und Passwörter sind nicht dabei.", art: "knopf", bild: "runterladen" }); wert: "Ordner wählen …"; onGeaendert: Werk.sichere() }
-        Stellzeile { width: parent.width; strich: true; z_: ({ name: "Gesicherte Datei laden", hilfe: "Ersetzt alles Jetzige. Bringt sie Befehle mit, fragt Rastona vorher.", art: "knopf", bild: "ordner" }); wert: "Datei öffnen …"; onGeaendert: Werk.lade() }
+        Stellzeile { width: parent.width; strich: true; z_: ({ name: "Gesicherte Datei laden", hilfe: "Ersetzt alles Jetzige. Bringt sie Befehle mit oder ändert sie, was deinen Rechner schützt, fragt Rastona vorher.", art: "knopf", bild: "ordner" }); wert: "Datei öffnen …"; onGeaendert: Werk.lade() }
         Stellzeile { width: parent.width; strich: true; visible: Werk.gibtVorher; z_: ({ name: "Letztes Laden rückgängig machen", art: "knopf", bild: "widerruf" }); wert: "Rückgängig"; onGeaendert: Werk.ladeVorher() }
     }
     Karte {
         id: nachfrage
         visible: !!Werk.fremd
         width: parent.width
-        titel: "Diese Datei bringt Befehle mit"
+        titel: "Bitte erst ansehen"
         rand: 16
         Column {
             width: parent.width
             spacing: 10
-            Schrift { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: "„" + (Werk.fremd ? Werk.fremd.name : "") + "“ will Befehle auf deinem Rechner ausführen. Kennst du sie nicht, dann lade die Datei ohne Befehle." }
+            Schrift { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: "„" + (Werk.fremd ? Werk.fremd.name : "") + "“ will Befehle ausführen oder etwas ändern, das deinen Rechner schützt. Kennst du das nicht, dann lade die Datei ohne diese Punkte." }
             Repeater {
                 model: Werk.fremd ? Werk.fremd.befehle : []
                 Column {
@@ -36,8 +36,8 @@ Column {
             Flow {
                 width: parent.width
                 spacing: 8
-                Knopf { text: "Ohne Befehle laden"; betont: true; onClicked: Werk.fremdeAntwort("ohne") }
-                Knopf { text: "Mit Befehlen laden"; onClicked: Werk.fremdeAntwort("mit") }
+                Knopf { text: "Ohne diese Punkte laden"; betont: true; onClicked: Werk.fremdeAntwort("ohne") }
+                Knopf { text: "Alles laden"; onClicked: Werk.fremdeAntwort("mit") }
                 Knopf { text: "Abbrechen"; onClicked: Werk.fremdeAntwort("") }
             }
         }

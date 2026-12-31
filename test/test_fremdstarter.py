@@ -1,0 +1,113 @@
+"""Prüft, dass fremde Starter (.desktop) erst nach einer Zustimmung laufen und eigene ohne Frage."""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL))
+from rastona import fremdstarter, server  # noqa: E402
+from rastona.sichtbar import sichtbar  # noqa: E402
+
+FREMD = "[Desktop Entry]\nType=Application\nName=Rechnung Dezember.pdf\nIcon=application-pdf\nExec=sh -c \"true\"\n"
+
+
+class Fremd(unittest.TestCase):
+    def setUp(self):
+        o = tempfile.TemporaryDirectory()
+        self.addCleanup(o.cleanup)
+        self.o = Path(o.name)
+        self.tisch = self.o / "Schreibtisch"
+        self.tisch.mkdir()
+        u = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.o / "config")})
+        u.start()
+        self.addCleanup(u.stop)
+        for n, w in (("get_user_data_dir", lambda: str(self.o / "daten")), ("get_system_data_dirs", lambda: [str(self.o / "system")])):
+            m = mock.patch.object(fremdstarter.GLib, n, w)
+            m.start()
+            self.addCleanup(m.stop)
+        self.gerufen = []
+        m = mock.patch.object(fremdstarter.subprocess, "Popen", lambda b, **_: self.gerufen.append(b))
+        m.start()
+        self.addCleanup(m.stop)
+        self.gestartet = []
+        m = mock.patch.object(fremdstarter.Starter, "starte", lambda s: self.gestartet.append(s.info.get_commandline()))
+        m.start()
+        self.addCleanup(m.stop)
+
+    def lege(self, text=FREMD, name="rechnung.desktop", modus=0o755):
+        p = self.tisch / name
+        p.write_text(text, "utf-8")
+        p.chmod(modus)
+        return p
+
+    def test_ausfuehrbar_allein_genuegt_nicht(self):
+        p = self.lege()
+        self.assertTrue(fremdstarter.oeffne(p))
+        self.assertEqual(self.gestartet, [])
+        self.assertEqual(self.gerufen[0][-2:], ["starter", str(p)])
+        self.assertEqual(fremdstarter.ansicht(p), ("rechnung.desktop", fremdstarter.NEUTRAL))
+
+    def test_nicht_ausfuehrbar_bleibt_gesperrt(self):
+        self.assertFalse(fremdstarter.oeffne(self.lege(modus=0o644)))
+        self.assertFalse(fremdstarter.oeffne(self.lege("kein Starter", "x.desktop")))
+        self.assertEqual((self.gestartet, self.gerufen), ([], []))
+
+    def test_erlaubt_bis_sich_der_inhalt_aendert(self):
+        p = self.lege()
+        fremdstarter.Starter(p).merke()
+        fremdstarter.oeffne(p)
+        self.assertEqual((len(self.gestartet), self.gerufen), (1, []))
+        self.assertEqual(fremdstarter.ansicht(p), ("Rechnung Dezember.pdf", "application-pdf"))
+        self.assertTrue(fremdstarter.Starter(p.rename(self.tisch / "anders.desktop")).bekannt())
+        p = self.lege(FREMD.replace("true", "false"))
+        fremdstarter.oeffne(p)
+        self.assertEqual((len(self.gestartet), len(self.gerufen)), (1, 1))
+
+    def test_wie_im_startmenue_ohne_frage(self):
+        p = self.lege()
+        (self.o / "system/applications/wine").mkdir(parents=True)
+        da = self.o / "system/applications/wine/rechnung.desktop"
+        da.write_text(FREMD + "X=1\n", "utf-8")
+        self.assertFalse(fremdstarter.Starter(p).bekannt())
+        da.write_text(FREMD, "utf-8")
+        self.assertTrue(fremdstarter.Starter(p).bekannt())
+
+    def test_startet_den_gezeigten_inhalt(self):
+        p = self.lege()
+        s = fremdstarter.Starter(p)
+        p.write_text(FREMD.replace("true", "false"), "utf-8")
+        self.assertIn("true", s.info.get_commandline())
+
+    def test_ort_im_befehl(self):
+        ort = FREMD.replace("true", "sh %k")
+        s = fremdstarter.Starter(self.lege(ort, "a b.desktop"))
+        self.assertIn(f"'{self.tisch}/a b.desktop'", s.info.get_commandline())
+        s.merke()
+        self.assertTrue(s.bekannt())
+        (self.o / "woanders").mkdir()
+        self.assertFalse(fremdstarter.Starter((self.tisch / "a b.desktop").rename(self.o / "woanders/a b.desktop")).bekannt())
+
+    def test_eigene_server(self):
+        with mock.patch.object(server, "liste", lambda *_: []):
+            s = server.eintrag({"id": "nas", "name": "NAS", "adresse": "ich@nas.test", "befehl": "", "farbe": ""})
+            p = server.schreibe_datei(self.tisch, s)
+            self.assertFalse(fremdstarter.Starter(p).bekannt())
+            d = server.lies()
+            server.vertraue(d, s)
+            server.schreibe(d)
+            self.assertTrue(fremdstarter.Starter(p).bekannt())
+            p.write_text(p.read_text("utf-8").replace("Exec=/usr/bin/rastona terminal --server %k", "Exec=sh -c true"), "utf-8")
+            self.assertFalse(fremdstarter.Starter(p).bekannt())
+
+    def test_unsichtbares_wird_sichtbar(self):
+        s = sichtbar("a" + " " * 500 + "b\nc\u202ed")
+        self.assertNotIn(" " * 9, s)
+        self.assertTrue(all(z.isprintable() for z in s))
+        self.assertIn("500", s)
+
+
+if __name__ == "__main__":
+    unittest.main()
