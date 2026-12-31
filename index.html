@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Rastona: Linux, leicht für alle</title>
-<meta name="claude:search" content="Website für Rastona, eine kostenlose Linux-Oberfläche für die ganze Familie: Umsteiger, Kinder, Teens, Studis, Spieler, Nerds und Bürohelden. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von vierundzwanzig Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, Zwischenablagen, Widgets, Einstellungen, nachgestellter KI-Helfer, neun Profile), Handy-Meldungen am Rechner, Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
-<meta name="description" content="Rastona: eine Linux-Oberfläche für alle, die an deinem Rechner sitzen. Kostenlos und quelloffen.">
+<meta name="claude:search" content="Website für Rastona, eine kostenlose Linux-Oberfläche von jung bis alt und von Anfänger bis Experte, mit dem Widget „Mein Zuhause“ für Home Assistant, 36 Widgets und einem Lernweg für alle ohne Vorkenntnisse: Umsteiger, Kinder, Teens, Studis, Spieler, Nerds und Bürohelden. Besucher wählen, wer am Rechner sitzt, und die ganze Seite wechselt in einen von vierundzwanzig Skins. Mit bedienbarem Schreibtisch zum Ausprobieren (Startmenü, Dateien, Terminal, Zwischenablagen, Widgets, Einstellungen, nachgestellter KI-Helfer, neun Profile), Handy-Meldungen am Rechner, Funktionsübersicht, Installationsbefehl, Prüfstand und Impressum. Aufgebaut wie ein Schreibtisch mit Taskleiste.">
+<meta name="description" content="Rastona: die Linux-Oberfläche für jung und alt, vom ersten Klick bis zum eigenen Server. Mit Lernweg, 36 Widgets und deinem Zuhause auf dem Schreibtisch. Kostenlos und quelloffen.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://rastona.de/"><meta property="og:locale" content="de_DE">
-<meta property="og:title" content="Rastona: Linux, leicht für alle"><meta property="og:description" content="Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Gleich im Browser ausprobieren.">
+<meta property="og:title" content="Rastona: Linux, leicht für alle"><meta property="og:description" content="Für jung und alt, vom ersten Klick bis zum eigenen Server. Gleich im Browser ausprobieren.">
 <meta property="og:image" content="https://rastona.de/img/teilen.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="font/onest.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="zuhause.css">
 <style>
 :root{color-scheme:dark;--fenster:#1a232b;--flaeche:#11181e;--text:#eef4f7;--nebentext:#a9b9c4;--linie:#34424d;--akzent:#70e8da;--akzenttext:#04211d;--bar:linear-gradient(#5b6d72,#172127,#0b1216);--bt:#eef4f7;--ba:#70e8da;--bg:url(bg/lichtkante.svg)}
 @font-face{font-family:Onest;src:url(font/onest.woff2) format("woff2");font-weight:400 800;font-display:swap}
@@ -162,12 +163,12 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 #uhr{display:grid;place-content:center;text-align:center;padding-inline:18px;line-height:1.25;font-variant-numeric:tabular-nums}
 #uhr small{font-size:13px}
 
-@media(max-width:1140px){#tipp{display:none}#uhr{margin-left:auto}}
+@media(max-width:1360px){#tipp{display:none}#uhr{margin-left:auto}}
 @media(max-width:1100px){#leute .k{grid-template-columns:repeat(2,minmax(0,1fr))}#leute .p:last-child{grid-column:1/-1}}
 @media(max-width:1000px){#gal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:820px){#handy .buehne,.funk{grid-template-columns:minmax(0,1fr)}.schirm{order:-1;aspect-ratio:4/3}.phon>div{min-height:0}#start .in,.probe,.holen{grid-template-columns:minmax(0,1fr)}.drei{grid-template-columns:minmax(0,1fr)}.drei figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.drei img{margin:0}#uhr{display:none}}
 @media(max-height:560px) and (min-width:561px){#gross{width:calc(100vw - 16px);padding:12px 14px;display:none;grid-template-columns:auto minmax(170px,1fr);grid-template-rows:auto 1fr;gap:10px 18px}#gross[open]{display:grid}#band{grid-row:1/3;width:min(calc((100vh - 40px)*16/9),calc(100vw - 260px));align-self:center}#gross .kopf{grid-column:2;grid-row:1;margin:0;gap:8px}#gross h2{font-size:22px}#gross .kopf p{font-size:14px;line-height:1.35}#gross .fuss{grid-column:2;margin:0;flex-wrap:wrap;align-self:end}#gross .fuss p{width:100%;order:-1}#gross .fuss .knopf{margin:0;padding-inline:14px;font-size:15px;width:100%;justify-content:center}}
-@media(max-width:620px){#gross{width:100vw;padding:18px 12px;border-radius:0}#gross .fuss{flex-wrap:wrap}#gross .fuss .knopf{width:100%;justify-content:center}#leute .p:last-child{grid-column:auto}#leiste a[href='#drin']{display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
+@media(max-width:620px){#gross{width:100vw;padding:18px 12px;border-radius:0}#gross .fuss{flex-wrap:wrap}#gross .fuss .knopf{width:100%;justify-content:center}#leute .p:last-child{grid-column:auto}#leiste a:is([href='#drin'],[href='#probieren'],[href='#skins'],[href='#handy']){display:none}.schirm{aspect-ratio:1}.pm{padding:12px;gap:10px;font-size:15px}#wer button{font-size:14px}#wer .liste{padding:12px 10px;gap:10px 8px}#leute .k,.fragen,.drei figure,footer .in{grid-template-columns:minmax(0,1fr)}#gal{grid-template-columns:repeat(2,minmax(0,1fr))}#leiste{font-size:13px}#leiste a{flex:auto;justify-content:center;padding-inline:4px}#leiste .st{flex:0 0 52px}.in{width:calc(100% - 32px)}}
 @media(max-width:760px){.vier,.mehr,#wort dl{grid-template-columns:minmax(0,1fr)}.vier,.mehr{gap:48px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style></head><body>
@@ -176,7 +177,7 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <section id="start"><div class="in">
   <div class="fen" id="haupt"><div class="titel">Willkommen<svg width="58" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M0 6h10M24 1h10v10H24zM48 1l10 10M58 1L48 11"/></svg></div>
     <div class="inhalt"><h1>Rastona<span>Leicht für alle</span></h1>
-    <p>Die Linux-Oberfläche für alle, die an deinem Rechner sitzen. Jeder bekommt seinen Schreibtisch, und alle bedienen dasselbe System.</p>
+    <p>Für Enkel, Eltern und Großeltern. Für den allerersten Klick und für den eigenen Server. Eine Linux-Oberfläche, die mit jedem mitwächst.</p>
     <div class="tun"><a class="knopf" href="#holen">Kostenlos holen</a><a class="knopf leer" href="#probieren">Gleich hier ausprobieren</a></div><p class="phase"><b>Testphase.</b> Rastona ist schon voll funktional und darf ausprobiert werden.</p></div></div>
   <div class="fen" id="wer"><div class="titel">Wer sitzt gerade davor?</div><div class="liste" role="group" aria-label="Wer sitzt gerade davor?"></div><p id="wersatz" aria-live="polite"></p></div>
 </div></section>
@@ -188,7 +189,67 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <div class="tun2"><div class="tasten" id="kb"></div><div class="tasten wort" id="oe"><span>Öffnen:</span><button data-o="start">Startmenü</button><button data-o="dateien">Dateien</button><button data-o="terminal">Terminal</button><button data-o="ablage">Zwischenablage</button><button data-o="zeit">Widgets</button><button data-o="einstellungen">Einstellungen</button><button data-o="ki">KI-Helfer</button><button data-o="spiel">Spielmodus</button></div><button class="knopf" id="voll">Im Vollbild ausprobieren</button></div>
 <p class="hin">Q, W, A und S liegen auf der Tastatur wie die vier Ecken auf dem Bildschirm. In Rastona hältst du dazu die <kbd>Win</kbd>-Taste, hier reicht der Buchstabe, sobald du den Schreibtisch angeklickt hast. <kbd>V</kbd> zeigt alles Kopierte, <kbd>C</kbd> die Widgets, <kbd>I</kbd> die Einstellungen, <kbd>J</kbd> die KI-Freigabe (in Rastona zusätzlich mit <kbd>Umschalt</kbd>). </p></div></section>
 
-<section id="leute"><div class="band"><div class="in"><h2>Neun Leute, neun Schreibtische, ein Rastona</h2><p class="vor">Sonst muss sich die Familie auf ein Aussehen einigen. Rastona passt sich dem an, der sich anmeldet, vom ersten Klick bis zum eigenen Server.</p></div></div><div class="k"></div></section>
+<section id="zuhause" class="band"><div class="in"><h2>Dein Zuhause, einen Klick entfernt</h2><p class="vor">Licht an, Rollo runter, Robbi saugt die Küche. Das Widget „Mein Zuhause“ bringt alles auf den Schreibtisch, was in deinem Home Assistant steckt. Klick im Widget und schau ins Haus.</p>
+<div class="haus"><div class="hw" role="group" aria-label="Widget Mein Zuhause, nachgestellt"><h3>Mein Zuhause</h3><div class="hk"></div>
+<div class="hz"><label for="hhell">Stehlampe</label><input id="hhell" type="range" min="0" max="100" value="60"></div>
+<div class="hz"><span>Heizung</span><div><button data-g="-.5" aria-label="Kälter">−</button><output id="hgrad" aria-live="polite"></output><button data-g=".5" aria-label="Wärmer">+</button></div></div>
+<div class="hr">Robbi, saug nur hier:<div><button data-r="wohn">Wohnzimmer</button><button data-r="kueche">Küche</button></div></div>
+<div class="hr">Alles auf einmal:<div><button data-tag="1">Ich bin da</button><button class="gn" data-nacht="1">Gute Nacht</button></div></div></div>
+<svg id="hb" viewBox="0 0 720 560" role="img" aria-label="Haus im Querschnitt: Lampen, Rollo, Heizung und Saugroboter reagieren auf das Widget">
+<defs><linearGradient id="hn" x2="0" y2="1"><stop stop-color="#14203c"/><stop offset="1" stop-color="#3d5178"/></linearGradient><radialGradient id="hl" cx=".5" cy=".5" r=".5"><stop stop-color="#ffd98f" stop-opacity=".95"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+<clipPath id="c1"><path d="M66 342h330v176H66z"/></clipPath><clipPath id="c2"><path d="M404 342h250v176H404z"/></clipPath><clipPath id="c3"><path d="M66 176h330v158H66z"/></clipPath><clipPath id="c4"><path d="M92 372h96v88H92z"/></clipPath></defs>
+<path fill="url(#hn)" d="M0 0h720v560H0z"/><circle cx="628" cy="76" r="30" fill="#f6edcf"/><g fill="#dfe8ff"><circle cx="70" cy="60" r="2"/><circle cx="150" cy="34" r="1.600"/><circle cx="520" cy="40" r="2"/><circle cx="694" cy="150" r="1.600"/><circle cx="36" cy="140" r="1.600"/></g>
+<path fill="#22372f" d="M0 520h720v40H0z"/><path fill="#7a3b2e" d="M22 176L360 30l338 146z"/><path fill="#e9ddcb" d="M58 168h604v358H58z"/>
+<path fill="#3c465e" d="M66 176h330v158H66z"/><path fill="#46506a" d="M404 176h250v158H404z"/><path fill="#414b60" d="M66 342h330v176H66z"/><path fill="#4a5468" d="M404 342h250v176H404z"/>
+<g clip-path="url(#c3)"><g class="l nac"><path fill="#d79a55" opacity=".45" d="M66 176h330v158H66z"/><circle cx="276" cy="262" r="150" fill="url(#hl)"/></g></g>
+<path fill="#7d8fb8" d="M92 286h150v34H92z"/><path fill="#e8ecf6" d="M92 270h44v20H92z"/><path fill="#5b3d2c" d="M84 262h10v72H84zM236 300h8v34h-8zM256 296h42v38h-42z"/><path fill="#ffe3ae" d="M264 262h26l7 20h-40z"/><path stroke="#5b3d2c" stroke-width="4" d="M277 282v14"/><path fill="#22304f" stroke="#e9ddcb" stroke-width="5" d="M316 200h52v60h-52z"/>
+<path fill="#cfe0ea" d="M430 282h120q0 40-30 46h-60q-30-6-30-46z"/><path fill="none" stroke="#aab8c4" stroke-width="5" d="M438 282v-40q0-12 12-12h8"/><path fill="#22304f" stroke="#e9ddcb" stroke-width="5" d="M584 200h46v52h-46z"/>
+<g clip-path="url(#c1)"><g class="l steh"><path fill="#dc9c50" opacity=".5" d="M66 342h330v176H66z"/><circle cx="352" cy="396" r="180" fill="url(#hl)"/></g></g>
+<path fill="#1b2947" stroke="#e9ddcb" stroke-width="6" d="M92 372h96v88H92z"/><circle cx="160" cy="394" r="9" fill="#f6edcf"/><g clip-path="url(#c4)"><g class="rollo"><path fill="#cfc4b0" d="M92 372h96v88H92z"/><path stroke="#a99d87" stroke-width="2" d="M92 386h96M92 400h96M92 414h96M92 428h96M92 442h96M92 456h96"/></g></g>
+<path class="hzg" d="M100 474h80v30h-80z"/><path stroke="#0003" stroke-width="3" d="M112 474v30M126 474v30M140 474v30M154 474v30M168 474v30"/>
+<path fill="#2f7f86" d="M214 470h112v36H214zM206 456h16v50h-16zM318 456h16v50h-16zM222 440h96v32h-96z"/><path fill="#ffe3ae" d="M338 374h28l10 26h-48z"/><path stroke="#2b2f38" stroke-width="4" d="M352 400v112M338 514h28"/>
+<g clip-path="url(#c2)"><g class="l kue"><path fill="#e0a65c" opacity=".5" d="M404 342h250v176H404z"/><circle cx="520" cy="384" r="170" fill="url(#hl)"/></g></g>
+<path stroke="#2b2f38" stroke-width="3" d="M520 342v28"/><path fill="#ffe3ae" d="M500 386a20 16 0 0140 0z"/><path fill="#d9e2e6" d="M420 392h46v114h-46z"/><path stroke="#9aa9b2" stroke-width="3" d="M420 432h46M458 404v18M458 442v24"/><path fill="#6d4a35" d="M486 456h116v8H486z"/><path stroke="#6d4a35" stroke-width="6" d="M496 464v42M592 464v42"/><circle cx="560" cy="448" r="8" fill="#d8463a"/>
+<path fill="#e9ddcb" d="M58 334h604v8H58zM396 168h8v174h-8zM396 342h8v128h-8zM58 518h604v8H58z"/>
+<g fill="#fff" font-family="Onest,sans-serif" font-size="15" font-weight="700"><text x="80" y="198">Schlafzimmer</text><text x="418" y="198">Bad</text><text x="208" y="366">Wohnzimmer</text><text x="418" y="366">Küche</text><text class="gr" x="112" y="364"/></g>
+<g class="ton" fill="#8ff0b0" font-size="24"><path d="M300 420v-18l12-3v16a5 4 0 11-3-4v-7l-6 2v14a5 4 0 11-3-3zM270 408v-14h3v14a5 4 0 11-3-3z"/></g>
+<g class="krm" data-r="wohn" fill="#d9c7a8"><circle cx="120" cy="514" r="3"/><circle cx="190" cy="515" r="2.500"/><circle cx="262" cy="514" r="3"/><circle cx="330" cy="515" r="2.500"/></g><g class="krm" data-r="kueche" fill="#d9c7a8"><circle cx="446" cy="514" r="3"/><circle cx="520" cy="515" r="2.500"/><circle cx="566" cy="514" r="3"/></g>
+<path fill="#23272e" d="M640 480h12v38h-12z"/><g id="robbi"><path fill="#f2f5f7" d="M-22 516v-7q0-8 9-8h26q9 0 9 8v7z"/><path fill="#23272e" d="M-22 512h44v5h-44z"/><path fill="#35b5c9" d="M-6 497h12v5H-6z"/></g></svg></div>
+<p class="klein">Nachgestellt in deinem Browser. Es wird kein echtes Gerät geschaltet.</p>
+<figure class="gross"><img src="img/zuhause.webp" alt="Vier Widgets: Kacheln für alle Räume, Saugroboter Robbi mit Karte, Raumwahl und Saugkraft, Heizung mit Drehring, Stehlampe mit Farbkreis" width="1476" height="960" loading="lazy"><figcaption>So sieht es in Rastona aus, hier mit Beispielgeräten. Jedes Gerät darf auch ein eigenes Widget sein.</figcaption></figure>
+<div class="punkte">
+<div><h3>Robbi auf der Karte</h3><p>Start, Pause, zurück zur Station, Saugkraft, Akku und einzelne Räume. Karte und Raumwahl gibt es, wenn dein Sauger sie in Home Assistant anbietet.</p></div>
+<div><h3>Alle Geräte, ein Platz</h3><p>Lampen, Heizung, Rollos, Musik, Kameras, Szenen und mehr. Ein Klick schaltet, Ziehen dimmt, ein Rechtsklick zeigt alle Regler.</p></div>
+<div><h3>Der Laptop denkt mit</h3><p>Film an, Licht aus: Auf Wunsch meldet Rastona deinem Home Assistant, was am Rechner los ist. Ab Werk ist das aus.</p></div>
+<div><h3>Nichts aus Versehen</h3><p>Schlösser, Tore und Alarm reagieren nie auf einen einzelnen Klick. Dein Zugang liegt verschlossen im Schlüsselbund.</p></div></div>
+<p class="hin">Du brauchst dafür Home Assistant, eine freie Zentrale für smarte Geräte, die bei dir zu Hause läuft. Geprüft haben wir das Widget mit Home Assistant 2026.12 und nachgebauten Geräten. Der Test mit einem echten Saugroboter steht noch aus.</p>
+</div></section>
+
+<section id="widgets" class="weiss band"><div class="in"><h2>36 Widgets. Nimm dir, was du brauchst.</h2><p class="vor">Hinter der Uhr versteckt, frei auf dem Schreibtisch, immer vorn oder am Rand angedockt: Du entscheidest, wo sie wohnen. Am Rand machen ihnen die Fenster sogar Platz.</p>
+<div class="wz"><img src="img/m-widgets.webp" alt="Widgets: Zwischenablage, Einkaufszettel, Gewohnheiten, Stundenplan, Geburtstage, Lernzeit, Karteikarten und Würfel" width="1072" height="670" loading="lazy"><div><div class="wg">
+<div><h3>Für die Schule</h3><p>Stundenplan, Karteikarten, Lernzeit, Taschenrechner, Würfel und die Tage bis zu den Ferien.</p></div>
+<div><h3>Für daheim</h3><p>Einkaufszettel, Essensplan, Müllabfuhr, Geburtstage, Wetter, Fotos und Musik.</p></div>
+<div><h3>Fürs Büro</h3><p>Termine, Aufgaben, Stempeluhr, Passwörter, Notizen und die letzten Änderungen in deiner Cloud.</p></div>
+<div><h3>Für Bastler</h3><p>Prozessor, Temperatur, Server im Blick, Akkus von Maus und Kopfhörern und eigene Befehle.</p></div></div>
+<button class="knopf leer" data-zeig="zeit">Widgets in der Demo öffnen</button></div></div>
+<div class="paket" id="paket"><div><h3>Deine Oberfläche bleibt? Dann nimm nur die Widgets.</h3><p>Alle 36 gibt es auch als eigenes Paket: <b>Rastona-Widgets</b>. Es läuft ohne Rastona, direkt auf der Linux-Oberfläche, die du schon hast. Auch „Mein Zuhause“ ist dabei.</p><p>Getestet mit den Fensterverwaltern von KDE, GNOME, Cinnamon, Xfce und MATE, bisher unter X11 und auf virtuellen Bildschirmen.</p><p class="bald"><b>Kommt bald.</b> Die erste Fassung ist gebaut, zum Herunterladen gibt es sie noch nicht.</p></div><img src="img/widgets-paket.webp" alt="Schreibtisch ohne Rastona: Uhr, Aufgaben, Notiz, Einkaufszettel, Gewohnheiten und Kalender neben einem gewöhnlichen Fenster" width="1600" height="900" loading="lazy"></div>
+</div></section>
+
+<section id="lernen" class="band"><div class="in"><h2>Noch nie am Computer? Dann fang hier an.</h2><p class="vor">Mit neun oder mit neunundsiebzig: Der Lernweg beginnt bei der Maus und endet mit deiner eigenen Urkunde. Du brauchst kein Vorwissen, nur ein bisschen Neugier. Kaputt machst du dabei nichts.</p>
+<div class="zwei">
+<figure><img src="img/lern-emil.webp" alt="Lernkarte in bunten Farben: „Schön, dass du weitermachst, Emil!“, fünf von dreizehn Kapiteln geschafft" width="1600" height="900" loading="lazy"><h3>Emil, 9, sammelt Sterne</h3><p>Erst die Maus, dann die Tastatur, am Ende steuert er das Maskottchen Funki mit eigenen Befehlen durchs Labyrinth. So fängt Programmieren an.</p></figure>
+<figure><img src="img/lern-inge.webp" alt="Dieselbe Lernkarte in ruhigen Farben und größerer Schrift: „Schön, dass du weitermachst, Inge!“, acht von dreizehn Kapiteln geschafft" width="1600" height="900" loading="lazy"><h3>Inge, 79, nimmt sich Zeit</h3><p>Derselbe Kurs, größere Schrift, ruhige Farben. Texte schreiben, Dateien ordnen, falsche E-Mails erkennen: jedes Kapitel so oft, wie sie mag.</p></figure></div>
+<div class="falle"><div><h3>Erkennst du die Falle?</h3><p>Der Kurs „Sicher im Internet“ übt das, was wirklich schiefgeht: falsche Mails, Klickfallen, schwache Passwörter, Fremde im Chat. Alles ist nachgemacht und bleibt im Programm.</p><p>Probier es: Klick auf jede Zeile, die dir verdächtig vorkommt.</p></div>
+<div class="mail"><div class="k">Neue E-Mail <b>Übung, nicht echt</b></div><div id="mailz"></div><p id="mailsatz" aria-live="polite">Vier Warnzeichen stecken in dieser E-Mail.</p></div></div>
+<div class="lern">
+<div><img src="img/lern-tippen.webp" alt="Übung mit bunter Tastatur, die den richtigen Finger zeigt" width="730" height="488" loading="lazy"><h3>Üben statt nur lesen</h3><p>26 Kapitel in zwei Kursen, jedes mit Quiz. Auch Tippen mit zehn Fingern ist dabei.</p></div>
+<div><img src="img/lern-labyrinth.webp" alt="Labyrinth: Funki soll mit Pfeilbefehlen zum Fisch laufen" width="730" height="488" loading="lazy"><h3>Ohne Zeitdruck</h3><p>Keine Uhr, keine Rangliste, kein Punktabzug. Was du geschafft hast, bleibt.</p></div>
+<div><img class="u" src="img/lern-urkunde.webp" alt="Urkunde „Computer-Führerschein“ für Inge mit 37 von 39 Sternen" width="1100" height="778" loading="lazy"><h3>Eine echte Urkunde</h3><p>Der Computer-Führerschein zum Ausdrucken, für die Schultasche oder den Kühlschrank.</p></div>
+<div><img src="img/lern-klasse.webp" alt="Übersicht für Lehrkräfte mit sechs erfundenen Namen, Tieren und Fortschritt" width="730" height="488" loading="lazy"><h3>Für ganze Gruppen</h3><p>Schulklasse oder Seniorentreff: Den Stand aller sieht nur, wer den Kurs leitet. Nichts davon geht ins Internet.</p></div></div>
+<p class="hin">Emil, Inge und alle Namen in den Bildern sind erfunden. Der Lernweg ist neu und wurde noch nicht mit einer echten Klasse oder Gruppe erprobt. Wenn du das tust, freuen wir uns über deine Erfahrungen.</p>
+</div></section>
+
+<section id="leute"><div class="band"><div class="in"><h2>Von neun bis neunzig, vom ersten Klick bis zum eigenen Server</h2><p class="vor">Neun Leute, neun Schreibtische, ein Rastona. Sonst muss sich die Familie auf ein Aussehen einigen, hier bekommt jeder sein eigenes.</p></div></div><div class="k"></div></section>
 
 
 <section id="skins" class="band"><div class="in"><h2>Vierundzwanzig Skins, und jeder darf anders sein</h2><p class="vor">Ein Skin ändert Farben, Leiste, Startmenü und Fenster auf einmal. Klick einen an: Du siehst ihn groß in drei Bildern, und diese Seite zieht mit um.</p><div id="gal"></div><p id="skinsatz" aria-live="polite"></p></div></section>
@@ -223,14 +284,14 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <div><dt><img src="img/m-malen.webp" alt="Bildschirmfoto mit rotem Pfeil und dem Text „Hier klicken!“" width="1104" height="690" loading="lazy">Aufnehmen und bemalen</dt><dd>Bildschirm filmen, Fotos beschriften, Stellen unkenntlich machen.</dd></div>
 <div><dt><img src="img/m-setups.webp" alt="Übersicht der Setups mit den Karten Arbeit und Privat" width="464" height="290" loading="lazy">Setups für alles, was zusammengehört</dt><dd><kbd>Win</kbd> + <kbd>U</kbd> merkt sich offene Programme und ihre Plätze. Ein Klick, und alles liegt wieder so da.</dd></div>
 <div><dt><img src="img/m-suche.webp" alt="Fenster „Was klappt nicht?“ mit Themen wie Handy, Internet, Ton und Drucker" width="712" height="445" loading="lazy">Fehlersuche ohne Fachwörter</dt><dd>Sag, was nicht klappt, vom Drucker bis zum WLAN. Rastona sieht nach, woran es liegt, und verändert dabei nichts.</dd></div>
-<div><dt><img src="img/m-widgets.webp" alt="Widgets: Zwischenablage, Einkaufszettel, Gewohnheiten, Stundenplan, Geburtstage, Lernzeit, Karteikarten und Würfel" width="1072" height="670" loading="lazy">33 Widgets, für jeden das Richtige</dt><dd>Einkaufszettel, Stundenplan, Karteikarten, Müllabfuhr, Stempeluhr und mehr. Du suchst dir aus, was du brauchst.</dd></div>
+<div><dt><img src="img/m-hilfen.webp" alt="Einstellungsseite „Leichter bedienen“ mit den Knöpfen Ich sehe schlecht, Ich höre schlecht, Meine Hände zittern und mehr" width="1080" height="675" loading="lazy">Leichter bedienen</dt><dd>„Ich sehe schlecht“, „Meine Hände zittern“: Klick an, was dir schwerfällt. Rastona stellt den Rest ein.</dd></div>
 <div><dt><img src="img/m-kifrage.webp" alt="Frage an die KI zu einer Einladung, mit dem verschickten Text und der Antwort" width="556" height="347" loading="lazy">KI dazu fragen</dt><dd>Rechtsklick auf eine Datei, Frage stellen. Vorher siehst du genau, welcher Text verschickt würde. Nur, wenn du die KI eingeschaltet hast.</dd></div>
 </dl></div></section>
 
 <section id="wort"><div class="in"><div class="fen"><h2>Computer nerven genug. Rastona nicht.</h2><p class="vor">Kopiertes ist weg, Fenster liegen übereinander, das Update hat etwas zerschossen. Alles unnötig, alles lösbar. Darum bauen wir Rastona, und daran lassen wir uns messen.</p>
 <dl>
 <div><dt>Wer lesen kann, kann Rastona.</dt><dd>Auch wer noch nie an einem Computer saß. „Erste Schritte“ erklärt und übt alles von der Maus bis zum Internet, und jede Frage steht in ganzen Sätzen da.</dd></div>
-<div><dt>Für jeden Kopf und jeden Job.</dt><dd>Schule, Zocken, Büro, Server oder Haushalt: Rastona passt sich der Arbeit an, nicht umgekehrt.</dd></div>
+<div><dt>Für jedes Alter und jeden Job.</dt><dd>Schule, Zocken, Büro, Server oder Ruhestand: Rastona passt sich der Arbeit an, nicht umgekehrt.</dd></div>
 <div><dt>Einfach anfangen. Grenzenlos weitermachen.</dt><dd>Am ersten Tag siehst du nur das Nötige. „Für Experten“ öffnet den ganzen Rest.</dd></div>
 <div><dt>Deine KI, deine Regeln.</dt><dd>Offen für viele Anbieter, eng begrenzt, wenn du es willst, und ganz aus, wenn nicht.</dd></div>
 <div><dt>Arbeit, die leicht von der Hand geht.</dt><dd>Vieles gleichzeitig kopiert, Gelöschtes mit <kbd>Strg</kbd> + <kbd>Z</kbd> zurück, auf Wunsch ein Rückweg vor jedem Update.</dd></div>
@@ -252,15 +313,15 @@ footer p{max-width:62ch}footer h3{font-size:16px;color:var(--text);margin-bottom
 <div><h3>Was kostet Rastona?</h3><p>Nichts. Rastona ist freie Software unter der GPL 3 oder neuer. Jeder darf es nutzen, ansehen, ändern und weitergeben.</p></div>
 <div><h3>Muss ich mein Linux neu installieren?</h3><p>Nein. Rastona ist eine Oberfläche, kein eigenes Betriebssystem. Es kommt als Paket dazu und lässt sich mit <a href="#weg">einem Befehl</a> wieder entfernen.</p></div>
 <div><h3>Ich habe noch Windows. Geht das?</h3><p>Du brauchst zuerst ein Linux, zum Beispiel Linux Mint. Sichere vorher deine Dateien. Danach holt der Umzugshelfer sie von der Windows-Platte.</p></div>
-<div><h3>Ist es schon fertig?</h3><p>Rastona ist in der Testphase, aber schon voll funktional. Ausprobieren ist ausdrücklich erwünscht. Es steht bei Fassung 0.79 und wächst schnell. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
+<div><h3>Ist es schon fertig?</h3><p>Rastona ist in der Testphase, aber schon voll funktional. Ausprobieren ist ausdrücklich erwünscht. Es steht bei Fassung 0.83 und wächst schnell. Für den Alltag auf dem einzigen Rechner im Haus ist es noch zu früh, zum Ausprobieren neben deiner jetzigen Oberfläche genau richtig.</p></div>
 </div></div></section>
 
-<section id="ende"><div class="in"><div class="fen"><h2>Und wer sitzt bei dir davor?</h2><p class="vor">Richte Rastona einmal ein und lass alle selbst wählen.</p><div class="tun"><a class="knopf" href="#holen">Rastona holen</a><a class="knopf leer" href="#start">Noch einmal umschalten</a></div></div></div></section>
+<section id="ende"><div class="in"><div class="fen"><h2>Und wer sitzt bei dir davor?</h2><p class="vor">Das Kind, der Opa, du? Richte Rastona einmal ein, und jeder macht es zu seinem.</p><div class="tun"><a class="knopf" href="#holen">Rastona holen</a><a class="knopf leer" href="#start">Noch einmal umschalten</a></div></div></div></section>
 </main>
-<footer class="weiss"><div class="in"><p>Rastona ist ein unabhängiges Projekt. Windows, macOS und andere genannte Namen gehören ihren Inhabern, es besteht keine Verbindung zu ihnen.</p><p>Bilder: Rastona in der Testumgebung, die Konten sind erfunden. Programmsymbole: <a href="https://github.com/PapirusDevelopmentTeam/papirus-icon-theme">Papirus</a>, GPL 3. Spielszenen: selbst aufgenommen in <a href="https://www.redeclipse.net/">Red Eclipse</a>, © Red Eclipse Team, Karte „Cutec“ © Raiden, zugeschnitten, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.de">CC BY-SA 3.0</a>.</p>
+<footer class="weiss"><div class="in"><p>Rastona ist ein unabhängiges Projekt. Windows, macOS, Home Assistant und andere genannte Namen gehören ihren Inhabern, es besteht keine Verbindung zu ihnen.</p><p>Bilder: Rastona in der Testumgebung, die Konten sind erfunden. Programmsymbole: <a href="https://github.com/PapirusDevelopmentTeam/papirus-icon-theme">Papirus</a>, GPL 3. Spielszenen: selbst aufgenommen in <a href="https://www.redeclipse.net/">Red Eclipse</a>, © Red Eclipse Team, Karte „Cutec“ © Raiden, zugeschnitten, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.de">CC BY-SA 3.0</a>.</p>
 <div id="impressum"><h3>Impressum</h3><p>Michael Cullmann<br>Anschrift folgt</p></div><div><h3>Datenschutz</h3><p>Keine Cookies, keine Zählung, keine fremden Dienste auf der Seite. Dein gewählter Skin bleibt in deinem Browser gespeichert. Unter rastona.de liefert GitHub Pages die Seite aus und verarbeitet dabei technische Daten wie deine IP-Adresse.</p></div></div></footer>
 
-<nav id="leiste" aria-label="Hauptnavigation"><a class="st" href="#start" aria-label="Zum Anfang"><svg width="28" height="28" fill="currentColor" aria-hidden="true"><rect width="12.5" height="17" rx="2.5"/><rect x="15" width="13" height="10" rx="2.5"/><rect y="19.5" width="12.5" height="8.5" rx="2.5"/><rect x="15" y="12.5" width="13" height="15.5" rx="2.5"/></svg></a><a href="#probieren">Probieren</a><a href="#leute">Für wen</a><a href="#skins">Skins</a><a href="#drin">Drin</a><a href="#handy">Handy</a><a href="#holen">Holen</a><div id="tipp"><kbd>Q</kbd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd> schieben unter „Probieren“ das Fenster</div><div id="uhr"></div></nav>
+<nav id="leiste" aria-label="Hauptnavigation"><a class="st" href="#start" aria-label="Zum Anfang"><svg width="28" height="28" fill="currentColor" aria-hidden="true"><rect width="12.5" height="17" rx="2.5"/><rect x="15" width="13" height="10" rx="2.5"/><rect y="19.5" width="12.5" height="8.5" rx="2.5"/><rect x="15" y="12.5" width="13" height="15.5" rx="2.5"/></svg></a><a href="#probieren">Probieren</a><a href="#zuhause">Zuhause</a><a href="#widgets">Widgets</a><a href="#lernen">Lernen</a><a href="#leute">Für wen</a><a href="#skins">Skins</a><a href="#drin">Drin</a><a href="#handy">Handy</a><a href="#holen">Holen</a><div id="tipp"><kbd>Q</kbd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd> schieben unter „Probieren“ das Fenster</div><div id="uhr"></div></nav>
 
 <script src="desk-daten.js"></script><script src="desk.js"></script>
 <script>
@@ -293,13 +354,13 @@ const S=[
 const P=[
  ['umsteiger','vertraut','Umsteiger','kommen von Windows 10','Startknopf unten links, Taskleiste, Infobereich: Alles liegt da, wo die Hand es sucht. Dateien und Lesezeichen kommen mit um.','Skin Vertraut: offenes Startmenü unten links, daneben der Ordner Dokumente'],
  ['mac','ampel','Mac-Fans','wollen ihr Dock behalten','Dock in der Mitte, Leiste oben, Fensterknöpfe links, umgekehrtes Scrollen. Der Skin bringt die gewohnte Bedienung gleich mit.','Skin Ampel: Fotos im Dateimanager, Dock unten, Leiste oben, Fensterknöpfe links'],
- ['kinder','abenteuer','Kinder','ab dem ersten eigenen Konto','Große, fröhliche Flächen und Sterne für jeden gelernten Trick. Eltern legen Minuten je Tag und Schlafenszeit fest.','Skin Abenteuer: bunte Kacheln für Tux Paint, SuperTux und Rechner'],
+ ['kinder','abenteuer','Kinder','ab dem ersten eigenen Konto','Große, fröhliche Flächen, und der Lernweg belohnt jeden Schritt mit Sternen. Eltern legen Minuten je Tag und Schlafenszeit fest.','Skin Abenteuer: bunte Kacheln für Tux Paint, SuperTux und Rechner'],
  ['teens','nordlicht','Teens','und ihr Handy','Nachrichten und Anrufe vom iPhone erscheinen auf dem Bildschirm, Fotos wandern per QR-Code herüber. Und der Schreibtisch leuchtet.','Skin Nordlicht: Fenster „Handy“, unten rechts eine Nachricht von Lina und ein Anruf von Papa mit den Knöpfen Annehmen und Ablehnen'],
  ['studis','milchglas','Studis','zwischen Vorlesung und WG','Das Handy meldet sich am Bildschirm, während du schreibst. Tafelbilder landen per QR-Code im Ordner, und Diktieren geht ohne Internet.','Skin Milchglas: Ordner mit Mitschriften, unten rechts eine Nachricht der Lerngruppe'],
  ['spieler','arena','Spieler','brauchen jedes Bild pro Sekunde','Win + F schaltet Effekte ab, hält Meldungen zurück und fordert volle Leistung an. Auf Wunsch leuchtet dein Lieblingsspiel durch jedes Dateifenster.','Skin Arena: ein Krieger vor einem leuchtenden Portal, daneben der Ordner Screenshots, durch den das Bild scheint'],
  ['nerds','zeichenregen','Nerds','leben im Terminal','Jede Farbe, jede Taste, jede Leiste nach Wunsch. Ordner, Terminal und Browser in einem Fenster, Server mit Win + Strg + Ziffer.','Skin Zeichenregen, Grün auf Schwarz: drei Terminals und ein Dateifenster, je ein Viertel'],
  ['buero','feinschliff','Bürohelden','haben alles im Blick','Ordner, Tabelle, Brief und Notizen teilen sich den Bildschirm. Win + Q, W, A und S legen jedes Fenster in seine Ecke.','Skin Feinschliff: Dateien, Tabelle, Brief und Notizen in je einem Viertel des Bildschirms'],
- ['jedermann','weitblick','Jedermann','will, dass es einfach geht','Klare Flächen, wenige Knöpfe, Einstellungen in ganzen Sätzen. Sicherung und Hilfe sind nur ein paar Klicks entfernt.','Skin Weitblick: schmale Leiste links und das Startmenü mit wenigen großen Kacheln']];
+ ['jedermann','weitblick','Jedermann','will, dass es einfach geht','Ob mit dreißig oder achtzig: klare Flächen, wenige Knöpfe, auf Wunsch große Schrift. Und „Erste Schritte“ erklärt alles in Ruhe.','Skin Weitblick: schmale Leiste links und das Startmenü mit wenigen großen Kacheln']];
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],R=document.documentElement;
 const KEYS=['fenster','flaeche','text','nebentext','linie','akzent','akzenttext','bar','bt','ba'];
 const by=id=>S.find(s=>s.id===id);
@@ -350,4 +411,5 @@ const nav=new IntersectionObserver(es=>es.forEach(e=>{const a=L.find(a=>a.hash==
 L.forEach(a=>nav.observe($(a.hash)));
 const uhr=()=>{const d=new Date();$('.phon time').textContent=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});$('#uhr').innerHTML=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+`<small>${d.toLocaleDateString('de-DE')}</small>`};uhr();setInterval(uhr,10000);
 }
-</script></body></html>
+</script><script src="zuhause.js"></script>
+</body></html>
