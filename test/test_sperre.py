@@ -250,8 +250,7 @@ class Echt(unittest.TestCase):
             self.assertFalse(b.frei())
             b.loese_griff()
             self.assertTrue(b.frei())
-            self.assertTrue(warte(lambda: sperre.sperrbild_da(f":{nr}") not in (None, erstes) and sperre.lage() == "steht"), "sieht nur gesperrt aus")
-            self.assertFalse(b.frei())
+            self.assertTrue(warte(lambda: sperre.sperrbild_da(f":{nr}") not in (None, erstes) and sperre.lage() == "steht" and not b.frei()), "sieht nur gesperrt aus")      # i3lock hat einen zweiten Vorgang gleichen Namens
 
     def test_erlaubnis_ist_beim_sperren_weg(self):
         """Hat jemand das Lösen per Tastendruck eingeschaltet, gilt es ab dem Sperren nicht mehr. Alles andere an der Belegung bleibt."""
