@@ -553,6 +553,15 @@ class Aufbau(unittest.TestCase):
             datei.write_text("{}")
             self.assertIn("kein gespeicherter Aufbau", widgets.Widgets.uebernimm(w, datei))
 
+    def test_schnellstart_startet_nur_programme(self):
+        """Hinter einem Knopf aus einem geladenen Aufbau könnte sonst ein Befehl stecken."""
+        w = mock.MagicMock()
+        w.k.programme.alle = {"firefox": None}
+        for ziel in ("firefox", "tue:befehl:x", "datei:/x", "fehlt"):
+            widgets.Widgets.starte(w, "prog", ziel)
+        self.assertEqual([c.args for c in w.k.starte.call_args_list], [("firefox",)])
+        self.assertEqual(w.k.selbstmeldung.call_count, 3)
+
     def test_unsinn_an_jeder_stelle(self):
         """Ersetzt nacheinander jeden Wert eines vollen Aufbaus durch falsche Arten; nichts davon darf die Anmeldung verhindern."""
         import copy
