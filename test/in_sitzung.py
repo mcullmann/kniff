@@ -1245,13 +1245,13 @@ def erste_schritte():
         subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
         assert warte(lambda: da() and x.aktiv == da()), "die Startseite öffnet sich nicht noch einmal"
         time.sleep(.6)
-        taste("Tab", "Tab", "Return")   # „Computer einrichten“
+        taste("Tab", "Tab", "Tab", "Return")   # „Computer einrichten“
         assert warte(lambda: da("rastona-rundgang") and not da()), "„Computer einrichten“ führt nicht in den Rundgang"
         time.sleep(.5)
         taste("alt+F4")
         assert warte(lambda: da() and not da("rastona-rundgang")), "nach dem Rundgang kommt die Startseite nicht wieder"
         time.sleep(.6)
-        taste("Tab", "Tab", "Tab", "Tab", "space")      # der Schalter ganz unten
+        taste(*["Tab"] * 6, "space")      # der Schalter ganz unten
         assert warte(lambda: not Einstellungen()["anfang"]["start"]), "das Fenster lässt sich nicht abwählen"
         taste("alt+F4")
         assert warte(lambda: not da()), "das Fenster schließt nicht"
@@ -1287,7 +1287,8 @@ def erste_schritte():
         assert warte(lambda: not da("rastona-uebung") and x.aktiv == da()), "nach dem Üben ist das Tutorial nicht vorn"
         time.sleep(.4)
         taste("Return")         # „Weiter“ hat die Tastatur nur, wenn alle sechs Schritte zählen
-        assert warte(lambda: "fenster" in json.loads(datei.read_text("utf-8"))["anfang"]["fertig"]), "die Übung am Fenster zählt nicht"
+        assert warte(lambda: ort() == ("fenster", 3)), f"die Übung am Fenster zählt nicht: {ort()}"
+        assert any(g.startswith("fenster/") for g in json.loads(datei.read_text("utf-8"))["anfang"]["geloest"]), "die gelöste Übung ist nicht gemerkt"
         taste("alt+F4")
         assert warte(lambda: not da()), "das Tutorial schließt nicht"
     finally:
@@ -1298,6 +1299,62 @@ def erste_schritte():
         rufe("NeuLesen")
     if protokoll.exists():
         assert protokoll.read_text("utf-8", "replace").count(".qml:") == vorher, "QML meldet Fehler, siehe Protokoll"
+
+
+@probe
+def klassenzimmer():
+    """Lehrkraft schaltet ein, ein Schüler legt sich an, löst eine Übung und hört auf. Sein Stand liegt in der Klasse, nicht im Konto."""
+    from rastona.__main__ import rufe
+    alt = Einstellungen()["anfang"]
+    fenster(0)
+
+    def da():
+        return next((f["nr"] for f in x.programme() if f["klasse"] == "rastona-anfang"), 0)
+
+    def oeffne():
+        subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "das Fenster öffnet sich nicht"
+        time.sleep(.8)
+    with tempfile.TemporaryDirectory() as t:
+        ordner = Path(t) / "klasse"
+
+        def stand():
+            return [json.loads(p.read_text("utf-8")) for p in ordner.glob("schueler-*.json")]
+        try:
+            e = Einstellungen()
+            e["anfang"] = {**e["anfang"], "fertig": [], "geloest": [], "kapitel": "", "seite": 0, "klasse": str(ordner)}
+            e.speichern()
+            rufe("NeuLesen")
+            time.sleep(.6)
+            oeffne()
+            taste("Return")         # „Ich bin neu“
+            time.sleep(.4)
+            subprocess.run(["xdotool", "type", "--delay", "60", "Mia"], check=True)
+            taste("Return")
+            assert warte(lambda: [s["name"] for s in stand()] == ["Mia"]), "der Schüler ist nicht angelegt"
+            time.sleep(.8)
+            taste("Return")         # „Anfangen“
+            time.sleep(.6)
+            taste("Return")         # „Weiter“
+            assert warte(lambda: stand()[0]["stand"]["seite"] == 1), "der Ort ist nicht beim Schüler gemerkt"
+            assert Einstellungen()["anfang"]["kapitel"] == "", "der Stand des Schülers steht im Konto"
+            taste("alt+F4")
+            assert warte(lambda: not da()), "das Fenster schließt nicht"
+            oeffne()
+            taste("Return")         # wieder die Frage, wer da sitzt; das erste Feld ist Mia
+            time.sleep(.8)
+            taste("Return")         # „Weitermachen“
+            time.sleep(.6)
+            taste("Return")         # von Seite 2 weiter auf Seite 3
+            assert warte(lambda: stand()[0]["stand"]["seite"] == 2), "es geht nicht dort weiter, wo der Schüler aufgehört hat"
+            taste("alt+F4")
+            assert warte(lambda: not da()), "das Fenster schließt nicht"
+        finally:
+            subprocess.run(["rastona", "tue", "rundgang-zu"], check=True)
+            e = Einstellungen()
+            e["anfang"] = alt
+            e.speichern()
+            rufe("NeuLesen")
 
 
 @probe
@@ -4182,6 +4239,50 @@ def warnton_leuchtet_auf():
         subprocess.Popen(["xterm", "-T", "eins", "-e", "sleep 1; printf '\\a'; sleep 2"], stderr=subprocess.DEVNULL)
         assert warte(lambda: hilfsfenster("Blitz"), 6), "der Rand leuchtet nicht auf"
         assert warte(lambda: not hilfsfenster("Blitz"), 4), "der Rand leuchtet weiter"
+
+
+@probe
+def internetkurs():
+    """Der Kurs „Internet“: von der Startseite über die Lernkarte ins erste Kapitel, das Quiz allein mit den Tasten A, B, C lösen, Kapitel geschafft."""
+    from rastona.__main__ import rufe
+    datei = Path.home() / ".config/rastona/einstellungen.json"
+    alt = Einstellungen()["anfang"]
+
+    def da():
+        return next((f["nr"] for f in x.programme() if f["klasse"] == "rastona-anfang"), 0)
+
+    def stand():
+        return json.loads(datei.read_text("utf-8"))["anfang"]
+    fenster(0)
+    try:
+        e = Einstellungen()
+        e["anfang"] = {**alt, "fertig": [], "geloest": [], "quiz": [], "gefeiert": [], "kapitel": "netz-netz", "seite": 3, "gross": False, "start": False, "klasse": ""}
+        e.speichern()
+        rufe("NeuLesen")
+        time.sleep(.6)
+        subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
+        assert warte(lambda: da() and x.aktiv == da()), "die Startseite öffnet sich nicht"
+        time.sleep(.6)
+        taste("Tab", "Tab", "Return")                           # die dritte Kachel: „Sicher im Internet“
+        time.sleep(.6)
+        taste("Return")                                         # „Weitermachen“ oder „Anfangen“
+        time.sleep(.8)
+        assert (stand()["kapitel"], stand()["seite"]) == ("netz-netz", 3), f"die Kachel führt nicht ins Quiz des ersten Kapitels: {stand()['kapitel']}, {stand()['seite']}"
+        for _ in range(3):                                      # drei Fragen; die Reihenfolge der Antworten ist gemischt, also alle drei Tasten
+            taste("a", "b", "c")
+            time.sleep(.3)
+            taste("Return")                                     # „Nächste Frage“, zuletzt „Weiter“
+            time.sleep(.5)
+        assert warte(lambda: "netz-netz" in stand()["fertig"]), "nach dem Quiz ist das Kapitel nicht geschafft"
+        assert "netz-netz/Quiz" in stand()["geloest"], f"das Quiz zählt nicht als gelöst: {stand()['geloest']}"
+        taste("alt+F4")
+        assert warte(lambda: not da()), "das Fenster schließt nicht"
+    finally:
+        subprocess.run(["rastona", "tue", "rundgang-zu"], check=True)
+        e = Einstellungen()
+        e["anfang"] = alt
+        e.speichern()
+        rufe("NeuLesen")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ W = importlib.util.module_from_spec(importlib.util.spec_from_loader("sprachwerkz
 _lader.exec_module(W)
 sys.dont_write_bytecode = _schreibt
 
-VERTRAG = re.compile(r'setContextProperty\([^)]*\)|qmlRegisterType\([^)]*\)|\("\w+", k\.\w+\)|objectName: "[^"]*"|@pyqt(?:Slot|Property)\([^)]*\)|^\s*(?:def|class|signal|function|id:) ?\w+', re.M)
+VERTRAG = re.compile(r'setContextProperty\([^)]*\)|qmlRegisterType\([^)]*\)|\("\w+", k\.[\w.]+\)|objectName: "[^"]*"|@pyqt(?:Slot|Property)\([^)]*\)|^\s*(?:def|class|signal|function|id:) ?\w+', re.M)
 
 
 class Baum(unittest.TestCase):
@@ -73,6 +73,25 @@ class Baum(unittest.TestCase):
                 with self.subTest(sprache=s, datei=name):
                     ids = [re.findall(r'"(?:id|werte)": "[^"]*"', (o / "daten" / name).read_text("utf-8")) for o in (HIER / "rastona", b)]
                     self.assertEqual(*ids)
+
+    def test_uebungen_bleiben_loesbar(self):
+        """Tippwörter liegen auf der Tastatur des Landes, und das Wort zum Markieren steht im Satz."""
+        for s, b in self.baeume():
+            brett = (b / "qml/anfang/Tastenbild.qml").read_text("utf-8")
+            tasten = set("".join(re.findall(r'reihe\(\[.*?\]\], "((?:[^"\\]|\\.)*)"', brett))) | {" ", "\n", "@"}
+            self.assertGreater(len(tasten), 40)
+            for k in json.loads((b / "daten/anfang.json").read_text("utf-8"))["kapitel"]:
+                for x in k["seiten"]:
+                    with self.subTest(sprache=s, kapitel=k["id"], seite=x["titel"]):
+                        if x.get("uebung") in ("Finger", "Schreiben"):
+                            gross = {"İ" if z == "i" and s == "tr" else z.upper() for z in x["wort"]}
+                            self.assertLessEqual(gross, tasten)
+                        for a in x.get("auftraege", []) if x.get("uebung") == "Text" else []:
+                            if a["was"] == "markieren":
+                                self.assertIn(a["ziel"], x["blatt"][0].split())
+                                self.assertIn(a["ziel"], a["text"])
+                            elif a["was"] == "zeile":
+                                self.assertIn(x["blatt"][0], a["text"])
 
     def start(self, **umgebung):
         """Richtet eine Kopie des Programms mit Übersetzungen ein und fragt, welche Sprache sie nimmt."""

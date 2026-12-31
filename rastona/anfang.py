@@ -7,7 +7,8 @@ import json
 
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
-from . import design, skins, system
+from . import design, lernstand, skins, system
+from .schule import Schule
 
 KLASSE, UEBUNG = "rastona-anfang", "rastona-uebung"
 ECKEN = {"links": "oben links", "rechts": "oben rechts"}      # wo die Knöpfe am Fenster sitzen
@@ -43,7 +44,9 @@ class Anfang(QObject):
     def __init__(self, kern):
         super().__init__(kern)
         self.k = kern
-        self.text = (skins.DATEN / "anfang.json").read_text("utf-8")
+        self.alles = lernstand.kurse()
+        self.lohn = json.loads((skins.DATEN / "abzeichen.json").read_text("utf-8"))
+        self.schule = Schule(kern, self)
         self.anleitungen_ = lies_anleitungen()
         self.stand, self.start, self.da, self.offen, self.ziel, self.wechselt = 0, None, False, False, "", False
         self.gewartet = QTimer(self, singleShot=True, interval=700)     # bis das neue Fenster seinen Platz gefunden hat
@@ -54,22 +57,59 @@ class Anfang(QObject):
     # ------------------------------------------------------------ Stand
     @property
     def e(self):
-        return self.k.e["anfang"]
+        """Der Stand dessen, der gerade lernt: das eigene Konto oder ein Schüler der Klasse."""
+        return self.k.e["anfang"] | (self.schule.wer_["stand"] if self.schule.wer_ else {})
 
     def merke(self, **neu):
-        if any(self.e.get(k) != v for k, v in neu.items()):
-            self.k.e["anfang"] = {**self.e, **neu}
+        if all(self.e.get(k) == v for k, v in neu.items()):
+            return
+        if self.schule.wer_ and set(neu) <= set(lernstand.LEER):
+            self.schule.merke(neu)
+        else:
+            self.k.e["anfang"] = {**self.k.e["anfang"], **neu}
             self.k.speichern.start()
-            self.geaendert.emit()
+        self.geaendert.emit()
+
+    def dazu(self, liste, *neu):
+        return {liste: [*self.e[liste], *(n for n in neu if n not in self.e[liste])]}
+
+    def rechne(self):
+        return lernstand.bilanz(self.alles, self.e, self.lohn)
+
+    @pyqtProperty(str, notify=geaendert)
+    def bilanz(self):
+        """Sterne, Stufe und Abzeichen als JSON"""
+        return json.dumps(self.rechne())
+
+    @pyqtProperty(str, constant=True)
+    def belohnungen(self):
+        return json.dumps(self.lohn)
+
+    @pyqtProperty(bool, notify=geaendert)
+    def spiel(self):
+        """Sterne und Abzeichen zeigen? In der Klasse entscheidet die Lehrkraft."""
+        return self.schule.spiel if self.schule.an else self.k.e["anfang"]["spiel"]
+
+    @spiel.setter
+    def spiel(self, an):
+        self.merke(spiel=an)
 
     @pyqtProperty(str, constant=True)
     def daten(self):
         """Als JSON; warum, steht bei Regelung.seiten."""
-        return self.text
+        return json.dumps(self.alles)
 
     @pyqtProperty("QStringList", notify=geaendert)
     def fertig(self):
         return self.e["fertig"]
+
+    @pyqtProperty("QStringList", notify=geaendert)
+    def geloeste(self):
+        return self.e["geloest"]
+
+    @pyqtProperty("QStringList", notify=geaendert)
+    def quizze(self):
+        return self.e["quiz"]
 
     @pyqtProperty(str, notify=geaendert)
     def ortKapitel(self):
@@ -101,7 +141,22 @@ class Anfang(QObject):
 
     @pyqtSlot(str)
     def geschafft(self, kapitel):
-        self.merke(fertig=[*self.e["fertig"], *([] if kapitel in self.e["fertig"] else [kapitel])], kapitel="", seite=0)
+        self.merke(**self.dazu("fertig", kapitel), kapitel="", seite=0)
+
+    @pyqtSlot(str)
+    def geloest(self, uebung):
+        self.merke(**self.dazu("geloest", uebung))
+
+    @pyqtSlot(str)
+    def quizGeschafft(self, kapitel):
+        self.merke(**self.dazu("quiz", kapitel))
+
+    @pyqtSlot(result="QStringList")
+    def neueAbzeichen(self):
+        """Verdiente Abzeichen, die noch niemand gefeiert hat. Danach gelten sie als gefeiert."""
+        neu = [a for a in self.rechne()["abzeichen"] if a not in self.e["gefeiert"]]
+        self.merke(**self.dazu("gefeiert", *neu))
+        return neu
 
     # ------------------------------------------------------------ Nach dem Anmelden
     @pyqtProperty(bool, notify=geaendert)
@@ -160,6 +215,7 @@ class Anfang(QObject):
     def oeffne(self):
         w = self.k.fensterobjekte["anfang"]
         if not w.isVisible():
+            self.schule.lade()
             self.k.stelle_auf(w, KLASSE, "rastona-anfang", 1040, 760)
             self.geaendert.emit()
             self.begonnen.emit()
@@ -181,6 +237,7 @@ class Anfang(QObject):
     def geschlossen(self):
         self.zeige("")
         self.uebungsfensterZu()
+        self.schule.abmelden()      # Der Nächste an diesem Rechner sagt selbst, wer er ist.
         if not self.wechselt and not self.gesagt and not self.beimStart:
             self.gesagt = True      # einmal je Sitzung genügt, und gar nicht, wenn es nach dem Anmelden von selbst wiederkommt
             self.k.selbstmeldung("Bis bald!", "Weiter geht es jederzeit: Öffne das Startmenü und tippe „Erste Schritte“.")

@@ -24,7 +24,8 @@ VORGABEN = {
     "kacheln": None,
     "schublade": "",        # Programm, das Win+^ öffnet
     "rundgang": "",         # rundgang.py: offen, bis ihn jemand beendet; leer, wer Rastona schon vorher hatte
-    "anfang": {"fertig": [], "kapitel": "", "seite": 0, "gross": False, "start": False, "gelesen": []},     # „Erste Schritte“: geschaffte Kapitel, letzter Ort, große Schrift, nach dem Anmelden zeigen, gelesene Anleitungen
+    "anfang": {"fertig": [], "kapitel": "", "seite": 0, "gross": False, "start": False, "gelesen": [],
+               "geloest": [], "quiz": [], "gefeiert": [], "spiel": True, "klasse": ""},     # „Erste Schritte“: geschaffte Kapitel, letzter Ort, große Schrift, nach dem Anmelden zeigen, gelesene Anleitungen; dazu gelöste Übungen, fehlerfreie Quiz, schon gezeigte Abzeichen, Sterne zeigen, Klassenordner (lernstand.py)
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
     "terminal": False,      # dasselbe für „Terminal“
     "mitgenommen": False,   # Die angehefteten Programme der bisherigen Oberfläche sind schon in der Leiste (mitnehmen.py)
@@ -112,7 +113,8 @@ def gueltig(gelesen):
     a = gelesen.get("anfang") if isinstance(gelesen.get("anfang"), dict) else {}
     aus["anfang"] = {"fertig": texte(a.get("fertig")), "kapitel": a["kapitel"] if ist_text(a.get("kapitel")) else "",
                      "seite": a["seite"] if type(a.get("seite")) is int and 0 <= a["seite"] < 1000 else 0, "gross": a.get("gross") is True,
-                     "start": a.get("start") is True, "gelesen": texte(a.get("gelesen"))}
+                     "start": a.get("start") is True, "gelesen": texte(a.get("gelesen")),
+                     **{k: texte(a.get(k)) for k in ("geloest", "quiz", "gefeiert")}, "spiel": a.get("spiel") is not False, "klasse": a["klasse"] if ist_text(a.get("klasse")) and a["klasse"][:1] == "/" else ""}
     alle = skins.lade_skins()
 
     def option(k, v):
@@ -332,6 +334,7 @@ class Einstellungen(dict):
         if not grenzen:
             neu = kopie(neu)
             neu["system"] = {k: w for k, w in neu["system"].items() if k not in KIGRENZEN} | {k: w for k, w in self["system"].items() if k in KIGRENZEN}
+            neu["anfang"]["klasse"] = self["anfang"]["klasse"]      # Wohin Rastona schreibt, bestimmt keine fremde Datei.
         sichere(self.datei.with_name("einstellungen.vorher.json"), self)
         self.clear()
         self.update(kopie(neu))

@@ -2307,7 +2307,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer), ("Haus", k.haus)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Schule", k.anfang.schule), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer), ("Haus", k.haus)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Rastona.qml")))

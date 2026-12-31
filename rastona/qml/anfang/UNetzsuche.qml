@@ -92,7 +92,7 @@ Uebung {
                         required property var modelData
                         width: parent.width
                         spacing: 1
-                        Satz { visible: treffer.modelData.werbung; text: "Anzeige"; px: 13; color: "#8a5a00"; font.weight: Font.Bold }
+                        Satz { visible: treffer.modelData.werbung; text: "Anzeige:"; px: 13; color: "#8a5a00"; font.weight: Font.Bold }
                         Satz {
                             width: Math.min(implicitWidth, parent.width)
                             text: treffer.modelData.name; px: 20; color: "#1a4fb4"; font.underline: true; wrapMode: Text.NoWrap; elide: Text.ElideRight

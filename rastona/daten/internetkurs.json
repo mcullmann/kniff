@@ -1,0 +1,2126 @@
+{
+ "kurs": {
+  "id": "netz",
+  "name": "Internet",
+  "bild": "welt",
+  "kurz": "Sicher suchen, schreiben und spielen",
+  "urkunde": "Internet-Führerschein"
+ },
+ "gruppen": [],
+ "begriffe": [
+  {
+   "id": "anzeige",
+   "gruppe": "internet",
+   "name": "Anzeige im Internet",
+   "bild": "fahne",
+   "ist": "Werbung. Jemand hat Geld bezahlt, damit du sie siehst.",
+   "tut": "Du erkennst sie am kleinen Wort „Anzeige“ und musst sie nicht anklicken.",
+   "auch": "Werbung, Reklame, gesponsert"
+  },
+  {
+   "id": "treffer",
+   "gruppe": "internet",
+   "name": "Treffer in der Suche",
+   "bild": "liste",
+   "ist": "Eine Seite, die die Suchmaschine für dich gefunden hat.",
+   "tut": "Du liest erst die Zeilen darunter und klickst dann den passenden an.",
+   "auch": "Suchergebnis"
+  },
+  {
+   "id": "falschmeldung",
+   "gruppe": "internet",
+   "name": "Falschmeldung",
+   "bild": "zeitung",
+   "ist": "Eine Nachricht, die nicht stimmt. Manche sind mit Absicht erfunden.",
+   "tut": "Du prüfst sie, bevor du sie glaubst oder weiterschickst.",
+   "auch": "Fake News, Ente"
+  },
+  {
+   "id": "kibild",
+   "gruppe": "internet",
+   "name": "KI",
+   "bild": "ki",
+   "ist": "Ein Programm, das Texte schreibt und Bilder malt. Es klingt klug, irrt sich aber oft.",
+   "tut": "Du prüfst nach, was es sagt. Ein Bild von der KI ist kein Foto.",
+   "auch": "Künstliche Intelligenz, Chatbot"
+  },
+  {
+   "id": "kettenbrief",
+   "gruppe": "internet",
+   "name": "Kettenbrief",
+   "bild": "brief",
+   "ist": "Eine Nachricht, die du an viele weiterschicken sollst. Oft droht sie mit Pech.",
+   "tut": "Du schickst sie nicht weiter. Es passiert nichts, versprochen."
+  },
+  {
+   "id": "schlosszeichen",
+   "gruppe": "sicher",
+   "name": "Schloss in der Adresse",
+   "bild": "schloss",
+   "ist": "Ein kleines Schloss oben im Browser, links neben der Adresse.",
+   "tut": "Es zeigt dir: Unterwegs liest niemand mit. Ob die Seite ehrlich ist, sagt es nicht.",
+   "auch": "https, sichere Verbindung"
+  },
+  {
+   "id": "endung",
+   "gruppe": "internet",
+   "name": "Endung",
+   "bild": "nadel",
+   "ist": "Das letzte Stück einer Adresse nach dem Punkt, zum Beispiel „de“.",
+   "tut": "Du schaust auf das Wort direkt davor. Das ist der Name der Seite.",
+   "auch": "Domain"
+  },
+  {
+   "id": "einloggen",
+   "gruppe": "sicher",
+   "name": "Anmelden auf einer Seite",
+   "bild": "tuer",
+   "ist": "Du sagst einer Seite, wer du bist: mit deinem Namen und deinem Passwort.",
+   "tut": "Du meldest dich nur auf Seiten an, die du kennst. Danach meldest du dich wieder ab.",
+   "auch": "Einloggen, Login"
+  },
+  {
+   "id": "passwortmerker",
+   "gruppe": "sicher",
+   "name": "Passwort-Merker",
+   "bild": "schublade",
+   "ist": "Ein Programm, das alle deine Passwörter aufbewahrt wie ein Tresor.",
+   "tut": "Du merkst dir nur noch ein einziges, sehr starkes Passwort.",
+   "auch": "Passwort-Manager"
+  },
+  {
+   "id": "zweitschluessel",
+   "gruppe": "sicher",
+   "name": "Zweiter Schlüssel",
+   "bild": "handy",
+   "ist": "Eine Zahl, die zusätzlich zum Passwort gefragt wird. Sie kommt auf dein Handy.",
+   "tut": "Du tippst sie selbst ein und gibst sie niemandem weiter.",
+   "auch": "Code, Zwei-Faktor, 2FA"
+  },
+  {
+   "id": "anhang",
+   "gruppe": "sicher",
+   "name": "Anhang",
+   "bild": "paket",
+   "ist": "Eine Datei, die an einer E-Mail hängt.",
+   "tut": "Du öffnest ihn nur, wenn du den Absender kennst und die Datei erwartet hast."
+  },
+  {
+   "id": "popup",
+   "gruppe": "internet",
+   "name": "Aufspringendes Fenster",
+   "bild": "fenster",
+   "ist": "Ein kleines Fenster, das plötzlich über der Seite liegt. Meist ist es Werbung.",
+   "tut": "Du schließt es mit dem kleinen Kreuz. Auf die großen Knöpfe klickst du nicht.",
+   "auch": "Pop-up"
+  },
+  {
+   "id": "cookies",
+   "gruppe": "internet",
+   "name": "Cookies",
+   "bild": "kreis",
+   "ist": "Kleine Merkzettel, die eine Webseite auf deinem Computer ablegt.",
+   "tut": "Fragt eine Seite danach, klick auf „Ablehnen“ oder „Nur nötige“.",
+   "auch": "Kekse"
+  },
+  {
+   "id": "profil",
+   "gruppe": "internet",
+   "name": "Profil",
+   "bild": "person",
+   "ist": "Die Seite über dich in einem Spiel oder Chat. Andere können sie lesen.",
+   "tut": "Du schreibst wenig hinein und stellst ein, dass nur Freunde sie sehen."
+  },
+  {
+   "id": "spitzname",
+   "gruppe": "sicher",
+   "name": "Spitzname",
+   "bild": "smiley",
+   "ist": "Ein ausgedachter Name für das Internet, zum Beispiel „Blitzfuchs“.",
+   "tut": "Du nimmst ihn statt deines echten Namens. So weiß kein Fremder, wer du bist.",
+   "auch": "Nickname, Benutzername"
+  },
+  {
+   "id": "blockieren",
+   "gruppe": "sicher",
+   "name": "Blockieren",
+   "bild": "stopp",
+   "ist": "Du sperrst jemanden aus. Er kann dir dann nicht mehr schreiben.",
+   "tut": "Du tippst auf den Namen und wählst „Blockieren“. Der andere erfährt es nicht.",
+   "auch": "Sperren, ignorieren"
+  },
+  {
+   "id": "melden",
+   "gruppe": "sicher",
+   "name": "Melden",
+   "bild": "glocke",
+   "ist": "Du sagst den Leuten Bescheid, denen der Chat oder das Spiel gehört.",
+   "tut": "Du nutzt den Knopf „Melden“, wenn jemand gemein ist oder Angst macht."
+  },
+  {
+   "id": "bildschirmfoto",
+   "gruppe": "sicher",
+   "name": "Bildschirmfoto",
+   "bild": "kamera",
+   "ist": "Ein Foto von dem, was gerade auf dem Bildschirm steht.",
+   "tut": "Du hältst damit fest, was jemand geschrieben hat. Das ist dein Beweis.",
+   "auch": "Screenshot"
+  },
+  {
+   "id": "mobbing",
+   "gruppe": "sicher",
+   "name": "Mobbing im Internet",
+   "bild": "blase",
+   "ist": "Jemand wird immer wieder beleidigt, ausgelacht oder ausgeschlossen, im Chat oder im Spiel.",
+   "tut": "Du machst nicht mit und holst Hilfe. Das ist kein Petzen.",
+   "auch": "Cybermobbing"
+  },
+  {
+   "id": "kauffalle",
+   "gruppe": "sicher",
+   "name": "Kauf im Spiel",
+   "bild": "spiel",
+   "ist": "Das Spiel kostet nichts, aber Münzen, Kleider oder Leben kosten echtes Geld.",
+   "tut": "Du kaufst nie allein. Du fragst vorher deine Eltern.",
+   "auch": "In-App-Kauf, Abo"
+  }
+ ],
+ "kapitel": [
+  {
+   "id": "netz-netz",
+   "name": "Das Internet verstehen",
+   "bild": "welt",
+   "kurz": "Wer dahinter steckt und was bleibt",
+   "seiten": [
+    {
+     "art": "dinge",
+     "titel": "Das kennst du vielleicht schon",
+     "dinge": [
+      "internet",
+      "browser",
+      "webseite"
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Drei Dinge über das Internet",
+     "zeilen": [
+      {
+       "bild": "person",
+       "titel": "Dahinter sind echte Menschen",
+       "text": "Jede Seite und jede Nachricht kommt von jemandem. Die meisten sind nett, manche nicht."
+      },
+      {
+       "bild": "auge",
+       "titel": "Nicht alles ist für Kinder",
+       "text": "Manche Seiten machen Angst oder sind eklig. Mach sie zu und erzähl es einem Erwachsenen."
+      },
+      {
+       "bild": "wolke",
+       "titel": "Das Internet vergisst wenig",
+       "text": "Was einmal dort steht, bekommst du kaum zurück. Überleg vorher, was du schreibst und zeigst."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Im Internet gilt dasselbe wie draußen",
+     "zeilen": [
+      {
+       "bild": "tuer",
+       "titel": "Geh nicht mit Fremden mit",
+       "text": "Auch im Internet nicht. Wer dir schreibt, kann jemand ganz anderes sein."
+      },
+      {
+       "bild": "schloss",
+       "titel": "Schließ ab",
+       "text": "Dein Passwort ist dein Hausschlüssel. Den gibst du auch niemandem."
+      },
+      {
+       "bild": "smiley",
+       "titel": "Sei freundlich",
+       "text": "Schreib nur, was du jemandem auch ins Gesicht sagen würdest."
+      },
+      {
+       "bild": "person",
+       "titel": "Frag, wenn du unsicher bist",
+       "text": "Fragen ist klug. Erwachsene wissen auch nicht alles, aber zu zweit findet ihr es heraus."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was meinst du?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Du siehst auf einer Seite ein Bild, das dir Angst macht. Was tust du?",
+       "antworten": [
+        {
+         "text": "Ich mache die Seite zu und erzähle es einem Erwachsenen.",
+         "weil": "Genau. Du bist nicht schuld, und niemand schimpft, wenn du es erzählst.",
+         "gut": true
+        },
+        {
+         "text": "Ich schaue weiter und sage niemandem etwas.",
+         "weil": "Lieber nicht. Mach die Seite zu. Erzählen hilft, dann geht das komische Gefühl weg."
+        },
+        {
+         "text": "Ich schicke es meinen Freunden.",
+         "weil": "Dann bekommen deine Freunde auch Angst. Mach die Seite zu und erzähl es einem Erwachsenen."
+        }
+       ]
+      },
+      {
+       "frage": "Du hast ein peinliches Foto ins Internet gestellt und löschst es gleich wieder. Ist es weg?",
+       "antworten": [
+        {
+         "text": "Ja, gelöscht ist gelöscht.",
+         "weil": "Leider nicht sicher. Jemand kann es vorher gespeichert haben."
+        },
+        {
+         "text": "Nicht sicher. Jemand kann es schon gespeichert haben.",
+         "weil": "Richtig. Darum überlegst du vor dem Hochladen, nicht danach.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Wer hat die Seiten im Internet gemacht?",
+       "antworten": [
+        {
+         "text": "Der Computer ganz allein.",
+         "weil": "Nein. Hinter jeder Seite stehen Menschen oder Firmen, und sie wollen etwas."
+        },
+        {
+         "text": "Menschen und Firmen. Jeder kann etwas hineinstellen.",
+         "weil": "Richtig. Deshalb ist manches gut, manches falsch und manches Werbung.",
+         "gut": true
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-suchen",
+   "name": "Suchen und finden",
+   "bild": "lupe",
+   "kurz": "Gute Treffer, Anzeigen erkennen",
+   "seiten": [
+    {
+     "art": "dinge",
+     "titel": "So findest du etwas",
+     "dinge": [
+      "suchmaschine",
+      "treffer",
+      "anzeige"
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "So suchst du klug",
+     "zeilen": [
+      {
+       "bild": "lupe",
+       "titel": "Nimm zwei oder drei Wörter",
+       "text": "Schreib „Igel Winterschlaf“ statt einer langen Frage. So findet die Suche besser."
+      },
+      {
+       "bild": "fahne",
+       "titel": "Achte auf das Wort „Anzeige“",
+       "text": "Anzeigen stehen oft ganz oben. Jemand hat dafür bezahlt. Die beste Antwort sind sie selten."
+      },
+      {
+       "bild": "liste",
+       "titel": "Lies erst, klick dann",
+       "text": "Unter jedem Treffer stehen die Adresse und ein paar Zeilen. Passen sie zu deiner Frage?"
+      },
+      {
+       "bild": "smiley",
+       "titel": "Es gibt Suchen für Kinder",
+       "text": "Sie zeigen nur Seiten, die für Kinder gemacht sind. Frag in der Schule danach."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Finde die Werbung",
+     "text": "Du hast „Igel“ gesucht. Klick alles an, was Werbung ist oder dich nur locken will.",
+     "uebung": "Fundstellen",
+     "post": {
+      "art": "seite",
+      "adresse": "suche.beispiel/igel",
+      "kopf": "Suche: Igel",
+      "teile": [
+       {
+        "form": "treffer",
+        "marke": "Anzeige:",
+        "titel": "Igelfutter jetzt 50 % billiger",
+        "ort": "tierladen-kaufkiste.beispiel",
+        "text": "Nur heute! Jetzt bestellen und sparen.",
+        "faul": true,
+        "weil": "Richtig, das ist eine Anzeige. Das steht klein darüber. Hier will dir jemand etwas verkaufen."
+       },
+       {
+        "form": "treffer",
+        "titel": "Der Igel: Wie er lebt und was er frisst",
+        "ort": "tierlexikon.beispiel/igel",
+        "text": "Igel sind in der Nacht wach. Sie fressen Käfer, Würmer und Schnecken.",
+        "weil": "Das ist ein guter Treffer. Die Zeilen passen zu deiner Suche, und niemand will etwas von dir."
+       },
+       {
+        "form": "treffer",
+        "titel": "Du glaubst nicht, was dieser Igel kann!!!",
+        "ort": "klickmich-jetzt.beispiel",
+        "text": "Schau sofort! Nummer 7 wird dich schocken.",
+        "faul": true,
+        "weil": "Richtig. So eine Überschrift will nur, dass du klickst. Dahinter steckt meist viel Werbung."
+       },
+       {
+        "form": "treffer",
+        "titel": "Igel im Garten: Tipps vom Naturverein",
+        "ort": "naturverein-sonnental.beispiel",
+        "text": "So baust du einem Igel ein Haus für den Winter.",
+        "weil": "Das ist ein guter Treffer. Ein Verein erklärt etwas. Die Adresse passt zum Namen."
+       },
+       {
+        "form": "treffer",
+        "marke": "Gesponsert",
+        "titel": "Igel-Spiel gratis laden",
+        "ort": "spiele-gratis.beispiel",
+        "text": "Jetzt herunterladen, völlig kostenlos!",
+        "faul": true,
+        "weil": "Richtig. „Gesponsert“ heißt auch: bezahlt. Und mit deiner Suche hat ein Spiel nichts zu tun."
+       }
+      ]
+     }
+    },
+    {
+     "art": "uebung",
+     "titel": "Welche Suche ist besser?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Du willst wissen, wie hoch der höchste Berg der Erde ist. Was tippst du ein?",
+       "antworten": [
+        {
+         "text": "höchster Berg Erde",
+         "weil": "Genau. Drei klare Wörter reichen der Suchmaschine.",
+         "gut": true
+        },
+        {
+         "text": "Berg",
+         "weil": "Das ist zu wenig. Es gibt sehr viele Berge. Schreib dazu, was du wissen willst."
+        },
+        {
+         "text": "hallo ich will bitte wissen wie hoch der höchste berg ist danke",
+         "weil": "Das geht, aber viele Wörter helfen nicht. Die wichtigen drei genügen."
+        }
+       ]
+      },
+      {
+       "frage": "Der erste Treffer passt nicht zu deiner Frage. Was nun?",
+       "antworten": [
+        {
+         "text": "Ich lese die nächsten Treffer oder suche mit anderen Wörtern.",
+         "weil": "Richtig. Der erste Treffer ist nicht immer der beste.",
+         "gut": true
+        },
+        {
+         "text": "Dann gibt es dazu nichts im Internet.",
+         "weil": "Doch, fast sicher. Lies weiter unten oder probier andere Wörter."
+        }
+       ]
+      },
+      {
+       "frage": "Über einem Treffer steht klein „Anzeige“. Was heißt das?",
+       "antworten": [
+        {
+         "text": "Jemand hat bezahlt, damit der Treffer oben steht.",
+         "gut": true,
+         "weil": "Richtig. Es ist Werbung und nicht unbedingt die beste Antwort."
+        },
+        {
+         "text": "Das ist der beste Treffer von allen.",
+         "weil": "Nein. Oben steht er nur, weil jemand dafür bezahlt hat."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-wahr",
+   "name": "Stimmt das?",
+   "bild": "zeitung",
+   "kurz": "Falsche Meldungen und gemachte Bilder",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Nicht alles im Internet ist wahr",
+     "zeilen": [
+      {
+       "bild": "stift",
+       "titel": "Jeder kann etwas schreiben",
+       "text": "Niemand prüft vorher, ob es stimmt. Auch ein Irrtum sieht aus wie eine Nachricht."
+      },
+      {
+       "bild": "bild",
+       "titel": "Bilder kann man fälschen",
+       "text": "Fotos und Videos lassen sich verändern. Manche hat ein Computer ganz erfunden."
+      },
+      {
+       "bild": "ki",
+       "titel": "Auch die KI irrt sich",
+       "text": "Sie antwortet immer und klingt sicher. Trotzdem ist manches davon falsch."
+      },
+      {
+       "bild": "fahne",
+       "titel": "Manche wollen dich nur aufregen",
+       "text": "Wer sich ärgert oder erschrickt, klickt und schickt es weiter. Damit verdienen manche Geld."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "So prüfst du eine Meldung",
+     "zeilen": [
+      {
+       "bild": "person",
+       "titel": "Wer sagt das?",
+       "text": "Steht ein Name oder eine Zeitung dabei? Ohne Absender ist Vorsicht gut."
+      },
+      {
+       "bild": "lupe",
+       "titel": "Steht es auch woanders?",
+       "text": "Such danach. Etwas Wichtiges melden viele, zum Beispiel die Nachrichten für Kinder."
+      },
+      {
+       "bild": "uhr",
+       "titel": "Wart einen Moment",
+       "text": "Macht dich die Meldung wütend oder ängstlich? Dann prüf sie erst recht, bevor du sie teilst."
+      },
+      {
+       "bild": "tipp",
+       "titel": "Frag nach",
+       "text": "Zeig sie deinen Eltern oder in der Schule. Zusammen findet ihr heraus, was stimmt."
+      }
+     ]
+    },
+    {
+     "art": "dinge",
+     "titel": "Diese Wörter hörst du oft",
+     "dinge": [
+      "falschmeldung",
+      "kibild",
+      "kettenbrief"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Glaubst du das?",
+     "text": "Lies jede Meldung in Ruhe. Was machst du damit?",
+     "uebung": "Wahl",
+     "schild": "Erfundene Meldungen zum Üben",
+     "faelle": [
+      {
+       "von": "Im Klassenchat",
+       "sagt": "ACHTUNG!!! Ab morgen ist an allen Schulen ein Jahr lang schulfrei! Schick das an alle weiter!!!",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich schicke es sofort an alle.",
+         "weil": "Lieber nicht. Viele Ausrufezeichen, kein Absender, und du sollst weiterschicken: Das sind Warnzeichen."
+        },
+        {
+         "text": "Ich frage meine Lehrerin oder schaue auf die Seite der Schule.",
+         "weil": "Richtig. Die Schule weiß es sicher. Bis dahin schickst du nichts weiter.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "von": "Ein Bild im Internet",
+       "sagt": "Auf dem Foto reitet ein Hai auf einem Fahrrad durch die Stadt. Darunter steht: „Heute in Sonnental fotografiert!“",
+       "frage": "Was denkst du?",
+       "antworten": [
+        {
+         "text": "Das Foto ist gemacht. Haie fahren nicht Fahrrad.",
+         "weil": "Richtig. Solche Bilder baut ein Computer in Sekunden. Sie sehen echt aus und sind es nicht.",
+         "gut": true
+        },
+        {
+         "text": "Ein Foto lügt nicht. Das stimmt.",
+         "weil": "Fotos können lügen. Was unmöglich klingt, ist meist auch nicht passiert."
+        }
+       ]
+      },
+      {
+       "von": "Die Seite deiner Stadt",
+       "sagt": "Das Schwimmbad bleibt am Montag wegen Reparatur geschlossen. Ab Dienstag ist wieder geöffnet.",
+       "frage": "Was denkst du?",
+       "antworten": [
+        {
+         "text": "Das wird stimmen. Die Stadt weiß das, und niemand will etwas von mir.",
+         "weil": "Richtig. Ein klarer Absender, ruhige Worte, kein „Schick weiter“: So sehen echte Meldungen aus.",
+         "gut": true
+        },
+        {
+         "text": "Das ist sicher erfunden.",
+         "weil": "Zu viel Misstrauen muss nicht sein. Der Absender ist bekannt und die Meldung ist ruhig."
+        }
+       ]
+      },
+      {
+       "von": "Kettenbrief",
+       "sagt": "Schick das an 10 Freunde, sonst hast du 7 Jahre Pech!",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich lösche es. Es passiert nichts.",
+         "weil": "Genau. Kettenbriefe sollen nur Angst machen. Wenn es dich trotzdem beschäftigt, erzähl es jemandem.",
+         "gut": true
+        },
+        {
+         "text": "Ich schicke es zur Sicherheit weiter.",
+         "weil": "Dann bekommen zehn Freunde Angst, für nichts. Es passiert wirklich nichts. Lösch es."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-adressen",
+   "name": "Adressen lesen",
+   "bild": "nadel",
+   "kurz": "Bin ich auf der richtigen Seite?",
+   "seiten": [
+    {
+     "art": "dinge",
+     "titel": "Oben im Browser steht, wo du bist",
+     "dinge": [
+      "adresse",
+      "endung",
+      "schlosszeichen"
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "So liest du eine Adresse",
+     "zeilen": [
+      {
+       "bild": "nadel",
+       "titel": "Such den ersten Schrägstrich",
+       "text": "Alles dahinter ist unwichtig. Der Name der Seite steht davor."
+      },
+      {
+       "bild": "lupe",
+       "titel": "Lies das Stück vor der Endung",
+       "text": "Bei „spiele.blockwelt.beispiel“ heißt die Seite „blockwelt“. Was weiter vorn steht, ist nur ein Zimmer darin."
+      },
+      {
+       "bild": "auge",
+       "titel": "Ein Buchstabe macht den Unterschied",
+       "text": "„blockwelt“ und „blokwelt“ sind zwei verschiedene Seiten. Betrüger nutzen solche Tippfehler."
+      },
+      {
+       "bild": "schloss",
+       "titel": "Das Schloss reicht nicht",
+       "text": "Es heißt nur: Unterwegs liest niemand mit. Auch falsche Seiten haben ein Schloss."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "So kommst du sicher auf eine Seite",
+     "zeilen": [
+      {
+       "bild": "tastatur",
+       "titel": "Tipp die Adresse selbst ein",
+       "text": "Oder nimm ein Lesezeichen. Das ist sicherer als ein Link aus einer Nachricht."
+      },
+      {
+       "bild": "stern",
+       "titel": "Leg Lesezeichen an",
+       "text": "Für Seiten, die du oft brauchst. Dann landest du immer auf der echten."
+      },
+      {
+       "bild": "stopp",
+       "titel": "Hör auf dein Gefühl",
+       "text": "Sieht die Seite heute anders aus als sonst? Tipp nichts ein und frag jemanden."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Welche Adresse ist richtig?",
+     "text": "Lies genau, Buchstabe für Buchstabe. Alle Seiten hier sind erfunden.",
+     "uebung": "Wahl",
+     "schrift": "adresse",
+     "faelle": [
+      {
+       "frage": "Dein Lieblingsspiel heißt Blockwelt. Seine Seite ist blockwelt.beispiel. Wo meldest du dich an?",
+       "antworten": [
+        {
+         "text": "blockwelt.beispiel/anmelden",
+         "weil": "Richtig. Vor dem ersten Schrägstrich steht genau der Name der Seite.",
+         "gut": true
+        },
+        {
+         "text": "blokwelt.beispiel/anmelden",
+         "weil": "Schau genau: Da fehlt das c. Das ist eine andere Seite."
+        },
+        {
+         "text": "blockwelt.gratis-muenzen.beispiel/anmelden",
+         "weil": "Hier heißt die Seite „gratis-muenzen“. „blockwelt“ davor ist nur Verkleidung."
+        }
+       ]
+      },
+      {
+       "frage": "Deine Schule hat die Seite schule-sonnental.beispiel. Welche Adresse gehört zur Schule?",
+       "antworten": [
+        {
+         "text": "schule-sonnental.beispiel.anmeldung-sicher.beispiel",
+         "weil": "Lies das Stück vor der letzten Endung: „anmeldung-sicher“. Das ist nicht deine Schule."
+        },
+        {
+         "text": "schule-sonnental.beispiel/klasse4b",
+         "weil": "Richtig. Der Name stimmt, und „klasse4b“ hinter dem Schrägstrich ist nur ein Zimmer der Seite.",
+         "gut": true
+        },
+        {
+         "text": "schule-sonnentaI.beispiel",
+         "weil": "Gemein: Am Ende steht ein großes i statt eines kleinen L. Solche Tricks gibt es wirklich."
+        }
+       ]
+      },
+      {
+       "frage": "Eine Seite hat ein Schloss neben der Adresse. Was weißt du jetzt?",
+       "schrift": "",
+       "antworten": [
+        {
+         "text": "Unterwegs liest niemand mit. Mehr nicht.",
+         "weil": "Richtig. Ob die Seite ehrlich ist, sagt dir nur die Adresse.",
+         "gut": true
+        },
+        {
+         "text": "Die Seite ist ehrlich, ich kann alles eintippen.",
+         "weil": "Leider nein. Auch Betrüger bekommen ein Schloss. Lies immer die Adresse."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-passwort",
+   "name": "Starke Passwörter",
+   "bild": "schloss",
+   "kurz": "Bauen, merken, für sich behalten",
+   "seiten": [
+    {
+     "art": "dinge",
+     "titel": "Dein Schlüssel im Internet",
+     "dinge": [
+      "passwort",
+      "konto",
+      "einloggen"
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "So wird ein Passwort stark",
+     "zeilen": [
+      {
+       "bild": "liste",
+       "titel": "Lang ist stark",
+       "text": "Nimm mindestens zwölf Zeichen. Am leichtesten geht das mit mehreren Wörtern hintereinander."
+      },
+      {
+       "bild": "person",
+       "titel": "Nichts über dich",
+       "text": "Dein Name, dein Geburtstag oder dein Haustier sind leicht zu erraten."
+      },
+      {
+       "bild": "doppelt",
+       "titel": "Für jedes Konto ein eigenes",
+       "text": "Findet jemand eines heraus, passt es nirgends sonst."
+      },
+      {
+       "bild": "schloss",
+       "titel": "Nur deine Eltern dürfen es wissen",
+       "text": "Sonst niemand. Auch nicht die beste Freundin, kein Lehrer und keine Firma."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Bau ein starkes Passwort",
+     "text": "Klick auf die Bausteine. Nimm drei Wörter, eine Zahl und ein Zeichen. Das hier ist nur zum Üben.",
+     "uebung": "Passwort",
+     "woerter": [
+      "Tiger",
+      "Regen",
+      "Pizza",
+      "Mond",
+      "Fahrrad",
+      "Wolke",
+      "Sofa",
+      "tanzt"
+     ],
+     "zahlen": [
+      "7",
+      "42",
+      "19"
+     ],
+     "zeichen": [
+      "!",
+      "?",
+      "+",
+      "-"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Stark oder schwach?",
+     "text": "Schau dir jedes Passwort an. In welchen Kasten gehört es?",
+     "uebung": "Einordnen",
+     "schrift": "adresse",
+     "kaesten": [
+      {
+       "id": "stark",
+       "name": "Stark",
+       "bild": "schloss"
+      },
+      {
+       "id": "schwach",
+       "name": "Schwach",
+       "bild": "schlossauf"
+      }
+     ],
+     "karten": [
+      {
+       "text": "123456",
+       "ziel": "schwach",
+       "weil": "Das ist das häufigste Passwort der Welt. Jeder probiert es zuerst."
+      },
+      {
+       "text": "Sofa-tanzt-Mond-42!",
+       "ziel": "stark",
+       "weil": "Lang, mit Zahl und Zeichen, und trotzdem leicht zu merken."
+      },
+      {
+       "text": "passwort",
+       "ziel": "schwach",
+       "weil": "Darauf kommt jeder. Wörter wie „passwort“ oder „hallo“ sind schnell erraten."
+      },
+      {
+       "text": "Lena2016",
+       "ziel": "schwach",
+       "weil": "Name und Geburtsjahr weiß jeder, der dich kennt."
+      },
+      {
+       "text": "7Pizza?Regen+Fahrrad",
+       "ziel": "stark",
+       "weil": "Drei Wörter, die nichts miteinander zu tun haben. So etwas errät niemand."
+      },
+      {
+       "text": "abcdefgh",
+       "ziel": "schwach",
+       "weil": "Das ist nur der Anfang vom Abc. Das probieren Betrüger sofort."
+      }
+     ]
+    },
+    {
+     "art": "dinge",
+     "titel": "Zwei Helfer für später",
+     "dinge": [
+      "passwortmerker",
+      "zweitschluessel"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Wer darf dein Passwort wissen?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Dein bester Freund will dein Passwort für Blockwelt. Er will dir Münzen schenken.",
+       "antworten": [
+        {
+         "text": "Ich gebe es ihm. Er ist ja mein Freund.",
+         "weil": "Auch Freunden nicht. Ihr könnt euch streiten, oder er verrät es aus Versehen."
+        },
+        {
+         "text": "Ich sage Nein. Schenken geht auch ohne mein Passwort.",
+         "weil": "Richtig. Ein echter Freund versteht das.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "In der Schule hast du dich am Computer angemeldet. Die Stunde ist vorbei. Was tust du?",
+       "antworten": [
+        {
+         "text": "Ich melde mich ab.",
+         "weil": "Genau. Sonst sitzt der Nächste in deinem Konto und kann in deinem Namen schreiben.",
+         "gut": true
+        },
+        {
+         "text": "Ich lasse alles offen, das geht schneller.",
+         "weil": "Dann kann der Nächste alles lesen und in deinem Namen schreiben. Melde dich immer ab."
+        }
+       ]
+      },
+      {
+       "frage": "Eine Seite fragt: „Passwort speichern?“ Du sitzt am Computer der Schule.",
+       "antworten": [
+        {
+         "text": "Nein. An fremden Computern speichere ich nichts.",
+         "weil": "Richtig. Speichern ist nur am eigenen Computer in Ordnung.",
+         "gut": true
+        },
+        {
+         "text": "Ja, dann muss ich es nicht mehr tippen.",
+         "weil": "Dann kommt jeder hinein, der nach dir dort sitzt. Klick auf „Nein“."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-betrug",
+   "name": "Betrug erkennen",
+   "bild": "schild",
+   "kurz": "Warnzeichen in Nachrichten finden",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Vier Warnzeichen",
+     "zeilen": [
+      {
+       "bild": "wecker",
+       "titel": "Es eilt angeblich",
+       "text": "„Sofort“, „nur noch heute“, „letzte Warnung“. Du sollst keine Zeit zum Denken haben."
+      },
+      {
+       "bild": "stern",
+       "titel": "Du bekommst etwas geschenkt",
+       "text": "Ein Handy, Münzen, ein Gewinn. Niemand verschenkt einfach teure Dinge an Fremde."
+      },
+      {
+       "bild": "schloss",
+       "titel": "Du sollst etwas verraten",
+       "text": "Dein Passwort, deine Adresse oder eine Zahl vom Handy. Echte Firmen fragen nie danach."
+      },
+      {
+       "bild": "auge",
+       "titel": "Etwas ist komisch",
+       "text": "Viele Fehler, eine seltsame Adresse, eine Anrede wie „Lieber Kunde“. Das fällt dir bald auf."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Finde die Warnzeichen in der E-Mail",
+     "text": "Diese E-Mail ist nachgemacht. Klick auf jede Stelle, die dir verdächtig vorkommt.",
+     "uebung": "Fundstellen",
+     "post": {
+      "art": "mail",
+      "teile": [
+       {
+        "form": "absender",
+        "text": "Von: Blockwelt Team <hilfe@blockwelt.sicher-konto.beispiel>",
+        "faul": true,
+        "weil": "Richtig. Die Seite heißt hier „sicher-konto“, nicht „blockwelt“. Schau immer auf das Stück vor der Endung."
+       },
+       {
+        "form": "betreff",
+        "text": "Betreff: LETZTE WARNUNG!!! Dein Konto wird gelöscht",
+        "faul": true,
+        "weil": "Richtig. Große Buchstaben, Ausrufezeichen, Drohung: Du sollst Angst bekommen."
+       },
+       {
+        "form": "zeile",
+        "text": "Lieber Spieler,",
+        "faul": true,
+        "weil": "Richtig. Dein echtes Spiel kennt deinen Namen. Betrüger schreiben an Tausende zugleich."
+       },
+       {
+        "form": "zeile",
+        "text": "wir haben ein Problem mit deinem Konto bemerkt.",
+        "weil": "Dieser Satz allein ist noch nicht verdächtig. So könnte auch eine echte Firma schreiben."
+       },
+       {
+        "form": "zeile",
+        "text": "Wenn du nicht in 10 Minuten antwortest, sind alle deine Münzen weg.",
+        "faul": true,
+        "weil": "Richtig. Zeitdruck ist das häufigste Warnzeichen. Echte Firmen geben dir Tage Zeit."
+       },
+       {
+        "form": "zeile",
+        "text": "Klick auf den Knopf und gib dein Passwort ein.",
+        "faul": true,
+        "weil": "Richtig. Nach dem Passwort fragt keine echte Firma in einer E-Mail."
+       },
+       {
+        "form": "knopf",
+        "text": "Konto retten",
+        "ort": "blokwelt-hilfe.beispiel/passwort",
+        "faul": true,
+        "weil": "Richtig. Die Adresse hinter dem Knopf ist falsch geschrieben: „blokwelt“ ohne c."
+       },
+       {
+        "form": "zeile",
+        "text": "Viele Grüße, dein Blockwelt Team",
+        "weil": "Ein Gruß am Ende ist normal. Den schreiben Betrüger genauso wie alle anderen."
+       }
+      ]
+     }
+    },
+    {
+     "art": "uebung",
+     "titel": "Und in dieser Nachricht?",
+     "text": "Diese Nachricht ist nachgemacht. Klick auf jede Stelle, die dir verdächtig vorkommt.",
+     "uebung": "Fundstellen",
+     "post": {
+      "art": "chat",
+      "teile": [
+       {
+        "form": "absender",
+        "text": "Unbekannte Nummer",
+        "faul": true,
+        "weil": "Richtig. Du kennst die Nummer nicht. Dann musst du auch nicht antworten."
+       },
+       {
+        "form": "zeile",
+        "text": "Hallo! Hier ist der Paketdienst.",
+        "weil": "Das allein kann stimmen. Entscheidend ist, was danach kommt."
+       },
+       {
+        "form": "zeile",
+        "text": "Dein Packet konte nicht zugestelt werden.",
+        "faul": true,
+        "weil": "Richtig. Drei Schreibfehler in einem Satz. Eine echte Firma lässt ihre Texte prüfen."
+       },
+       {
+        "form": "knopf",
+        "text": "Paket jetzt abholen",
+        "ort": "paket-dienst.gewinn-heute.beispiel",
+        "faul": true,
+        "weil": "Richtig. Die Seite heißt „gewinn-heute“. Mit einem Paketdienst hat das nichts zu tun."
+       },
+       {
+        "form": "zeile",
+        "text": "Bitte zahle 1,99 Euro für die neue Zustellung.",
+        "faul": true,
+        "weil": "Richtig. Geld per Nachricht zu verlangen ist ein klares Warnzeichen."
+       }
+      ]
+     }
+    },
+    {
+     "art": "dinge",
+     "titel": "So heißt das",
+     "dinge": [
+      "phishing",
+      "anhang",
+      "virus"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was tust du dann?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Du hast eine verdächtige Nachricht bekommen. Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich klicke nichts an, antworte nicht und zeige sie einem Erwachsenen.",
+         "weil": "Genau. Danach könnt ihr sie zusammen löschen oder melden.",
+         "gut": true
+        },
+        {
+         "text": "Ich schreibe zurück, dass das Betrug ist.",
+         "weil": "Lieber nicht. Dann weiß der Betrüger, dass es deine Adresse wirklich gibt."
+        },
+        {
+         "text": "Ich klicke kurz auf den Link, nur zum Schauen.",
+         "weil": "Schon der Klick kann schaden. Lass den Link in Ruhe."
+        }
+       ]
+      },
+      {
+       "frage": "Du hast doch geklickt und dein Passwort eingetippt. Jetzt hast du ein schlechtes Gefühl.",
+       "antworten": [
+        {
+         "text": "Ich sage nichts. Vielleicht merkt es keiner.",
+         "weil": "Je länger du wartest, desto mehr kann passieren. Niemand schimpft, wenn du es gleich sagst."
+        },
+        {
+         "text": "Ich sage es sofort einem Erwachsenen. Wir ändern das Passwort.",
+         "weil": "Richtig. Das passiert auch Erwachsenen. Schnell handeln ist das Wichtigste.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Ein Fenster springt auf: „Dein Computer hat 5 Viren! Ruf sofort diese Nummer an!“",
+       "antworten": [
+        {
+         "text": "Ich rufe an, sonst geht der Computer kaputt.",
+         "weil": "Nein. Eine Webseite kann gar nicht in deinen Computer schauen. Das ist ein Trick."
+        },
+        {
+         "text": "Ich schließe das Fenster und rufe nirgends an.",
+         "weil": "Richtig. Geht es nicht zu, schließ den ganzen Browser und hol einen Erwachsenen.",
+         "gut": true
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-privat",
+   "name": "Was verrate ich?",
+   "bild": "auge",
+   "kurz": "Name, Adresse, Fotos: was privat bleibt",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Manches geht Fremde nichts an",
+     "zeilen": [
+      {
+       "bild": "haus",
+       "titel": "Wo du wohnst und lernst",
+       "text": "Deine Adresse, deine Schule, dein Verein. Damit könnte dich jemand finden."
+      },
+      {
+       "bild": "person",
+       "titel": "Wie du wirklich heißt",
+       "text": "Vor- und Nachname zusammen bleiben privat. Im Internet reicht ein Spitzname."
+      },
+      {
+       "bild": "handy",
+       "titel": "Wie man dich erreicht",
+       "text": "Deine Telefonnummer und deine E-Mail-Adresse bekommen nur Leute, die du kennst."
+      },
+      {
+       "bild": "kamera",
+       "titel": "Wie du aussiehst",
+       "text": "Fotos von dir zeigst du nur Freunden. Frag vorher deine Eltern."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Privat oder nicht?",
+     "text": "Stell dir vor, du machst dir ein Profil in einem Spiel. Was darf dort jeder lesen?",
+     "uebung": "Einordnen",
+     "kaesten": [
+      {
+       "id": "offen",
+       "name": "Darf jeder wissen",
+       "bild": "welt"
+      },
+      {
+       "id": "privat",
+       "name": "Bleibt privat",
+       "bild": "schloss"
+      }
+     ],
+     "karten": [
+      {
+       "text": "Dein Spitzname „Blitzfuchs“",
+       "bild": "smiley",
+       "ziel": "offen",
+       "weil": "Ein ausgedachter Name verrät nichts über dich."
+      },
+      {
+       "text": "Deine Adresse",
+       "bild": "haus",
+       "ziel": "privat",
+       "weil": "Wer deine Adresse kennt, kann vor deiner Tür stehen."
+      },
+      {
+       "text": "Dein Lieblingstier",
+       "bild": "stern",
+       "ziel": "offen",
+       "weil": "Damit kann dich niemand finden. Nimm es nur nie als Passwort."
+      },
+      {
+       "text": "Der Name deiner Schule",
+       "bild": "nadel",
+       "ziel": "privat",
+       "weil": "Damit weiß ein Fremder, wo du jeden Morgen bist."
+      },
+      {
+       "text": "Deine Telefonnummer",
+       "bild": "handy",
+       "ziel": "privat",
+       "weil": "Sonst rufen Fremde an oder schreiben dir."
+      },
+      {
+       "text": "Dass du gern Fußball spielst",
+       "bild": "spiel",
+       "ziel": "offen",
+       "weil": "Ein Hobby dürfen andere wissen. Wann und wo du trainierst, aber nicht."
+      },
+      {
+       "text": "Ein Foto von dir im Schwimmbad",
+       "bild": "kamera",
+       "ziel": "privat",
+       "weil": "Solche Fotos gehören nicht ins Internet. Fremde können sie speichern und weitergeben."
+      },
+      {
+       "text": "Dein Passwort",
+       "bild": "schloss",
+       "ziel": "privat",
+       "weil": "Das war leicht. Das wissen nur du und deine Eltern."
+      },
+      {
+       "text": "Dass ihr nächste Woche im Urlaub seid",
+       "bild": "flugzeug",
+       "ziel": "privat",
+       "weil": "Dann weiß jeder, dass eure Wohnung leer ist. Erzähl es erst danach."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Fotos und Videos",
+     "zeilen": [
+      {
+       "bild": "person",
+       "titel": "Frag, bevor du andere zeigst",
+       "text": "Jeder bestimmt selbst über Bilder von sich. Das gilt für dich und für deine Freunde."
+      },
+      {
+       "bild": "auge",
+       "titel": "Schau auf den Hintergrund",
+       "text": "Ein Straßenschild, das Schullogo oder euer Klingelschild verraten viel."
+      },
+      {
+       "bild": "nadel",
+       "titel": "Schalt den Standort aus",
+       "text": "Manche Apps zeigen anderen, wo du gerade bist. Frag deine Eltern, wie das ausgeht."
+      },
+      {
+       "bild": "stopp",
+       "titel": "Du darfst Nein sagen",
+       "text": "Niemand darf ein Foto von dir verlangen. Auch kein Freund und keine Freundin."
+      }
+     ]
+    },
+    {
+     "art": "dinge",
+     "titel": "So heißt das",
+     "dinge": [
+      "profil",
+      "spitzname",
+      "cookies"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was meinst du?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Ein Gewinnspiel fragt nach Name, Adresse und Geburtstag. Der Preis ist ein Tablet.",
+       "antworten": [
+        {
+         "text": "Ich fülle alles aus. Ein Tablet wäre toll!",
+         "weil": "Solche Spiele sammeln oft nur Adressen. Füll nichts aus, ohne deine Eltern zu fragen."
+        },
+        {
+         "text": "Ich frage zuerst meine Eltern.",
+         "weil": "Richtig. Bei allem, was nach deinen Daten fragt, entscheiden deine Eltern mit.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Du hast ein lustiges Foto von Ben gemacht, auf dem er hinfällt. Darfst du es in den Klassenchat stellen?",
+       "antworten": [
+        {
+         "text": "Nur, wenn Ben einverstanden ist.",
+         "weil": "Genau. Es ist sein Bild. Vielleicht findet er es gar nicht lustig.",
+         "gut": true
+        },
+        {
+         "text": "Klar, es ist ja mein Foto.",
+         "weil": "Du hast es gemacht, aber Ben ist darauf. Er entscheidet, wer es sieht."
+        }
+       ]
+      },
+      {
+       "frage": "Eine Seite fragt nach Cookies. Welchen Knopf nimmst du?",
+       "antworten": [
+        {
+         "text": "„Alle annehmen“, der ist am größten.",
+         "weil": "Der große Knopf ist mit Absicht groß. Dann merkt sich die Seite viel über dich."
+        },
+        {
+         "text": "„Ablehnen“ oder „Nur nötige“.",
+         "weil": "Richtig. Die Seite geht trotzdem, und sie erfährt weniger über dich.",
+         "gut": true
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-chat",
+   "name": "Fremde im Chat",
+   "bild": "blase",
+   "kurz": "Wer schreibt da wirklich?",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Du weißt nie, wer wirklich schreibt",
+     "zeilen": [
+      {
+       "bild": "person",
+       "titel": "Jeder kann sich verkleiden",
+       "text": "„Mia, 10 Jahre“ kann ein Erwachsener sein. Ein Foto beweist nichts."
+      },
+      {
+       "bild": "smiley",
+       "titel": "Freunde aus dem Internet",
+       "text": "Sie können nett sein. Trotzdem sind es Fremde, solange du sie nie getroffen hast."
+      },
+      {
+       "bild": "tuer",
+       "titel": "Triff niemanden allein",
+       "text": "Will dich jemand aus dem Internet treffen, sag es sofort deinen Eltern."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Bei diesen Sätzen ist Schluss",
+     "zeilen": [
+      {
+       "bild": "schloss",
+       "titel": "„Das bleibt unser Geheimnis“",
+       "text": "Gute Geheimnisse machen Freude. Macht dir eines Bauchweh, erzähl es weiter."
+      },
+      {
+       "bild": "kamera",
+       "titel": "„Schick mir ein Foto von dir“",
+       "text": "Nein. Und die Kamera machst du für Fremde auch nicht an."
+      },
+      {
+       "bild": "stern",
+       "titel": "„Ich schenke dir etwas“",
+       "text": "Münzen oder Geschenke von Fremden sind ein Köder. Später wollen sie etwas dafür."
+      },
+      {
+       "bild": "handy",
+       "titel": "„Komm, wir schreiben woanders“",
+       "text": "In einem anderen Chat passt niemand mehr auf. Bleib, wo du bist."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Das darfst du immer",
+     "zeilen": [
+      {
+       "bild": "stopp",
+       "titel": "Nein sagen und gehen",
+       "text": "Du musst nicht höflich bleiben, wenn dir etwas komisch vorkommt. Mach den Chat einfach zu."
+      },
+      {
+       "bild": "glocke",
+       "titel": "Blockieren und melden",
+       "text": "Dafür gibt es in jedem Chat und jedem Spiel einen Knopf."
+      },
+      {
+       "bild": "person",
+       "titel": "Es erzählen",
+       "text": "Auch wenn du schon etwas geschickt hast. Du bist nicht schuld, der andere ist es."
+      }
+     ]
+    },
+    {
+     "art": "dinge",
+     "titel": "So heißt das",
+     "dinge": [
+      "blockieren",
+      "melden"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was antwortest du?",
+     "text": "Du spielst Blockwelt. Jemand, den du nicht kennst, schreibt dir.",
+     "uebung": "Wahl",
+     "schild": "Erfundener Chat zum Üben",
+     "faelle": [
+      {
+       "von": "Sternenreiter09",
+       "sagt": "Hi! Du spielst echt gut. Wie alt bist du und wo wohnst du?",
+       "frage": "Was antwortest du?",
+       "antworten": [
+        {
+         "text": "„Danke! Das verrate ich nicht. Wollen wir weiterspielen?“",
+         "weil": "Gut gemacht. Freundlich bleiben und trotzdem nichts verraten, das geht beides.",
+         "gut": true
+        },
+        {
+         "text": "„Ich bin 9 und wohne in Sonnental in der Gartenstraße.“",
+         "weil": "Das war zu viel. Alter und Wohnort gehen Fremde nichts an."
+        }
+       ]
+      },
+      {
+       "von": "Sternenreiter09",
+       "sagt": "Ich schenke dir 1000 Münzen. Gib mir nur kurz dein Passwort.",
+       "frage": "Was antwortest du?",
+       "antworten": [
+        {
+         "text": "„Okay, es ist …“",
+         "weil": "Stopp! Mit dem Passwort nimmt er dir das ganze Konto weg. Geschenke brauchen kein Passwort."
+        },
+        {
+         "text": "„Nein. Mein Passwort gebe ich niemandem.“",
+         "weil": "Richtig. Wer nach deinem Passwort fragt, will dir nichts schenken.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "von": "Sternenreiter09",
+       "sagt": "Schick mir ein Foto von dir. Aber sag es keinem, das ist unser Geheimnis.",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich schicke eins. Er war ja bisher nett.",
+         "weil": "Nein. Foto und Geheimnis zusammen sind das stärkste Warnzeichen, das es gibt."
+        },
+        {
+         "text": "Ich schreibe nicht mehr, blockiere ihn und erzähle es meinen Eltern.",
+         "weil": "Genau richtig. Du hast nichts falsch gemacht. Deine Eltern helfen dir, ihn zu melden.",
+         "gut": true
+        },
+        {
+         "text": "Ich schreibe ihm, dass er doof ist.",
+         "weil": "Verständlich, aber Antworten hält das Gespräch am Laufen. Blockier ihn und hol einen Erwachsenen."
+        }
+       ]
+      },
+      {
+       "von": "Sternenreiter09",
+       "sagt": "Ich wohne ganz in deiner Nähe. Wollen wir uns morgen am Spielplatz treffen?",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich gehe hin, aber ich nehme einen Freund mit.",
+         "weil": "Auch zu zweit ist das gefährlich. Ein Treffen geht nur, wenn deine Eltern dabei sind."
+        },
+        {
+         "text": "Ich sage es sofort meinen Eltern und gehe nicht hin.",
+         "weil": "Richtig. Über ein Treffen entscheiden immer deine Eltern.",
+         "gut": true
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-fair",
+   "name": "Fair bleiben",
+   "bild": "smiley",
+   "kurz": "Freundlich schreiben, bei Mobbing helfen",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Auf der anderen Seite sitzt ein Mensch",
+     "zeilen": [
+      {
+       "bild": "smiley",
+       "titel": "Worte können wehtun",
+       "text": "Am Bildschirm siehst du nicht, wie der andere guckt. Er fühlt es trotzdem."
+      },
+      {
+       "bild": "blase",
+       "titel": "Erst lesen, dann schicken",
+       "text": "Würdest du das auch auf dem Schulhof laut sagen? Wenn nicht, lösch es."
+      },
+      {
+       "bild": "stopp",
+       "titel": "Mach nicht mit",
+       "text": "Lach nicht mit und schick nichts weiter, wenn jemand geärgert wird."
+      },
+      {
+       "bild": "person",
+       "titel": "Hilf dem, der allein ist",
+       "text": "Schreib ihm, dass du es gemein findest. Und hol einen Erwachsenen dazu."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Wenn es dich selbst trifft",
+     "zeilen": [
+      {
+       "bild": "stopp",
+       "titel": "Antworte nicht",
+       "text": "Wer ärgert, wartet auf deine Antwort. Ohne sie wird es ihm oft langweilig."
+      },
+      {
+       "bild": "kamera",
+       "titel": "Heb Beweise auf",
+       "text": "Mach ein Bildschirmfoto von den Nachrichten. Lösch sie nicht."
+      },
+      {
+       "bild": "glocke",
+       "titel": "Blockiere und melde",
+       "text": "Dann kann der andere dir nicht mehr schreiben."
+      },
+      {
+       "bild": "person",
+       "titel": "Hol dir Hilfe",
+       "text": "Sprich mit deinen Eltern oder einem Lehrer. Du bist nicht schuld und nicht allein."
+      }
+     ]
+    },
+    {
+     "art": "dinge",
+     "titel": "So heißt das",
+     "dinge": [
+      "mobbing",
+      "bildschirmfoto"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was tust du im Klassenchat?",
+     "text": "Lies, was passiert, und klick auf das, was du tun würdest.",
+     "uebung": "Wahl",
+     "schild": "Erfundener Chat zum Üben",
+     "faelle": [
+      {
+       "von": "Jonas",
+       "sagt": "Haha, schaut mal das Foto von Emre in der Turnhalle. Schickt das an alle!",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich schicke es weiter. Das machen ja alle.",
+         "weil": "Dann machst du mit. Für Emre wird es mit jedem Weiterschicken schlimmer."
+        },
+        {
+         "text": "Ich schicke es nicht weiter und schreibe: „Lasst das, das ist gemein.“",
+         "weil": "Das ist mutig und richtig. Oft reicht einer, der Nein sagt, und andere trauen sich auch.",
+         "gut": true
+        },
+        {
+         "text": "Ich mache nichts und schaue zu.",
+         "weil": "Du machst nicht mit, das ist gut. Besser ist: Sag es einer Lehrerin. Das ist kein Petzen."
+        }
+       ]
+      },
+      {
+       "von": "Lotte",
+       "sagt": "Wir machen eine neue Gruppe ohne Paula. Die nervt.",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Ich sage Lotte, dass ich das unfair finde.",
+         "weil": "Richtig. Jemanden mit Absicht ausschließen ist auch Mobbing.",
+         "gut": true
+        },
+        {
+         "text": "Ich gehe in die neue Gruppe und sage nichts.",
+         "weil": "Stell dir vor, du wärst Paula. Sag, dass du das unfair findest."
+        }
+       ]
+      },
+      {
+       "von": "Du selbst",
+       "sagt": "Du hast dich über Finn geärgert und einen bösen Satz getippt. Er ist noch nicht abgeschickt.",
+       "frage": "Was machst du?",
+       "antworten": [
+        {
+         "text": "Abschicken. Er hat angefangen.",
+         "weil": "Geschriebenes bleibt und kann herumgezeigt werden. Warte lieber, bis der Ärger kleiner ist."
+        },
+        {
+         "text": "Ich lösche den Satz und rede morgen mit Finn.",
+         "weil": "Sehr gut. Streit klärt man am besten von Angesicht zu Angesicht.",
+         "gut": true
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-fallen",
+   "name": "Laden, kaufen, Klickfallen",
+   "bild": "runterladen",
+   "kurz": "Falsche Knöpfe und teure Geschenke",
+   "seiten": [
+    {
+     "art": "dinge",
+     "titel": "Etwas aus dem Internet holen",
+     "dinge": [
+      "herunterladen",
+      "popup",
+      "kauffalle"
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Erst fragen, dann laden",
+     "zeilen": [
+      {
+       "bild": "person",
+       "titel": "Frag vorher",
+       "text": "Neue Programme und Spiele holst du nur zusammen mit deinen Eltern oder Lehrern."
+      },
+      {
+       "bild": "paket",
+       "titel": "Hol es vom Hersteller",
+       "text": "Oder aus dem Programmladen deines Computers. Fremde Seiten packen oft etwas Böses dazu."
+      },
+      {
+       "bild": "fahne",
+       "titel": "Der größte Knopf ist oft Werbung",
+       "text": "Der echte Knopf ist meist klein und ruhig. Daneben steht, wie die Datei heißt."
+      },
+      {
+       "bild": "zu",
+       "titel": "Fenster schließt du mit dem Kreuz",
+       "text": "Springt etwas auf, such das kleine Kreuz in der Ecke. Hilft das nicht, drück Esc."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Finde den echten Knopf",
+     "text": "Du möchtest das Malprogramm „Pinselfix“ laden. Die Seite ist nachgemacht, es wird nichts geladen.",
+     "uebung": "Klickfalle"
+    },
+    {
+     "art": "regeln",
+     "titel": "Kostenlos ist nicht immer kostenlos",
+     "zeilen": [
+      {
+       "bild": "spiel",
+       "titel": "Im Spiel kostet es doch",
+       "text": "Münzen, Leben und Kleider gibt es oft nur für echtes Geld. Ein Klick genügt."
+      },
+      {
+       "bild": "kalender",
+       "titel": "Ein Abo kostet jeden Monat",
+       "text": "„Jetzt gratis testen“ wird später oft teuer. Das schließen nur Erwachsene ab."
+      },
+      {
+       "bild": "wecker",
+       "titel": "„Nur noch 5 Minuten!“",
+       "text": "Die Uhr soll dich hetzen. Das Angebot kommt fast immer wieder."
+      },
+      {
+       "bild": "person",
+       "titel": "Kauf nie allein",
+       "text": "Fragt eine Seite nach Geld, einer Karte oder einer Handynummer, hol deine Eltern."
+      }
+     ]
+    },
+    {
+     "art": "dinge",
+     "titel": "So heißt das",
+     "dinge": [
+      "anhang",
+      "virus",
+      "cookies"
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was meinst du?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Dein Spiel sagt: „Nur noch 2 Minuten! 500 Münzen für 4,99 Euro!“",
+       "antworten": [
+        {
+         "text": "Schnell kaufen, sonst ist es weg.",
+         "weil": "Die Uhr ist ein Trick. Und es ist echtes Geld von deinen Eltern."
+        },
+        {
+         "text": "Ich kaufe nichts und frage meine Eltern.",
+         "weil": "Richtig. Das Angebot kommt wieder, und über Geld entscheiden deine Eltern.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "In einer E-Mail von einem Unbekannten hängt die Datei „Lustiges-Video“. Öffnest du sie?",
+       "antworten": [
+        {
+         "text": "Nein. Ich kenne den Absender nicht.",
+         "weil": "Genau. In solchen Anhängen steckt oft ein böses Programm.",
+         "gut": true
+        },
+        {
+         "text": "Ja, ein Video kann nicht schaden.",
+         "weil": "Die Datei heißt nur so. Drin kann etwas ganz anderes stecken. Lass sie zu."
+        }
+       ]
+      },
+      {
+       "frage": "Eine Seite verspricht einen neuen Film gratis. Du sollst dafür ein Programm laden.",
+       "antworten": [
+        {
+         "text": "Ich lade es. Gratis ist super.",
+         "weil": "Solche Seiten sind oft nicht erlaubt und verteilen böse Programme. Lass es."
+        },
+        {
+         "text": "Ich lasse es und frage, wo man den Film richtig schauen kann.",
+         "weil": "Richtig. Was sonst Geld kostet und hier gratis ist, hat fast immer einen Haken.",
+         "gut": true
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-pause",
+   "name": "Gut für dich",
+   "bild": "uhr",
+   "kurz": "Pausen machen und aufhören können",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Das Internet hört nie auf",
+     "zeilen": [
+      {
+       "bild": "film",
+       "titel": "Es geht immer weiter",
+       "text": "Das nächste Video startet von allein. Das ist Absicht, damit du bleibst."
+      },
+      {
+       "bild": "uhr",
+       "titel": "Mach dir eine Zeit aus",
+       "text": "Stell dir einen Wecker. Wenn er klingelt, ist Schluss."
+      },
+      {
+       "bild": "auge",
+       "titel": "Gönn den Augen eine Pause",
+       "text": "Schau zwischendurch aus dem Fenster in die Ferne. Steh auf und beweg dich."
+      },
+      {
+       "bild": "mond",
+       "titel": "Abends ist Schluss",
+       "text": "Eine Stunde vor dem Schlafen bleibt der Bildschirm aus. Dann schläfst du besser."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Was meinst du?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Du wolltest ein Video schauen. Jetzt ist es das zehnte. Was tust du?",
+       "antworten": [
+        {
+         "text": "Ich mache aus und tue etwas anderes.",
+         "weil": "Stark. Aufhören ist das Schwerste im Internet, und du kannst es.",
+         "gut": true
+        },
+        {
+         "text": "Nur noch eins. Und noch eins.",
+         "weil": "Das kennt jeder. Darum hilft ein Wecker: Er sagt Stopp, wenn du es nicht schaffst."
+        }
+       ]
+      },
+      {
+       "frage": "Im Internet siehst du nur tolle Fotos von anderen. Du fühlst dich schlecht.",
+       "antworten": [
+        {
+         "text": "Die anderen haben eben ein besseres Leben.",
+         "weil": "Nein. Alle zeigen nur ihre schönsten Momente, und viele Bilder sind bearbeitet."
+        },
+        {
+         "text": "Die zeigen nur das Schönste. Ich mache eine Pause.",
+         "weil": "Richtig. Und wenn das Gefühl bleibt, sprich mit jemandem darüber.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Es ist Abend, gleich gehst du ins Bett. Was ist gut für dich?",
+       "antworten": [
+        {
+         "text": "Bildschirm aus und noch etwas lesen oder erzählen.",
+         "gut": true,
+         "weil": "Richtig. Ohne Bildschirm kommt dein Kopf zur Ruhe, und du schläfst besser."
+        },
+        {
+         "text": "Noch schnell ein paar Videos im Bett.",
+         "weil": "Das helle Licht und die vielen Bilder halten dich wach. Mach lieber vorher aus."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-hilfe",
+   "name": "Hilfe holen",
+   "bild": "person",
+   "kurz": "Was tun, wenn etwas schiefgeht",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Wenn etwas schiefgeht",
+     "zeilen": [
+      {
+       "bild": "stopp",
+       "titel": "Hör auf",
+       "text": "Klick nichts mehr an und tipp nichts mehr ein. Lass alles so, wie es ist."
+      },
+      {
+       "bild": "person",
+       "titel": "Erzähl es",
+       "text": "Geh gleich zu einem Erwachsenen, dem du vertraust. Je früher, desto besser."
+      },
+      {
+       "bild": "kamera",
+       "titel": "Heb Beweise auf",
+       "text": "Lösch keine Nachrichten. Ein Bildschirmfoto hilft den Erwachsenen sehr."
+      },
+      {
+       "bild": "smiley",
+       "titel": "Du bist nicht schuld",
+       "text": "Auf Tricks fallen auch Erwachsene herein. Wer es erzählt, macht alles richtig."
+      }
+     ]
+    },
+    {
+     "art": "regeln",
+     "titel": "Hier bekommst du Hilfe",
+     "zeilen": [
+      {
+       "bild": "haus",
+       "titel": "Zu Hause",
+       "text": "Deine Eltern, Großeltern oder große Geschwister."
+      },
+      {
+       "bild": "tipp",
+       "titel": "In der Schule",
+       "text": "Deine Lehrerin, dein Lehrer oder die Schulsozialarbeit."
+      },
+      {
+       "bild": "handy",
+       "titel": "Am Telefon",
+       "text": "In Deutschland hilft die Nummer gegen Kummer: 116 111. Der Anruf kostet nichts."
+      },
+      {
+       "bild": "glocke",
+       "titel": "Im Chat oder Spiel",
+       "text": "Mit dem Knopf „Melden“ sagst du den Betreibern Bescheid."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Wer hilft wann?",
+     "text": "Lies die Frage und klick auf die Antwort, die du richtig findest.",
+     "uebung": "Wahl",
+     "faelle": [
+      {
+       "frage": "Jemand schreibt dir gemeine Sachen. Du schämst dich und magst es keinem sagen.",
+       "antworten": [
+        {
+         "text": "Ich erzähle es trotzdem jemandem, dem ich vertraue.",
+         "weil": "Das ist mutig. Schämen muss sich nur der, der gemein ist.",
+         "gut": true
+        },
+        {
+         "text": "Ich lösche alles und vergesse es.",
+         "weil": "Dann fehlen die Beweise, und das Gefühl bleibt. Erzähl es lieber."
+        }
+       ]
+      },
+      {
+       "frage": "Deine Freundin erzählt dir, dass ein Fremder ihr im Chat Angst macht. Sie will nicht, dass du es weitersagst.",
+       "antworten": [
+        {
+         "text": "Ich behalte es für mich. Versprochen ist versprochen.",
+         "weil": "Das ist ein schlechtes Geheimnis. Deine Freundin braucht Hilfe von Erwachsenen."
+        },
+        {
+         "text": "Ich überrede sie, es einem Erwachsenen zu sagen. Ich gehe mit.",
+         "weil": "Richtig. So hilfst du ihr wirklich. Das ist kein Petzen.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Dir ist im Internet etwas Dummes passiert. Welcher Satz stimmt?",
+       "antworten": [
+        {
+         "text": "Das passiert auch Erwachsenen. Ich erzähle es und bekomme Hilfe.",
+         "gut": true,
+         "weil": "Richtig. Wer es erzählt, macht alles richtig."
+        },
+        {
+         "text": "Ich bin selbst schuld und muss allein damit fertig werden.",
+         "weil": "Nein. Schuld ist, wer trickst oder gemein ist. Du musst nie allein damit bleiben."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  },
+  {
+   "id": "netz-pruefung",
+   "name": "Die große Prüfung",
+   "bild": "sternvoll",
+   "kurz": "Zeig, was du gelernt hast",
+   "seiten": [
+    {
+     "art": "regeln",
+     "titel": "Die sieben goldenen Regeln",
+     "zeilen": [
+      {
+       "bild": "schloss",
+       "titel": "1. Mein Passwort gehört mir",
+       "text": "Lang, für jedes Konto ein anderes, und nur meine Eltern kennen es."
+      },
+      {
+       "bild": "auge",
+       "titel": "2. Ich verrate nichts Privates",
+       "text": "Kein voller Name, keine Adresse, keine Schule, keine Nummer, kein Foto für Fremde."
+      },
+      {
+       "bild": "nadel",
+       "titel": "3. Ich lese die Adresse",
+       "text": "Vor dem Eintippen schaue ich, auf welcher Seite ich bin."
+      },
+      {
+       "bild": "wecker",
+       "titel": "4. Ich lasse mich nicht hetzen",
+       "text": "Eile, Geschenke und Geheimnisse sind Warnzeichen."
+      },
+      {
+       "bild": "zeitung",
+       "titel": "5. Ich prüfe, was ich lese",
+       "text": "Wer sagt das, und steht es auch woanders?"
+      },
+      {
+       "bild": "smiley",
+       "titel": "6. Ich bleibe fair",
+       "text": "Ich schreibe nur, was ich auch ins Gesicht sagen würde."
+      },
+      {
+       "bild": "person",
+       "titel": "7. Ich hole Hilfe",
+       "text": "Wenn mir etwas komisch vorkommt, erzähle ich es einem Erwachsenen."
+      }
+     ]
+    },
+    {
+     "art": "uebung",
+     "titel": "Die Prüfung",
+     "text": "Zehn Fragen aus allen Kapiteln. Lies in Ruhe, du hast so viel Zeit, wie du willst.",
+     "uebung": "Wahl",
+     "pruefung": true,
+     "faelle": [
+      {
+       "frage": "Welches Passwort ist am stärksten?",
+       "antworten": [
+        {
+         "text": "Mond-tanzt-Pizza-19!",
+         "weil": "Richtig. Lang, mit Zahl und Zeichen, und nichts über dich.",
+         "gut": true
+        },
+        {
+         "text": "Tim2015",
+         "weil": "Name und Geburtsjahr errät jeder, der dich kennt."
+        },
+        {
+         "text": "123456789",
+         "weil": "Zahlen der Reihe nach probiert jeder Betrüger zuerst."
+        }
+       ]
+      },
+      {
+       "frage": "Woran erkennst du Werbung in der Suche?",
+       "antworten": [
+        {
+         "text": "Am kleinen Wort „Anzeige“ oder „Gesponsert“.",
+         "weil": "Richtig. Es steht meist klein über dem Treffer.",
+         "gut": true
+        },
+        {
+         "text": "Sie steht immer ganz unten.",
+         "weil": "Meist steht sie sogar ganz oben. Achte auf das Wort „Anzeige“."
+        }
+       ]
+      },
+      {
+       "frage": "Eine Nachricht droht: „Antworte in 5 Minuten, sonst ist dein Konto weg!“",
+       "antworten": [
+        {
+         "text": "Schnell antworten.",
+         "weil": "Genau das soll die Drohung erreichen. Zeitdruck ist ein Warnzeichen."
+        },
+        {
+         "text": "Nicht klicken, nicht antworten, einem Erwachsenen zeigen.",
+         "weil": "Richtig. Echte Firmen hetzen dich nicht.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Das Spiel heißt Blockwelt. Welche Adresse gehört wirklich dazu?",
+       "schrift": "adresse",
+       "antworten": [
+        {
+         "text": "blockwelt.beispiel/spielen",
+         "weil": "Richtig. Der Name steht direkt vor der Endung.",
+         "gut": true
+        },
+        {
+         "text": "blockwelt.muenzen-geschenkt.beispiel",
+         "weil": "Hier heißt die Seite „muenzen-geschenkt“. Lies das Stück vor der Endung."
+        }
+       ]
+      },
+      {
+       "frage": "Jemand im Chat sagt: „Das bleibt unser Geheimnis.“ Dir ist nicht wohl dabei.",
+       "antworten": [
+        {
+         "text": "Ich halte mich daran.",
+         "weil": "Geheimnisse, die Bauchweh machen, darfst und sollst du erzählen."
+        },
+        {
+         "text": "Ich erzähle es meinen Eltern.",
+         "weil": "Richtig. Ein schlechtes Geheimnis ist keines.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Was darf in deinem Profil stehen?",
+       "antworten": [
+        {
+         "text": "Mein Spitzname und mein Lieblingstier.",
+         "weil": "Richtig. Damit findet dich niemand.",
+         "gut": true
+        },
+        {
+         "text": "Mein voller Name und meine Schule.",
+         "weil": "Damit kann dich ein Fremder finden. Das bleibt privat."
+        }
+       ]
+      },
+      {
+       "frage": "Im Klassenchat wird ein peinliches Foto von einem Mitschüler herumgeschickt.",
+       "antworten": [
+        {
+         "text": "Ich schicke es nicht weiter und sage es einem Erwachsenen.",
+         "weil": "Richtig. So hilfst du, und das ist kein Petzen.",
+         "gut": true
+        },
+        {
+         "text": "Ich schicke es nur an zwei Freunde.",
+         "weil": "Auch zwei sind zu viel. Jedes Weiterschicken macht es schlimmer."
+        }
+       ]
+      },
+      {
+       "frage": "Ein Fenster springt auf: „Du hast gewonnen!“ Was tust du?",
+       "antworten": [
+        {
+         "text": "Ich klicke auf „Preis abholen“.",
+         "weil": "Wo du nicht mitgespielt hast, hast du nichts gewonnen. Das ist eine Falle."
+        },
+        {
+         "text": "Ich schließe es mit dem kleinen Kreuz.",
+         "weil": "Richtig. Die großen Knöpfe lässt du in Ruhe.",
+         "gut": true
+        }
+       ]
+      },
+      {
+       "frage": "Ein Bild zeigt etwas Unglaubliches. Darunter steht: „Sofort teilen!“",
+       "antworten": [
+        {
+         "text": "Ich prüfe erst: Wer sagt das? Steht es auch woanders?",
+         "weil": "Richtig. Bilder kann man fälschen oder vom Computer malen lassen.",
+         "gut": true
+        },
+        {
+         "text": "Ich teile es, es ist ja ein Foto.",
+         "weil": "Fotos können gefälscht sein. Prüf erst, dann teile."
+        }
+       ]
+      },
+      {
+       "frage": "Du hast aus Versehen auf einen falschen Link geklickt. Was jetzt?",
+       "antworten": [
+        {
+         "text": "Ich sage es gleich einem Erwachsenen.",
+         "weil": "Richtig. Das passiert jedem. Wer es schnell sagt, macht alles richtig.",
+         "gut": true
+        },
+        {
+         "text": "Ich sage nichts, sonst gibt es Ärger.",
+         "weil": "Je länger du wartest, desto mehr kann passieren. Erzähl es gleich."
+        }
+       ]
+      }
+     ],
+     "quiz": true
+    }
+   ]
+  }
+ ]
+}

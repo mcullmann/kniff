@@ -123,13 +123,14 @@ class Anleitungen(unittest.TestCase):
 
 class Stand(unittest.TestCase):
     def test_uebersteht_unsinn(self):
-        for unsinn in (None, 3, [], {"fertig": "maus", "seite": -1, "gross": "ja", "kapitel": 5}, {"seite": True}, {"start": 1, "gelesen": "alles"}):
+        for unsinn in (None, 3, [], {"fertig": "maus", "seite": -1, "gross": "ja", "kapitel": 5}, {"seite": True}, {"start": 1, "gelesen": "alles"}, {"quiz": {}, "spiel": None, "klasse": "wo/anders"}):
             self.assertEqual(einstellungen.gueltig({"anfang": unsinn})["anfang"], einstellungen.VORGABEN["anfang"])
 
     def test_uebersteht_das_speichern(self):
         with tempfile.TemporaryDirectory() as t:
             e = einstellungen.Einstellungen(Path(t) / "einstellungen.json")
-            e["anfang"] = {"fertig": ["maus"], "kapitel": "tastatur", "seite": 3, "gross": True, "start": True, "gelesen": ["ablage"]}
+            e["anfang"] = {"fertig": ["maus"], "kapitel": "tastatur", "seite": 3, "gross": True, "start": True, "gelesen": ["ablage"],
+                           "geloest": ["maus/Zeigen"], "quiz": ["maus"], "gefeiert": ["anfang"], "spiel": False, "klasse": "/srv/klasse"}
             e.speichern()
             self.assertEqual(einstellungen.Einstellungen(e.datei)["anfang"], e["anfang"])
 

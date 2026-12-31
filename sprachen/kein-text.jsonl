@@ -847,3 +847,15 @@
 "rastona: Werte für Home Assistant:"
 "<!doctype html><html><head><meta charset=\"utf-8\"><title>Rastona</title><style>body{{font:18px system-ui,sans-serif;display:grid;place-content:center;min-height:90vh;margin:0;text-align:center;color-scheme:light dark}}h1{{font-size:28px}}</style></head><body><h1>{0}</h1><p>{1}</p></body></html>"
 "GET {0} HTTP/1.1\r\nHost: {1}:{2}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nUser-Agent: Rastona\r\nSec-WebSocket-Key: {3}\r\nSec-WebSocket-Version: 13\r\n\r\n"
+["rastona/qml/ErsteSchritte.qml", "Schreiben"]
+["rastona/qml/ErsteSchritte.qml", "Speichern"]
+["rastona/qml/ErsteSchritte.qml", "Wahl"]
+["rastona/qml/ErsteSchritte.qml", "Finger"]
+["rastona/qml/ErsteSchritte.qml", "Text"]
+["rastona/qml/ErsteSchritte.qml", "Kopieren"]
+["rastona/qml/ErsteSchritte.qml", "Labyrinth"]
+["rastona/qml/ErsteSchritte.qml", "Einordnen"]
+["rastona/qml/ErsteSchritte.qml", "Klickfalle"]
+["rastona/qml/ErsteSchritte.qml", "Ablauf"]
+["rastona/qml/ErsteSchritte.qml", "Paare"]
+["rastona/lernstand.py", "Quiz"]

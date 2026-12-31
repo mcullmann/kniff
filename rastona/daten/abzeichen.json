@@ -1,0 +1,25 @@
+{
+ "stufen": [
+  {"name": "Sternschnuppe", "bild": "stern", "ab": 0},
+  {"name": "Mond", "bild": "mond", "ab": 15},
+  {"name": "Planet", "bild": "welt", "ab": 40},
+  {"name": "Sonne", "bild": "sonne", "ab": 70},
+  {"name": "Galaxie", "bild": "sternvoll", "ab": 100}
+ ],
+ "abzeichen": [
+  {"id": "anfang", "name": "Erster Schritt", "bild": "fahne", "text": "Schaff dein erstes Kapitel.", "wenn": {"fertige": 1}},
+  {"id": "maus", "name": "Maus-Ass", "bild": "maus", "text": "Hol alle Sterne im Kapitel „Die Maus“.", "wenn": {"kapitel": ["maus"], "sterne": 3}},
+  {"id": "tasten", "name": "Tasten-Ass", "bild": "tastatur", "text": "Hol alle Sterne im Kapitel „Die Tastatur“.", "wenn": {"kapitel": ["tastatur"], "sterne": 3}},
+  {"id": "durchblick", "name": "Durchblick", "bild": "fenster", "text": "Hol alle Sterne bei „Der Bildschirm“ und „Die Fenster“.", "wenn": {"kapitel": ["bildschirm", "fenster"], "sterne": 3}},
+  {"id": "ordnung", "name": "Ordnungstalent", "bild": "ordner", "text": "Hol alle Sterne im Kapitel „Dateien und Ordner“.", "wenn": {"kapitel": ["dateien"], "sterne": 3}},
+  {"id": "text", "name": "Schreibtalent", "bild": "text", "text": "Hol alle Sterne im Kapitel „Schöne Texte“.", "wenn": {"kapitel": ["texte"], "sterne": 3}},
+  {"id": "finger", "name": "Flinke Finger", "bild": "stift", "text": "Hol alle Sterne im Kapitel „Mit zehn Fingern“.", "wenn": {"kapitel": ["tippen"], "sterne": 3}},
+  {"id": "raetsel", "name": "Rätselknacker", "bild": "chip", "text": "Hol alle Sterne im Kapitel „So denkt ein Computer“.", "wenn": {"kapitel": ["denken"], "sterne": 3}},
+  {"id": "spuernase", "name": "Spürnase", "bild": "lupe", "text": "Hol alle Sterne im Kapitel über Betrug im Internet.", "wenn": {"kapitel": ["netz-betrug"], "sterne": 3}},
+  {"id": "tresor", "name": "Passwort-Tresor", "bild": "schloss", "text": "Hol alle Sterne im Kapitel über Passwörter.", "wenn": {"kapitel": ["netz-passwort"], "sterne": 3}},
+  {"id": "fair", "name": "Fair im Netz", "bild": "smiley", "text": "Hol alle Sterne im Kapitel über Fairness im Internet.", "wenn": {"kapitel": ["netz-fair"], "sterne": 3}},
+  {"id": "zwanzig", "name": "Sternensammler", "bild": "sternvoll", "text": "Sammle 20 Sterne.", "wenn": {"summe": 20}},
+  {"id": "computer", "name": "Computer-Profi", "bild": "laptop", "text": "Hol alle Sterne im Kurs „Computer“.", "wenn": {"kurs": "computer", "sterne": 3}},
+  {"id": "netz", "name": "Internet-Profi", "bild": "welt", "text": "Hol alle Sterne im Kurs „Internet“.", "wenn": {"kurs": "netz", "sterne": 3}}
+ ]
+}
