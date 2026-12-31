@@ -129,8 +129,8 @@ class Waechter(unittest.TestCase):
         """Stürzt das Sperrbild ab und nimmt der X-Server gerade keine Verbindung an, kommt es trotzdem wieder."""
         (self.ort / "plan").write_text("steht 1\nsteht 0")
         gut = mock.Mock(**{"belegt.return_value": False, "frei.return_value": False})
-        antworten = [gut, gut, None, None]
-        w = sperre.Waechter("", [str(self.ort / "i3lock")], schirm=lambda: antworten.pop(0) if antworten else gut, melde=self.lagen.append, pause=.05)
+        nein = [1, 1]
+        w = sperre.Waechter("", [str(self.ort / "i3lock")], schirm=lambda: nein.pop() and None if nein and w.p and w.p.poll() is not None else gut, melde=self.lagen.append, pause=.05)
         self.assertEqual((w.halte(), self.lagen), (0, ["versucht", "steht", "versucht", "steht", "auf"]))
 
     def test_abgemeldet(self):
