@@ -37,7 +37,7 @@ Ein ausdrückliches Ausschalten merkt sich Rastona auch für spätere Einrichtun
 
 | System | Eintrag | Schlüssel |
 |---|---|---|
-| Debian-Familie | `/etc/apt/sources.list.d/rastona.list` | `/etc/apt/keyrings/rastona.asc`, gilt nur für diese Quelle (`signed-by`) |
+| Debian-Familie | `/etc/apt/sources.list.d/rastona.list` | `/etc/apt/keyrings/rastona.asc`, gilt nur für diese Quelle (`signed-by`). `/etc/apt/preferences.d/rastona` lässt aus ihr nur das Paket `rastona` zu |
 | Fedora | `/etc/yum.repos.d/rastona.repo` | `/etc/pki/rpm-gpg/RPM-GPG-KEY-rastona` und Schlüsselbund von `rpm` |
 | openSUSE | `/etc/zypp/repos.d/rastona.repo` | wie Fedora |
 | Arch | `/etc/pacman.d/rastona.conf`, dazu eine Zeile `Include` in `/etc/pacman.conf` | Schlüsselbund von `pacman`, örtlich bestätigt |
@@ -50,21 +50,22 @@ Jede Änderung von `paket/fassung` auf dem Zweig `main` startet den Ablauf [`.gi
 
 1. Das Paket wird auf Ubuntu 24.04 gebaut und eingerichtet, danach laufen `rastona pruefen` und die Tests. Schlägt etwas fehl, wird nichts veröffentlicht.
 2. [`paket/paketquelle-bauen`](../paket/paketquelle-bauen) erzeugt die Pakete und Verzeichnisse für alle Paketverwaltungen und unterschreibt sie.
-3. Das Ergebnis ersetzt den Zweig `pakete`. Er enthält die letzten drei Fassungen und keine Vorgeschichte, damit das Repository nicht mit jeder Fassung wächst. Ausgeliefert wird er über `raw.githubusercontent.com`.
+3. Frühere Fassungen aus dem Zweig `pakete` werden nur übernommen, wenn sie im Verzeichnis `bestand.asc` stehen. Dieses muss mit demselben geheimen Schlüssel unterschrieben sein, die Prüfsumme muss stimmen, und keine Fassung darf höher sein als `paket/fassung`. Alles Übrige entfällt mit einer Warnung im Protokoll. Verweise (Symlinks) werden nie übernommen.
+4. Das Ergebnis ersetzt den Zweig `pakete`. Er enthält die letzten drei Fassungen und keine Vorgeschichte, damit das Repository nicht mit jeder Fassung wächst. Ausgeliefert wird er über `raw.githubusercontent.com`.
 
 ## 5 Sicherheit
 
 **Unterschrift.** Die Paketverwaltung nimmt ein Paket nur an, wenn es (Fedora, openSUSE, Arch) oder das Verzeichnis mit seiner Prüfsumme (Debian-Familie) mit dem Schlüssel „Rastona Paketquelle“ unterschrieben ist (RSA, 4096 Bit). Der öffentliche Teil liegt dem Paket bei. Veränderungen auf dem Transportweg oder auf dem ausliefernden Server fallen dadurch auf.
 
-**Geheimer Schlüssel.** Er entsteht mit [`paket/schluessel-anlegen`](../paket/schluessel-anlegen) auf dem Rechner des Eigentümers und liegt als `RASTONA_SCHLUESSEL` in den Geheimnissen des Repositorys. Er steht weder im Repository noch in Protokollen und wird nur dem Schritt übergeben, der unterschreibt.
+**Geheimer Schlüssel.** Er entsteht mit [`paket/schluessel-anlegen`](../paket/schluessel-anlegen) auf dem Rechner des Eigentümers und liegt als `RASTONA_SCHLUESSEL` in der GitHub-Umgebung `paketquelle`. Diese Umgebung ist auf den Zweig `main` zu beschränken (Settings → Environments → `paketquelle` → Deployment branches and tags). Ein gewöhnliches Geheimnis des Repositorys genügt nicht, da es jeder Arbeitsablauf aus jedem Zweig lesen kann. Eine Freigabe je Fassung ist nicht vorgesehen. Der Schlüssel steht weder im Repository noch in Protokollen und wird nur dem Schritt übergeben, der unterschreibt. Fremde Bausteine des Arbeitsablaufs sind auf einen festen Commit festgelegt.
 
-**Verbleibende Risiken.** Wer in das Repository schreiben darf, kann eine Fassung veröffentlichen, die auf allen Rechnern mit dieser Quelle mit Verwaltungsrechten eingerichtet wird. Der Schutz des GitHub-Kontos (Zwei-Faktor-Anmeldung) ist daher wesentlich. Auf Fedora, openSUSE und Arch sind die Pakete unterschrieben, die Verzeichnisse aber nicht geprüft; ein fremdes Paket lässt sich dennoch nicht unterschieben. Auf allen Systemen könnte ein Angreifer mit Kontrolle über die Auslieferung Updates zurückhalten, indem er einen alten, gültig unterschriebenen Stand ausliefert; auch das Verzeichnis für `apt` trägt kein Ablaufdatum. Eine ältere Fassung wird dadurch nicht eingerichtet.
+**Verbleibende Risiken.** Wer in den Zweig `main` schreiben darf, kann eine Fassung veröffentlichen, die auf allen Rechnern mit dieser Quelle mit Verwaltungsrechten eingerichtet wird. Der Schutz des GitHub-Kontos (Zwei-Faktor-Anmeldung) und des Zweigs `main` ist daher wesentlich. Wer nur andere Zweige beschreiben kann, erreicht den Schlüssel nicht, sofern die Umgebung wie beschrieben beschränkt ist. Auf Fedora, openSUSE und Arch prüft die Paketverwaltung die Unterschrift jedes Pakets, nicht die der Verzeichnisse. Unterschriften der Verzeichnisse liegen bereit (`repomd.xml.asc`, `rastona.db.sig`), werden aber nicht verlangt: Der Zwischenspeicher der Auslieferung kann Verzeichnis und Unterschrift einige Minuten lang aus verschiedenen Fassungen liefern, und `pacman` bräche dann jede Aktualisierung des Systems ab. Auf diesen Systemen gilt der Schlüssel außerdem für alle Pakete, nicht nur für Rastona. Auf allen Systemen könnte ein Angreifer mit Kontrolle über die Auslieferung Updates zurückhalten, indem er einen alten, gültig unterschriebenen Stand ausliefert; auch das Verzeichnis für `apt` trägt kein Ablaufdatum. Eine ältere Fassung wird dadurch nicht eingerichtet.
 
 **Wechsel des Schlüssels.** Der öffentliche Schlüssel wird bei jedem Update von Rastona erneuert, sofern die Quelle eingetragen ist. Ein geplanter Wechsel verläuft in drei Schritten:
 
 1. Neuen Schlüssel erzeugen. `paket/paketquelle.asc` enthält danach den alten und den neuen öffentlichen Schlüssel.
 2. Eine Übergangsfassung veröffentlichen, die noch mit dem alten Schlüssel unterschrieben ist. Rechner, die sie einspielen, kennen beide.
-3. Nach angemessener Frist `RASTONA_SCHLUESSEL` durch den neuen geheimen Schlüssel ersetzen. Eine spätere Fassung entfernt den alten öffentlichen Schlüssel aus der Datei.
+3. Nach angemessener Frist `RASTONA_SCHLUESSEL` in der Umgebung `paketquelle` durch den neuen geheimen Schlüssel ersetzen. Der nächste Lauf verwirft den Bestand des alten Schlüssels, und die Quelle enthält zunächst nur die neue Fassung. Eine spätere Fassung entfernt den alten öffentlichen Schlüssel aus der Datei.
 
 Rechner, die die Übergangsfassung ausgelassen haben, lehnen spätere Updates ab. Dort genügt es, `installieren` erneut auszuführen.
 

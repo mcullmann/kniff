@@ -10,6 +10,7 @@ schluessel=$hier/paketquelle.asc
 netz=${RASTONA_PAKETQUELLE:-https://raw.githubusercontent.com/mcullmann/rastona/pakete}
 apt_ort=/etc/apt/sources.list.d/rastona.list
 apt_schluessel=/etc/apt/keyrings/rastona.asc
+apt_grenze=/etc/apt/preferences.d/rastona
 rpm_schluessel=/etc/pki/rpm-gpg/RPM-GPG-KEY-rastona
 hat() { command -v "$1" >/dev/null 2>&1; }
 
@@ -58,7 +59,15 @@ an)
     debian)
         schreibe $apt_schluessel < "$schluessel"
         echo "# Rastona kommt damit zusammen mit den Linux-Updates. Ausschalten: /usr/share/rastona/paketquelle aus
-deb [signed-by=$apt_schluessel] $netz/apt stabil main" | schreibe $apt_ort ;;
+deb [signed-by=$apt_schluessel] $netz/apt stabil main" | schreibe $apt_ort
+        echo "# Aus der Quelle von Rastona kommt nur Rastona, nie ein anderes Paket des Systems.
+Package: *
+Pin: release o=Rastona
+Pin-Priority: -1
+
+Package: rastona
+Pin: release o=Rastona
+Pin-Priority: 500" | schreibe $apt_grenze ;;
     fedora|suse)
         schreibe $rpm_schluessel < "$schluessel"
         rpm --import $rpm_schluessel
@@ -103,7 +112,7 @@ aus|weg)
         awk -v z="Include = $ort" '$0 == z { leer = 0; next } leer { print "" } { leer = ($0 == ""); if (!leer) print } END { if (leer) print "" }' /etc/pacman.conf > /etc/pacman.conf.neu
         mv /etc/pacman.conf.neu /etc/pacman.conf
     fi
-    rm -f "$ort" $apt_schluessel $rpm_schluessel
+    rm -f "$ort" $apt_schluessel $apt_grenze $rpm_schluessel
     case $system in
         debian) rm -f /var/lib/apt/lists/*_mcullmann_rastona_pakete_apt_* ;;
         arch) rm -f /var/lib/pacman/sync/rastona.db

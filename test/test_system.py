@@ -174,6 +174,8 @@ esac
                 self.assertEqual([tue("an"), tue("an"), tue("stand")], [0, 0, 0])
                 self.assertIn("/pakete/", (Path(o) / ort).read_text())
                 self.assertEqual((Path(o) / "etc/pacman.conf").read_text().count("Include = "), 2 if art == "arch" else 1)
+                if art == "debian":
+                    self.assertRegex((Path(o) / "etc/apt/preferences.d/rastona").read_text(), r"(?s)Package: \*\nPin: release o=Rastona\nPin-Priority: -1\n.*Package: rastona\n.*Pin-Priority: 500")
                 orte = {"debian": "etc/apt/keyrings/rastona.asc", "fedora": "etc/pki/rpm-gpg/RPM-GPG-KEY-rastona", "suse": "etc/pki/rpm-gpg/RPM-GPG-KEY-rastona"}
                 (q.parent / "paketquelle.asc").write_text("Neuer Schlüssel")
                 self.assertEqual(tue("schluessel"), 0)

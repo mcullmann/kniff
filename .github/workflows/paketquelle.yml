@@ -14,7 +14,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09       # v5.1.0; fester Stand, eine Marke ließe sich verschieben
+        with:
+          persist-credentials: false
       - name: Paket bauen und einrichten
         run: |
           sh paket/deb-bauen /tmp
@@ -28,15 +30,22 @@ jobs:
           /usr/bin/python3 -m unittest discover test
   veroeffentlichen:
     needs: pruefen
+    if: github.ref == 'refs/heads/main'
+    # Der Schlüssel liegt in dieser Umgebung und nicht im Repository. Sie gilt nur für main (Einstellungen auf GitHub, siehe paket/schluessel-anlegen);
+    # die Zeile darüber allein genügte nicht, denn ein anderer Zweig brächte seine eigene Fassung dieser Datei mit.
+    environment: paketquelle
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09       # v5.1.0; fester Stand, eine Marke ließe sich verschieben
+        with:
+          persist-credentials: false
       - name: Paketquelle füllen
         env:
-          RASTONA_SCHLUESSEL: ${{ secrets.RASTONA_SCHLUESSEL || secrets.KNIFF_SCHLUESSEL }}
+          RASTONA_SCHLUESSEL: ${{ secrets.RASTONA_SCHLUESSEL }}
+          ZUGANG: ${{ github.token }}
         run: |
           if [ -z "$RASTONA_SCHLUESSEL" ]; then
               echo "::notice::Der Schlüssel fehlt noch (paket/schluessel-anlegen); es wird nichts veröffentlicht."
@@ -47,12 +56,13 @@ jobs:
           export GNUPGHOME=$(mktemp -d)
           printf '%s\n' "$RASTONA_SCHLUESSEL" | gpg --batch --quiet --import
           unset RASTONA_SCHLUESSEL
-          quelle=$(mktemp -d)
+          quelle=$(mktemp -d) bisher=$(mktemp -d)
           if git ls-remote --exit-code origin refs/heads/pakete >/dev/null; then
               git fetch --depth 1 origin pakete
-              git archive FETCH_HEAD | tar x -C "$quelle"
+              git archive FETCH_HEAD | tar x -C "$bisher"
           fi
-          python3 paket/paketquelle-bauen "$quelle"
+          # Aus dem bisherigen Stand kommt nur mit, was dieser Schlüssel schon unterschrieben hat.
+          env -u ZUGANG python3 -I paket/paketquelle-bauen "$quelle" "$bisher"
           rm -rf "$GNUPGHOME"
           # Der Zweig hat immer nur einen Stand, sonst wüchse das Repository mit jeder Fassung.
           export GIT_DIR=$PWD/.git GIT_WORK_TREE=$quelle GIT_INDEX_FILE=$(mktemp -u)
@@ -61,4 +71,7 @@ jobs:
           export GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
           export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
           stand=$(git commit-tree "$baum" -m "Paketquelle: $(git show HEAD:paket/fassung)")
-          git push --force origin "$stand:refs/heads/pakete"
+          # Das Recht zum Schreiben bekommt nur dieser eine Befehl; in der Umgebung statt im Aufruf, damit es in keiner Vorgangsliste steht.
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$ZUGANG" | base64 -w0)" \
+              git push --force origin "$stand:refs/heads/pakete"

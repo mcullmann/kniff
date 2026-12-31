@@ -1,11 +1,15 @@
 #!/usr/bin/python3
-"""Legt die laufende Fassung in die Paketquelle, aus der sich Rastona mit den Linux-Updates aktualisiert: paket/paketquelle-bauen ORDNER
+"""Legt die laufende Fassung in die Paketquelle, aus der sich Rastona mit den Linux-Updates aktualisiert: paket/paketquelle-bauen ORDNER [BISHER]
 
-ORDNER ist der bisherige Inhalt der Quelle (Zweig „pakete“) oder leer. Danach liegen darin:
+ORDNER muss leer sein. Danach liegen darin:
   apt/   für Linux Mint, Ubuntu und Debian
   rpm/   für Fedora (rpm/fedora) und openSUSE (rpm/suse)
   arch/  für Arch Linux
   rastona.asc  der öffentliche Schlüssel
+  bestand.asc  alle Dateien mit Prüfsumme, unterschrieben
+BISHER ist der bisherige Inhalt der Quelle (Zweig „pakete“). Dorthin könnte auch jemand anderes etwas gelegt haben. Übernommen wird deshalb nur, was
+in dessen bestand.asc steht: unterschrieben mit demselben geheimen Schlüssel, mit passender Prüfsumme und nicht neuer als paket/fassung. Fehlt die
+Unterschrift oder stammt sie von einem anderen Schlüssel, etwa nach einem Wechsel, beginnt die Quelle neu mit der laufenden Fassung.
 Unterschrieben wird mit dem einzigen geheimen Schlüssel in GNUPGHOME. Braucht dpkg-deb, rpmbuild, rpmsign, createrepo_c und bsdtar.
 Eine schon vorhandene Fassung bleibt, wie sie ist. Ältere Fassungen bis auf die letzten drei fallen heraus.
 Gedacht für .github/workflows/paketquelle.yml; Einzelheiten: docs/updates.md
@@ -62,6 +66,55 @@ def neueste(ordner, muster):
     return alle[:BEHALTEN]
 
 
+def zahlen(fassung):
+    return tuple(int(t) for t in fassung.split("."))
+
+
+def erlaubt(name, grenze):
+    """Darf dieser Pfad aus dem bisherigen Bestand kommen? Keine Umwege und keine Fassung, die es noch gar nicht gibt."""
+    if not re.fullmatch(r"(?:[A-Za-z0-9_][A-Za-z0-9._-]*/)*[A-Za-z0-9_][A-Za-z0-9._-]*", name):
+        return False
+    paket = re.search(r"rastona[-_](\d+(?:\.\d+)*)[-_][^/]*$", name)
+    return not paket or zahlen(paket[1]) <= zahlen(grenze)
+
+
+def lies_bestand(alt, fpr):
+    """{Pfad: Prüfsumme} aus dem unterschriebenen Verzeichnis oder None, wenn die Unterschrift nicht von diesem Schlüssel stammt."""
+    datei = alt / "bestand.asc"
+    if datei.is_symlink() or not datei.is_file():
+        return None
+    r = subprocess.run(["gpg", "--batch", "--status-fd", "2", "--decrypt", str(datei)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    gueltig = [z.split()[-1] for z in r.stderr.decode("utf-8", "replace").splitlines() if z.startswith("[GNUPG:] VALIDSIG ")]
+    if r.returncode or gueltig != [fpr]:
+        return None
+    return {z[66:]: z[:64] for z in r.stdout.decode().splitlines() if re.fullmatch(r"[0-9a-f]{64}  \S+", z)}
+
+
+def uebernimm(alt, ziel, fpr, grenze):
+    """Übernimmt den geprüften Teil des bisherigen Bestands. Gibt die Pfade zurück, die draußen bleiben."""
+    da = {p.relative_to(alt).as_posix(): p for p in sorted(alt.rglob("*")) if p.is_symlink() or not p.is_dir()}
+    bestand = lies_bestand(alt, fpr)
+    fremd = []
+    for name, p in da.items():
+        if name == "bestand.asc":
+            continue
+        inhalt = None
+        if bestand and name in bestand and erlaubt(name, grenze) and not p.is_symlink() and p.is_file() and not any(e.is_symlink() for e in p.parents if e != alt and alt in e.parents):
+            inhalt = p.read_bytes()
+        if inhalt is None or summe(inhalt) != bestand[name]:
+            fremd.append(name)
+            continue
+        (ziel / name).parent.mkdir(parents=True, exist_ok=True)
+        (ziel / name).write_bytes(inhalt)
+    return fremd
+
+
+def schreibe_bestand(ziel, fpr):
+    """Verzeichnis aller Dateien für den nächsten Lauf"""
+    zeilen = [f"{summe(p.read_bytes())}  {p.relative_to(ziel).as_posix()}\n" for p in sorted(ziel.rglob("*")) if p.is_file() and p != ziel / "bestand.asc"]
+    lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--digest-algo", "SHA256", "--clearsign", "--output", ziel / "bestand.asc", input="".join(zeilen).encode())
+
+
 def apt(ort, neu, fpr):
     lager, dist = ort / "pool", ort / "dists/stabil"
     lager.mkdir(parents=True, exist_ok=True)
@@ -107,12 +160,14 @@ def rpm(ort, neu, fpr):
     lauf("createrepo_c", "--quiet", "--no-database", "--general-compress-type", "gz", ort)
     for p, d in alt.items():
         p.write_bytes(d)
+    lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--digest-algo", "SHA256", "--armor", "--detach-sign", "--output", ort / "repodata/repomd.xml.asc", ort / "repodata/repomd.xml")
 
 
 def arch(ort, neu, fpr):
     ort.mkdir(parents=True, exist_ok=True)
     shutil.copy(neu, ort)
-    p = neueste(ort, "*.pkg.tar.gz")[0]
+    neueste(ort, "*.pkg.tar.gz")
+    p = ort / neu.name          # unterschrieben wird nur, was dieser Lauf selbst gebaut hat
     lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--detach-sign", "--output", f"{p}.sig", p)
     d = p.read_bytes()
     info = {}
@@ -133,14 +188,23 @@ def arch(ort, neu, fpr):
         f = tarfile.TarInfo(f"{name}/desc")
         f.size, f.mode = len(text), 0o644
         t.addfile(f, io.BytesIO(text))
+    lauf("gpg", "--batch", "--yes", "--local-user", fpr, "--digest-algo", "SHA256", "--detach-sign", "--output", ort / "rastona.db.sig", ort / "rastona.db")
 
 
-def main(ziel):
+def main(ziel, alt=None):
     fassung = (HIER / "fassung").read_text().strip()
+    if ziel.exists() and any(ziel.iterdir()):
+        sys.exit(f"{ziel} ist nicht leer. Der bisherige Inhalt der Quelle gehört in einen eigenen Ordner, damit er geprüft wird.")
+    ziel.mkdir(parents=True, exist_ok=True)
+    fpr = schluessel()
+    if alt:
+        fremd = uebernimm(alt, ziel, fpr, fassung)
+        if fremd:
+            print(f"::warning::Nicht übernommen, weil ohne gültige Unterschrift oder verändert: {len(fremd)} Dateien, zum Beispiel {fremd[0]!r}")
     if (ziel / f"apt/pool/rastona_{fassung}_all.deb").exists():
+        schreibe_bestand(ziel, fpr)
         print(f"{fassung} liegt schon in der Paketquelle.")
         return
-    fpr = schluessel()
     with tempfile.TemporaryDirectory() as o:
         o = Path(o)
         lauf("sh", HIER / "deb-bauen", o)
@@ -153,10 +217,11 @@ def main(ziel):
         arch(ziel / "arch", next(o.glob("*.pkg.tar.gz")), fpr)
     (ziel / "rastona.asc").write_bytes(lauf("gpg", "--batch", "--armor", "--export", fpr))
     (ziel / "README.md").write_text(README, "utf-8")
+    schreibe_bestand(ziel, fpr)
     print(f"{fassung} liegt jetzt in der Paketquelle, unterschrieben mit {fpr}.")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    main(Path(sys.argv[1]).resolve())
+    main(*(Path(a).resolve() for a in sys.argv[1:]))

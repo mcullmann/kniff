@@ -3,7 +3,7 @@
 # Der geheime Teil entsteht auf diesem Rechner, landet in einer Datei, die nur du lesen kannst, und gehört danach in ein Feld auf GitHub.
 set -e
 datei=$HOME/rastona-schluessel.txt
-seite=https://github.com/mcullmann/rastona/settings/secrets/actions/new
+seite=https://github.com/mcullmann/rastona/settings/environments/new
 command -v gpg >/dev/null || { echo "Es fehlt das Programm gpg:  sudo apt install gnupg" >&2; exit 1; }
 if [ -e "$datei" ]; then echo "Es gibt schon einen Schlüssel: $datei" >&2; echo "Er bleibt unverändert." >&2
 else
@@ -22,13 +22,20 @@ Fertig. Jetzt noch auf GitHub eintragen:
   1. Gleich öffnen sich die Datei und die Seite von GitHub. Wenn nicht:
      $datei
      $seite
-  2. In der Datei alles markieren und kopieren (Strg + A, Strg + C).
-  3. Auf GitHub bei „Name“ eintragen:   RASTONA_SCHLUESSEL
-     Bei „Secret“ einfügen (Strg + V), dann „Add secret“.
-  4. Den Text in KeePass oder an einem anderen sicheren Ort aufheben.
-  5. Die Zwischenablage leeren, denn dort steht der Text noch. In Rastona: Win + V, den Eintrag löschen.
+  2. Auf GitHub entsteht eine „Umgebung“. Bei „Name“ eintragen:   paketquelle
+     Dann „Configure environment“.
+  3. Unter „Deployment branches and tags“ „Selected branches and tags“ wählen, dann „Add deployment branch or tag rule“.
+     Als Namen eintragen:   main
+     Dann „Add rule“. Nur so bleibt der Schlüssel für alle anderen Zweige unerreichbar. „Required reviewers“ bleibt aus,
+     sonst wartet jede neue Fassung auf dich.
+  4. In der Datei alles markieren und kopieren (Strg + A, Strg + C).
+  5. Unter „Environment secrets“ auf „Add environment secret“. Als Namen eintragen:   RASTONA_SCHLUESSEL
+     Bei „Value“ einfügen (Strg + V), dann „Add secret“.
+     Nicht unter „Repository secrets“: Dort könnte ihn jeder Zweig lesen. Steht er dort schon, dort löschen.
+  6. Den Text in KeePass oder an einem anderen sicheren Ort aufheben.
+  7. Die Zwischenablage leeren, denn dort steht der Text noch. In Rastona: Win + V, den Eintrag löschen.
      In anderen Oberflächen auch in deren Verlauf der Zwischenablage nachsehen.
-  6. Die Datei endgültig löschen, nicht nur in den Papierkorb legen. Hier im Terminal:
+  8. Die Datei endgültig löschen, nicht nur in den Papierkorb legen. Hier im Terminal:
      rm "$datei"
 
 Der Inhalt der Datei gehört nur dorthin, nie in einen Chat oder ein Dokument.
