@@ -14,7 +14,7 @@ try:
     from Xlib import XK
 except ImportError as f:
     raise unittest.SkipTest(f"fehlt hier: {f}") from None
-from rastona import design, skins, tasten  # noqa: E402
+from rastona import design, skins, sperre, tasten  # noqa: E402
 from rastona.regelung import OPTIONEN  # noqa: E402
 
 
@@ -181,10 +181,10 @@ class Sperrbild(unittest.TestCase):
                 p.mkdir()
                 (p / "stat").write_text(f"{nr} ({name}) {zustand} 1 1")
                 (p / "environ").write_bytes(f"HOME=/x\0DISPLAY={anzeige}\0".encode())
-            self.assertEqual(hilfen.sperrbild_da(":0", Path(t)), 8)
-            self.assertEqual(hilfen.sperrbild_da(":1", Path(t)), 5)
-            self.assertIsNone(hilfen.sperrbild_da(":2", Path(t)))
-            self.assertFalse(hilfen.laeuft_noch(9, "i3lock", Path(t)))
+            self.assertEqual(sperre.sperrbild_da(":0", Path(t)), 8)
+            self.assertEqual(sperre.sperrbild_da(":1", Path(t)), 5)
+            self.assertIsNone(sperre.sperrbild_da(":2", Path(t)))
+            self.assertFalse(sperre.laeuft_noch(9, "i3lock", Path(t)))
 
     def test_meldungen_stapeln_sich_nicht(self):
         h = self.hilfen()

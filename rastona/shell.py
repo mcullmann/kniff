@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, fremdstarter, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, fremdstarter, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, sperre, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
 from .altsymbole import Altsymbole  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
@@ -894,6 +894,7 @@ class Kern(QObject):
     bereit = False      # erst wenn der Schreibtisch steht, zeigen sich die Leisten
     durchsichtig = False
     gesperrt = False
+    sperruhr = None
 
     # ------------------------------------------------------------ Leiste: angeheftete und offene Programme
     @pyqtProperty(QObject, constant=True)
@@ -2076,10 +2077,7 @@ class Kern(QObject):
         Gio.bus_get(Gio.BusType.SYSTEM, None, bus_da)
 
     def schliesse_auf(self):
-        self.aufgeschlossen = True
-        for p in list(self.befehle.laufend):
-            if p.program() == "i3lock":
-                p.terminate()
+        sperre.oeffne()
 
     def sperre_selbst(self):
         if not self.hilfen.ohne_sperre():
@@ -2087,7 +2085,7 @@ class Kern(QObject):
 
     def sperre(self):
         """Sperrbild: der weichgezeichnete Hintergrund mit einem Satz, was zu tun ist."""
-        if self.gesperrt:
+        if self.gesperrt or self.sperruhr:
             return
         flaechen = [QRect(*s) for s in self.x.schirme()]        # echte Bildpunkte; Qt rechnet bei 125 % und mehr in größeren
         alles = QRect(0, 0, 1, 1)
@@ -2114,12 +2112,7 @@ class Kern(QObject):
         p.end()
         datei = design.ordner() / "sperrbild.png"
         bild.save(str(datei))
-        def offen(code, _a, _f):
-            gelungen = not code or self.aufgeschlossen
-            self.entsperrt(gelungen)
-            if not gelungen:
-                self.selbstmeldung("Sperren klappt nicht", "Bitte das Paket i3lock installieren.")
-        self.gesperrt, self.aufgeschlossen = True, False
+        self.gesperrt = True
         self.hilfen.sperrbild(True)
         self.spiel.wende_an()
         self.grund.sieh_nach()
@@ -2131,7 +2124,8 @@ class Kern(QObject):
         self.werk.geschieht("sperren")
         if any(f["beim_sperren"] and f["offen"] for f in geheim.liste()):
             self.starte_rastona("verschluesseln", "--sperren")
-        self.befehle.los(["i3lock", "--nofork", "--ignore-empty-password", "--show-failed-attempts", "--image", str(datei), "--color", "101418"], offen)
+        sperre.starte(datei)
+        self.beobachte_sperre()
 
     def entsperrt(self, gelungen=True):
         self.gesperrt = False
@@ -2143,21 +2137,37 @@ class Kern(QObject):
             self.kinder.nochmal()
 
     def finde_sperrbild(self):
-        """Beim Start: Das Sperrbild ist ein eigenes Programm und steht noch, wenn die Oberfläche dahinter abgestürzt ist."""
-        steht = lambda: hilfen.sperrbild_da(os.environ.get("DISPLAY", ""))      # noqa: E731
-        if steht() is None:
-            return
-        self.gesperrt, self.aufgeschlossen = True, False
-        uhr = QTimer(self, interval=500)
+        """Beim Start: Der Wächter des Sperrbilds ist ein eigenes Programm und läuft noch, wenn die Oberfläche dahinter abgestürzt ist."""
+        if sperre.lage() in ("steht", "versucht", "offen"):
+            self.gesperrt = True
+            self.beobachte_sperre()
+
+    def beobachte_sperre(self):
+        """Sieht nach, wie es um das Sperrbild steht (sperre.py), bis der Bildschirm wieder offen ist."""
+        uhr = self.sperruhr = QTimer(self, interval=300)
+        stand = {"seit": time.monotonic(), "gemeldet": False}
+
+        def ende(gelungen):
+            uhr.stop()
+            uhr.deleteLater()
+            self.sperruhr = None
+            self.entsperrt(gelungen)
 
         def sieh():
-            nr = steht()
-            if nr is None:
-                uhr.stop()
-                uhr.deleteLater()
-                self.entsperrt()
-            elif self.aufgeschlossen:       # im Anmeldebild entsperrt
-                os.kill(nr, signal.SIGTERM)
+            lage = sperre.lage()
+            if lage == "auf":
+                ende(True)
+            elif lage == "fehlt":
+                ende(False)
+                self.selbstmeldung("Sperren klappt nicht", "Dafür fehlt das Programm i3lock. Bitte installiere das Paket i3lock.", wichtig=True)
+            elif lage in ("", "weg") and time.monotonic() - stand["seit"] > 5:     # Der Wächter ist ohne Passwort verschwunden
+                stand["seit"] = time.monotonic()
+                sperre.starte(design.ordner() / "sperrbild.png")
+            elif lage == "offen" and not stand["gemeldet"]:
+                stand["gemeldet"], self.gesperrt = True, False      # sonst bliebe auch diese Meldung verborgen
+                self.selbstmeldung("Der Bildschirm ist noch offen", "Ein Programm hält Tastatur oder Maus fest. Schließ es bitte. Rastona versucht weiter zu sperren.", wichtig=True)
+            if lage == "steht":
+                self.gesperrt, stand["gemeldet"], stand["seit"] = True, False, time.monotonic()
         uhr.timeout.connect(sieh)
         uhr.start()
 

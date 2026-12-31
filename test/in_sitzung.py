@@ -8,6 +8,7 @@ Braucht: xterm, xdotool, xclip und den Befehl rastona
 import json
 import math
 import os
+import re
 import shutil
 import socket
 import struct
@@ -27,6 +28,7 @@ from gi.repository import Gio  # noqa: E402
 from Xlib import X  # noqa: E402
 from Xlib.protocol import event  # noqa: E402
 
+import rastona  # noqa: E402
 from rastona.dateien import merke_bastler  # noqa: E402
 from rastona.einstellungen import Einstellungen, ordner  # noqa: E402
 from rastona.fenster import Fenster, platz_in, welcher_platz  # noqa: E402
@@ -698,6 +700,7 @@ def reiter_eines_browsers_ziehen():
     fenster(0)
     browser = subprocess.Popen([sys.executable, "-c", """
 import os
+import re
 from Xlib import X, Xatom, display
 d = display.Display()
 w = d.screen().root
@@ -4081,10 +4084,43 @@ def klicken_durch_stillhalten():
 
 
 @probe
+def sperrt_trotz_menue():
+    """Ein offenes Fenstermenü hält Tastatur und Maus fest. Gesperrt wird trotzdem, und ein abgestürztes Sperrbild kommt wieder. Auch ohne Oberfläche sperrt der Rechner."""
+    nr = lambda: subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "i3lock"], capture_output=True, text=True).stdout.split()
+    lage = lambda: subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from rastona import sperre; print(sperre.lage())", str(rastona.WURZEL)], capture_output=True, text=True).stdout.strip()
+    auf = lambda: subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "rastona[.]sperre halte"], check=False)
+    a, = fenster(1)
+    shell = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "start.py rastona[.]shell"], capture_output=True, text=True).stdout.split()
+    try:
+        links, oben, breit, _hoch = x.rahmen(a)
+        subprocess.run(["xdotool", "mousemove", str(links + breit // 3), str(oben + 12), "click", "3"], check=True)
+        time.sleep(.7)
+        assert x.wurzel.grab_pointer(False, 0, X.GrabModeAsync, X.GrabModeAsync, X.NONE, X.NONE, X.CurrentTime) == X.AlreadyGrabbed, "das Fenstermenü ist nicht offen"
+        subprocess.run(["rastona", "tue", "sperren"], check=True)
+        assert warte(lambda: lage() == "steht", 12), f"mit offenem Menü bleibt der Bildschirm offen: {lage()}"
+        alt = nr()
+        subprocess.run(["kill", "-9", *alt], check=True)
+        assert warte(lambda: lage() == "steht" and nr() and not set(nr()) & set(alt), 8), "ein abgestürztes Sperrbild kommt nicht wieder"
+        auf()
+        assert warte(lambda: lage() == "auf" and not nr(), 6)
+        time.sleep(1)
+        subprocess.run(["kill", "-STOP", *shell], check=True)
+        subprocess.run([sys.executable, "-I", "-B", str(rastona.WURZEL / "rastona/start.py"), "rastona.sperre", "selbst"], check=True, timeout=15)
+        assert lage() == "steht", "hängt die Oberfläche, sperrt niemand"
+        subprocess.run(["kill", "-CONT", *shell], check=True)
+        time.sleep(2)
+        assert lage() == "steht", "die Oberfläche nimmt das Sperrbild wieder weg"
+    finally:
+        subprocess.run(["kill", "-CONT", *shell], check=False)
+        auf()
+        time.sleep(1)
+
+
+@probe
 def sperrbild_und_hilfen():
     """Lineal und Klickwahl verschwinden vor dem Sperrbild und kommen wieder. Mit Bildschirmtastatur bleibt Zeit zum Abbrechen, und wer es will, wird nie von selbst gesperrt."""
     gesperrt = lambda: subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "i3lock"], capture_output=True).returncode == 0
-    auf = lambda: subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "i3lock"], check=False)
+    auf = lambda: subprocess.run(["pkill", "-u", str(os.getuid()), "-f", "rastona[.]sperre halte"], check=False)
     tue = lambda a: subprocess.run(["rastona", "tue", a], check=True)
     ablauf = lambda: subprocess.run(["xset", "q"], capture_output=True, text=True).stdout.split("timeout:")[1].split()[0]
     fenster(0)
