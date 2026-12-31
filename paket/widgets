@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Gleicht die Dateien ab, die Rastona mit dem Paket rastona-widgets teilt. Beschreibung: docs/widgets-paket.md
+
+  paket/widgets pruefen          stimmen die Dateien hier noch mit dem übernommenen Stand überein?
+  paket/widgets holen ORDNER     übernimmt den Stand aus einer Arbeitskopie von rastona-widgets
+  paket/widgets bringen ORDNER   trägt Änderungen, die hier entstanden sind, in eine Arbeitskopie von rastona-widgets ein
+
+„holen“ und „bringen“ überschreiben nie etwas, das auf der anderen Seite inzwischen geändert wurde. Ist eine Datei nur dort neuer, bleibt sie
+und wird genannt; ist sie auf beiden Seiten geändert, geschieht gar nichts. Der übernommene Stand steht in paket/widgets.json: je Datei ihre SHA-256-Prüfsumme.
+"""
+import hashlib
+import json
+import shutil
+import sys
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent.parent
+STAND = HIER / "paket/widgets.json"
+
+
+def summe(datei):
+    return hashlib.sha256(datei.read_bytes()).hexdigest() if datei.is_file() else ""
+
+
+def lies():
+    return json.loads(STAND.read_text("utf-8")) if STAND.exists() else {}
+
+
+def abweichend(wurzel, stand):
+    return [d for d, s in stand.items() if summe(wurzel / d) != s]
+
+
+def liste(dort):
+    zeilen = [z.strip() for z in (dort / "gemeinsam.txt").read_text("utf-8").splitlines()]
+    return [z for z in zeilen if z and not z.startswith("#")]
+
+
+def main(a):
+    if a == ["pruefen"]:
+        anders = abweichend(HIER, lies())
+        for d in anders:
+            print("Geändert:", d)
+        if anders:
+            print("Diese Dateien teilt Rastona mit rastona-widgets. Bitte dort ebenso ändern: paket/widgets bringen ORDNER")
+        return 1 if anders else 0
+    if len(a) != 2 or a[0] not in ("holen", "bringen") or not (Path(a[1]) / "gemeinsam.txt").is_file():
+        print(__doc__)
+        return 2
+    dort, stand = Path(a[1]).resolve(), lies()
+    dateien = liste(dort)
+    von, nach = (dort, HIER) if a[0] == "holen" else (HIER, dort)
+    if fehlt := [d for d in dateien if not (von / d).is_file()]:
+        print("Fehlt:", *fehlt, sep="\n  ")
+        return 1
+    anders = [d for d in dateien if summe(nach / d) != summe(von / d)]
+    drueben = [d for d in anders if summe(nach / d) not in ("", stand.get(d))]         # auf der Seite geändert, die überschrieben würde
+    if streit := [d for d in drueben if summe(von / d) != stand.get(d)]:
+        print("Auf beiden Seiten geändert, bitte von Hand zusammenführen:", *streit, sep="\n  ")
+        return 1
+    if drueben:
+        print(f"Dort neuer und nicht angefasst (dafür gibt es „{'bringen' if a[0] == 'holen' else 'holen'}“):", *drueben, sep="\n  ")
+    neu = [d for d in anders if d not in drueben]
+    for d in neu:
+        (nach / d).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(von / d, nach / d)
+        shutil.copymode(von / d, nach / d)
+    STAND.write_text(json.dumps({d: stand[d] if d in drueben else summe(HIER / d) for d in dateien}, indent=1) + "\n", "utf-8")
+    print(f"{len(neu)} von {len(dateien)} Dateien übernommen.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

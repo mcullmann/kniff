@@ -22,7 +22,7 @@ from Xlib.ext import screensaver
 
 from gi.repository import Gio
 
-from . import design, einstellungen, fuehler, sprache, start
+from . import fuehler, grundlage, sprache, start
 
 FUEHLER = json.loads((Path(__file__).parent / "daten/hausfuehler.json").read_text("utf-8"))
 NACH_ID = {f["id"]: f for f in FUEHLER}
@@ -131,7 +131,7 @@ class Haus(QObject):
     def __init__(self, k):
         super().__init__(k)
         self.k = k
-        self.datei = einstellungen.ordner() / "haus.json"
+        self.datei = grundlage.ordner() / "haus.json"
         self.e = lies(self.datei)
         self.zustand = {"lage": "aus" if self.e["adresse"] else "neu", "text": "", "funde": [], "sucht": False, "meldet": False, "anmeldeseite": ""}
         self.dinge, self.gesehen, self.eilig = {}, {}, {}
@@ -140,7 +140,7 @@ class Haus(QObject):
         self.rest = b""
         self.neustarts = 0
         self.stand = 0
-        self.zeichendatei = design.ordner() / "haus-zeichen.json"
+        self.zeichendatei = grundlage.lager() / "haus-zeichen.json"
         self.merke_zeichen(self.lies_zeichen())
         self.schau_uhr = QTimer(self, singleShot=True, interval=60)
         self.schau_uhr.timeout.connect(self.sag_gesehenes)
@@ -257,7 +257,7 @@ class Haus(QObject):
         alle = {**self.k.bilder.mdi, **zeichen}
         self.merke_zeichen(alle)
         try:
-            einstellungen.sichere(self.zeichendatei, alle)
+            grundlage.sichere(self.zeichendatei, alle)
         except OSError:
             pass
 
@@ -291,7 +291,7 @@ class Haus(QObject):
         self.zeichenGeaendert.emit()
 
     def sichere(self):
-        einstellungen.sichere(self.datei, self.e)
+        grundlage.sichere(self.datei, self.e)
 
     def setze(self, **neu):
         if any(self.zustand[k] != v for k, v in neu.items()):

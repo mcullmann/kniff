@@ -177,7 +177,8 @@ class Gemerkt(unittest.TestCase):
             self.assertEqual(passwort.gemerktes(datei), (schluessel, "2:1234567"))
             self.assertEqual(passwort.gemerktes(o + "/andere.kdbx"), ("", ""), "die Schlüsseldatei gibt es nicht mehr")
             Path(ini).write_text("[General]\nLastKeyFiles=@Variant(\\0\\0\\0\\x1c\\0\\0\\0\\x1\\0\\0\\0\\x4\\0/\\0x\\0\\0\\0\\n\\0\\0\\0\\x4\\0/\\0y)\n")
-            with mock.patch("os.path.isfile", return_value=True):
+            echt = os.path.isfile           # Path.is_file() fragt ab Python 3.14 ebenfalls hier
+            with mock.patch("os.path.isfile", side_effect=lambda d: d == "/y" or echt(d)):
                 self.assertEqual(passwort.gemerktes("/x"), ("/y", ""))
 
 

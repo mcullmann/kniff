@@ -855,5 +855,12 @@ class Antworten(unittest.TestCase):
         self.assertIsNone(self.s.absturztext({"MESSAGE": [1, 2]}))
 
 
+
+class Lebende(unittest.TestCase):
+    def test_laufende_wird_jedes_mal_neu_gelesen(self):
+        """Der Not-Aus beendet, was hier steht. Eine gemerkte Antwort ließe einen Helfer weiterlaufen."""
+        self.assertFalse(hasattr(ki.laufende, "cache_info"))
+
+
 if __name__ == "__main__":
     unittest.main()

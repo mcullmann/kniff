@@ -18268,10 +18268,6 @@ msgstr "tilde"
 msgid "rastona: {0} wird übergangen: {1}"
 msgstr "rastona: {0} atlanıyor: {1}"
 
-#: rastona/dienste.py
-msgid " fehlt"
-msgstr " eksik"
-
 #. {0} = text
 #: rastona/dienste.py
 msgid "voll in {0}"
@@ -20444,6 +20440,22 @@ msgstr "Ekran kilitli."
 #: rastona/grund.py
 msgid "Der Bildschirm ist aus."
 msgstr "Ekran kapalı."
+
+#: rastona/grundlage.py
+msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
+msgstr "Yalıtım için “bubblewrap” paketi eksik. Terminalde “rastona pruefen” onu getiren komutu söyler."
+
+#: rastona/grundlage.py
+msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
+msgstr "Yalıtım (bubblewrap) başlatılamıyor."
+
+#: rastona/grundlage.py
+msgid "Dieser Rechner erlaubt die Abschottung nicht"
+msgstr "Bu bilgisayar yalıtıma izin vermiyor"
+
+#: rastona/grundlage.py
+msgid ". Auf Ubuntu verhindert das oft AppArmor."
+msgstr ". Ubuntu’da bunu çoğu zaman AppArmor engeller."
 
 #: rastona/handy.py
 msgid "Meldungen von dort hier zeigen"
@@ -23094,22 +23106,6 @@ msgstr "{0} henüz kurulu değil."
 #: rastona/ki.py
 msgid " So geht es: rastona ki einrichten {0}"
 msgstr " Şöyle yapılır: rastona ki einrichten {0}"
-
-#: rastona/ki.py
-msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
-msgstr "Yalıtım için “bubblewrap” paketi eksik. Terminalde “rastona pruefen” onu getiren komutu söyler."
-
-#: rastona/ki.py
-msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
-msgstr "Yalıtım (bubblewrap) başlatılamıyor."
-
-#: rastona/ki.py
-msgid "Dieser Rechner erlaubt die Abschottung nicht"
-msgstr "Bu bilgisayar yalıtıma izin vermiyor"
-
-#: rastona/ki.py
-msgid ". Auf Ubuntu verhindert das oft AppArmor."
-msgstr ". Ubuntu’da bunu çoğu zaman AppArmor engeller."
 
 #. {0} = verwaiste
 #: rastona/ki.py
@@ -28995,6 +28991,10 @@ msgstr "Boyut yeniden kendiliğinden"
 #: rastona/qml/WidgetGriff.qml
 msgid "Alle Widgets festhalten"
 msgstr "Tüm widget’ları sabitle"
+
+#: rastona/qml/WidgetGriff.qml
+msgid "Nur noch in der Übersicht zeigen"
+msgstr "Yalnızca genel bakışta göster"
 
 #: rastona/qml/WidgetGriff.qml
 msgid "Nur noch hinter der Uhr zeigen"

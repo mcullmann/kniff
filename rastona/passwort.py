@@ -148,7 +148,7 @@ class Passwoerter(QObject):
         p.readyReadStandardOutput.connect(lambda: self.lies(kennung, z))
         p.finished.connect(lambda *_: self.zu_ende(kennung, z))
         p.errorOccurred.connect(lambda f: f == QProcess.ProcessError.FailedToStart and self.zu_ende(kennung, z))
-        p.start(sys.executable, ["-I", kdbx.__file__])
+        p.start(sys.executable, ["-I", "-B", kdbx.__file__])
         self.schicke(z, was="auf", datei=datei, passwort=passwort, versuche=versuche)
         self.beruehre(kennung, z)
         self.uhr.start()

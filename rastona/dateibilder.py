@@ -12,7 +12,7 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QIcon, QImage, QImageReader
 from PyQt6.QtQuick import QQuickImageProvider
 
-from . import bilder, bildkasten, design, geheim, holen
+from . import NAME, bilder, bildkasten, grundlage, holen
 from .skins import helligkeit, misch
 
 ZEICHEN = {
@@ -122,7 +122,7 @@ def programmbild(name):
             return QUrl.fromLocalFile(n).toString()
         i = QIcon.fromTheme(n)
         if not i.isNull():
-            ziel = design.ordner() / "programmsymbole" / (re.sub(r"[^\w.-]", "_", f"{QIcon.themeName()}-{n}") + ".png")
+            ziel = grundlage.lager() / "programmsymbole" / (re.sub(r"[^\w.-]", "_", f"{QIcon.themeName()}-{n}") + ".png")
             if not ziel.exists():
                 ziel.parent.mkdir(parents=True, exist_ok=True)
                 i.pixmap(48, 48).save(str(ziel))
@@ -215,8 +215,11 @@ def vorschau(uri, pfad, zeit, mime):
     global BEFEHLE
     if str(pfad).startswith(str(vorschauordner())):
         return str(pfad)
+    geheim = None
+    if NAME == "rastona":           # rastona-widgets hat keine Geheimfächer. Fehlt das Modul in Rastona, soll es hier scheitern statt Geheimes abzulegen.
+        from . import geheim
     lager = vorschauordner()
-    if geheim.im_fach(pfad):        # sonst läge ein lesbares Abbild auf der Festplatte; dieser Ordner lebt nur im Arbeitsspeicher
+    if geheim and geheim.im_fach(pfad):        # sonst läge ein lesbares Abbild auf der Festplatte; dieser Ordner lebt nur im Arbeitsspeicher
         if not geheim.vorschauen():
             return ""
         lager = Path(geheim.vorschauen())

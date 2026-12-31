@@ -18244,10 +18244,6 @@ msgstr "tilde"
 msgid "rastona: {0} wird übergangen: {1}"
 msgstr "rastona : {0} est ignoré : {1}"
 
-#: rastona/dienste.py
-msgid " fehlt"
-msgstr " manque"
-
 #. {0} = text
 #: rastona/dienste.py
 msgid "voll in {0}"
@@ -20420,6 +20416,22 @@ msgstr "L’écran est verrouillé."
 #: rastona/grund.py
 msgid "Der Bildschirm ist aus."
 msgstr "L’écran est éteint."
+
+#: rastona/grundlage.py
+msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
+msgstr "Il manque le paquet « bubblewrap » pour l’isolation. « rastona pruefen » dans le terminal donne la commande qui le télécharge."
+
+#: rastona/grundlage.py
+msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
+msgstr "Impossible de lancer l’isolation (bubblewrap)."
+
+#: rastona/grundlage.py
+msgid "Dieser Rechner erlaubt die Abschottung nicht"
+msgstr "Cet ordinateur n’autorise pas l’isolation"
+
+#: rastona/grundlage.py
+msgid ". Auf Ubuntu verhindert das oft AppArmor."
+msgstr ". Sur Ubuntu, c’est souvent AppArmor qui l’empêche."
 
 #: rastona/handy.py
 msgid "Meldungen von dort hier zeigen"
@@ -23070,22 +23082,6 @@ msgstr "{0} n’est pas encore installé."
 #: rastona/ki.py
 msgid " So geht es: rastona ki einrichten {0}"
 msgstr " Voici comment faire : rastona ki einrichten {0}"
-
-#: rastona/ki.py
-msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
-msgstr "Il manque le paquet « bubblewrap » pour l’isolation. « rastona pruefen » dans le terminal donne la commande qui le télécharge."
-
-#: rastona/ki.py
-msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
-msgstr "Impossible de lancer l’isolation (bubblewrap)."
-
-#: rastona/ki.py
-msgid "Dieser Rechner erlaubt die Abschottung nicht"
-msgstr "Cet ordinateur n’autorise pas l’isolation"
-
-#: rastona/ki.py
-msgid ". Auf Ubuntu verhindert das oft AppArmor."
-msgstr ". Sur Ubuntu, c’est souvent AppArmor qui l’empêche."
 
 #. {0} = verwaiste
 #: rastona/ki.py
@@ -28947,6 +28943,10 @@ msgstr "Taille de nouveau automatique"
 #: rastona/qml/WidgetGriff.qml
 msgid "Alle Widgets festhalten"
 msgstr "Fixer tous les widgets"
+
+#: rastona/qml/WidgetGriff.qml
+msgid "Nur noch in der Übersicht zeigen"
+msgstr "Afficher seulement dans l’aperçu"
 
 #: rastona/qml/WidgetGriff.qml
 msgid "Nur noch hinter der Uhr zeigen"

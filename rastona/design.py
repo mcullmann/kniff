@@ -12,6 +12,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from . import dateiverwalter, regeln
+from .grundlage import lager as ordner
 from .skins import farbe, misch
 
 
@@ -28,10 +29,6 @@ def waehle(system, fensterregeln=None):
     from .regelung import gueltige
     WAHL.clear()
     WAHL.update(gueltige(system))
-
-
-def ordner():
-    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "rastona"
 
 
 def eigenes(name):

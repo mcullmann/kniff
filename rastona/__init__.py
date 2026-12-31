@@ -9,6 +9,9 @@ for _k in [k for k in os.environ if k.startswith("KNIFF_")]:
     os.environ.setdefault("RASTONA_" + _k[6:], os.environ[_k])
 
 
+# Unter diesem Namen speichert sich alles, siehe grundlage.py
+NAME = "rastona"
+
 # Rastona ist auf Deutsch geschrieben. Für andere Sprachen legt paket/sprachen beim Packen eine übersetzte Kopie dieses Ordners an
 # (sprachen/en/rastona …). Hier wird die passende ausgesucht, bevor irgendetwas anderes geladen ist. Siehe docs/sprachen.md
 def _kuerzel(wert):

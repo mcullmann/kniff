@@ -23,7 +23,7 @@ import threading
 import time
 import urllib.parse
 
-from . import design, hausdinge, tresor
+from . import grundlage, hausdinge, tresor
 from .hausnetz import Abgewiesen, Fehler, Fremd, Leitung, Ziel, adressen, ist_haus, netzkennung, suche
 
 KONTO, RECHNER = "haus", "haus-rechner"
@@ -41,7 +41,7 @@ def uhr():
 
 
 def bilderordner():
-    return design.ordner() / "haus"
+    return grundlage.lager() / "haus"
 
 
 # ---------------------------------------------------------------- Anmeldung

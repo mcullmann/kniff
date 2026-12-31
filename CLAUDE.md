@@ -20,4 +20,5 @@
 - Eine neue besondere Funktion bekommt eine Anleitung in `rastona/daten/anleitungen.json`: höchstens vier kurze Schritte, Tasten als `{t:aktion}`. Heißt ein Knopf künftig anders, die Anleitung mitändern.
 - Texte bleiben im Quelltext deutsch; `paket/sprachen` findet und übersetzt sie beim Packen (`docs/sprachen.md`). Angezeigte Texte daher nie als Schlüssel zum Vergleichen verwenden und Sätze nicht aus Wortteilen zusammensetzen. Nach neuen Texten `python3 paket/sprachen fehlend en` ausfüllen; ohne Übersetzung erscheinen sie auf Deutsch.
 - Vor dem Abschluss: `python3 -m unittest discover test`, danach `test/in_sitzung.py` in einer Testsitzung. Ungeprüftes als ungeprüft benennen.
+- Die Widgets gibt es auch als eigenes Programm im Repository `rastona-widgets`. Was in `paket/widgets.json` steht, ist dort wortgleich: nach jeder Änderung `paket/widgets bringen ORDNER`, sonst scheitert `test/test_widgetpaket.py` (`docs/widgets-paket.md`).
 - Keine Passwörter, Tokens oder Anmelde-Links in Dateien.

@@ -5,12 +5,11 @@ import functools
 import json
 import math
 import os
-import re
 import sys
-import tempfile
 from pathlib import Path
 
 from . import regeln, skins, tasten, vonkniff
+from .grundlage import ist_text, lege_beiseite, ordner, sichere  # noqa: F401
 from .sichtbar import sichtbar
 
 VORGABEN = {
@@ -53,28 +52,6 @@ SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "
 SYSTEMTEXTE = ("terminal", "sprache", "rastona.sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
-
-
-def ordner():
-    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "rastona"
-
-
-def sichere(datei, daten):
-    """Schreibt erst daneben und tauscht dann aus, damit nie eine halbe Datei liegen bleibt. Nur der Mensch selbst darf sie lesen."""
-    datei.parent.mkdir(parents=True, exist_ok=True)
-    t = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=datei.parent, delete=False)
-    try:
-        with t:
-            json.dump(daten, t, ensure_ascii=False, indent=1)
-        os.replace(t.name, datei)
-    except BaseException:       # etwa volle Platte: keine Reste liegen lassen
-        Path(t.name).unlink(missing_ok=True)
-        raise
-
-
-def ist_text(v):
-    """Ein Text, der sich auch als Dateiname und in UTF-8 schreiben lässt."""
-    return isinstance(v, str) and "\0" not in v and not re.search("[\ud800-\udfff]", v)
 
 
 def ist_zahl(v):
@@ -257,16 +234,6 @@ def lies_sicherung(datei):
     aus = gueltig(gelesen)
     aus["system"].pop("ki.stufe", None)       # was die KI darf, entscheidet nur die Person selbst, keine Datei
     return aus
-
-
-def lege_beiseite(datei):
-    """Benennt eine unbrauchbare Datei um, ohne eine frühere zu überschreiben. Gibt den neuen Ort zurück."""
-    ziel = next(z for z in (datei.with_name(f"{datei.stem}.defekt{n}") for n in ["", *(f"-{i}" for i in range(2, 1000))]) if not z.exists())
-    try:
-        datei.replace(ziel)
-        return ziel
-    except OSError:
-        return None
 
 
 @contextlib.contextmanager

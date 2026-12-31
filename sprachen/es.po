@@ -18268,10 +18268,6 @@ msgstr "tilde virgulilla"
 msgid "rastona: {0} wird übergangen: {1}"
 msgstr "rastona: se omite {0}: {1}"
 
-#: rastona/dienste.py
-msgid " fehlt"
-msgstr " falta"
-
 #. {0} = text
 #: rastona/dienste.py
 msgid "voll in {0}"
@@ -20444,6 +20440,22 @@ msgstr "La pantalla está bloqueada."
 #: rastona/grund.py
 msgid "Der Bildschirm ist aus."
 msgstr "La pantalla está apagada."
+
+#: rastona/grundlage.py
+msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
+msgstr "Para el aislamiento falta el paquete «bubblewrap». «rastona pruefen» en el terminal dice la orden que lo trae."
+
+#: rastona/grundlage.py
+msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
+msgstr "No se puede iniciar el aislamiento (bubblewrap)."
+
+#: rastona/grundlage.py
+msgid "Dieser Rechner erlaubt die Abschottung nicht"
+msgstr "Este ordenador no permite el aislamiento"
+
+#: rastona/grundlage.py
+msgid ". Auf Ubuntu verhindert das oft AppArmor."
+msgstr ". En Ubuntu suele impedirlo AppArmor."
 
 #: rastona/handy.py
 msgid "Meldungen von dort hier zeigen"
@@ -23094,22 +23106,6 @@ msgstr "{0} todavía no está instalado."
 #: rastona/ki.py
 msgid " So geht es: rastona ki einrichten {0}"
 msgstr " Se hace así: rastona ki einrichten {0}"
-
-#: rastona/ki.py
-msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
-msgstr "Para el aislamiento falta el paquete «bubblewrap». «rastona pruefen» en el terminal dice la orden que lo trae."
-
-#: rastona/ki.py
-msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
-msgstr "No se puede iniciar el aislamiento (bubblewrap)."
-
-#: rastona/ki.py
-msgid "Dieser Rechner erlaubt die Abschottung nicht"
-msgstr "Este ordenador no permite el aislamiento"
-
-#: rastona/ki.py
-msgid ". Auf Ubuntu verhindert das oft AppArmor."
-msgstr ". En Ubuntu suele impedirlo AppArmor."
 
 #. {0} = verwaiste
 #: rastona/ki.py
@@ -28995,6 +28991,10 @@ msgstr "Tamaño otra vez automático"
 #: rastona/qml/WidgetGriff.qml
 msgid "Alle Widgets festhalten"
 msgstr "Fijar todos los widgets"
+
+#: rastona/qml/WidgetGriff.qml
+msgid "Nur noch in der Übersicht zeigen"
+msgstr "Mostrar solo en el resumen"
 
 #: rastona/qml/WidgetGriff.qml
 msgid "Nur noch hinter der Uhr zeigen"
