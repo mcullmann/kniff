@@ -534,8 +534,13 @@ class Rechner(unittest.TestCase):
                 c.write_text("ENABLED=yes\n")
                 self.assertEqual(handy.firewall(o), "ufw")
                 handy.marke().parent.mkdir(parents=True)
-                handy.marke().touch()
-                self.assertEqual(handy.firewall(o), "")
+                handy.marke().touch()       # Freigabe von vor 0.82: in jedem privaten Netz
+                self.assertEqual((handy.firewall(o), handy.geoeffnet()), ("", "alle"))
+                handy.marke().write_text("192.168.178.0/24")
+                with mock.patch.object(handy, "heimnetze", lambda: ["192.168.178.0/24"]):
+                    self.assertEqual((handy.firewall(o), handy.geoeffnet()), ("", "hier"))
+                with mock.patch.object(handy, "heimnetze", lambda: ["10.20.0.0/16"]):
+                    self.assertEqual(handy.firewall(o), "ufw", "ein anderes Netz ist nicht mit freigegeben")
 
     def test_firewall_nur_auf_wunsch(self):
         """Das Skript tut ohne „auf“ oder „zu“ nichts und öffnet nichts für fremde Netze."""
@@ -555,12 +560,20 @@ class Rechner(unittest.TestCase):
 d=jetzt; [ "$1" != --permanent ] || { d=immer; shift; }
 r="$d ${1#*=}"
 case "$1" in
+    --list*) sed -n "s/^$d //p" "$ORT/regeln" ;;
     --query*) grep -qxF "$r" "$ORT/regeln" ;;
-    --add*) case "$r" in "immer "*10.0.0.0*udp*) [ ! -e "$ORT/kaputt" ] || exit 1 ;; esac; echo "$r" >> "$ORT/regeln" ;;
+    --add*) case "$r" in "immer "*udp*) [ ! -e "$ORT/kaputt" ] || exit 1 ;; esac; echo "$r" >> "$ORT/regeln" ;;
     --remove*) [ ! -e "$ORT/klemmt" ] || exit 1; grep -vxF "$r" "$ORT/regeln" > "$ORT/neu"; mv "$ORT/neu" "$ORT/regeln" ;;
 esac
 """)
-            (o / "firewall-cmd").chmod(0o755)
+            (o / "ip").write_text("""#!/bin/sh
+case "$*" in
+    *default*) echo "default via 192.168.178.1 dev wlgibtsnicht proto dhcp metric 600" ;;
+    *) printf '%s\\n' "172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1" "192.168.178.0/24 dev wlgibtsnicht proto kernel scope link src 192.168.178.20 metric 600" "169.254.0.0/16 dev wlgibtsnicht scope link" ;;
+esac
+""")
+            for n in ("ip", "firewall-cmd"):
+                (o / n).chmod(0o755)
             skript = o / "skript"
             skript.write_text((WURZEL / "paket/handy-firewall").read_text("utf-8").replace("PATH=/usr/sbin", f"PATH={o}:/usr/sbin").replace("/etc/ufw", str(o)), "utf-8")
             regeln = o / "regeln"
@@ -572,7 +585,9 @@ esac
             (o / "kaputt").touch()
             self.assertEqual((lauf("auf"), regeln.read_text()), (1, vorher))
             (o / "kaputt").unlink()
-            self.assertEqual((lauf("auf"), len(set(regeln.read_text().splitlines()))), (0, 12))
+            self.assertEqual(lauf("auf"), 0)
+            eng = {f'{d} rule family="ipv4" source address="192.168.178.0/24" port port="1714-1764" protocol="{p}" accept' for d in ("jetzt", "immer") for p in ("tcp", "udp")}
+            self.assertEqual(set(regeln.read_text().splitlines()), eng, "nur dieses Netz; die weite Regel von früher ist weg")
             (o / "klemmt").touch()
             self.assertEqual(lauf("zu"), 1)     # sonst hielte Rastona sie für geschlossen
             (o / "klemmt").unlink()

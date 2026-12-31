@@ -51,6 +51,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: tipp.jetzt ? tipp.jetzt.text : ""
             color: tipp.t ? tipp.t.text : "black"
@@ -73,6 +74,7 @@ Item {
         Accessible.name: "Kann ich"
         Accessible.onPressAction: tipp.gekonnt()
         Text {
+            textFormat: Text.PlainText
             id: wort
             anchors.centerIn: parent
             text: "Kann ich"

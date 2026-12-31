@@ -341,6 +341,21 @@ class Lesezeichen(Platte):
         db.close()
         self.assertEqual(lesezeichen.aus_firefox(p / ("places.sqlite" + lesezeichen.SICHERUNG)), [])
 
+    def test_fremde_datenbank(self):
+        p = self.heim / "places.sqlite"
+        fuchsdatenbank(p)
+        befehle = []
+
+        class Merker(sqlite3.Connection):
+            def execute(self, text, *a):
+                befehle.append(text)
+                return super().execute(text, *a)
+        with mock.patch.object(lesezeichen.sqlite3, "connect", lambda z: sqlite3.dbapi2.connect(z, factory=Merker)):
+            lesezeichen.aus_firefox(p)
+        self.assertEqual(befehle[:2], ["PRAGMA trusted_schema = OFF", "PRAGMA query_only = ON"])
+        with mock.patch.object(lesezeichen, "DATENBANK", 100), self.assertRaises(ValueError):
+            lesezeichen.aus_firefox(p)
+
     def test_firefox_laeuft_oder_ist_unbekannt(self):
         p = self.heim / "p"
         p.mkdir()
@@ -378,7 +393,7 @@ class Lesezeichen(Platte):
             lesezeichen.lege_an(b, BAUM, self.heim)
 
     def test_adressen(self):
-        for u, ja in (("https://a.example/", True), ("javascript:alert(1)", True), ("place:sort=8", False), ("chrome://x", False), ("a\nb:c", False), ("", False), (None, False)):
+        for u, ja in (("https://a.example/", True), ("http://b.example", True), ("ftp://c.example/", True), ("javascript:alert(1)", False), ("data:text/html,x", False), ("file:///etc/passwd", False), ("vbscript:x", False), ("place:sort=8", False), ("chrome://x", False), ("a\nb:c", False), ("", False), (None, False)):
             self.assertEqual(lesezeichen.brauchbar(u), ja, u)
 
 

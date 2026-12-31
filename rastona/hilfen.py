@@ -462,11 +462,12 @@ class Hilfen(QObject):
     @pyqtSlot(str)
     def richteEin(self, was):
         """Holt ein freiwilliges Programm aus den Paketquellen; das System fragt vorher nach dem Passwort."""
-        from .widgets import EINRICHTEN
+        from .widgets import einrichter
         if self.richtet or was not in PAKETE:
             return
         wahl = self.pakete(was)
-        if not wahl or not shutil.which("pkexec"):
+        aufruf = einrichter((wahl[0],)) if wahl else None
+        if not aufruf or not shutil.which("pkexec"):
             self.k.selbstmeldung("Einrichten", "Das geht hier nicht von allein. Bitte hol dir über die Programmverwaltung: " + ("orca und espeak-ng" if was == "vorleser" else "OpenDyslexic"))
             return
 
@@ -482,4 +483,4 @@ class Hilfen(QObject):
                 self.k.selbstmeldung("Gut lesbare Schrift", "Fertig. Programme benutzen sie jetzt, Rastona selbst nach der nächsten Anmeldung.")
         self.richtet = was
         self.k.auskunft.auffrischen("hilfsprogramme")
-        self.k.befehle.los(["pkexec", *next(b for b in EINRICHTEN if b[0] == wahl[0]), *wahl[1]], da)
+        self.k.befehle.los(["pkexec", *aufruf, *wahl[1]], da)

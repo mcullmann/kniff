@@ -145,7 +145,7 @@ FocusScope {
                                 Schrift { visible: !rahmen.schmal; Layout.fillWidth: true; text: eintrag.modelData.name; elide: Text.ElideRight; font.weight: rahmen.seite === eintrag.modelData.id ? Font.DemiBold : Font.Normal }
                             }
                             Rectangle { visible: parent.highlighted; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 18; radius: 2; color: Thema.akzent }
-                            ToolTip { visible: rahmen.schmal && parent.hovered; text: eintrag.modelData.name; delay: 300 }
+                            Kurzhinweis { visible: rahmen.schmal && parent.hovered; text: eintrag.modelData.name; delay: 300 }
                         }
                     }
                 }

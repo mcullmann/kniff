@@ -329,7 +329,7 @@ In der Grundeinstellung zeigt die Werkzeugleiste ausschließlich Schaltflächen,
 
 ![„Erweitert“: geteiltes Fenster, Umbenennen nach Muster, Einstellungen und Befehlspalette](docs/bilder/dateien-erweitert.png)
 
-Eigene Aktionen und die Befehlszeile ersetzen `%f` (erste gewählte Datei), `%F` (alle), `%n` (Name) und `%d` (Ordner). Dateinamen werden der Shell als Argumente übergeben und nicht in den Befehlstext eingesetzt; ein Name mit Sonderzeichen kann daher keinen Befehl auslösen. Dieser Schutz endet, wo ein Befehl seinen Text ein zweites Mal auswerten lässt, etwa mit `eval` oder `sh -c`. Die Anzeige von Git setzt je Ablage eine einmalige Zustimmung voraus, weil `git status` in der Ablage hinterlegte Filter ausführt.
+Eigene Aktionen und die Befehlszeile ersetzen `%f` (erste gewählte Datei), `%F` (alle), `%n` (Name) und `%d` (Ordner). Dateinamen werden der Shell als Argumente übergeben und nicht in den Befehlstext eingesetzt; ein Name mit Sonderzeichen kann daher keinen Befehl auslösen. Dieser Schutz endet, wo ein Befehl seinen Text ein zweites Mal auswerten lässt, etwa mit `eval`, `sh -c` oder `ssh`. Steht ein Platzhalter erkennbar in einem solchen Text, wird der Befehl nicht ausgeführt; Umwege über eigene Skripte oder `… | sh` erkennt die Prüfung nicht. Sicher ist die Übergabe als Argument: `sh -c 'cat "$1"' _ %f` statt `sh -c 'cat %f'`. Die Anzeige von Git setzt je Ablage eine einmalige Zustimmung voraus, weil `git status` in der Ablage hinterlegte Filter ausführt.
 
 Das Suchfeld versteht Platzhalter und Angaben wie `*.jpg`, `typ:bild`, `endung:pdf`, `größe:>10mb`, `seit:7t`, `vor:2025`, `inhalt:Wort` und `re:Ausdruck`; mehrere Angaben gelten gemeinsam.
 

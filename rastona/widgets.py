@@ -53,6 +53,16 @@ STAEDTE = [("London", "Europe/London"), ("Lissabon", "Europe/Lisbon"), ("Athen",
            ("Buenos Aires", "America/Argentina/Buenos_Aires")]
 AUSGABE = 16000                         # so viele Bytes eines eigenen Befehls werden höchstens gelesen
 EINRICHTEN = [("apt-get", "install", "-y"), ("dnf", "install", "-y"), ("zypper", "--non-interactive", "install"), ("pacman", "-S", "--needed", "--noconfirm")]
+
+
+def einrichter(programme=None):
+    """Aufruf der Paketverwaltung dieses Rechners mit festem Pfad oder None. pkexec suchte einen bloßen Namen im Suchpfad der Person."""
+    for name, *rest in EINRICHTEN:
+        if (programme is None or name in programme) and (pfad := shutil.which(name, path="/usr/sbin:/usr/bin:/sbin:/bin")):
+            return [pfad, *rest]
+    return None
+
+
 SPIELER = "org.mpris.MediaPlayer2"
 
 
@@ -997,7 +1007,7 @@ class Widgets(QObject):
     @pyqtSlot(str)
     def richteEin(self, paket):
         """Holt ein freiwilliges Programm aus den Paketquellen; das System fragt vorher nach dem Passwort."""
-        befehl = next((b for b in EINRICHTEN if shutil.which(b[0])), None)
+        befehl = einrichter()
         if paket not in ("rclone", "gnome-online-accounts-gtk", "keepassxc") or self.richtet:
             return
         if not befehl or not shutil.which("pkexec"):

@@ -54,6 +54,7 @@ Window {
                 Accessible.checked: an
                 Klickbild { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 7 } art: feld.modelData.zeichen; farbe: schrift.color }
                 Text {
+                    textFormat: Text.PlainText
                     id: schrift
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
                     text: feld.modelData.id === "ziehen" && w.s.haelt ? "Loslassen" : feld.modelData.name

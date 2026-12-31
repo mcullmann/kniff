@@ -35,6 +35,7 @@ Item {
                 farbe: suche.schrift
             }
             Text {
+                textFormat: Text.PlainText
                 visible: suche.feld
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Suchen"

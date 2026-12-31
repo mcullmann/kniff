@@ -117,8 +117,15 @@ Die Anzeige beginnt 140 ms nach dem Drücken von Win. Geläufige Tastenkürzel l
 
 ## 7 Sicherheit
 
-- **Keine Einsicht in Tastendrücke.** Die Regel `70-rastona-tastatur.rules` gibt der angemeldeten Person nur die Schnittstelle 01 der genannten Modelle frei. Die Tastatureingaben laufen über die Schnittstelle 00, die verschlossen bleibt. Schnittstelle 01 erlaubt allerdings jedem Programm dieser Person, die Tastatur umzubelegen; das entspricht dem Zugriff, den VIA und der Launcher benötigen.
-- **Kein Schreiben in den festen Speicher.** Alle Änderungen gelten bis zum Abstecken. Der Befehl zum dauerhaften Speichern ist nicht enthalten.
+- **Freigabe der Schnittstelle 01.** Die Regel `70-rastona-tastatur.rules` gibt der angemeldeten Person die Schnittstelle 01 der genannten Modelle frei; die Schnittstelle 00, über die die Tastatureingaben laufen, bleibt verschlossen. Die Freigabe gilt für jedes Programm dieser Person, nicht nur für Rastona, und entspricht dem Zugriff, den VIA und der Launcher benötigen. Sie umfasst mehr als das Licht: Nach dem Quelltext der Firmware (Commit 57e682c) lassen sich über diese Schnittstelle auch der Zustand der Tasten abfragen sowie Belegung und Makros dauerhaft ändern. Ob die ausgelieferte Firmware dem entspricht, wurde nicht an einem Gerät geprüft. Rastona verwendet diese Befehle nicht.
+- **Verzicht auf die Freigabe.** Wer die Leuchttasten nicht nutzt oder den Rechner mit Personen teilt, vor denen Eingaben zu schützen sind, kann die Regel stilllegen. Eine gleichnamige leere Datei unter `/etc` hat Vorrang vor der mitgelieferten und übersteht Aktualisierungen; das Licht lässt sich danach nicht mehr steuern:
+
+  ```sh
+  # im Terminal auf dem Rechner mit der Tastatur; danach die Tastatur ab- und wieder anstecken
+  sudo touch /etc/udev/rules.d/70-rastona-tastatur.rules
+  sudo udevadm control --reload
+  ```
+- **Kein Schreiben in den festen Speicher durch Rastona.** Alle Änderungen, die Rastona vornimmt, gelten bis zum Abstecken. Der Befehl zum dauerhaften Speichern ist nicht enthalten.
 - **Wiederherstellung.** Das zuvor eingestellte Licht wird gelesen, in `~/.cache/rastona/tastaturlicht.json` festgehalten und beim Ausschalten oder Abmelden zurückgeschrieben, nach einem Absturz beim nächsten Start. Wird die Lichtart an der Tastatur geändert, gilt diese Wahl als neuer Stand.
 - **Geprüfte Nummern.** Die Firmware prüft Nummern von Lämpchen nur teilweise. Rastona sendet ausschließlich Nummern innerhalb der gemeldeten Anzahl und bricht bei unplausiblen Angaben ab.
 

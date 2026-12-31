@@ -5,6 +5,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 HOECHSTENS = 4000       # so viele Termine je Kalender genügen für jede Anzeige
+LANG = 200_000          # längere Zeilen sind Anhänge, keine Termine
+ZAEHLE = 20_000         # so viele Tage, Wochen, Monate oder Jahre einer Reihe mit fester Anzahl werden höchstens durchgegangen (Tage: 54 Jahre)
 WOCHENTAGE = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 # Outlook und Exchange nennen Zeitzonen anders als der Rest der Welt.
 WINDOWS = {
@@ -24,8 +26,12 @@ def zeilen(text):
 
 
 def zerlege(zeile):
-    """NAME;PARAMETER=WERT:INHALT -> (NAME, {PARAMETER: WERT}, INHALT)"""
-    m = re.match(r'([A-Za-z0-9-]+)((?:;[A-Za-z0-9-]+=(?:"[^"]*"|[^";:]*)(?:,(?:"[^"]*"|[^";:]*))*)*):(.*)', zeile, re.S)
+    """NAME;PARAMETER=WERT:INHALT -> (NAME, {PARAMETER: WERT}, INHALT)
+
+    Jedes Zeichen passt im Ausdruck auf genau eine Stelle (das Komma nur zwischen Werten); sonst dauerte eine unpassende Zeile ewig."""
+    if len(zeile) > LANG:
+        return None
+    m = re.match(r'([A-Za-z0-9-]+)((?:;[A-Za-z0-9-]+=(?:"[^"]*"|[^";:,]*)(?:,(?:"[^"]*"|[^";:,]*))*)*):(.*)', zeile, re.S)
     if not m:
         return None
     werte = {k.upper(): v.strip('"') for k, v in re.findall(r';([A-Za-z0-9-]+)=("[^"]*"|[^;]*)', m[2])}
@@ -100,7 +106,7 @@ def wiederhole(start, regel, ab, ende):
     voraus = max((ab - start).days, 0) if zahl is None else 0
     i = max(voraus // {"DAILY": 1, "WEEKLY": 7, "MONTHLY": 31, "YEARLY": 366}[art] // schritt - 1, 0)
     gezaehlt = 0
-    while True:
+    while zahl is None or i < ZAEHLE:
         if art == "DAILY":
             t = start.date() + timedelta(days=i * schritt)
             beginn = t

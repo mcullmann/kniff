@@ -45,6 +45,7 @@ Item {
             anchors.centerIn: parent
             spacing: 7
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: feld.ziffer
                 color: feld.a ? feld.a.text : "black"

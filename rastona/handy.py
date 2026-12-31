@@ -164,9 +164,31 @@ def marke():
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "rastona/handy-firewall"
 
 
+def heimnetze():
+    """Die Netze, für die „auf“ die Firewall jetzt öffnen würde"""
+    try:
+        return subprocess.run(["sh", str(FIREWALL), "netze"], capture_output=True, text=True, timeout=5).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def freigabe():
+    """None: Rastona hat nichts geöffnet. []: jedes private Netz (bis 0.81.0). Sonst die geöffneten Netze."""
+    try:
+        return marke().read_text("utf-8").split()
+    except OSError:
+        return None
+
+
+def geoeffnet():
+    frei = freigabe()
+    return "" if frei is None else "hier" if frei else "alle"
+
+
 def firewall(etc="/etc"):
     """Hält eine Firewall Handys draußen? "" nein oder von Rastona schon geöffnet, sonst ihr Name"""
-    if marke().exists():
+    frei = freigabe()
+    if frei is not None and (not frei or set(heimnetze()) <= set(frei)):
         return ""
     try:
         if re.search(r"(?m)^ENABLED=yes", (Path(etc) / "ufw/ufw.conf").read_text("utf-8")) and shutil.which("ufw", path="/usr/sbin:/usr/bin:/sbin"):
@@ -238,7 +260,7 @@ def helfer_klasse():
             self.werte_ = {"seite": "start", "zeile": "", "dienst": dienst_da(), "holt": False, "befehl": "", "firewall": "", "netz": True, "adresse": "", "code": "", "orte": [], "ip": "",
                            "da": False, "laeuft": "", "anteil": 0.0, "angekommen": [], "text": "", "gaben": [], "gabetext": "", "ordner": str(zielordner()), "kabel": [], "welches": "android",
                            "ziel": "", "rechte": [], "bluetooth": {"bluetooth": "fehlt", "rechner": "", "name": "", "verbunden": False, "meldet": False, "akku": -1, "musik": False}, "iphonean": False, "koppelt": False,
-                           "codetext": "", "codebild": "", "rechner": os.uname().nodename, "geoeffnet": marke().exists()}
+                           "codetext": "", "codebild": "", "rechner": os.uname().nodename, "geoeffnet": geoeffnet()}
             self.werte_ |= {"smsda": shutil.which("kdeconnect-sms") is not None, "fotografiert": False, "musikan": True, "apps": [], "link": False}
             self.werte_ |= {"gesperrt": []}
             self.werte_ |= {"bild": {"programm": False, "holbar": handybild.holbar(), "handys": [], "lage": "kein", "kamera": False, "uxplay": False}, "laedt": -1, "bildlauf": {}, "pin": "",
@@ -555,14 +577,18 @@ def helfer_klasse():
             """Nur auf ausdrücklichen Knopfdruck."""
             was = "auf" if auf else "zu"
 
+            netze = sorted({*heimnetze(), *(freigabe() or [])})
+
             def da(code):
                 if code == 0:
-                    if auf:
+                    if auf and netze:
                         marke().parent.mkdir(parents=True, exist_ok=True)
-                        marke().touch()
-                    else:
+                        marke().write_text("\n".join(netze), "utf-8")
+                    elif not auf:
                         marke().unlink(missing_ok=True)
-                    self.hinten(firewall, lambda f: self.setze(firewall=f or "", geoeffnet=marke().exists(), zeile="", befehl=""))
+                    self.hinten(firewall, lambda f: self.setze(firewall=f or "", geoeffnet=geoeffnet(), zeile="", befehl=""))
+                elif code == 4:
+                    self.setze(zeile="Dieser Rechner ist gerade in keinem WLAN und an keinem Netzwerkkabel. Verbinde ihn erst mit deinem Heimnetz.", befehl="")
                 elif code != 126:
                     self.setze(zeile="Das hat nicht geklappt. Dieser Befehl versucht es im Terminal:", befehl=self.von_hand(str(FIREWALL), was))
             self.hinten(lambda: self.mit_rechten(str(FIREWALL), was), da)

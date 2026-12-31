@@ -26,9 +26,9 @@ CHROMARTIG = (("Chrome", (*LOKAL, "Google", "Chrome", "User Data")), ("Edge", (*
               ("Vivaldi", (*LOKAL, "Vivaldi", "User Data")), ("Chromium", (*LOKAL, "Chromium", "User Data")), ("Opera", (*ROAMING, "Opera Software", "Opera Stable")), ("Opera GX", (*ROAMING, "Opera Software", "Opera GX Stable")))
 ORDNERNAME = "Von Windows"
 SICHERUNG = ".vor-umzug"
-GRENZE = 200 << 20
+GRENZE, DATENBANK = 200 << 20, 2 << 30        # In der Datenbank von Firefox liegt auch der ganze Verlauf.
 TIEFE = 60
-INTERN = re.compile(r"(place|chrome|edge|brave|vivaldi|opera|browser|about|moz-extension|chrome-extension|read|microsoft-edge|res):", re.I)
+NETZ = re.compile(r"(https?|ftp):.", re.I)       # Alles andere ist innerbrowserlich oder startet Skripte (javascript:, data:)
 
 
 class Besetzt(Exception):
@@ -40,7 +40,7 @@ class GehtNicht(Exception):
 
 
 def brauchbar(url):
-    return isinstance(url, str) and 0 < len(url) < 65536 and bool(re.match(r"[A-Za-z][A-Za-z0-9+.-]*:.", url)) and not INTERN.match(url) and url.isprintable()
+    return isinstance(url, str) and 0 < len(url) < 65536 and bool(NETZ.match(url)) and url.isprintable()
 
 
 def normal(url):
@@ -110,9 +110,13 @@ def aus_firefox(datei):
         for endung in ("", "-wal"):
             q = Path(str(datei) + endung)
             if q.is_file() and not q.is_symlink():
+                if q.stat().st_size > DATENBANK:
+                    raise ValueError("zu groß")
                 shutil.copyfile(q, str(ziel) + endung)
         db = sqlite3.connect(ziel)
         try:
+            db.execute("PRAGMA trusted_schema = OFF")       # Die Datei kommt von einem fremden Datenträger.
+            db.execute("PRAGMA query_only = ON")
             zeilen = db.execute("SELECT b.id, b.parent, b.type, b.title, b.guid, p.url FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.parent, b.position").fetchall()
         finally:
             db.close()

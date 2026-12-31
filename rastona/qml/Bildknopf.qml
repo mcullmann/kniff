@@ -24,6 +24,6 @@ Button {
         border.width: knopf.activeFocus ? 2 : 0
         border.color: Thema.akzent
     }
-    ToolTip { visible: knopf.hovered; text: knopf.text; delay: 500 }
+    Kurzhinweis { visible: knopf.hovered; text: knopf.text }
     Keys.onReturnPressed: clicked()
 }

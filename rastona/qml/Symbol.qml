@@ -311,6 +311,7 @@ Item {
            x: symbol.hochkant ? 0 : parent.width - 1; y: symbol.hochkant ? parent.height - 1 : 0 }
 
     Text {
+        textFormat: Text.PlainText
         id: beschriftung
         visible: symbol.s !== null && symbol.s.beschriftung && symbol.hochkant
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 4; bottomMargin: 8 }
@@ -331,6 +332,7 @@ Item {
         radius: symbol.s && symbol.s.radius ? 6 : 0
         color: symbol.skin ? symbol.skin.tipp.knopf : "black"
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: symbol.index + 1
             color: symbol.skin ? symbol.skin.tipp.knopftext : "white"
@@ -374,6 +376,7 @@ Item {
         radius: symbol.s && symbol.s.radius ? 8 : 0
         color: symbol.skin ? symbol.skin.tipp.knopf : "black"
         Text {
+            textFormat: Text.PlainText
             id: anzahl
             anchors.centerIn: parent
             text: symbol.model.fenster.length

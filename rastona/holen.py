@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -25,6 +26,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
+from xml.parsers import expat
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -37,6 +39,7 @@ GOOGLE, GRAPH = "https://www.googleapis.com/drive/v3/files", "https://graph.micr
 KURSE = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 GRENZE = 25_000_000     # größere Antworten sind weder Kalender noch Wetter
 FRIST = 20
+KALENDERFRIST = 45      # Sekunden je Kalender, damit ein einzelner die anderen nicht aufhält
 VIELE = 40              # so viele Dateien je Speicher merkt sich die Liste
 D, C, OC = "{DAV:}", "{urn:ietf:params:xml:ns:caldav}", "{http://apple.com/ns/ical/}"
 
@@ -50,15 +53,21 @@ class Fehler(Exception):
 
 
 # ---------------------------------------------------------------- Netz
+# Anbieter, die ein Konto auf mehrere eigene Rechner verteilen (caldav.icloud.com schickt zum Beispiel weiter zu p12-caldav.icloud.com).
+# Hier dürfen nur Namen stehen, unter denen niemand sonst eigene Rechner betreibt. Eine Regel „gleiche Endung“ genügt nicht: Unter
+# duckdns.org oder myfritz.net gehört jeder Name jemand anderem.
+GESCHWISTER = ("icloud.com",)
+
+
 def verwandt(a, b):
-    """Gehören zwei Rechner zusammen? (caldav.icloud.com schickt zum Beispiel weiter zu p12-caldav.icloud.com.)"""
-    if a == b:
-        return True
-    teile = (a or "").split(".")
-    haus = teile[1:]
-    if len(teile) < 3 or len(haus) == 2 and len(haus[0]) <= 3 or re.fullmatch(r"[\d.]+", a):
+    """Dürfen Zugangsdaten für die Adresse a auch an die Adresse b gehen? Nur an denselben Rechner und Anschluss oder innerhalb von GESCHWISTER."""
+    a, b = urllib.parse.urlsplit(a), urllib.parse.urlsplit(b)
+    if not a.hostname or not b.hostname:
         return False
-    return (b or "").endswith("." + ".".join(haus))
+    nr = lambda t: t.port or {"http": 80, "https": 443}.get(t.scheme)       # noqa: E731
+    if a.hostname == b.hostname:
+        return nr(a) == nr(b) or b.scheme == "https" and nr(b) == 443       # auch der Wechsel von http zu https
+    return any(all(("." + t.hostname).endswith("." + g) for t in (a, b)) for g in GESCHWISTER) and b.scheme == "https"
 
 
 def daheim(rechner):
@@ -95,12 +104,12 @@ class OhneUmweg(urllib.request.HTTPRedirectHandler):
 def abruf(adresse, kopf=None, anmeldung=None, art="GET", inhalt=None, frist=FRIST):
     """Holt eine Adresse und gibt (Inhalt, endgültige Adresse) zurück. anmeldung: Wert für den Kopf Authorization."""
     adresse = pruefe_adresse(adresse)
-    erster = urllib.parse.urlsplit(adresse).hostname
+    erste = adresse
     oeffner = urllib.request.build_opener(OhneUmweg)
     for _ in range(6):
         t = urllib.parse.urlsplit(adresse)
         k = {"User-Agent": "Rastona", **(kopf or {})}
-        if anmeldung and verwandt(erster, t.hostname):
+        if eigen := bool(anmeldung) and verwandt(erste, adresse):
             if t.scheme != "https" and not daheim(t.hostname):
                 raise Fehler("Passwörter gehen nur über sichere Adressen. Die Adresse muss mit https:// anfangen.")
             k["Authorization"] = anmeldung
@@ -112,6 +121,8 @@ def abruf(adresse, kopf=None, anmeldung=None, art="GET", inhalt=None, frist=FRIS
             if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
                 adresse = pruefe_adresse(urllib.parse.urljoin(adresse, e.headers["Location"]))
                 continue
+            if e.code in (401, 403) and anmeldung and not eigen:
+                raise Fehler(f"Der Server schickt weiter zu {t.hostname}. Dorthin gibt Rastona dein Passwort nicht von allein. Gehört diese Adresse auch dir, dann trag sie ein.") from None
             raise Fehler(HTTP.get(e.code, f"Der Server meldet Fehler {e.code}.")) from None
         except (OSError, ValueError) as e:       # auch URLError und Zeitüberschreitung
             raise Fehler("Keine Verbindung. Ist das Internet an?" if not daheim(t.hostname) else "Der Rechner antwortet nicht.") from e
@@ -129,11 +140,15 @@ def json_von(*a, **b):
 
 
 def baum(daten):
-    if b"<!ENTITY" in daten:        # Damit ließe sich der Speicher volllaufen lassen.
-        raise Fehler("Die Antwort ist nicht lesbar.")
+    """Liest XML ohne eigene Abkürzungen (Entitäten), denn die könnten den Speicher füllen. Der Parser selbst meldet sie, damit keine Zeichenkodierung sie versteckt."""
+    def halt(*_):
+        raise ValueError
+    p = expat.ParserCreate()
+    p.EntityDeclHandler = halt
     try:
+        p.Parse(daten, True)
         return ET.fromstring(daten)
-    except ET.ParseError:
+    except (ValueError, expat.ExpatError, ET.ParseError):
         raise Fehler("Die Antwort ist nicht lesbar.") from None
 
 
@@ -288,8 +303,14 @@ def finde_kalender(adresse, anmeldung):
     def erster(url, was, tag):
         for _, werte in propfind(url, anmeldung, "0", was):
             if tag in werte and werte[tag].find(D + "href") is not None:
-                return urllib.parse.urljoin(url, werte[tag].findtext(D + "href"))
+                return eigen(urllib.parse.urljoin(url, werte[tag].findtext(D + "href")))
         return None
+
+    def eigen(ziel):
+        """Auch Verweise in den Antworten dürfen das Passwort nicht zu fremden Rechnern führen."""
+        if not verwandt(adresse, ziel):
+            raise Fehler(f"Der Server schickt weiter zu {urllib.parse.urlsplit(ziel).hostname}. Dorthin gibt Rastona dein Passwort nicht von allein. Gehört diese Adresse auch dir, dann trag sie ein.")
+        return ziel
     letzter = None
     for start in (adresse, urllib.parse.urljoin(adresse, "/.well-known/caldav")):
         try:
@@ -299,7 +320,7 @@ def finde_kalender(adresse, anmeldung):
             for url, w in propfind(heim, anmeldung, "1", "<d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/>"):
                 art = w.get(D + "resourcetype")
                 kann = [k.get("name") for k in w.get(C + "supported-calendar-component-set", [])]
-                if art is None or art.find(C + "calendar") is None or kann and "VEVENT" not in kann:
+                if art is None or art.find(C + "calendar") is None or kann and "VEVENT" not in kann or not verwandt(adresse, url):
                     continue
                 farbe = (w[OC + "calendar-color"].text or "").strip()[:7] if OC + "calendar-color" in w else ""
                 name = w[D + "displayname"].text if D + "displayname" in w else ""
@@ -340,8 +361,13 @@ def kalender(a):
     """Termine aller eingetragenen Kalender. Fällt einer aus, stehen die anderen trotzdem da."""
     von, bis = zeitraum(a)
     termine, fehler, zugang = {}, {}, {}
+
+    def zu_lange(*_):
+        raise Fehler("Dieser Kalender braucht zu lange.")
+    signal.signal(signal.SIGALRM, zu_lange)
     for k in a["liste"]:
         try:
+            signal.alarm(KALENDERFRIST)
             if k["art"] == "datei":
                 termine[k["id"]] = Kalender(kalendertext(k["pfad"])).zwischen(von, bis)
                 continue
@@ -352,6 +378,7 @@ def kalender(a):
                 continue
             z = zugang.setdefault(k["konto"], None) or geheim(k["konto"], a.get("fragen"))
             zugang[k["konto"]] = z
+            signal.alarm(KALENDERFRIST)         # von vorn: Das Aufschließen des Schlüsselbunds zählt nicht mit
             anmeldung = mit_passwort(z.get("nutzer"), z.get("passwort"))
             if k["art"] == "caldav":
                 termine[k["id"]] = lies_caldav(k["url"], anmeldung, von, bis)
@@ -359,6 +386,8 @@ def kalender(a):
                 termine[k["id"]] = Kalender(kalendertext(z["adresse"], anmeldung)).zwischen(von, bis)
         except Fehler as e:
             fehler[k["id"]] = str(e)
+        finally:
+            signal.alarm(0)
     return {"termine": termine, "fehlerliste": fehler}
 
 

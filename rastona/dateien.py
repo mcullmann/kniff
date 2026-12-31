@@ -53,6 +53,7 @@ UEBERTRAGEN = {"kopieren": "Kopieren", "verschieben": "Verschieben", "papierkorb
                "zurueckholen": "Zurückholen", "zuruecknehmen": "Rückgängig machen"}
 
 
+ZWEIMAL = "Hier läuft der Befehl nicht. Er steckt den Dateinamen in einen zweiten Befehl, und dann könnte ein Dateiname selbst etwas starten. So geht es sicher: sh -c 'cat \"$1\"' _ %f"
 ANZEIGE = {"binaer": False, "zeitgenau": False}      # gilt für alle Fenster, siehe „Erweitert“
 
 
@@ -2028,6 +2029,9 @@ class Dateien(QObject):
         """Eine eigene Aktion aus dem Rechtsklickmenü."""
         a = aktion.toVariant() if isinstance(aktion, QJSValue) else aktion
         wo = lokal(ordner) or str(Path.home())
+        if dateiwerkzeuge.zweimal_gelesen(a.get("befehl", "")):
+            self.meldung.emit(f"{a.get('name')}: {ZWEIMAL}", False)
+            return
         text = dateiwerkzeuge.befehl(a.get("befehl", ""), [lokal(u) for u in uris if lokal(u)], wo)
 
         def arbeit():
@@ -2052,6 +2056,9 @@ class Dateien(QObject):
             ziel = (m[1] or "~").strip("'\"")
             if fehler := blick.geheZuText(os.path.normpath(os.path.join(wo, os.path.expanduser(ziel)))):
                 self.ausgabe.emit(fehler + "\n")
+            return
+        if dateiwerkzeuge.zweimal_gelesen(text, True):
+            self.ausgabe.emit(ZWEIMAL + "\n")
             return
         fertig = dateiwerkzeuge.befehl(text, [lokal(u) for u in blick.uris if lokal(u)], wo, True)
         try:

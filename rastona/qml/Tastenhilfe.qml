@@ -36,6 +36,7 @@ Window {
                 Layout.margins: 14
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     text: "Fenster in die Ecke"
                     color: hilfe.schrift
                     font.family: Thema.schriftart
@@ -101,6 +102,7 @@ Window {
                         Component {
                             id: wirkung
                             Text {
+                                textFormat: Text.PlainText
                                 text: zelle.modelData[1]
                                 color: hilfe.schrift
                                 font.family: Thema.schriftart

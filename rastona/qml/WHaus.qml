@@ -72,7 +72,7 @@ ColumnLayout {
         Schrift {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: zuhause.lage.lage === "fremd" ? "Du bist in einem anderen Netz als sonst. Ist das dein Zuhause, oder vertraust du diesem Netz?"
+            text: zuhause.lage.lage === "fremd" ? "Du bist in einem anderen Netz als sonst, und deine Verbindung zu Home Assistant ist nicht verschlüsselt. Verbinde dich hier nur, wenn es dein Zuhause ist oder du diesem Netz ganz vertraust."
                 : zuhause.lage.lage === "anmelden" ? "Home Assistant kennt diesen Rechner nicht mehr. Bitte melde dich noch einmal an."
                 : zuhause.lage.lage === "zu" ? "Der Schlüsselbund mit deinem Zugang ist abgeschlossen."
                 : zuhause.lage.text !== "" ? zuhause.lage.text : "Verbinde …"
@@ -155,6 +155,11 @@ ColumnLayout {
         RowLayout {
             Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Verbunden mit " + (zuhause.lage.name || "Home Assistant") + " (" + zuhause.lage.adresse + ")" }
             Knopf { padding: 5; text: "Öffnen"; onClicked: Haus.oeffne("/") }
+        }
+        Schrift {
+            visible: /^http:/.test(zuhause.lage.adresse) && !/^http:\/\/(localhost|127\.)/.test(zuhause.lage.adresse)
+            Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben
+            text: "Diese Verbindung ist nicht verschlüsselt. Rastona nutzt sie nur bei dir zuhause. Wer dein WLAN täuschend echt nachmacht, könnte trotzdem mitlesen. Sicherer ist eine Adresse, die mit https:// anfängt."
         }
         Schrift { visible: favliste.visible; text: "Favoriten ordnen"; font.weight: Font.DemiBold; font.pixelSize: 13 }
         Sortierliste {

@@ -1,13 +1,27 @@
 #!/bin/sh
-# Lässt Handys im selben WLAN durch die Firewall oder nimmt das zurück: handy-firewall auf|zu
-# Betroffen sind nur die Anschlüsse 1714 bis 1764 (KDE Connect und die Seite hinter dem QR-Code), aber in jedem privaten Netz, auch unterwegs.
-# Rastona ruft es nur auf Knopfdruck auf. Klappt „auf“ nicht ganz, bleibt nichts davon stehen.
+# Lässt Handys im selben WLAN durch die Firewall oder nimmt das zurück: handy-firewall auf|zu; „netze“ nennt nur, welche Netze „auf“ gerade öffnen würde.
+# Betroffen sind nur die Anschlüsse 1714 bis 1764 (KDE Connect und die Seite hinter dem QR-Code) und nur die privaten Netze, in denen der Rechner jetzt ist.
+# Bis 0.81.0 galt die Freigabe in jedem privaten Netz, auch unterwegs. „auf“ ersetzt sie durch die engere, „zu“ nimmt beide zurück.
+# Rastona ruft es nur auf Knopfdruck auf. Klappt „auf“ nicht ganz, bleibt alles, wie es vorher war.
 set -e
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
-netze="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
+weit="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
 was=$1
-case "$was" in auf | zu) ;; *) echo "Aufruf: $0 auf|zu" >&2; exit 2 ;; esac
+case "$was" in auf | zu | netze) ;; *) echo "Aufruf: $0 auf|zu|netze" >&2; exit 2 ;; esac
+
+# Die Netze am eigenen Kabel oder WLAN: echte Geräte und das mit dem Weg ins Internet, nicht die Brücken von Docker und virtuellen Maschinen
+heimnetze() {
+    weg=$(ip -4 route show default 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)
+    ip -4 route show scope link 2>/dev/null | while read -r n rest; do
+        g=$(echo "$rest" | sed -n 's/^\(.* \)*dev \([^ ]*\).*/\2/p')
+        [ "$g" = "$weg" ] || [ -e "/sys/class/net/$g/device" ] || continue
+        case "$n" in
+            192.168.*/* | 10.*/* | 172.1[6-9].*/* | 172.2[0-9].*/* | 172.3[01].*/*) echo "$n" ;;
+        esac
+    done | sort -u
+}
+if [ "$was" = netze ]; then heimnetze; exit 0; fi
 if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0 $was" >&2; exit 1; fi
 
 # Eine Regel heißt hier WO,NETZ,PROTOKOLL. WO: ufw, jetzt (firewalld sofort) oder immer (firewalld ab dem nächsten Start).
@@ -56,8 +70,24 @@ ende() {
 trap ende EXIT
 trap 'exit 1' HUP INT TERM
 
+# Was Rastona früher geöffnet hat, auch in anderen Netzen
+offene() { # WO
+    if [ "$1" = ufw ]; then
+        ufw show added | sed -n "s/^ufw allow from \([0-9./]*\) to any port 1714:1764 proto [a-z]* comment 'Rastona: Handy'\$/\1/p"
+    else
+        dauer=
+        [ "$1" = jetzt ] || dauer=--permanent
+        firewall-cmd $dauer --list-rich-rules | sed -n 's/^rule family="ipv4" source address="\([0-9./]*\)" port port="1714-1764" protocol="[a-z]*" accept$/\1/p'
+    fi | sort -u
+}
+
+if [ "$was" = auf ]; then
+    netze=$(heimnetze)
+    [ -n "$netze" ] || { echo "Dieser Rechner ist gerade in keinem Heimnetz." >&2; exit 4; }
+fi
 fehler=0
 for wo in $wege; do
+    [ "$was" = auf ] || netze=$(for n in $weit $(offene "$wo"); do echo "$n"; done | sort -u)
     for n in $netze; do
         for p in tcp udp; do
             r=$wo,$n,$p
@@ -72,3 +102,14 @@ for wo in $wege; do
     done
 done
 [ "$fehler" = 0 ] || { echo "Einige Regeln ließen sich nicht zurücknehmen." >&2; exit 1; }
+if [ "$was" = auf ]; then       # erst jetzt die alten, weiten Regeln entfernen; die engen stehen schon
+    for wo in $wege; do
+        for n in $weit; do
+            case " $(echo $netze) " in *" $n "*) continue ;; esac
+            for p in tcp udp; do
+                r=$wo,$n,$p
+                if regel da "$r"; then regel zu "$r" || echo "Diese alte Regel ließ sich nicht zurücknehmen: $r" >&2; fi
+            done
+        done
+    done
+fi

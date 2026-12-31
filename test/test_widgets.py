@@ -3,6 +3,7 @@ import http.server
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -33,6 +34,18 @@ def zwischen(text, von=(2026, 1, 1), bis=(2027, 1, 1)):
 
 
 class Kalender(unittest.TestCase):
+    def test_boshafter_kalender_dauert_nicht(self):
+        """Läuft als eigener Vorgang: Ein hängender Ausdruck ließe sich hier sonst nicht abbrechen."""
+        probe = """if True:
+            from datetime import datetime
+            from rastona.kalender import Kalender, zerlege
+            assert zerlege("X;A=" + "," * 5000) is None
+            assert zerlege("X;A=a,b,\\"c:d e\\",f;B=:w:x") == ("X", {"A": 'a,b,"c:d e",f', "B": ""}, "w:x"), zerlege("X;A=a,b,\\"c:d e\\",f;B=:w:x")
+            t = "BEGIN:VCALENDAR\\n" + "BEGIN:VEVENT\\nDTSTART:00010101T000000\\nRRULE:FREQ=DAILY;COUNT=99999999\\nEND:VEVENT\\n" * 20 + "BEGIN:VEVENT\\nDTSTART:20200101T100000\\nRRULE:FREQ=DAILY;COUNT=5000\\nSUMMARY:Echt\\nEND:VEVENT\\nEND:VCALENDAR"
+            assert [x["titel"] for x in Kalender(t).zwischen(datetime(2026, 3, 1), datetime(2026, 3, 2))] == ["Echt"]
+        """
+        subprocess.run([sys.executable, "-c", probe], check=True, timeout=8, cwd=WURZEL)
+
     def test_einzelne_termine(self):
         t = zwischen(ics("UID:1\r\nSUMMARY:Zahnarzt\\, Dr. Weiß\r\nLOCATION:Haus\r\n  tür\r\nDTSTART;TZID=Europe/Berlin:20260310T143000\r\nDTEND;TZID=Europe/Berlin:20260310T150000",
                          "UID:2\r\nSUMMARY:Ferien\r\nDTSTART;VALUE=DATE:20260706\r\nDTEND;VALUE=DATE:20260815",
@@ -139,6 +152,12 @@ class Server(http.server.BaseHTTPRequestHandler):
             return self.antworte(302, Location="/k.ics")
         if p == "/fremd.ics":
             return self.antworte(302, Location=f"http://localhost:{self.server.server_port}/k.ics")
+        if p == "/weiter/":
+            return self.antworte(302, Location=f"http://localhost:{self.server.server_port}/offen/")
+        if p == "/offen/":          # ein fremder Rechner, der ohne Anmeldung antwortet und zu sich selbst weiterschickt
+            return self.antworte(207, DAV.format(ANTWORT.format(p, f"<d:current-user-principal><d:href>http://localhost:{self.server.server_port}/dav/wer/mimi%201/</d:href></d:current-user-principal>")))
+        if p == "/nachbar.ics":
+            return self.antworte(302, Location=f"http://localhost:{self.server.server_port}/geschuetzt.ics")
         if p == "/k.ics":
             return self.antworte(200, ics("UID:1\r\nSUMMARY:Probe\r\nDTSTART:20260310T090000Z", kopf="X-WR-CALNAME:Klasse 5b\r\n"))
         if p == "/rss":
@@ -248,9 +267,44 @@ class Holen(unittest.TestCase):
         self.assertEqual([g[2] for g in Server.gesehen], [RICHTIG, None])
         with self.assertRaisesRegex(holen.Fehler, "https"):
             holen.abruf("http://beispiel.example/", anmeldung=RICHTIG)
-        for a, b, ja in (("caldav.icloud.com", "p12-caldav.icloud.com", True), ("caldav.icloud.com", "icloud.com.boese.example", False),
-                         ("a.co.uk", "b.co.uk", False), ("127.0.0.1", "1.0.0.1", False), ("beispiel.de", "anders.de", False)):
-            self.assertEqual(holen.verwandt(a, b), ja, (a, b))
+        for a, b, ja in (("caldav.icloud.com", "p12-caldav.icloud.com", True), ("caldav.icloud.com", "icloud.com.boese.example", False), ("caldav.icloud.com", "boeseicloud.com", False),
+                         ("meins.duckdns.org", "fremd.duckdns.org", False), ("a.firma.example", "b.firma.example", False), ("a.co.uk", "b.co.uk", False),
+                         ("127.0.0.1", "1.0.0.1", False), ("beispiel.de", "anders.de", False), ("nas.example:8443", "nas.example:8443", True), ("nas.example:8443", "nas.example:9000", False)):
+            self.assertEqual(holen.verwandt(f"https://{a}/x", f"https://{b}/y"), ja, (a, b))
+        self.assertTrue(holen.verwandt("http://nas.example/", "https://nas.example/"))
+        self.assertFalse(holen.verwandt("https://nas.example/", "http://nas.example/"))
+        self.assertFalse(holen.verwandt("https://caldav.icloud.com/", "http://p12-caldav.icloud.com/"))
+
+    def test_fremder_rechner_wird_genannt(self):
+        with self.assertRaisesRegex(holen.Fehler, "localhost"):
+            holen.abruf(self.a + "/nachbar.ics", anmeldung=RICHTIG)
+
+    def test_auch_verweise_in_antworten_fuehren_nicht_zu_fremden(self):
+        holen.finde_kalender(self.a + "/weiter/", RICHTIG)       # findet sie danach auf dem eigenen Rechner über /.well-known
+        self.assertEqual({g[2] for g in Server.gesehen if g[3].startswith("localhost")}, {None})
+
+    def test_keine_eigenen_entitaeten(self):
+        """In jeder Zeichenkodierung; eine bloße DOCTYPE-Zeile, wie sie alte Schlagzeilen haben, ist erlaubt."""
+        text = '<!DOCTYPE r [<!ENTITY a "b">]><r>&a;</r>'
+        for daten in (text.encode(), text.encode("utf-16"), text.replace("<!ENTITY", "<!ENTITY % p 'x'><!ENTITY").encode("utf-16")):
+            with self.assertRaises(holen.Fehler):
+                holen.baum(daten)
+        self.assertEqual(holen.baum(b'<!DOCTYPE rss PUBLIC "-//N//DTD RSS 0.91//EN" "http://x.example/rss.dtd"><rss>a</rss>').text, "a")
+
+    def test_langsamer_kalender_haelt_die_anderen_nicht_auf(self):
+        with tempfile.TemporaryDirectory() as o, mock.patch.object(holen, "KALENDERFRIST", 1):
+            d = Path(o, "a.ics")
+            d.write_text(ics("UID:1\r\nDTSTART:20260310T090000Z"))
+            echt = holen.kalendertext
+
+            def text(p, *a):
+                if p.endswith("ewig"):
+                    while True:
+                        pass
+                return echt(p, *a)
+            with mock.patch.object(holen, "kalendertext", text):
+                t = holen.kalender({"liste": [{"id": "e", "art": "datei", "pfad": "/ewig"}, {"id": "a", "art": "datei", "pfad": str(d)}], **self.zeit})
+        self.assertEqual((len(t["termine"]["a"]), t["fehlerliste"]), (1, {"e": "Dieser Kalender braucht zu lange."}))
 
     def test_adressen(self):
         self.assertEqual(holen.pruefe_adresse("webcal://a.example/x.ics"), "https://a.example/x.ics")

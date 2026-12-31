@@ -1,3 +1,5 @@
 # Wer am Rechner angemeldet ist, darf das Licht der Keychron Q6 steuern (auch Q6 Max und Q6 HE am Kabel, rastona/leuchttasten.py).
-# Freigegeben ist nur Schnittstelle 01, die Fragen zur Tastatur beantwortet. Was jemand tippt, läuft über Schnittstelle 00 und bleibt verschlossen.
+# Freigegeben ist nur Schnittstelle 01, über die auch VIA und der Keychron Launcher sprechen; Schnittstelle 00 mit den Tastatureingaben bleibt verschlossen.
+# Das ist kein Schutz vor Programmen derselben Person: Über Schnittstelle 01 lassen sich je nach Firmware auch der Zustand der Tasten abfragen und die Belegung
+# dauerhaft ändern. Rastona nutzt beides nicht. Wer das Tastenlicht nicht braucht, kann die Regel stilllegen: docs/leuchttasten.md, Abschnitt 7.
 ACTION!="remove", SUBSYSTEM=="hidraw", SUBSYSTEMS=="usb", IMPORT{builtin}="usb_id", ENV{ID_VENDOR_ID}=="3434", ENV{ID_MODEL_ID}=="016[0-3]|086[01]|0b6[0-2]", ENV{ID_USB_INTERFACE_NUM}=="01", TAG+="uaccess"

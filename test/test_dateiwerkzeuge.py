@@ -119,6 +119,24 @@ class Ordner(unittest.TestCase):
                     self.assertEqual(self.rufe(vorlage, [pfad, "b"]), soll)
                     self.assertFalse((self.o / "gehackt").exists())
 
+    def test_name_im_zweiten_befehl(self):
+        """Ein weiteres Programm läse den Namen als Befehlstext. Solche Vorlagen laufen nicht; die sichere Form mit Argument schon."""
+        for boese in ("sh -c 'cat %f'", 'bash -c "cat %f"', "eval cat %f", "sudo sh -ec 'cat %f'", "/bin/bash -lc \"ls '%f'\"", 'su -c "cat %f"', "su mimi --command='cat %f'", "ssh nas 'ls %n'", "ssh nas ls %n",
+                      "echo %f | xargs -I{} sh -c 'cat {}'", "find %d -exec sh -c 'cat {}' ';'", "printf '%%s' %F | xargs -I X bash -c 'cat X'", 'x=$(sh -c "cat %f"); echo $x', 'echo "$(eval ls %f)"',
+                      "true && python3 -c 'print(\"%n\")'", "xterm -e 'less %f'", "watch ls %d", "perl -ne 'print \"%n\"' x"):
+            self.assertTrue(w.zweimal_gelesen(boese), boese)
+        for gut in ("ls %f", "convert %f -resize 50%% klein-%n", "sh -c 'cat \"$1\"' _ %f", "find %d -exec sh -c 'cat \"$1\"' _ {} ';'", "sh %f", "bash skript.sh '%f'", "xterm -e less %f", "ssh -i %f nas",
+                    "echo 'sh -c' %f", "tar -c -f x.tar %F", "python3 -m http.server -d %d", "grep -c '%n' liste", "sh -c 'date +%%F' _ %f", ""):
+            self.assertFalse(w.zweimal_gelesen(gut), gut)
+        self.assertFalse(w.zweimal_gelesen("sh -c 'date +%F'", True))
+        self.assertTrue(w.zweimal_gelesen("sh -c 'ls %f'", True))
+        if dateien:         # die eigene Aktion startet dann gar nicht erst
+            gesagt = []
+            kern = mock.Mock(meldung=mock.Mock(emit=lambda *a: gesagt.append(a)))
+            with mock.patch.object(dateien.subprocess, "run") as lauf:
+                dateien.Dateien.fuehreAus(kern, {"name": "Zeigen", "befehl": "sh -c 'cat %f'"}, ["file:///x"], "file:///")
+            self.assertEqual((lauf.called, len(gesagt)), (False, 1))
+
     def test_befehl_kleinigkeiten(self):
         self.assertEqual(self.rufe("printf %%s %n", ["/x/-rf"]), "./-rf")
         self.assertEqual(self.rufe("echo a %f %F b", []), "a b\n")

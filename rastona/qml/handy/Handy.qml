@@ -114,7 +114,7 @@ Window {
         visible: w.firewall !== ""
         wichtig: true
         Fett { text: "Die Firewall lässt " + (fenster.seite === "kde" && fenster.rechner ? "den anderen Rechner" : "dein Handy") + " noch nicht herein" }
-        Absatz { text: "Soll Rastona sie dafür öffnen? Das gilt nur für die Verbindung mit Handys und anderen Rechnern, aber in jedem WLAN, auch im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen." }
+        Absatz { text: "Soll Rastona sie dafür öffnen? Das gilt nur für die Verbindung mit Handys und anderen Rechnern und nur in dem Netz, in dem du gerade bist. Mach das zuhause, nicht im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen." }
         Row { spacing: 10; Knopf { text: fenster.seite === "kde" && fenster.rechner ? "Firewall öffnen" : "Für Handys öffnen"; betont: true; onClicked: D.firewallAuf(true) } }
     }
 
@@ -337,9 +337,13 @@ Window {
                 }
             }
             Karte {
-                visible: w.geoeffnet && (fenster.seite === "teilen" || fenster.seite === "kde")
-                Neben { text: "Die Firewall ist für Handys offen, auch in fremden WLANs." }
-                Row { Knopf { text: "Firewall wieder schließen"; onClicked: D.firewallAuf(false) } }
+                visible: w.geoeffnet !== "" && (fenster.seite === "teilen" || fenster.seite === "kde")
+                Neben { text: w.geoeffnet === "alle" ? "Die Firewall ist für Handys offen, auch in fremden WLANs. Sicherer ist es, sie nur für dein Netz zuhause zu öffnen." : "Die Firewall ist für Handys offen, aber nur in den Netzen, in denen du das erlaubt hast." }
+                Row {
+                    spacing: 10
+                    Knopf { visible: w.geoeffnet === "alle"; text: "Nur für dieses Netz"; onClicked: D.firewallAuf(true) }
+                    Knopf { text: "Firewall wieder schließen"; onClicked: D.firewallAuf(false) }
+                }
             }
 
             // ==================================================== Text als Code

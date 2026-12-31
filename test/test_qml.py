@@ -27,6 +27,32 @@ for d in sorted(Path(sys.argv[1]).rglob("*.qml")):
 """
 
 
+class ReinerText(unittest.TestCase):
+    def test_namen_werden_nicht_als_html_gedeutet(self):
+        """Fensternamen, Dateinamen und Meldungen kommen von außen. Ohne feste Angabe deutet Qt sie als HTML und lädt sogar Bilder daraus."""
+        import re
+        eigene = {"Kurzhinweis.qml", "Erklaerung.qml"}      # dort steht der reine Text schon drin
+        for d in sorted((WURZEL / "rastona/qml").rglob("*.qml")):
+            t = d.read_text("utf-8")
+            for m in re.finditer(r"(?<![\w.])(Text|Label|TextEdit|TextArea|ToolTip) \{", t):
+                tief, i = 0, m.end() - 1
+                while True:
+                    tief += (t[i] == "{") - (t[i] == "}")
+                    i += 1
+                    if not tief:
+                        break
+                stelle = f"{d.name}:{t.count(chr(10), 0, m.start()) + 1}"
+                if m[1] == "ToolTip":
+                    self.assertIn(d.name, eigene, stelle + ": bitte Kurzhinweis nehmen")
+                elif m[1] in ("TextEdit", "TextArea"):       # deren Vorgabe ist schon reiner Text
+                    self.assertNotRegex(t[m.end():i], r"textFormat:\s*\w+\.(Auto|Rich|Styled|Markdown)Text", stelle)
+                else:
+                    self.assertRegex(t[m.end():i], r"textFormat:\s*Text\.PlainText", stelle)
+            self.assertNotRegex(t, r"ToolTip\.text", d.name)
+        for n in ("Schrift.qml", "dateien/T.qml"):
+            self.assertIn("Text.PlainText", (WURZEL / "rastona/qml" / n).read_text("utf-8"))
+
+
 @unittest.skipIf(QtQuick is None, "PyQt6 mit QtQuick fehlt")
 class Uebersetzen(unittest.TestCase):
     def test_alle_dateien(self):

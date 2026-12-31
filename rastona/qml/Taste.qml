@@ -15,6 +15,7 @@ Rectangle {
         color: Qt.alpha(parent.schrift, .45)
     }
     Text {
+        textFormat: Text.PlainText
         id: wort
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -1

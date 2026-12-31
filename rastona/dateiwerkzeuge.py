@@ -241,12 +241,97 @@ def setze_rechte(pfad, modus, rekursiv=False):
 ALLEIN = re.compile(r"""(?<![^\s"'])%[fFnd](?![^\s"';|&)])""")
 
 
+# Programme, die einen Text als Befehl lesen, und der Schalter, hinter dem er steht. Leer: Alles hinter dem Namen ist Befehlstext.
+_KURZ_C, _KURZ_E = re.compile(r"-[A-Za-z]*c|--command"), re.compile(r"-[A-Za-z]*[eEpx]|--eval|--print|--command|--execute")
+LIEST = {**dict.fromkeys(("sh", "bash", "dash", "zsh", "ksh", "mksh", "fish", "busybox", "su", "runuser", "script", "flock", "python", "python3"), _KURZ_C),
+         **dict.fromkeys(("perl", "ruby", "node", "xterm", "x-terminal-emulator", "xfce4-terminal", "mate-terminal", "konsole", "gnome-terminal", "lxterminal", "terminator", "tilix"), _KURZ_E),
+         "php": re.compile(r"-r"), **dict.fromkeys(("eval", "ssh", "watch", "parallel"))}
+_PLATZ = "\ue000"
+
+
+def _befehlsworte(text):
+    """Zerlegt einen Befehlstext grob in einzelne Befehle und diese in Worte ohne Anführungszeichen, auch in „$(…)“."""
+    fertig, stapel = [], [["", [], None]]        # je Ebene: offenes Anführungszeichen, Worte, angefangenes Wort
+
+    def wort(e):
+        if e[2] is not None:
+            e[1].append(e[2])
+            e[2] = None
+
+    def schluss(e):
+        wort(e)
+        fertig.append(e[1])
+        e[1] = []
+    i = 0
+    while i < len(text):
+        c, e = text[i], stapel[-1]
+        if c == "\\" and e[0] != "'":
+            e[2] = (e[2] or "") + text[i + 1:i + 2]
+            i += 1
+        elif text[i:i + 2] == "$(" and e[0] != "'":
+            stapel.append(["", [], None])
+            i += 1
+        elif c in "'\"" and e[0] in ("", c):
+            e[0], e[2] = "" if e[0] else c, e[2] or ""
+        elif e[0]:
+            e[2] = (e[2] or "") + c
+        elif c in ";|&\n(`":
+            schluss(e)
+        elif c == ")":
+            schluss(e)
+            if len(stapel) > 1:
+                stapel.pop()
+        elif c in " \t":
+            wort(e)
+        else:
+            e[2] = (e[2] or "") + c
+        i += 1
+    while stapel:
+        schluss(stapel.pop())
+    return fertig
+
+
+def zweimal_gelesen(vorlage, nur_allein=False):
+    """Bekommt ein weiteres Programm den Dateinamen als Teil eines Befehlstextes, etwa in „sh -c 'cat %f'“? Dann könnte der Name selbst etwas starten.
+
+    Erkannt wird, was sich dem Text ansehen lässt; Umwege über eigene Skripte oder „… | sh“ bleiben unbemerkt."""
+    aus, i = [], 0
+    while i < len(vorlage):
+        zwei = vorlage[i:i + 2]
+        platz = len(zwei) == 2 and zwei[0] == "%" and zwei[1] in "fFnd" and (not nur_allein or ALLEIN.match(vorlage, i))
+        aus.append(_PLATZ if platz else zwei if zwei == "%%" else vorlage[i])
+        i += 2 if platz or zwei == "%%" else 1
+    for w in _befehlsworte("".join(aus)):
+        reihum = [w[i + 1] for i, x in enumerate(w[:-1]) if x == "-I"] + [x[2:] for x in w if re.match("-I.", x)] + ["{}"] if {"xargs", "-exec", "-execdir", "-ok"} & {os.path.basename(x) for x in w} else []
+        for i, x in enumerate(w):
+            name = re.sub(r"[\d.]+$", "", os.path.basename(x)) or x
+            if name not in LIEST:
+                continue
+            schalter, rest = LIEST[name], w[i + 1:]
+            if schalter is None:
+                if any(_PLATZ in y and not (name == "ssh" and rest[j - 1:j] and rest[j - 1] in ("-i", "-F", "-E", "-S")) for j, y in enumerate(rest)):
+                    return True
+                continue
+            for j, y in enumerate(rest):
+                if schalter.fullmatch(y):
+                    code = next((z for z in rest[j + 1:] if not z.startswith("-")), "")
+                    if _PLATZ in code or any(r and r in code for r in reihum):
+                        return True
+                    break
+                if y.startswith("-") and _PLATZ in y and schalter.match(y):       # -c'…' und --command='…'
+                    return True
+    return False
+
+
 def befehl(vorlage, pfade, ordner, nur_allein=False):
     """Der Aufruf für einen Befehl mit Platzhaltern: %f erste Datei, %F alle, %n Name, %d Ordner, %% Prozentzeichen.
 
     Dateinamen stehen nie im Text, den bash liest, sondern kommen als Argumente an ($1 Pfad, $2 Name, $3 Ordner, $4 Name am
-    Wortanfang, ab $5 alle). Deshalb kann ein Name wie „$(befehl).txt“ nichts starten, gleich welche Anführungszeichen
-    jemand um den Platzhalter setzt. nur_allein lässt „date +%F“ in Ruhe und ersetzt nur Platzhalter, die ein ganzes Wort sind.
+    Wortanfang, ab $5 alle). Deshalb kann ein Name wie „$(befehl).txt“ in dieser bash nichts starten, gleich welche
+    Anführungszeichen jemand um den Platzhalter setzt. Das gilt nur für diese eine bash: Reicht der Befehl den Namen als Teil
+    eines Programmtextes an ein weiteres Programm (sh -c, eval, ssh …), liest dieses ihn neu. Solche Vorlagen erkennt
+    zweimal_gelesen(), soweit das am Text zu sehen ist; der Aufrufer lehnt sie ab.
+    nur_allein lässt „date +%F“ in Ruhe und ersetzt nur Platzhalter, die ein ganzes Wort sind.
     """
     aus, lage, i = [], [""], 0         # lage: offene Anführungszeichen, je Klammerebene eines
     while i < len(vorlage):
