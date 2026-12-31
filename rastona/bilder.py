@@ -105,6 +105,12 @@ ZEICHEN = {
     "spiel": '<path d="M8 5l11 7-11 7z"/>', "pause": '<path d="M8.500 5.500v13M15.500 5.500v13"/>',
     "weiter": '<path d="M6 6l8 6-8 6zM17.500 6v12"/>', "davor": '<path d="M18 6l-8 6 8 6zM6.500 6v12"/>',
     "text": '<path d="M5 6.500V5h14v1.500M12 5v14M9.500 19h5"/>',
+    "haus": '<path d="M3.500 11.500L12 4l8.500 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20"/>',
+    "stopp": '<rect x="6.500" y="6.500" width="11" height="11" rx="1.500"/>',
+    "schlossauf": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.500a4 4 0 017.700-1.500"/>',
+    "tuer": '<path d="M6 20.500V4h12v16.500M3.500 20.500h17M14.500 12.500h.01"/>',
+    "mond": '<path d="M19.500 14.500A8 8 0 119.500 4.500a6.500 6.500 0 0010 10z"/>',
+    "ziel": '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.500"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/>',
 }
 
 
@@ -375,6 +381,7 @@ class Bilder(QQuickImageProvider):
         super().__init__(QQuickImageProvider.ImageType.Image)
         self.namen, self.nummern, self.eigene, self.toene = [], {}, {}, {}
         self.stand, self.vorschau = 0, {}
+        self.mdi = {}                   # Zeichen von Home Assistant: Name -> Pfad (haus.py)
         self.skin, self.leisten_masse = None, {}
         self.hintergrund, self.unscharf, self.hgmass = None, None, None
 
@@ -485,6 +492,8 @@ class Bilder(QQuickImageProvider):
             strich = teile[3] if len(teile) > 3 else "1.700"
             bild = aus_svg(f'<g fill="none" stroke="{farbe}" stroke-width="{strich}" '
                            f'stroke-linecap="round" stroke-linejoin="round">{ZEICHEN.get(teile[1], "").replace("FARBE", farbe)}</g>', g, g)
+        elif art == "mdi":
+            bild = aus_svg(f'<path fill="#{teile[2]}" d="{self.mdi.get(teile[1], "")}"/>', g, g)
         elif art == "mauszeiger":   # die Spitze liegt genau in der Ecke
             bild = aus_svg(f'<path d="M.6 .6V18.400l4.300-3.900 3 6.900 3.200-1.400-3-6.700h6.200z" fill="#ffffff" stroke="#{teile[1]}" '
                            'stroke-width="1.200" stroke-linejoin="round"/>', g, g)

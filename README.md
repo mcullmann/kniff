@@ -271,6 +271,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
 | Neues von Claude | offene Fragen und Fertiges von Claude Code auf diesem Rechner sowie Benachrichtigungen von claude.ai, je mit dem Namen des Projekts |
+| Mein Zuhause | Licht, Heizung, Rollläden, Medien, Kameras und Saugroboter (Räume, Karte, Saugkraft) aus Home Assistant; auf Wunsch Daten dieses Rechners für Automationen ([Einzelheiten](docs/home-assistant.md)) |
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
 
@@ -690,6 +691,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 | Neues von Claude | keiner; nur für die wahlfreie Quelle Vikunja ein Token mit dem einzigen Recht `projects:read_all` | Hooks von [Claude Code](https://code.claude.com/docs/en/hooks) und Benachrichtigungen am Sitzungsbus, beides ohne Netzabruf; Vikunja: Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
+| Mein Zuhause | Anmeldung im Browser bei der eigenen Installation von Home Assistant, wahlweise ein langlebiges Zugriffstoken | [WebSocket- und REST-Schnittstelle](https://developers.home-assistant.io/docs/api/websocket) von Home Assistant; Daten des Rechners nur nach Einschalten; siehe [docs/home-assistant.md](docs/home-assistant.md) |
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Rastona. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
 
@@ -733,6 +735,10 @@ Für Vikunja werden in der Beschreibung des Projekts drei Abschnitte ausgewertet
 Eine solche Frage bleibt stehen, bis Claude sie ändert oder entfernt oder sie ausgeblendet wird. Als fertig gemeldet wird nur, was über dem ersten bereits bekannten Punkt der Liste steht; umformulierte ältere Punkte lösen keine Meldung aus. Beim ersten Abruf erscheint der gegenwärtige Stand ohne Meldung. Die Zeitangabe ist der Zeitpunkt der letzten Änderung des Vikunja-Projekts. Wie aktuell diese Quelle ist, hängt somit davon ab, wie zeitnah Claude den Stand nachträgt.
 
 ![Widget „Neues von Claude“ mit Beispieldaten und zwei Meldungen](docs/bilder/neues-von-claude.png)
+
+**Mein Zuhause.** Das Widget bedient die Geräte einer vorhandenen Installation von Home Assistant ohne Erweiterung oder Cloud-Dienst. Räume, Namen und Symbole übernimmt es von dort. Saugroboter lassen sich mit Karte, Saugkraft und Auswahl einzelner Räume steuern, soweit ihre Integration dies unterstützt. Umgekehrt kann der Rechner melden, ob er benutzt wird, ob Kamera oder Mikrofon laufen oder ein Film spielt; diese Funktion ist ab Werk aus. Bedienung, Schutzmaßnahmen, Grenzen und Prüfstand beschreibt [docs/home-assistant.md](docs/home-assistant.md).
+
+![Widget „Mein Zuhause“ mit Beispieldaten](docs/bilder/zuhause.png)
 
 **Passwörter aus KeePassXC.** Das Widget setzt ein eingerichtetes KeePassXC voraus und schlägt die dort zuletzt geöffnete Datenbank (`.kdbx`) vor. Zum Entschlüsseln dient ausschließlich dessen Kommandozeilenprogramm `keepassxc-cli`; die Datenbank wird nur gelesen. Angelegt und geändert werden Einträge in KeePassXC selbst; Änderungen an der Datei übernimmt das Widget bei der nächsten Suche.
 

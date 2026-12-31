@@ -339,7 +339,8 @@ class Themen(unittest.TestCase):
     def test_nur_einer_hoert_zu(self):
         """Die Übersicht nennt „Handy“ als einzige Funktion, die Verbindungen annimmt. Das muss auch im Programm so sein."""
         lauscher = {p.name for p in (WURZEL / "rastona").glob("*.py") if re.search(r"HTTPServer|\.listen\(|create_server|SocketService|TCPServer", p.read_text("utf-8"))}
-        self.assertLessEqual(lauscher, {"handyweb.py", "ki.py"})
+        self.assertLessEqual(lauscher, {"handyweb.py", "ki.py", "hausdienst.py"})
+        self.assertEqual(re.findall(r"HTTPServer\((.*?),", (WURZEL / "rastona/hausdienst.py").read_text("utf-8")), ['("127.0.0.1"'])      # Rückweg der Anmeldung im Browser, nur von diesem Rechner aus
         self.assertNotRegex((WURZEL / "rastona/ki.py").read_text("utf-8"), r"AF_INET")       # nur Sockets auf der Platte
         self.assertEqual({z[0] for z in f.ANSCHLUESSE if z[1] == "herein"}, {"handy"})
         self.assertEqual({z[0] for z in f.ANSCHLUESSE}, {t[0] for t in f.THEMEN})

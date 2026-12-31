@@ -842,3 +842,8 @@
 "Claude"
 ["rastona/widgetwerk.py", "^\\W*(via |über |de |da |przez )?(https?://)?(www\\.)?claude\\.(ai|com)/?\\W*$"]
 ["rastona/widgetwerk.py", "\\?|\\b(needs?|wait(s|ing)|approv\\w+|permission|input|question|wartet|braucht|frage|rückfrage|genehmig\\w+|erlaubnis)\\b"]
+"o\\.?e\\.?m|default|system (product|manufacturer)|to be filled|not specified"
+"Linux"
+"rastona: Werte für Home Assistant:"
+"<!doctype html><html><head><meta charset=\"utf-8\"><title>Rastona</title><style>body{{font:18px system-ui,sans-serif;display:grid;place-content:center;min-height:90vh;margin:0;text-align:center;color-scheme:light dark}}h1{{font-size:28px}}</style></head><body><h1>{0}</h1><p>{1}</p></body></html>"
+"GET {0} HTTP/1.1\r\nHost: {1}:{2}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nUser-Agent: Rastona\r\nSec-WebSocket-Key: {3}\r\nSec-WebSocket-Version: 13\r\n\r\n"

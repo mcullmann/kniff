@@ -64,6 +64,7 @@ Die vorletzte Stufe beruht darauf, dass Linux jedes Gerät einträgt, das nach d
 | Internet | hinaus | TCP 443, TCP 80 | Webseiten, Updates, Wetter, Kalender, Programme laden |
 | Internet | hinaus | UDP und TCP 53 | Namen auflösen (DNS), meist nur bis zum Router |
 | Internet | hinaus | UDP 123 | Uhr stellen (NTP) |
+| Internet | hinaus | TCP 8123 | Widget „Mein Zuhause“ zu Home Assistant im Heimnetz, oder der Anschluss aus dessen Adresse |
 | Server | hinaus | TCP 22 | SSH, oder der Anschluss, der beim Server eingetragen ist |
 | Netzlaufwerke | hinaus | TCP 445 | Windows-Freigaben und NAS (SMB) |
 | Netzlaufwerke | hinaus | TCP 22, 2049, 21, 443 | SFTP, NFS, FTP, WebDAV |

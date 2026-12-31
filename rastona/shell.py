@@ -34,6 +34,7 @@ from .fensterplatz import Fensterplatz  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
 from .grund import Grund, ist_bewegt  # noqa: E402
+from .haus import Haus  # noqa: E402
 from .hilfen import Hilfen  # noqa: E402
 from .ideen import Ideen  # noqa: E402
 from .iphone import IPhone  # noqa: E402
@@ -236,6 +237,7 @@ class Kern(QObject):
         self.geheimuhr = QTimer(self, singleShot=True)
         self.geheimuhr.timeout.connect(self.raeume_geheimes)
         self.widgets = Widgets(self)
+        self.haus = Haus(self)
         self.zubehoer = Zubehoer(self)
         self.zubehoer.geaendert.connect(lambda: self.auskunft.auffrischen("strom.akku"))
         self.downloads = Downloads(self)
@@ -1950,13 +1952,13 @@ class Kern(QObject):
         self.meldungen_.geaendert.emit()
         return m["id"]
 
-    def handymeldung(self, alt, programm, titel, text, knoepfe, still, wichtig):
-        """Meldung vom iPhone. alt: Nummer der Meldung, die sie ersetzt. knoepfe: [(Wort, Funktion)]. Gibt ihre Nummer zurück."""
+    def handymeldung(self, alt, programm, titel, text, knoepfe, still, wichtig, bild="rastona-handy"):
+        """Meldung von einem anderen Gerät, etwa vom iPhone. alt: Nummer der Meldung, die sie ersetzt. knoepfe: [(Wort, Funktion)]. Gibt ihre Nummer zurück."""
         b = self.meldungen_
         if alt is None:
             b.nummer += 1
             alt = b.nummer
-        m = {"id": alt, "programm": programm, "bild": "rastona-handy", "titel": titel, "text": text, "tun": [{"id": f"handy-{i}", "name": k} for i, (k, _) in enumerate(knoepfe)],
+        m = {"id": alt, "programm": programm, "bild": bild, "titel": titel, "text": text, "tun": [{"id": f"handy-{i}", "name": k} for i, (k, _) in enumerate(knoepfe)],
              "zeit": time.strftime("%H:%M"), "wichtig": wichtig, "fluechtig": False}
         self.eigene_knoepfe.pop(alt, None)
         if knoepfe:
@@ -2279,7 +2281,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer), ("Haus", k.haus)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Rastona.qml")))

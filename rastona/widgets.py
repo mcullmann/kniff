@@ -552,6 +552,14 @@ class Widgets(QObject):
         self.frische_auf(w)
         return w["id"]
 
+    @pyqtSlot(str, str, result=str)
+    def neuMit(self, art, angaben):
+        """Legt ein Widget an, das schon eingestellt ist (JSON), etwa für ein einzelnes Gerät aus „Mein Zuhause“."""
+        kennung = self.neu(art)
+        for k, v in json.loads(angaben).items():
+            self.setze(kennung, k, v)
+        return kennung
+
     @pyqtSlot(str)
     def weg(self, kennung):
         i, j, w = self.finde(kennung)

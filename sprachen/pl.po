@@ -350,7 +350,7 @@ msgstr "równa krawędź"
 msgid "Das kann der Bildschirm oder die Grafikkarte nicht. Es bleibt, wie es war."
 msgstr "Ekran albo karta graficzna tego nie potrafi. Zostaje tak, jak było."
 
-#: rastona/anzeige.py rastona/daten/system.json rastona/qml/Schnell.qml rastona/qml/einstellungen/Start.qml rastona/shell.py
+#: rastona/anzeige.py rastona/daten/hausfuehler.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/qml/einstellungen/Start.qml rastona/shell.py
 msgid "Bildschirme"
 msgstr "Ekrany"
 
@@ -663,7 +663,7 @@ msgstr "Papier"
 msgid "Beidseitig"
 msgstr "Dwustronnie"
 
-#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/qml/WidgetMehr.qml
+#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/hausdinge.py rastona/qml/WidgetMehr.qml
 msgid "Farbe"
 msgstr "Kolor"
 
@@ -711,19 +711,19 @@ msgstr "Kolor (CMYK)"
 msgid "Entwurf"
 msgstr "Szkic"
 
-#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/qml/backup/Bastler.qml rastona/qml/dateien/Befehle.qml rastona/regeln.py
+#: rastona/auskunft.py rastona/daten/optionen.json rastona/daten/system.json rastona/hausdinge.py rastona/qml/backup/Bastler.qml rastona/qml/dateien/Befehle.qml rastona/regeln.py
 msgid "Normal"
 msgstr "Normalna"
 
-#: rastona/auskunft.py
+#: rastona/auskunft.py rastona/hausdinge.py
 msgid "Hoch"
 msgstr "Wysoka"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/qml/dateien/Befehle.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/regelung.py
+#: rastona/auskunft.py rastona/daten/system.json rastona/hausdinge.py rastona/qml/dateien/Befehle.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/regelung.py
 msgid "Automatisch"
 msgstr "Automatycznie"
 
-#: rastona/auskunft.py rastona/daten/widgets.json rastona/fresser.py rastona/qml/WFresser.qml rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
+#: rastona/auskunft.py rastona/daten/hausfuehler.json rastona/daten/widgets.json rastona/fresser.py rastona/qml/WFresser.qml rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
 msgid "Prozessor"
 msgstr "Procesor"
 
@@ -735,7 +735,7 @@ msgstr "Grafika"
 msgid "Festplatte"
 msgstr "Dysk twardy"
 
-#: rastona/auskunft.py rastona/backupfenster.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/widgets.py
+#: rastona/auskunft.py rastona/backupfenster.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/widgets.py
 msgid "Das hat nicht geklappt."
 msgstr "Nie udało się."
 
@@ -743,7 +743,7 @@ msgstr "Nie udało się."
 msgid "kein System-Bus"
 msgstr "brak magistrali systemowej"
 
-#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
+#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
 msgid "Öffnen"
 msgstr "Otwórz"
 
@@ -763,7 +763,7 @@ msgstr "Dźwięk przez"
 msgid "Aufnehmen mit"
 msgstr "Nagrywaj przez"
 
-#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/qml/Schnell.qml rastona/setups.py
+#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/hausdinge.py rastona/qml/Schnell.qml rastona/setups.py
 msgid "Lautstärke"
 msgstr "Głośność"
 
@@ -771,7 +771,7 @@ msgstr "Głośność"
 msgid "Empfindlichkeit"
 msgstr "Czułość"
 
-#: rastona/auskunft.py rastona/qml/einstellungen/Start.qml rastona/tasten.py
+#: rastona/auskunft.py rastona/hausdinge.py rastona/qml/einstellungen/Start.qml rastona/tasten.py
 msgid "Stumm"
 msgstr "Wyciszone"
 
@@ -791,7 +791,7 @@ msgstr "Sprawdź dźwięk"
 msgid "Kein Ton"
 msgstr "Bez dźwięku"
 
-#: rastona/auskunft.py rastona/dateibilder.py rastona/daten/anfang.json
+#: rastona/auskunft.py rastona/dateibilder.py rastona/daten/anfang.json rastona/hausdinge.py
 msgid "Programm"
 msgstr "Program"
 
@@ -838,7 +838,7 @@ msgstr "Stan: {0} % tego co nowa"
 msgid "{0} Mal geladen"
 msgstr "Ładowana razy: {0}"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/daten/widgets.json
+#: rastona/auskunft.py rastona/daten/hausfuehler.json rastona/daten/system.json rastona/daten/widgets.json
 msgid "Akku"
 msgstr "Bateria"
 
@@ -858,7 +858,7 @@ msgstr "Szybko: pełna moc"
 msgid "Leistung"
 msgstr "Wydajność"
 
-#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/setups.py rastona/spielmodus.py
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/hausfuehler.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/setups.py rastona/spielmodus.py
 msgid "Spielmodus"
 msgstr "Tryb gry"
 
@@ -866,7 +866,7 @@ msgstr "Tryb gry"
 msgid "Dieses Programm gibt es hier nicht mehr."
 msgstr "Tego programu już tu nie ma."
 
-#: rastona/auskunft.py rastona/qml/WAufgaben.qml rastona/qml/WEinkauf.qml rastona/qml/WGeburtstage.qml rastona/qml/WGewohnheiten.qml rastona/qml/WKarten.qml rastona/qml/WMuell.qml rastona/qml/WServer.qml rastona/qml/WStarter.qml rastona/qml/Wahlzeile.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/qml/WAufgaben.qml rastona/qml/WEinkauf.qml rastona/qml/WGeburtstage.qml rastona/qml/WGewohnheiten.qml rastona/qml/WHaus.qml rastona/qml/WKarten.qml rastona/qml/WMuell.qml rastona/qml/WServer.qml rastona/qml/WStarter.qml rastona/qml/Wahlzeile.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Entfernen"
 msgstr "Usuń"
 
@@ -1017,7 +1017,7 @@ msgstr "Drukarki"
 msgid "Auf diesem Rechner liegt keine Testseite."
 msgstr "Na tym komputerze nie ma strony próbnej."
 
-#: rastona/auskunft.py rastona/qml/KiFeld.qml rastona/qml/WKalender.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Sichern.qml rastona/qml/einstellungen/Tastenfang.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/windows/Windows.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/hausdinge.py rastona/qml/HausVerbinden.qml rastona/qml/KiFeld.qml rastona/qml/WKalender.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Sichern.qml rastona/qml/einstellungen/Tastenfang.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/windows/Windows.qml rastona/terminal.py
 msgid "Abbrechen"
 msgstr "Anuluj"
 
@@ -1029,7 +1029,7 @@ msgstr "Nie ma jeszcze kopii zapasowej"
 msgid "Geht der Rechner kaputt, sind deine Dateien weg. Mit einer USB-Platte richtest du in wenigen Minuten ein Backup ein."
 msgstr "Jeśli komputer się zepsuje, twoje pliki przepadną. Z dyskiem USB przygotujesz kopię zapasową w kilka minut."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgets.py
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgets.py
 msgid "Einrichten"
 msgstr "Przygotuj"
 
@@ -1050,7 +1050,7 @@ msgstr "Punkt przywracania przed każdą aktualizacją"
 msgid "Geht nach einem Update etwas nicht mehr, stellst du das System damit wieder zurück."
 msgstr "Jeśli po aktualizacji coś przestanie działać, przywrócisz nim system do poprzedniego stanu."
 
-#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/leuchttasten.py rastona/qml/WClaude.qml rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/hausdinge.py rastona/leuchttasten.py rastona/qml/WClaude.qml rastona/qml/backup/Rueckweg.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Einschalten"
 msgstr "Włącz"
 
@@ -1778,7 +1778,7 @@ msgstr "Urządzenie"
 msgid "{0} Kerne"
 msgstr "Rdzenie: {0}"
 
-#: rastona/auskunft.py rastona/daten/widgets.json rastona/fresser.py rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
+#: rastona/auskunft.py rastona/daten/hausfuehler.json rastona/daten/widgets.json rastona/fresser.py rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
 msgid "Arbeitsspeicher"
 msgstr "Pamięć"
 
@@ -5865,6 +5865,34 @@ msgstr "Niektóre urządzenia nie zdradzają stanu baterii. Nie ma ich wtedy na 
 msgid "Akkus ansehen"
 msgstr "Pokaż baterie"
 
+#: rastona/daten/anleitungen.json
+msgid "Lampen und Saugroboter steuern"
+msgstr "Sterowanie lampami i robotem sprzątającym"
+
+#: rastona/daten/anleitungen.json
+msgid "Hast du zuhause „Home Assistant“? Dann bedienst du alles direkt vom Schreibtisch."
+msgstr "Masz w domu „Home Assistant”? Wtedy sterujesz wszystkim prosto z pulpitu."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf die Uhr, dann auf den Stift und auf „Widget hinzufügen“. Nimm „Mein Zuhause“."
+msgstr "Kliknij zegar, potem ołówek i „Dodaj widżet”. Wybierz „Mój dom”."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf „Verbinden“ und melde dich im Browser an."
+msgstr "Kliknij „Połącz” i zaloguj się w przeglądarce."
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Klick auf eine Kachel schaltet. Zieh darauf, um das Licht heller oder dunkler zu machen."
+msgstr "Kliknięcie kafelka włącza lub wyłącza. Przeciągnij po nim, aby światło było jaśniejsze lub ciemniejsze."
+
+#: rastona/daten/anleitungen.json
+msgid "Der Pfeil zeigt alles. Beim Saugroboter tippst du die Räume an, die er saugen soll."
+msgstr "Strzałka pokazuje wszystko. Przy robocie dotknij pokoi, które ma odkurzyć."
+
+#: rastona/daten/anleitungen.json
+msgid "In den Einstellungen des Widgets kann auch dein Rechner etwas melden. Dann geht zum Beispiel beim Film das Licht aus."
+msgstr "W ustawieniach widżetu także twój komputer może coś zgłaszać. Wtedy na przykład podczas filmu gaśnie światło."
+
 #: rastona/daten/anleitungen.json rastona/qml/umzug/Umzug.qml
 msgid "Dateien von Windows holen"
 msgstr "Pobierz pliki z Windows"
@@ -6341,7 +6369,7 @@ msgstr "{t:ki-aus} natychmiast wyłącza AI, w każdej chwili."
 msgid "In der Stufe „Alles“ gelten viele dieser Grenzen nicht."
 msgstr "Na poziomie „Wszystko” wiele z tych granic nie obowiązuje."
 
-#: rastona/daten/anleitungen.json
+#: rastona/daten/anleitungen.json rastona/qml/HausKachel.qml
 msgid "Alles einstellen"
 msgstr "Ustaw wszystko"
 
@@ -6898,6 +6926,82 @@ msgstr "Nie udało się. Czy okno „Telefon” na komputerze jest jeszcze otwar
 #: rastona/daten/handy.html
 msgid "Mit „{0}“ teilen"
 msgstr "Udostępnij: „{0}”"
+
+#: rastona/daten/hausfuehler.json
+msgid "Rechner an"
+msgstr "Komputer włączony"
+
+#: rastona/daten/hausfuehler.json
+msgid "Zum Beispiel: Geht der Laptop aus, geht auch die Lampe am Schreibtisch aus."
+msgstr "Na przykład: gdy laptop się wyłącza, gaśnie też lampa na biurku."
+
+#: rastona/daten/hausfuehler.json
+msgid "Wird gerade benutzt"
+msgstr "Teraz w użyciu"
+
+#: rastona/daten/hausfuehler.json
+msgid "Aus, sobald fünf Minuten lang niemand Maus oder Tastatur anfasst."
+msgstr "Wyłączone, gdy przez pięć minut nikt nie dotyka myszy ani klawiatury."
+
+#: rastona/daten/hausfuehler.json
+msgid "Bildschirm gesperrt"
+msgstr "Ekran zablokowany"
+
+#: rastona/daten/hausfuehler.json
+msgid "Zum Beispiel: Die Steckdose lädt den Laptop nur, wenn er unter 30 % ist."
+msgstr "Na przykład: gniazdko ładuje laptop tylko wtedy, gdy ma mniej niż 30 %."
+
+#: rastona/daten/hausfuehler.json
+msgid "Akku lädt"
+msgstr "Bateria się ładuje"
+
+#: rastona/daten/hausfuehler.json
+msgid "Kamera benutzt"
+msgstr "Kamera w użyciu"
+
+#: rastona/daten/hausfuehler.json
+msgid "Zum Beispiel: In der Videokonferenz leuchtet vor der Tür eine Lampe rot."
+msgstr "Na przykład: podczas wideorozmowy lampa przed drzwiami świeci na czerwono."
+
+#: rastona/daten/hausfuehler.json
+msgid "Mikrofon benutzt"
+msgstr "Mikrofon w użyciu"
+
+#: rastona/daten/hausfuehler.json
+msgid "Musik oder Film spielt"
+msgstr "Gra muzyka lub film"
+
+#: rastona/daten/hausfuehler.json
+msgid "Zum Beispiel: Beim Film wird das Licht dunkler."
+msgstr "Na przykład: podczas filmu światło się ściemnia."
+
+#: rastona/daten/hausfuehler.json
+msgid "Daran merkt dein Zuhause, ob der Laptop am Schreibtisch steckt."
+msgstr "Po tym twój dom poznaje, czy laptop stoi podłączony na biurku."
+
+#: rastona/daten/hausfuehler.json rastona/daten/widgets.json
+msgid "Temperatur vom Prozessor"
+msgstr "Temperatura procesora"
+
+#: rastona/daten/hausfuehler.json
+msgid "Festplatte voll"
+msgstr "Zajęty dysk"
+
+#: rastona/daten/hausfuehler.json
+msgid "Zuletzt gestartet"
+msgstr "Ostatnie uruchomienie"
+
+#: rastona/daten/hausfuehler.json
+msgid "Name vom WLAN"
+msgstr "Nazwa Wi-Fi"
+
+#: rastona/daten/hausfuehler.json
+msgid "Programm im Vordergrund"
+msgstr "Program na wierzchu"
+
+#: rastona/daten/hausfuehler.json
+msgid "Nur der Name des Programms, nicht was du darin tust."
+msgstr "Tylko nazwa programu, nie to, co w nim robisz."
 
 #: rastona/daten/hilfen.json
 msgid "Ich sehe schlecht"
@@ -8168,7 +8272,7 @@ msgstr "Taśma bez końca"
 msgid "Für Experten: Alle Fenster liegen in einer langen Reihe. Win und Pfeil blättert. Gilt für alle Skins."
 msgstr "Dla ekspertów: wszystkie okna leżą w jednym długim rzędzie. Win i strzałka przewijają. Dotyczy wszystkich skórek."
 
-#: rastona/daten/optionen.json rastona/daten/system.json rastona/ki.py rastona/qml/KiFeld.qml rastona/qml/backup/Bastler.qml rastona/qml/backup/Rueckweg.qml
+#: rastona/daten/optionen.json rastona/daten/system.json rastona/hausdinge.py rastona/ki.py rastona/qml/KiFeld.qml rastona/qml/backup/Bastler.qml rastona/qml/backup/Rueckweg.qml
 msgid "Aus"
 msgstr "Wyłączone"
 
@@ -8476,7 +8580,7 @@ msgstr "Wieczorem obraz robi się cieplejszy. To przyjemniejsze dla oczu."
 msgid "blaulicht blaufilter redshift"
 msgstr "niebieskie światło filtr redshift"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/hausdinge.py
 msgid "Stärke"
 msgstr "Siła"
 
@@ -8608,7 +8712,7 @@ msgstr "Programy z dźwiękiem"
 msgid "Gerade spielt kein Programm Ton ab."
 msgstr "Teraz żaden program nie odtwarza dźwięku."
 
-#: rastona/daten/system.json rastona/qml/ErsteSchritte.qml rastona/qml/dateien/Inhalt.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/terminal.py
+#: rastona/daten/system.json rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/dateien/Inhalt.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/terminal.py
 msgid "Mehr"
 msgstr "Więcej"
 
@@ -8816,7 +8920,7 @@ msgstr "Wydajność z ładowarką"
 msgid "Nicht ändern"
 msgstr "Nie zmieniaj"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/hausdinge.py
 msgid "Sparsam"
 msgstr "Oszczędnie"
 
@@ -8901,7 +9005,7 @@ msgstr "Uśpij"
 msgid "Sperren"
 msgstr "Zablokuj"
 
-#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Leiste.qml rastona/qml/Startmenue.qml rastona/qml/WClaude.qml
+#: rastona/daten/system.json rastona/hausdinge.py rastona/qml/Ausschalten.qml rastona/qml/Leiste.qml rastona/qml/Startmenue.qml rastona/qml/WClaude.qml
 msgid "Ausschalten"
 msgstr "Wyłącz"
 
@@ -9697,7 +9801,7 @@ msgstr "Jak mocno potrząsać?"
 msgid "Leicht"
 msgstr "Lekko"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/hausdinge.py
 msgid "Mittel"
 msgstr "Średnio"
 
@@ -9841,7 +9945,7 @@ msgstr "Zdjęcia, pliki i powiadomienia"
 msgid "iphone android smartphone telefon kde connect qr code fotos übertragen airdrop whatsapp benachrichtigungen"
 msgstr "iphone android smartfon telefon komórka kde connect kod qr zdjęcia przesyłanie airdrop whatsapp powiadomienia"
 
-#: rastona/daten/system.json rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WClaude.qml rastona/qml/WDateien.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Wlan.qml rastona/qml/handy/Handy.qml
+#: rastona/daten/system.json rastona/qml/HausVerbinden.qml rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WClaude.qml rastona/qml/WDateien.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Wlan.qml rastona/qml/handy/Handy.qml
 msgid "Verbinden"
 msgstr "Połącz"
 
@@ -10062,7 +10166,7 @@ msgstr "Jak w skórce"
 msgid "Nur Knöpfe"
 msgstr "Tylko przyciski"
 
-#: rastona/daten/system.json rastona/ki.py rastona/qml/KiFeld.qml
+#: rastona/daten/system.json rastona/ki.py rastona/qml/KiFeld.qml rastona/qml/WHaus.qml
 msgid "Alles"
 msgstr "Wszystko"
 
@@ -10299,7 +10403,7 @@ msgstr "Sama Rastona przejmie go po następnym zalogowaniu."
 msgid "Buchstaben schärfen"
 msgstr "Wyostrzaj litery"
 
-#: rastona/daten/system.json rastona/qml/backup/Bastler.qml
+#: rastona/daten/system.json rastona/hausdinge.py rastona/qml/backup/Bastler.qml
 msgid "Stark"
 msgstr "Mocno"
 
@@ -11708,7 +11812,7 @@ msgstr "Folder, nazwa, format, czekanie"
 msgid "screenshot aufnahme ausschnitt snipping"
 msgstr "screenshot zrzut wycinek snipping"
 
-#: rastona/daten/system.json rastona/qml/ErsteSchritte.qml rastona/qml/anfang/USpeichern.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Inhalt.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/webseiten/Webseiten.qml
+#: rastona/daten/system.json rastona/qml/ErsteSchritte.qml rastona/qml/HausFeld.qml rastona/qml/anfang/USpeichern.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Inhalt.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/webseiten/Webseiten.qml
 msgid "Speichern"
 msgstr "Zapisz"
 
@@ -12116,7 +12220,7 @@ msgstr "Stopnie Celsjusza"
 msgid "Grad Fahrenheit"
 msgstr "Stopnie Fahrenheita"
 
-#: rastona/daten/widgets.json
+#: rastona/daten/widgets.json rastona/hausdinge.py
 msgid "Wind"
 msgstr "Wiatr"
 
@@ -12451,10 +12555,6 @@ msgstr "Mój komputer"
 #: rastona/daten/widgets.json
 msgid "Wie warm dein Computer ist und wie viel er zu tun hat"
 msgstr "Jak ciepły jest twój komputer i ile ma pracy"
-
-#: rastona/daten/widgets.json
-msgid "Temperatur vom Prozessor"
-msgstr "Temperatura procesora"
 
 #: rastona/daten/widgets.json
 msgid "Grafikkarte"
@@ -12895,6 +12995,50 @@ msgstr "Sprawdzaj co"
 #: rastona/daten/widgets.json
 msgid "Bescheid sagen, wenn etwas ausfällt"
 msgstr "Powiadom, gdy coś przestanie działać"
+
+#: rastona/daten/widgets.json rastona/qml/WHaus.qml
+msgid "Mein Zuhause"
+msgstr "Mój dom"
+
+#: rastona/daten/widgets.json
+msgid "Lampen, Heizung, Saugroboter und alles andere aus Home Assistant"
+msgstr "Lampy, ogrzewanie, robot sprzątający i wszystko inne z Home Assistant"
+
+#: rastona/daten/widgets.json
+msgid "Kacheln nebeneinander"
+msgstr "Kafelki obok siebie"
+
+#: rastona/daten/widgets.json
+msgid "Kacheln, bevor „Mehr zeigen“ kommt"
+msgstr "Kafelki, zanim pojawi się „Pokaż więcej”"
+
+#: rastona/daten/widgets.json
+msgid "Auf der Kachel ziehen macht heller und dunkler"
+msgstr "Przeciąganie po kafelku rozjaśnia i ściemnia"
+
+#: rastona/daten/widgets.json
+msgid "In Räumen auch Einstellungen und Messwerte zeigen"
+msgstr "W pokojach pokazuj też ustawienia i pomiary"
+
+#: rastona/daten/widgets.json
+msgid "Karte vom Saugroboter drehen"
+msgstr "Obróć mapę robota"
+
+#: rastona/daten/widgets.json
+msgid "gar nicht"
+msgstr "wcale"
+
+#: rastona/daten/widgets.json
+msgid "nach rechts"
+msgstr "w prawo"
+
+#: rastona/daten/widgets.json
+msgid "auf den Kopf"
+msgstr "do góry nogami"
+
+#: rastona/daten/widgets.json
+msgid "nach links"
+msgstr "w lewo"
 
 #: rastona/daten/widgets.json rastona/qml/WClaude.qml rastona/widgets.py
 msgid "Neues von Claude"
@@ -15405,6 +15549,10 @@ msgid "Uhr stellen (NTP)"
 msgstr "Ustawianie zegara (NTP)"
 
 #: rastona/fehlersuche.py
+msgid "Widget „Mein Zuhause“ zu Home Assistant im Heimnetz, oder der Anschluss aus dessen Adresse"
+msgstr "Widżet „Mój dom” do Home Assistant w sieci domowej albo port z jego adresu"
+
+#: rastona/fehlersuche.py
 msgid "SSH, oder der Anschluss, der beim Server eingetragen ist"
 msgstr "SSH albo port wpisany przy serwerze"
 
@@ -15944,7 +16092,7 @@ msgstr "Bluetooth nie daje się włączyć. Czy komputer ma do tego klawisz albo
 msgid "Das hat nicht geklappt. Ist das Gerät an und in der Nähe?"
 msgstr "Nie udało się. Czy urządzenie jest włączone i blisko?"
 
-#: rastona/funk.py rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WClaude.qml rastona/qml/WDateien.qml rastona/qml/einstellungen/Wlan.qml
+#: rastona/funk.py rastona/qml/HausVerbinden.qml rastona/qml/KalenderListe.qml rastona/qml/Schnell.qml rastona/qml/WClaude.qml rastona/qml/WDateien.qml rastona/qml/WHaus.qml rastona/qml/einstellungen/Wlan.qml
 msgid "Verbinde …"
 msgstr "Łączenie…"
 
@@ -17395,6 +17543,374 @@ msgstr "to nie plik: {0}"
 msgid "Vom Rechner ({0}).zip"
 msgstr "Z komputera ({0}).zip"
 
+#: rastona/haus.py rastona/hausdienst.py
+msgid "Die Verbindung ist abgerissen."
+msgstr "Połączenie zostało przerwane."
+
+#: rastona/haus.py
+msgid "Getrennt. Das Token gilt in Home Assistant noch, dort kannst du es unter deinem Profil löschen."
+msgstr "Rozłączono. Token nadal działa w Home Assistant; możesz go tam usunąć w swoim profilu."
+
+#: rastona/haus.py
+msgid "Getrennt."
+msgstr "Rozłączono."
+
+#: rastona/haus.py
+msgid "Getrennt. Home Assistant war dabei nicht erreichbar. Lösche den Zugang dort unter deinem Profil."
+msgstr "Rozłączono. Home Assistant był niedostępny. Usuń tam dostęp w swoim profilu."
+
+#: rastona/haus.py rastona/hausdienst.py rastona/qml/WHaus.qml
+msgid "Home Assistant"
+msgstr "Home Assistant"
+
+#: rastona/hausdienst.py rastona/hausnetz.py
+msgid "Unter dieser Adresse antwortet kein Home Assistant."
+msgstr "Pod tym adresem nie odpowiada Home Assistant."
+
+#: rastona/hausdienst.py
+msgid "Geschafft!"
+msgstr "Gotowe!"
+
+#: rastona/hausdienst.py
+msgid "Du kannst diese Seite schließen. Weiter geht es im Widget."
+msgstr "Możesz zamknąć tę stronę. Dalej idzie w widżecie."
+
+#: rastona/hausdienst.py
+msgid "Bitte fang im Widget noch einmal an."
+msgstr "Zacznij jeszcze raz w widżecie."
+
+#: rastona/hausdienst.py
+msgid "Die Anmeldung hat zu lange gedauert. Bitte noch einmal versuchen."
+msgstr "Logowanie trwało za długo. Spróbuj jeszcze raz."
+
+#: rastona/hausdienst.py
+msgid "Home Assistant hat die Anmeldung nicht angenommen. Bitte noch einmal versuchen."
+msgstr "Home Assistant nie przyjął logowania. Spróbuj jeszcze raz."
+
+#: rastona/hausdienst.py
+msgid "Home Assistant kennt dieses Token nicht."
+msgstr "Home Assistant nie zna tego tokena."
+
+#: rastona/hausdienst.py
+msgid "Das ist kein Token."
+msgstr "To nie jest token."
+
+#: rastona/hausdienst.py
+msgid "Home Assistant kennt diesen Rechner nicht mehr. Bitte noch einmal anmelden."
+msgstr "Home Assistant nie zna już tego komputera. Zaloguj się ponownie."
+
+#: rastona/hausdienst.py rastona/hausnetz.py
+msgid "Home Assistant antwortet nicht. Ist es an, und bist du im selben Netz?"
+msgstr "Home Assistant nie odpowiada. Czy jest włączony i czy jesteś w tej samej sieci?"
+
+#: rastona/hausdienst.py
+msgid "Home Assistant ist gerade nicht erreichbar."
+msgstr "Home Assistant jest teraz niedostępny."
+
+#: rastona/hausdienst.py
+msgid "Diese Fassung von Home Assistant hat keine Zeichen zum Holen."
+msgstr "Ta wersja Home Assistant nie ma ikon do pobrania."
+
+#: rastona/hausdienst.py
+msgid "In Home Assistant fehlt der Baustein „mobile_app“. Er gehört zu „default_config“."
+msgstr "W Home Assistant brakuje składnika „mobile_app”. Należy on do „default_config”."
+
+#: rastona/hausdienst.py
+msgid "Home Assistant hat diesen Rechner nicht aufgenommen."
+msgstr "Home Assistant nie dodał tego komputera."
+
+#: rastona/hausdienst.py
+msgid "Home Assistant, dieser Rechner"
+msgstr "Home Assistant, ten komputer"
+
+#: rastona/hausdienst.py
+msgid "In Home Assistant hat jemand diesen Rechner gelöscht. Die Daten sind deshalb aus."
+msgstr "Ktoś usunął ten komputer w Home Assistant. Dlatego dane nie są już wysyłane."
+
+#: rastona/hausdienst.py
+msgid "Home Assistant nimmt die Daten gerade nicht an."
+msgstr "Home Assistant nie przyjmuje teraz danych."
+
+#: rastona/hausdienst.py
+msgid "Das geht hier nicht."
+msgstr "To tutaj nie działa."
+
+#: rastona/hausdinge.py
+msgid "Leise"
+msgstr "Cicho"
+
+#: rastona/hausdinge.py
+msgid "Sanft"
+msgstr "Delikatnie"
+
+#: rastona/hausdinge.py
+msgid "Niedrig"
+msgstr "Nisko"
+
+#: rastona/hausdinge.py
+msgid "Turbo"
+msgstr "Turbo"
+
+#: rastona/hausdinge.py
+msgid "Voll"
+msgstr "Pełna moc"
+
+#: rastona/hausdinge.py
+msgid "Wenig"
+msgstr "Mało"
+
+#: rastona/hausdinge.py rastona/qml/Farbwahl.qml
+msgid "Eigene"
+msgstr "Własne"
+
+#: rastona/hausdinge.py
+msgid "nicht erreichbar"
+msgstr "niedostępne"
+
+#. {0} = a['latest_version']
+#: rastona/hausdinge.py
+msgid "Neu: {0}"
+msgstr "Nowe: {0}"
+
+#: rastona/hausdinge.py rastona/qml/einstellungen/Automatik.qml
+msgid "Eingeschaltet"
+msgstr "Włączona"
+
+#: rastona/hausdinge.py rastona/qml/Farbwahl.qml rastona/qml/Schnell.qml rastona/qml/einstellungen/Bildschirme.qml
+msgid "Helligkeit"
+msgstr "Jasność"
+
+#: rastona/hausdinge.py
+msgid "Warm oder kalt"
+msgstr "Ciepło czy zimno"
+
+#: rastona/hausdinge.py
+msgid "Effekt"
+msgstr "Efekt"
+
+#: rastona/hausdinge.py
+msgid "Läuft von allein"
+msgstr "Działa samo"
+
+#: rastona/hausdinge.py
+msgid "Jetzt ausführen"
+msgstr "Uruchom teraz"
+
+#: rastona/hausdinge.py
+msgid "Aktivieren"
+msgstr "Aktywuj"
+
+#: rastona/hausdinge.py
+msgctxt "rastona/hausdinge.py"
+msgid "Anhalten"
+msgstr "Zatrzymaj"
+
+#: rastona/hausdinge.py rastona/qml/dateien/Rechte.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/windows/Windows.qml
+msgid "Starten"
+msgstr "Uruchom"
+
+#: rastona/hausdinge.py
+msgid "Drücken"
+msgstr "Naciśnij"
+
+#: rastona/hausdinge.py
+msgid "Wunschtemperatur"
+msgstr "Żądana temperatura"
+
+#: rastona/hausdinge.py
+msgid "Mindestens"
+msgstr "Co najmniej"
+
+#: rastona/hausdinge.py
+msgid "Höchstens"
+msgstr "Najwyżej"
+
+#: rastona/hausdinge.py
+msgid "Betriebsart"
+msgstr "Tryb pracy"
+
+#: rastona/hausdinge.py rastona/qml/WWetter.qml
+msgid "Luftfeuchte"
+msgstr "Wilgotność"
+
+#: rastona/hausdinge.py
+msgid "Voreinstellung"
+msgstr "Ustawienie wstępne"
+
+#: rastona/hausdinge.py
+msgid "Gebläse"
+msgstr "Nawiew"
+
+#: rastona/hausdinge.py
+msgid "Lamellen"
+msgstr "Lamele"
+
+#: rastona/hausdinge.py
+msgid "Lamellen seitlich"
+msgstr "Lamele na boki"
+
+#: rastona/hausdinge.py
+msgid "Abwesend"
+msgstr "Poza domem"
+
+#: rastona/hausdinge.py
+msgid "Auf"
+msgstr "Otwórz"
+
+#: rastona/hausdinge.py
+msgid "Stopp"
+msgstr "Stop"
+
+#: rastona/hausdinge.py
+msgctxt "rastona/hausdinge.py"
+msgid "Zu"
+msgstr "Zamknij"
+
+#: rastona/hausdinge.py rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "Offen"
+msgstr "Otwarty"
+
+#: rastona/hausdinge.py
+msgid "Neigung"
+msgstr "Nachylenie"
+
+#: rastona/hausdinge.py
+msgid "Lamellen auf"
+msgstr "Otwórz lamele"
+
+#: rastona/hausdinge.py
+msgid "Lamellen zu"
+msgstr "Zamknij lamele"
+
+#: rastona/hausdinge.py
+msgid "Schwenken"
+msgstr "Obracanie"
+
+#: rastona/hausdinge.py
+msgid "Richtung"
+msgstr "Kierunek"
+
+#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/HausGeraet.qml rastona/qml/Menue.qml rastona/qml/Rundgang.qml rastona/qml/Setupwahl.qml rastona/qml/WDateien.qml rastona/qml/Zeit.qml rastona/qml/anfang/UNetzsuche.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Rahmen.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py
+msgid "Zurück"
+msgstr "Wstecz"
+
+#: rastona/hausdinge.py
+msgctxt "rastona/hausdinge.py"
+msgid "Pause"
+msgstr "Pauza"
+
+#: rastona/hausdinge.py rastona/qml/WMusik.qml
+msgid "Abspielen"
+msgstr "Odtwórz"
+
+#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
+msgid "Weiter"
+msgstr "Dalej"
+
+#: rastona/hausdinge.py rastona/tasten.py
+msgid "Leiser"
+msgstr "Ciszej"
+
+#: rastona/hausdinge.py rastona/tasten.py
+msgid "Lauter"
+msgstr "Głośniej"
+
+#: rastona/hausdinge.py
+msgid "Quelle"
+msgstr "Źródło"
+
+#: rastona/hausdinge.py
+msgid "Klang"
+msgstr "Dźwięk"
+
+#: rastona/hausdinge.py
+msgid "Zufällige Reihenfolge"
+msgstr "Losowa kolejność"
+
+#: rastona/hausdinge.py rastona/qml/WPasswort.qml
+msgid "Abschließen"
+msgstr "Zamknij na klucz"
+
+#: rastona/hausdinge.py rastona/qml/WHaus.qml rastona/qml/umzug/Umzug.qml
+msgid "Aufschließen"
+msgstr "Otwórz"
+
+#: rastona/hausdinge.py
+msgid "Tür öffnen"
+msgstr "Otwórz drzwi"
+
+#: rastona/hausdinge.py rastona/qml/WidgetWahl.qml
+msgid "Zuhause"
+msgstr "Dom"
+
+#: rastona/hausdinge.py
+msgid "Nacht"
+msgstr "Noc"
+
+#: rastona/hausdinge.py
+msgid "Urlaub"
+msgstr "Urlop"
+
+#: rastona/hausdinge.py
+msgid "Weitersaugen"
+msgstr "Odkurzaj dalej"
+
+#: rastona/hausdinge.py
+msgid "Saugen"
+msgstr "Odkurzaj"
+
+#: rastona/hausdinge.py
+msgid "Zur Station"
+msgstr "Do stacji"
+
+#: rastona/hausdinge.py
+msgid "Wo bist du?"
+msgstr "Gdzie jesteś?"
+
+#: rastona/hausdinge.py
+msgid "Nur diese Stelle"
+msgstr "Tylko to miejsce"
+
+#: rastona/hausdinge.py
+msgid "Saugkraft"
+msgstr "Siła ssania"
+
+#: rastona/hausdinge.py
+msgid "Mähen"
+msgstr "Koś trawę"
+
+#: rastona/hausdinge.py
+msgid "Weiterlaufen"
+msgstr "Wznów"
+
+#: rastona/hausdinge.py rastona/qml/WHaus.qml
+msgid "Weniger"
+msgstr "Mniej"
+
+#: rastona/hausdinge.py
+msgid "Auf Anfang"
+msgstr "Od początku"
+
+#: rastona/hausdinge.py
+msgid "Wird eingerichtet"
+msgstr "Konfigurowanie"
+
+#: rastona/hausdinge.py
+msgid "Eingerichtet"
+msgstr "Skonfigurowano"
+
+#: rastona/hausdinge.py rastona/qml/Zeit.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Inhalt.qml
+msgid "Neu"
+msgstr "Nowe"
+
+#: rastona/hausdinge.py rastona/qml/WWetter.qml
+msgid "Luftdruck"
+msgstr "Ciśnienie"
+
+#: rastona/hausdinge.py
+msgid "gibt es nicht mehr"
+msgstr "już nie istnieje"
+
 #: rastona/hausmeister.py
 msgid "sink_properties='device.description=\"Alle Lautsprecher\"'"
 msgstr "sink_properties='device.description=\"Wszystkie głośniki\"'"
@@ -17459,6 +17975,42 @@ msgstr "komputer się wyłączy."
 #: rastona/hausmeister.py
 msgid " Steck das Ladekabel an, dann bleibt er an."
 msgstr " Podłącz ładowarkę, to zostanie włączony."
+
+#: rastona/hausnetz.py rastona/holen.py rastona/webseiten.py
+msgid "Diese Adresse stimmt nicht."
+msgstr "Ten adres się nie zgadza."
+
+#: rastona/hausnetz.py
+msgid "Dieses Netz ist neu. Zur Sicherheit verbindet sich Rastona hier nicht von allein."
+msgstr "Ta sieć jest nowa. Dla bezpieczeństwa Rastona nie łączy się tu sama."
+
+#: rastona/hausnetz.py
+msgid "Dieser Name ist im Netz nicht bekannt. Stimmt die Adresse, und ist Home Assistant an?"
+msgstr "Ta nazwa nie jest znana w sieci. Czy adres jest dobry i czy Home Assistant jest włączony?"
+
+#: rastona/hausnetz.py
+msgid "Außerhalb vom Heimnetz geht es nur verschlüsselt. Die Adresse muss mit https:// anfangen."
+msgstr "Poza siecią domową działa to tylko szyfrowane. Adres musi zaczynać się od https://."
+
+#: rastona/hausnetz.py
+msgid "Dem Zertifikat dieser Adresse vertraut dein Rechner nicht. Nimm die Adresse, die im Browser ohne Warnung aufgeht."
+msgstr "Twój komputer nie ufa certyfikatowi tego adresu. Użyj adresu, który otwiera się w przeglądarce bez ostrzeżenia."
+
+#: rastona/hausnetz.py rastona/holen.py
+msgid "Die Antwort ist zu groß."
+msgstr "Odpowiedź jest za duża."
+
+#: rastona/hausnetz.py
+msgid "Unter dieser Adresse antwortet kein Home Assistant. Steht ein Vermittler davor, muss er WebSockets durchlassen."
+msgstr "Pod tym adresem nie odpowiada Home Assistant. Jeśli stoi przed nim proxy, musi przepuszczać WebSockety."
+
+#: rastona/hausnetz.py rastona/holen.py
+msgid "Die Antwort ist nicht lesbar."
+msgstr "Nie da się odczytać odpowiedzi."
+
+#: rastona/hausnetz.py
+msgid "Home Assistant hat aufgelegt. Bitte noch einmal versuchen."
+msgstr "Home Assistant zerwał połączenie. Spróbuj jeszcze raz."
 
 #: rastona/hilfen.py
 msgid "rastona: Hilfsprogramme:"
@@ -17552,10 +18104,6 @@ msgstr "Pod tym adresem niczego nie ma."
 msgid "Zu viele Anfragen. Bitte später noch einmal."
 msgstr "Za dużo zapytań. Spróbuj później."
 
-#: rastona/holen.py rastona/webseiten.py
-msgid "Diese Adresse stimmt nicht."
-msgstr "Ten adres się nie zgadza."
-
 #: rastona/holen.py
 msgid "Passwörter gehen nur über sichere Adressen. Die Adresse muss mit https:// anfangen."
 msgstr "Hasła idą tylko przez bezpieczne adresy. Adres musi zaczynać się od https://."
@@ -17574,16 +18122,8 @@ msgid "Der Rechner antwortet nicht."
 msgstr "Komputer nie odpowiada."
 
 #: rastona/holen.py
-msgid "Die Antwort ist zu groß."
-msgstr "Odpowiedź jest za duża."
-
-#: rastona/holen.py
 msgid "Diese Adresse führt im Kreis."
 msgstr "Ten adres prowadzi w kółko."
-
-#: rastona/holen.py
-msgid "Die Antwort ist nicht lesbar."
-msgstr "Nie da się odczytać odpowiedzi."
 
 #: rastona/holen.py
 msgid "Die Zugangsdaten fehlen. Bitte neu verbinden."
@@ -20349,7 +20889,7 @@ msgstr "z {0}"
 msgid "Ordner öffnen"
 msgstr "Otwórz folder"
 
-#: rastona/qml/DateiListe.qml rastona/qml/WClaude.qml rastona/qml/WNachrichten.qml rastona/qml/WTermine.qml
+#: rastona/qml/DateiListe.qml rastona/qml/WClaude.qml rastona/qml/WHaus.qml rastona/qml/WNachrichten.qml rastona/qml/WTermine.qml
 msgid "Mehr zeigen"
 msgstr "Pokaż więcej"
 
@@ -20398,7 +20938,7 @@ msgstr "Już pobrane"
 msgid "{0} MB zum Laden"
 msgstr "Do pobrania: {0} MB"
 
-#: rastona/qml/Diktat.qml
+#: rastona/qml/Diktat.qml rastona/qml/WHaus.qml
 msgid "Noch einmal versuchen"
 msgstr "Spróbuj jeszcze raz"
 
@@ -20508,10 +21048,6 @@ msgstr "Udało się! {0}"
 msgid "Klick auf „Weiter“."
 msgstr "Kliknij „Dalej”."
 
-#: rastona/qml/ErsteSchritte.qml rastona/qml/Menue.qml rastona/qml/Rundgang.qml rastona/qml/Setupwahl.qml rastona/qml/WDateien.qml rastona/qml/Zeit.qml rastona/qml/anfang/UNetzsuche.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Rahmen.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py
-msgid "Zurück"
-msgstr "Wstecz"
-
 #. {0} = (fenster.nr + 1)
 #. {1} = fenster.kapitel.seiten.length
 #: rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml
@@ -20521,10 +21057,6 @@ msgstr "Strona {0} z {1}"
 #: rastona/qml/ErsteSchritte.qml rastona/qml/dateien/Auftraege.qml
 msgid "Auslassen"
 msgstr "Pomiń"
-
-#: rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
-msgid "Weiter"
-msgstr "Dalej"
 
 #: rastona/qml/ErsteSchritte.qml
 msgid "Du hast alles geschafft!"
@@ -20561,10 +21093,6 @@ msgid "wie im Skin"
 msgstr "jak w skórce"
 
 #: rastona/qml/Farbwahl.qml
-msgid "Eigene"
-msgstr "Własne"
-
-#: rastona/qml/Farbwahl.qml
 msgid "Farbton"
 msgstr "Odcień"
 
@@ -20581,10 +21109,6 @@ msgstr "Nasycenie"
 #: rastona/qml/Farbwahl.qml
 msgid "{0} Sättigung"
 msgstr "{0}: nasycenie"
-
-#: rastona/qml/Farbwahl.qml rastona/qml/Schnell.qml rastona/qml/einstellungen/Bildschirme.qml
-msgid "Helligkeit"
-msgstr "Jasność"
 
 #. {0} = feld.name
 #: rastona/qml/Farbwahl.qml
@@ -20628,6 +21152,236 @@ msgstr " albo naciśnij {0}."
 #: rastona/qml/Filmzeichen.qml
 msgid "Gleich geht es los"
 msgstr "Zaraz się zacznie"
+
+#: rastona/qml/HausFeld.qml
+msgid "Kerzenlicht"
+msgstr "Światło świecy"
+
+#: rastona/qml/HausFeld.qml
+msgid "Rot"
+msgstr "Czerwony"
+
+#: rastona/qml/HausFeld.qml
+msgid "Orange"
+msgstr "Pomarańczowy"
+
+#: rastona/qml/HausFeld.qml
+msgid "Gelb"
+msgstr "Żółty"
+
+#: rastona/qml/HausFeld.qml
+msgid "Grün"
+msgstr "Zielony"
+
+#: rastona/qml/HausFeld.qml
+msgid "Türkis"
+msgstr "Turkusowy"
+
+#: rastona/qml/HausFeld.qml
+msgid "Blau"
+msgstr "Niebieski"
+
+#: rastona/qml/HausFeld.qml
+msgid "Lila"
+msgstr "Fioletowy"
+
+#: rastona/qml/HausFeld.qml
+msgid "Rosa"
+msgstr "Różowy"
+
+#: rastona/qml/HausFeld.qml rastona/qml/WPasswort.qml
+msgid "Code"
+msgstr "Kod"
+
+#: rastona/qml/HausFeld.qml rastona/qml/Sicher.qml
+msgid "Wirklich?"
+msgstr "Na pewno?"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Lädt …"
+msgstr "Wczytuję …"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Hole das Bild …"
+msgstr "Pobieram obraz …"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Home Assistant erreicht dieses Gerät gerade nicht. Ist es an und hat Strom?"
+msgstr "Home Assistant nie ma teraz łączności z tym urządzeniem. Czy jest włączone i ma prąd?"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Gehört dazu"
+msgstr "Należy do tego"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Einstellungen und Messwerte"
+msgstr "Ustawienia i pomiary"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Aus den Favoriten nehmen"
+msgstr "Usuń z ulubionych"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Zu den Favoriten"
+msgstr "Dodaj do ulubionych"
+
+#: rastona/qml/HausGeraet.qml
+msgid "Als eigenes Widget"
+msgstr "Jako osobny widżet"
+
+#: rastona/qml/HausGeraet.qml
+msgid "In Home Assistant zeigen"
+msgstr "Pokaż w Home Assistant"
+
+#: rastona/qml/HausKachel.qml
+msgid "Öffnet die Regler"
+msgstr "Otwiera regulację"
+
+#. {0} = kachel.d.name
+#: rastona/qml/HausKachel.qml
+msgid "Alles einstellen: {0}"
+msgstr "Ustaw wszystko: {0}"
+
+#: rastona/qml/HausRechner.qml
+msgid "Dieser Rechner in Home Assistant"
+msgstr "Ten komputer w Home Assistant"
+
+#: rastona/qml/HausRechner.qml
+msgid "Dein Zuhause kann merken, was am Rechner los ist. Zum Beispiel wird das Licht dunkler, wenn ein Film läuft, oder vor der Tür leuchtet eine Lampe rot, wenn die Kamera an ist."
+msgstr "Twój dom może zauważyć, co dzieje się na komputerze. Na przykład światło ściemnia się podczas filmu albo lampa przed drzwiami świeci na czerwono, gdy kamera jest włączona."
+
+#: rastona/qml/HausRechner.qml
+msgid "Daten an Home Assistant geben"
+msgstr "Przekazuj dane do Home Assistant"
+
+#: rastona/qml/HausRechner.qml
+msgid "Nachrichten von Home Assistant zeigen"
+msgstr "Pokazuj wiadomości z Home Assistant"
+
+#. {0} = r.d.name
+#: rastona/qml/HausRechner.qml
+msgid "Home Assistant kennt diesen Rechner jetzt als „{0}“."
+msgstr "Home Assistant zna teraz ten komputer jako „{0}”."
+
+#: rastona/qml/HausRechner.qml
+msgid "Melde den Rechner an …"
+msgstr "Zgłaszam komputer …"
+
+#: rastona/qml/HausRechner.qml
+msgid "Was darf es wissen?"
+msgstr "Co może wiedzieć?"
+
+#: rastona/qml/HausRechner.qml
+msgid "Automation in Home Assistant anlegen"
+msgstr "Utwórz automatyzację w Home Assistant"
+
+#. {0} = s.v.akku
+#: rastona/qml/HausSauger.qml
+msgid ", Akku {0} %"
+msgstr ", bateria {0} %"
+
+#: rastona/qml/HausSauger.qml
+msgid "Karte vom Saugroboter"
+msgstr "Mapa robota sprzątającego"
+
+#: rastona/qml/HausSauger.qml
+msgid "Karte kleiner"
+msgstr "Mniejsza mapa"
+
+#: rastona/qml/HausSauger.qml
+msgid "Karte größer"
+msgstr "Większa mapa"
+
+#: rastona/qml/HausSauger.qml
+msgid "In dieser Reihenfolge:"
+msgstr "W tej kolejności:"
+
+#: rastona/qml/HausSauger.qml
+msgid "Nur einzelne Räume? Tippe sie an:"
+msgstr "Tylko niektóre pokoje? Dotknij ich:"
+
+#: rastona/qml/HausSauger.qml
+msgid "Diesen Raum saugen"
+msgstr "Odkurz ten pokój"
+
+#: rastona/qml/HausSauger.qml
+msgid "Diese Räume saugen"
+msgstr "Odkurz te pokoje"
+
+#: rastona/qml/HausSauger.qml
+msgid "Dieser Sauger kann einzelne Räume saugen. Dafür muss Home Assistant einmal wissen, welcher Raum auf seiner Karte welcher ist."
+msgstr "Ten robot umie odkurzać pojedyncze pokoje. Home Assistant musi tylko raz się dowiedzieć, który pokój na mapie jest który."
+
+#: rastona/qml/HausSauger.qml
+msgid "In Home Assistant festlegen"
+msgstr "Ustal w Home Assistant"
+
+#. {0} = H.rund(t.f.ist)
+#: rastona/qml/HausThermostat.qml
+msgid "Jetzt {0}°"
+msgstr "Teraz {0}°"
+
+#: rastona/qml/HausThermostat.qml
+msgid "Kälter"
+msgstr "Zimniej"
+
+#: rastona/qml/HausThermostat.qml
+msgid "Wärmer"
+msgstr "Cieplej"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Lampen, Heizung, Saugroboter und mehr von hier aus bedienen. Dafür brauchst du zuhause das Programm Home Assistant."
+msgstr "Steruj stąd lampami, ogrzewaniem, robotem sprzątającym i nie tylko. Potrzebujesz do tego w domu programu Home Assistant."
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Suche Home Assistant bei dir zuhause …"
+msgstr "Szukam Home Assistant w twoim domu …"
+
+#. {0} = modelData
+#: rastona/qml/HausVerbinden.qml
+msgid "Verbinden mit {0}"
+msgstr "Połącz z {0}"
+
+#. {0} = v.lage.funde.join(", ")
+#: rastona/qml/HausVerbinden.qml
+msgid "Gefunden: {0}"
+msgstr "Znaleziono: {0}"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Von allein habe ich es nicht gefunden. Wie heißt die Adresse, unter der du Home Assistant im Browser öffnest?"
+msgstr "Nie udało mi się go znaleźć. Pod jakim adresem otwierasz Home Assistant w przeglądarce?"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Andere Adresse"
+msgstr "Inny adres"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Adresse von Home Assistant"
+msgstr "Adres Home Assistant"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Langlebiges Zugriffstoken (muss nicht sein)"
+msgstr "Długoterminowy token dostępu (nieobowiązkowy)"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Noch einmal suchen"
+msgstr "Szukaj jeszcze raz"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Dein Browser zeigt jetzt die Anmeldung von Home Assistant. Melde dich dort an, dann geht es hier von allein weiter."
+msgstr "Twoja przeglądarka pokazuje teraz logowanie do Home Assistant. Zaloguj się tam, a tutaj wszystko pójdzie dalej samo."
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Seite noch einmal öffnen"
+msgstr "Otwórz stronę jeszcze raz"
+
+#: rastona/qml/HausVerbinden.qml
+msgid "Dein Passwort sieht nur Home Assistant selbst, nicht Rastona."
+msgstr "Twoje hasło widzi tylko Home Assistant, nie Rastona."
+
+#: rastona/qml/HausVerlauf.qml
+msgid "vor 24 Stunden"
+msgstr "24 godziny temu"
 
 #: rastona/qml/KalenderListe.qml
 msgid "Name: dein Infomaniak-Kürzel, zum Beispiel AB12345. Passwort: ein Anwendungspasswort aus deinem Infomaniak-Konto."
@@ -21925,10 +22679,6 @@ msgstr "Także okno, które leży na pasku"
 msgid "Auch die {0} Fenster, die in der Leiste liegen"
 msgstr "Także okna, które leżą na pasku ({0})"
 
-#: rastona/qml/Sicher.qml
-msgid "Wirklich?"
-msgstr "Na pewno?"
-
 #. {0} = wahl.skin.name
 #: rastona/qml/SkinWahl.qml
 msgid "{0} anpassen"
@@ -22759,7 +23509,7 @@ msgstr "claude.ai w przeglądarce"
 msgid "Erlaube in den Einstellungen von claude.ai die Benachrichtigungen. Fragt der Browser nach, klick auf „Zulassen“. Was claude.ai dann meldet, steht auch hier."
 msgstr "Zezwól na powiadomienia w ustawieniach claude.ai. Jeśli przeglądarka zapyta, kliknij „Zezwól”. To, co potem zgłosi claude.ai, pojawi się też tutaj."
 
-#: rastona/qml/WClaude.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/handy/Handy.qml
+#: rastona/qml/WClaude.qml rastona/qml/WHaus.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/handy/Handy.qml
 msgid "Trennen"
 msgstr "Rozłącz"
 
@@ -23113,6 +23863,90 @@ msgstr "Dni z rzędu: {0}"
 msgid "Neue Gewohnheit"
 msgstr "Nowy nawyk"
 
+#: rastona/qml/WHaus.qml
+msgid "Du bist in einem anderen Netz als sonst. Ist das dein Zuhause, oder vertraust du diesem Netz?"
+msgstr "Jesteś w innej sieci niż zwykle. Czy to twój dom albo ufasz tej sieci?"
+
+#: rastona/qml/WHaus.qml
+msgid "Home Assistant kennt diesen Rechner nicht mehr. Bitte melde dich noch einmal an."
+msgstr "Home Assistant nie zna już tego komputera. Zaloguj się jeszcze raz."
+
+#: rastona/qml/WHaus.qml
+msgid "Der Schlüsselbund mit deinem Zugang ist abgeschlossen."
+msgstr "Pęk kluczy z twoim dostępem jest zamknięty."
+
+#: rastona/qml/WHaus.qml
+msgid "Ja, hier verbinden"
+msgstr "Tak, połącz tutaj"
+
+#: rastona/qml/WHaus.qml
+msgid "Neu anmelden"
+msgstr "Zaloguj się ponownie"
+
+#: rastona/qml/WHaus.qml
+msgid "Dein Browser zeigt jetzt die Anmeldung von Home Assistant."
+msgstr "Twoja przeglądarka pokazuje teraz logowanie do Home Assistant."
+
+#: rastona/qml/WHaus.qml
+msgid "Favoriten"
+msgstr "Ulubione"
+
+#: rastona/qml/WHaus.qml
+msgid "Weitere Räume"
+msgstr "Więcej pokoi"
+
+#: rastona/qml/WHaus.qml
+msgid "Suche nach Name oder Raum"
+msgstr "Szukaj według nazwy lub pokoju"
+
+#: rastona/qml/WHaus.qml
+msgid "1 Licht an"
+msgstr "Włączone światło: 1"
+
+#. {0} = r.an
+#: rastona/qml/WHaus.qml
+msgid "{0} Lichter an"
+msgstr "Włączone światła: {0}"
+
+#: rastona/qml/WHaus.qml
+msgid "1 Fenster oder Tür offen"
+msgstr "Otwarte okno lub drzwi: 1"
+
+#. {0} = r.offen
+#: rastona/qml/WHaus.qml
+msgid "{0} Fenster oder Türen offen"
+msgstr "Otwarte okna lub drzwi: {0}"
+
+#: rastona/qml/WHaus.qml
+msgid "Licht aus"
+msgstr "Zgaś światło"
+
+#: rastona/qml/WHaus.qml
+msgid "Diese Geräte hat Rastona ausgesucht. Mit dem Pfeil an einer Kachel öffnest du alles dazu, dort wählst du auch deine Favoriten."
+msgstr "Te urządzenia wybrała Rastona. Strzałka na kafelku otwiera wszystko, co do niego należy; tam wybierasz też ulubione."
+
+#: rastona/qml/WHaus.qml
+msgid "Hier stehen deine Favoriten."
+msgstr "Tutaj będą twoje ulubione."
+
+#: rastona/qml/WHaus.qml
+msgid "Dazu gibt es nichts."
+msgstr "Nic nie ma."
+
+#. {0} = (zuhause.lage.name || "Home Assistant")
+#. {1} = zuhause.lage.adresse
+#: rastona/qml/WHaus.qml
+msgid "Verbunden mit {0} ({1})"
+msgstr "Połączono z {0} ({1})"
+
+#: rastona/qml/WHaus.qml
+msgid "Favoriten ordnen"
+msgstr "Uporządkuj ulubione"
+
+#: rastona/qml/WHaus.qml
+msgid "Verbindung trennen"
+msgstr "Przerwij połączenie"
+
 #: rastona/qml/WKalender.qml
 msgid "Voriger Monat"
 msgstr "Poprzedni miesiąc"
@@ -23395,10 +24229,6 @@ msgid "Pause"
 msgstr "Pauza"
 
 #: rastona/qml/WMusik.qml
-msgid "Abspielen"
-msgstr "Odtwórz"
-
-#: rastona/qml/WMusik.qml
 msgid "Nächstes Stück"
 msgstr "Następny utwór"
 
@@ -23589,16 +24419,8 @@ msgid "Zu"
 msgstr "Zamknięte"
 
 #: rastona/qml/WPasswort.qml
-msgid "Abschließen"
-msgstr "Zamknij na klucz"
-
-#: rastona/qml/WPasswort.qml
 msgid "Ohne Namen"
 msgstr "Bez nazwy"
-
-#: rastona/qml/WPasswort.qml
-msgid "Code"
-msgstr "Kod"
 
 #: rastona/qml/WPasswort.qml
 msgid "Seite öffnen"
@@ -23937,14 +24759,6 @@ msgid "Ab {0} Uhr wird es wahrscheinlich nass."
 msgstr "Od godz. {0} prawdopodobnie będzie mokro."
 
 #: rastona/qml/WWetter.qml
-msgid "Luftfeuchte"
-msgstr "Wilgotność"
-
-#: rastona/qml/WWetter.qml
-msgid "Luftdruck"
-msgstr "Ciśnienie"
-
-#: rastona/qml/WWetter.qml
 msgid "Böen"
 msgstr "Porywy"
 
@@ -24148,10 +24962,6 @@ msgstr "Nie pokazuj więcej"
 msgid "Alle"
 msgstr "Wszystkie"
 
-#: rastona/qml/WidgetWahl.qml
-msgid "Zuhause"
-msgstr "Dom"
-
 #: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
 msgid "Schule"
 msgstr "Szkoła"
@@ -24324,10 +25134,6 @@ msgstr "Zmień widżety"
 #: rastona/qml/Zeit.qml
 msgid "{0} zurückholen"
 msgstr "Przywróć: {0}"
-
-#: rastona/qml/Zeit.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Inhalt.qml
-msgid "Neu"
-msgstr "Nowe"
 
 #: rastona/qml/Zeit.qml
 msgid "Jedes Widget kann auch auf dem Schreibtisch liegen. Dort lässt es sich verschieben und größer ziehen."
@@ -26919,10 +27725,6 @@ msgctxt "rastona/qml/dateien/Rechte.qml"
 msgid "Betreten"
 msgstr "Wchodzenie"
 
-#: rastona/qml/dateien/Rechte.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/windows/Windows.qml
-msgid "Starten"
-msgstr "Uruchom"
-
 #: rastona/qml/dateien/Rechte.qml
 msgid "Rechte auf alles darin übertragen"
 msgstr "Przenieś prawa na wszystko w środku"
@@ -27117,10 +27919,6 @@ msgstr "Nic jeszcze nie ustawiono. Dwa przykłady: o zachodzie słońca zmienia 
 #: rastona/qml/einstellungen/Automatik.qml
 msgid "Jeden Tag um {0} Uhr"
 msgstr "Codziennie o {0}"
-
-#: rastona/qml/einstellungen/Automatik.qml
-msgid "Eingeschaltet"
-msgstr "Włączona"
 
 #: rastona/qml/einstellungen/Automatik.qml
 msgid "Das passiert"
@@ -29821,10 +30619,6 @@ msgid "Weitere Platte"
 msgstr "Kolejny dysk"
 
 #: rastona/qml/umzug/Umzug.qml
-msgid "Aufschließen"
-msgstr "Otwórz"
-
-#: rastona/qml/umzug/Umzug.qml
 msgid "Rastona zählt noch …"
 msgstr "Rastona jeszcze liczy …"
 
@@ -29888,10 +30682,6 @@ msgstr "Nowy sejf"
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Gerade nicht da. Ist das Laufwerk angesteckt?"
 msgstr "Teraz go nie ma. Czy dysk jest podłączony?"
-
-#: rastona/qml/verschluesseln/Verschluesseln.qml
-msgid "Offen"
-msgstr "Otwarty"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Geschlossen"
@@ -32580,14 +33370,6 @@ msgstr "Kopiuj kolor z ekranu"
 #: rastona/tasten.py
 msgid "Ton und Licht"
 msgstr "Dźwięk i światło"
-
-#: rastona/tasten.py
-msgid "Lauter"
-msgstr "Głośniej"
-
-#: rastona/tasten.py
-msgid "Leiser"
-msgstr "Ciszej"
 
 #: rastona/tasten.py
 msgid "Ton aus und an"

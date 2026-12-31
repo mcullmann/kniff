@@ -153,6 +153,12 @@
  {"art": "server", "name": "Läuft alles?", "bild": "schild", "fuer": ["technik", "arbeit"], "waechst": "liste", "hilfe": "Grün oder rot: Webseiten, Server und Geräte im Blick", "einstellbar": true, "listen": {"liste": {"ziel": "", "text": ""}}, "vorgabe": {"liste": [], "takt": 60, "melden": true}, "mehr": [
   {"id": "takt", "name": "Nachsehen alle", "art": "regler", "von": 10, "bis": 3600, "schritt": 10, "einheit": "Sek."},
   {"id": "melden", "name": "Bescheid sagen, wenn etwas ausfällt", "art": "schalter"}]},
+ {"art": "haus", "name": "Mein Zuhause", "bild": "haus", "fuer": ["zuhause", "technik"], "waechst": "liste", "hilfe": "Lampen, Heizung, Saugroboter und alles andere aus Home Assistant", "einstellbar": true, "listen": {"liste": {"id": ""}}, "vorgabe": {"liste": [], "geraet": "", "raum": "", "spalten": 2, "anzahl": 8, "drehen": "0", "ziehen": true, "alles": false}, "mehr": [
+  {"id": "spalten", "name": "Kacheln nebeneinander", "art": "regler", "von": 1, "bis": 6, "schritt": 1, "einheit": ""},
+  {"id": "anzahl", "name": "Kacheln, bevor „Mehr zeigen“ kommt", "art": "regler", "von": 2, "bis": 40, "schritt": 1, "einheit": ""},
+  {"id": "ziehen", "name": "Auf der Kachel ziehen macht heller und dunkler", "art": "schalter"},
+  {"id": "alles", "name": "In Räumen auch Einstellungen und Messwerte zeigen", "art": "schalter"},
+  {"id": "drehen", "name": "Karte vom Saugroboter drehen", "art": "wahl", "werte": {"0": "gar nicht", "90": "nach rechts", "180": "auf den Kopf", "270": "nach links"}}]},
  {"art": "claude", "name": "Neues von Claude", "bild": "ki", "fuer": ["arbeit", "technik"], "waechst": "liste", "hilfe": "Sagt, wenn Claude fertig ist oder etwas von dir wissen will", "einstellbar": true, "vorgabe": {"zeigen": "alles", "anzahl": 5, "takt": 2, "melden": true}, "mehr": [
   {"id": "zeigen", "name": "Zeigen", "art": "wahl", "werte": {"alles": "Fragen und Fertiges", "fragen": "nur Fragen", "fertig": "nur Fertiges"}},
   {"id": "anzahl", "name": "Fertiges", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},

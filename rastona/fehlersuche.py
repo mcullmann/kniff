@@ -537,6 +537,7 @@ ANSCHLUESSE = (
     ("internet", AUSGANG, "TCP 443, TCP 80", "Webseiten, Updates, Wetter, Kalender, Programme laden"),
     ("internet", AUSGANG, "UDP und TCP 53", "Namen auflösen (DNS), meist nur bis zum Router"),
     ("internet", AUSGANG, "UDP 123", "Uhr stellen (NTP)"),
+    ("internet", AUSGANG, "TCP 8123", "Widget „Mein Zuhause“ zu Home Assistant im Heimnetz, oder der Anschluss aus dessen Adresse"),
     ("server", AUSGANG, "TCP 22", "SSH, oder der Anschluss, der beim Server eingetragen ist"),
     ("laufwerk", AUSGANG, "TCP 445", "Windows-Freigaben und NAS (SMB)"),
     ("laufwerk", AUSGANG, "TCP 22, 2049, 21, 443", "SFTP, NFS, FTP, WebDAV"),

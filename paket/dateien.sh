@@ -37,6 +37,7 @@ install -m 644 "$q/paket/rastona-verschluesseln.desktop" "$z/usr/share/applicati
 install -m 644 "$q/paket/rastona-verschluesseln.svg" "$z/usr/share/icons/hicolor/scalable/apps/rastona-verschluesseln.svg"
 install -m 644 "$q/paket/rastona-handy.desktop" "$z/usr/share/applications/rastona-handy.desktop"
 install -m 644 "$q/paket/rastona-handy.svg" "$z/usr/share/icons/hicolor/scalable/apps/rastona-handy.svg"
+install -m 644 "$q/paket/rastona-haus.svg" "$z/usr/share/icons/hicolor/scalable/apps/rastona-haus.svg"
 install -m 644 "$q/paket/rastona-fehlersuche.desktop" "$z/usr/share/applications/rastona-fehlersuche.desktop"
 install -m 644 "$q/paket/rastona-fehlersuche.svg" "$z/usr/share/icons/hicolor/scalable/apps/rastona-fehlersuche.svg"
 install -m 644 "$q/paket/rastona-backup.desktop" "$z/usr/share/applications/rastona-backup.desktop"

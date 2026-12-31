@@ -1,0 +1,19 @@
+[
+ {"id": "an", "name": "Rechner an", "hilfe": "Zum Beispiel: Geht der Laptop aus, geht auch die Lampe am Schreibtisch aus.", "typ": "binary_sensor", "klasse": "power", "zeichen": "laptop", "vorgabe": true},
+ {"id": "benutzt", "name": "Wird gerade benutzt", "hilfe": "Aus, sobald fünf Minuten lang niemand Maus oder Tastatur anfasst.", "typ": "binary_sensor", "klasse": "occupancy", "zeichen": "keyboard", "vorgabe": true},
+ {"id": "gesperrt", "name": "Bildschirm gesperrt", "typ": "binary_sensor", "zeichen": "monitor-lock", "vorgabe": true},
+ {"id": "akku", "name": "Akku", "hilfe": "Zum Beispiel: Die Steckdose lädt den Laptop nur, wenn er unter 30 % ist.", "typ": "sensor", "klasse": "battery", "einheit": "%", "art": "measurement", "zeichen": "battery", "vorgabe": true, "nur": "akku"},
+ {"id": "laedt", "name": "Akku lädt", "typ": "binary_sensor", "klasse": "battery_charging", "zeichen": "battery-charging", "vorgabe": true, "nur": "akku"},
+ {"id": "kamera", "name": "Kamera benutzt", "hilfe": "Zum Beispiel: In der Videokonferenz leuchtet vor der Tür eine Lampe rot.", "typ": "binary_sensor", "klasse": "running", "zeichen": "webcam", "vorgabe": true},
+ {"id": "mikrofon", "name": "Mikrofon benutzt", "typ": "binary_sensor", "klasse": "running", "zeichen": "microphone", "vorgabe": true},
+ {"id": "musik", "name": "Musik oder Film spielt", "hilfe": "Zum Beispiel: Beim Film wird das Licht dunkler.", "typ": "binary_sensor", "klasse": "running", "zeichen": "music", "vorgabe": true},
+ {"id": "spiel", "name": "Spielmodus", "typ": "binary_sensor", "klasse": "running", "zeichen": "controller", "vorgabe": true},
+ {"id": "bildschirme", "name": "Bildschirme", "hilfe": "Daran merkt dein Zuhause, ob der Laptop am Schreibtisch steckt.", "typ": "sensor", "zeichen": "monitor-multiple", "art": "measurement", "vorgabe": true},
+ {"id": "grad", "name": "Temperatur vom Prozessor", "typ": "sensor", "klasse": "temperature", "einheit": "°C", "art": "measurement", "zeichen": "thermometer", "vorgabe": false, "fein": true},
+ {"id": "cpu", "name": "Prozessor", "typ": "sensor", "einheit": "%", "art": "measurement", "zeichen": "cpu-64-bit", "vorgabe": false, "fein": true},
+ {"id": "ram", "name": "Arbeitsspeicher", "typ": "sensor", "einheit": "%", "art": "measurement", "zeichen": "memory", "vorgabe": false, "fein": true},
+ {"id": "platte", "name": "Festplatte voll", "typ": "sensor", "einheit": "%", "art": "measurement", "zeichen": "harddisk", "vorgabe": false, "fein": true},
+ {"id": "start", "name": "Zuletzt gestartet", "typ": "sensor", "klasse": "timestamp", "zeichen": "clock-start", "vorgabe": false, "fein": true},
+ {"id": "wlan", "name": "Name vom WLAN", "typ": "sensor", "zeichen": "wifi", "vorgabe": false, "fein": true, "privat": true},
+ {"id": "programm", "name": "Programm im Vordergrund", "hilfe": "Nur der Name des Programms, nicht was du darin tust.", "typ": "sensor", "zeichen": "application", "vorgabe": false, "fein": true, "privat": true}
+]
