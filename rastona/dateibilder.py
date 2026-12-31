@@ -3,17 +3,15 @@ import hashlib
 import os
 import re
 import shlex
-import subprocess
-import tempfile
 from configparser import ConfigParser, Error
 from html import escape
 from pathlib import Path
 
-from PyQt6.QtCore import QSize, Qt, QUrl
+from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QIcon, QImage, QImageReader
 from PyQt6.QtQuick import QQuickImageProvider
 
-from . import bilder, design, geheim
+from . import bilder, bildkasten, design, geheim
 from .skins import helligkeit, misch
 
 ZEICHEN = {
@@ -156,6 +154,18 @@ class Dateibilder(QQuickImageProvider):
         return bild, bild.size()
 
 
+class Fremdbilder(QQuickImageProvider):
+    """image://fremd/ADRESSE: ein Bild der Person in groß, gelesen im Kasten (bildkasten.py)"""
+
+    def __init__(self):
+        super().__init__(QQuickImageProvider.ImageType.Image)
+
+    def requestImage(self, kennung, groesse):
+        pfad = QUrl(QUrl.fromPercentEncoding(kennung.encode())).toLocalFile()
+        bild = bildkasten.lies(pfad, max(groesse.width(), groesse.height(), 64) if groesse.isValid() else 2400) if pfad else QImage()
+        return bild, bild.size()
+
+
 # ---------------------------------------------------------------- Vorschaubilder nach dem freedesktop-Standard
 def vorschauordner():
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "thumbnails"
@@ -206,31 +216,17 @@ def vorschau(uri, pfad, zeit, mime):
         return ""
     bild = QImage()
     if mime in SELBST:
-        l = QImageReader(str(pfad))
-        l.setAutoTransform(True)
-        g = l.size()
-        if g.isValid() and g.width() * g.height() > 400_000_000:
-            return ""
-        if g.isValid() and (max(g.width(), g.height()) > 512 or "svg" in mime):
-            l.setScaledSize(g.scaled(QSize(512, 512), Qt.AspectRatioMode.KeepAspectRatio))
-        bild = l.read()
-        if max(bild.width(), bild.height()) > 512:
-            bild = bild.scaled(512, 512, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        bild = bildkasten.lies(pfad)
     if bild.isNull():
         if BEFEHLE is None:
             BEFEHLE = thumbnailer()
         befehl = BEFEHLE.get(mime)
         if befehl:
-            with tempfile.TemporaryDirectory() as t:
-                aus = os.path.join(t, "bild.png")
-                ersatz = {"%i": str(pfad), "%u": uri, "%o": aus, "%s": "512"}
-                try:
-                    subprocess.run([ersatz.get(b, b) for b in befehl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
-                    bild = QImage(aus)
-                except (OSError, subprocess.TimeoutExpired):
-                    pass
+            bild = bildkasten.fremdes(befehl, pfad)
     gut = not bild.isNull()
     if not gut:
+        if not bildkasten.geht() or mime not in SELBST and not bildkasten.box():        # liegt nicht an der Datei: später noch einmal versuchen
+            return ""
         ziel = lager / "fail/rastona" / name
         bild = QImage(1, 1, QImage.Format.Format_ARGB32)
         bild.fill(0)

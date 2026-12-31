@@ -29,7 +29,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, fremdstarter, gaeste, geheim, hilfen, kifrage, programme, setups, skins, zuruf  # noqa: E402
+from . import bilder, bildkasten, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, fremdstarter, gaeste, geheim, hilfen, kifrage, programme, setups, skins, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}{zuruf.STANDXML}</interface></node>"""
@@ -1844,9 +1844,8 @@ class Dateien(QObject):
                 v = dateibilder.vorschau(uri, pfad, z["sek"], z["mime"])
                 aus["vorschau"] = QUrl.fromLocalFile(v).toString() + f"?{z['sek']}" if v else ""
                 if z["gruppe"] == "bild":
-                    from PyQt6.QtGui import QImageReader
-                    g = QImageReader(pfad).size()
-                    aus["masse"] = f"{g.width()} × {g.height()} Punkte" if g.isValid() else ""
+                    g = bildkasten.masse(pfad)
+                    aus["masse"] = f"{g[0]} × {g[1]} Punkte" if g else ""
                 elif z["gruppe"] in ("text", "code") or z["mime"].startswith("text/"):
                     try:
                         with open(pfad, "rb") as d:
@@ -2228,6 +2227,7 @@ def main(a):
     app.setFont(schrift)
     maschine = QQmlApplicationEngine()
     maschine.addImageProvider("datei", quelle)
+    maschine.addImageProvider("fremd", dateibilder.Fremdbilder())
     maschine.rootContext().setContextProperty("D", d)
     g = gaeste.Gaeste(app)
     maschine.rootContext().setContextProperty("G", g)

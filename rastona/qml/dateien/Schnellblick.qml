@@ -43,7 +43,7 @@ Popup {
                 property bool kaputt: false
                 onStatusChanged: if (status === Image.Error) kaputt = true
                 Connections { target: aus; function onUriChanged() { gross.kaputt = false; } }
-                source: !aus.d ? "" : kaputt ? aus.d.vorschau : s.e && s.e.gruppe === "bild" && s.e.uri.startsWith("file:") ? s.e.uri : aus.d.vorschau
+                source: !aus.d ? "" : kaputt ? aus.d.vorschau : s.e && s.e.gruppe === "bild" && s.e.uri.startsWith("file:") ? "image://fremd/" + encodeURIComponent(s.e.uri) : aus.d.vorschau
                 asynchronous: true; autoTransform: true; mipmap: true
                 fillMode: implicitWidth > width || implicitHeight > height || implicitWidth < 200 ? Image.PreserveAspectFit : Image.Pad
                 sourceSize: Qt.size(2400, 0)

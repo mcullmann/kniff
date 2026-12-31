@@ -9,6 +9,7 @@ Drei Teile:
 Das Verzeichnis liegt in ~/.cache/rastona/bildtext und ist nur für die eigene Person lesbar. Bilder verändert Rastona nicht.
 Andere Laufwerke bleiben außen vor. Das gilt auch für aufgeschlossene Tresore: Was darin steht, darf nicht unverschlüsselt im Verzeichnis landen.
 """
+import contextlib
 import fcntl
 import os
 import re
@@ -376,7 +377,7 @@ def aufruf(wo, ohne, zuegig):
     befehl = [sys.executable, "-I", os.path.abspath(__file__), wo, ohne, "zuegig" if zuegig else "sparsam"]
     from rastona import ki
     if ki.kasten_geht():
-        return befehl
+        return [*befehl, "riegel"]      # ohne bubblewrap verriegelt er sich selbst; geht auch das nicht, liest er nicht
     o = str(ordner())
     kasten = [shutil.which("bwrap"), "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
               "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/run"]
@@ -461,7 +462,19 @@ class Wache(QObject):
         p.deleteLater()
 
 
+def riegel():
+    """Dieser Vorgang darf ab jetzt nur noch lesen, sein Verzeichnis beschreiben und die Leseprogramme des Systems starten."""
+    from rastona import bildkasten
+    ordner().mkdir(parents=True, exist_ok=True, mode=0o700)
+    return bildkasten.verriegle(("/",), (str(ordner()), "/dev/null"), ("/usr", "/bin", "/lib", "/lib64"))
+
+
 if __name__ == "__main__":
+    if sys.argv[4:] == ["riegel"] and not riegel():
+        with contextlib.suppress(sqlite3.Error, OSError), oeffne() as d:
+            d.execute("INSERT OR REPLACE INTO merk VALUES ('fehlt', 'kasten')")
+        print("rastona: Bilder werden nicht nach Text durchsucht, weil sich dieser Rechner nicht abschotten lässt (bubblewrap, Landlock).", file=sys.stderr)
+        sys.exit(3)
     try:
         os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))      # rechnet nur, wenn sonst niemand will
     except (OSError, AttributeError):

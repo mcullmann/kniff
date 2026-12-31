@@ -443,23 +443,15 @@ def raeume_bilder():
 # ------------------------------------------------------------ Mit Fenster
 def male(roh):
     """Macht aus den Bilddaten einer Seite ein Symbol von 192 Punkten; None, wenn sie kein lesbares Bild sind."""
-    from PyQt6.QtCore import QRectF, QSize, Qt
-    from PyQt6.QtGui import QColor, QImage, QImageReader, QPainter, QPainterPath
+    from PyQt6.QtCore import QRectF, Qt
+    from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath
+
+    from . import bildkasten
     G = 192
     with tempfile.NamedTemporaryFile() as t:        # über eine Datei: siehe CLAUDE.md zu QBuffer
         t.write(roh)
         t.flush()
-        leser = QImageReader(t.name)
-        leser.setDecideFormatFromContent(True)
-        if bytes(leser.format()) in (b"svg", b"svgz"):
-            leser.setScaledSize(leser.size().scaled(QSize(G, G), Qt.AspectRatioMode.KeepAspectRatio) if leser.size().isValid() else QSize(G, G))
-        bestes = QImage()
-        for i in range(max(1, min(leser.imageCount(), 20))):        # .ico enthält mehrere Größen
-            if i and not leser.jumpToImage(i):
-                break
-            b = leser.read()
-            if b.width() > bestes.width():
-                bestes = b
+        bestes = bildkasten.lies(t.name, G, "symbol")
     if bestes.isNull() or min(bestes.width(), bestes.height()) < 8:
         return None
     b = bestes.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
