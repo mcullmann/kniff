@@ -14328,6 +14328,10 @@ msgstr "Ya no se inicia al iniciar sesión"
 msgid "Startet mit dem Spielmodus"
 msgstr "Se inicia con el modo juego"
 
+#: rastona/einstellungen.py
+msgid "Tastatur, Weitere Umbauten"
+msgstr "Teclado, Otros cambios"
+
 #: rastona/einstellungen.py rastona/qml/KiFeld.qml
 msgid "An"
 msgstr "Activada"
@@ -20773,6 +20777,10 @@ msgstr "Teclea la clave, por favor."
 #: rastona/programme.py
 msgid "rastona: Ein Eintrag im Startmenü ist nicht lesbar und bleibt draußen."
 msgstr "rastona: una entrada del menú de inicio no se puede leer y se deja fuera."
+
+#: rastona/programme.py
+msgid "rastona: Im Startmenü liegt eine Pipe statt einer Datei, sie bleibt draußen:"
+msgstr "rastona: En el menú Inicio hay una tubería en lugar de un archivo; se omite:"
 
 #. {0} = k
 #. {1} = e.message
@@ -32971,8 +32979,20 @@ msgid "{0}: möglich ist {1} bis {2}"
 msgstr "{0}: se puede de {1} a {2}"
 
 #: rastona/sperre.py
+msgid "rastona: Die Tastaturbelegung ließ sich nicht zurücksetzen:"
+msgstr "rastona: No se pudo restablecer la distribución del teclado:"
+
+#: rastona/sperre.py
 msgid "rastona: Sperre ohne Verbindung zum Bildschirm:"
 msgstr "rastona: bloqueo sin conexión con la pantalla:"
+
+#: rastona/sperre.py
+msgid "rastona: Der Griff des Sperrbilds ließ sich nicht prüfen:"
+msgstr "rastona: No se pudo comprobar si la pantalla de bloqueo controla el teclado y el ratón:"
+
+#: rastona/sperre.py
+msgid "rastona: Dem Sperrbild gehören Tastatur und Maus nicht, es kommt neu"
+msgstr "rastona: La pantalla de bloqueo no controla el teclado y el ratón; se inicia de nuevo"
 
 #. {0} = code
 #. {1} = 'das Sperrbild kommt wieder' if stand else 'neuer Versuch'

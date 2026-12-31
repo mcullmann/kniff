@@ -266,7 +266,8 @@ def _befehlsworte(text):
 
     def schluss(e):
         wort(e)
-        fertig.append(e[1])
+        if e[1]:
+            fertig.append(e[1])
         e[1] = []
     i = 0
     while i < len(text):
@@ -284,6 +285,15 @@ def _befehlsworte(text):
         elif c == "|" and text[i:i + 2] != "||" and text[i - 1:i] != "|":
             schluss(e)
             e[1] = ["|"]
+            i += text[i + 1:i + 2] == "&"
+        elif text[i:i + 3] == "<<<":
+            wort(e)
+            e[2], i = "<<<", i + 2
+        elif text[i:i + 2] == "<(":         # Die Ausgabe des einen Befehls liest der andere wie eine Datei
+            wort(e)
+            e[1].append("<(")
+            schluss(e)
+            i += 1
         elif c in ";|&\n(`":
             schluss(e)
         elif c == ")":
@@ -327,11 +337,18 @@ def zweimal_gelesen(vorlage, nur_allein=False):
         aus.append(_PLATZ if platz else zwei if zwei == "%%" else vorlage[i])
         i += 2 if platz or zwei == "%%" else 1
     genannt = False         # Steht der Name in dem, was der nächste Befehl zu lesen bekommt?
+    rohr = in_schale = False
     for w in _befehlsworte("".join(aus)):
-        gelesen, w = w[:1] == ["|"], w[1:] if w[:1] == ["|"] else w
+        gelesen, w = rohr or w[:1] == ["|"], w[1:] if w[:1] == ["|"] else w
+        rohr = gelesen and not w        # „… | (sh)“
+        if not w or w == ["}"]:
+            continue
         namen = [os.path.basename(x) for x in w]
         genannt = genannt and gelesen or any(n in NENNEN for n in namen) and any(_PLATZ in x for x in w)
+        if in_schale and genannt:       # „sh <(echo %f)“
+            return True
         schale = next((i for i, n in enumerate(namen) if n in SCHALEN), None)
+        in_schale = schale is not None and w[-1] == "<("
         if schale is not None:
             ein = next((i for i, x in enumerate(w) if "<<<" in x), None)
             if ein is not None and any(_PLATZ in x for x in w[ein:]):

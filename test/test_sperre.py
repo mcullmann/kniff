@@ -29,7 +29,7 @@ if was[0] == "zu":
     time.sleep(float(was[1]))
     sys.exit(1)
 os.close(int(os.environ["XSS_SLEEP_LOCK_FD"]))
-time.sleep(.4)
+time.sleep(float((was + [".4"])[2]))
 sys.exit(int(was[1]))
 """
 
@@ -55,7 +55,7 @@ class Waechter(unittest.TestCase):
 
     def halte(self, plan, schirm=None, bild=""):
         (self.ort / "plan").write_text(plan)
-        self.schirm = schirm or mock.Mock()
+        self.schirm = schirm or mock.Mock(**{"frei.return_value": False})
         w = sperre.Waechter(bild, [str(self.ort / "i3lock")], schirm=lambda: self.schirm, melde=self.lagen.append, pause=.05)
         return w.halte()
 
@@ -76,17 +76,50 @@ class Waechter(unittest.TestCase):
 
     def test_menue_schliessen_dann_fenster_weg(self):
         s = mock.Mock()
-        s.belegt.return_value = True
+        s.belegt.return_value, s.frei.return_value = True, False
         self.halte("zu .8\nsteht 0", s)
-        self.assertEqual([c[0] for c in s.method_calls if c[0] != "belegt"], ["schliesse_menue", "zeige_schreibtisch", "loese_griff", "zeige_schreibtisch"])
+        self.assertEqual([c[0] for c in s.method_calls if c[0] not in ("belegt", "frei", "nimm_erlaubnis")], ["schliesse_menue", "zeige_schreibtisch", "loese_griff", "zeige_schreibtisch"])
         self.assertEqual([c.args for c in s.zeige_schreibtisch.call_args_list], [(True,), (False,)])
 
     def test_niemand_haelt_etwas_fest(self):
         """Ohne belegte Tastatur bekommt kein Fenster ein Escape ab."""
         s = mock.Mock()
-        s.belegt.return_value = False
+        s.belegt.return_value = s.frei.return_value = False
         self.halte("zu .5\nsteht 0", s)
         s.schliesse_menue.assert_not_called()
+
+    def test_eigener_griff_bleibt(self):
+        """Der X-Server löst jeden Griff, gleich wem er gehört. Solange ein Sperrbild läuft, darf der Wächter das nie auslösen, wie lange es auch braucht."""
+        s = mock.Mock(**{"belegt.return_value": True, "frei.return_value": False})
+        lief = []
+        s.loese_griff.side_effect = lambda: lief.append(w.p.poll() is None)
+        (self.ort / "plan").write_text("zu 1\nzu 1\nsteht 0")
+        w = sperre.Waechter("", [str(self.ort / "i3lock")], schirm=lambda: s, melde=self.lagen.append, pause=.05)
+        w.halte()
+        self.assertEqual(lief, [False, False])
+        with mock.patch.object(sperre, "sperrbild_da", return_value=1):     # eines, das nicht von diesem Wächter ist
+            w.loese_fremde()
+        self.assertEqual(len(lief), 2)
+
+    def test_bild_ohne_tastatur_zaehlt_nicht(self):
+        """Ein Sperrbild, dem die Tastatur nicht gehört, sieht nur gesperrt aus. Es kommt neu, gleich zu Anfang und auch später."""
+        s = mock.Mock(**{"belegt.return_value": False})
+        s.frei.side_effect = [True, True, False]
+        self.halte("steht 0 5\nsteht 0", s)
+        self.assertEqual(self.lagen, ["versucht", "versucht", "steht", "auf"])
+        self.lagen.clear()
+        with mock.patch.object(sperre, "NACHSEHEN", .02):
+            s.frei.side_effect = [False, True, True] + [False] * 99
+            self.halte("steht 0 5\nsteht 0", s)
+        self.assertEqual(self.lagen, ["versucht", "steht", "versucht", "steht", "auf"])
+
+    def test_richtiges_passwort_ist_kein_verlust(self):
+        """Kurz bevor i3lock endet, ist die Tastatur schon frei."""
+        s = mock.Mock(**{"belegt.return_value": False})
+        s.frei.side_effect = [False] + [True] * 9
+        with mock.patch.object(sperre, "NACHSEHEN", .3):
+            self.halte("steht 0", s)
+        self.assertEqual(self.lagen, ["versucht", "steht", "auf"])
 
     def test_i3lock_fehlt(self):
         w = sperre.Waechter("", ["/gibt/es/nicht/i3lock"], schirm=mock.Mock(), melde=self.lagen.append)
@@ -147,10 +180,11 @@ class OhneOberflaeche(unittest.TestCase):
 class Echt(unittest.TestCase):
     """Mit echtem i3lock auf einem eigenen Bildschirm, den ein anderes Programm festhält"""
 
-    def test_belegte_tastatur(self):
-        """Ein Programm lässt die Tastatur nie los. Gesperrt wird trotzdem, und die Belegung ist danach samt eigener Änderungen die alte."""
+    @contextlib.contextmanager
+    def bildschirm(self):
+        """Ein eigener Bildschirm: gibt die Verbindung und seine Nummer"""
         try:
-            from Xlib import X, display, error
+            from Xlib import display, error
         except ImportError:
             self.skipTest("fehlt hier: python-xlib")
         lesen, schreiben = os.pipe()
@@ -169,6 +203,17 @@ class Echt(unittest.TestCase):
                     time.sleep(.3)
             else:
                 self.skipTest("Xvfb startet hier nicht")
+            try:
+                yield d, nr
+            finally:
+                with contextlib.suppress(OSError):
+                    sperre.oeffne()
+                d.close()
+
+    def test_belegte_tastatur(self):
+        """Ein Programm lässt die Tastatur nie los. Gesperrt wird trotzdem, und die Belegung ist danach samt eigener Änderungen die alte."""
+        with self.bildschirm() as (d, nr):
+            from Xlib import X
             self.assertEqual(d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime), X.GrabSuccess)
             d.sync()
             subprocess.run(["setxkbmap", "de", "-option", "caps:none"], check=True)
@@ -178,19 +223,49 @@ class Echt(unittest.TestCase):
                 return fragen, re.sub(r'(?m)^\s*map\[.*\]= Level1;\n', "", re.sub(r'(?m)^(xkb_\w+) ".*" \{', r"\1 {", inhalt))        # ohne Namen und ohne Angaben, die ohnehin gelten
             vorher = belegung()
             sperre.starte()
-            try:
-                self.assertTrue(warte(lambda: sperre.lage() == "steht"), sperre.lage())
-                self.assertTrue(belegung() == vorher, "Die Tastaturbelegung ist verändert")
-                erstes = sperre.sperrbild_da(f":{nr}")
-                os.kill(erstes, signal.SIGKILL)
-                self.assertTrue(warte(lambda: sperre.lage() == "steht" and sperre.sperrbild_da(f":{nr}") not in (None, erstes)), "nach einem Absturz bleibt der Bildschirm offen")
-                sperre.oeffne()
-                self.assertTrue(warte(lambda: sperre.lage() == "auf"))
-                self.assertIsNone(sperre.sperrbild_da(f":{nr}"))
-            finally:
-                with contextlib.suppress(OSError):
-                    sperre.oeffne()
-                d.close()
+            self.assertTrue(warte(lambda: sperre.lage() == "steht"), sperre.lage())
+            self.assertTrue(belegung() == vorher, "Die Tastaturbelegung ist verändert")
+            erstes = sperre.sperrbild_da(f":{nr}")
+            os.kill(erstes, signal.SIGKILL)
+            self.assertTrue(warte(lambda: sperre.lage() == "steht" and sperre.sperrbild_da(f":{nr}") not in (None, erstes)), "nach einem Absturz bleibt der Bildschirm offen")
+            sperre.oeffne()
+            self.assertTrue(warte(lambda: sperre.lage() == "auf"))
+            self.assertIsNone(sperre.sperrbild_da(f":{nr}"))
+
+    def test_sperrbild_verliert_die_tastatur(self):
+        """Nimmt jemand dem stehenden Sperrbild den Griff, kommt es neu und hält ihn wieder."""
+        with self.bildschirm() as (_d, nr):
+            sperre.starte()
+            self.assertTrue(warte(lambda: sperre.lage() == "steht"), sperre.lage())
+            erstes, b = sperre.sperrbild_da(f":{nr}"), sperre.Bildschirm()
+            self.addCleanup(b.d.close)
+            self.assertFalse(b.frei())
+            b.loese_griff()
+            self.assertTrue(b.frei())
+            self.assertTrue(warte(lambda: sperre.sperrbild_da(f":{nr}") not in (None, erstes) and sperre.lage() == "steht"), "sieht nur gesperrt aus")
+            self.assertFalse(b.frei())
+
+    def test_erlaubnis_ist_beim_sperren_weg(self):
+        """Hat jemand das Lösen per Tastendruck eingeschaltet, gilt es ab dem Sperren nicht mehr. Alles andere an der Belegung bleibt."""
+        with self.bildschirm() as (_d, nr):
+            subprocess.run(["setxkbmap", "de", "-option", "caps:none", "-option", "grab:break_actions"], check=True)
+            subprocess.run(["xkbcomp", "-w0", "-", f":{nr}"], input=subprocess.run(["xkbcomp", "-w0", f":{nr}", "-"], capture_output=True, check=True).stdout.replace(b"ssharp", b"section"), capture_output=True, check=True)
+            sperre.starte()
+            self.assertTrue(warte(lambda: sperre.lage() == "steht"), sperre.lage())
+            jetzt = subprocess.run(["xkbcomp", "-w0", f":{nr}", "-"], capture_output=True, check=True).stdout
+            self.assertFalse(sperre.LOEST.search(jetzt) or b"ssharp" in jetzt)
+            self.assertEqual(subprocess.run(["setxkbmap", "-query"], capture_output=True, text=True, check=True).stdout.split()[-3:], ["de", "options:", "caps:none"])
+
+    def test_erlaubnis_bleibt_nie(self):
+        """Nimmt der X-Server die gemerkte Belegung nicht an, richtet setxkbmap sie neu ein. Die Erlaubnis zum Lösen ist in jedem Fall wieder weg."""
+        with self.bildschirm() as (_d, nr):
+            abzug = lambda: subprocess.run(["xkbcomp", "-w0", f":{nr}", "-"], capture_output=True, check=True).stdout
+            subprocess.run(["setxkbmap", "-layout", "de,us", "-variant", "nodeadkeys,", "-option", "caps:none", "-option", "grab:break_actions"], check=True)
+            self.assertTrue(sperre.LOEST.search(abzug()))
+            sperre.Bildschirm.belegung_zurueck(f":{nr}", b"unbrauchbar", b"evdev\0pc105\0de,us\0nodeadkeys,\0caps:none,grab:break_actions\0")
+            self.assertFalse(sperre.LOEST.search(abzug()))
+            fragen = subprocess.run(["setxkbmap", "-query"], capture_output=True, text=True, check=True).stdout.split()
+            self.assertEqual([fragen[fragen.index(f"{k}:") + 1] for k in ("layout", "variant", "options")], ["de,us", "nodeadkeys,", "caps:none"])
 
 
 if __name__ == "__main__":

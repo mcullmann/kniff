@@ -124,11 +124,12 @@ class Ordner(unittest.TestCase):
         for boese in ("sh -c 'cat %f'", 'bash -c "cat %f"', "eval cat %f", "sudo sh -ec 'cat %f'", "/bin/bash -lc \"ls '%f'\"", 'su -c "cat %f"', "su mimi --command='cat %f'", "ssh nas 'ls %n'", "ssh nas ls %n",
                       "echo %f | xargs -I{} sh -c 'cat {}'", "find %d -exec sh -c 'cat {}' ';'", "printf '%%s' %F | xargs -I X bash -c 'cat X'", 'x=$(sh -c "cat %f"); echo $x', 'echo "$(eval ls %f)"',
                       "true && python3 -c 'print(\"%n\")'", "xterm -e 'less %f'", "watch ls %d", "perl -ne 'print \"%n\"' x",
-                      "echo cat %f | sh", "printf 'ls %n' | sudo bash -s", "ls %d | tee liste | sh", "sh <<< 'cat %n'", "bash <<<%n", "awk 'BEGIN { system(\"cat %f\") }'", "awk -F: -v a=1 '/%n/' x", "tmux new 'less %f'"):
+                      "echo cat %f | sh", "printf 'ls %n' | sudo bash -s", "ls %d | tee liste | sh", "sh <<< 'cat %n'", "bash <<<%n", "awk 'BEGIN { system(\"cat %f\") }'", "awk -F: -v a=1 '/%n/' x", "tmux new 'less %f'",
+                      "echo %f |& sh", "(echo %f) | sh", "{ echo %f; } | sh", "echo %f | (sh)", "bash <(echo cat %f)", 'sh<<<"cat %f"'):
             self.assertTrue(w.zweimal_gelesen(boese), boese)
         for gut in ("ls %f", "convert %f -resize 50%% klein-%n", "sh -c 'cat \"$1\"' _ %f", "find %d -exec sh -c 'cat \"$1\"' _ {} ';'", "sh %f", "bash skript.sh '%f'", "xterm -e less %f", "ssh -i %f nas",
                     "echo 'sh -c' %f", "tar -c -f x.tar %F", "python3 -m http.server -d %d", "grep -c '%n' liste",
-                    "cat %f | sh", "echo %f | tee liste", "echo %f | sh skript.sh", "echo %f || sh", "echo %f; cat x | sh", "awk '{ print $1 }' %f", "awk -v n=%n '{ print n }' %f", "cat <<< %n", "sh -c 'date +%%F' _ %f", ""):
+                    "cat %f | sh", "echo %f | tee liste", "echo %f | sh skript.sh", "echo %f || sh", "echo %f; cat x | sh", "awk '{ print $1 }' %f", "awk -v n=%n '{ print n }' %f", "cat <<< %n", "(cat %f) | sh", "bash <(cat %f)", "diff <(ls %f) x", "sh -c 'date +%%F' _ %f", ""):
             self.assertFalse(w.zweimal_gelesen(gut), gut)
         self.assertFalse(w.zweimal_gelesen("sh -c 'date +%F'", True))
         self.assertTrue(w.zweimal_gelesen("sh -c 'ls %f'", True))

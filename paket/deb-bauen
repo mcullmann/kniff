@@ -13,7 +13,7 @@ mkdir -p "$bau/DEBIAN"
 noetig="python3 (>= 3.9), python3-pyqt6, python3-pyqt6.qtquick, python3-xlib, python3-gi, gir1.2-glib-2.0,
  qt6-svg-plugins | libqt6svg6 (<< 6.7), qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-layouts,
  qml6-module-qtquick-controls, qml6-module-qtquick-templates, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript,
- openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, xinput, procps, fontconfig, libgl1-mesa-dri, mesa-utils,
+ openbox, picom, xsettingsd, i3lock, xss-lock, x11-xserver-utils, x11-xkb-utils, xinput, procps, fontconfig, libgl1-mesa-dri, mesa-utils,
  lxpolkit | polkit-1-auth-agent, xdg-user-dirs, xdg-utils"
 # Empfohlen ist alles Übrige aus bausteine.txt; die Paketverwaltung richtet es mit ein.
 empfohlen=xserver-xorg

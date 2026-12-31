@@ -43,11 +43,12 @@ KIGRENZEN = ("ki.ordner", "ki.programme", "ki.nurlesen", "ki.netz", "ki.adressen
 # Unbedenklich sind Einstellungen mit fester Auswahl (UNBEDENKLICHE_ARTEN) und die genannten freien Angaben, außer sie stehen in SCHUTZ.
 UNBEDENKLICHE_ARTEN = ("schalter", "regler", "minuten", "zeit", "farbe", "wahl", "aktion")      # welche Aktionen gehen, sagt unbedenklich()
 UNBEDENKLICH = ("spiel.auch", "flaeche.namen", "fenster.ordnen_flaechen", "fenster.ordnen_ohne", "sperre.text", "foto.name", "film.name", "meldung.stumm", "handy.stumm",
-                "tastatur.mehr", "tastatur.belegung", "terminal", "sprache", "rastona.sprache", "formate")
+                "tastatur.belegung", "terminal", "sprache", "rastona.sprache", "formate")
 # Feste Auswahl, die trotzdem schützt: Verkehr mitlesen, Sperre schwächen, Kopiertes behalten, mithören oder den KI-Helfer austauschen
 SCHUTZ = ("proxy.art", "sperre.nach", "hilfe.ohnesperre", "strom.deckel", "ablage.sperre", "ki.helfer", "film.mikrofon", "film.kamera")
 SCHUTZTASTEN = ("sperren", "ki-aus")        # Diese Tasten sollen nicht still etwas anderes tun
-SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "Startet beim Anmelden nicht mehr", "spiel.programme": "Startet mit dem Spielmodus"}
+SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "Startet beim Anmelden nicht mehr", "spiel.programme": "Startet mit dem Spielmodus",
+                "tastatur.mehr": "Tastatur, Weitere Umbauten"}
 SYSTEMTEXTE = ("terminal", "sprache", "rastona.sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}

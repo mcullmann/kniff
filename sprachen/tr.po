@@ -14328,6 +14328,10 @@ msgstr "Oturum açılınca artık başlamaz"
 msgid "Startet mit dem Spielmodus"
 msgstr "Oyun moduyla başlar"
 
+#: rastona/einstellungen.py
+msgid "Tastatur, Weitere Umbauten"
+msgstr "Klavye, Diğer değişiklikler"
+
 #: rastona/einstellungen.py rastona/qml/KiFeld.qml
 msgid "An"
 msgstr "Açık"
@@ -20773,6 +20777,10 @@ msgstr "Lütfen anahtarı yaz."
 #: rastona/programme.py
 msgid "rastona: Ein Eintrag im Startmenü ist nicht lesbar und bleibt draußen."
 msgstr "rastona: Başlat menüsündeki bir öğe okunamıyor ve gösterilmiyor."
+
+#: rastona/programme.py
+msgid "rastona: Im Startmenü liegt eine Pipe statt einer Datei, sie bleibt draußen:"
+msgstr "rastona: Başlat menüsünde dosya yerine bir boru var, atlanıyor:"
 
 #. {0} = k
 #. {1} = e.message
@@ -32971,8 +32979,20 @@ msgid "{0}: möglich ist {1} bis {2}"
 msgstr "{0}: {1} ile {2} arası olur"
 
 #: rastona/sperre.py
+msgid "rastona: Die Tastaturbelegung ließ sich nicht zurücksetzen:"
+msgstr "rastona: Klavye düzeni geri yüklenemedi:"
+
+#: rastona/sperre.py
 msgid "rastona: Sperre ohne Verbindung zum Bildschirm:"
 msgstr "rastona: ekranla bağlantısı olmayan kilit:"
+
+#: rastona/sperre.py
+msgid "rastona: Der Griff des Sperrbilds ließ sich nicht prüfen:"
+msgstr "rastona: Kilit ekranının klavye ve fareyi tutup tutmadığı denetlenemedi:"
+
+#: rastona/sperre.py
+msgid "rastona: Dem Sperrbild gehören Tastatur und Maus nicht, es kommt neu"
+msgstr "rastona: Kilit ekranı klavye ve fareyi tutmuyor, yeniden başlatılıyor"
 
 #. {0} = code
 #. {1} = 'das Sperrbild kommt wieder' if stand else 'neuer Versuch'

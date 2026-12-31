@@ -278,7 +278,7 @@ class Sichern(unittest.TestCase):
         leer = einstellungen.gueltig({})
         frei = {o["id"] for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o and o["art"] == "text"}
         self.assertEqual({k for k in frei if einstellungen.zu_zeigen(k)}, {"proxy.url", "proxy.rechner", "proxy.ohne", "film.geraet", "film.ordner", "foto.ordner", "ablage.ohne", "bildtext.ohne"})
-        for system in ({"kommt.noch": "https://x.test"}, {"spiel.programme": ["x"]}, {"foto.ordner": "/tmp"}):
+        for system in ({"kommt.noch": "https://x.test"}, {"spiel.programme": ["x"]}, {"foto.ordner": "/tmp"}, {"tastatur.mehr": ["grab:break_actions"]}):
             neu = einstellungen.gueltig({"system": system})
             self.assertEqual(len(einstellungen.heikles(neu, leer)), 1, system)
             self.assertEqual(einstellungen.ohne_heikles(neu, leer)["system"], {})

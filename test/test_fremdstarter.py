@@ -153,8 +153,12 @@ class Startmenue(unittest.TestCase):
         for n in (b"gut.desktop", b"gr\xfc\xdfe.desktop"):
             with open(os.path.join(os.fsencode(ort), n), "wb") as f:
                 f.write(FREMD.encode())
-        zeile = "import sys; sys.path.insert(0, sys.argv[1])\nfrom rastona import programme\nprint('da:', sorted(programme.Programme().alle), programme.starter(sys.argv[2]))"
-        r = subprocess.run([sys.executable, "-c", zeile, str(WURZEL), os.path.join(os.fsencode(ort), b"gr\xfc\xdfe.desktop")], capture_output=True, text=True, check=False,
+        (ort / "tief").mkdir()
+        for p in (ort / "rohr.desktop", ort / "tief/rohr.desktop", o / "rohr.desktop"):
+            os.mkfifo(p)
+        (ort / "verweis.desktop").symlink_to(o / "rohr.desktop")
+        zeile = "import sys; sys.path.insert(0, sys.argv[1])\nfrom rastona import programme\nprint('da:', sorted(programme.Programme().alle), programme.starter(sys.argv[2]), programme.starter(sys.argv[3]))"
+        r = subprocess.run([sys.executable, "-c", zeile, str(WURZEL), os.path.join(os.fsencode(ort), b"gr\xfc\xdfe.desktop"), str(o / "rohr.desktop")], timeout=20, capture_output=True, text=True, check=False,
                            env={**os.environ, "XDG_DATA_HOME": str(o / "daten"), "XDG_DATA_DIRS": str(o / "leer")})
         self.assertIn("da: ['gut']", r.stdout, r.stderr)
 

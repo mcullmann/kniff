@@ -184,6 +184,11 @@ def zeigerbefehle(nr, eigenschaften, werte, eigene):
 
 
 # ---------------------------------------------------------------- Tastatur
+def umbau_erlaubt(o):
+    """Ist das eine Option von XKB, die Rastona setzt? „grab:…“ nie: Damit löst ein Tastendruck Tastatur und Maus vom Sperrbild."""
+    return isinstance(o, str) and re.fullmatch(r"(?!grab:)[\w-]+:[\w-]+", o, re.IGNORECASE) is not None
+
+
 def tastaturbefehle(werte, eigene, belegung, mehr=None):
     """belegung: "de,us(intl)" oder leer für die des Systems. mehr: weitere Optionen von XKB; None, solange niemand welche gewählt hat."""
     b = []
@@ -198,7 +203,7 @@ def tastaturbefehle(werte, eigene, belegung, mehr=None):
             if v and (k != "wechsel" or len(teile) > 1):
                 o += ["-option", v]
         for m in mehr or []:
-            if re.fullmatch(r"[\w-]+:[\w-]+", str(m)):
+            if umbau_erlaubt(m):
                 o += ["-option", m]
         b.append(o)
     # setxkbmap stellt die Wiederholung zurück, deshalb danach

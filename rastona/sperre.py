@@ -2,7 +2,7 @@
 
 i3lock braucht Tastatur und Maus für sich allein. Ist gerade ein Menü offen oder hält ein Spiel die Tastatur fest, gibt es nach etwa zwei Sekunden auf,
 und stürzt es ab, ist der Bildschirm offen. Deshalb startet nie die Oberfläche selbst i3lock, sondern ein eigener Vorgang: Er schließt offene Menüs, löst fremde Griffe,
-versucht es so lange, bis das Bild steht, und stellt es wieder hin, wenn es ohne Passwort verschwindet. Er hängt nicht an der Oberfläche; stürzt die ab,
+versucht es so lange, bis das Bild steht, und stellt es wieder hin, wenn es ohne Passwort verschwindet oder Tastatur und Maus verliert. Er hängt nicht an der Oberfläche; stürzt die ab,
 bleibt der Rechner gesperrt.
 
   halte [BILD]    der Wächter
@@ -26,6 +26,7 @@ import rastona
 
 AUFRUF = ["i3lock", "--nofork", "--ignore-empty-password", "--show-failed-attempts", "--color", "101418"]
 OFFEN_NACH = 3          # so viele vergebliche Versuche, dann erfährt es der Mensch
+NACHSEHEN = 2           # so oft (Sekunden) prüft der Wächter, ob dem Sperrbild Tastatur und Maus noch gehören
 EINSCHLAFEN = 8         # so viele Sekunden darf das Einschlafen auf das Sperrbild warten; logind wartet ab Werk ohnehin nur fünf
 
 
@@ -116,6 +117,9 @@ def oeffne():
 
 
 # ------------------------------------------------------------------ was Tastatur und Maus festhält
+LOEST = re.compile(rb"interpret XF86_?(?:Ungrab|ClearGrab)[^{]*\{[^}]*\};")        # Steht das in der Belegung, löst ein Tastendruck jeden Griff
+
+
 class Bildschirm:
     """Die wenigen Griffe am X-Server, die der Wächter braucht"""
 
@@ -126,15 +130,23 @@ class Bildschirm:
         self.d = display.Display()
         self.wurzel = self.d.screen().root
 
-    def belegt(self):
-        """Hält ein Programm Tastatur oder Maus fest?"""
+    def griffe(self):
+        """Was der X-Server antwortet, wenn der Wächter selbst Tastatur und Maus für einen Augenblick nehmen will. Wer sie hält, sagt er nicht."""
         X = self.X
         t = self.wurzel.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime)
         m = self.wurzel.grab_pointer(False, 0, X.GrabModeAsync, X.GrabModeAsync, X.NONE, X.NONE, X.CurrentTime)
         self.d.ungrab_keyboard(X.CurrentTime)
         self.d.ungrab_pointer(X.CurrentTime)
         self.d.sync()
-        return X.AlreadyGrabbed in (t, m)
+        return t, m
+
+    def belegt(self):
+        """Hält ein Programm Tastatur oder Maus fest?"""
+        return self.X.AlreadyGrabbed in self.griffe()
+
+    def frei(self):
+        """Lässt sich Tastatur oder Maus nehmen? Solange ein Sperrbild sie hält, geht das nicht."""
+        return self.X.GrabSuccess in self.griffe()
 
     def schliesse_menue(self):
         taste = self.d.keysym_to_keycode(self.XK.XK_Escape)
@@ -149,10 +161,24 @@ class Bildschirm:
                                event_mask=self.X.SubstructureRedirectMask | self.X.SubstructureNotifyMask)
         self.d.sync()
 
+    def nimm_erlaubnis(self):
+        """Erlaubt die Tastaturbelegung, Griffe per Tastendruck zu lösen, bliebe ein Sperrbild wirkungslos. Dann verliert sie nur diese Erlaubnis, für die ganze Sitzung."""
+        anzeige, regeln = self.d.get_display_name(), self.d.intern_atom("_XKB_RULES_NAMES")
+        jetzt = subprocess.run(["xkbcomp", "-w0", anzeige, "-"], capture_output=True, timeout=2, check=True).stdout
+        if not LOEST.search(jetzt):
+            return
+        namen = self.wurzel.get_full_property(regeln, self.X.AnyPropertyType)
+        subprocess.run(["xkbcomp", "-w0", "-", anzeige], input=LOEST.sub(b"", jetzt), capture_output=True, timeout=5, check=True)
+        if namen:       # setxkbmap liest hier nach, was gilt
+            teile = bytes(namen.value).split(b"\0")
+            teile[4:5] = [b",".join(o for o in t.split(b",") if not o.startswith(b"grab:")) for t in teile[4:5]]
+            self.wurzel.change_property(regeln, namen.property_type, namen.format, b"\0".join(teile))
+            self.d.sync()
 
     def loese_griff(self):
         """Der letzte Weg: Xorg lässt auf Strg + Alt + ÷ (Ziffernblock) jeden Griff los, wenn die Tastaturbelegung das erlaubt. Ab Werk tut sie es nicht, weil
-        sich damit auch ein Sperrbild lösen ließe. Deshalb gilt die Erlaubnis nur für diesen einen Tastendruck; danach ist die Belegung wieder die alte."""
+        sich damit auch ein Sperrbild lösen ließe. Deshalb gilt die Erlaubnis nur für diesen einen Tastendruck; danach ist die Belegung wieder die alte.
+        Der X-Server löst jeden Griff, gleich wem er gehört: nie aufrufen, solange ein Sperrbild läuft."""
         anzeige, regeln = self.d.get_display_name(), self.d.intern_atom("_XKB_RULES_NAMES")
         vorher = subprocess.run(["xkbcomp", "-w0", anzeige, "-"], capture_output=True, timeout=5, check=True).stdout
         namen = self.wurzel.get_full_property(regeln, self.X.AnyPropertyType)
@@ -167,10 +193,28 @@ class Bildschirm:
             for taste in gedrueckt:
                 self.xtest.fake_input(self.d, self.X.KeyRelease, taste)
             self.d.sync()
-            subprocess.run(["xkbcomp", "-w0", "-", anzeige], input=vorher, capture_output=True, timeout=5, check=False)
+            self.belegung_zurueck(anzeige, vorher, bytes(namen.value) if namen else b"")
             if namen:
                 self.wurzel.change_property(regeln, namen.property_type, namen.format, namen.value)
                 self.d.sync()
+
+    @staticmethod
+    def belegung_zurueck(anzeige, vorher, namen):
+        """Stellt die gemerkte Belegung wieder her und sieht nach, ob die Erlaubnis wirklich weg ist. Sonst richtet setxkbmap die Belegung aus ihren Regeln neu ein."""
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            subprocess.run(["xkbcomp", "-w0", "-", anzeige], input=vorher, capture_output=True, timeout=5, check=True)
+            jetzt = subprocess.run(["xkbcomp", "-w0", anzeige, "-"], capture_output=True, timeout=5, check=True).stdout
+            if len(LOEST.findall(jetzt)) <= len(LOEST.findall(vorher)):
+                return
+        teile = [t.decode("utf-8", "replace") for t in namen.split(b"\0")] + [""] * 5
+        befehl = ["setxkbmap", "-display", anzeige, *(w for n, t in zip(("-rules", "-model", "-layout", "-variant"), teile) if t for w in (n, t)), "-option", ""]
+        for o in teile[4].split(","):
+            if o and not o.startswith("grab:"):
+                befehl += ["-option", o]
+        try:
+            subprocess.run(befehl, capture_output=True, timeout=5, check=True)
+        except (OSError, subprocess.SubprocessError) as f:
+            print("rastona: Die Tastaturbelegung ließ sich nicht zurücksetzen:", f, file=sys.stderr)
 
 
 def bildschirm():
@@ -184,7 +228,7 @@ def bildschirm():
 class Waechter:
     def __init__(self, bild="", aufruf=None, schirm=bildschirm, melde=schreibe, pause=.4):
         self.bild, self.aufruf, self.schirm, self.melde, self.pause = bild, aufruf or AUFRUF, schirm, melde, pause
-        self.p, self.beendet, self.weggeraeumt = None, False, False
+        self.p, self.beendet, self.weggeraeumt, self.verloren = None, False, False, False
 
     def schluss(self, *_):
         self.beendet = True
@@ -199,23 +243,64 @@ class Waechter:
         os.close(schreiben)
         if self.beendet:            # Das Signal kam, bevor es etwas zu beenden gab
             self.p.terminate()
-        beginn, stand, schritt = time.monotonic(), False, 0
+        beginn, stand, schritt, self.verloren = time.monotonic(), False, 0, False
         while self.p.poll() is None:
             if stand:
-                self.p.wait()
-                break
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    self.p.wait(NACHSEHEN)
+                    break
+                if not self.pruefe_griff():
+                    break
+                continue
             if select.select([lesen], [], [], .1)[0]:
                 with contextlib.suppress(subprocess.TimeoutExpired):
                     self.p.wait(.1)         # Der Griff ist auch zu, wenn i3lock gerade scheitert
                     break
-                stand = True
-                self.melde("steht")
+                if not self.pruefe_griff():
+                    break
+                if self.p.poll() in (None, 0):
+                    stand = True
+                    self.melde("steht")
                 continue
-            if time.monotonic() - beginn > (schritt + 1) * self.pause and schritt < 3:
+            if time.monotonic() - beginn > (schritt + 1) * self.pause and schritt < 2:
                 schritt += 1
                 self.mach_frei(schritt)
         os.close(lesen)
-        return self.p.returncode, stand
+        return self.p.returncode or int(self.verloren), stand       # Hat der Wächter es selbst beendet, ist niemand angemeldet, was i3lock auch meldet
+
+    def pruefe_griff(self):
+        """Gehören dem Sperrbild Tastatur und Maus wirklich? Sonst sieht der Rechner nur gesperrt aus: Dann endet das Bild, und halte() stellt ein neues hin."""
+        try:
+            s = self.schirm()
+            for _ in range(2):          # Nach dem richtigen Passwort ist beides kurz vor dem Ende von i3lock frei
+                if s is None or not s.frei():
+                    return True
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    self.p.wait(.3)
+                    return True
+        except Exception as f:          # Ohne Antwort des X-Servers bleibt das Bild, wo es ist
+            print("rastona: Der Griff des Sperrbilds ließ sich nicht prüfen:", f, file=sys.stderr)
+            return True
+        print("rastona: Dem Sperrbild gehören Tastatur und Maus nicht, es kommt neu", file=sys.stderr)
+        self.verloren = True
+        self.p.terminate()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            self.p.wait(1)
+            return False
+        self.p.kill()
+        self.p.wait()
+        return False
+
+    def nimm_erlaubnis(self):
+        with contextlib.suppress(Exception):        # etwa ohne xkbcomp: gesperrt wird trotzdem
+            self.schirm().nimm_erlaubnis()
+
+    def loese_fremde(self):
+        """Nur zwischen zwei Versuchen, wenn kein Sperrbild läuft: Sonst träfe es dessen Griff, und der Bildschirm sähe nur noch gesperrt aus."""
+        with contextlib.suppress(Exception):
+            s = self.schirm()
+            if s and s.belegt() and sperrbild_da(os.environ.get("DISPLAY", "")) is None:
+                s.loese_griff()
 
     def mach_frei(self, schritt):
         s = self.schirm()
@@ -223,11 +308,9 @@ class Waechter:
             if s and s.belegt():
                 if schritt == 1:
                     s.schliesse_menue()
-                elif schritt == 2:
+                else:
                     self.weggeraeumt = True
                     s.zeige_schreibtisch(True)
-                else:
-                    s.loese_griff()
 
     def halte(self):
         fehlschlaege = 0
@@ -236,6 +319,8 @@ class Waechter:
             if not shutil.which(self.aufruf[0]):
                 self.melde("fehlt")
                 return 127
+            if not fehlschlaege:
+                self.nimm_erlaubnis()
             code, stand = self.einmal(bool(self.bild) and os.path.isfile(self.bild) and fehlschlaege % 2 == 0)      # ein kaputtes Bild darf das Sperren nicht verhindern
             if code == 0 and stand or self.beendet:
                 break
@@ -245,6 +330,8 @@ class Waechter:
             print(f"rastona: i3lock endete mit {code}, {'das Sperrbild kommt wieder' if stand else 'neuer Versuch'}", file=sys.stderr)
             self.melde("offen" if fehlschlaege >= OFFEN_NACH else "versucht")
             time.sleep(self.pause)
+            if self.weggeraeumt and fehlschlaege or fehlschlaege > 1:       # erst Menü schließen und Fenster wegräumen, dann das hier
+                self.loese_fremde()
         if self.weggeraeumt:
             with contextlib.suppress(Exception):
                 self.schirm().zeige_schreibtisch(False)

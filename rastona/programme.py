@@ -1,6 +1,9 @@
 """Installierte Programme: finden, starten und offenen Fenstern zuordnen."""
 import os
 import re
+import stat
+import threading
+import time
 import unicodedata
 from pathlib import Path
 
@@ -48,6 +51,41 @@ def brauchbar(liste):
         except UnicodeError:
             print("rastona: Ein Eintrag im Startmenü ist nicht lesbar und bleibt draußen.")
     return aus
+
+
+def _rohre(ort, tiefe=8):
+    try:
+        with os.scandir(ort) as o:
+            for e in o:
+                try:
+                    if e.is_dir():
+                        if tiefe:
+                            yield from _rohre(e.path, tiefe - 1)
+                    elif e.name.endswith(".desktop") and not e.is_file(follow_symlinks=False) and stat.S_ISFIFO(os.stat(e.path).st_mode):
+                        yield e.path
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
+def schliesse_rohre():
+    """Eine benannte Pipe im Ordner des Startmenüs hielte die Oberfläche für immer an: GLib liest jeden Eintrag und wartet dort auf jemanden, der hineinschreibt.
+    Dieser Jemand ist Rastona: Wer liest, bekommt sofort eine leere Datei. Am Ordner selbst ändert sich nichts."""
+    def halte_leer(p):
+        while True:
+            try:
+                os.close(os.open(p, os.O_WRONLY))       # wartet, bis jemand liest
+            except OSError:
+                return
+            time.sleep(.05)
+    for o in dict.fromkeys([os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share"), *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")]):
+        for p in _rohre(os.path.join(o, "applications")) if o else ():
+            print("rastona: Im Startmenü liegt eine Pipe statt einer Datei, sie bleibt draußen:", ascii(p))
+            threading.Thread(target=halte_leer, args=(p,), daemon=True).start()
+
+
+schliesse_rohre()       # vor der ersten Frage an GLib, in jedem Vorgang, der Programme auflistet
 
 
 def standard(typ, uri=False):
@@ -189,6 +227,8 @@ class Programme:
 
 def starter(pfad):
     """Liest eine .desktop-Datei; None, wenn sie unbrauchbar ist oder ihr Programm (TryExec) fehlt."""
+    if not os.path.isfile(pfad):        # Ordner, Verweis ins Leere oder eine Pipe, an der das Lesen hinge
+        return None
     try:
         i = Gio.DesktopAppInfo.new_from_filename(str(pfad))
         i.get_display_name(), i.get_description(), i.get_commandline(), i.get_executable(), i.get_icon() and i.get_icon().to_string()

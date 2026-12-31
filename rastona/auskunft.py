@@ -21,7 +21,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 import rastona  # noqa: E402
-from . import backup, bildtext, design, einstellungen, programme, schriften, system, werkstatt, zuruf  # noqa: E402
+from . import backup, bildtext, design, einstellungen, programme, regelung, schriften, system, werkstatt, zuruf  # noqa: E402
 from .kinderzeit import dauer  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
@@ -85,7 +85,7 @@ def umbauten(pfad="/usr/share/X11/xkb/rules/evdev.xml"):
             gruppe = t(g.findtext("configItem/description") or "")
             for o in g.iter("option"):
                 n = o.findtext("configItem/name") or ""
-                if re.fullmatch(r"[\w-]+:[\w-]+", n):
+                if regelung.umbau_erlaubt(n):
                     aus.append([n, f"{gruppe}: {t(o.findtext('configItem/description') or n)}"])
         return aus
     except (OSError, ET.ParseError):
@@ -590,7 +590,7 @@ class Auskunft(QObject):
     @property
     def mehr(self):
         m = self.r.gemerkt.get("tastatur.mehr", [])
-        return m if isinstance(m, list) else []
+        return [o for o in m if regelung.umbau_erlaubt(o)] if isinstance(m, list) else []
 
     def l_tastatur_mehr(self, gib):
         """Alle Umbauten, die XKB kennt, etwa Feststelltaste und Strg tauschen."""

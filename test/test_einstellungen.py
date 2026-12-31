@@ -273,6 +273,12 @@ class Regeln(unittest.TestCase):
         self.assertEqual(b[0], ["setxkbmap", "-layout", "de,us", "-variant", ",intl"])
         self.assertEqual(b[-1][:3], ["xset", "r", "rate"])
 
+    def test_kein_umbau_loest_das_sperrbild(self):
+        """Mit „grab:…“ nimmt ein Tastendruck dem Sperrbild Tastatur und Maus. Rastona setzt das nie, auch nicht aus alten Einstellungen, und bietet es nicht an."""
+        b = regelung.tastaturbefehle(self.werte, set(), "", ["grab:break_actions", "ctrl:swapcaps", "GRAB:debug", 5])
+        self.assertEqual(b[0], ["setxkbmap", "-option", "", "-option", "ctrl:swapcaps"])
+        self.assertFalse([u for u in auskunft.umbauten() if u[0].startswith("grab:")])
+
     def test_strom(self):
         self.assertEqual(regelung.strombefehle(10, 10, True), [["xset", "s", "off"], ["xset", "-dpms"]])
         self.assertEqual(regelung.strombefehle(0, 0, False), [["xset", "s", "off"], ["xset", "-dpms"]])
