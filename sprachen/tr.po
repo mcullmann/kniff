@@ -27,7 +27,7 @@ msgid ""
 "  rastona setup                      zeigt alle Setups; --merke NAME speichert den jetzigen Stand, --zurueck nimmt den Wechsel zurück\n"
 "  rastona neustart                   lädt die Oberfläche neu, offene Programme bleiben offen\n"
 "  rastona sichern DATEI              alle Einstellungen in eine Datei schreiben\n"
-"  rastona laden DATEI                gesicherte Einstellungen übernehmen; bringt die Datei Befehle mit, fragt Rastona vorher\n"
+"  rastona laden DATEI                gesicherte Einstellungen übernehmen; bei Befehlen und geändertem Schutz fragt Rastona vorher\n"
 "  rastona laden DATEI --mit-befehlen dasselbe ohne Rückfrage, für eigene Skripte\n"
 "  rastona dateien [ORDNER ...]       öffnet den Dateimanager\n"
 "  rastona terminal [ORDNER]          öffnet ein Terminal\n"
@@ -81,7 +81,7 @@ msgstr ""
 "  rastona setup                      tüm düzenleri gösterir; --merke AD şimdiki durumu kaydeder, --zurueck değişikliği geri alır\n"
 "  rastona neustart                   arayüzü yeniden yükler, açık programlar açık kalır\n"
 "  rastona sichern DOSYA              tüm ayarları bir dosyaya yaz\n"
-"  rastona laden DOSYA                kaydedilmiş ayarları al; dosyada komut varsa Rastona önce sorar\n"
+"  rastona laden DOSYA                kaydedilmiş ayarları al; komut varsa ya da koruma değişiyorsa Rastona önce sorar\n"
 "  rastona laden DOSYA --mit-befehlen aynısı, sormadan; kendi betiklerin için\n"
 "  rastona dateien [KLASÖR ...]       dosya yöneticisini açar\n"
 "  rastona terminal [KLASÖR]          bir terminal açar\n"
@@ -129,16 +129,16 @@ msgid "Diese Aktion gibt es nicht: {0}"
 msgstr "Böyle bir eylem yok: {0}"
 
 #: rastona/__main__.py
-msgid "Diese Datei bringt Befehle mit:"
-msgstr "Bu dosyada komutlar var:"
+msgid "Diese Datei bringt Befehle mit oder ändert, was deinen Rechner schützt:"
+msgstr "Bu dosyada komutlar var ya da bilgisayarını koruyan bir şeyi değiştiriyor:"
 
 #: rastona/__main__.py
-msgid "Mit diesen Befehlen laden? [j/N] "
-msgstr "Bu komutlarla yüklensin mi? [e/H] "
+msgid "Alles davon übernehmen? [j/N] "
+msgstr "Bunların hepsi alınsın mı? [e/H] "
 
 #: rastona/__main__.py
-msgid "Geladen wird ohne Befehle."
-msgstr "Komutlar olmadan yükleniyor."
+msgid "Geladen wird ohne diese Punkte."
+msgstr "Bu maddeler olmadan yükleniyor."
 
 #. {0} = 'schreiben' if a[0] == 'sichern' else 'lesen'
 #. {1} = f.filename
@@ -2911,7 +2911,7 @@ msgid "Das Speichern hat nicht geklappt: {0}"
 msgstr "Kaydetme başarılı olmadı: {0}"
 
 #. {0} = getattr(f, 'message', '') or getattr(f, 'strerror', '') or f
-#: rastona/bemalen.py rastona/shell.py rastona/webseiten.py
+#: rastona/bemalen.py rastona/qml/starter/Starter.qml rastona/shell.py rastona/webseiten.py
 msgid "Das hat nicht geklappt: {0}"
 msgstr "Olmadı: {0}"
 
@@ -2970,7 +2970,11 @@ msgstr "rastona: grafik sürücüsü yok, çizimi işlemci yapıyor"
 msgid "Bildschirmfotos"
 msgstr "Ekran görüntüleri"
 
-#: rastona/bildtastatur.py rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/bemalen/Schirm.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/qml/windows/Windows.qml rastona/tasten.py
+#: rastona/bildkasten.py
+msgid "=Qi"
+msgstr "=Qi"
+
+#: rastona/bildtastatur.py rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/bemalen/Schirm.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/starter/Starter.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/qml/windows/Windows.qml rastona/tasten.py
 msgid "Esc"
 msgstr "Esc"
 
@@ -3062,6 +3066,14 @@ msgstr "Tanıma yarıda kesildi."
 #: rastona/bildtext.py
 msgid "Diese PDF-Datei lässt sich nicht lesen."
 msgstr "Bu PDF dosyası okunamıyor."
+
+#: rastona/bildtext.py
+msgid "INSERT OR REPLACE INTO merk VALUES ('fehlt', 'kasten')"
+msgstr "INSERT OR REPLACE INTO merk VALUES ('fehlt', 'kasten')"
+
+#: rastona/bildtext.py
+msgid "rastona: Bilder werden nicht nach Text durchsucht, weil sich dieser Rechner nicht abschotten lässt (bubblewrap, Landlock)."
+msgstr "rastona: Resimlerde metin aranmıyor, çünkü bu bilgisayarda arama yalıtılamıyor (bubblewrap, Landlock)."
 
 #: rastona/claudemelder.py
 msgid "Die Einstellungen von Claude Code sind nicht lesbar. Rastona ändert daran lieber nichts."
@@ -3269,6 +3281,10 @@ msgstr "Geri getir"
 #: rastona/dateien.py
 msgid "Rückgängig machen"
 msgstr "Geri al"
+
+#: rastona/dateien.py
+msgid "Hier läuft der Befehl nicht. Er steckt den Dateinamen in einen zweiten Befehl, und dann könnte ein Dateiname selbst etwas starten. So geht es sicher: sh -c 'cat \"$1\"' _ %f"
+msgstr "Komut burada çalışmaz. Dosya adını ikinci bir komutun içine koyuyor; o zaman bir dosya adı kendisi bir şey başlatabilir. Güvenli yolu: sh -c 'cat \"$1\"' _ %f"
 
 #. {0} = n
 #: rastona/dateien.py rastona/ki.py
@@ -8272,7 +8288,7 @@ msgstr "Sonsuz şerit"
 msgid "Für Experten: Alle Fenster liegen in einer langen Reihe. Win und Pfeil blättert. Gilt für alle Skins."
 msgstr "Uzmanlar için: Tüm pencereler uzun bir sırada durur. Win ve ok tuşu gezdirir. Tüm temalarda geçerlidir."
 
-#: rastona/daten/optionen.json rastona/daten/system.json rastona/hausdinge.py rastona/ki.py rastona/qml/KiFeld.qml rastona/qml/backup/Bastler.qml rastona/qml/backup/Rueckweg.qml
+#: rastona/daten/optionen.json rastona/daten/system.json rastona/einstellungen.py rastona/hausdinge.py rastona/ki.py rastona/qml/KiFeld.qml rastona/qml/backup/Bastler.qml rastona/qml/backup/Rueckweg.qml
 msgid "Aus"
 msgstr "Kapalı"
 
@@ -9133,7 +9149,7 @@ msgstr "Molaları hatırlat"
 msgid "Eine kurze Meldung, solange der Spielmodus an ist."
 msgstr "Oyun modu açık olduğu sürece kısa bir bildirim."
 
-#: rastona/daten/system.json rastona/regelung.py
+#: rastona/daten/system.json rastona/einstellungen.py rastona/regelung.py
 msgid "Nie"
 msgstr "Hiç"
 
@@ -10877,8 +10893,8 @@ msgid "Zusätzliche Grenzen"
 msgstr "Ek sınırlar"
 
 #: rastona/daten/system.json
-msgid "Dein Heimnetz ist immer gesperrt. Bei der Freigabe „Alles“ gelten diese Grenzen nicht."
-msgstr "Ev ağın her zaman kapalıdır. “Her şey” izninde bu sınırlar geçerli değildir."
+msgid "Dein Heimnetz ist immer gesperrt. Der Anbieter bekommt immer alles, was der Helfer liest. Bei der Freigabe „Alles“ gelten diese Grenzen nicht."
+msgstr "Ev ağın her zaman kapalıdır. Yardımcının okuduğu her şey her zaman sağlayıcıya gider. “Her şey” izninde bu sınırlar geçerli değildir."
 
 #: rastona/daten/system.json
 msgid "Das ganze Internet"
@@ -11968,7 +11984,7 @@ msgstr "Yuvarlak"
 msgid "Eckig"
 msgstr "Köşeli"
 
-#: rastona/daten/system.json rastona/qml/dateien/Angaben.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml
+#: rastona/daten/system.json rastona/kinetz.py rastona/qml/dateien/Angaben.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml
 msgid "Größe"
 msgstr "Boyut"
 
@@ -14301,12 +14317,21 @@ msgid "„{0}“ ist für Windows gemacht. Rastona zeigt dir Schritt für Schrit
 msgstr "“{0}” Windows için yapılmış. Rastona onu burada nasıl açacağını adım adım gösterir."
 
 #: rastona/einstellungen.py
-msgid "Bildschirmecke"
-msgstr "Ekran köşesi"
+msgid "Startet beim Anmelden mit"
+msgstr "Oturum açılınca birlikte başlar"
 
 #: rastona/einstellungen.py
-msgid "Maustaste"
-msgstr "Fare tuşu"
+msgid "Startet beim Anmelden nicht mehr"
+msgstr "Oturum açılınca artık başlamaz"
+
+#: rastona/einstellungen.py rastona/qml/KiFeld.qml
+msgid "An"
+msgstr "Açık"
+
+#. {0} = wert
+#: rastona/einstellungen.py rastona/fehlersuche.py rastona/kinderzeit.py rastona/qml/einstellungen/Bildschirmzeit.qml rastona/regelung.py rastona/widgets.py
+msgid "{0} Minuten"
+msgstr "{0} dakika"
 
 #: rastona/einstellungen.py
 msgid "kein Verzeichnis"
@@ -14630,11 +14655,6 @@ msgstr "{0} gün"
 #: rastona/fehlersuche.py rastona/qml/backup/Rueckweg.qml
 msgid "{0} Stunden"
 msgstr "{0} saat"
-
-#. {0} = s // 60
-#: rastona/fehlersuche.py rastona/kinderzeit.py rastona/qml/einstellungen/Bildschirmzeit.qml rastona/regelung.py rastona/widgets.py
-msgid "{0} Minuten"
-msgstr "{0} dakika"
 
 #: rastona/fehlersuche.py
 msgid "Das Programm „pactl“ fehlt"
@@ -15453,6 +15473,12 @@ msgstr "Terminaldeki programlara hangi proxy’nin gerektiğini okuluna ya da i�
 msgid "Internet prüfen"
 msgstr "İnterneti denetle"
 
+#. {0} = shlex.quote('http://' + proxy)
+#. {1} = shlex.quote('http://' + proxy)
+#: rastona/fehlersuche.py
+msgid "export HTTPS_PROXY={0} https_proxy={1}"
+msgstr "export HTTPS_PROXY={0} https_proxy={1}"
+
 #: rastona/fehlersuche.py
 msgid "Der Rechner ist nicht im Internet"
 msgstr "Bilgisayar internette değil"
@@ -15811,6 +15837,18 @@ msgstr "Sorun giderme bunu tanımıyor. Tüm konuları şu gösterir: rastona fe
 #: rastona/fenster.py
 msgid "rastona: Win-Taste allein ist hier nicht erkennbar:"
 msgstr "rastona: Win tuşu tek başına burada algılanamıyor:"
+
+#: rastona/fremdstarter.py
+msgid "Desktop Entry"
+msgstr "Desktop Entry"
+
+#: rastona/fremdstarter.py
+msgid "/usr/bin/rastona terminal --server %k"
+msgstr "/usr/bin/rastona terminal --server %k"
+
+#: rastona/fremdstarter.py
+msgid "Aufruf: rastona starter DATEI.desktop"
+msgstr "Kullanım: rastona starter DOSYA.desktop"
 
 #: rastona/fresser.py
 msgid "diesen Monat"
@@ -16460,6 +16498,10 @@ msgstr "Parola olmadan ilerlenemez."
 #: rastona/handy.py
 msgid "Das Einrichten hat nicht geklappt. Dieser Befehl versucht es im Terminal:"
 msgstr "Ayarlama olmadı. Terminalde bunu şu komut dener:"
+
+#: rastona/handy.py
+msgid "Dieser Rechner ist gerade in keinem WLAN und an keinem Netzwerkkabel. Verbinde ihn erst mit deinem Heimnetz."
+msgstr "Bu bilgisayar şu anda hiçbir kablosuz ağda değil ve ağ kablosu da yok. Önce onu ev ağına bağla."
 
 #: rastona/handy.py
 msgid "Das hat nicht geklappt. Dieser Befehl versucht es im Terminal:"
@@ -17705,7 +17747,7 @@ msgctxt "rastona/hausdinge.py"
 msgid "Anhalten"
 msgstr "Durdur"
 
-#: rastona/hausdinge.py rastona/qml/dateien/Rechte.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/windows/Windows.qml
+#: rastona/hausdinge.py rastona/qml/dateien/Rechte.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/starter/Starter.qml rastona/qml/windows/Windows.qml
 msgid "Starten"
 msgstr "Başlat"
 
@@ -18108,6 +18150,11 @@ msgstr "Çok fazla istek. Lütfen daha sonra dene."
 msgid "Passwörter gehen nur über sichere Adressen. Die Adresse muss mit https:// anfangen."
 msgstr "Parolalar yalnızca güvenli adreslerden gider. Adres https:// ile başlamalı."
 
+#. {0} = t.hostname
+#: rastona/holen.py
+msgid "Der Server schickt weiter zu {0}. Dorthin gibt Rastona dein Passwort nicht von allein. Gehört diese Adresse auch dir, dann trag sie ein."
+msgstr "Sunucu {0} adresine yönlendiriyor. Rastona parolanı oraya kendiliğinden vermez. Bu adres de seninse onu gir."
+
 #. {0} = e.code
 #: rastona/holen.py
 msgid "Der Server meldet Fehler {0}."
@@ -18148,6 +18195,10 @@ msgstr "Bu adreste takvim yok."
 #: rastona/holen.py
 msgid "Diese Datei gibt es nicht."
 msgstr "Bu dosya yok."
+
+#: rastona/holen.py
+msgid "Dieser Kalender braucht zu lange."
+msgstr "Bu takvim çok uzun sürüyor."
 
 #: rastona/holen.py
 msgid "Unter dieser Adresse gibt es keinen Kalender. Braucht er vielleicht Name und Passwort?"
@@ -18893,6 +18944,12 @@ msgstr ""
 "\u001b[?1049l\u001b[?1000l\u001b[?1002l\u001b[?1003l\u001b[?1006l\u001b[?2004l\u001b[?25h\u001b[0m\n"
 "Kayıt burada bitiyor."
 
+#. {0} = e.path
+#. {1} = os.readlink(e.path)
+#: rastona/ki.py
+msgid "{0} führt zu {1}"
+msgstr "{0} şuraya götürüyor: {1}"
+
 #: rastona/ki.py
 msgid "Änderungen an Dateien stehen nicht im Protokoll: Die Ordner sind dafür zu groß"
 msgstr "Dosya değişiklikleri günlükte yok: Klasörler bunun için çok büyük"
@@ -19117,6 +19174,11 @@ msgstr "kapatıldı, neden: süre doldu ({0} dakika)"
 msgid "Die Zeit ist um: Die KI darf höchstens {0} Minuten am Stück laufen. {1} wurde beendet."
 msgstr "Süre doldu: Yapay zekâ aralıksız en çok {0} dakika çalışabilir. {1} kapatıldı."
 
+#. {0} = v
+#: rastona/ki.py
+msgid "Verweis nach draußen angelegt: {0}"
+msgstr "Dışarıya bağlantı oluşturuldu: {0}"
+
 #. {0} = o
 #: rastona/ki.py
 msgid "{0} (nur ansehen)"
@@ -19180,6 +19242,13 @@ msgstr "{0} zamanında yanıt vermedi."
 msgid "{0} konnte nicht antworten. Starte ihn einmal mit Win + J und melde dich dort an."
 msgstr "{0} yanıt veremedi. Onu bir kez Win + J ile başlat ve orada oturum aç."
 
+#. {0} = s[:500]
+#. {1} = len(befehl)
+#. {2} = hashlib.sha256(befehl.encode('utf-8', 'surrogateescape')).hexdigest()
+#: rastona/ki.py
+msgid "{0} … ({1} Zeichen, SHA-256 {2})"
+msgstr "{0} … ({1} karakter, SHA-256 {2})"
+
 #: rastona/ki.py
 msgid "Diese Frage darf nur sudo stellen."
 msgstr "Bu soruyu yalnızca sudo sorabilir."
@@ -19189,7 +19258,7 @@ msgid "Ein KI-Helfer"
 msgstr "Bir yapay zekâ yardımcısı"
 
 #. {0} = wer
-#. {1} = befehl[:500]
+#. {1} = gekuerzt(roh)
 #: rastona/ki.py
 msgid "{0}: Verwaltungsrechte abgelehnt, sie sind ausgeschaltet: {1}"
 msgstr "{0}: yönetici hakkı reddedildi, kapalı: {1}"
@@ -19197,6 +19266,28 @@ msgstr "{0}: yönetici hakkı reddedildi, kapalı: {1}"
 #: rastona/ki.py
 msgid "Die Person hat in Rastona festgelegt, dass die KI keine Verwaltungsrechte bekommt."
 msgstr "Kişi, Rastona’da yapay zekânın yönetici hakkı almamasını seçti."
+
+#. {0} = wer
+#. {1} = gekuerzt(roh)
+#: rastona/ki.py
+msgid "{0}: Verwaltungsrechte abgelehnt, der Befehl ist zu lang: {1}"
+msgstr "{0}: yönetici hakları reddedildi, komut çok uzun: {1}"
+
+#. {0} = LANG
+#: rastona/ki.py
+msgid "Rastona lehnt Befehle mit mehr als {0} Zeichen ab, damit die Person sie ganz lesen kann. Teile ihn in mehrere kurze Befehle auf."
+msgstr "Rastona, kişi tamamını okuyabilsin diye {0} karakterden uzun komutları reddeder. Onu birkaç kısa komuta böl."
+
+#. {0} = wer
+#. {1} = 'erlaubt' if gut else 'abgelehnt'
+#. {2} = gekuerzt(roh)
+#: rastona/ki.py
+msgid "{0}: Verwaltungsrechte {1}: {2}"
+msgstr "{0}: yönetici hakkı {1}: {2}"
+
+#: rastona/ki.py
+msgid "erlaubt"
+msgstr "izin verildi"
 
 #: rastona/ki.py
 msgid "Verwaltungsrechte für die KI"
@@ -19213,6 +19304,10 @@ msgid "Angegebener Grund: {0}"
 msgstr "Belirtilen neden: {0}"
 
 #: rastona/ki.py
+msgid "Der Befehl ist lang. Roll ihn bis zum Ende durch, bevor du ihn erlaubst."
+msgstr "Komut uzun. İzin vermeden önce sonuna kadar kaydırıp oku."
+
+#: rastona/ki.py
 msgid "Verstehst du nicht, was das tut? Dann klick auf „Nein“."
 msgstr "Bunun ne yaptığını anlamıyor musun? O zaman “Hayır” düğmesine tıkla."
 
@@ -19223,17 +19318,6 @@ msgstr "Parolan"
 #: rastona/ki.py rastona/qml/WBefehl.qml
 msgid "Erlauben"
 msgstr "İzin ver"
-
-#. {0} = wer
-#. {1} = 'erlaubt' if gut else 'abgelehnt'
-#. {2} = befehl[:500]
-#: rastona/ki.py
-msgid "{0}: Verwaltungsrechte {1}: {2}"
-msgstr "{0}: yönetici hakkı {1}: {2}"
-
-#: rastona/ki.py
-msgid "erlaubt"
-msgstr "izin verildi"
 
 #. {0} = a[1]
 #: rastona/ki.py
@@ -20068,6 +20152,18 @@ msgstr "Bağlantı yok."
 msgid "kein Kopf"
 msgstr "başlık yok"
 
+#: rastona/kinetz.py
+msgid "Länge nicht eindeutig"
+msgstr "Uzunluk belirsiz"
+
+#: rastona/kinetz.py
+msgid "Zeile zu lang"
+msgstr "Satır çok uzun"
+
+#: rastona/kinetz.py
+msgid "Zeilenende"
+msgstr "Satır sonu"
+
 #: rastona/kistelle.py
 msgid "hat auf Speicher zugegriffen, der ihm nicht gehört"
 msgstr "kendine ait olmayan belleğe girdi"
@@ -20405,6 +20501,14 @@ msgstr "Windows’tan"
 #: rastona/lesezeichen.py rastona/setups.py
 msgid "zu groß"
 msgstr "çok büyük"
+
+#: rastona/lesezeichen.py
+msgid "PRAGMA trusted_schema = OFF"
+msgstr "PRAGMA trusted_schema = OFF"
+
+#: rastona/lesezeichen.py
+msgid "PRAGMA query_only = ON"
+msgstr "PRAGMA query_only = ON"
 
 #. {0} = n
 #: rastona/lesezeichen.py
@@ -21455,10 +21559,6 @@ msgstr "Yalnızca listendeki programları ayrı bir ekranda kullanır."
 #: rastona/qml/KiFeld.qml
 msgid "Darf alles, was du auch darfst. Hier sperrt Rastona nichts ab."
 msgstr "Senin yapabildiğin her şeyi yapabilir. Rastona burada bir şey engellemez."
-
-#: rastona/qml/KiFeld.qml
-msgid "An"
-msgstr "Açık"
 
 #: rastona/qml/KiFeld.qml
 msgid "KI ein und aus"
@@ -23864,8 +23964,8 @@ msgid "Neue Gewohnheit"
 msgstr "Yeni alışkanlık"
 
 #: rastona/qml/WHaus.qml
-msgid "Du bist in einem anderen Netz als sonst. Ist das dein Zuhause, oder vertraust du diesem Netz?"
-msgstr "Her zamankinden farklı bir ağdasın. Burası evin mi ya da bu ağa güveniyor musun?"
+msgid "Du bist in einem anderen Netz als sonst, und deine Verbindung zu Home Assistant ist nicht verschlüsselt. Verbinde dich hier nur, wenn es dein Zuhause ist oder du diesem Netz ganz vertraust."
+msgstr "Her zamankinden farklı bir ağdasın ve Home Assistant bağlantın şifreli değil. Burada yalnızca burası evinse ya da bu ağa tamamen güveniyorsan bağlan."
 
 #: rastona/qml/WHaus.qml
 msgid "Home Assistant kennt diesen Rechner nicht mehr. Bitte melde dich noch einmal an."
@@ -23938,6 +24038,10 @@ msgstr "Bununla ilgili bir şey yok."
 #: rastona/qml/WHaus.qml
 msgid "Verbunden mit {0} ({1})"
 msgstr "{0} ile bağlı ({1})"
+
+#: rastona/qml/WHaus.qml
+msgid "Diese Verbindung ist nicht verschlüsselt. Rastona nutzt sie nur bei dir zuhause. Wer dein WLAN täuschend echt nachmacht, könnte trotzdem mitlesen. Sicherer ist eine Adresse, die mit https:// anfängt."
+msgstr "Bu bağlantı şifreli değil. Rastona onu yalnızca evinde kullanır. Kablosuz ağını tıpatıp taklit eden biri yine de okuyabilir. https:// ile başlayan bir adres daha güvenlidir."
 
 #: rastona/qml/WHaus.qml
 msgid "Favoriten ordnen"
@@ -28946,8 +29050,8 @@ msgid "Gesicherte Datei laden"
 msgstr "Kayıtlı dosyayı yükle"
 
 #: rastona/qml/einstellungen/Sichern.qml
-msgid "Ersetzt alles Jetzige. Bringt sie Befehle mit, fragt Rastona vorher."
-msgstr "Şimdiki her şeyin yerine geçer. İçinde komut varsa Rastona önce sorar."
+msgid "Ersetzt alles Jetzige. Bringt sie Befehle mit oder ändert sie, was deinen Rechner schützt, fragt Rastona vorher."
+msgstr "Şimdiki her şeyin yerine geçer. İçinde komut varsa ya da bilgisayarını koruyan bir şeyi değiştiriyorsa Rastona önce sorar."
 
 #: rastona/qml/einstellungen/Sichern.qml
 msgid "Datei öffnen …"
@@ -28958,21 +29062,21 @@ msgid "Letztes Laden rückgängig machen"
 msgstr "Son yüklemeyi geri al"
 
 #: rastona/qml/einstellungen/Sichern.qml
-msgid "Diese Datei bringt Befehle mit"
-msgstr "Bu dosyada komutlar var"
+msgid "Bitte erst ansehen"
+msgstr "Lütfen önce bak"
 
 #. {0} = (Werk.fremd ? Werk.fremd.name : "")
 #: rastona/qml/einstellungen/Sichern.qml
-msgid "„{0}“ will Befehle auf deinem Rechner ausführen. Kennst du sie nicht, dann lade die Datei ohne Befehle."
-msgstr "“{0}” bilgisayarında komut çalıştırmak istiyor. Onları tanımıyorsan dosyayı komutsuz yükle."
+msgid "„{0}“ will Befehle ausführen oder etwas ändern, das deinen Rechner schützt. Kennst du das nicht, dann lade die Datei ohne diese Punkte."
+msgstr "“{0}” komut çalıştırmak ya da bilgisayarını koruyan bir şeyi değiştirmek istiyor. Bunu tanımıyorsan dosyayı bu maddeler olmadan yükle."
 
 #: rastona/qml/einstellungen/Sichern.qml
-msgid "Ohne Befehle laden"
-msgstr "Komutsuz yükle"
+msgid "Ohne diese Punkte laden"
+msgstr "Bu maddeler olmadan yükle"
 
 #: rastona/qml/einstellungen/Sichern.qml
-msgid "Mit Befehlen laden"
-msgstr "Komutlarla yükle"
+msgid "Alles laden"
+msgstr "Hepsini yükle"
 
 #: rastona/qml/einstellungen/Sichern.qml
 msgid "Profile"
@@ -29502,8 +29606,8 @@ msgid "den anderen Rechner"
 msgstr "öteki bilgisayar"
 
 #: rastona/qml/handy/Handy.qml
-msgid "Soll Rastona sie dafür öffnen? Das gilt nur für die Verbindung mit Handys und anderen Rechnern, aber in jedem WLAN, auch im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen."
-msgstr "Rastona onu bunun için açsın mı? Bu yalnızca telefonlarla ve başka bilgisayarlarla bağlantı için geçerlidir, ama her kablosuz ağda, kafede ya da otelde de. Onu burada istediğin zaman yeniden kapatabilirsin."
+msgid "Soll Rastona sie dafür öffnen? Das gilt nur für die Verbindung mit Handys und anderen Rechnern und nur in dem Netz, in dem du gerade bist. Mach das zuhause, nicht im Café oder Hotel. Hier kannst du sie jederzeit wieder schließen."
+msgstr "Rastona onu bunun için açsın mı? Bu yalnızca telefonlarla ve başka bilgisayarlarla bağlantı için ve yalnızca şu anda bulunduğun ağda geçerlidir. Bunu evde yap, kafede ya da otelde değil. Onu burada istediğin zaman yeniden kapatabilirsin."
 
 #: rastona/qml/handy/Handy.qml
 msgid "Es klappt nicht?"
@@ -29743,8 +29847,16 @@ msgid "Adresse kopieren"
 msgstr "Adresi kopyala"
 
 #: rastona/qml/handy/Handy.qml
-msgid "Die Firewall ist für Handys offen, auch in fremden WLANs."
-msgstr "Güvenlik duvarı telefonlar için açık, yabancı kablosuz ağlarda da."
+msgid "Die Firewall ist für Handys offen, auch in fremden WLANs. Sicherer ist es, sie nur für dein Netz zuhause zu öffnen."
+msgstr "Güvenlik duvarı telefonlar için açık, yabancı kablosuz ağlarda da. Onu yalnızca evindeki ağ için açmak daha güvenlidir."
+
+#: rastona/qml/handy/Handy.qml
+msgid "Die Firewall ist für Handys offen, aber nur in den Netzen, in denen du das erlaubt hast."
+msgstr "Güvenlik duvarı telefonlar için açık, ama yalnızca izin verdiğin ağlarda."
+
+#: rastona/qml/handy/Handy.qml
+msgid "Nur für dieses Netz"
+msgstr "Yalnızca bu ağ için"
 
 #: rastona/qml/handy/Handy.qml
 msgid "Firewall wieder schließen"
@@ -30317,6 +30429,44 @@ msgstr "Hepsi tamam. Harika!"
 #: rastona/qml/rundgang/Uebungen.qml
 msgid "Klappt eine Taste nicht? Dann geh einfach weiter."
 msgstr "Bir tuş çalışmıyor mu? O zaman devam et."
+
+#: rastona/qml/starter/Starter.qml
+msgid "Programm starten?"
+msgstr "Program başlatılsın mı?"
+
+#: rastona/qml/starter/Starter.qml
+msgid "Das ist ein Programm, kein Bild und kein Dokument"
+msgstr "Bu bir program; resim ya da belge değil"
+
+#. {0} = D.datei
+#: rastona/qml/starter/Starter.qml
+msgid "Datei: {0}"
+msgstr "Dosya: {0}"
+
+#. {0} = D.name
+#: rastona/qml/starter/Starter.qml
+msgid "Sie nennt sich selbst: {0}"
+msgstr "Kendine verdiği ad: {0}"
+
+#: rastona/qml/starter/Starter.qml
+msgid "Kennst du diese Datei?"
+msgstr "Bu dosyayı tanıyor musun?"
+
+#: rastona/qml/starter/Starter.qml
+msgid "Ein Programm darf alle deine Dateien lesen und ändern. Kam die Datei mit einer E-Mail oder aus dem Internet, und du hast ein Bild oder einen Brief erwartet? Dann starte sie nicht."
+msgstr "Bir program bütün dosyalarını okuyabilir ve değiştirebilir. Dosya bir e-postayla ya da internetten mi geldi ve sen bir resim ya da mektup mu bekliyordun? O zaman onu başlatma."
+
+#: rastona/qml/starter/Starter.qml
+msgid "Das wird gestartet:"
+msgstr "Başlatılacak olan:"
+
+#: rastona/qml/starter/Starter.qml
+msgid "Erlaubst du es, fragt Rastona bei dieser Datei nicht mehr, solange sie gleich bleibt."
+msgstr "İzin verirsen Rastona, bu dosya aynı kaldığı sürece bir daha sormaz."
+
+#: rastona/qml/starter/Starter.qml
+msgid "Nicht starten"
+msgstr "Başlatma"
 
 #: rastona/qml/umzug/Umzug.qml paket/rastona-umzug.desktop
 msgid "Umzug von Windows"
@@ -32643,8 +32793,16 @@ msgid "Sperren klappt nicht"
 msgstr "Kilitlenemiyor"
 
 #: rastona/shell.py
-msgid "Bitte das Paket i3lock installieren."
-msgstr "Lütfen i3lock paketini kur."
+msgid "Dafür fehlt das Programm i3lock. Bitte installiere das Paket i3lock."
+msgstr "Bunun için i3lock programı eksik. Lütfen i3lock paketini kur."
+
+#: rastona/shell.py
+msgid "Der Bildschirm ist noch offen"
+msgstr "Ekran hâlâ açık, kilitlenmedi"
+
+#: rastona/shell.py
+msgid "Ein Programm hält Tastatur oder Maus fest. Schließ es bitte. Rastona versucht weiter zu sperren."
+msgstr "Bir program klavyeyi ya da fareyi tutuyor. Lütfen onu kapat. Rastona kilitlemeyi denemeye devam ediyor."
 
 #: rastona/shell.py
 msgid "Es ist nur ein Bildschirm angeschlossen."
@@ -32695,6 +32853,11 @@ msgstr "Rastona’nın burada zaten kendi ayarları var ve onları kullanmaya de
 #: rastona/shell.py
 msgid "Kniff heißt jetzt Rastona"
 msgstr "Kniff’in adı artık Rastona"
+
+#. {0} = len(m[0])
+#: rastona/sichtbar.py
+msgid " ⟨{0} Leerzeichen⟩ "
+msgstr " ⟨{0} boşluk⟩ "
 
 #: rastona/sitzung.py
 msgid "rastona: Notstart ohne"
@@ -32782,6 +32945,24 @@ msgstr "{0}: bir sayı yaz, {1} olmaz"
 #: rastona/skins.py
 msgid "{0}: möglich ist {1} bis {2}"
 msgstr "{0}: {1} ile {2} arası olur"
+
+#: rastona/sperre.py
+msgid "rastona: Sperre ohne Verbindung zum Bildschirm:"
+msgstr "rastona: ekranla bağlantısı olmayan kilit:"
+
+#. {0} = code
+#. {1} = 'das Sperrbild kommt wieder' if stand else 'neuer Versuch'
+#: rastona/sperre.py
+msgid "rastona: i3lock endete mit {0}, {1}"
+msgstr "rastona: i3lock şununla bitti: {0}, {1}"
+
+#: rastona/sperre.py
+msgid "das Sperrbild kommt wieder"
+msgstr "kilit ekranı geri geliyor"
+
+#: rastona/sperre.py
+msgid "neuer Versuch"
+msgstr "yeniden deneniyor"
 
 #: rastona/spielmodus.py
 msgid "einer halben Stunde"

@@ -148,7 +148,7 @@ class Echt(unittest.TestCase):
 
     def test_belegte_tastatur(self):
         try:
-            from Xlib import X, display
+            from Xlib import X, display, error
         except ImportError:
             self.skipTest("fehlt hier: python-xlib")
         lesen, schreiben = os.pipe()
@@ -159,7 +159,14 @@ class Echt(unittest.TestCase):
         os.close(lesen)
         with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {"DISPLAY": f":{nr}", "XDG_RUNTIME_DIR": t}):
             os.environ.pop("XAUTHORITY", None)
-            d = display.Display()
+            for versuch in range(10):       # Neben anderen Bildschirmen, die gerade erst starten, nimmt Xvfb nicht immer sofort an.
+                try:
+                    d = display.Display()
+                    break
+                except error.DisplayConnectionError:
+                    time.sleep(.3)
+            else:
+                self.skipTest("Xvfb startet hier nicht")
             self.assertEqual(d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime), X.GrabSuccess)
             d.sync()
             sperre.starte()
