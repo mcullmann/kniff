@@ -90,7 +90,7 @@ Diese Pakete sind immer dabei. Die Namen gelten für Linux Mint, Ubuntu und Debi
 |---|---|---|---|
 | `x11-xserver-utils` | enthält `xrandr`, `xset`, `xsetroot` | Bildschirme anordnen, Bildschirm ausschalten, Mauszeiger | Bildschirme nicht einstellbar |
 | `xinput` | Einstellung von Eingabegeräten | Maus, Touchpad, Gesten | Maus und Touchpad nicht einstellbar |
-| `i3lock` | Sperrbildschirm | Win + L; ein Wächter startet das Sperrbild nach einem Absturz neu und wiederholt den Versuch, solange ein Programm Tastatur oder Maus belegt | Sperren geht nicht; Rastona weist darauf hin |
+| `i3lock` | Sperrbildschirm | Win + L; ein Wächter startet das Sperrbild nach einem Absturz neu und löst mit `setxkbmap` und `xkbcomp` den Griff eines Programms, das Tastatur oder Maus belegt | Sperren geht nicht; Rastona weist darauf hin |
 | `xss-lock` | verbindet Sperre und Bereitschaft | sperrt vor dem Zuklappen und Schlafen; der Rechner wartet damit höchstens so lange, wie `systemd-logind` zulässt (Vorgabe 5 s) | der Rechner wacht ungesperrt auf |
 | `pulseaudio-utils` | enthält `pactl` und `parec`, auch für PipeWire | Lautstärke, Tonausgang, Mikrofon | kein Tonregler |
 | `network-manager` | Netzverwaltung | WLAN wählen, Netzstand zeigen | WLAN nur außerhalb von Rastona einstellbar |

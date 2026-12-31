@@ -31,6 +31,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import setups, webseiten  # noqa: E402
+from . import programme  # noqa: E402
 from .programme import Programme  # noqa: E402
 from .zuruf import GASTPFAD, TERMINAL, rastona, rufe  # noqa: E402
 
@@ -214,7 +215,7 @@ class Gaeste(QObject):
         """Der Standardbrowser, sonst irgendeiner: (Kennung, AppInfo) oder None."""
         self.programme = p = Programme()
         for art in ("x-scheme-handler/https", "x-scheme-handler/http", "text/html"):
-            i = Gio.AppInfo.get_default_for_type(art, False)
+            i = programme.standard(art)
             k = (i.get_id() or "")[:-8] if i else ""
             if k in p.alle and self.ist_browser(k):
                 return k, p.alle[k]

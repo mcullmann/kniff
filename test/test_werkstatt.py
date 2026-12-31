@@ -240,7 +240,7 @@ class Sichern(unittest.TestCase):
         aktionen = [o for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if o.get("art") == "aktion"]
         self.assertGreater(len(aktionen), 13)
         for o in aktionen:
-            for a in ("befehl:x", "start:datei:/tmp/x", "start:webseite:x.test"):
+            for a in ("befehl:x", "start:datei:/tmp/x", "start:webseite:x.test", "start:tue:befehl:x", "start:tue:start:tue:befehl:x", "start:tue:start:datei:/x", "start:x:y", "start:/tmp/x", "neueart:x"):
                 neu = einstellungen.gueltig({"system": {o["id"]: a}})
                 (wo, was), = einstellungen.heikles(neu, leer)
                 self.assertIn(o["name"], wo)
@@ -248,15 +248,58 @@ class Sichern(unittest.TestCase):
                 self.assertEqual(einstellungen.ohne_heikles(neu, leer)["system"], {})
 
     def test_schutz_aendert_sich_nicht_still(self):
-        werte = {"proxy.art": "auto", "proxy.url": "http://x.test/p", "proxy.rechner": "x.test:1", "proxy.ohne": "", "sperre.nach": 0, "hilfe.ohnesperre": True, "autostart.dazu": ["x"],
+        werte = {"strom.deckel": "nichts", "ablage.sperre": True, "film.mikrofon": True, "film.kamera": True, "proxy.art": "auto", "proxy.url": "http://x.test/p", "proxy.rechner": "x.test:1", "proxy.ohne": "", "sperre.nach": 0, "hilfe.ohnesperre": True, "autostart.dazu": ["x"],
                  "autostart.aus": ["y.desktop"], "ki.helfer": "codex", "film.geraet": "http://x.test"}
-        self.assertEqual(set(werte), set(einstellungen.SCHUTZ))
+        self.assertLessEqual(set(einstellungen.SCHUTZ), set(werte))
         hier = einstellungen.gueltig({"system": {"sperre.nach": 5, "nacht.an": True}})
         for k, v in werte.items():
             neu = einstellungen.gueltig({"system": {k: v, "nacht.staerke": 40}})
-            self.assertIn(k, [z[0] for z in einstellungen.schutzwerte(neu, hier)])
+            self.assertIn(("system", k), [z[0] for z in einstellungen.schutzwerte(neu, hier)])
             self.assertEqual(einstellungen.ohne_heikles(neu, hier)["system"], {"sperre.nach": 5, "nacht.staerke": 40})
         self.assertIn("Nie", einstellungen.heikles(einstellungen.gueltig({"system": {"sperre.nach": 0}}), hier)[0][1])
+
+
+    def test_verpackte_befehle(self):
+        """Ein Befehl in „start:tue:“ lief ohne Rückfrage, auch beim Anmelden."""
+        leer = einstellungen.gueltig({})
+        for a in ("start:tue:befehl:x", "start:tue:start:tue:befehl:x", "start:tue:start:datei:/x"):
+            with contextlib.redirect_stdout(io.StringIO()):
+                neu = einstellungen.gueltig({"tasten": {"Win+b": a}, "automatik": [{"wann": "anmelden", "was": a}]})
+                offen = [b for b in (tasten.plan(neu["tasten"]).get("Win+b"), *(z["was"] for z in neu["automatik"])) if b and not einstellungen.unbedenklich(b)]
+                self.assertEqual(len(einstellungen.heikles(neu, leer)), len(offen), a)
+                ohne = einstellungen.ohne_heikles(neu, leer)
+            self.assertEqual((ohne["tasten"], ohne["automatik"]), ({}, []))
+        with self.assertRaises(ValueError):
+            tasten.pruefe_aktion("start:tue:befehl:x")
+        self.assertEqual(tasten.pruefe_aktion("start:tue:links"), "links")
+
+    def test_nur_bekanntes_bleibt_still(self):
+        """Jede Einstellung ist entweder als unbedenklich bekannt oder wird gezeigt. Auch solche, die es noch gar nicht gibt."""
+        leer = einstellungen.gueltig({})
+        frei = {o["id"] for s in KATALOG for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o and o["art"] == "text"}
+        self.assertEqual({k for k in frei if einstellungen.zu_zeigen(k)}, {"proxy.url", "proxy.rechner", "proxy.ohne", "film.geraet", "film.ordner", "foto.ordner", "ablage.ohne", "bildtext.ohne"})
+        for system in ({"kommt.noch": "https://x.test"}, {"spiel.programme": ["x"]}, {"foto.ordner": "/tmp"}):
+            neu = einstellungen.gueltig({"system": system})
+            self.assertEqual(len(einstellungen.heikles(neu, leer)), 1, system)
+            self.assertEqual(einstellungen.ohne_heikles(neu, leer)["system"], {})
+        still = einstellungen.gueltig({"tasten": {"Win+b": "start:firefox"}, "automatik": [{"wann": "akku", "was": "nachtlicht"}],
+                                       "system": {"nacht.an": True, "terminal": "xterm", "sprache": "de_DE.UTF-8", "ecke.obenlinks": "start:org.gnome.Calculator", "sperre.text": "Mimi"}})
+        self.assertEqual(einstellungen.heikles(still, leer), [], "Gewöhnliches lädt ohne Frage")
+
+    def test_was_von_selbst_startet(self):
+        leer = einstellungen.gueltig({})
+        neu = einstellungen.gueltig({"automatik": [{"wann": "anmelden", "was": "start:firefox"}]})
+        self.assertEqual(einstellungen.heikles(neu, leer), [("Beim Anmelden", "firefox")])
+        aus = einstellungen.gueltig({"automatik": [{"wann": "anmelden", "was": "befehl:x", "an": False}]})
+        an = einstellungen.gueltig({"automatik": [{"wann": "anmelden", "was": "befehl:x"}]})
+        self.assertEqual((len(einstellungen.heikles(an, aus)), einstellungen.heikles(aus, an)), (1, []), "Wieder einschalten fragt, ausschalten nicht")
+
+    def test_sperrtaste_aendert_sich_nicht_still(self):
+        leer = einstellungen.gueltig({})
+        for a in ("", "links", "start:firefox", "befehl:x"):
+            neu = einstellungen.gueltig({"tasten": {"Win+l": a}})
+            self.assertEqual(len(einstellungen.heikles(neu, leer)), 1, a)
+            self.assertEqual(einstellungen.ohne_heikles(neu, leer)["tasten"], {})
 
 
 class Einfach(unittest.TestCase):

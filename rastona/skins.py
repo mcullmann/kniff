@@ -34,7 +34,7 @@ def eigene_skins(skins, ordner):
             werte = {k: pruefe(k, v, skins) for k, v in d["werte"].items() if k in OPTIONEN and not OPTIONEN[k].get("immer")}
             aus.append({**copy.deepcopy(grund), "nummer": len(skins) + len(aus) + 1, "id": "eigen-" + kennung(p.stem), "name": str(d["name"])[:40],
                         "beschreibung": f"Eigener Skin, aufgebaut auf {grund['name']}.", "basis": grund["id"], "vorgabe": werte, "datei": str(p)})
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as f:
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration, RecursionError) as f:
             print(f"rastona: eigener Skin {p.name} ist nicht lesbar: {f!r}")
     return aus
 

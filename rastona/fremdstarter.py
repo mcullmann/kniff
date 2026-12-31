@@ -9,6 +9,7 @@ import json
 import os
 import shlex
 import signal
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -46,10 +47,14 @@ class Starter:
         self.pfad = os.path.abspath(pfad)
         self.info, self.roh, self.mit_ort = None, "", False
         try:
-            with open(self.pfad, "rb") as f:
+            # Ohne O_NONBLOCK wartete das Öffnen einer Pipe, bis jemand hineinschreibt.
+            with open(self.pfad, "rb", opener=lambda p, art: os.open(p, art | os.O_NONBLOCK)) as f:
+                art = os.fstat(f.fileno()).st_mode
+                if not stat.S_ISREG(art):
+                    raise OSError("keine gewöhnliche Datei")
                 self.inhalt = f.read(GRENZE + 1)
-                self.darf = bool(os.fstat(f.fileno()).st_mode & 0o111) and os.access(self.pfad, os.X_OK)
-        except OSError:
+                self.darf = bool(art & 0o111) and os.access(self.pfad, os.X_OK)
+        except (OSError, ValueError):
             self.inhalt, self.darf = b"", False
             return
         if len(self.inhalt) > GRENZE:
@@ -62,7 +67,7 @@ class Starter:
             # Wie Gio selbst: %k ist der Weg zur Datei. Ohne Datei bliebe er leer.
             k.set_string(GRUPPE, "Exec", befehl.replace("%k", shlex.quote(self.pfad).replace("%", "%%")))
             self.info = Gio.DesktopAppInfo.new_from_keyfile(k)
-        except (GLib.Error, TypeError):
+        except (GLib.Error, TypeError, UnicodeError):      # auch ein Name in alter Zeichenkodierung: Den nimmt eine Startzeile nicht auf
             return
         self.roh = befehl
 
@@ -80,13 +85,16 @@ class Starter:
     def ist_eingerichtet(self):
         """Steht derselbe Starter auch im Startmenü? Dort kommt nur hinein, was eingerichtet wurde."""
         for o in (GLib.get_user_data_dir(), *GLib.get_system_data_dirs()):
-            for p in (Path(o) / "applications").rglob("*.desktop"):
-                if p.name == os.path.basename(self.pfad):
-                    try:
-                        if p.read_bytes() == self.inhalt:
-                            return True
-                    except OSError:
-                        pass
+            for wo, _ordner, dateien in os.walk(os.path.join(o, "applications")):       # übergeht Ordner, die sich nicht lesen lassen
+                if os.path.basename(self.pfad) in dateien:
+                    p = Path(wo, os.path.basename(self.pfad))
+                    # Sucht der Starter Dateien neben sich, gilt die Kopie an einem anderen Ort als fremd.
+                    if p.is_file() and not self.mit_ort:
+                        try:
+                            if p.read_bytes() == self.inhalt:
+                                return True
+                        except OSError:
+                            pass
         return False
 
     def bekannt(self):
@@ -104,7 +112,7 @@ class Starter:
 
     def merke(self):
         with einstellungen.allein(datei().parent):
-            einstellungen.sichere(datei(), {"vertraut": {**gemerkte(), self.kennung(): os.path.basename(self.pfad)}})
+            einstellungen.sichere(datei(), {"vertraut": {**gemerkte(), self.kennung(): sichtbar(os.path.basename(self.pfad))}})
 
     def starte(self):
         os.chdir(Path.home())
@@ -117,10 +125,15 @@ class Starter:
 def ansicht(pfad):
     """(Name, Symbol) für den Schreibtisch. Was noch niemand erlaubt hat, steht dort mit seinem Dateinamen und einem Symbol für Programme:
     Name und Bild aus der Datei könnten sonst ein Dokument vortäuschen."""
-    s = Starter(pfad)
-    if s.info is None:
-        return os.path.basename(pfad), "text-x-generic"
-    return (s.name(), s.bild()) if s.bekannt() else (os.path.basename(pfad), NEUTRAL)
+    name = os.path.basename(pfad)
+    try:
+        s = Starter(pfad)
+        if s.info is None:
+            return name, "text-x-generic"
+        return (s.name(), s.bild()) if s.bekannt() else (name, NEUTRAL)
+    except Exception as f:      # noqa: BLE001  Auf dem Schreibtisch kann alles liegen; keine Datei darf ihn verhindern.
+        print("rastona: Starter", ascii(name), "ist nicht lesbar:", repr(f), file=sys.stderr)
+        return name, "text-x-generic"
 
 
 def oeffne(pfad):

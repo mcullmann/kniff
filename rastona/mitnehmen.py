@@ -21,7 +21,7 @@ def rein(k):
 
 
 def standard(typ):
-    i = Gio.AppInfo.get_default_for_type(typ, False)
+    i = programme.standard(typ)
     return (i.get_id() or "") if i else ""
 
 

@@ -1,7 +1,7 @@
 """Hält das Sperrbild (i3lock), bis jemand sein Passwort eingetippt hat.
 
 i3lock braucht Tastatur und Maus für sich allein. Ist gerade ein Menü offen oder hält ein Spiel die Tastatur fest, gibt es nach etwa zwei Sekunden auf,
-und stürzt es ab, ist der Bildschirm offen. Deshalb startet nie die Oberfläche selbst i3lock, sondern ein eigener Vorgang: Er schließt offene Menüs,
+und stürzt es ab, ist der Bildschirm offen. Deshalb startet nie die Oberfläche selbst i3lock, sondern ein eigener Vorgang: Er schließt offene Menüs, löst fremde Griffe,
 versucht es so lange, bis das Bild steht, und stellt es wieder hin, wenn es ohne Passwort verschwindet. Er hängt nicht an der Oberfläche; stürzt die ab,
 bleibt der Rechner gesperrt.
 
@@ -150,6 +150,29 @@ class Bildschirm:
         self.d.sync()
 
 
+    def loese_griff(self):
+        """Der letzte Weg: Xorg lässt auf Strg + Alt + ÷ (Ziffernblock) jeden Griff los, wenn die Tastaturbelegung das erlaubt. Ab Werk tut sie es nicht, weil
+        sich damit auch ein Sperrbild lösen ließe. Deshalb gilt die Erlaubnis nur für diesen einen Tastendruck; danach ist die Belegung wieder die alte."""
+        anzeige, regeln = self.d.get_display_name(), self.d.intern_atom("_XKB_RULES_NAMES")
+        vorher = subprocess.run(["xkbcomp", "-w0", anzeige, "-"], capture_output=True, timeout=5, check=True).stdout
+        namen = self.wurzel.get_full_property(regeln, self.X.AnyPropertyType)
+        gedrueckt = []
+        try:
+            subprocess.run(["setxkbmap", "-display", anzeige, "-option", "grab:break_actions"], capture_output=True, timeout=5, check=True)
+            for name in ("Control_L", "Alt_L", "KP_Divide"):
+                taste = self.d.keysym_to_keycode(self.XK.string_to_keysym(name))
+                self.xtest.fake_input(self.d, self.X.KeyPress, taste)
+                gedrueckt.insert(0, taste)
+        finally:
+            for taste in gedrueckt:
+                self.xtest.fake_input(self.d, self.X.KeyRelease, taste)
+            self.d.sync()
+            subprocess.run(["xkbcomp", "-w0", "-", anzeige], input=vorher, capture_output=True, timeout=5, check=False)
+            if namen:
+                self.wurzel.change_property(regeln, namen.property_type, namen.format, namen.value)
+                self.d.sync()
+
+
 def bildschirm():
     try:
         return Bildschirm()
@@ -203,6 +226,8 @@ class Waechter:
                 elif schritt == 2:
                     self.weggeraeumt = True
                     s.zeige_schreibtisch(True)
+                else:
+                    s.loese_griff()
 
     def halte(self):
         fehlschlaege = 0

@@ -23,7 +23,7 @@ Column {
         Column {
             width: parent.width
             spacing: 10
-            Schrift { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: "„" + (Werk.fremd ? Werk.fremd.name : "") + "“ will Befehle ausführen oder etwas ändern, das deinen Rechner schützt. Kennst du das nicht, dann lade die Datei ohne diese Punkte." }
+            Schrift { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: "„" + (Werk.fremd ? Werk.fremd.name : "") + "“ will Befehle ausführen oder etwas ändern, das du dir vorher ansehen solltest. Kennst du das nicht, dann lade die Datei ohne diese Punkte." }
             Repeater {
                 model: Werk.fremd ? Werk.fremd.befehle : []
                 Column {

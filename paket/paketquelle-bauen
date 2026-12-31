@@ -197,11 +197,13 @@ def main(ziel, alt=None):
         sys.exit(f"{ziel} ist nicht leer. Der bisherige Inhalt der Quelle gehört in einen eigenen Ordner, damit er geprüft wird.")
     ziel.mkdir(parents=True, exist_ok=True)
     fpr = schluessel()
+    fremd = []
     if alt:
         fremd = uebernimm(alt, ziel, fpr, fassung)
         if fremd:
             print(f"::warning::Nicht übernommen, weil ohne gültige Unterschrift oder verändert: {len(fremd)} Dateien, zum Beispiel {fremd[0]!r}")
-    if (ziel / f"apt/pool/rastona_{fassung}_all.deb").exists():
+    # Fehlt etwas, weil es verändert war, baut dieser Lauf neu. Sonst fehlte es bis zur nächsten Fassung.
+    if not fremd and (ziel / f"apt/pool/rastona_{fassung}_all.deb").exists():
         schreibe_bestand(ziel, fpr)
         print(f"{fassung} liegt schon in der Paketquelle.")
         return

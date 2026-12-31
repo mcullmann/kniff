@@ -943,7 +943,7 @@ class Dateien(QObject):
                         "ordner": self.ordnerton(f["akzent"]),
                         "links": skins.bedienung(e, alle).get("fenster.knoepfe") == "links", "ampel": list(design.AMPEL.values()) if s["werte"]["knopfstil"] == "ampel" else []}
         wahl = s["werte"]["hintergrund"]
-        pfad = e["eigenesBild"] if wahl == "bleibt" and e["eigenesBild"] and os.path.exists(e["eigenesBild"]) else skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else s.get('basis', s['id'])}.svg"
+        pfad = e["eigenesBild"] if wahl == "bleibt" and e["eigenesBild"] and os.path.isfile(e["eigenesBild"]) else skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else s.get('basis', s['id'])}.svg"
         if self.grund_ != str(pfad):
             self.grund_ = str(pfad)
             bild = bilder.lies_bild(pfad, 480, 300)
@@ -1323,7 +1323,7 @@ class Dateien(QObject):
             f = Gio.File.new_for_uri(u)
             try:
                 mime = f.query_info("standard::content-type", 0, None).get_content_type()
-                a = Gio.AppInfo.get_default_for_type(mime, not p)
+                a = programme.standard(mime, not p)
             except GLib.Error as e:
                 self.meldung.emit(dateiarbeit.klartext(e), False)
                 continue
@@ -1343,8 +1343,8 @@ class Dateien(QObject):
 
     @pyqtSlot(str, bool, result="QVariant")
     def programmeFuer(self, mime, alle):
-        passend = Gio.AppInfo.get_recommended_for_type(mime) or []
-        liste = Gio.AppInfo.get_all() if alle else passend
+        passend = programme.brauchbar(Gio.AppInfo.get_recommended_for_type(mime))
+        liste = programme.brauchbar(Gio.AppInfo.get_all()) if alle else passend
         aus, namen = [], set()
         for a in liste:
             if (alle and not a.should_show()) or a.get_display_name() in namen or not a.get_id():
@@ -1420,7 +1420,7 @@ class Dateien(QObject):
 
     @pyqtProperty("QVariantList", constant=True)
     def terminals(self):
-        return [[(i.get_id() or "")[:-8], i.get_display_name()] for i in Gio.AppInfo.get_all() if "TerminalEmulator" in (i.get_categories() or "").split(";") and i.get_id()]
+        return [[(i.get_id() or "")[:-8], i.get_display_name()] for i in programme.brauchbar(Gio.AppInfo.get_all()) if "TerminalEmulator" in (i.get_categories() or "").split(";") and i.get_id()]
 
     @pyqtProperty(bool, constant=True)
     def packen(self):

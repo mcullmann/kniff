@@ -878,8 +878,8 @@ class Auskunft(QObject):
     def l_standard(self, gib):
         aus = []
         for k, name, bild, typen in ARTEN:
-            alle = {i.get_id(): i.get_display_name() for i in Gio.AppInfo.get_recommended_for_type(typen[0]) + Gio.AppInfo.get_all_for_type(typen[0]) if i.get_id()}
-            jetzt = Gio.AppInfo.get_default_for_type(typen[0], False)
+            alle = {i.get_id(): i.get_display_name() for i in programme.brauchbar(Gio.AppInfo.get_recommended_for_type(typen[0]) + Gio.AppInfo.get_all_for_type(typen[0])) if i.get_id()}
+            jetzt = programme.standard(typen[0])
             if alle:
                 aus.append({"id": k, "name": name, "bild": bild, "art": "wahl", "wert": jetzt.get_id() if jetzt else "", "werte": [[i, n] for i, n in alle.items()]})
         terminals = self.kern.terminals()

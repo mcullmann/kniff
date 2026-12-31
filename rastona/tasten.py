@@ -104,8 +104,17 @@ def pruefe_kombi(k):
     return k
 
 
+def ist_programm(k):
+    """Hat das die Form der Kennung eines Programms? Dann startet es höchstens, was auf dem Rechner eingerichtet ist."""
+    return re.fullmatch(r"\w[\w.@+ -]*", k) is not None
+
+
 def pruefe_aktion(a):
     """Bekannte Aktion, „befehl:…“, „start:…“ oder leer für „nichts“."""
+    while isinstance(a, str) and a.startswith("start:tue:"):       # eine Aktion, als Programm verkleidet
+        a = a[10:]
+        if a.startswith("befehl:"):
+            raise ValueError(f"Diese Aktion gibt es nicht: {a}")
     if isinstance(a, str) and len(a) < 1000 and a.isprintable() and (not a or a in NAMEN or a.startswith(EIGENE) and a.partition(":")[2].strip()):
         return a.removesuffix(".desktop") if a.startswith("start:") else a
     raise ValueError(f"Diese Aktion gibt es nicht: {a}")

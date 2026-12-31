@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -77,7 +78,7 @@ class Waechter(unittest.TestCase):
         s = mock.Mock()
         s.belegt.return_value = True
         self.halte("zu .8\nsteht 0", s)
-        self.assertEqual([c[0] for c in s.method_calls if c[0] != "belegt"], ["schliesse_menue", "zeige_schreibtisch", "zeige_schreibtisch"])
+        self.assertEqual([c[0] for c in s.method_calls if c[0] != "belegt"], ["schliesse_menue", "zeige_schreibtisch", "loese_griff", "zeige_schreibtisch"])
         self.assertEqual([c.args for c in s.zeige_schreibtisch.call_args_list], [(True,), (False,)])
 
     def test_niemand_haelt_etwas_fest(self):
@@ -147,6 +148,7 @@ class Echt(unittest.TestCase):
     """Mit echtem i3lock auf einem eigenen Bildschirm, den ein anderes Programm festhält"""
 
     def test_belegte_tastatur(self):
+        """Ein Programm lässt die Tastatur nie los. Gesperrt wird trotzdem, und die Belegung ist danach samt eigener Änderungen die alte."""
         try:
             from Xlib import X, display, error
         except ImportError:
@@ -169,14 +171,16 @@ class Echt(unittest.TestCase):
                 self.skipTest("Xvfb startet hier nicht")
             self.assertEqual(d.screen().root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime), X.GrabSuccess)
             d.sync()
+            subprocess.run(["setxkbmap", "de", "-option", "caps:none"], check=True)
+
+            def belegung():
+                fragen, inhalt = (subprocess.run(b, capture_output=True, text=True, check=True).stdout for b in (["setxkbmap", "-query"], ["xkbcomp", "-w0", f":{nr}", "-"]))
+                return fragen, re.sub(r'(?m)^\s*map\[.*\]= Level1;\n', "", re.sub(r'(?m)^(xkb_\w+) ".*" \{', r"\1 {", inhalt))        # ohne Namen und ohne Angaben, die ohnehin gelten
+            vorher = belegung()
             sperre.starte()
             try:
-                self.assertTrue(warte(lambda: sperre.lage() == "versucht"))
-                time.sleep(3.5)             # länger, als i3lock allein durchhält
-                self.assertNotIn(sperre.lage(), ("steht", "auf"))
-                d.ungrab_keyboard(X.CurrentTime)
-                d.sync()
                 self.assertTrue(warte(lambda: sperre.lage() == "steht"), sperre.lage())
+                self.assertTrue(belegung() == vorher, "Die Tastaturbelegung ist verändert")
                 erstes = sperre.sperrbild_da(f":{nr}")
                 os.kill(erstes, signal.SIGKILL)
                 self.assertTrue(warte(lambda: sperre.lage() == "steht" and sperre.sperrbild_da(f":{nr}") not in (None, erstes)), "nach einem Absturz bleibt der Bildschirm offen")

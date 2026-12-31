@@ -128,8 +128,8 @@ msgid "Diese Aktion gibt es nicht: {0}"
 msgstr "There is no such action: {0}"
 
 #: rastona/__main__.py
-msgid "Diese Datei bringt Befehle mit oder ändert, was deinen Rechner schützt:"
-msgstr "This file contains commands or changes what protects your computer:"
+msgid "Diese Datei bringt Befehle mit oder ändert etwas, das du dir vorher ansehen solltest:"
+msgstr "This file brings commands with it or changes something you should look at first:"
 
 #: rastona/__main__.py
 msgid "Alles davon übernehmen? [j/N] "
@@ -14299,6 +14299,10 @@ msgstr "Also starts at login"
 msgid "Startet beim Anmelden nicht mehr"
 msgstr "No longer starts at login"
 
+#: rastona/einstellungen.py
+msgid "Startet mit dem Spielmodus"
+msgstr "Starts with game mode"
+
 #: rastona/einstellungen.py rastona/qml/KiFeld.qml
 msgid "An"
 msgstr "On"
@@ -15820,6 +15824,18 @@ msgstr "Desktop Entry"
 #: rastona/fremdstarter.py
 msgid "/usr/bin/rastona terminal --server %k"
 msgstr "/usr/bin/rastona terminal --server %k"
+
+#: rastona/fremdstarter.py
+msgid "keine gewöhnliche Datei"
+msgstr "not a regular file"
+
+#: rastona/fremdstarter.py
+msgid "rastona: Starter"
+msgstr "rastona: Launcher"
+
+#: rastona/fremdstarter.py
+msgid "ist nicht lesbar:"
+msgstr "can't be read:"
 
 #: rastona/fremdstarter.py
 msgid "Aufruf: rastona starter DATEI.desktop"
@@ -20728,6 +20744,10 @@ msgstr "There are several typos in it. Compare each block once more."
 #: rastona/platten.py
 msgid "Bitte den Schlüssel eintippen."
 msgstr "Please type in the key."
+
+#: rastona/programme.py
+msgid "rastona: Ein Eintrag im Startmenü ist nicht lesbar und bleibt draußen."
+msgstr "rastona: An entry in the start menu can't be read and is left out."
 
 #. {0} = k
 #. {1} = e.message
@@ -29004,8 +29024,8 @@ msgstr "Please look first"
 
 #. {0} = (Werk.fremd ? Werk.fremd.name : "")
 #: rastona/qml/einstellungen/Sichern.qml
-msgid "„{0}“ will Befehle ausführen oder etwas ändern, das deinen Rechner schützt. Kennst du das nicht, dann lade die Datei ohne diese Punkte."
-msgstr "“{0}” wants to run commands or change something that protects your computer. If you do not know this, load the file without these items."
+msgid "„{0}“ will Befehle ausführen oder etwas ändern, das du dir vorher ansehen solltest. Kennst du das nicht, dann lade die Datei ohne diese Punkte."
+msgstr "“{0}” wants to run commands or change something you should look at first. If you don't recognise this, load the file without these items."
 
 #: rastona/qml/einstellungen/Sichern.qml
 msgid "Ohne diese Punkte laden"
@@ -32605,7 +32625,7 @@ msgstr "--file-filter=Pictures | *.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif"
 msgid "Das lässt sich nicht öffnen"
 msgstr "This cannot be opened"
 
-#: rastona/shell.py
+#: rastona/shell.py rastona/widgets.py
 msgid "Programm startet nicht"
 msgstr "Program does not start"
 
@@ -32628,6 +32648,10 @@ msgstr "Create as its own program"
 #: rastona/shell.py
 msgid "Webseite "
 msgstr "Website "
+
+#: rastona/shell.py
+msgid "rastona: Schreibtisch:"
+msgstr "rastona: Desktop:"
 
 #: rastona/shell.py
 msgid "Starter gesperrt"
@@ -32725,8 +32749,8 @@ msgid "Dafür fehlt das Programm i3lock. Bitte installiere das Paket i3lock."
 msgstr "The program i3lock is missing for this. Please install the package i3lock."
 
 #: rastona/shell.py
-msgid "Der Bildschirm ist noch offen"
-msgstr "The screen is still unlocked"
+msgid "Noch nicht gesperrt"
+msgstr "Not locked yet"
 
 #: rastona/shell.py
 msgid "Ein Programm hält Tastatur oder Maus fest. Schließ es bitte. Rastona versucht weiter zu sperren."

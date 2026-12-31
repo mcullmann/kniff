@@ -348,9 +348,11 @@ def neue_verweise(ordner, seit, frist=3, mehr=20):
 
 class Ablagesperre:
     """Nimmt aus der Ausgabe des Helfers die Steuerfolge heraus, mit der er in manchen Terminals die Zwischenablage beschreiben könnte (OSC 52)."""
-    ANFANG = re.compile(rb"(?:\x1b\]|\xc2\x9d)52;")
+    # Terminals übergehen Steuerzeichen und führende Nullen; „ESC ] 0 5 2 ;“ mit einem NUL dazwischen ist dasselbe.
+    _S = rb"[\x00-\x06\x08-\x17\x19\x1c-\x1f\x7f]*"
+    ANFANG = re.compile(rb"(?:\x1b" + _S + rb"\]|\xc2\x9d)(?:" + _S + rb"0)*" + _S + rb"5" + _S + rb"2" + _S + rb";")
     ENDE = re.compile(rb"\x07|\x1b\\|\xc2\x9c|\x18|\x1a")
-    HALB = re.compile(rb"(?:\x1b|\xc2|(?:\x1b\]|\xc2\x9d)(?:5(?:2)?)?)$")
+    HALB = re.compile(rb"(?:\x1b" + _S + rb"|\xc2|(?:\x1b" + _S + rb"\]|\xc2\x9d)(?:" + _S + rb"0)*" + _S + rb"(?:5" + _S + rb"(?:2" + _S + rb")?)?)$")
 
     def __init__(self):
         self.rest, self.drin = b"", False
@@ -844,8 +846,10 @@ def programmliste(erlaubt):
     import gi
     gi.require_version("Gio", "2.0")
     from gi.repository import Gio
+
+    from .programme import brauchbar
     aus = {}
-    for i in Gio.AppInfo.get_all():
+    for i in brauchbar(Gio.AppInfo.get_all()):
         k = i.get_id()
         if k and i.get_commandline() and (i.should_show() if erlaubt is None else k in erlaubt):
             aus[k] = (i.get_display_name(), i.get_commandline(), i)

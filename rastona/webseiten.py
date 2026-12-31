@@ -183,8 +183,9 @@ def im_snap(programm):
 
 def browser():
     """Alle Browser, die Seiten als eigenes Fenster zeigen können; der gewohnte steht vorn. [{id, name, art, befehl}]"""
+    from . import programme
     aus = []
-    for i in Gio.AppInfo.get_all():
+    for i in programme.brauchbar(Gio.AppInfo.get_all()):
         k = (i.get_id() or "").removesuffix(".desktop")
         if i.get_nodisplay() or "WebBrowser" not in (i.get_categories() or "").split(";"):
             continue
@@ -193,7 +194,7 @@ def browser():
             aus.append({"id": k, "name": i.get_display_name(), "art": art(k, teile), "befehl": teile})
     vorn = ""
     for typ in ("x-scheme-handler/https", "x-scheme-handler/http", "text/html"):
-        i = Gio.AppInfo.get_default_for_type(typ, False)
+        i = programme.standard(typ)
         vorn = vorn or (i.get_id() or "").removesuffix(".desktop") if i else vorn
     return sorted(aus, key=lambda b: (b["id"] != vorn, b["name"].casefold()))
 

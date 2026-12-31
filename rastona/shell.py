@@ -303,7 +303,7 @@ class Kern(QObject):
             design.schreibe(pfad, f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="{self.regelung("grund.farbe")}"/></svg>')
             return pfad
         wahl = {**skins.standard(grund), **skins.eigene(self.e["anpassungen"], grund["id"])}["hintergrund"]
-        if wahl == "bleibt" and self.e["eigenesBild"] and os.path.exists(self.e["eigenesBild"]):
+        if wahl == "bleibt" and self.e["eigenesBild"] and os.path.isfile(self.e["eigenesBild"]):
             return self.e["eigenesBild"]
         return skins.DATEN / f"skins/hintergrund/{wahl if wahl != 'bleibt' else grund.get('basis', grund['id'])}.svg"
 
@@ -1094,8 +1094,9 @@ class Kern(QObject):
         if k.startswith("einstellung:"):
             self.oeffne_einstellungen(*k.split(":")[1:3])
             return
-        if k.startswith("tue:"):
-            self.tue(k[4:])
+        if k.startswith("tue:"):        # aus der Suche; nie ein Befehl, denn „k“ kann auch aus einer Datei stammen
+            if k[4:] in tasten.NAMEN or k.startswith("tue:fresser-"):
+                self.tue(k[4:])
             return
         if k.startswith(setups.VORNE):
             self.setups.stelleHer(k)
@@ -1261,33 +1262,43 @@ class Kern(QObject):
     def lies_schreibtisch(self):
         ordner = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
         self.schreibtischordner = ordner
-        if not ordner or not os.path.isdir(ordner) or Path(ordner) == Path.home():
-            return
-        self.schreibtischwache = Gio.File.new_for_path(ordner).monitor_directory(Gio.FileMonitorFlags.NONE, None)
-        self.schreibtischwache.connect("changed", lambda *_: self.schreibtischuhr.start())
         self.schreibtischuhr = QTimer(self, singleShot=True, interval=300)
         self.schreibtischuhr.timeout.connect(self.lies_dateien)
+        if not ordner or not os.path.isdir(ordner) or Path(ordner) == Path.home():
+            return
         # Hat die Person einen Starter erlaubt, bekommt er seinen Namen und sein Bild.
-        einstellungen.ordner().mkdir(parents=True, exist_ok=True)
-        self.starterwache = Gio.File.new_for_path(str(einstellungen.ordner())).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
-        self.starterwache.connect("changed", lambda _m, f, g, *_: any(x and x.get_basename() == "starter.json" for x in (f, g)) and self.schreibtischuhr.start())
+        try:
+            self.schreibtischwache = Gio.File.new_for_path(ordner).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            self.schreibtischwache.connect("changed", lambda *_: self.schreibtischuhr.start())
+            einstellungen.ordner().mkdir(parents=True, exist_ok=True)
+            self.starterwache = Gio.File.new_for_path(str(einstellungen.ordner())).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+            self.starterwache.connect("changed", lambda _m, f, g, *_: any(x and x.get_basename() == "starter.json" for x in (f, g)) and self.schreibtischuhr.start())
+        except (GLib.Error, OSError) as f:      # dann steht dort eben nur der Stand von jetzt
+            print("rastona: Schreibtisch:", f, file=sys.stderr)
         self.lies_dateien()
 
     def lies_dateien(self):
-        aus = []
-        for p in sorted(Path(self.schreibtischordner).iterdir(), key=lambda p: (not p.is_dir(), p.name.casefold())):
-            if p.name.startswith(".") or p.name.endswith("~"):
+        """Was auf dem Schreibtisch liegt, kann beliebig kaputt sein. Eine Datei darf nie die anderen oder den Start der Oberfläche mitnehmen."""
+        aus, namen = [], []
+        try:
+            namen = os.listdir(self.schreibtischordner)
+        except OSError as f:
+            print("rastona: Schreibtisch:", f, file=sys.stderr)
+        for n in sorted(namen, key=lambda n: (not os.path.isdir(os.path.join(self.schreibtischordner, n)), n.casefold())):
+            if n.startswith(".") or n.endswith("~"):
                 continue
-            name, bild = p.name, "text-x-generic"
-            if p.suffix == ".desktop":
-                name, bild = fremdstarter.ansicht(p)
-            else:
-                try:
-                    b = Gio.File.new_for_path(str(p)).query_info("standard::icon", 0, None).get_icon()
+            pfad = os.path.join(self.schreibtischordner, n)
+            name, bild = n, "text-x-generic"
+            try:
+                if n.endswith(".desktop"):
+                    name, bild = fremdstarter.ansicht(pfad)
+                else:
+                    b = Gio.File.new_for_path(pfad).query_info("standard::icon", 0, None).get_icon()
                     bild = b.to_string() if b else bild
-                except GLib.Error:
-                    pass
-            aus.append({"pfad": str(p), "name": name, "bild": bild})
+            except Exception as f:      # noqa: BLE001
+                if not isinstance(f, GLib.Error):
+                    print("rastona: Schreibtisch:", ascii(n), repr(f), file=sys.stderr)
+            aus.append({"pfad": pfad, "name": name, "bild": bild})
         self._w["schreibtisch"] = aus
         self.schreibtischGeaendert.emit()
 
@@ -2165,7 +2176,7 @@ class Kern(QObject):
                 sperre.starte(design.ordner() / "sperrbild.png")
             elif lage == "offen" and not stand["gemeldet"]:
                 stand["gemeldet"], self.gesperrt = True, False      # sonst bliebe auch diese Meldung verborgen
-                self.selbstmeldung("Der Bildschirm ist noch offen", "Ein Programm hält Tastatur oder Maus fest. Schließ es bitte. Rastona versucht weiter zu sperren.", wichtig=True)
+                self.selbstmeldung("Noch nicht gesperrt", "Ein Programm hält Tastatur oder Maus fest. Schließ es bitte. Rastona versucht weiter zu sperren.", wichtig=True)
             if lage == "steht":
                 self.gesperrt, stand["gemeldet"], stand["seit"] = True, False, time.monotonic()
         uhr.timeout.connect(sieh)
@@ -2181,7 +2192,7 @@ class Kern(QObject):
     @pyqtProperty(str, notify=skinGeaendert)
     def eigenesBild(self):
         """Adresse des eigenen Hintergrundbilds, wenn es gerade gewählt ist."""
-        return bytes(QUrl.fromLocalFile(self.e["eigenesBild"]).toEncoded()).decode() if self.skin_["werte"]["hintergrund"] == "bleibt" and os.path.exists(self.e["eigenesBild"]) else ""
+        return bytes(QUrl.fromLocalFile(self.e["eigenesBild"]).toEncoded()).decode() if self.skin_["werte"]["hintergrund"] == "bleibt" and os.path.isfile(self.e["eigenesBild"]) else ""
 
     # ------------------------------------------------------------ Bildschirmfoto
     def fotografiere(self, zweck):

@@ -32,6 +32,29 @@ def zwillinge(a, b):
     return a != b and kurzname(a) == kurzname(b)
 
 
+def brauchbar(liste):
+    """Ohne Einträge, die sich nicht lesen lassen, etwa mit einem Dateinamen in alter Zeichenkodierung. Ein einziger davon verhinderte sonst den Start."""
+    aus = []
+    for i in liste or ():
+        try:
+            if i is None or not i.get_id():
+                continue
+            i.get_display_name(), i.get_description(), i.get_commandline(), i.get_executable()
+            if i.get_icon():
+                i.get_icon().to_string()
+            if hasattr(i, "get_string"):
+                i.get_generic_name(), i.get_keywords(), i.get_categories(), i.get_startup_wm_class(), i.get_string("OnlyShowIn"), i.get_string("NotShowIn")
+            aus.append(i)
+        except UnicodeError:
+            print("rastona: Ein Eintrag im Startmenü ist nicht lesbar und bleibt draußen.")
+    return aus
+
+
+def standard(typ, uri=False):
+    """Das Standardprogramm für diesen Typ oder None"""
+    return next(iter(brauchbar([Gio.AppInfo.get_default_for_type(typ, uri)])), None)
+
+
 class Programme:
     def __init__(self):
         self.alle = {}
@@ -42,7 +65,7 @@ class Programme:
 
     def lies(self):
         self.alle, self.zuordnung, self.instanzen = {}, {}, {}
-        for i in Gio.AppInfo.get_all():
+        for i in brauchbar(Gio.AppInfo.get_all()):
             if not isinstance(i, Gio.DesktopAppInfo if hasattr(Gio, "DesktopAppInfo") else object) or i.get_nodisplay() or i.get_is_hidden():
                 continue
             nur = {x for x in (i.get_string("OnlyShowIn") or "").split(";") if x}
@@ -140,7 +163,7 @@ class Programme:
         aus = []
         for arten in WUNSCH:
             for a in arten:
-                i = Gio.AppInfo.get_default_for_type(a, False)
+                i = standard(a)
                 k = i.get_id()[:-8] if i and i.get_id() else None
                 if k in self.alle:
                     aus.append(k)
@@ -167,8 +190,10 @@ class Programme:
 def starter(pfad):
     """Liest eine .desktop-Datei; None, wenn sie unbrauchbar ist oder ihr Programm (TryExec) fehlt."""
     try:
-        return Gio.DesktopAppInfo.new_from_filename(str(pfad))
-    except TypeError:
+        i = Gio.DesktopAppInfo.new_from_filename(str(pfad))
+        i.get_display_name(), i.get_description(), i.get_commandline(), i.get_executable(), i.get_icon() and i.get_icon().to_string()
+        return i
+    except (TypeError, UnicodeError):
         return None
 
 
@@ -201,7 +226,7 @@ def merke_standard(kennung, typen):
 
 
 def oeffnet_ordner():
-    i = Gio.AppInfo.get_default_for_type("inode/directory", False)
+    i = standard("inode/directory")
     return i.get_id() if i else ""
 
 

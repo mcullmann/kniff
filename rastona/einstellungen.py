@@ -39,10 +39,15 @@ VORGABEN = {
 SYSTEMLISTEN = ("meldung.stumm", "handy.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner", "ki.nurlesen")
 # Grenzen für die KI: Eine geladene Datei oder ein Profil ändert sie nie, sonst ließe sich damit unbemerkt etwas lockern.
 KIGRENZEN = ("ki.ordner", "ki.programme", "ki.nurlesen", "ki.netz", "ki.adressen", "ki.gesperrt", "ki.zeit", "ki.abmelden", "ki.sehen", "ki.handeln", "ki.verwaltung", "ki.schluessel", "ki.protokoll")
-# Wer das ändert, kann den Verkehr mitlesen, die Sperre abschalten, etwas mitstarten oder den KI-Helfer austauschen: Rastona zeigt es vor dem Laden.
-SCHUTZ = ("proxy.art", "proxy.url", "proxy.rechner", "proxy.ohne", "sperre.nach", "hilfe.ohnesperre", "autostart.dazu", "autostart.aus", "ki.helfer", "film.geraet")
-SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "Startet beim Anmelden nicht mehr"}
-AUSFUEHREN = ("befehl:", "start:datei:", "start:webseite:")
+# Beim Laden einer Datei gilt: Was hier nicht als unbedenklich steht, zeigt Rastona vorher. So fragt es auch bei allem, was später dazukommt.
+# Unbedenklich sind Einstellungen mit fester Auswahl (UNBEDENKLICHE_ARTEN) und die genannten freien Angaben, außer sie stehen in SCHUTZ.
+UNBEDENKLICHE_ARTEN = ("schalter", "regler", "minuten", "zeit", "farbe", "wahl", "aktion")      # welche Aktionen gehen, sagt unbedenklich()
+UNBEDENKLICH = ("spiel.auch", "flaeche.namen", "fenster.ordnen_flaechen", "fenster.ordnen_ohne", "sperre.text", "foto.name", "film.name", "meldung.stumm", "handy.stumm",
+                "tastatur.mehr", "tastatur.belegung", "terminal", "sprache", "rastona.sprache", "formate")
+# Feste Auswahl, die trotzdem schützt: Verkehr mitlesen, Sperre schwächen, Kopiertes behalten, mithören oder den KI-Helfer austauschen
+SCHUTZ = ("proxy.art", "sperre.nach", "hilfe.ohnesperre", "strom.deckel", "ablage.sperre", "ki.helfer", "film.mikrofon", "film.kamera")
+SCHUTZTASTEN = ("sperren", "ki-aus")        # Diese Tasten sollen nicht still etwas anderes tun
+SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "Startet beim Anmelden nicht mehr", "spiel.programme": "Startet mit dem Spielmodus"}
 SYSTEMTEXTE = ("terminal", "sprache", "rastona.sprache", "formate", "tastatur.belegung")
 LAGE = {"name": str, "an": bool, "haupt": bool, "x": (int, float), "y": (int, float), "modus": str, "rate": (int, float), "drehung": str, "spiegel": str,
         "groesse": (int, float), "gleich": bool}
@@ -146,20 +151,30 @@ def katalog():
     return {o["id"]: (s["name"], o) for s in json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8")) for t in s["teile"] for o in t.get("optionen", []) if "wie" not in o}
 
 
-def fuehrt_aus(a):
-    """Startet diese Aktion etwas, das die Person nicht kennen muss: einen Befehl, eine Datei oder eine Webseite?"""
-    return isinstance(a, str) and a.startswith(AUSFUEHREN)
+def unbedenklich(a):
+    """Eine Aktion von Rastona oder der Start eines eingerichteten Programms. Alles andere (Befehl, Datei, Webseite, Unbekanntes) nicht."""
+    return a == "" or a in tasten.NAMEN or isinstance(a, str) and a.startswith("start:") and tasten.ist_programm(a[6:])
+
+
+def stellen(daten):
+    """Alle Stellen, an denen eine Aktion steht: [(Kennung, wo, Aktion)]"""
+    namen = katalog()
+    aus = [(("tasten", k), " + ".join(tasten.zeige(k)), a) for k, a in tasten.gueltige(daten["tasten"]).items()]
+    aus += [(("automatik", *(a[f] for f in ("wann", "um", "was", "an"))), regeln.EREIGNISSE[a["wann"]], a["was"]) for a in daten["automatik"]]
+    # Nicht nur nach dem Namen der Einstellung fragen, sondern auch nach ihrem Wert
+    aus += [(("system", k), f"{namen[k][0]}, {namen[k][1]['name']}" if k in namen else k, a) for k, a in daten["system"].items()
+            if namen.get(k, ("", {}))[1].get("art") == "aktion" or isinstance(a, str) and a.startswith(tasten.EIGENE)]
+    return aus + ([(("system", "ki.befehl"), "KI-Helfer", "befehl:" + daten["system"]["ki.befehl"])] if isinstance(daten["system"].get("ki.befehl"), str) else [])
+
+
+def bedenkliche(daten):
+    # Was von selbst läuft, zählt wie der Autostart: Da ist auch ein eingerichtetes Programm zu zeigen.
+    return [(k, wo, str(a)) for k, wo, a in stellen(daten) if not unbedenklich(a) or k[0] == "automatik" and a.startswith(tasten.EIGENE)]
 
 
 def befehle(daten):
-    """Alles, was mit diesen Einstellungen einmal laufen würde: [(wann, Befehl)]"""
-    namen = katalog()
-    stellen = [(" + ".join(tasten.zeige(k)), a) for k, a in tasten.gueltige(daten["tasten"]).items()]
-    stellen += [(regeln.EREIGNISSE[a["wann"]], a["was"]) for a in daten["automatik"]]
-    # Nicht nach dem Namen der Einstellung fragen, sondern nach ihrem Wert: Sonst fehlte hier jede neue Einstellung, die Befehle annimmt.
-    stellen += [(f"{namen[k][0]}, {namen[k][1]['name']}" if k in namen else k, a) for k, a in daten["system"].items()]
-    stellen += [("KI-Helfer", "befehl:" + daten["system"]["ki.befehl"])] if isinstance(daten["system"].get("ki.befehl"), str) else []
-    return [(wo, a.removeprefix("befehl:").removeprefix("start:")) for wo, a in stellen if fuehrt_aus(a)]
+    """Alles, was mit diesen Einstellungen einmal laufen würde und nicht von Rastona selbst ist: [(wann, Befehl)]"""
+    return [(wo, a.removeprefix("befehl:").removeprefix("start:")) for _k, wo, a in bedenkliche(daten)]
 
 
 def vorgabe(k):
@@ -180,37 +195,51 @@ def in_worten(k, wert):
     return str(wert) if wert not in ("", None) else "nichts"
 
 
+def zu_zeigen(k):
+    """Muss die Person sehen, dass sich diese Einstellung ändert? Ja, solange sie nicht als unbedenklich bekannt ist."""
+    if k in KIGRENZEN or k in ("ki.befehl", "ki.stufe"):        # ändert keine Datei; der eigene Helfer steht bei den Befehlen
+        return False
+    return k in SCHUTZ or k not in UNBEDENKLICH and katalog().get(k, ("", {}))[1].get("art") not in UNBEDENKLICHE_ARTEN
+
+
 def schutzwerte(neu, alt):
-    """Einstellungen, die den Rechner schützen und in „neu“ anders sind als in „alt“: [(Kennung, Name, was sich ändert)]"""
+    """Einstellungen, die schützen oder die Rastona nicht einschätzen kann und die in „neu“ anders sind als in „alt“: [(Kennung, Name, was sich ändert)]"""
     namen, aus = katalog(), []
-    for k in SCHUTZ:
+    for k in sorted({*neu["system"], *alt["system"]}):
         n, a = neu["system"].get(k, vorgabe(k)), alt["system"].get(k, vorgabe(k))
-        if n != a:
-            name = SCHUTZNAMEN[k] if k in SCHUTZNAMEN else f"{namen[k][0]}, {namen[k][1]['name']}"
-            aus.append((k, name, f"neu: {in_worten(k, n)}, bisher: {in_worten(k, a)}"))
+        if n != a and zu_zeigen(k):
+            name = SCHUTZNAMEN[k] if k in SCHUTZNAMEN else f"{namen[k][0]}, {namen[k][1]['name']}" if k in namen else k
+            aus.append((("system", k), name, f"neu: {in_worten(k, n)}, bisher: {in_worten(k, a)}"))
+    n, a = tasten.plan(neu["tasten"]), tasten.plan(alt["tasten"])
+    aus += [(("tasten", k), " + ".join(tasten.zeige(k)), f"neu: {tasten.NAMEN.get(n.get(k), n.get(k)) or 'nichts'}, bisher: {tasten.NAMEN[w]}")
+            for k, w in a.items() if w in SCHUTZTASTEN and n.get(k) != w and unbedenklich(n.get(k, ""))]
     return aus
 
 
+def neues(neu, alt):
+    """Was eine fremde Datei nicht still ändern darf: [(Kennung, wo, was)]"""
+    da = {(k, a) for k, _wo, a in bedenkliche(alt)}
+    # Dieselbe Automatik war an und wird nur ausgeschaltet: nichts Neues
+    da |= {((*k[:-1], False), a) for k, a in da if k[0] == "automatik"}
+    return [(k, wo, a.removeprefix("befehl:").removeprefix("start:")) for k, wo, a in bedenkliche(neu) if (k, a) not in da] + schutzwerte(neu, alt)
+
+
 def heikles(neu, alt):
-    """Was die Person sehen muss, bevor eine fremde Datei gilt: neue Befehle und geänderter Schutz. [(wo, was)], in lesbarer Form"""
-    da = set(befehle(alt))
-    return [(sichtbar(wo), sichtbar(was)) for wo, was in [z for z in befehle(neu) if z not in da] + [z[1:] for z in schutzwerte(neu, alt)]]
+    """Was die Person sehen muss, bevor eine fremde Datei gilt: neue Befehle, geänderter Schutz, Unbekanntes. [(wo, was)], in lesbarer Form"""
+    return [(sichtbar(wo), sichtbar(was)) for _k, wo, was in neues(neu, alt)]
 
 
 def ohne_heikles(neu, alt):
     """„neu“ ohne alles, was heikles() nennt. An diesen Stellen bleibt der bisherige Stand."""
-    aus = kopie(neu)
-    for k, a in list(aus["tasten"].items()):
-        if fuehrt_aus(a) and alt["tasten"].get(k) != a:
-            del aus["tasten"][k]
-            if k in alt["tasten"]:
-                aus["tasten"][k] = alt["tasten"][k]
-    aus["automatik"] = [a for a in aus["automatik"] if not fuehrt_aus(a["was"]) or any((a["wann"], a["was"]) == (b["wann"], b["was"]) for b in alt["automatik"])]
-    weg = [k for k, a in aus["system"].items() if (fuehrt_aus(a) or k == "ki.befehl") and alt["system"].get(k) != a] + [k for k, *_ in schutzwerte(neu, alt)]
-    for k in weg:
-        aus["system"].pop(k, None)
-        if k in alt["system"]:
-            aus["system"][k] = kopie(alt["system"][k])
+    aus, weg = kopie(neu), {k for k, *_ in neues(neu, alt)}
+    aus["tasten"] = tasten.gueltige(aus["tasten"])
+    aus["automatik"] = [a for a in aus["automatik"] if ("automatik", a["wann"], a["um"], a["was"], a["an"]) not in weg]
+    bisher = {"tasten": tasten.gueltige(alt["tasten"]), "system": alt["system"]}
+    for wo, k, *_ in weg:
+        if wo in bisher:
+            aus[wo].pop(k, None)
+            if k in bisher[wo]:
+                aus[wo][k] = kopie(bisher[wo][k])
     return aus
 
 

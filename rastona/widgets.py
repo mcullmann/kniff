@@ -1292,7 +1292,10 @@ class Widgets(QObject):
     def starte(self, art, ziel):
         if art == "prog":
             self.k.klappe_zu()
-            self.k.starte(ziel)
+            if ziel in self.k.programme.alle:       # ein geladener Aufbau kann hier alles nennen
+                self.k.starte(ziel)
+            else:
+                self.k.selbstmeldung("Programm startet nicht", ziel)
         else:
             self.oeffne(ziel if art == "datei" else "", ziel if art == "web" else "")
 

@@ -116,6 +116,15 @@ class Bestand(unittest.TestCase):
         (self.alt / "datei").symlink_to(draussen / "Packages")
         self.assertEqual(self.uebernommen()[0], [])
 
+    def test_verworfenes_wird_neu_gebaut(self):
+        self.lege(f"apt/pool/rastona_{(WURZEL / 'paket/fassung').read_text().strip()}_all.deb")
+        self.lege("rpm/fedora/rastona.rpm")
+        bauen.schreibe_bestand(self.alt, self.fpr)
+        with mock.patch.object(bauen, "lauf", side_effect=RuntimeError) as lauf, mock.patch.object(bauen, "schluessel", return_value=self.fpr), mock.patch.object(bauen, "lies_bestand", return_value={"apt/pool/" + p.name: bauen.summe(b"x") for p in (self.alt / "apt/pool").iterdir()}):
+            with self.assertRaises(RuntimeError):
+                bauen.main(self.neu, self.alt)
+            self.assertIn("deb-bauen", str(lauf.call_args))
+
     def test_ziel_muss_leer_sein(self):
         (self.neu / "x").write_text("")
         with self.assertRaises(SystemExit):

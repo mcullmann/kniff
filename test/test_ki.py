@@ -145,7 +145,8 @@ class Grenzen(Heim):
         self.assertNotIn("verschachtelt", r.stdout)
 
     def test_zwischenablage_ueber_das_terminal(self):
-        for folge in (b"\x1b]52;c;Ym9lc2U=\x07", b"\x1b]52;c;Ym9lc2U=\x1b\\", b"\xc2\x9d52;c;Ym9lc2U=\xc2\x9c"):
+        for folge in (b"\x1b]52;c;Ym9lc2U=\x07", b"\x1b]52;c;Ym9lc2U=\x1b\\", b"\xc2\x9d52;c;Ym9lc2U=\xc2\x9c",
+                      b"\x1b]052;c;Ym9lc2U=\x07", b"\x1b]00052;c;Ym9lc2U=\x07", b"\x1b]\x005\x002\x00;c;Ym9lc2U=\x07", b"\x1b\x00]0\x0152;c;Ym9lc2U=\x07"):
             text = b"\x1b]0;Titel\x07vor\xc3\xbc" + folge + b"nach\x1b[0m"
             for weite in (1, 2, 3, 7, 999):
                 s = ki.Ablagesperre()
@@ -174,7 +175,7 @@ class Grenzen(Heim):
         """Wer beim Aufgehen des Fensters gerade die Eingabetaste drückt, erlaubt nichts. Und das Fenster passt auf den Bildschirm."""
         text = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom rastona import ki\nfrom gi.repository import GLib\nd, e = ki.verwaltungsfenster('Probe', 'x ' * 1900, 'g ' * 300)\n"
                 "GLib.timeout_add(900, lambda: print(d.get_size()[1], flush=True))\nprint(int(d.run()))")
-        r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", "sh", "-c", f"{sys.executable} -c \"$0\" \"$1\" & sleep 1.8; xdotool key Return; wait", text, str(WURZEL)], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", "sh", "-c", f"{sys.executable} -c \"$0\" \"$1\" & sleep 3; xdotool key Return; wait", text, str(WURZEL)], capture_output=True, text=True, timeout=30)
         hoch, antwort = re.findall(r"(?m)^-?\d+$", r.stdout)
         self.assertEqual(antwort, "-6", r.stderr)
         self.assertLess(int(hoch), 760)

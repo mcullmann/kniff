@@ -245,12 +245,18 @@ ALLEIN = re.compile(r"""(?<![^\s"'])%[fFnd](?![^\s"';|&)])""")
 _KURZ_C, _KURZ_E = re.compile(r"-[A-Za-z]*c|--command"), re.compile(r"-[A-Za-z]*[eEpx]|--eval|--print|--command|--execute")
 LIEST = {**dict.fromkeys(("sh", "bash", "dash", "zsh", "ksh", "mksh", "fish", "busybox", "su", "runuser", "script", "flock", "python", "python3"), _KURZ_C),
          **dict.fromkeys(("perl", "ruby", "node", "xterm", "x-terminal-emulator", "xfce4-terminal", "mate-terminal", "konsole", "gnome-terminal", "lxterminal", "terminator", "tilix"), _KURZ_E),
-         "php": re.compile(r"-r"), **dict.fromkeys(("eval", "ssh", "watch", "parallel"))}
+         "php": re.compile(r"-r"), **dict.fromkeys(("eval", "ssh", "watch", "parallel", "tmux", "screen"))}
+SCHALEN = ("sh", "bash", "dash", "zsh", "ksh", "mksh", "fish")
+# Was diese Programme ausgeben, enthält den Namen selbst; „cat %f | sh“ dagegen liest die Datei, und das ist Absicht.
+NENNEN = ("echo", "printf", "ls", "find", "realpath", "readlink", "basename", "dirname", "stat", "file", "du")
+AWK = ("awk", "gawk", "mawk", "nawk")
 _PLATZ = "\ue000"
 
 
 def _befehlsworte(text):
-    """Zerlegt einen Befehlstext grob in einzelne Befehle und diese in Worte ohne Anführungszeichen, auch in „$(…)“."""
+    """Zerlegt einen Befehlstext grob in einzelne Befehle und diese in Worte ohne Anführungszeichen, auch in „$(…)“.
+
+    Ein Befehl, der seine Eingabe vom vorigen bekommt („|“), beginnt mit dem Wort „|“."""
     fertig, stapel = [], [["", [], None]]        # je Ebene: offenes Anführungszeichen, Worte, angefangenes Wort
 
     def wort(e):
@@ -275,6 +281,9 @@ def _befehlsworte(text):
             e[0], e[2] = "" if e[0] else c, e[2] or ""
         elif e[0]:
             e[2] = (e[2] or "") + c
+        elif c == "|" and text[i:i + 2] != "||" and text[i - 1:i] != "|":
+            schluss(e)
+            e[1] = ["|"]
         elif c in ";|&\n(`":
             schluss(e)
         elif c == ")":
@@ -291,17 +300,47 @@ def _befehlsworte(text):
     return fertig
 
 
+def _awktext(worte):
+    """Steht der Dateiname im Programm für awk? Von dort kommt er mit system() in eine Shell."""
+    i = 0
+    while i < len(worte):
+        x = worte[i]
+        if x in ("-F", "-v", "-f"):
+            if x == "-f":
+                return False
+            i += 2
+        elif x.startswith("-"):
+            i += 1
+        else:
+            return _PLATZ in x
+    return False
+
+
 def zweimal_gelesen(vorlage, nur_allein=False):
     """Bekommt ein weiteres Programm den Dateinamen als Teil eines Befehlstextes, etwa in „sh -c 'cat %f'“? Dann könnte der Name selbst etwas starten.
 
-    Erkannt wird, was sich dem Text ansehen lässt; Umwege über eigene Skripte oder „… | sh“ bleiben unbemerkt."""
+    Erkannt wird, was sich dem Text ansehen lässt; Umwege über eigene Skripte oder Variablen bleiben unbemerkt."""
     aus, i = [], 0
     while i < len(vorlage):
         zwei = vorlage[i:i + 2]
         platz = len(zwei) == 2 and zwei[0] == "%" and zwei[1] in "fFnd" and (not nur_allein or ALLEIN.match(vorlage, i))
         aus.append(_PLATZ if platz else zwei if zwei == "%%" else vorlage[i])
         i += 2 if platz or zwei == "%%" else 1
+    genannt = False         # Steht der Name in dem, was der nächste Befehl zu lesen bekommt?
     for w in _befehlsworte("".join(aus)):
+        gelesen, w = w[:1] == ["|"], w[1:] if w[:1] == ["|"] else w
+        namen = [os.path.basename(x) for x in w]
+        genannt = genannt and gelesen or any(n in NENNEN for n in namen) and any(_PLATZ in x for x in w)
+        schale = next((i for i, n in enumerate(namen) if n in SCHALEN), None)
+        if schale is not None:
+            ein = next((i for i, x in enumerate(w) if "<<<" in x), None)
+            if ein is not None and any(_PLATZ in x for x in w[ein:]):
+                return True
+            rest = w[schale + 1:]
+            if gelesen and genannt and (all(x.startswith("-") for x in rest) or any(re.fullmatch("-[a-z]*s", x) for x in rest)):
+                return True
+        if (a := next((i for i, n in enumerate(namen) if n in AWK), None)) is not None and _awktext(w[a + 1:]):
+            return True
         reihum = [w[i + 1] for i, x in enumerate(w[:-1]) if x == "-I"] + [x[2:] for x in w if re.match("-I.", x)] + ["{}"] if {"xargs", "-exec", "-execdir", "-ok"} & {os.path.basename(x) for x in w} else []
         for i, x in enumerate(w):
             name = re.sub(r"[\d.]+$", "", os.path.basename(x)) or x

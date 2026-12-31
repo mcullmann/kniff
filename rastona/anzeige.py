@@ -463,7 +463,7 @@ class Anzeige(QObject):
         """[[Datei, Name]]: gefundene ICC-Profile und die schon gewählten."""
         dateien = [p for o in (Path.home() / ".local/share/icc", Path("/var/lib/colord/icc"), Path("/usr/share/color/icc/colord"), Path("/usr/share/color/icc"))
                    if o.is_dir() for p in sorted(o.glob("*.ic[cm]"))]
-        dateien += [Path(p) for p in self.merk.get("profile", {}).values()]
+        dateien += [Path(p) for p in self.merk.get("profile", {}).values() if os.path.isfile(p)]
         aus = []
         for p in dict.fromkeys(dateien):
             if p not in self.profilnamen:
@@ -504,6 +504,8 @@ class Anzeige(QObject):
         if not datei:
             return None, b""
         try:
+            if not os.path.isfile(datei):       # der Pfad kann aus einer geladenen Datei stammen, eine Pipe hielte alles an
+                return None, b""
             daten = Path(datei).read_bytes()
             return schirme.profil(daten)[1], daten
         except (OSError, ValueError, struct.error, IndexError) as e:

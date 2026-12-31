@@ -1,5 +1,7 @@
 """Prüft, dass fremde Starter (.desktop) erst nach einer Zustimmung laufen und eigene ohne Frage."""
 import os
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -102,11 +104,59 @@ class Fremd(unittest.TestCase):
             p.write_text(p.read_text("utf-8").replace("Exec=/usr/bin/rastona terminal --server %k", "Exec=sh -c true"), "utf-8")
             self.assertFalse(fremdstarter.Starter(p).bekannt())
 
+    def test_kaputte_datei_stoert_niemanden(self):
+        """Ein Name in alter Zeichenkodierung, eine Pipe, ein Verweis ins Leere: alles steht da, nichts wirft einen Fehler oder hält an."""
+        ort = FREMD.replace("true", "sh %k").encode()
+        schlecht = os.fsencode(self.tisch) + b"/gr\xfc\xdfe.desktop"
+        with open(schlecht, "wb") as f:
+            f.write(ort)
+        os.chmod(schlecht, 0o755)
+        os.mkfifo(self.tisch / "pipe.desktop")
+        (self.tisch / "leer.desktop").symlink_to("/gibt/es/nicht")
+        (self.tisch / "ordner.desktop").mkdir()
+        (self.tisch / "roh.desktop").write_bytes(b"[Desktop Entry]\nType=Application\nName=\xff\xfe\nExec=\xff %k\n\0")
+        signal.alarm(10)
+        self.addCleanup(signal.alarm, 0)
+        for n in os.listdir(self.tisch):
+            p = os.path.join(self.tisch, n)
+            self.assertEqual(fremdstarter.ansicht(p)[0], n)
+            self.assertFalse(fremdstarter.oeffne(p), ascii(n))
+        with open(schlecht, "wb") as f:        # ohne %k geht auch dieser Name, und Erlauben klappt
+            f.write(FREMD.encode())
+        s = fremdstarter.Starter(os.fsdecode(schlecht))
+        s.merke()
+        self.assertTrue(s.bekannt())
+        with mock.patch.object(fremdstarter, "Starter", side_effect=RuntimeError):
+            self.assertEqual(fremdstarter.ansicht("/x/y.desktop"), ("y.desktop", "text-x-generic"))
+
+    def test_kopie_mit_ortsangabe_ist_fremd(self):
+        ort = FREMD.replace("true", "sh %k")
+        (self.o / "system/applications").mkdir(parents=True)
+        (self.o / "system/applications/rechnung.desktop").write_text(ort, "utf-8")
+        self.assertFalse(fremdstarter.Starter(self.lege(ort)).bekannt())
+
     def test_unsichtbares_wird_sichtbar(self):
         s = sichtbar("a" + " " * 500 + "b\nc\u202ed")
         self.assertNotIn(" " * 9, s)
         self.assertTrue(all(z.isprintable() for z in s))
         self.assertIn("500", s)
+
+
+class Startmenue(unittest.TestCase):
+    def test_startmenue_mit_kaputtem_eintrag(self):
+        """Ein Dateiname in alter Zeichenkodierung im Ordner des Startmenüs: Das Menü geht auf, nur ohne diesen Eintrag."""
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        o = Path(t.name)
+        ort = o / "daten/applications"
+        ort.mkdir(parents=True)
+        for n in (b"gut.desktop", b"gr\xfc\xdfe.desktop"):
+            with open(os.path.join(os.fsencode(ort), n), "wb") as f:
+                f.write(FREMD.encode())
+        zeile = "import sys; sys.path.insert(0, sys.argv[1])\nfrom rastona import programme\nprint('da:', sorted(programme.Programme().alle), programme.starter(sys.argv[2]))"
+        r = subprocess.run([sys.executable, "-c", zeile, str(WURZEL), os.path.join(os.fsencode(ort), b"gr\xfc\xdfe.desktop")], capture_output=True, text=True, check=False,
+                           env={**os.environ, "XDG_DATA_HOME": str(o / "daten"), "XDG_DATA_DIRS": str(o / "leer")})
+        self.assertIn("da: ['gut']", r.stdout, r.stderr)
 
 
 if __name__ == "__main__":

@@ -185,7 +185,7 @@ def main(a):
                 neu = lies_sicherung(a[1])
                 fremde = heikles(neu, e)
                 if fremde and not mit_befehlen:
-                    print("Diese Datei bringt Befehle mit oder ändert, was deinen Rechner schützt:")
+                    print("Diese Datei bringt Befehle mit oder ändert etwas, das du dir vorher ansehen solltest:")
                     for wo, b in fremde:
                         print(f"  {wo}: {b}")
                     if not sys.stdin.isatty() or input("Alles davon übernehmen? [j/N] ").strip().lower() not in system.JA:
