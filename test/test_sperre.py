@@ -125,9 +125,17 @@ class Waechter(unittest.TestCase):
         w = sperre.Waechter("", ["/gibt/es/nicht/i3lock"], schirm=mock.Mock(), melde=self.lagen.append)
         self.assertEqual((w.halte(), self.lagen), (127, ["versucht", "fehlt"]))
 
+    def test_eine_verweigerte_verbindung_ist_keine_abmeldung(self):
+        """Stürzt das Sperrbild ab und nimmt der X-Server gerade keine Verbindung an, kommt es trotzdem wieder."""
+        (self.ort / "plan").write_text("steht 1\nsteht 0")
+        gut = mock.Mock(**{"belegt.return_value": False, "frei.return_value": False})
+        antworten = [gut, gut, None, None]
+        w = sperre.Waechter("", [str(self.ort / "i3lock")], schirm=lambda: antworten.pop(0) if antworten else gut, melde=self.lagen.append, pause=.05)
+        self.assertEqual((w.halte(), self.lagen), (0, ["versucht", "steht", "versucht", "steht", "auf"]))
+
     def test_abgemeldet(self):
         (self.ort / "plan").write_text("steht 1\n" * 5)
-        w = sperre.Waechter("", [str(self.ort / "i3lock")], schirm=lambda: None, melde=self.lagen.append)
+        w = sperre.Waechter("", [str(self.ort / "i3lock")], schirm=lambda: None, melde=self.lagen.append, pause=.05)
         self.assertEqual((w.halte(), self.lagen[-1]), (0, "auf"))
 
 
@@ -199,7 +207,7 @@ class Echt(unittest.TestCase):
                 try:
                     d = display.Display()
                     break
-                except error.DisplayConnectionError:
+                except (error.DisplayConnectionError, error.ConnectionClosedError):
                     time.sleep(.3)
             else:
                 self.skipTest("Xvfb startet hier nicht")

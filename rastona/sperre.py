@@ -312,6 +312,15 @@ class Waechter:
                     self.weggeraeumt = True
                     s.zeige_schreibtisch(True)
 
+    def abgemeldet(self):
+        """Antwortet der X-Server auf mehrere Versuche nicht? Ein einzelner kann auch scheitern, solange die Sitzung noch läuft."""
+        for i in range(5):
+            if i:
+                time.sleep(self.pause)
+            if self.schirm() is not None:
+                return False
+        return True
+
     def halte(self):
         fehlschlaege = 0
         self.melde("versucht")
@@ -324,7 +333,7 @@ class Waechter:
             code, stand = self.einmal(bool(self.bild) and os.path.isfile(self.bild) and fehlschlaege % 2 == 0)      # ein kaputtes Bild darf das Sperren nicht verhindern
             if code == 0 and stand or self.beendet:
                 break
-            if self.schirm() is None:       # abgemeldet
+            if self.abgemeldet():
                 break
             fehlschlaege = 0 if stand else fehlschlaege + 1
             print(f"rastona: i3lock endete mit {code}, {'das Sperrbild kommt wieder' if stand else 'neuer Versuch'}", file=sys.stderr)
