@@ -106,7 +106,7 @@ def erlaubt(adresse, eigene=()):
         if a in NAT64:
             a = ipaddress.ip_address(int(a) & 0xffffffff)
         else:
-            a = a.ipv4_mapped or a.sixtofour or a
+            a = a.ipv4_mapped or a.sixtofour or (ipaddress.ip_address(int(a)) if 1 < int(a) < 1 << 32 else a)        # zuletzt die alte Form ::127.0.0.1
     return a.is_global and not a.is_multicast and not any(a.version == n.version and a in n for n in eigene)
 
 
@@ -207,7 +207,7 @@ class Vermittler:
         return da, andere[0] if andere else ""
 
     def bediene(self, s):
-        ziel = name = None
+        ziel = name = rumpf = None
         zahl = [0, 0]
         try:
             s.settimeout(30)
@@ -244,16 +244,18 @@ class Vermittler:
                     name += f" (in Wahrheit an {wirklich})"
                 self.verbunden(name)
             else:       # unverschlüsselt: eine Anfrage, danach ist Schluss
-                self.verbunden(name)
-                zeilen = [z for z in zeilen if z and not z.partition(b":")[0].strip().lower().startswith((b"proxy-", b"connection", b"host"))]
+                zeilen = [z for z in zeilen if z and not z.partition(b":")[0].strip().lower().startswith((b"proxy-", b"connection", b"host", b"upgrade"))]
+                rumpf = Rumpf(zeilen)
                 an = f"[{rechner}]" if ":" in rechner else rechner
                 zeilen.insert(0, f"Host: {an}{'' if hafen == 80 else f':{hafen}'}".encode())
+                self.verbunden(name)
                 pfad = urllib.parse.urlunsplit(("", "", u.path or "/", u.query, ""))
                 ziel.sendall(b"\r\n".join([f"{art} {pfad} HTTP/1.1".encode("latin-1"), *zeilen, b"Connection: close", b"", b""]))
+                rest = rumpf.nimm(rest)
             if rest:
                 ziel.sendall(rest)
                 zahl[0] += len(rest)
-            leite(s, ziel, zahl)
+            leite(s, ziel, zahl, rumpf)
         except (OSError, ValueError):
             try:
                 antworte(s, "502 Bad Gateway", "Keine Verbindung.")
@@ -285,17 +287,63 @@ def kopf(s):
     return k, rest
 
 
-def leite(a, b, zahl=None):
-    """Reicht Daten in beide Richtungen weiter, bis beide Seiten fertig sind. zahl: [von a nach b, von b nach a] wird hochgezählt."""
+class Rumpf:
+    """Lässt genau den Inhalt einer einzelnen HTTP-Anfrage durch. Alles danach wäre eine weitere Anfrage, die niemand geprüft hat."""
+
+    def __init__(self, zeilen):
+        kopf = [(n.strip().lower(), w.strip().lower()) for n, _, w in (z.partition(b":") for z in zeilen)]
+        laengen, arten = [w for n, w in kopf if n == b"content-length"], [w for n, w in kopf if n == b"transfer-encoding"]
+        if len(laengen) + len(arten) > 1 or arten not in ([], [b"chunked"]) or laengen and not laengen[0].isdigit():
+            raise ValueError("Länge nicht eindeutig")
+        self.stuecke, self.offen = bool(arten), int(laengen[0]) if laengen else 0      # offen: so viele Byte dürfen noch durch
+        self.fertig, self.zeile, self.ende = not arten and not self.offen, b"", False
+
+    def nimm(self, da):
+        """Der Teil dieser Daten, der noch zur Anfrage gehört"""
+        i = 0
+        while i < len(da) and not self.fertig:
+            if self.offen:
+                n = min(self.offen, len(da) - i)
+                self.offen, i = self.offen - n, i + n
+                self.fertig = not self.offen and not self.stuecke
+                continue
+            self.zeile += da[i:i + 1]       # Zeile mit der Größe des nächsten Stücks oder, nach dem letzten, eine Schlusszeile
+            i += 1
+            if len(self.zeile) > 8192:
+                raise ValueError("Zeile zu lang")
+            if not self.zeile.endswith(b"\n"):
+                continue
+            z, self.zeile = self.zeile, b""
+            if not z.endswith(b"\r\n"):
+                raise ValueError("Zeilenende")
+            if self.ende:
+                self.fertig = z == b"\r\n"
+            else:
+                groesse = z.partition(b";")[0].strip()
+                if not groesse or groesse.strip(b"0123456789abcdefABCDEF"):
+                    raise ValueError("Größe")
+                n = int(groesse, 16)
+                self.offen, self.ende = n + 2 if n else 0, not n        # + 2: Zeilenende nach dem Stück
+        return da[:i]
+
+
+def leite(a, b, zahl=None, rumpf=None):
+    """Reicht Daten in beide Richtungen weiter, bis beide Seiten fertig sind. zahl: [von a nach b, von b nach a] wird hochgezählt. rumpf: begrenzt, was a noch senden darf."""
     zahl = [0, 0] if zahl is None else zahl
     for s in (a, b):
         s.settimeout(None)
     offen = {a: b, b: a}
     while offen:
+        if rumpf and rumpf.fertig:
+            offen.pop(a, None)
+            if not offen:
+                return
         for s in select.select(list(offen), [], [])[0]:
             z = offen[s]
             da = s.recv(65536)
             if da:
+                if rumpf and s is a:
+                    da = rumpf.nimm(da)
                 z.sendall(da)
                 zahl[s is b] += len(da)
             else:

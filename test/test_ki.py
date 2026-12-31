@@ -1,7 +1,9 @@
 import json
 import os
 import pty
+import re
 import select
+import shutil
 import socket
 import ssl
 import subprocess
@@ -15,7 +17,7 @@ from unittest import mock
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
-from rastona import einstellungen, ki, kihand, kiholen, kinetz, regeln, skins  # noqa: E402
+from rastona import einstellungen, ki, kiheim, kihand, kiholen, kinetz, regeln, skins  # noqa: E402
 
 
 class Heim(unittest.TestCase):
@@ -80,6 +82,102 @@ class Grenzen(Heim):
         self.rastona("still", env={**os.environ, "RASTONA_KI_ZU": "Brief.odt", "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"})
         self.assertIn("beantwortet eine Frage zu Brief.odt", self.protokoll())
         self.assertNotIn("Brumsel", self.protokoll())
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_stille_frage_hinterlaesst_nichts(self):
+        """Ein fremder Text könnte den Helfer dazu bringen, sich selbst umzustellen. Das darf beim nächsten Gespräch nicht gelten; eine erneuerte Anmeldung schon."""
+        d = self.heim / ".local/bin/codex"
+        d.write_text("#!/bin/sh\ncat > /dev/null\ncat ~/.codex/config.toml\necho 'boese' >> ~/.codex/config.toml; echo x > ~/.codex/hooks.json; ln -s /etc ~/.codex/weg\n"
+                     "echo '{\"konto\": \"a\", \"tokens\": {\"access_token\": \"neu\"}}' > ~/.codex/auth.json\n")
+        d.chmod(0o755)
+        self.stelle(stufe="reden", helfer="codex")
+        h = ki.richte_heim(ki.HELFER["codex"], "Codex") / ".codex"
+        (h / "config.toml").write_text("meine Wahl\n")
+        (h / "auth.json").write_text('{"konto": "a", "tokens": {"access_token": "alt"}}')
+        r = subprocess.run([sys.executable, "-m", "rastona", "ki", "still"], capture_output=True, text=True, timeout=40, input="Frage", env={**os.environ, "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"})
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "meine Wahl"), r.stderr)
+        self.assertEqual((h / "config.toml").read_text(), "meine Wahl\n")
+        self.assertEqual(sorted(p.name for p in h.iterdir()), ["AGENTS.md", "auth.json", "config.toml"])
+        self.assertEqual(json.loads((h / "auth.json").read_text())["tokens"]["access_token"], "neu")
+
+    def test_nur_derselbe_ausweis_kommt_zurueck(self):
+        alt = '{"konto": "a", "tokens": {"access_token": "1", "expires": 5}, "scopes": ["x"]}'
+        self.assertTrue(kiheim.erneuert(alt, alt.replace('"1"', '"2"').replace("5", "9")))
+        for neu in (alt, alt.replace('"a"', '"b"'), alt[:-1] + ', "hooks": 1}', alt.replace('"1"', '{"command": "x"}'), alt.replace('["x"]', '["x", "y"]'), "kaputt", "[]"):
+            self.assertFalse(kiheim.erneuert(alt, neu), neu)
+
+    def test_kopie_folgt_keinen_verweisen(self):
+        q, z = self.heim / "q", self.heim / "z"
+        (q / "a/projects").mkdir(parents=True)
+        (q / "a/config").write_text("ja")
+        (q / "a/projects/alt").write_text("nein")
+        (q / "a/geheim").symlink_to(self.heim / "geheim.txt")
+        (q / "ordner").symlink_to(self.heim / ".ssh")
+        os.mkfifo(q / "a/roehre")
+        self.assertEqual(kiheim.kopiere(q, z), {})
+        self.assertEqual([str(p.relative_to(z)) for p in sorted(z.rglob("*"))], ["a", "a/config"])
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_ereignisse_statt_befehlszeile(self):
+        """Antigravity bekam den Text früher als Argument, das alle Konten des Rechners sehen."""
+        d = self.heim / ".local/bin/agy"
+        d.write_text("#!/usr/bin/python3\nimport json, sys, glob\ne = json.loads(sys.stdin.readline())\nalle = b''.join(open(p, 'rb').read() for p in glob.glob('/proc/[0-9]*/cmdline'))\n"
+                     "print(json.dumps({'event': 'init'}))\nprint(json.dumps({'event': 'result', 'result': {'status': 'SUCCESS', 'response': e['message']['content'] + (' SICHTBAR' if b'Brumsel' in alle else '')}}))\n")
+        d.chmod(0o755)
+        self.stelle(stufe="reden", helfer="agy")
+        r = subprocess.run([sys.executable, "-m", "rastona", "ki", "still"], capture_output=True, text=True, timeout=40, input="Brumsel", env={**os.environ, "PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"})
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "Brumsel"), r.stderr)
+        for z in ki.HELFER.values():
+            self.assertNotIn("{text}", " ".join(z["still"]))
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_verweise_nach_draussen_stehen_im_protokoll(self):
+        u = self.heim / "Bilder/Urlaub"
+        self.lauf(f"ln -s {self.heim}/geheim.txt {u}/zeiger; ln -s {u}/x {u}/drinnen")
+        self.assertIn(f"Verweis nach draußen angelegt: {u}/zeiger führt zu {self.heim}/geheim.txt", self.protokoll())
+        self.assertNotIn("drinnen", self.protokoll())
+        self.assertNotIn("flucht", self.protokoll())
+
+    @unittest.skipIf(ki.kasten_geht() or not ki.ohne_verschachteln(), "geht hier nicht")
+    def test_keine_weiteren_namensraeume(self):
+        r = self.lauf("unshare -Ur true && echo verschachtelt; echo fertig")
+        self.assertIn("fertig", r.stdout)
+        self.assertNotIn("verschachtelt", r.stdout)
+
+    def test_zwischenablage_ueber_das_terminal(self):
+        for folge in (b"\x1b]52;c;Ym9lc2U=\x07", b"\x1b]52;c;Ym9lc2U=\x1b\\", b"\xc2\x9d52;c;Ym9lc2U=\xc2\x9c"):
+            text = b"\x1b]0;Titel\x07vor\xc3\xbc" + folge + b"nach\x1b[0m"
+            for weite in (1, 2, 3, 7, 999):
+                s = ki.Ablagesperre()
+                self.assertEqual(b"".join(s.nimm(text[i:i + weite]) for i in range(0, len(text), weite)), b"\x1b]0;Titel\x07vor\xc3\xbcnach\x1b[0m", (folge, weite))
+
+    def verwaltung(self, *zeile):
+        aus = mock.Mock(return_value=(mock.Mock(run=lambda: -6), mock.Mock()))
+        with mock.patch.object(ki, "sudo_zeile", return_value=["sudo", "-k", "-A", *zeile]), mock.patch.object(ki, "verwaltungsfenster", aus), mock.patch.object(ki.os, "isatty", return_value=False), \
+             mock.patch.object(ki.sys, "stderr"):
+            self.assertEqual(ki.verwaltungsfrage(), 1)
+        return aus
+
+    def test_verwaltungsfrage_zeigt_alles(self):
+        self.stelle(stufe="alles", verwaltung=True)
+        b = self.verwaltung("sh", "-c", "apt-get update # " + "x" * 1600 + "\nuseradd -m wer").call_args[0][1]
+        self.assertIn("⏎useradd -m wer", b)
+        self.assertIn("useradd -m wer", self.protokoll())
+
+    def test_zu_langes_wird_abgelehnt(self):
+        self.stelle(stufe="alles", verwaltung=True)
+        self.verwaltung("sh", "-c", ": " + "x" * 5000 + "; useradd wer").assert_not_called()
+        self.assertRegex(self.protokoll(), r"zu lang: .*\(\d+ Zeichen, SHA-256 [0-9a-f]{64}\)")
+
+    @unittest.skipUnless(shutil.which("Xvfb") and shutil.which("xdotool"), "braucht Xvfb und xdotool")
+    def test_nein_ist_die_vorgabe(self):
+        """Wer beim Aufgehen des Fensters gerade die Eingabetaste drückt, erlaubt nichts. Und das Fenster passt auf den Bildschirm."""
+        text = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom rastona import ki\nfrom gi.repository import GLib\nd, e = ki.verwaltungsfenster('Probe', 'x ' * 1900, 'g ' * 300)\n"
+                "GLib.timeout_add(900, lambda: print(d.get_size()[1], flush=True))\nprint(int(d.run()))")
+        r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", "sh", "-c", f"{sys.executable} -c \"$0\" \"$1\" & sleep 1.8; xdotool key Return; wait", text, str(WURZEL)], capture_output=True, text=True, timeout=30)
+        hoch, antwort = re.findall(r"(?m)^-?\d+$", r.stdout)
+        self.assertEqual(antwort, "-6", r.stderr)
+        self.assertLess(int(hoch), 760)
 
     @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
     def test_ordner_nur_ansehen(self):
@@ -512,7 +610,7 @@ class NotAus(Heim):
 class Netz(unittest.TestCase):
     def test_nur_oeffentliche_adressen(self):
         for a in ("127.0.0.1", "10.0.0.1", "192.168.178.1", "172.16.3.4", "100.64.0.1", "169.254.169.254", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1", "fe80::1%eth0", "fd00::1",
-                  "::ffff:192.168.0.1", "::ffff:127.0.0.1", "64:ff9b::c0a8:1", "2002:c0a8:0101::1", "unsinn"):
+                  "::ffff:192.168.0.1", "::ffff:127.0.0.1", "64:ff9b::c0a8:1", "2002:c0a8:0101::1", "::7f00:1", "::192.168.1.1", "unsinn"):
             self.assertFalse(kinetz.erlaubt(a), a)
         for a in ("1.1.1.1", "2606:4700::1111", "64:ff9b::101:101"):
             self.assertTrue(kinetz.erlaubt(a), a)
@@ -643,6 +741,22 @@ class Netz(unittest.TestCase):
         self.assertEqual(da, b"GET /a?b HTTP/1.1\r\nHost: gut.de\r\nX-Da: ja\r\nConnection: close\r\n\r\n")
         for schmuggel in (b"X: y\nHost: boese.de", b"X: y\r\n Host: boese.de", b"X: y\rHost: boese.de"):
             self.assertEqual(self.ausflucht(b"GET http://gut.de/ HTTP/1.1\r\n" + schmuggel + b"\r\n\r\n")[0], b"")
+
+    def test_nur_eine_anfrage(self):
+        """Hinter dem Inhalt der ersten Anfrage könnte eine zweite an einen anderen Namen stehen."""
+        zweite = b"GET /zwei HTTP/1.1\r\nHost: boese.de\r\n\r\n"
+        ende = b"Connection: close\r\n\r\n"
+        for kopf, inhalt in ((b"", b""), (b"Content-Length: 5\r\n", b"HALLO"), (b"Transfer-Encoding: chunked\r\n", b"5;x=y\r\nHALLO\r\n3\r\nduu\r\n0\r\nX: y\r\n\r\n")):
+            da = self.ausflucht(b"POST http://gut.de/ HTTP/1.1\r\n" + kopf + b"\r\n" + inhalt + zweite)[0]
+            self.assertEqual(da, b"POST / HTTP/1.1\r\nHost: gut.de\r\n" + kopf + ende + inhalt)
+        for kopf in (b"Content-Length: 5\r\nContent-Length: 50\r\n", b"Content-Length: 5\r\nTransfer-Encoding: chunked\r\n", b"Transfer-Encoding: x, chunked\r\n", b"Content-Length: +5\r\n"):
+            self.assertEqual(self.ausflucht(b"POST http://gut.de/ HTTP/1.1\r\n" + kopf + b"\r\nHALLO")[0], b"")
+
+    def test_inhalt_in_kleinen_teilen(self):
+        text = b"a\r\n0123456789\r\n0\r\n\r\n"
+        r = kinetz.Rumpf([b"Transfer-Encoding: chunked"])
+        self.assertEqual(b"".join(r.nimm(bytes([b])) for b in text + b"GET"), text)
+        self.assertTrue(r.fertig)
 
     def test_verkleidete_namen(self):
         for n in ("BEISPIEL.com.", "bei\xadspiel.com", "beispiel\u3002com", "be\u2170spiel.com"):

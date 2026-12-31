@@ -23,6 +23,8 @@ import contextlib
 import ctypes
 import errno
 import fcntl
+import functools
+import hashlib
 import json
 import os
 import pty
@@ -43,7 +45,8 @@ import time
 import tty
 from pathlib import Path
 
-from . import start
+from . import kiheim, start
+from .sichtbar import sichtbar
 
 DATEN = Path(__file__).resolve().parent / "daten/ki"
 GRENZE = Path("/etc/rastona/ki.json")     # höchste Stufe, von der Verwaltung des Rechners festgelegt
@@ -71,7 +74,7 @@ HELFER = {
                 "von": "GitHub", "text": "Lässt dich zwischen Modellen mehrerer Anbieter wählen.", "konto": "Braucht ein GitHub-Konto. Das kostenlose reicht für den Anfang.",
                 "skript": "https://gh.io/copilot-install", "anmelden": ["login", "--device-code"], "ausweis": "",
                 "netz": ["githubcopilot.com", "github.com", "copilot-proxy.githubusercontent.com"]},
-    "agy": {"name": "Antigravity", "befehl": "agy", "still": ["-p", "{text}"], "kasten": [],
+    "agy": {"name": "Antigravity", "befehl": "agy", "still": ["--input-format", "stream-json", "--output-format", "stream-json"], "ereignisse": True, "kasten": [],
             "anleitung": ".gemini/GEMINI.md", "schluessel": ["GEMINI_API_KEY"], "seite": "https://antigravity.google/",
             "von": "Google", "text": "Arbeitet mit Gemini.", "konto": "Braucht ein Google-Konto.",
             "tipp": "Öffne die Adresse, melde dich bei Google an und füge den Code von dort hier ein.",
@@ -329,6 +332,49 @@ def spiele_ab(datei, schnell=False):
     print("\033[?1049l\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?2004l\033[?25h\033[0m\nHier endet der Mitschnitt.")
 
 
+def neue_verweise(ordner, seit, frist=3, mehr=20):
+    """Verweise, die seither in diesen Ordnern entstanden sind und hinausführen. Im Kasten sind sie tot, draußen folgt ihnen jedes Programm der Person."""
+    aus, offen, ende = [], [str(o) for o in ordner], time.monotonic() + frist
+    while offen and len(aus) < mehr and time.monotonic() < ende:
+        with contextlib.suppress(OSError), os.scandir(offen.pop()) as es:
+            for e in es:
+                with contextlib.suppress(OSError, RuntimeError):
+                    if e.is_dir(follow_symlinks=False):
+                        offen.append(e.path)
+                    elif e.is_symlink() and e.stat(follow_symlinks=False).st_ctime >= seit - .05 and not deckt(ordner, os.path.realpath(e.path)):
+                        aus.append(f"{e.path} führt zu {os.readlink(e.path)}")
+    return aus
+
+
+class Ablagesperre:
+    """Nimmt aus der Ausgabe des Helfers die Steuerfolge heraus, mit der er in manchen Terminals die Zwischenablage beschreiben könnte (OSC 52)."""
+    ANFANG = re.compile(rb"(?:\x1b\]|\xc2\x9d)52;")
+    ENDE = re.compile(rb"\x07|\x1b\\|\xc2\x9c|\x18|\x1a")
+    HALB = re.compile(rb"(?:\x1b|\xc2|(?:\x1b\]|\xc2\x9d)(?:5(?:2)?)?)$")
+
+    def __init__(self):
+        self.rest, self.drin = b"", False
+
+    def nimm(self, da):
+        da, self.rest, aus = self.rest + da, b"", []
+        while da:
+            if self.drin:
+                m = self.ENDE.search(da)
+                if not m:
+                    self.rest = da[-1:] if da[-1:] in (b"\x1b", b"\xc2") else b""
+                    break
+                da, self.drin = da[m.end():], False
+            elif m := self.ANFANG.search(da):
+                aus.append(da[:m.start()])
+                da, self.drin = da[m.end():], True
+            else:
+                h = self.HALB.search(da)
+                self.rest = h[0] if h else b""
+                aus.append(da[:len(da) - len(self.rest)])
+                break
+        return b"".join(aus)
+
+
 class Aenderungen:
     """Vergleicht freigegebene Ordner in Abständen und nennt neue, geänderte und gelöschte Dateien.
 
@@ -530,14 +576,14 @@ def node_fuer(echt):
 
 
 # ------------------------------------------------------------------ Abschottung
-def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None, nurlesen=()):
+def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None, nurlesen=(), verschachtelt=False):
     """(Aufruf von bubblewrap bis vor den Befehl, Umgebung). dienst: Ordner mit den Sockets, die der Helfer benutzen darf; frei: freigegebene Ordner, im ersten
-    beginnt er; nurlesen: welche davon er nicht ändern darf.
+    beginnt er; nurlesen: welche davon er nicht ändern darf; verschachtelt: darin dürfen eigene Abschottungen entstehen, wie Browser sie brauchen.
 
     Schon bubblewrap selbst muss mit dieser Umgebung starten: Es ist Vorgang 1 im Kasten, und /proc/1/environ ist dort lesbar.
     Auf die Befehlszeile gehört sie nicht, die können alle Personen am Rechner sehen."""
     b = [shutil.which("bwrap") or "/usr/bin/bwrap", "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try",
-         "--die-with-parent", "--cap-drop", "ALL", "--hostname", "rastona-ki", "--ro-bind", "/usr", "/usr"]
+         "--die-with-parent", "--cap-drop", "ALL", "--hostname", "rastona-ki", *([] if verschachtelt or not ohne_verschachteln() else ["--disable-userns"]), "--ro-bind", "/usr", "/usr"]
     for o in ("bin", "sbin", "lib", "lib32", "lib64", "libx32"):
         p = Path("/") / o
         if p.is_symlink():
@@ -562,6 +608,15 @@ def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None, 
     if anzeige:
         werte |= {"DISPLAY": f":{anzeige[0]}", "XAUTHORITY": "/run/xauth"}
     return b + ["--chdir", str(frei[0] if frei else "/home/ki"), "--", "/usr/bin/python3", "-I", "/run/rastona-daten/drin.py", str(HAFEN)], werte
+
+
+@functools.lru_cache(1)
+def ohne_verschachteln():
+    """Kann bubblewrap dem Helfer verbieten, selbst weitere Namensräume anzulegen (ab Fassung 0.8)? Das hält Teile des Kerns von ihm fern."""
+    try:
+        return subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--disable-userns", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "true"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 def kasten_geht():
@@ -747,7 +802,7 @@ class Schirm:
 
     def _im_kasten(self, befehl, bus=True):
         lesbar = [p for p in ("/opt",) if os.path.isdir(p)]
-        b, umgebung = kasten(heim("programme"), self.dienst, self.frei, lesbar, {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1"}, (self.nummer, self.ausweis), self.nurlesen)
+        b, umgebung = kasten(heim("programme"), self.dienst, self.frei, lesbar, {"LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "GTK_USE_PORTAL": "0", "NO_AT_BRIDGE": "1"}, (self.nummer, self.ausweis), self.nurlesen, verschachtelt=True)
         if bus and shutil.which("dbus-run-session"):
             b += ["dbus-run-session", "--"]
         p = subprocess.Popen(b + befehl, env=umgebung, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, preexec_fn=allein)
@@ -868,11 +923,12 @@ class Lauf:
         for o in (self.ordner, self.dienst, self.privat, self.dienst / "bin"):
             o.mkdir(mode=0o700)
         self.schirm = self.vermittler = self.mitschnitt = self.aenderungen = None
-        self.beginn, self.ziele = time.monotonic(), set()
+        self.beginn, self.uhr, self.ziele = time.monotonic(), time.time(), set()
 
     ABGELEHNT = 200     # so viele Ablehnungen je Lauf stehen im Wichtigsten, weitere nur noch bei den Einzelheiten
     abgelehnt = 0
     nur_anbieter = False
+    wegwerf = None      # stille Frage: Ausweise aus dem bleibenden Heimordner, der Helfer bekommt eine Kopie
 
     def melde(self, text, ab="normal"):
         if text.startswith("abgelehnt"):
@@ -961,7 +1017,11 @@ class Lauf:
         if node:
             (self.dienst / "bin/node").symlink_to(node)
             lesbar.append(node)
-        b, umgebung = kasten(richte_heim(self.z, self.name), self.dienst, self.frei, lesbar, self.umgebung(), nurlesen=self.nurlesen)
+        h = richte_heim(self.z, self.name)
+        if self.wegwerf is not None:
+            self.bleibt, h = h, self.ordner / "heim"
+            self.wegwerf = kiheim.kopiere(self.bleibt, h)
+        b, umgebung = kasten(h, self.dienst, self.frei, lesbar, self.umgebung(), nurlesen=self.nurlesen)
         return [*b, echt, *self.befehl[1:], *(mehr or [*self.z["kasten"], *self.bescheid()])], umgebung, None
 
     def bescheid(self):
@@ -1021,6 +1081,10 @@ class Lauf:
             self.mitschnitt.zu()
         if self.aenderungen:
             self.aenderungen.pruefe()
+        for v in neue_verweise([o for o in self.frei if o not in self.nurlesen], self.uhr):
+            self.melde(f"Verweis nach draußen angelegt: {v}", "grob")
+        if self.wegwerf:
+            kiheim.zurueck(self.ordner / "heim", self.bleibt, self.wegwerf)
         shutil.rmtree(self.ordner, ignore_errors=True)
 
 
@@ -1072,7 +1136,7 @@ def starte(mehr=(), anmeldung=False):
         threading.Thread(target=lauf.wache, daemon=True).start()
         if alt:
             tty.setraw(0)
-        lesen = [0, haupt]
+        lesen, sperre = [0, haupt], Ablagesperre()
         while p.poll() is None or select.select([haupt], [], [], 0)[0]:
             da = select.select(lesen, [], [], .3)[0]
             if haupt in da:
@@ -1080,7 +1144,7 @@ def starte(mehr=(), anmeldung=False):
                     da_ = os.read(haupt, 65536)
                     if lauf.mitschnitt:
                         lauf.mitschnitt.nimm(da_)
-                    os.write(1, da_)
+                    os.write(1, sperre.nimm(da_))
                 except OSError:
                     break
             if 0 in da:
@@ -1102,19 +1166,31 @@ def starte(mehr=(), anmeldung=False):
     return code if code >= 0 else 1
 
 
+def aus_ereignissen(aus):
+    """Die Antwort aus einer Folge von JSON-Zeilen (letztes Ereignis „result“)"""
+    antwort = ""
+    for z in aus.decode("utf-8", "replace").splitlines():
+        with contextlib.suppress(ValueError, TypeError, AttributeError, RecursionError):
+            e = json.loads(z)
+            if e.get("event") == "result" and isinstance(e["result"].get("response"), str):
+                antwort = e["result"]["response"]
+    return antwort.encode()
+
+
 def frage_still(text, frist=240, zu=""):
     """Eine einzelne Frage in der strengsten Abschottung („Nur reden“), egal welche Stufe gewählt ist. Gibt die Antwort zurück.
 
     zu: Name der Dateien, um die es geht. Fremder Inhalt kann Anweisungen enthalten; damit er nichts ausleitet, ist dann nur der Anbieter erreichbar, auch wenn die Person weitere Adressen erlaubt hat."""
     lauf = Lauf(einstellung(), "reden")
-    lauf.nur_anbieter = bool(zu)
+    lauf.nur_anbieter, lauf.wegwerf = bool(zu), {}
     uebernimm_waisen()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
         datei = lauf.dienst / "frage.txt"       # nicht auf die Befehlszeile, die können alle Personen am Rechner sehen
         datei.touch(0o600)
-        datei.write_text(text, "utf-8")
-        befehl, umgebung, _ = lauf.aufruf([t.replace("{datei}", "/run/rastona/frage.txt") if t != "{text}" else text for t in lauf.z["still"]])
+        ereignisse = lauf.z.get("ereignisse")       # Antigravity nimmt den Text nur so über die Standardeingabe
+        datei.write_text(json.dumps({"event": "user", "message": {"content": text}}) + "\n" if ereignisse else text, "utf-8")
+        befehl, umgebung, _ = lauf.aufruf([t.replace("{datei}", "/run/rastona/frage.txt") for t in lauf.z["still"]])
         eingabe = subprocess.DEVNULL if any("{" in t for t in lauf.z["still"]) else open(datei, "rb")
         lauf.trage_ein(still=True)
         lauf.melde(f"beantwortet eine Frage zu {zu}" if zu else "beantwortet eine Frage von Rastona", "grob")
@@ -1131,6 +1207,8 @@ def frage_still(text, frist=240, zu=""):
         lauf.raeume()
     if lauf.vorbei:
         raise Nein(lauf.vorbei)
+    if ereignisse:
+        aus = aus_ereignissen(aus)
     if p.returncode or not aus.strip():
         letzte = [z for z in (fehl or aus).decode("utf-8", "replace").splitlines() if z.strip()][-1:]
         raise Nein(f"{lauf.name} konnte nicht antworten. Starte ihn einmal mit Win + J und melde dich dort an." + (f"\n({letzte[0].strip()[:200]})" if letzte else ""))
@@ -1138,23 +1216,54 @@ def frage_still(text, frist=240, zu=""):
 
 
 # ------------------------------------------------------------------ Passwortfrage
-def verwaltungsfrage():
-    """Ruft sudo auf (SUDO_ASKPASS): Fenster mit Helfer, Befehl und Grund. Das Passwort geht nur an sudo."""
+LANG = 4000         # Zeichen; längere Befehle lehnt das Fenster ab
+
+
+def gekuerzt(befehl):
+    """Für das Protokoll: ganz, solange er ins Fenster passt, sonst mit Länge und Prüfsumme, damit er sich wiedererkennen lässt."""
+    s = sichtbar(befehl)
+    return s if len(s) <= LANG else f"{s[:500]} … ({len(befehl)} Zeichen, SHA-256 {hashlib.sha256(befehl.encode('utf-8', 'surrogateescape')).hexdigest()})"
+
+
+def sudo_zeile():
+    """Der Aufruf von sudo, das dieses Programm gestartet hat, als Liste; None, wenn es nicht sudo war."""
     try:
         eltern = Path(f"/proc/{os.getppid()}")
         von_sudo = re.search(r"^Uid:\s+\d+\s+0\s", (eltern / "status").read_text(), re.M) is not None and (eltern / "comm").read_text().strip() == "sudo"
         zeile = [t.decode("utf-8", "replace") for t in (eltern / "cmdline").read_bytes().split(b"\0")][:-1]
     except OSError:
-        von_sudo, zeile = False, []
-    if not von_sudo or os.isatty(1):
+        return None
+    return zeile if von_sudo else None
+
+
+def verwaltungsfrage():
+    """Ruft sudo auf (SUDO_ASKPASS): Fenster mit Helfer, Befehl und Grund. Das Passwort geht nur an sudo."""
+    zeile = sudo_zeile()
+    if zeile is None or os.isatty(1):
         print("Diese Frage darf nur sudo stellen.", file=sys.stderr)
         return 1
-    befehl = shlex.join(zeile[1:]).removeprefix("-k -A ")
-    wer, grund = os.environ.get("RASTONA_KI_HELFER", "Ein KI-Helfer"), os.environ.get("RASTONA_KI_GRUND", "")
+    roh = shlex.join(zeile[1:]).removeprefix("-k -A ")
+    befehl = sichtbar(roh)
+    wer, grund = sichtbar(os.environ.get("RASTONA_KI_HELFER", "Ein KI-Helfer")[:80]), sichtbar(os.environ.get("RASTONA_KI_GRUND", ""))
     if not einstellung()["verwaltung"]:
-        schreibe_protokoll(f"{wer}: Verwaltungsrechte abgelehnt, sie sind ausgeschaltet: {befehl[:500]}")
+        schreibe_protokoll(f"{wer}: Verwaltungsrechte abgelehnt, sie sind ausgeschaltet: {gekuerzt(roh)}")
         print("Die Person hat in Rastona festgelegt, dass die KI keine Verwaltungsrechte bekommt.", file=sys.stderr)
         return 1
+    if len(befehl) > LANG:      # Was niemand ganz lesen kann, soll niemand erlauben
+        schreibe_protokoll(f"{wer}: Verwaltungsrechte abgelehnt, der Befehl ist zu lang: {gekuerzt(roh)}")
+        print(f"Rastona lehnt Befehle mit mehr als {LANG} Zeichen ab, damit die Person sie ganz lesen kann. Teile ihn in mehrere kurze Befehle auf.", file=sys.stderr)
+        return 1
+    d, e = verwaltungsfenster(wer, befehl, grund)
+    gut = d.run() == -5     # Gtk.ResponseType.OK
+    passwort = e.get_text()
+    schreibe_protokoll(f"{wer}: Verwaltungsrechte {'erlaubt' if gut else 'abgelehnt'}: {gekuerzt(roh)}")
+    if gut:
+        print(passwort)
+    return 0 if gut else 1
+
+
+def verwaltungsfenster(wer, befehl, grund):
+    """(Fenster, Passwortfeld)"""
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk, Pango
@@ -1175,26 +1284,29 @@ def verwaltungsfrage():
         if fest:
             a.insert(Pango.attr_family_new("monospace"))
         l.set_attributes(a)
-        k.pack_start(l, False, False, 0)
+        if not fest:
+            k.pack_start(l, False, False, 0)
+            return
+        rolle = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, max_content_height=260, overlay_scrolling=False, shadow_type=Gtk.ShadowType.IN)
+        rolle.add(l)
+        k.pack_start(rolle, True, True, 0)
     schrift(f"{wer} (KI) möchte etwas am System ändern", 1.25)
-    schrift(befehl[:1500] + (" …" if len(befehl) > 1500 else ""), fest=True)
+    schrift(befehl, fest=True)
     if grund:
         schrift(f"Angegebener Grund: {grund[:300]}")
+    if len(befehl) > 400:
+        schrift("Der Befehl ist lang. Roll ihn bis zum Ende durch, bevor du ihn erlaubst.")
     schrift("Verstehst du nicht, was das tut? Dann klick auf „Nein“.")
-    e = Gtk.Entry(visibility=False, placeholder_text="Dein Passwort", activates_default=True, input_purpose=Gtk.InputPurpose.PASSWORD)
+    e = Gtk.Entry(visibility=False, placeholder_text="Dein Passwort", input_purpose=Gtk.InputPurpose.PASSWORD)
     k.pack_start(e, False, False, 0)
-    d.add_button("Nein", Gtk.ResponseType.CANCEL)
+    nein = d.add_button("Nein", Gtk.ResponseType.CANCEL)
     ja = d.add_button("Erlauben", Gtk.ResponseType.OK)
-    ja.set_can_default(True)
-    d.set_default(ja)
+    d.set_default_response(Gtk.ResponseType.CANCEL)
+    # Wer gerade schreibt, wenn das Fenster aufgeht, soll nichts erlauben: Zuerst ist „Nein“ dran. Die Eingabetaste im Passwortfeld führt zu „Erlauben“, drückt es aber noch nicht.
+    e.connect("activate", lambda *_: ja.grab_focus())
     d.show_all()
-    e.grab_focus()
-    gut = d.run() == Gtk.ResponseType.OK
-    passwort = e.get_text()
-    schreibe_protokoll(f"{wer}: Verwaltungsrechte {'erlaubt' if gut else 'abgelehnt'}: {befehl[:500]}")
-    if gut:
-        print(passwort)
-    return 0 if gut else 1
+    nein.grab_focus()
+    return d, e
 
 
 def setze(name, wert, vorgabe):
