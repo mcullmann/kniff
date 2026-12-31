@@ -23,7 +23,6 @@ import contextlib
 import ctypes
 import errno
 import fcntl
-import functools
 import hashlib
 import json
 import os
@@ -46,6 +45,7 @@ import tty
 from pathlib import Path
 
 from . import kiheim, start
+from .grundlage import kasten_geht, ohne_verschachteln, suchpfad
 from .sichtbar import sichtbar
 
 DATEN = Path(__file__).resolve().parent / "daten/ki"
@@ -509,12 +509,6 @@ def pruefe_alle(pfade):
 
 
 # ------------------------------------------------------------------ Helfer finden
-def suchpfad():
-    h = str(Path.home())
-    return ":".join(dict.fromkeys([t for t in os.environ.get("PATH", "/usr/bin:/bin").split(":") if t.startswith("/")]
-                                  + [h + "/.local/bin", h + "/bin", h + "/.npm-global/bin", h + "/.opencode/bin", h + "/.grok/bin", h + "/.bun/bin", "/usr/local/bin", "/usr/bin", "/bin"]))
-
-
 def helfer(e):
     """(Name, Aufruf als Liste, Eintrag aus HELFER) des gewählten Helfers; Nein, wenn es ihn nicht gibt."""
     if e["helfer"] == "eigener":
@@ -610,29 +604,6 @@ def kasten(heimordner, dienst, frei=(), lesbar=(), umgebung=None, anzeige=None, 
     if anzeige:
         werte |= {"DISPLAY": f":{anzeige[0]}", "XAUTHORITY": "/run/xauth"}
     return b + ["--chdir", str(frei[0] if frei else "/home/ki"), "--", "/usr/bin/python3", "-I", "/run/rastona-daten/drin.py", str(HAFEN)], werte
-
-
-@functools.lru_cache(1)
-def ohne_verschachteln():
-    """Kann bubblewrap dem Helfer verbieten, selbst weitere Namensräume anzulegen (ab Fassung 0.8)? Das hält Teile des Kerns von ihm fern."""
-    try:
-        return subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--disable-userns", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "true"], capture_output=True, timeout=10).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-
-
-def kasten_geht():
-    """Leer, wenn die Abschottung funktioniert, sonst der Grund in einfachen Worten."""
-    if not shutil.which("bwrap"):
-        return "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
-    try:
-        r = subprocess.run(["bwrap", "--unshare-user", "--unshare-pid", "--unshare-net", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "true"],
-                           capture_output=True, text=True, timeout=10, env={**os.environ, "LC_ALL": "C"})
-    except (OSError, subprocess.TimeoutExpired):
-        return "Die Abschottung (bubblewrap) lässt sich nicht starten."
-    if r.returncode:
-        return "Dieser Rechner erlaubt die Abschottung nicht" + (f" ({r.stderr.strip().splitlines()[-1][:160]})" if r.stderr.strip() else "") + ". Auf Ubuntu verhindert das oft AppArmor."
-    return ""
 
 
 # ------------------------------------------------------------------ Laufende Helfer

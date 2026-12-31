@@ -18832,10 +18832,6 @@ msgstr "tilde"
 msgid "rastona: {0} wird übergangen: {1}"
 msgstr "rastona: {0} viene saltato: {1}"
 
-#: rastona/dienste.py
-msgid " fehlt"
-msgstr " manca"
-
 #. {0} = text
 #: rastona/dienste.py
 msgid "voll in {0}"
@@ -21008,6 +21004,22 @@ msgstr "Lo schermo è bloccato."
 #: rastona/grund.py
 msgid "Der Bildschirm ist aus."
 msgstr "Lo schermo è spento."
+
+#: rastona/grundlage.py
+msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
+msgstr "Per l’isolamento manca il pacchetto «bubblewrap». «rastona pruefen» nel terminale dice il comando che lo prende."
+
+#: rastona/grundlage.py
+msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
+msgstr "L’isolamento (bubblewrap) non si può avviare."
+
+#: rastona/grundlage.py
+msgid "Dieser Rechner erlaubt die Abschottung nicht"
+msgstr "Questo computer non permette l’isolamento"
+
+#: rastona/grundlage.py
+msgid ". Auf Ubuntu verhindert das oft AppArmor."
+msgstr ". Su Ubuntu spesso lo impedisce AppArmor."
 
 #: rastona/handy.py
 msgid "Meldungen von dort hier zeigen"
@@ -23662,22 +23674,6 @@ msgstr "{0} non è ancora installato."
 #: rastona/ki.py
 msgid " So geht es: rastona ki einrichten {0}"
 msgstr " Si fa così: rastona ki einrichten {0}"
-
-#: rastona/ki.py
-msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
-msgstr "Per l’isolamento manca il pacchetto «bubblewrap». «rastona pruefen» nel terminale dice il comando che lo prende."
-
-#: rastona/ki.py
-msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
-msgstr "L’isolamento (bubblewrap) non si può avviare."
-
-#: rastona/ki.py
-msgid "Dieser Rechner erlaubt die Abschottung nicht"
-msgstr "Questo computer non permette l’isolamento"
-
-#: rastona/ki.py
-msgid ". Auf Ubuntu verhindert das oft AppArmor."
-msgstr ". Su Ubuntu spesso lo impedisce AppArmor."
 
 #. {0} = verwaiste
 #: rastona/ki.py
@@ -30041,6 +30037,10 @@ msgid "Widgets verschieben"
 msgstr "Sposta i widget"
 
 #: rastona/qml/WidgetKarte.qml
+msgid "Nur in der Übersicht zeigen"
+msgstr "Mostra solo nella panoramica"
+
+#: rastona/qml/WidgetKarte.qml
 msgid "Nur hinter der Uhr zeigen"
 msgstr "Mostra solo dietro l’orologio"
 
@@ -30104,6 +30104,10 @@ msgstr "Imposta {0}"
 #: rastona/qml/WidgetKarte.qml
 msgid "Wieder hinter die Fenster"
 msgstr "Di nuovo dietro le finestre"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Nur in der Übersicht"
+msgstr "Solo nella panoramica"
 
 #: rastona/qml/WidgetListe.qml
 msgid "Nur hinter der Uhr"

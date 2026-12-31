@@ -5,7 +5,7 @@ Ein fester Text behält seine Ziffer; Kopiertes füllt der Reihe nach die übrig
 import json
 import sys
 
-from . import einstellungen
+from . import grundlage
 
 PLAETZE = 9
 LAENGE = 100_000        # Zeichen je festem Text
@@ -14,7 +14,7 @@ SICHTBAR = 400          # so viel von einem Text geht an die Oberfläche; mehr m
 
 
 def datei():
-    return einstellungen.ordner() / "ablage.json"
+    return grundlage.ordner() / "ablage.json"
 
 
 def klar(name):
@@ -26,7 +26,7 @@ def eintrag(v):
     if not isinstance(v, dict) or type(v.get("platz")) is not int or not 1 <= v["platz"] <= PLAETZE:
         return None
     text, name = v.get("text"), v.get("name", "")
-    if not einstellungen.ist_text(text) or not text.strip() or len(text) > LAENGE or not einstellungen.ist_text(name):
+    if not grundlage.ist_text(text) or not text.strip() or len(text) > LAENGE or not grundlage.ist_text(name):
         return None
     return {"platz": v["platz"], "name": klar(name), "text": text}
 
@@ -46,13 +46,13 @@ def lies():
         return []
     except (OSError, ValueError, RecursionError) as f:
         print(f"rastona: {datei()} ist nicht lesbar: {f}", file=sys.stderr)
-        einstellungen.lege_beiseite(datei())
+        grundlage.lege_beiseite(datei())
         return []
     return gueltige(d.get("fest") if isinstance(d, dict) else None)
 
 
 def schreibe(fest):
-    einstellungen.sichere(datei(), {"fest": fest})
+    grundlage.sichere(datei(), {"fest": fest})
 
 
 def freie(fest):

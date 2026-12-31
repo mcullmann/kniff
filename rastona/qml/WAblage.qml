@@ -72,7 +72,7 @@ ColumnLayout {
         spacing: 6
         // Vor den Fenstern nimmt dieses Widget keine Tastatur an, damit das Einfügen das richtige Fenster trifft.
         Knopf { visible: !(feld.karte.schreibtisch && feld.karte.o.ebene !== "tisch") && !feld.sucht && feld.alle.length > feld.anzahl; padding: 5; bild: "lupe"; text: "Suchen"; onClicked: { feld.sucht = true; suche.forceActiveFocus(); } }
-        Knopf { padding: 5; bild: "nadel"; text: "Feste Texte …"; onClicked: { K.klappe_zu(); K.tue("einstellungen-ablage"); } }
+        Knopf { visible: !K.allein; padding: 5; bild: "nadel"; text: "Feste Texte …"; onClicked: { K.klappe_zu(); K.tue("einstellungen-ablage"); } }
         Knopf { visible: feld.liste.some(z => !z.fest); padding: 5; bild: "muell"; betont: feld.fragt; text: feld.fragt ? "Wirklich leeren?" : "Leeren"; onClicked: { if (feld.fragt) K.leereAblage(); feld.fragt = !feld.fragt; } }
     }
 }

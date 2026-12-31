@@ -83,11 +83,11 @@ def verriegle(lesen=("/usr", "/lib", "/lib64", "/bin", "/etc", "/dev", "/opt"), 
 # ------------------------------------------------------------------ Auf der Seite von Rastona
 def _box():
     """Aufruf von bubblewrap ohne Befehl oder None"""
-    from . import ki
-    if ki.kasten_geht():
+    from . import grundlage
+    if grundlage.kasten_geht():
         return None
     b = [shutil.which("bwrap"), "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try", "--new-session", "--cap-drop", "ALL",
-         *(["--disable-userns"] if ki.ohne_verschachteln() else []), "--ro-bind", "/usr", "/usr"]
+         *(["--disable-userns"] if grundlage.ohne_verschachteln() else []), "--ro-bind", "/usr", "/usr"]
     for o in ("bin", "sbin", "lib", "lib32", "lib64", "libx32"):
         if os.path.islink("/" + o):
             b += ["--symlink", os.readlink("/" + o), "/" + o]

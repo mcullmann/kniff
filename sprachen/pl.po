@@ -18832,10 +18832,6 @@ msgstr "tylda"
 msgid "rastona: {0} wird übergangen: {1}"
 msgstr "rastona: {0} jest pomijane: {1}"
 
-#: rastona/dienste.py
-msgid " fehlt"
-msgstr " brakuje"
-
 #. {0} = text
 #: rastona/dienste.py
 msgid "voll in {0}"
@@ -21008,6 +21004,22 @@ msgstr "Ekran jest zablokowany."
 #: rastona/grund.py
 msgid "Der Bildschirm ist aus."
 msgstr "Ekran jest wyłączony."
+
+#: rastona/grundlage.py
+msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
+msgstr "Do odgrodzenia brakuje pakietu „bubblewrap”. „rastona pruefen” w terminalu poda polecenie, które go pobierze."
+
+#: rastona/grundlage.py
+msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
+msgstr "Nie da się uruchomić odgrodzenia (bubblewrap)."
+
+#: rastona/grundlage.py
+msgid "Dieser Rechner erlaubt die Abschottung nicht"
+msgstr "Ten komputer nie pozwala na odgrodzenie"
+
+#: rastona/grundlage.py
+msgid ". Auf Ubuntu verhindert das oft AppArmor."
+msgstr ". W Ubuntu często przeszkadza w tym AppArmor."
 
 #: rastona/handy.py
 msgid "Meldungen von dort hier zeigen"
@@ -23662,22 +23674,6 @@ msgstr "{0} nie jest jeszcze zainstalowany."
 #: rastona/ki.py
 msgid " So geht es: rastona ki einrichten {0}"
 msgstr " Robi się to tak: rastona ki einrichten {0}"
-
-#: rastona/ki.py
-msgid "Für die Abschottung fehlt das Paket „bubblewrap“. „rastona pruefen“ im Terminal nennt den Befehl, der es holt."
-msgstr "Do odgrodzenia brakuje pakietu „bubblewrap”. „rastona pruefen” w terminalu poda polecenie, które go pobierze."
-
-#: rastona/ki.py
-msgid "Die Abschottung (bubblewrap) lässt sich nicht starten."
-msgstr "Nie da się uruchomić odgrodzenia (bubblewrap)."
-
-#: rastona/ki.py
-msgid "Dieser Rechner erlaubt die Abschottung nicht"
-msgstr "Ten komputer nie pozwala na odgrodzenie"
-
-#: rastona/ki.py
-msgid ". Auf Ubuntu verhindert das oft AppArmor."
-msgstr ". W Ubuntu często przeszkadza w tym AppArmor."
 
 #. {0} = verwaiste
 #: rastona/ki.py
@@ -30041,6 +30037,10 @@ msgid "Widgets verschieben"
 msgstr "Przesuń widżety"
 
 #: rastona/qml/WidgetKarte.qml
+msgid "Nur in der Übersicht zeigen"
+msgstr "Pokazuj tylko w przeglądzie"
+
+#: rastona/qml/WidgetKarte.qml
 msgid "Nur hinter der Uhr zeigen"
 msgstr "Pokaż tylko za zegarem"
 
@@ -30104,6 +30104,10 @@ msgstr "Ustaw: {0}"
 #: rastona/qml/WidgetKarte.qml
 msgid "Wieder hinter die Fenster"
 msgstr "Znowu za okna"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Nur in der Übersicht"
+msgstr "Tylko w przeglądzie"
 
 #: rastona/qml/WidgetListe.qml
 msgid "Nur hinter der Uhr"

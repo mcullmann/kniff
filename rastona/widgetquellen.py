@@ -153,7 +153,7 @@ class Quellen:
         self.sieht_nach, self.updates_ = set(), (0, None)
         self._nachgesehen.connect(self.nachgesehen)
         k = self.k
-        for quelle, signal in ((getattr(k, "regelung", None), "werteGeaendert"), (getattr(k, "spiel", None), "geaendert"), (getattr(k, "funk", None), "geaendert"), (k, "systemGeaendert")):
+        for quelle, signal in ((getattr(k, "regelung", None), "werteGeaendert"), (getattr(k, "spiel", None), "geaendert"), (getattr(k, "funk", None), "geaendert"), (getattr(k, "schaltwerk", None), "geaendert"), (k, "systemGeaendert")):
             s = getattr(quelle, signal, None)
             if s is not None:
                 s.connect(self.schalterGeaendert)
@@ -203,7 +203,8 @@ class Quellen:
             aus.append(ordnung_updates(zahl))
         if o["akku"]:
             aus.append(ordnung_strom(werte))
-        return {"pruefungen": [a for a in aus if a]}
+        kann = getattr(self.k, "kann", lambda _was: True)       # Was sich hier nicht öffnen lässt, bekommt keinen Knopf.
+        return {"pruefungen": [a if not a["tun"] or a["tun"] == "updates" or kann(a["tun"]) else {**a, "tun": "", "knopf": ""} for a in aus if a]}
 
     def nachgesehen(self, was):
         i, marke, aus = was
@@ -252,6 +253,8 @@ class Quellen:
     # ------------------------------------------------------------ Schalter
     def schalterwerte(self):
         """Nur, was es auf diesem Rechner gibt: Kennung -> an, aus oder None für Knöpfe ohne Zustand"""
+        if eigene := getattr(self.k, "schaltwerk", None):       # außerhalb von Rastona schaltet jede Oberfläche anders
+            return eigene.werte()
         k, aus = self.k, {}
         r, funk, spiel, s = (getattr(k, n, None) for n in ("regelung", "funk", "spiel", "system_"))
         werte = getattr(s, "werte", None) or {}
@@ -279,6 +282,9 @@ class Quellen:
         if was not in da:
             return
         k, an = self.k, da[was]
+        if eigene := getattr(k, "schaltwerk", None):
+            eigene.schalte(was, an)
+            return
         if was in ("foto", "schreibtisch", "sperren", "ausschalten"):
             k.klappe_zu()
             QTimer.singleShot(300, lambda: k.tue("ausschnitt" if was == "foto" else was))
