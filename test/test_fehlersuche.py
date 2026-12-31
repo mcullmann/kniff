@@ -3,6 +3,7 @@ import http.server
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -239,6 +240,12 @@ class Themen(unittest.TestCase):
         self.assertEqual(f.netzlage.zerlege_proxy("socks5://127.0.0.1:1080"), ("", 0, ""))
         self.assertEqual(f.netzlage.zerlege_proxy("direct://"), ("", 0, ""))
         self.assertEqual(f.netzlage.zerlege_proxy("http://a:falsch"), ("", 0, ""))
+        for boese in ("$(id).x.test:80", "a;b.x.test:80", "a`id`.x.test:80", "a'b.x.test:80"):
+            self.assertEqual(f.netzlage.zerlege_proxy(boese), ("", 0, ""), boese)
+        self.assertEqual(f.netzlage.zerlege_proxy("http://[::1]:80")[0], "::1")
+        zeile = next(z["befehl"] for z in f.regeln_ki("reden", ("x", ""), "", [], True, False, proxy="$(id).x.test:80") if "HTTPS_PROXY" in str(z.get("befehl")))
+        profil = subprocess.run(["sh", "-c", zeile.replace(">> ~/.profile", "")], capture_output=True, text=True).stdout
+        self.assertEqual(subprocess.run(["sh", "-c", profil + 'printf %s "$HTTPS_PROXY"'], capture_output=True, text=True).stdout, "http://$(id).x.test:80")
 
     def test_genannte_felder_gibt_es(self):
         """Wohin ein Rat schickt, das muss in den Einstellungen so heißen."""
