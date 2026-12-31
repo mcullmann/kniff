@@ -372,7 +372,9 @@ def erkunde(text, abruf=None):
         bilder += aus_manifest(zusammen(basis, k.manifest), abruf)
     bilder.sort(key=lambda b: -b[0])
     alle = dict.fromkeys([b for _, b in bilder] + [zusammen(ende, "/favicon.ico")])
-    return {"adresse": pruefe(a), "name": kurzer_name(k, a, woanders), "bilder": [b for b in alle if re.match(r"https?://|data:image/", b, re.I)], "da": True}
+    innen = not holen.draussen(ende)        # Eine Seite aus dem Internet soll über ihre Bildadressen nichts im Heimnetz ansprechen.
+    return {"adresse": pruefe(a), "name": kurzer_name(k, a, woanders), "da": True,
+            "bilder": [b for b in alle if re.match(r"data:image/", b, re.I) or re.match(r"https?://", b, re.I) and (innen or holen.draussen(b))]}
 
 
 def aus_manifest(adresse, abruf):

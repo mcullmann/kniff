@@ -22,7 +22,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import ablage, bildfarben, bildtext, design, dienste, einstellungen, fremdstarter, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, sperre, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
+from . import ablage, bildfarben, bildtext, dateibilder, design, dienste, einstellungen, fremdstarter, geheim, hilfen, leisten, mitnehmen, programme, server, setups, setupwerk, skins, sperre, suchen, system, tasten, vonkniff, webseiten  # noqa: E402
 from .altsymbole import Altsymbole  # noqa: E402
 from .bilder import Bilder, fotoordner, ohne_grafikkarte  # noqa: E402
 from .anzeige import Anzeige  # noqa: E402
@@ -2290,6 +2290,7 @@ def main():
     k.lade_hintergrund()
     maschine = QQmlApplicationEngine()
     maschine.addImageProvider("rastona", bilder)
+    maschine.addImageProvider("fremd", dateibilder.Fremdbilder(netz=True))
     maschine.rootContext().setContextProperty("K", k)
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)

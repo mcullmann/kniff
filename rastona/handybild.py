@@ -92,7 +92,7 @@ def lade(melde):
             raise ValueError("Die geladene Datei ist nicht die erwartete.")
         shutil.rmtree(neu, ignore_errors=True)
         with tarfile.open(teil) as t:
-            t.extractall(neu)
+            t.extractall(neu, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))      # nichts außerhalb des Ordners
         fertig = o / f"scrcpy-linux-x86_64-v{FASSUNG}"
         shutil.rmtree(fertig, ignore_errors=True)
         (neu / fertig.name).rename(fertig)

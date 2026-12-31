@@ -124,7 +124,15 @@ def als_pdf(text, datei):
 
     from PyQt6.QtCore import QMarginsF
     from PyQt6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
-    os.close(os.open(datei, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
+    nr = os.open(datei, os.O_WRONLY | os.O_CREAT, 0o600)
+    try:
+        try:
+            os.fchmod(nr, 0o600)        # Eine ältere Datei gleichen Namens behielte sonst ihre Rechte.
+        except OSError:
+            pass                        # USB-Sticks kennen keine Rechte.
+        os.ftruncate(nr, 0)
+    finally:
+        os.close(nr)
     s = QPdfWriter(str(datei))
     s.setPageLayout(QPageLayout(QPageSize(QPageSize.PageSizeId.A4), QPageLayout.Orientation.Portrait, QMarginsF(20, 18, 20, 18), QPageLayout.Unit.Millimeter))
     s.setTitle("Rettungszettel")

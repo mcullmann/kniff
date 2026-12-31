@@ -214,7 +214,8 @@ def neue_starter(vorher):
 
 
 class Vertraut:
-    """Programme, die schon einmal bestätigt wurden, erkannt am Inhalt. Eine ausgetauschte Datei fragt wieder."""
+    """Programme, die schon einmal bestätigt wurden, erkannt am Inhalt und an den Bausteinen (.dll) daneben, die Windows-Programme von allein mitladen.
+    Eine ausgetauschte Datei oder ein neuer Baustein fragt wieder."""
     def __init__(self):
         self.datei = einstellungen.ordner() / "windows.json"
         try:
@@ -230,6 +231,14 @@ class Vertraut:
         with open(pfad, "rb") as d:
             while stueck := d.read(1 << 20):
                 h.update(stueck)
+        daneben = []
+        with os.scandir(os.path.dirname(os.path.abspath(pfad))) as ordner:
+            for e in ordner:
+                if e.name.lower().endswith((".dll", ".drv", ".local", ".manifest")):
+                    s = e.stat()
+                    daneben.append((e.name, s.st_size, s.st_mtime_ns))
+        if daneben:         # Größe und Zeit genügen und dauern auch bei großen Spielen nicht
+            h.update(repr(sorted(daneben)).encode("utf-8", "surrogateescape"))
         return h.hexdigest()
 
     def merke(self, kennung, name):

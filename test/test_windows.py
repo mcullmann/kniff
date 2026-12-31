@@ -188,6 +188,11 @@ class Ablauf(unittest.TestCase):
         self.assertIn(v.kennung(p), windows.Vertraut().alle)
         p.write_bytes(exe() + b"!")
         self.assertNotIn(v.kennung(p), windows.Vertraut().alle)
+        v.merke(v.kennung(p), "A")
+        (self.o / "liesmich.txt").write_text("x")
+        self.assertIn(v.kennung(p), v.alle)
+        (self.o / "Version.DLL").write_bytes(b"x")
+        self.assertNotIn(v.kennung(p), v.alle, "ein neuer Baustein daneben fragt wieder")
         v.datei.write_text('{"vertraut": [1]}')
         self.assertEqual(windows.Vertraut().alle, {})
 

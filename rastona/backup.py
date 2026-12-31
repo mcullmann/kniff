@@ -1317,7 +1317,7 @@ def verknuepfte(r, s, lose, pfade):
 def fassungen(r, pfad):
     """Alle verschiedenen früheren Fassungen einer Datei oder eines Ordners, die neueste zuerst: [{stand, zeit, pfad, groesse, geaendert, ordner}]"""
     aus, letzte = [], None
-    roh = json.loads(r.muss("find", "--json", "--no-lock", muster(os.path.basename(pfad))) or "[]")
+    roh = json.loads(r.muss("find", "--json", "--no-lock", "--", muster(os.path.basename(pfad))) or "[]")
     staende = {s["id"]: s for s in r.staende()}
     treffer = {}
     for t in roh:

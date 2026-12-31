@@ -52,6 +52,26 @@ for f in (lambda: open(sys.argv[2]).read(), lambda: open(sys.argv[2] + "x", "w")
 '''
 
 
+class Netzbild(unittest.TestCase):
+    def test_huelle_vom_musikprogramm(self):
+        """Mit netz=True nur https und nie ins Heimnetz; gelesen wird auch das im Kasten."""
+        from PyQt6.QtCore import QSize
+        gerufen, gelesen = [], []
+
+        def abruf(a, **o):
+            gerufen.append((a, o.get("nur_draussen")))
+            return b"bild", a
+
+        def lies(pfad, n):
+            gelesen.append(Path(pfad).read_bytes())
+            return QImage(1, 1, QImage.Format.Format_RGB32)
+        with mock.patch.object(dateibilder.holen, "abruf", abruf), mock.patch.object(dateibilder.bildkasten, "lies", lies):
+            self.assertFalse(dateibilder.Fremdbilder(netz=True).requestImage("https%3A%2F%2Fx.example%2Fa.jpg", QSize(144, 144))[0].isNull())
+            self.assertTrue(dateibilder.Fremdbilder(netz=True).requestImage("http://x.example/a.jpg", QSize())[0].isNull())
+            self.assertTrue(dateibilder.Fremdbilder().requestImage("https://x.example/a.jpg", QSize())[0].isNull())
+        self.assertEqual((gerufen, gelesen), ([("https://x.example/a.jpg", True)], [b"bild"]))
+
+
 class Kasten(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()

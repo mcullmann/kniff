@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -80,6 +81,17 @@ def daheim(rechner):
         return False
 
 
+def draussen(adresse):
+    """Liegt der Rechner dieser Adresse im Internet und nicht hier oder im Heimnetz? Lässt sich der Name nicht auflösen (etwa hinter einem Proxy), zählt nur er."""
+    rechner = urllib.parse.urlsplit(adresse).hostname or ""
+    if daheim(rechner) or "." not in rechner.strip(".") and ":" not in rechner:
+        return False
+    try:
+        return all(ipaddress.ip_address(w[4][0].split("%")[0]).is_global for w in socket.getaddrinfo(rechner, 443, type=socket.SOCK_STREAM))
+    except (OSError, ValueError):
+        return not rechner.lower().endswith((".local", ".lan", ".home", ".internal", ".localdomain", ".home.arpa", ".localhost", ".box"))
+
+
 def pruefe_adresse(adresse):
     a = re.sub(r"^webcals?://", "https://", adresse.strip(), flags=re.I)
     if "://" not in a:
@@ -101,13 +113,16 @@ class OhneUmweg(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def abruf(adresse, kopf=None, anmeldung=None, art="GET", inhalt=None, frist=FRIST):
-    """Holt eine Adresse und gibt (Inhalt, endgültige Adresse) zurück. anmeldung: Wert für den Kopf Authorization."""
+def abruf(adresse, kopf=None, anmeldung=None, art="GET", inhalt=None, frist=FRIST, nur_draussen=False):
+    """Holt eine Adresse und gibt (Inhalt, endgültige Adresse) zurück. anmeldung: Wert für den Kopf Authorization.
+    nur_draussen: Die Adresse kommt von Fremden und darf nichts im Heimnetz ansprechen, auch nicht über eine Weiterleitung."""
     adresse = pruefe_adresse(adresse)
     erste = adresse
     oeffner = urllib.request.build_opener(OhneUmweg)
     for _ in range(6):
         t = urllib.parse.urlsplit(adresse)
+        if nur_draussen and not draussen(adresse):
+            raise Fehler("Diese Adresse stimmt nicht.")
         k = {"User-Agent": "Rastona", **(kopf or {})}
         if eigen := bool(anmeldung) and verwandt(erste, adresse):
             if t.scheme != "https" and not daheim(t.hostname):

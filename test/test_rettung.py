@@ -59,6 +59,25 @@ class Passwoerter(unittest.TestCase):
 
 
 class Zettel(unittest.TestCase):
+    def test_pdf_bleibt_auch_beim_ueberschreiben_geheim(self):
+        import os
+        import tempfile
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        try:
+            from PyQt6.QtGui import QGuiApplication
+        except ImportError:
+            self.skipTest("PyQt6 fehlt")
+        _app = QGuiApplication.instance() or QGuiApplication([])
+        with tempfile.TemporaryDirectory() as o:
+            for vorher in (None, 0o644):
+                p = Path(o, "zettel.pdf")
+                if vorher:
+                    p.write_text("alt" * 100000)
+                    p.chmod(vorher)
+                rettung.als_pdf("<p>x</p>", p)
+                self.assertEqual((p.stat().st_mode & 0o777, p.read_bytes()[:5]), (0o600, b"%PDF-"))
+                p.unlink()
+
     def test_inhalt(self):
         s = rettung.neuer_schluessel()
         for art in rettung.ARTEN:

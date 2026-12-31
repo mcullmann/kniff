@@ -3,6 +3,7 @@ import hashlib
 import os
 import re
 import shlex
+import tempfile
 from configparser import ConfigParser, Error
 from html import escape
 from pathlib import Path
@@ -11,7 +12,7 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QIcon, QImage, QImageReader
 from PyQt6.QtQuick import QQuickImageProvider
 
-from . import bilder, bildkasten, design, geheim
+from . import bilder, bildkasten, design, geheim, holen
 from .skins import helligkeit, misch
 
 ZEICHEN = {
@@ -155,14 +156,26 @@ class Dateibilder(QQuickImageProvider):
 
 
 class Fremdbilder(QQuickImageProvider):
-    """image://fremd/ADRESSE: ein Bild der Person in groß, gelesen im Kasten (bildkasten.py)"""
+    """image://fremd/ADRESSE: ein Bild von außen, gelesen im Kasten (bildkasten.py). Aus dem Netz (https) kommt es nur mit netz=True und nie aus dem Heimnetz."""
 
-    def __init__(self):
+    def __init__(self, netz=False):
         super().__init__(QQuickImageProvider.ImageType.Image)
+        self.netz = netz
 
     def requestImage(self, kennung, groesse):
-        pfad = QUrl(QUrl.fromPercentEncoding(kennung.encode())).toLocalFile()
-        bild = bildkasten.lies(pfad, max(groesse.width(), groesse.height(), 64) if groesse.isValid() else 2400) if pfad else QImage()
+        adresse = QUrl.fromPercentEncoding(kennung.encode())
+        pfad, n = QUrl(adresse).toLocalFile(), max(groesse.width(), groesse.height(), 64) if groesse.isValid() else 2400
+        bild = QImage()
+        if pfad:
+            bild = bildkasten.lies(pfad, n)
+        elif self.netz and adresse.startswith("https://"):
+            try:
+                with tempfile.NamedTemporaryFile(prefix="rastona-bild-") as d:
+                    d.write(holen.abruf(adresse, frist=8, nur_draussen=True)[0])
+                    d.flush()
+                    bild = bildkasten.lies(d.name, n)
+            except (holen.Fehler, OSError):
+                pass
         return bild, bild.size()
 
 

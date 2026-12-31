@@ -13,6 +13,21 @@ from unittest import mock
 from rastona import backup
 
 
+class Suche(unittest.TestCase):
+    def test_name_wie_ein_schalter(self):
+        gerufen = []
+
+        class R:
+            def muss(self, *a):
+                gerufen.append(a)
+                return "[]"
+
+            def staende(self):
+                return []
+        self.assertEqual(backup.fassungen(R(), "/home/a/--ordner"), [])
+        self.assertLess(gerufen[0].index("--"), gerufen[0].index("--ordner"), "sonst hielte restic den Namen für einen Schalter")
+
+
 class Bund:
     """Schlüsselbund im Arbeitsspeicher"""
     da = {}

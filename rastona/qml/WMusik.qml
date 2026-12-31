@@ -18,7 +18,7 @@ ColumnLayout {
             radius: Thema.ecke
             color: Qt.alpha(Thema.akzent, .3)
             Bild { visible: huelle.status !== Image.Ready; anchors.centerIn: parent; width: 32; height: 32; zeichen: "musik" }
-            Image { id: huelle; anchors.fill: parent; source: feld.da ? feld.m.bild : ""; sourceSize: Qt.size(144, 144); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+            Image { id: huelle; anchors.fill: parent; source: feld.da && feld.m.bild !== "" ? "image://fremd/" + encodeURIComponent(feld.m.bild) : ""; sourceSize: Qt.size(144, 144); fillMode: Image.PreserveAspectCrop; asynchronous: true }
         }
         ColumnLayout {
             spacing: 0

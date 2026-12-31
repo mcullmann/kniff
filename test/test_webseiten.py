@@ -132,6 +132,28 @@ class Browser(Heim):
 
 
 class Erkunden(unittest.TestCase):
+    def setUp(self):
+        orte = {"router.fremd.example": "192.168.1.1"}
+
+        def finde(name, *_a, **_b):         # ohne echtes Netz
+            if name in orte:
+                return [(2, 1, 6, "", (orte[name], 443))]
+            raise OSError
+        p = mock.patch.object(holen.socket, "getaddrinfo", finde)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_fremde_seite_spricht_das_heimnetz_nicht_an(self):
+        bilder = "".join(f'<link rel="icon" href="{a}/x.png">' for a in ("http://192.168.1.1", "http://localhost:631", "https://nas", "https://[::1]", "https://router.fremd.example", "https://bilder.example"))
+        e = web.erkunde("beispiel.de", self.netz({"https://beispiel.de/": bilder}))
+        self.assertEqual(sorted(e["bilder"]), ["https://beispiel.de/favicon.ico", "https://bilder.example/x.png"])
+        e = web.erkunde("192.168.1.5", self.netz({"https://192.168.1.5/": bilder}))
+        self.assertIn("http://192.168.1.1/x.png", e["bilder"], "zuhause bleibt alles, wie es war")
+        with mock.patch.object(holen.urllib.request.OpenerDirector, "open", side_effect=AssertionError("nicht abrufen")):
+            for a in ("https://192.168.1.1/a.png", "https://router.fremd.example/a.png"):
+                with self.assertRaises(holen.Fehler):
+                    holen.abruf(a, nur_draussen=True)
+
     def netz(self, seiten):
         self.gefragt = []
 
