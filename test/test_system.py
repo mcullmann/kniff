@@ -254,11 +254,117 @@ class Wege(unittest.TestCase):
 
 
 class Einrichten(unittest.TestCase):
+    def test_shell_liest_das_skript_ganz_ein(self):
+        """Ohne die Klammer verschluckte apt bei „wget … | sh -s -- --ja“ den Rest des Skripts, und das Einrichten brach mittendrin ab."""
+        s = (WURZEL / "installieren").read_text("utf-8")
+        self.assertRegex(s, r"(?m)^set -e\n\{ ")
+        self.assertTrue(s.endswith("\nexit 0\n}\n"))
+
     def test_paketverwaltung_fragt_am_terminal(self):
         """Bei „wget … | sh“ ist die Eingabe das Skript selbst. Fragt die Paketverwaltung dort nach, bricht sie ab."""
         for nr, z in enumerate((WURZEL / "installieren").read_text("utf-8").splitlines(), 1):
             for ruf in re.findall(r"(\S+ )?mit_rechten (?:apt-get|dnf|zypper|pacman) [^;]*(?:install|remove|-S|-U|-R)\b", z):
-                self.assertEqual(ruf, "mit_eingabe ", f"installieren:{nr}")
+                self.assertTrue(ruf == "mit_eingabe " or "</dev/null" in z, f"installieren:{nr}")
+
+
+class Zustand(unittest.TestCase):
+    """paket/zustand mit nachgemachten Programmen von Debian: Was war vor Rastona da, was kam dazu?"""
+    LOG = """
+Start-Date: 2026-12-20  10:00:00
+Commandline: apt install vlc
+Install: vlc:amd64 (3.0), libvlc5:amd64 (3.0, automatic)
+End-Date: 2026-12-20  10:00:09
+
+Start-Date: 2026-12-25  10:00:00
+Commandline: apt-get install -y /tmp/x/rastona_0.83.0_all.deb nemo-python
+Install: rastona:amd64 (0.83.0), openbox:amd64 (3.6, automatic), ffmpeg:amd64 (6.1, automatic), nemo-python:amd64 (6.0)
+Remove: python-nemo:amd64 (6.4), nemo-emblems:amd64 (6.4)
+End-Date: 2026-12-25  10:01:00
+
+Start-Date: 2026-12-26  10:00:00
+Commandline: apt-get install -y -q -o DPkg::Lock::Timeout=300 kdeconnect sshfs
+Install: kdeconnect:amd64 (23), libqt5:amd64 (5, automatic)
+End-Date: 2026-12-26  10:00:09
+
+Start-Date: 2026-12-27  10:00:00
+Commandline: apt install sl
+Install: sl:amd64 (5)
+End-Date: 2026-12-27  10:00:09
+"""
+
+    def setUp(self):
+        o = tempfile.TemporaryDirectory()
+        self.addCleanup(o.cleanup)
+        self.o = Path(o.name)
+        s = (WURZEL / "paket/zustand").read_text("utf-8")
+        for a, b in (("PATH=/usr/sbin", f"PATH={self.o}/bin:/usr/sbin"), ("/var/", f"{self.o}/var/"), ("/etc/os-release", f"{self.o}/os-release"),
+                     ("/usr/share/", f"{self.o}/usr/share/")):
+            self.assertIn(a, s)
+            s = s.replace(a, b)
+        self.skript = self.o / "zustand"
+        self.skript.write_text(s, "utf-8")
+        for d in ("bin", "var/lib", "var/log/apt"):
+            (self.o / d).mkdir(parents=True)
+        (self.o / "os-release").write_text("ID=linuxmint\nID_LIKE='ubuntu debian'\n")
+        for name, inhalt in (("dpkg", 'case $1 in --print-architecture) echo amd64 ;; esac'), ("apt-get", ""),
+                             ("dpkg-query", f'sed "s/^/installed /; s/$/:amd64/" {self.o}/da'), ("apt-mark", f'[ "$1" = showmanual ] && cat {self.o}/hand; echo "$@" >> {self.o}/vermerke')):
+            (self.o / "bin" / name).write_text(f"#!/bin/sh\n{inhalt}\n")
+            (self.o / "bin" / name).chmod(0o755)
+
+    def pakete(self, da, hand):
+        for n, w in (("da", da), ("hand", hand)):
+            (self.o / n).write_text("".join(f"{p}\n" for p in sorted(w.split())))
+
+    def ruf(self, *a):
+        return subprocess.run(["sh", str(self.skript), *a], capture_output=True, text=True, check=True).stdout.split()
+
+    def liste(self, name):
+        return (self.o / "var/lib/rastona-vorher" / name).read_text().split()
+
+    def test_aufzeichnung(self):
+        self.pakete("bash vlc python-nemo", "bash vlc")
+        self.ruf("merken")
+        self.pakete("bash vlc rastona openbox nemo-python", "bash vlc rastona nemo-python")
+        self.ruf("gebracht")
+        self.assertEqual(self.liste("pakete"), ["bash", "python-nemo", "vlc"])
+        self.assertEqual(self.liste("geholt"), ["nemo-python", "openbox", "rastona"])
+        self.assertEqual(self.liste("verlangt"), ["nemo-python", "rastona"])
+        self.assertEqual(self.liste("gewichen"), ["python-nemo"])
+        self.assertEqual(self.ruf("liste"), ["nemo-python", "openbox"])
+        # Ein zweites Einrichten hält nichts für „vorher da“, was mit dem ersten kam.
+        (self.o / "usr/share/rastona/rastona").mkdir(parents=True)
+        self.ruf("merken")
+        self.ruf("gebracht")
+        self.assertEqual(self.liste("pakete"), ["bash", "python-nemo", "vlc"])
+
+    def test_holen_merkt_sich_und_gibt_den_rueckgabewert_weiter(self):
+        self.pakete("bash", "bash")
+        self.ruf("merken")
+        self.ruf("gebracht")
+        r = subprocess.run(["sh", str(self.skript), "holen", "sh", "-c", f"echo restic >> {self.o}/da; echo fortschritt 5; exit 4"], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (4, "fortschritt 5\n"))
+        self.assertEqual(self.liste("geholt"), ["restic"])
+
+    def test_aus_dem_protokoll(self):
+        """Rechner mit einer Fassung ohne Aufzeichnung: Selbst Eingerichtetes zählt nicht zu Rastona."""
+        (self.o / "var/log/apt/history.log").write_text(self.LOG)
+        (self.o / "usr/share/rastona/rastona").mkdir(parents=True)
+        self.pakete("bash vlc libvlc5 rastona openbox ffmpeg nemo-python kdeconnect libqt5 sl", "bash vlc rastona ffmpeg nemo-python kdeconnect sl")
+        self.ruf("merken")
+        self.assertEqual(self.liste("pakete"), ["bash", "libvlc5", "vlc"])
+        self.assertEqual(self.liste("geholt"), ["ffmpeg", "kdeconnect", "libqt5", "nemo-python", "openbox", "rastona"])
+        self.assertEqual(self.liste("verlangt"), ["kdeconnect", "nemo-python", "rastona"])      # ffmpeg kam als Zubehör; wer es danach selbst verlangt, behält es
+        self.assertEqual(self.liste("gewichen"), ["nemo-emblems", "python-nemo"])
+
+    def test_ohne_protokoll_wird_nichts_geraten(self):
+        (self.o / "usr/share/rastona/rastona").mkdir(parents=True)
+        self.pakete("bash rastona openbox", "bash rastona")
+        self.ruf("merken")
+        self.assertFalse((self.o / "var/lib/rastona-vorher/pakete").exists())
+
+    def test_helfer_laufen_darueber(self):
+        for n in ("handy-holen", "handybild-holen", "windows-holen", "backup-holen"):
+            self.assertIn('exec sh /usr/share/rastona/zustand holen sh "$0" "$@"', (WURZEL / "paket" / n).read_text("utf-8"), n)
 
 
 if __name__ == "__main__":

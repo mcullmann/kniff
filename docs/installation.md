@@ -176,9 +176,43 @@ Die bisherige Oberfläche, ihre Einstellungen und das Anmeldebild bleiben sonst 
 wget -qO- https://raw.githubusercontent.com/mcullmann/rastona/main/installieren | sh -s -- --zurueck
 ```
 
-Zuerst fragt das Skript, danach die Paketverwaltung nach einer Bestätigung. Ohne Rückfragen, bis auf das Passwort: `--zurueck --ja`.
+Das Skript nennt die Pakete, die mit Rastona kamen, und fragt einmal nach. Ohne Rückfrage, bis auf das Passwort: `--zurueck --ja`. Aus der laufenden Sitzung „Rastona“ heraus verweigert es den Dienst, sofern eine andere Oberfläche eingerichtet ist; die Abmeldung muss vorausgehen.
 
-Mitinstallierte Pakete bleiben zunächst. Diejenigen, die kein anderes Programm mehr braucht, nennt unter Linux Mint, Ubuntu und Debian `sudo apt autoremove`, unter Fedora `sudo dnf autoremove`, unter Arch `pacman -Qdt`. Vor der Bestätigung empfiehlt sich ein Blick auf die Liste.
+Ziel ist der Paketbestand vor der Einrichtung. `installieren` zeichnet dafür in `/var/lib/rastona-vorher` auf, welche Pakete vorhanden waren, welche hinzukamen und welche weichen mussten ([`paket/zustand`](../paket/zustand)). Auch später auf Knopfdruck geholte Pakete, etwa Wine, KDE Connect oder Timeshift, werden vermerkt.
+
+| Gegenstand | Verhalten beim Entfernen |
+|---|---|
+| Pakete, die vorher vorhanden waren | bleiben |
+| Pakete, die Rastona mitbrachte | werden samt ihren Einstellungen entfernt, sofern kein verbleibendes Paket sie benötigt. Eine bloße Empfehlung durch ein vorher vorhandenes Paket zählt nicht als Bedarf |
+| Pakete, die für Rastona weichen mussten | werden zurückgeholt |
+| selbst eingerichtete Programme samt Bedarf und Empfehlungen | bleiben |
+| `gocryptfs`, `restic`, `wine`, `timeshift` | bleiben, wenn Geheimfächer, eingerichtete Backups, Windows-Programme oder Sicherungspunkte vorhanden sind; das Skript nennt sie |
+| Einstellungen für den ganzen Rechner (Paketquelle, Bildschirmzeit, Grenzen der KI, Handy-Kamera, Freigabe in der Firewall, Sicherungspunkt vor Updates) | werden zurückgenommen |
+| Eintrag in den Einstellungen von Claude Code, `~/.cache/rastona` | werden in allen Konten entfernt |
+| `~/.config/rastona`, `~/.local/share/rastona`, Geheimfächer, Backups, Klassenordner, Sicherungspunkte, Kinderkonten | bleiben; das Skript nennt die ersten beiden Ordner |
+
+Wurde Rastona mit einer Fassung bis 0.86.0 oder allein über die Paketdatei eingerichtet, fehlt die Aufzeichnung. Das Skript leitet den früheren Bestand dann aus dem Protokoll der Paketverwaltung ab (`apt`, `dnf5`, `pacman`, `zypper`). Ist auch dieses nicht mehr vorhanden, sowie auf Void und Alpine, entfernt es nur Rastona und nennt die Pakete, die danach als entbehrlich gelten.
+
+Grenzen:
+
+- Aktualisierte Pakete kehren nicht zur früheren Fassung zurück.
+- Systemkonten und -gruppen, die Pakete anlegen (etwa `polkitd`), bleiben bestehen, wie es die Distributionen vorsehen.
+- Kernbestandteile, die die Paketverwaltung schützt (etwa `systemd`), bleiben auch dann, wenn sie erst mit Rastona kamen. Auf üblichen Rechnern sind sie ohnehin vorhanden.
+- Fedora, Void und Alpine halten nicht fest, wenn jemand ein Programm ausdrücklich verlangt, das mit Rastona bereits vorhanden war. Es wird dort mit entfernt.
+- `sudo apt remove rastona` entfernt nur Rastona selbst. Der Befehl oben räumt auch danach noch auf.
+
+Prüfstand (1. Januar 2027, Container; verglichen wurden Paketliste, Vermerke, Umleitungen und Dateien vor der Einrichtung und nach dem Entfernen):
+
+| Fall | System | Ergebnis |
+|---|---|---|
+| frisch eingerichtet, entfernt | Ubuntu 24.04, Grundsystem von Mint 22.3, Arch Linux, Void Linux, Alpine Linux | Paketliste wie zuvor |
+| frisch eingerichtet, entfernt | Debian 13, Fedora 45 | wie zuvor bis auf geschützte Kernbestandteile (`systemd`, `e2fsprogs`, `selinux-policy`), die den Containern fehlten |
+| Altbestand 0.83.0 mit KDE Connect und eigenen Programmen | Grundsystem von Mint 22.3, Fedora 45, Arch Linux | Eigenes bleibt, Übriges wie zuvor |
+| Umstieg von Kniff 0.54.4 | Ubuntu 24.04 | ebenso |
+| Wine samt 32-Bit-Architektur | Ubuntu 24.04 | Paketliste wie zuvor |
+| verdrängte Pakete `python-nemo`, `nemo-emblems` | nachgestellt | kehren zurück |
+
+Nicht geprüft sind openSUSE, die Paketquelle von Linux Mint, vollständige Arbeitsumgebungen und echte Rechner sowie die Rücknahme von Firewall, Handy-Kamera und Sicherungspunkten.
 
 ## 6 Paketnamen je Distribution
 

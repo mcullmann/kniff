@@ -30,7 +30,7 @@ Auf Linux Mint, Ubuntu, Debian, Fedora und Arch sollen spätere Fassungen von Ra
 
 Ohne Rückfragen: `--ja`. Ohne einzelne Funktionen: `--ohne ki,backup`. Auswahl später ändern: `--auswahl`. Weitere Schalter nennt das [Handbuch](installation.md#1-assistent).
 
-Entfernen: `*-main/installieren --zurueck` oder über die Paketverwaltung, etwa `sudo apt remove rastona`.
+Entfernen: `*-main/installieren --zurueck`. Das stellt auch den Paketbestand von vorher wieder her; Einzelheiten und Grenzen nennt das [Handbuch](installation.md#5-weitere-änderungen-am-system). Über die Paketverwaltung, etwa `sudo apt remove rastona`, geht nur Rastona selbst.
 
 | System | Verfahren des Skripts |
 |---|---|

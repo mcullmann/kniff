@@ -15,6 +15,16 @@ konto() {
     als 'mkdir -p ~/.config/kniff ~/.local/share/kniff && echo "{\"skin\": \"kacheln\", \"optionen\": {\"startzeichen\": \"kniff\"}}" > ~/.config/kniff/einstellungen.json && echo merke > ~/.local/share/kniff/eigenes.txt'
     mkdir -p /etc/kniff && echo '{"probe": 1}' > /etc/kniff/ki.json
 }
+pakete() { { dpkg-query -W -f '${db:Status-Status} ${Package}:${Architecture}\n' 2>/dev/null | sed -n 's/^installed //p'; rpm -qa --qf '%{NAME}\n' 2>/dev/null; pacman -Qq 2>/dev/null; xbps-query -l 2>/dev/null | awk '{ print $2 }' | sed 's/-[^-]*$//'; apk info 2>/dev/null; } | sort -u; }
+# Was die Paketverwaltung nicht hergibt, fehlt nur in den kargen Containern; auf echten Rechnern ist es immer schon da.
+wie_vorher() {
+    pakete > /tmp/nachher
+    weg=$(grep -vxFf /tmp/nachher /tmp/vorher) && { echo "fehlt: "$weg; return 1; }
+    { command -v systemctl || command -v fsck.ext4; } >/dev/null 2>&1 && [ $(grep -vxFf /tmp/vorher /tmp/nachher | wc -l) -lt 30 ] && return
+    mehr=$(grep -vxFf /tmp/vorher /tmp/nachher) && { echo "zu viel: "$mehr; return 1; }
+    return 0
+}
+pakete > /tmp/vorher
 schritt "Kniff einrichten, mit Abwahl" leise sh "$alt/installieren" --ohne ki,backup --diktat whisper --ja
 schritt "Kniff ist da" sh -c 'command -v kniff && ! command -v rastona && ! command -v restic'
 schritt "Konto mit eigenen Einstellungen" konto
@@ -28,7 +38,7 @@ schritt "Altes Programm ist weg" sh -c '! { [ -d /usr/share/kniff ] && find /usr
 schritt "Einstellungen des Kontos" als 'rastona pruefen >/dev/null 2>&1; grep -q kacheln ~/.config/rastona/einstellungen.json && grep -q merke ~/.local/share/rastona/eigenes.txt && grep -q kacheln ~/.config/kniff/einstellungen.json'
 schritt "Noch einmal einrichten" leise sh "$quelle/installieren" --ja
 schritt "Entfernen" leise sh "$quelle/installieren" --zurueck --ja
-# Was für den ganzen Rechner eingestellt war, bleibt beim Entfernen absichtlich liegen (/etc/kniff, /etc/rastona, /var/lib).
-schritt "Vom Programm bleibt nichts übrig" sh -c '! find /usr /etc \( -name "*rastona*" -o -name "*kniff*" \) ! -name "*.von-*-abgeschaltet" ! -path "/etc/kniff*" ! -path "/etc/rastona*" | grep .'
+schritt "Pakete wie vorher" wie_vorher
+schritt "Vom Programm bleibt nichts übrig" sh -c '! find /usr /etc \( -name "*rastona*" -o -name "*kniff*" \) ! -name "*.von-*-abgeschaltet" | grep .'
 echo "ergebnis: $([ $fehler = 0 ] && echo gut || echo "$fehler Fehler")"
 [ $fehler = 0 ]

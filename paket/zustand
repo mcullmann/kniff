@@ -1,0 +1,361 @@
+#!/bin/sh
+# zustand   (als root)   Merkt sich, welche Pakete vor Rastona da waren, damit nach dem Entfernen alles ist wie vorher.
+#   merken            vor dem Einrichten: was ist schon da?
+#   gebracht          nach dem Einrichten: was kam dazu?
+#   holen BEFEHL …    führt einen Befehl aus, der für Rastona Pakete holt, und merkt sich, welche
+#   vorbereiten       vor dem Entfernen: nimmt zurück, was Rastona am Rechner eingestellt hat
+#   liste             welche Pakete Rastona mitgebracht hat
+#   aufraeumen        nach dem Entfernen: entfernt davon, was niemand mehr braucht
+# Entfernt wird ein Paket nur, wenn es vor Rastona fehlte UND kein übriges Paket es braucht UND es niemand selbst eingerichtet hat.
+# Fehlt die Aufzeichnung (Rastona bis 0.86.0), entsteht sie aus dem Protokoll der Paketverwaltung. Gibt das nichts her,
+# nennt „aufraeumen“ nur, was übrig ist. Beschreibung: docs/installation.md, Abschnitt „Entfernen“
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+ort=/var/lib/rastona-vorher
+umask 022
+exec </dev/null        # Bei „wget … | sh“ käme sonst das Skript als Eingabe an.
+hat() { command -v "$1" >/dev/null 2>&1; }
+
+system=
+art=$( [ -r /etc/os-release ] && . /etc/os-release; echo " $ID $ID_LIKE " )
+case $art in
+    *" debian "*|*" ubuntu "*) hat apt-get && system=debian ;;
+    *" fedora "*|*" rhel "*|*" centos "*) hat dnf && system=fedora ;;
+    *" arch "*|*" manjaro "*) hat pacman && system=arch ;;
+    *suse*) hat zypper && system=suse ;;
+    *" void "*) hat xbps-install && system=void ;;
+    *" alpine "*) hat apk && system=alpine ;;
+esac
+if [ -z "$system" ]; then
+    for p in apt-get:debian dnf:fedora pacman:arch zypper:suse xbps-install:void apk:alpine; do
+        if hat "${p%:*}"; then system=${p#*:}; break; fi
+    done
+fi
+
+# ------------------------------------------------------------ Listen: je Zeile ein Name
+ohne() { awk -v f="$1" 'BEGIN { while ((getline z < f) > 0) d[z] } !($0 in d)'; }       # was in der Eingabe, aber nicht in der Datei steht
+nur() { awk -v f="$1" 'BEGIN { while ((getline z < f) > 0) d[z] } $0 in d'; }
+dazu() { cat "$1" - 2>/dev/null | sort -u > "$1.neu"; mv "$1.neu" "$1"; }
+
+eigener_name() { sed "s/:\($(dpkg --print-architecture)\|all\|native\)\$//"; }      # wie apt: libc6, aber libc6:i386
+alle() {        # alle Pakete. Auf Alpine die gewünschten: Was dort steht, bestimmt allein, was installiert ist.
+    case $system in
+        debian) dpkg-query -W -f '${db:Status-Status} ${binary:Package}\n' | sed -n "s/^installed //p" | eigener_name ;;
+        fedora|suse) rpm -qa --qf '%{NAME}.%{ARCH}\n' | grep -v '^gpg-pubkey' ;;
+        arch) pacman -Qq ;;
+        void) xbps-query -l | awk '{ print $2 }' | sed 's/-[^-]*$//' ;;
+        alpine) tr ' ' '\n' < /etc/apk/world | sed 's/[<>=~@].*//' | grep . ;;
+    esac | sort -u
+}
+vonhand() {     # was jemand ausdrücklich haben wollte
+    case $system in
+        debian) apt-mark showmanual ;;
+        fedora) dnf -q repoquery --userinstalled --qf '%{name}.%{arch}\n' 2>/dev/null ;;
+        arch) pacman -Qqe ;;
+        void) xbps-query -m | sed 's/-[^-]*$//' ;;
+        alpine) alle ;;
+    esac | grep . | sort -u
+}
+nebenbei() {    # nur noch als Zubehör führen: darf gehen, sobald es keiner mehr braucht
+    [ $# = 0 ] && return
+    case $system in
+        debian) apt-mark auto "$@" ;;
+        fedora) dnf -y mark dependency "$@" || dnf -y mark remove "$@" ;;       # Namen von dnf5 und dnf4
+        arch) pacman -D --asdeps "$@" ;;
+        void) xbps-pkgdb -m auto "$@" ;;
+    esac >/dev/null 2>&1
+}
+gewollt() {     # bleibt auch dann, wenn die Paketverwaltung später aufräumt
+    [ $# = 0 ] && return
+    case $system in
+        debian) apt-mark manual "$@" ;;
+        fedora) dnf -y mark user "$@" || dnf -y mark install "$@" ;;
+        arch) pacman -D --asexplicit "$@" ;;
+        void) xbps-pkgdb -m manual "$@" ;;
+    esac >/dev/null 2>&1
+}
+uebrig() {      # Zubehör, das kein anderes Paket mehr braucht. „Empfohlen“ zählt nicht als gebraucht, sonst bliebe fast alles.
+    case $system in
+        debian) apt-get -s -o APT::AutoRemove::RecommendsImportant=false -o APT::AutoRemove::SuggestsImportant=false autoremove | sed -n 's/^Remv \([^ ]*\).*/\1/p' ;;
+        fedora) dnf -q repoquery --installed --unneeded --qf '%{name}.%{arch}\n' 2>/dev/null ;;
+        arch) pacman -Qdttq ;;
+        suse) zypper -q --no-refresh packages --unneeded 2>/dev/null | awk -F' *[|] *' '$1 ~ /^i/ { print $3 "." $5 }' ;;
+        void) xbps-query -O | sed 's/-[^-]*$//' ;;
+        alpine) cat "$ort/geholt" 2>/dev/null ;;
+    esac | grep . | sort -u
+}
+empfohlen_von() {       # was die genannten, selbst eingerichteten Pakete an Empfohlenem benutzen
+    [ $# = 0 ] && return
+    case $system in
+        debian) apt-cache depends --recurse --installed --no-suggests --no-conflicts --no-breaks --no-replaces --no-enhances "$@" 2>/dev/null | grep '^[a-z0-9]' ;;
+        fedora) dnf -q repoquery --installed --providers-of=recommends --qf '%{name}.%{arch}\n' "$@" 2>/dev/null ;;
+        arch) pacman -Qi "$@" | sed -n '/^Optional Deps/,/^Required By/p' | sed 's/^Optional Deps *: //; s/^ *//; s/[:<>= ].*//' ;;
+    esac | sort -u
+}
+loesbar() {     # kürzt die Liste „weg“ auf das, was gehen kann, ohne dass einem übrigen Paket etwas fehlt; auch Pakete, die sich gegenseitig brauchen
+    while [ -s "$ort/weg" ]; do
+        case $system in
+            debian) dpkg --no-act --abort-after=99999 --remove $(cat "$ort/weg") 2>&1 | sed -n 's/^dpkg: error processing package \([^ ]*\) .*/\1/p' | eigener_name
+                dpkg-query -W -f '${binary:Package} ${Essential}${Important}${Protected}\n' | sed -n 's/ .*yes.*//p' | eigener_name ;;
+            arch) pacman -Rp $(cat "$ort/weg") 2>&1 >/dev/null | sed -n 's/.*: removing \(.*\) breaks dependency .*/\1/p' ;;
+            *) rpm -e --test $(cat "$ort/weg") 2>&1 | sed -n 's/^[[:space:]]*\(.*\) is needed by (installed) .*/\1/p' | sort -u | while read -r was; do
+                case $was in "("*) was=$(echo "$was" | tr -d '()') ;; *) was=${was%% *} ;; esac       # „(a if b)“ nennt mehrere, „a >= 1“ eines
+                for w in $was; do rpm -q --whatprovides "$w" --qf '%{NAME}.%{ARCH}\n' 2>/dev/null; done
+            done ;;
+        esac | nur "$ort/weg" > "$ort/noetig"
+        [ -s "$ort/noetig" ] || return 0
+        ohne "$ort/noetig" < "$ort/weg" > "$ort/weg.neu"
+        mv "$ort/weg.neu" "$ort/weg"
+    done
+}
+entferne() {
+    case $system in
+        debian)
+            # Nähme apt noch etwas anderes mit, geschieht lieber nichts.
+            mehr=$(apt-get -s -o APT::Get::AutomaticRemove=false purge "$@" | sed -n 's/^\(Purg\|Remv\) \([^ ]*\).*/\2/p' | sort -u | ohne "$ort/weg")
+            if [ -n "$mehr" ]; then echo "Nicht entfernt, weil sonst auch das ginge:" $mehr >&2; return 1; fi
+            DEBIAN_FRONTEND=noninteractive apt-get purge -y -q -o DPkg::Lock::Timeout=300 -o APT::Get::AutomaticRemove=false "$@" ;;
+        fedora)
+            rpm -e --test "$@" || return 1
+            dnf remove -y --setopt=clean_requirements_on_remove=False "$@" 2>"$ort/fehler" && return
+            cat "$ort/fehler" >&2
+            # Kernstücke wie systemd gibt dnf nie her, auch wenn sie erst mit Rastona kamen. Dann bleiben sie samt Zubehör.
+            sed -n 's/.*removing the following protected packages: //p' "$ort/fehler" | tr -d ' ' | tr ',' '\n' > "$ort/geschuetzt"
+            [ -s "$ort/geschuetzt" ] || return 1
+            for g in $(cat "$ort/geschuetzt"); do grep "^$g\.[^.]*$" "$ort/weg"; done >> "$ort/bleibt" ;;
+        suse) rpm -e --test "$@" && zypper -n remove "$@" ;;
+        arch) pacman -Rn --noconfirm "$@" ;;
+        void) xbps-remove -y "$@" ;;
+        alpine) apk del "$@" ;;
+    esac
+}
+hole() {
+    case $system in
+        debian)
+            # Weichen darf dabei nur, was mit Rastona kam.
+            mehr=$(apt-get -s install --no-install-recommends "$@" | sed -n 's/^Remv \([^ ]*\).*/\1/p' | ohne "$ort/geholt")
+            [ -z "$mehr" ] || return 1
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o DPkg::Lock::Timeout=300 --no-install-recommends "$@" ;;
+        fedora) dnf install -y "$@" ;;
+        suse) zypper -n install "$@" ;;
+        arch) pacman -S --needed --noconfirm "$@" ;;
+        void) xbps-install -y "$@" ;;
+        alpine) apk add "$@" ;;
+    esac
+}
+rastona_da() { [ -e /usr/share/rastona/rastona ] || [ -e /usr/share/kniff/kniff/daten ]; }
+
+# ------------------------------------------------------------ Ohne Aufzeichnung: aus dem Protokoll der Paketverwaltung
+# Gibt Zeilen „neu NAME“ (kam mit oder nach Rastona), „geholt NAME“ (holte Rastona),
+# „verlangt NAME“ (dabei ausdrücklich, nicht als Zubehör) und „gewichen NAME“ (musste dafür gehen) aus.
+protokoll() {
+    case $system in
+    debian)
+        for d in $(ls -rv /var/log/apt/history.log* 2>/dev/null); do case $d in *.gz) gzip -dc "$d" ;; *) cat "$d" ;; esac; echo; done |
+        awk '/^Start-Date:/ { b = ""; n = ""; w = "" } /^Commandline:/ { b = $0 } /^Install:/ { n = $0 } /^Remove:/ { w = $0 }
+            /^End-Date:/ {
+                mit = n ~ /[ ,](kniff|rastona):/; if (mit) ab = 1
+                if (!ab || n == "") next
+                # So rufen nur die Helfer und Knöpfe von Rastona apt auf. KeePassXC gehört trotzdem dem, der es wollte.
+                wir = mit || b ~ /apt-get install -y -q -o DPkg::Lock::Timeout=300 / || b ~ /\/usr\/bin\/apt-get install -y (orca|fonts-opendyslexic|rclone|gnome-online-accounts-gtk)/
+                sub(/^Install: /, "", n); k = split(n, p, /\), /)
+                for (i = 1; i <= k; i++) {
+                    selbst = p[i] !~ /, automatic/; sub(/ .*/, "", p[i])
+                    print "neu " p[i]
+                    if (wir) { print "geholt " p[i]; if (selbst) print "verlangt " p[i] }
+                }
+                if (!wir || w == "") next
+                sub(/^Remove: /, "", w); gsub(/\([^)]*\)/, "", w); k = split(w, p, /[ ,]+/)
+                for (i = 1; i <= k; i++) if (p[i] != "" && p[i] !~ /^(kniff|rastona):/) print "gewichen " p[i]
+            }' | eigener_name ;;
+    arch)
+        awk '/\[PACMAN\] Running / { b = $0; if (b ~ /-S --needed --asdeps .*python-pyqt6/) ab = 1 }
+            /\[ALPM\] installed (kniff|rastona) / { ab = 1 }
+            ab && /\[ALPM\] installed / { print "neu " $4; if (b ~ /-S --needed (--asdeps|--noconfirm) / && b !~ /keepassxc/) { print "geholt " $4; print "verlangt " $4 } }' /var/log/pacman.log 2>/dev/null ;;
+    suse)
+        awk -F'|' '$2 == "install" && $3 ~ /^(kniff|rastona)$/ { ab = 1 } { z[NR] = $0 } $2 == "command" { c = NR } ab && !start { start = c ? c : NR }
+            END { if (start) for (i = start; i <= NR; i++) { split(z[i], f, "|"); if (f[2] == "install") print "neu " f[3] "." f[5] } }' /var/log/zypp/history 2>/dev/null ;;
+    fedora)
+        hat dnf5 || return 0
+        erste=$(for p in kniff rastona; do dnf5 -q history list --contains-pkgs=$p 2>/dev/null; done | awk '$1 ~ /^[0-9]+$/ { print $1 }' | sort -n | head -n 1)
+        [ -n "$erste" ] || return 0
+        # Davor hat „installieren“ vielleicht das Werkzeug zum Bauen geholt.
+        if dnf5 -q history info $((erste - 1)) 2>/dev/null | grep -q '^Description .*install .*-\{0,1\}y\{0,1\} *rpm-build$'; then erste=$((erste - 1)); fi
+        for t in $(dnf5 -q history list 2>/dev/null | awk -v e="$erste" '$1 ~ /^[0-9]+$/ && $1 >= e { print $1 }' | sort -n); do
+            dnf5 -q history info "$t" 2>/dev/null | awk '
+                /^Description/ { wir = $0 ~ /(rpm-build|\/rastona-[^ ]*|\/kniff-[^ ]*|kde-connect fuse-sshfs|-y (restic|wine|uxplay avahi|timeshift|rclone|gnome-online-accounts-gtk|libdnf5-plugin-actions|orca .*|open-dyslexic-fonts))$/ }
+                $1 == "Install" { n = $2; a = n; sub(/.*\./, "", a); sub(/-[^-]*-[^-]*$/, "", n); n = n "." a
+                    print "neu " n; if (wir) { print "geholt " n; if ($3 == "User") print "verlangt " n } }'
+        done ;;
+    esac | sort -u
+}
+rekonstruiere() {
+    protokoll > "$ort/protokoll"
+    if grep -q '^neu ' "$ort/protokoll"; then
+        sed -n 's/^neu //p' "$ort/protokoll" > "$ort/neu"
+        alle | ohne "$ort/neu" > "$ort/pakete"
+        vonhand | ohne "$ort/neu" > "$ort/von-hand"
+        sed -n 's/^geholt //p' "$ort/protokoll" | dazu "$ort/geholt"
+        for a in verlangt gewichen; do sed -n "s/^$a //p" "$ort/protokoll" | dazu "$ort/$a"; done
+        rm -f "$ort/neu"
+    fi
+    rm -f "$ort/protokoll"
+}
+
+# ------------------------------------------------------------ Was eigene Dateien noch brauchen, bleibt
+heime() { getent passwd 2>/dev/null | awk -F: '$3 == 0 || $3 >= 1000 && $3 < 60000 { print $6 }' | sort -u | while read -r h; do [ -d "$h" ] && echo "$h"; done; }
+gebraucht() {   # Zeilen „Muster der Paketnamen|wofür“
+    heime | while read -r h; do
+        for n in rastona kniff; do
+            e=$h/.config/$n d=$h/.local/share/$n
+            if cat "$e/geheim.json" 2>/dev/null | tr -d ' \n' | grep -q '"faecher":\[[^]]'; then echo "gocryptfs|fuse3|deine Geheimfächer"; fi
+            if cat "$e/backup.json" 2>/dev/null | tr -d ' \n' | grep -q '"ziele":\[[^]]'; then echo "restic|-|deine Backups"; fi
+            if [ -d "$d/windows/drive_c" ] || [ -d "$d/windows/dosdevices" ]; then echo "wine|wine64|deine Windows-Programme"; fi
+        done
+    done
+    for d in /timeshift/snapshots/*/ /run/timeshift/*/backup/timeshift*/snapshots/*/; do [ -d "$d" ] && echo "timeshift|-|deine Sicherungspunkte" && break; done
+}
+
+case $1 in
+merken)
+    mkdir -p "$ort"
+    alle > "$ort/jetzt"
+    vonhand > "$ort/jetzt-von-hand"
+    if ! [ -e "$ort/pakete" ]; then
+        if rastona_da; then rekonstruiere
+        else cp "$ort/jetzt" "$ort/pakete"; cp "$ort/jetzt-von-hand" "$ort/von-hand"; fi
+    fi
+    exit 0 ;;
+gebracht)
+    [ -e "$ort/jetzt" ] || exit 0
+    alle > "$ort/danach"
+    ohne "$ort/jetzt" < "$ort/danach" > "$ort/frisch"
+    dazu "$ort/geholt" < "$ort/frisch"
+    vonhand | nur "$ort/frisch" | dazu "$ort/verlangt"
+    # Was dafür weichen musste, kommt beim Entfernen zurück. Unter dem alten Namen „Kniff“ ist es Rastona selbst.
+    ohne "$ort/danach" < "$ort/jetzt" | grep -v '^kniff' | dazu "$ort/gewichen"
+    # Was schon da war, soll seinen Vermerk „nur Zubehör“ behalten.
+    nebenbei $(vonhand | ohne "$ort/jetzt-von-hand" | nur "$ort/jetzt")
+    rm -f "$ort/jetzt" "$ort/jetzt-von-hand" "$ort/danach" "$ort/frisch"
+    exit 0 ;;
+holen)
+    shift
+    RASTONA_GEMERKT=1
+    export RASTONA_GEMERKT
+    tmp=$(mktemp -d)
+    alle > "$tmp/vorher"
+    vonhand > "$tmp/vorher-von-hand"
+    fremd=$(hat dpkg && dpkg --print-foreign-architectures)
+    "$@"
+    r=$?
+    mkdir -p "$ort"
+    [ -e "$ort/pakete" ] || rekonstruiere
+    alle | ohne "$tmp/vorher" > "$tmp/frisch"
+    dazu "$ort/geholt" < "$tmp/frisch"
+    nebenbei $(vonhand | ohne "$tmp/vorher-von-hand" | nur "$tmp/vorher")
+    vonhand | nur "$tmp/frisch" | dazu "$ort/verlangt"
+    if hat dpkg && [ "$(dpkg --print-foreign-architectures)" != "$fremd" ]; then touch "$ort/i386-ist-neu"; fi
+    rm -rf "$tmp"
+    exit $r ;;
+liste)
+    { cat "$ort/geholt" 2>/dev/null; if [ -e "$ort/pakete" ]; then alle | ohne "$ort/pakete" | nur "$ort/geholt"; fi; } | sort -u | grep -v '^\(rastona\|kniff\)\(\.noarch\)\{0,1\}$'
+    exit 0 ;;
+vorbereiten)
+    mkdir -p "$ort"
+    [ -e "$ort/pakete" ] || rekonstruiere
+    uebrig > "$ort/schon-uebrig"
+    # Spuren in den Konten: der Eintrag bei Claude Code und der Zwischenspeicher. Alles Eigene bleibt.
+    getent passwd | awk -F: '$3 == 0 || $3 >= 1000 && $3 < 60000 { print $1 ":" $6 }' | while IFS=: read -r wer h; do
+        [ -d "$h" ] || continue
+        als() { if [ "$wer" = root ]; then HOME=$h sh -c "$1"; else su "$wer" -s /bin/sh -c "$1"; fi </dev/null >/dev/null 2>&1; }
+        if grep -qs claudemelder "$h/.claude/settings.json"; then
+            als 'cd / && /usr/bin/python3 -I -c "import sys; sys.path.insert(0, \"/usr/share/rastona\"); from rastona import claudemelder; claudemelder.schalte(False)"'
+        fi
+        for n in rastona kniff; do
+            if [ -d "$h/.cache/$n" ] && ! grep -q " $h/.cache/$n/" /proc/mounts; then als "rm -rf \"\$HOME/.cache/$n\""; fi
+        done
+    done
+    s=/usr/share/rastona
+    if [ -e /etc/modules-load.d/rastona-handykamera.conf ] || [ -e /etc/modprobe.d/rastona-handykamera.conf ]; then sh $s/handybild-holen weg; fi
+    # Nur wenn Rastona die Firewall für Handys geöffnet hat; die Marke liegt im Konto.
+    if [ -e $s/handy-firewall ] && heime | while read -r h; do [ -e "$h/.local/share/rastona/handy-firewall" ] && echo ja; done | grep -q ja; then
+        if sh $s/handy-firewall zu; then heime | while read -r h; do rm -f "$h/.local/share/rastona/handy-firewall"; done; fi
+    fi
+    if [ -e $s/rueckweg ]; then $s/rueckweg aus; fi
+    exit 0 ;;
+aufraeumen)
+    rastona_da && { echo "Rastona ist noch eingerichtet. Entfernen: installieren --zurueck" >&2; exit 1; }
+    # Was für den ganzen Rechner eingestellt war und was vom früheren Namen übrig ist
+    rm -rf /etc/rastona /etc/kniff /var/lib/rastona /var/lib/rastona-kinderzeit /var/lib/rastona-rueckweg /var/lib/rastona-von-kniff /var/lib/kniff /var/lib/kniff-kinderzeit /var/lib/kniff-rueckweg
+    if [ $system = debian ]; then for p in rastona kniff rastona-vorgabe rastona-live; do      # die letzten beiden liegen dem fertigen Abbild bei
+        if dpkg-query -W -f '${db:Status-Status}' $p 2>/dev/null | grep -q config-files; then dpkg --purge $p; fi
+    done; fi
+    [ -d "$ort" ] || exit 0
+    for d in geholt verlangt gewichen schon-uebrig; do [ -e "$ort/$d" ] || : > "$ort/$d"; done
+    alle > "$ort/da"
+    : > "$ort/bleibt"
+    if [ -e "$ort/pakete" ]; then
+        gebraucht | sort -u > "$ort/gebraucht"
+        while IFS='|' read -r a b wofuer; do
+            da=$(sed 's/\.[^.]*$//' "$ort/geholt" | cat - "$ort/geholt" | grep -xE "$a(:i386)?|$b" | sort -u)
+            [ -n "$da" ] || continue
+            grep -E "^($a|$b)([.:]|\$)" "$ort/geholt" >> "$ort/bleibt"
+            echo "$(echo $da) bleibt, denn $wofuer brauchen es noch."
+        done < "$ort/gebraucht"
+        gewollt $(cat "$ort/bleibt")
+        # Was für Rastona weichen musste, kommt zuerst zurück. Es löst dabei ab, was an seine Stelle getreten war.
+        zurueck=$(ohne "$ort/da" < "$ort/gewichen")
+        if [ -n "$zurueck" ]; then
+            if hole $zurueck </dev/null; then
+                # War es schon vorher nur Zubehör, bleibt es das. Aus dem Protokoll ist das nicht bekannt.
+                if grep -qxFf "$ort/gewichen" "$ort/pakete"; then nebenbei $(echo "$zurueck" | ohne "$ort/von-hand"); fi
+            else echo "Diese Pakete waren vor Rastona da, ließen sich aber nicht zurückholen:" $zurueck >&2; fi
+            alle > "$ort/da"
+        fi
+        [ $system = alpine ] || nebenbei $(ohne "$ort/bleibt" < "$ort/verlangt" | nur "$ort/da")
+        # Selbst eingerichtet: samt dem, was diese Programme empfehlen, bleibt das unberührt. Das gilt auch für etwas, das
+        # mit Rastona als Zubehör kam und das danach jemand ausdrücklich verlangt hat.
+        vonhand | ohne "$ort/von-hand" | ohne "$ort/pakete" | ohne "$ort/verlangt" > "$ort/eigene"
+        empfohlen_von $(cat "$ort/eigene" "$ort/bleibt") >> "$ort/bleibt"
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do        # xbps nennt jeweils nur die oberste Schicht
+            alle > "$ort/da"
+            # Was schon vor dem Entfernen niemand brauchte und Rastona nicht brachte, ist nicht unsere Sache.
+            ohne "$ort/geholt" < "$ort/schon-uebrig" | cat - "$ort/pakete" "$ort/bleibt" "$ort/eigene" > "$ort/tabu"
+            ohne "$ort/tabu" < "$ort/da" > "$ort/darf"
+            uebrig > "$ort/kandidat"
+            # „Vielleicht braucht es noch wer“ genügt der Paketverwaltung zum Behalten; „loesbar“ prüft es genau.
+            case $system in void|alpine) ;; *) cat "$ort/geholt" >> "$ort/kandidat" ;; esac
+            sort -u "$ort/kandidat" | nur "$ort/darf" > "$ort/weg"
+            case $system in void|alpine) ;; *) loesbar ;; esac
+            [ -s "$ort/weg" ] || break
+            entferne $(cat "$ort/weg") </dev/null || { schief=1; break; }
+        done
+    else
+        # Ohne Aufzeichnung und ohne Protokoll: nichts raten
+        uebrig | ohne "$ort/schon-uebrig" > "$ort/weg"
+        if [ -s "$ort/weg" ]; then
+            echo "Auf diesem Rechner steht nirgends, was vor Rastona da war. Deshalb sind diese Pakete noch da, obwohl sie gerade kein Programm braucht:"
+            echo $(cat "$ort/weg")
+        fi
+    fi
+    if [ $system = debian ]; then
+        for p in picom lxpolkit; do     # Das Programm ist weg, also braucht auch sein Starter keine Umleitung mehr.
+            d=/etc/xdg/autostart/$p.desktop
+            if ! [ -e /usr/bin/$p ] && dpkg-divert --list $d | grep -q 'rastona$'; then
+                rm -f $d.von-rastona-abgeschaltet
+                dpkg-divert --package rastona --no-rename --remove --divert $d.von-rastona-abgeschaltet $d >/dev/null
+            fi
+        done
+        if [ -e "$ort/i386-ist-neu" ]; then
+            # Der Kern der 32-Bit-Welt ist gegen Entfernen geschützt. Allein nützt er niemandem; mit anderem daneben bleibt er.
+            kern=$(dpkg-query -W -f '${db:Status-Status} ${Architecture} ${binary:Package}\n' | sed -n 's/^installed i386 //p')
+            if [ -n "$kern" ] && ! echo "$kern" | grep -qv '^\(libc6\|libgcc-s1\|gcc-[0-9]*-base\):i386$'; then dpkg --force-remove-protected --purge $kern; fi
+        fi
+        if [ -e "$ort/i386-ist-neu" ] && ! dpkg-query -W -f '${Architecture}\n' | grep -qx i386; then dpkg --remove-architecture i386; fi
+    fi
+    if [ -n "$schief" ]; then echo "Einige Pakete ließen sich nicht entfernen. Noch einmal versuchen: installieren --zurueck" >&2; exit 1; fi
+    rm -rf "$ort"
+    exit 0 ;;
+*)
+    sed -n '2,8s/^# //p' "$0"; exit 2 ;;
+esac

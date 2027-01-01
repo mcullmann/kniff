@@ -54,6 +54,12 @@ class Verlust(Exception):
     """Beim Zurückgehen ginge etwas verloren, das der Mensch erst sehen soll."""
 
 
+def holen(*a):
+    """Wie lauf, aber paket/zustand merkt sich, was dazukam: Es geht beim Entfernen von Rastona wieder mit."""
+    z = os.path.join(os.path.dirname(os.path.abspath(__file__)), "zustand")
+    return lauf(*([z, "holen"] if os.access(z, os.X_OK) else []), *a)
+
+
 def lauf(*a, **mehr):
     return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", "HOME": "/root", "DEBIAN_FRONTEND": "noninteractive"}, **mehr)
 
@@ -176,7 +182,7 @@ def haken(an):
         elif not an and os.path.exists(datei):
             os.unlink(datei)
     if an and os.path.exists("/usr/bin/dnf5"):
-        lauf("dnf", "install", "-y", "libdnf5-plugin-actions")
+        holen("dnf", "install", "-y", "libdnf5-plugin-actions")
     return gesetzt
 
 
@@ -189,7 +195,7 @@ def hole_timeshift():
         if shutil.which(probe):
             if probe == "apt-get":
                 lauf("apt-get", "-q", "-o", "DPkg::Lock::Timeout=300", "update")
-            r = lauf(*befehl)
+            r = holen(*befehl)
             if not shutil.which("timeshift"):
                 letzte = (r.stderr.strip() or r.stdout.strip()).splitlines()[-1:]
                 raise Fehler("Dein System bietet „Timeshift“ nicht an, oder es ließ sich nicht holen." + (f" Meldung: {letzte[0][:200]}" if letzte else ""))

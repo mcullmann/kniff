@@ -72,6 +72,7 @@ python=/usr/bin/python3
 install -m 755 "$q/paket/picom-nur-hier" "$z/usr/share/rastona/picom-nur-hier"
 # Was beim Einrichten gewählt wurde, steht in /etc/rastona und nicht im Paket: So ist es überall dasselbe und lässt sich aktualisieren.
 install -m 755 "$q/paket/auswahl-merken" "$z/usr/share/rastona/auswahl-merken"
+install -m 755 "$q/paket/zustand" "$z/usr/share/rastona/zustand"
 install -m 755 "$q/paket/paketquelle" "$z/usr/share/rastona/paketquelle"
 if [ -e "$q/paket/paketquelle.asc" ]; then install -m 644 "$q/paket/paketquelle.asc" "$z/usr/share/rastona/paketquelle.asc"; fi
 # Ersatz für „Aptos“, die Standardschrift von Word seit 2023. Die Lizenz (OFL) liegt daneben.

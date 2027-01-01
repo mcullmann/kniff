@@ -6,6 +6,8 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH LC_ALL=C.UTF-8
 hat() { command -v "$1" >/dev/null 2>&1; }
 if [ "$(id -u)" != 0 ]; then echo "Bitte mit Verwaltungsrechten starten: sudo $0" >&2; exit 1; fi
+# Merkt sich, welche Pakete dazukommen; „installieren --zurueck“ nimmt sie wieder mit.
+if [ -z "$RASTONA_GEMERKT" ] && [ -e /usr/share/rastona/zustand ]; then exec sh /usr/share/rastona/zustand holen sh "$0" "$@"; fi
 
 # sshfs zeigt die Dateien des Handys.
 if hat apt-get; then

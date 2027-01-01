@@ -53,14 +53,16 @@ STAEDTE = [("London", "Europe/London"), ("Lissabon", "Europe/Lisbon"), ("Athen",
            ("Mexiko-Stadt", "America/Mexico_City"), ("New York", "America/New_York"), ("São Paulo", "America/Sao_Paulo"),
            ("Buenos Aires", "America/Argentina/Buenos_Aires")]
 AUSGABE = 16000                         # so viele Bytes eines eigenen Befehls werden höchstens gelesen
+ZUSTAND = Path("/usr/share/rastona/zustand")
 EINRICHTEN = [("apt-get", "install", "-y"), ("dnf", "install", "-y"), ("zypper", "--non-interactive", "install"), ("pacman", "-S", "--needed", "--noconfirm")]
 
 
-def einrichter(programme=None):
+def einrichter(programme=None, merken=True):
     """Aufruf der Paketverwaltung dieses Rechners mit festem Pfad oder None. pkexec suchte einen bloßen Namen im Suchpfad der Person."""
     for name, *rest in EINRICHTEN:
         if (programme is None or name in programme) and (pfad := shutil.which(name, path="/usr/sbin:/usr/bin:/sbin:/bin")):
-            return [pfad, *rest]
+            # Was Rastona für sich holt, geht beim Entfernen wieder mit (paket/zustand).
+            return [*([str(ZUSTAND), "holen"] if merken and ZUSTAND.exists() else []), pfad, *rest]
     return None
 
 
@@ -1095,7 +1097,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
     @pyqtSlot(str)
     def richteEin(self, paket):
         """Holt ein freiwilliges Programm aus den Paketquellen; das System fragt vorher nach dem Passwort."""
-        befehl = einrichter()
+        befehl = einrichter(merken=paket != "keepassxc")       # Der Passwortspeicher gehört dir und bleibt auch ohne Rastona.
         if paket not in ("rclone", "gnome-online-accounts-gtk", "keepassxc") or self.richtet:
             return
         if not befehl or not shutil.which("pkexec"):
