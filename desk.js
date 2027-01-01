@@ -328,7 +328,7 @@ ${x.p === null || !istOrdner(hol(x.p)) ? '' : `<div class="zw"><button class="ne
   /* Leichter bedienen: wirkt auf den ganzen Nachbau, bis das Fenster zugeht */
   function fensterHilfe() {
     const alt = fenster.find(f => f.app === 'hilfe'); if (alt) { vorn(alt); lege(alt); return alt; } const f = neuesFenster('hilfe', 760, 620), k = el('', '');
-    f.ende = window.RastonaHilfen(k, { dk, melde, name: P.name }); (f.neu2 = () => { inhalt(f, titel('Leichter bedienen')); f.griff.before(k); })(); return f;
+    f.ende = window.RastonaHilfen(k, { dk, melde, name: P.name, starte, schieb: p => schieb(p), zurueck: () => { vorn(f); lege(f); } }); (f.neu2 = () => { inhalt(f, titel('Leichter bedienen')); f.griff.before(k); })(); return f;
   }
   /* Lernweg: dieselben Kostproben wie auf der Seite */
   function fensterKurs(id, platz) {
