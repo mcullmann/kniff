@@ -65,5 +65,11 @@ Geprüft am 1. Januar 2027 in einer virtuellen Maschine (QEMU ohne Hardwarebesch
 | Umstieg dieses Systems auf 0.88.1 über die Pakete | gelingt, die Begrüßung von Linux Mint erscheint in Rastona nicht mehr |
 | Prüfsummen aller 1278 Dateien im Image mit 0.88.1 | stimmen überein |
 | Startbild des installierten Systems mit dem korrigierten Paket | zeigt Rastona |
+| Image mit 0.90.0: Prüfsummen aller 1278 Dateien, Start über UEFI, Begrüßung auf Deutsch | wie vorgesehen |
+| vollständige Installation mit diesem Image neben einem nachgestellten Windows (NTFS-Partition und Startpartition, kein lauffähiges Windows) | gelingt, die Aufteilung bleibt mit der Korrektur aus Abschnitt 2 bedienbar |
+| Windows-Partition nach dem Verkleinern | lesbar, Prüfsumme einer Testdatei unverändert |
+| Startmenü und Startbild danach | Linux Mint und „Windows Boot Manager“ wählbar, Startbild zeigt Rastona |
+| Anmeldebild danach | „Rastona (Vorgabe)“ ausgewählt, Cinnamon wählbar |
+| Anmelden, Sperren mit falschem und richtigem Passwort, `rastona pruefen` danach | gelingt, keine Bausteine fehlen, keine Begrüßung von Linux Mint |
 
-Ungeprüft sind: echte Rechner, die Installation neben Windows, die Installation mit dem Image der Fassung 0.88.1, die übrigen Sprachen während der Installation, Secure Boot im laufenden Betrieb sowie die digitale Unterschrift der Prüfsummenliste von Linux Mint. Verglichen wurde nur die Prüfsumme selbst.
+Ungeprüft sind: echte Rechner, die Installation neben einem echten Windows samt dessen Start danach, das Image mit 0.90.0 über BIOS, die übrigen Sprachen während der Installation, Secure Boot im laufenden Betrieb sowie die digitale Unterschrift der Prüfsummenliste von Linux Mint. Verglichen wurde nur die Prüfsumme selbst.
