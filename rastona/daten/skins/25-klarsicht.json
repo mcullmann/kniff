@@ -1,0 +1,120 @@
+{
+  "nummer": 25,
+  "id": "klarsicht",
+  "name": "Klarsicht",
+  "beschreibung": "Große Schrift, große Knöpfe mit Namen, kräftige Farben: alles gut zu sehen und leicht zu treffen.",
+  "bringt": "größere Schrift in Programmen, größerer Mauszeiger, mehr Zeit für den Doppelklick, Meldungen bleiben länger stehen",
+  "dunkel": false,
+  "farben": {
+    "fenster": "#ffffff",
+    "flaeche": "#f5f1e8",
+    "text": "#14202b",
+    "nebentext": "#3d4a56",
+    "linie": "#a9b3bb",
+    "auswahl": "#cfe2f8",
+    "akzent": "#0b4a94",
+    "akzenttext": "#ffffff"
+  },
+  "leiste": {
+    "seite": "unten",
+    "hoehe": 78,
+    "schwebend": false,
+    "radius": 0,
+    "fuellung": [
+      "#fffdf7",
+      "#f5f0e3"
+    ],
+    "rand": "#ff0b4a94",
+    "lichtkante": null,
+    "schatten": 0.3,
+    "text": "#14202b",
+    "akzent": "#0b4a94",
+    "suche": "keine",
+    "mausglanz": null,
+    "startkacheln": "bunt"
+  },
+  "symbole": {
+    "form": "flach",
+    "aktiv": "feld",
+    "groesse": 46,
+    "feld": "#ffc6dcf5",
+    "radius": 10,
+    "beschriftung": false
+  },
+  "ablage": {
+    "form": "zahl",
+    "anzahl": 0,
+    "flaeche": "#ffffff",
+    "text": "#14202b",
+    "rand": "#a9b3bb",
+    "farben": null
+  },
+  "tipp": {
+    "flaeche": "#ffffff",
+    "text": "#14202b",
+    "knopf": "#0b4a94",
+    "knopftext": "#ffffff",
+    "rand": "#a9b3bb"
+  },
+  "fenster": {
+    "titel": "#dfe4e8",
+    "titelAktiv": "#0b4a94",
+    "titelText": "#3d4a56",
+    "titelTextAktiv": "#ffffff",
+    "rand": "#ff0b3a73",
+    "radius": 8,
+    "schatten": 0.5,
+    "lichtkante": null
+  },
+  "vorgaben": {
+    "textgroesse": 130,
+    "starttext": true,
+    "startzeichen": "punkte",
+    "startgroesse": "normal",
+    "kachelgroesse": 130,
+    "inhalt": "start,programme,luft,info,lage,uhr",
+    "infofalte": true,
+    "titel": true,
+    "titelwas": "programm",
+    "titelwann": "alle",
+    "titelbreite": 160,
+    "trennlinien": 60,
+    "uhrgroesse": 140,
+    "uhrdatum": "wochentag",
+    "schreibtischstreifen": false,
+    "leistenfest": true,
+    "klickaktiv": "nichts",
+    "klickmehrere": "vorschau",
+    "mittelklick": "nichts",
+    "radlage": "nichts",
+    "vorschaugroesse": 130,
+    "starthuepfen": true,
+    "ruf": "leuchten",
+    "mauseffekt": "keiner",
+    "titelhoehe": 10,
+    "klappendeckung": 100
+  },
+  "system": {
+    "schrift.groesse": 125,
+    "schrift.titel": 15,
+    "maus.groesse": 48,
+    "maus.doppelklick": 800,
+    "tastatur.verzug": 800,
+    "meldung.dauer": 15,
+    "meldung.zahl": 2,
+    "fenster.platzwahl": false
+  },
+  "fensterbild": 0,
+  "klappengrund": "#fffdf7",
+  "startknopf": [
+    "#ffffff",
+    "#ffe08a"
+  ],
+  "startfeld": {
+    "fuellung": [
+      "#0f5cb5",
+      "#0b4a94"
+    ],
+    "ecke": 0
+  }
+}

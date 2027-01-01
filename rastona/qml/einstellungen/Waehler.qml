@@ -33,14 +33,18 @@ Button {
 
     Popup {
         id: liste
+        // Eine Liste erbt die Vergrößerung ihres Fensters nicht, deshalb wächst sie selbst mit.
+        readonly property real mal: { visible; return (wahl.mapToItem(null, 100, 0).x - wahl.mapToItem(null, 0, 0).x) / 100 || 1; }
+        scale: mal
+        transformOrigin: Popup.TopLeft
         focus: true     // sonst gehen die Pfeiltasten an das, was darunter liegt
         // Unten kein Platz? Dann klappt die Liste nach oben auf.
-        readonly property real oben: { visible; return wahl.mapToItem(null, 0, 0).y; }
-        readonly property real platz: wahl.Window.height - oben - wahl.height - 12
+        readonly property real oben: { visible; return wahl.mapToItem(null, 0, 0).y / mal; }
+        readonly property real platz: wahl.Window.height / mal - oben - wahl.height - 12
         readonly property bool hoch: platz < Math.min(height, 260) && oben > platz
         y: hoch ? -height - 4 : wahl.height + 4
         x: wahl.width - width
-        width: Math.max(wahl.width, Math.min(360, wahl.Window.width - 40))
+        width: Math.max(wahl.width, Math.min(360, wahl.Window.width / mal - 40))
         height: Math.min(auswahl.contentHeight + (wahl.lang ? 46 : 0) + 10, 360, Math.max(140, hoch ? oben - 12 : platz))
         padding: 5
         onOpened: {

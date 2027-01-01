@@ -3297,7 +3297,7 @@ msgstr "Today"
 msgid "Gestern"
 msgstr "Yesterday"
 
-#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/Leiste.qml rastona/qml/WTimer.qml rastona/setupwerk.py
+#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/WTimer.qml rastona/setupwerk.py
 msgid "Start"
 msgstr "Start"
 
@@ -12012,8 +12012,20 @@ msgid "Blatt"
 msgstr "Sheet"
 
 #: rastona/daten/optionen.json
+msgid "Das Wort „Start“ auf dem Startknopf"
+msgstr "The word “Start” on the Start button"
+
+#: rastona/daten/optionen.json
 msgid "Breite des Startknopfs"
 msgstr "Width of the start button"
+
+#: rastona/daten/optionen.json
+msgid "Schrift und Knöpfe größer"
+msgstr "Larger text and buttons"
+
+#: rastona/daten/optionen.json
+msgid "Vergrößert Startmenü, Einstellungen, Menüs, Meldungen und die Schrift in der Leiste."
+msgstr "Enlarges the Start menu, settings, menus, notifications and the text in the taskbar."
 
 #: rastona/daten/optionen.json
 msgid "Deckkraft von Startmenü und Klappen"
@@ -12409,6 +12421,10 @@ msgstr "Dark glass with a light edge; glass keys grow out of the screen edge and
 msgid "Im Stil von macOS: helles Glas, Dock in der Mitte, Leiste oben und bunte Fensterknöpfe links."
 msgstr "In the style of macOS: light glass, dock in the middle, bar at the top and colored window buttons on the left."
 
+#: rastona/daten/skins/12-ampel.json
+msgid "Fensterknöpfe links, Rollen wie am Handy, Rechtsklick mit zwei Fingern, Meldungen oben rechts"
+msgstr "window buttons on the left, scrolling like on a phone, right-click with two fingers, notifications at the top right"
+
 #: rastona/daten/skins/13-lichtblau.json
 msgid "Wie Lichtkante, aber in den Farben von Windows: Blau, Schwarz und Grau."
 msgstr "Like Lichtkante, but in the colors of Windows: blue, black and gray."
@@ -12456,6 +12472,14 @@ msgstr "Green characters trickle over deep black: sharp edges, glowing green, lo
 #: rastona/daten/skins/24-arena.json
 msgid "Für Spieler: eine Spielszene in Violett, dunkle Fenster, durch die das Bild schimmert, und warmes Orange."
 msgstr "For gamers: a game scene in purple, dark windows with the picture shimmering through, and warm orange."
+
+#: rastona/daten/skins/25-klarsicht.json
+msgid "Große Schrift, große Knöpfe mit Namen, kräftige Farben: alles gut zu sehen und leicht zu treffen."
+msgstr "Large text, big buttons with names, strong colours: everything is easy to see and easy to click."
+
+#: rastona/daten/skins/25-klarsicht.json
+msgid "größere Schrift in Programmen, größerer Mauszeiger, mehr Zeit für den Doppelklick, Meldungen bleiben länger stehen"
+msgstr "larger text in programs, a larger mouse pointer, more time for double-clicks, notifications stay longer"
 
 #: rastona/daten/software.json
 msgid "1. Im Programmladen"
@@ -25920,6 +25944,11 @@ msgstr "Trick collection"
 #: rastona/qml/Leiste.qml
 msgid "Alle Lerntipps noch einmal"
 msgstr "All learning tips once more"
+
+#: rastona/qml/Leiste.qml
+msgctxt "rastona/qml/Leiste.qml"
+msgid "Start"
+msgstr "Start"
 
 #: rastona/qml/Leiste.qml rastona/tasten.py
 msgid "Voriges Lied"

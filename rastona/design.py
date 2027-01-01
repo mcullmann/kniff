@@ -70,16 +70,19 @@ def xbm(name, bild):
             f"static unsigned char {name}_bits[] = {{\n{', '.join(werte)} }};\n")    # Xlib überliest Werte in derselben Zeile
 
 
-def knopfbilder(faktor):
-    """Nur das Zeichen, ohne Rand: Was breiter ist als der Knopf, rückt Openbox aus der Mitte."""
-    n = 10 * faktor
+def knopfbilder(faktor, punkt=11):
+    """Nur das Zeichen, ohne Rand: Was breiter ist als der Knopf, rückt Openbox aus der Mitte.
+    punkt: Schriftgröße der Titelleiste; der Knopf ist so hoch wie sie, deshalb darf das Zeichen mitwachsen."""
+    n = round(10 * faktor * max(punkt, 11) / 11)
+    strich = faktor * 2 if punkt >= 15 else faktor
+    versatz = round(n / 5)
     leer = [[" "] * n for _ in range(n)]
 
     def neu():
         return [z[:] for z in leer]
 
     def kasten(m, x0, y0, x1, y1):
-        for t in range(faktor):
+        for t in range(strich):
             for x in range(x0 + t, x1 - t):
                 m[y0 + t][x] = m[y1 - 1 - t][x] = "#"
             for y in range(y0 + t, y1 - t):
@@ -87,16 +90,16 @@ def knopfbilder(faktor):
     zu, klein, gross, zurueck = neu(), neu(), neu(), neu()
     for y in range(n):
         for x in range(n):
-            if min(abs(x - y), abs(x + y - n + 1)) < faktor:
+            if min(abs(x - y), abs(x + y - n + 1)) < strich:
                 zu[y][x] = "#"
-    for t in range(faktor):
+    for t in range(strich):
         klein[n // 2 + t] = ["#"] * n
     kasten(gross, 0, 0, n, n)
-    kasten(zurueck, 2 * faktor, 0, n, n - 2 * faktor)
-    for y in range(2 * faktor, n):
-        for x in range(0, n - 2 * faktor):
+    kasten(zurueck, versatz, 0, n, n - versatz)
+    for y in range(versatz, n):
+        for x in range(0, n - versatz):
             zurueck[y][x] = " "
-    kasten(zurueck, 0, 2 * faktor, n - 2 * faktor, n)
+    kasten(zurueck, 0, versatz, n - versatz, n)
     return {k: ["".join(z) for z in m]
             for k, m in {"close": zu, "iconify": klein, "max": gross, "max_toggled": zurueck}.items()}
 
@@ -431,7 +434,7 @@ def anwenden(s, faktor, schrift, glx=True, vor_picom=lambda: None, schlicht=Fals
     o = ordner()
     thema = o / "daten/themes/Rastona/openbox-3"
     geaendert = set()
-    knoepfe = ampelbilder(faktor) if s["werte"]["knopfstil"] == "ampel" else knopfbilder(faktor)
+    knoepfe = ampelbilder(faktor) if s["werte"]["knopfstil"] == "ampel" else knopfbilder(faktor, WAHL.get("schrift.titel", 11))
     for p in thema.glob("*.xbm"):
         if p.stem not in knoepfe:
             p.unlink()

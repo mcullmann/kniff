@@ -1,8 +1,8 @@
 # Rastona
 
-Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, vierundzwanzig umschaltbaren Skins und dezenten Lernhinweisen.
+Tastaturzentrierte, eigenständige Arbeitsumgebung für Linux mit der Bedienlogik von Windows 10, fünfundzwanzig umschaltbaren Skins und dezenten Lernhinweisen.
 
-![Alle vierundzwanzig Skins](docs/bilder/alle-skins.png)
+![Alle fünfundzwanzig Skins](docs/bilder/alle-skins.png)
 
 ## Zielsetzung
 
@@ -556,6 +556,26 @@ rastona einstellen grund.bewegt=schnee         # aus, bild, wellen, polarlicht, 
 | 24 „Arena“ | Kämpfer und Drache vor einem Energieportal; eigene, mit Blender berechnete Szene in 3840 × 2400 Bildpunkten (`docs/arena-szene.py`) | Farben und Leiste von „Kommando“, violettes Bild; als „bewegter Hintergrund“ schwebt der Drache |
 
 „Zeichenregen“ und „Arena“ entsprechen den Beispielen „Nerds“ und „Spieler“ der Website. Beide legen mit `fensterbild` fest, wie stark das Hintergrundbild durch die Fenster von „Dateien“ schimmert (50 % und 45 % statt 18 %); ein dort selbst gewählter Wert hat Vorrang.
+
+**Skin mit großer Schrift.** Der Skin 25, „Klarsicht“, richtet sich an Menschen, denen kleine Schrift und kleine Flächen Mühe machen, insbesondere an Ältere. Er ist vollwertig und lässt keine Funktion entfallen.
+
+| Merkmal | Ausführung |
+|---|---|
+| Leiste | 78 Bildpunkte hoch; neben jedem Symbol steht der Name des Programms, auf dem Startknopf das Wort „Start“; Zwischenablage und Lerntipps entfallen dort, selten benötigte Symbole sind eingeklappt |
+| Größen | Startmenü, Einstellungen, Menüs und Meldungen auf 130 %, Schrift in Programmen auf 125 %, Titelleisten und Mauszeiger vergrößert |
+| Farben | Schrift auf allen Flächen mit einem Kontrast von mindestens 7 : 1, Nebentext mindestens 4,5 : 1; das vordere Fenster trägt eine blaue Titelleiste, alle übrigen eine graue |
+| Bedienung | längere Zeit für den Doppelklick und bis zur Tastenwiederholung, Meldungen 15 Sekunden sichtbar; ein Klick auf das vordere Programm verkleinert dessen Fenster nicht, Mausrad und Mittelklick auf der Leiste bleiben ohne Wirkung |
+
+![Der Skin „Klarsicht“ mit geöffnetem Startmenü](docs/bilder/klarsicht.png)
+
+Die Vorgaben zur Bedienung gelten wie bei „Ampel“ nur, solange der Skin eingeschaltet ist; eine eigene Wahl hat Vorrang. Zwei seiner Optionen stehen jedem Skin offen:
+
+```sh
+rastona anpassen textgroesse=130     # Startmenü, Einstellungen, Menüs, Meldungen und Schrift der Leiste, 100 bis 160 %
+rastona anpassen starttext=an        # das Wort „Start“ auf dem Startknopf
+```
+
+Auf kleinen Bildschirmen wächst das Startmenü nur so weit, wie es vollständig Platz findet. „Dateien“, „Terminal“ und weitere eigenständige Programme von Rastona folgen `textgroesse` nicht; für sie eignen sich „Alles doppelt so groß“ und die Lupe (`docs/bedienungshilfen.md`). Ungeprüft sind die Nutzung durch ältere Menschen und der Betrieb auf echter Hardware.
 
 **Skin im Stil von macOS.** Der Skin 12, „Ampel“, bildet Anordnung und Bedienung von macOS mit eigenen Zeichnungen nach. Neben dem Aussehen bringt er Vorgaben für die Bedienung mit: Fensterknöpfe links in der Reihenfolge Schließen, Verkleinern, Vergrößern; umgekehrte Rollrichtung für Maus und Touchpad; Rechtsklick mit zwei Fingern; Meldungen oben rechts; Alt + Tab mit Symbolen. Diese Vorgaben gelten nur, solange der Skin eingeschaltet ist, und werden beim Wechsel zurückgenommen. Eine selbst gewählte Einstellung hat stets Vorrang. Der Schalter in der Skin-Auswahl (`rastona einstellen skin.bedienung=aus`) beschränkt den Skin auf das Aussehen. Jede Einstellung ist auch einzeln mit jedem anderen Skin verwendbar:
 

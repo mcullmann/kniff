@@ -15,8 +15,8 @@ Item {
     signal rechtsgeklickt()
     onGeklickt: if (tun) K.tue(tun)
 
-    Layout.preferredWidth: leiste.hochkant ? leiste.dicke : breite
-    Layout.preferredHeight: leiste.hochkant ? breite : leiste.dicke
+    Layout.preferredWidth: leiste.hochkant ? leiste.dicke : Math.round(breite * Thema.mass)
+    Layout.preferredHeight: leiste.hochkant ? Math.round(breite * Thema.mass) : leiste.dicke
     Accessible.role: Accessible.Button
     Accessible.name: name
     Accessible.onPressAction: geklickt()
@@ -30,7 +30,7 @@ Item {
     Bild {
         visible: knopf.zeichen !== ""
         anchors.centerIn: parent
-        width: Math.min(20, knopf.leiste.dicke - 6); height: width
+        width: Math.min(Math.round(20 * Thema.mass), knopf.leiste.dicke - 6); height: width
         farbe: knopf.leiste.l.text
         zeichen: knopf.zeichen
     }

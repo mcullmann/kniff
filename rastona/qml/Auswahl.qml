@@ -22,6 +22,10 @@ ComboBox {
         highlighted: wahl.highlightedIndex === index
     }
     popup: Popup {
+        // Eine Liste erbt die Vergrößerung ihres Fensters nicht, deshalb wächst sie selbst mit.
+        readonly property real mal: { visible; return (wahl.mapToItem(null, 100, 0).x - wahl.mapToItem(null, 0, 0).x) / 100 || 1; }
+        scale: mal
+        transformOrigin: Popup.TopLeft
         y: wahl.height + 4
         width: wahl.width
         height: Math.min(contentItem.implicitHeight + 8, 260)

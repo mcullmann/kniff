@@ -41,9 +41,9 @@ Item {
                 Schrift {
                     id: wort
                     anchors.centerIn: parent
-                    width: Math.min(implicitWidth, 420)
+                    width: Math.min(implicitWidth, 420 * Thema.mass)
                     text: hinweis.text
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round(13 * Thema.mass)
                     elide: Text.ElideRight
                     maximumLineCount: 8
                 }

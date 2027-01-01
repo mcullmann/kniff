@@ -3299,7 +3299,7 @@ msgstr "Oggi"
 msgid "Gestern"
 msgstr "Ieri"
 
-#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/Leiste.qml rastona/setupwerk.py
+#: rastona/dateien.py rastona/daten/anfang.json rastona/setupwerk.py
 msgid "Start"
 msgstr "Inizio"
 
@@ -12019,8 +12019,20 @@ msgid "Blatt"
 msgstr "Foglia"
 
 #: rastona/daten/optionen.json
+msgid "Das Wort „Start“ auf dem Startknopf"
+msgstr "La parola «Start» sul pulsante Start"
+
+#: rastona/daten/optionen.json
 msgid "Breite des Startknopfs"
 msgstr "Larghezza del pulsante Start"
+
+#: rastona/daten/optionen.json
+msgid "Schrift und Knöpfe größer"
+msgstr "Testo e pulsanti più grandi"
+
+#: rastona/daten/optionen.json
+msgid "Vergrößert Startmenü, Einstellungen, Menüs, Meldungen und die Schrift in der Leiste."
+msgstr "Ingrandisce menu Start, impostazioni, menu, notifiche e il testo nella barra."
 
 #: rastona/daten/optionen.json
 msgid "Deckkraft von Startmenü und Klappen"
@@ -12416,6 +12428,10 @@ msgstr "Vetro scuro con bordo di luce; i tasti di vetro crescono dal bordo dello
 msgid "Im Stil von macOS: helles Glas, Dock in der Mitte, Leiste oben und bunte Fensterknöpfe links."
 msgstr "Nello stile di macOS: vetro chiaro, dock al centro, barra in alto e pulsanti colorati a sinistra."
 
+#: rastona/daten/skins/12-ampel.json
+msgid "Fensterknöpfe links, Rollen wie am Handy, Rechtsklick mit zwei Fingern, Meldungen oben rechts"
+msgstr "pulsanti delle finestre a sinistra, scorrimento come sul telefono, clic destro con due dita, notifiche in alto a destra"
+
 #: rastona/daten/skins/13-lichtblau.json
 msgid "Wie Lichtkante, aber in den Farben von Windows: Blau, Schwarz und Grau."
 msgstr "Come Lichtkante, ma nei colori di Windows: blu, nero e grigio."
@@ -12463,6 +12479,14 @@ msgstr "Segni verdi scorrono su un nero profondo: bordi netti, verde luminoso, t
 #: rastona/daten/skins/24-arena.json
 msgid "Für Spieler: eine Spielszene in Violett, dunkle Fenster, durch die das Bild schimmert, und warmes Orange."
 msgstr "Per chi gioca: una scena di gioco in viola, finestre scure da cui traspare l’immagine e un arancione caldo."
+
+#: rastona/daten/skins/25-klarsicht.json
+msgid "Große Schrift, große Knöpfe mit Namen, kräftige Farben: alles gut zu sehen und leicht zu treffen."
+msgstr "Caratteri grandi, pulsanti grandi con il nome, colori decisi: tutto si vede bene e si clicca facilmente."
+
+#: rastona/daten/skins/25-klarsicht.json
+msgid "größere Schrift in Programmen, größerer Mauszeiger, mehr Zeit für den Doppelklick, Meldungen bleiben länger stehen"
+msgstr "testo più grande nei programmi, puntatore più grande, più tempo per il doppio clic, le notifiche restano più a lungo"
 
 #: rastona/daten/software.json
 msgid "1. Im Programmladen"
@@ -25945,6 +25969,11 @@ msgstr "Raccolta di trucchi"
 #: rastona/qml/Leiste.qml
 msgid "Alle Lerntipps noch einmal"
 msgstr "Tutti i consigli di nuovo"
+
+#: rastona/qml/Leiste.qml
+msgctxt "rastona/qml/Leiste.qml"
+msgid "Start"
+msgstr "Start"
 
 #: rastona/qml/Leiste.qml rastona/tasten.py
 msgid "Voriges Lied"

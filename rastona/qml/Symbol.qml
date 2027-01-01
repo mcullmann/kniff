@@ -82,7 +82,7 @@ Item {
         width: symbol.hochkant ? parent.width * .6 : 1
         height: symbol.hochkant ? 1 : parent.height * .6
     }
-    Layout.preferredHeight: hochkant ? groesse + (s && s.beschriftung ? 38 : 22) : dicke
+    Layout.preferredHeight: hochkant ? groesse + (s && s.beschriftung ? 22 + Math.round(16 * Thema.mass) : 22) : dicke
     Layout.fillHeight: !hochkant
     Layout.fillWidth: hochkant
 
@@ -305,7 +305,7 @@ Item {
         elide: Text.ElideRight
         color: symbol.skin ? symbol.skin.leiste.text : "black"
         font.family: Thema.schriftart
-        font.pixelSize: 13
+        font.pixelSize: Math.round(13 * Thema.mass)
     }
     Fuge { visible: symbol.guss && staerke > 0; liegend: symbol.hochkant; farbe: symbol.skin ? symbol.skin.leiste.text : "white"; staerke: symbol.fuge * (symbol.glanz ? .9 : .45)
            x: symbol.hochkant ? 0 : parent.width - 1; y: symbol.hochkant ? parent.height - 1 : 0 }
@@ -320,7 +320,7 @@ Item {
         text: symbol.model.name
         color: symbol.skin ? symbol.skin.leiste.text : "black"
         font.family: Thema.schriftart
-        font.pixelSize: 12
+        font.pixelSize: Math.round(12 * Thema.mass)
     }
 
     // Nummer für Win+1 bis Win+9

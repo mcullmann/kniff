@@ -39,7 +39,7 @@ Window {
     // Wie bei den Klappen: Der Fensterverwalter meldet manchmal noch die alte Lage und überschreibt damit die neue.
     // Deshalb gilt "soll", und richte() stellt es wieder her.
     readonly property rect soll: {
-        const f = frei, b = Math.ceil(spalte.implicitWidth) + 60, h = Math.ceil(Math.min(spalte.implicitHeight, f.height - 20)) + 60;
+        const f = frei, b = Math.ceil((spalte.implicitWidth + 12) * Thema.mass) + 48, h = Math.ceil(Math.min((spalte.implicitHeight + 12) * Thema.mass, f.height - 8)) + 48;
         const oben = ort.y + h - 48 > f.y + f.height ? Math.min(ort.y, f.y + f.height) - h + 48 : ort.y;
         return Qt.rect(Math.round(Math.max(f.x, Math.min(ort.x, f.x + f.width - b + 48))) - 24, Math.round(Math.max(f.y, oben)) - 24, b, h);
     }
@@ -117,7 +117,11 @@ Window {
         }
         ColumnLayout {
             id: spalte
-            anchors { fill: parent; margins: 6 }
+            x: 6 * Thema.mass; y: x
+            width: parent.width / Thema.mass - 12
+            height: parent.height / Thema.mass - 12
+            scale: Thema.mass
+            transformOrigin: Item.TopLeft
             spacing: 0
             Repeater {
                 model: fenster.zeilen

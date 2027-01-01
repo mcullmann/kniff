@@ -3299,7 +3299,7 @@ msgstr "Bugün"
 msgid "Gestern"
 msgstr "Dün"
 
-#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/Leiste.qml rastona/setupwerk.py
+#: rastona/dateien.py rastona/daten/anfang.json rastona/setupwerk.py
 msgid "Start"
 msgstr "Başlangıç"
 
@@ -12019,8 +12019,20 @@ msgid "Blatt"
 msgstr "Yaprak"
 
 #: rastona/daten/optionen.json
+msgid "Das Wort „Start“ auf dem Startknopf"
+msgstr "Başlat düğmesinde “Başlat” yazısı"
+
+#: rastona/daten/optionen.json
 msgid "Breite des Startknopfs"
 msgstr "Başlat düğmesinin genişliği"
+
+#: rastona/daten/optionen.json
+msgid "Schrift und Knöpfe größer"
+msgstr "Daha büyük yazı ve düğmeler"
+
+#: rastona/daten/optionen.json
+msgid "Vergrößert Startmenü, Einstellungen, Menüs, Meldungen und die Schrift in der Leiste."
+msgstr "Başlat menüsünü, ayarları, menüleri, bildirimleri ve çubuktaki yazıyı büyütür."
 
 #: rastona/daten/optionen.json
 msgid "Deckkraft von Startmenü und Klappen"
@@ -12416,6 +12428,10 @@ msgstr "Işıklı kenarlı koyu cam; cam tuşlar ekranın kenarından çıkar ve
 msgid "Im Stil von macOS: helles Glas, Dock in der Mitte, Leiste oben und bunte Fensterknöpfe links."
 msgstr "macOS tarzında: açık cam, ortada dock, üstte çubuk ve solda renkli pencere düğmeleri."
 
+#: rastona/daten/skins/12-ampel.json
+msgid "Fensterknöpfe links, Rollen wie am Handy, Rechtsklick mit zwei Fingern, Meldungen oben rechts"
+msgstr "pencere düğmeleri solda, telefondaki gibi kaydırma, iki parmakla sağ tıklama, bildirimler sağ üstte"
+
 #: rastona/daten/skins/13-lichtblau.json
 msgid "Wie Lichtkante, aber in den Farben von Windows: Blau, Schwarz und Grau."
 msgstr "Lichtkante gibi, ama Windows renklerinde: mavi, siyah ve gri."
@@ -12463,6 +12479,14 @@ msgstr "Koyu siyahın üzerinden yeşil işaretler akar: keskin kenarlar, parlak
 #: rastona/daten/skins/24-arena.json
 msgid "Für Spieler: eine Spielszene in Violett, dunkle Fenster, durch die das Bild schimmert, und warmes Orange."
 msgstr "Oyuncular için: mor bir oyun sahnesi, resmin sızdığı koyu pencereler ve sıcak turuncu."
+
+#: rastona/daten/skins/25-klarsicht.json
+msgid "Große Schrift, große Knöpfe mit Namen, kräftige Farben: alles gut zu sehen und leicht zu treffen."
+msgstr "Büyük yazı, adı yazan büyük düğmeler, güçlü renkler: her şey kolayca görülür ve kolayca tıklanır."
+
+#: rastona/daten/skins/25-klarsicht.json
+msgid "größere Schrift in Programmen, größerer Mauszeiger, mehr Zeit für den Doppelklick, Meldungen bleiben länger stehen"
+msgstr "programlarda daha büyük yazı, daha büyük fare imleci, çift tıklama için daha çok zaman, bildirimler daha uzun kalır"
 
 #: rastona/daten/software.json
 msgid "1. Im Programmladen"
@@ -25945,6 +25969,11 @@ msgstr "Püf noktaları"
 #: rastona/qml/Leiste.qml
 msgid "Alle Lerntipps noch einmal"
 msgstr "Tüm öğrenme ipuçları yeniden"
+
+#: rastona/qml/Leiste.qml
+msgctxt "rastona/qml/Leiste.qml"
+msgid "Start"
+msgstr "Başlat"
 
 #: rastona/qml/Leiste.qml rastona/tasten.py
 msgid "Voriges Lied"

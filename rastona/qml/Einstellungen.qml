@@ -24,7 +24,10 @@ Window {
     }
     Loader {
         id: inhalt
-        anchors.fill: parent
+        width: parent.width / Thema.mass
+        height: parent.height / Thema.mass
+        scale: Thema.mass
+        transformOrigin: Item.TopLeft
         focus: true
         active: fenster.visible
         sourceComponent: Rahmen {}

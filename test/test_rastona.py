@@ -42,15 +42,15 @@ class Skins(unittest.TestCase):
             for hinten in ("#ffffff", "#000000"):
                 self.assertGreaterEqual(round(skins.kontrast(skins.misch(k["grund"], hinten, .14), k["text"]), 2), 3, f"{wo}: Klappe auf Milchglas")
 
-    def test_vierundzwanzig_skins(self):
-        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 25)))
+    def test_fuenfundzwanzig_skins(self):
+        self.assertEqual([s["nummer"] for s in SKINS], list(range(1, 26)))
         for s in SKINS:
             self.assertTrue((skins.DATEN / f"skins/hintergrund/{s['id']}.svg").is_file())
 
     def test_fensterbild_liegt_im_regler(self):
         """Wie stark das Bild durch „Dateien“ schimmert, darf ein Skin vorschlagen, aber nur im Bereich des Reglers (0 bis 60 %)."""
         werte = {s["id"]: s["fensterbild"] for s in SKINS if "fensterbild" in s}
-        self.assertEqual(set(werte), {"zeichenregen", "arena"})
+        self.assertEqual(set(werte), {"zeichenregen", "arena", "klarsicht"})
         self.assertTrue(all(0 <= w <= 60 for w in werte.values()))
 
     def test_lichtblau_ist_lichtkante_in_anderen_farben(self):
@@ -85,6 +85,17 @@ class Skins(unittest.TestCase):
         e["system"] = {"skin.bedienung": False}
         self.assertEqual(skins.bedienung(e, SKINS), e["system"])
         self.assertEqual(skins.bedienung({"skin": "vertraut", "system": {}}, SKINS), {})
+
+    def test_klarsicht_ist_gross_und_kontrastreich(self):
+        """Der Skin für alle, denen kleine Schrift Mühe macht: 7:1 nach WCAG 2.2 (AAA), 4,5:1 für Nebentext, Namen neben jedem Symbol."""
+        s = skins.fertig(next(s for s in SKINS if s["id"] == "klarsicht"), {})
+        f, k, l, w = s["farben"], s["klappe"], s["leiste"], s["fenster"]
+        for a, b, m in ((f["fenster"], f["text"], 7), (f["auswahl"], f["text"], 7), (f["akzent"], f["akzenttext"], 7), (k["grund"], k["text"], 7), (l["fuellung"][-1], l["text"], 7),
+                        (s["symbole"]["feld"], l["text"], 7), (w["titelAktiv"], w["titelTextAktiv"], 7), (w["titel"], w["titelText"], 4.5), (f["flaeche"], f["nebentext"], 4.5), (k["grund"], k["neben"], 4.5)):
+            self.assertGreaterEqual(skins.kontrast(a, b), m, (a, b))
+        self.assertGreaterEqual(s["werte"]["textgroesse"], 125)
+        self.assertEqual((s["werte"]["titel"], s["werte"]["titelwas"], s["werte"]["titelwann"], s["werte"]["starttext"]), (True, "programm", "alle", True))
+        self.assertTrue(all(z["werte"].get("textgroesse", 100) == 100 for z in map(lambda s: skins.fertig(s, {}), SKINS) if z["id"] != "klarsicht"), "Alle anderen bleiben, wie sie waren")
 
     def test_bunte_fensterknoepfe(self):
         bilder = design.ampelbilder(2)
@@ -131,7 +142,7 @@ class Skins(unittest.TestCase):
                                ("liste", "[1]"), ("fremd", '{"name": "x", "basis": "quatsch", "werte": {}}'), ("falsch", '{"name": "x", "basis": "glas", "werte": {"akzent": "rot"}}')):
                 Path(t, name + ".json").write_text(text)
             neu = skins.eigene_skins(SKINS, t)
-        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 25, {"akzent": "#c0358f"})])
+        self.assertEqual([(s["id"], s["basis"], s["nummer"], s["vorgabe"]) for s in neu], [("eigen-mein-pink", "lichtkante", 26, {"akzent": "#c0358f"})])
         self.assertEqual(skins.standard(neu[0])["akzent"], "#c0358f")
         self.lesbar(skins.fertig(neu[0], {}), "eigener Skin")
         self.assertEqual(skins.kennung("Übergroß & schön!"), "uebergross-schoen")
@@ -241,6 +252,16 @@ class Dateien(unittest.TestCase):
         alle = {s["id"]: dateiverwalter.ordnerfarbe(s["farben"]["akzent"], lambda n: True) for s in SKINS}
         self.assertEqual((alle["vertraut"], alle["lichtkante"], alle["papier"]), ("Mint-Y-Blue", "Mint-Y-Teal", "Mint-Y-Red"))
         self.assertEqual(dateiverwalter.ordnerfarbe("#0a64c2", lambda n: False), "Mint-Y")
+
+    def test_knopfbilder_wachsen_mit_der_titelschrift(self):
+        for f in (1, 2):
+            self.assertEqual(design.knopfbilder(f), design.knopfbilder(f, 8), "Kleiner als ab Werk werden sie nie")
+            for punkt in range(11, 21):
+                for n, m in design.knopfbilder(f, punkt).items():
+                    self.assertEqual({len(z) for z in m}, {len(m)}, (n, punkt))
+                    self.assertLessEqual(len(m), 1.34 * punkt * f, "breiter als der Knopf")
+                kreuz = design.knopfbilder(f, punkt)["close"]
+                self.assertEqual(kreuz, kreuz[::-1])
 
     def test_knopfbilder(self):
         for f in (1, 2):

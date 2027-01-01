@@ -87,7 +87,9 @@
     {"id": "startliste", "name": "Liste aller Programme", "art": "schalter", "vor": true},
     {"id": "startgruss", "name": "Begrüßung und Datum", "art": "schalter", "vor": true},
     {"id": "startzeichen", "name": "Zeichen auf dem Startknopf", "art": "wahl", "werte": {"kniff": "Rastona", "punkte": "Neun Punkte", "kreis": "Kreis", "stern": "Stern", "rakete": "Rakete", "haus": "Haus", "blatt": "Blatt"}, "vor": "kniff"},
+    {"id": "starttext", "name": "Das Wort „Start“ auf dem Startknopf", "hilfe": "Wirkt bei waagerechter Leiste.", "art": "schalter", "vor": false},
     {"id": "startbreite", "name": "Breite des Startknopfs", "art": "regler", "von": 70, "bis": 250, "schritt": 5, "einheit": "%", "vor": 100},
+    {"id": "textgroesse", "name": "Schrift und Knöpfe größer", "hilfe": "Vergrößert Startmenü, Einstellungen, Menüs, Meldungen und die Schrift in der Leiste.", "art": "regler", "von": 100, "bis": 160, "schritt": 5, "einheit": "%", "vor": 100},
     {"id": "klappendeckung", "name": "Deckkraft von Startmenü und Klappen", "hilfe": "Wirkt bei Skins mit Milchglas.", "art": "regler", "von": 40, "bis": 100, "schritt": 2, "einheit": "%", "vor": 86}
   ]},
   {"gruppe": "Uhr und Anzeigen", "optionen": [

@@ -337,7 +337,7 @@ Item {
                 visible: leiste.hat("start")
                 Layout.column: leiste.spalte(leiste.platz("start"))
                 Layout.row: leiste.zeile(leiste.platz("start"))
-                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : Math.round(Math.max(leiste.dicke * 1.12, 52) * leiste.w.startbreite / 100)
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : Math.round(Math.max(leiste.dicke * 1.12, 52) * leiste.w.startbreite / 100) + (startwort.visible ? startwort.implicitWidth + 8 : 0)
                 Layout.preferredHeight: leiste.hochkant ? Math.round(72 * leiste.w.startbreite / 100) : leiste.dicke
                 Layout.rightMargin: leiste.hochkant || leiste.guss || !leiste.startecke ? 0 : Math.max(0, 6 - raster.columnSpacing)
                 readonly property bool ecke: leiste.startecke
@@ -369,8 +369,19 @@ Item {
                     }
                 }
                 Rectangle { visible: leiste.guss && !start.rund && !!leiste.l.lichtkante; width: parent.width; height: 1.5; color: leiste.l.lichtkante || "transparent" }
+                Schrift {
+                    id: startwort
+                    visible: leiste.w.starttext && !leiste.hochkant
+                    anchors { verticalCenter: parent.verticalCenter; left: startbild.right; leftMargin: 10 }
+                    text: "Start"
+                    color: leiste.skin.startknopf[0]
+                    font.pixelSize: Math.round(16 * Thema.mass)
+                    font.weight: Font.Bold
+                }
                 Bild {
+                    id: startbild
                     anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: startwort.visible ? -Math.round(startwort.implicitWidth / 2 + 5) : 0
                     width: Math.min(Math.round(leiste.dicke * .5), 34)
                     height: width
                     scale: startmaus.pressed ? .92 : start.wach ? 1.08 : 1
@@ -517,7 +528,7 @@ Item {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: leiste.l.text
-                    font.pixelSize: 14
+                    font.pixelSize: Math.round(14 * Thema.mass)
                     font.weight: modelData === "programmname" ? Font.DemiBold : Font.Normal
                     leftPadding: 12; rightPadding: 12
                     Layout.preferredWidth: Math.min(implicitWidth, 420)
@@ -953,7 +964,7 @@ Item {
                 visible: leiste.hat("lage")
                 Layout.column: leiste.spalte(leiste.platz("lage") + 1)
                 Layout.row: leiste.zeile(leiste.platz("lage") + 1)
-                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : lagereihe.implicitWidth + 24
+                Layout.preferredWidth: leiste.hochkant ? leiste.dicke : Math.round(lagereihe.implicitWidth * lagereihe.scale) + 24
                 Layout.preferredHeight: leiste.hochkant ? lagereihe.implicitHeight + 16 : leiste.dicke
                 Accessible.role: Accessible.Button
                 Accessible.name: "Netz, Ton und Akku"
@@ -969,6 +980,7 @@ Item {
                 Grid {
                     id: lagereihe
                     anchors.centerIn: parent
+                    scale: leiste.hochkant ? 1 : Math.max(1, Math.min(Thema.mass, (leiste.dicke - 6) / 21))
                     flow: leiste.hochkant ? Grid.TopToBottom : Grid.LeftToRight
                     columns: leiste.hochkant ? 1 : 6
                     spacing: 9
