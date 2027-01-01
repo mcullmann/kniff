@@ -528,7 +528,7 @@ def suche_rastona(_v="", _e=""):
 
 # ------------------------------------------------------------ Welche Anschlüsse?
 AUSGANG = "hinaus"
-# Funktion, Richtung, Anschlüsse, Erläuterung. Eingehend hört nur „Handy“ zu; test/test_fehlersuche.py vergleicht die Zahlen mit dem Programm.
+# Funktion, Richtung, Anschlüsse, Erläuterung. Eingehend hören nur „Handy“ und die Fernhilfe zu; test/test_fehlersuche.py vergleicht die Zahlen mit dem Programm.
 ANSCHLUESSE = (
     ("handy", "herein", f"TCP {handyweb.PORTS[0]}–{handyweb.PORTS[-1]}", "Handy → Rechner, nur solange der QR-Code zu sehen ist. Aus dem Internet nie nötig"),
     ("handy", "beide", "UDP 1716, TCP 1716–1764", "KDE Connect (Android, weitere Rechner), nur im Heimnetz"),
@@ -538,6 +538,8 @@ ANSCHLUESSE = (
     ("internet", AUSGANG, "UDP und TCP 53", "Namen auflösen (DNS), meist nur bis zum Router"),
     ("internet", AUSGANG, "UDP 123", "Uhr stellen (NTP)"),
     ("internet", AUSGANG, "TCP 8123", "Widget „Mein Zuhause“ zu Home Assistant im Heimnetz, oder der Anschluss aus dessen Adresse"),
+    ("internet", AUSGANG, "TCP 21115–21117, UDP 21116", "Fernhilfe (RustDesk) zu dessen Vermittlung, nur solange der Zugriff erlaubt ist. Am Router ist nichts freizugeben"),
+    ("internet", "herein", "UDP 21119", "Fernhilfe (RustDesk): antwortet im Heimnetz auf die Suche nach Geräten, nur solange der Zugriff erlaubt ist"),
     ("server", AUSGANG, "TCP 22", "SSH, oder der Anschluss, der beim Server eingetragen ist"),
     ("laufwerk", AUSGANG, "TCP 445", "Windows-Freigaben und NAS (SMB)"),
     ("laufwerk", AUSGANG, "TCP 22, 2049, 21, 443", "SFTP, NFS, FTP, WebDAV"),

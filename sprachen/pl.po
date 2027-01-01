@@ -735,7 +735,7 @@ msgstr "Grafika"
 msgid "Festplatte"
 msgstr "Dysk twardy"
 
-#: rastona/auskunft.py rastona/backupfenster.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/sprachdienst.py rastona/widgetquellen.py rastona/widgets.py
+#: rastona/auskunft.py rastona/backupfenster.py rastona/fernhilfe.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/sprachdienst.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Das hat nicht geklappt."
 msgstr "Nie udało się."
 
@@ -1029,7 +1029,7 @@ msgstr "Nie ma jeszcze kopii zapasowej"
 msgid "Geht der Rechner kaputt, sind deine Dateien weg. Mit einer USB-Platte richtest du in wenigen Minuten ein Backup ein."
 msgstr "Jeśli komputer się zepsuje, twoje pliki przepadną. Z dyskiem USB przygotujesz kopię zapasową w kilka minut."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgetquellen.py rastona/widgets.py
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/WFernhilfe.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgetquellen.py rastona/widgets.py
 msgid "Einrichten"
 msgstr "Przygotuj"
 
@@ -7100,6 +7100,34 @@ msgstr "Kliknij czerwony czas, żeby zatrzymać."
 #: rastona/daten/anleitungen.json
 msgid "Das Video liegt danach im Ordner „Bildschirmaufnahmen“."
 msgstr "Potem film jest w folderze „Nagrania ekranu”."
+
+#: rastona/daten/anleitungen.json
+msgid "Dir aus der Ferne helfen lassen"
+msgstr "Skorzystaj z pomocy na odległość"
+
+#: rastona/daten/anleitungen.json
+msgid "Jemand, dem du vertraust, sieht deinen Bildschirm und hilft dir. Du schaltest es an und aus."
+msgstr "Ktoś, komu ufasz, widzi twój ekran i ci pomaga. Ty to włączasz i wyłączasz."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick auf die Uhr und füge das Widget „Fernhilfe“ hinzu."
+msgstr "Kliknij zegar i dodaj widżet „Zdalna pomoc”."
+
+#: rastona/daten/anleitungen.json
+msgid "Die Person, die dir hilft, richtet es einmal ein und merkt sich Nummer und Passwort."
+msgstr "Osoba, która ci pomaga, przygotowuje to raz i zapisuje numer oraz hasło."
+
+#: rastona/daten/anleitungen.json
+msgid "Brauchst du Hilfe, klick auf „Zugriff erlauben“."
+msgstr "Gdy potrzebujesz pomocy, kliknij „Zezwól na dostęp”."
+
+#: rastona/daten/anleitungen.json
+msgid "Seid ihr fertig, klick auf „Zugriff beenden“."
+msgstr "Gdy skończycie, kliknij „Zakończ dostęp”."
+
+#: rastona/daten/anleitungen.json
+msgid "Ruft dich jemand Fremdes an und will auf deinen Rechner? Leg auf."
+msgstr "Dzwoni ktoś obcy i chce dostać się do twojego komputera? Rozłącz się."
 
 #: rastona/daten/anleitungen.json
 msgid "Fotos und Dateien vom Handy holen"
@@ -14321,6 +14349,14 @@ msgstr "Od razu dzwonię do swojego banku."
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Dobrze. Potem zmień hasła, zachowaj dowody i zgłoś sprawę."
 
+#: rastona/daten/neues.json rastona/daten/widgets.json rastona/fernhilfe.py rastona/qml/WFernhilfe.qml
+msgid "Fernhilfe"
+msgstr "Zdalna pomoc"
+
+#: rastona/daten/neues.json
+msgid "Jemand hilft dir von seinem Rechner aus. Du erlaubst und beendest das mit einem Klick."
+msgstr "Ktoś pomaga ci ze swojego komputera. Pozwalasz na to i kończysz to jednym kliknięciem."
+
 #: rastona/daten/neues.json
 msgid "Du übst an täuschend echten Fallen mit KI, auch wenn du schon viel Erfahrung hast."
 msgstr "Ćwiczysz na pułapkach z AI, które wyglądają jak prawdziwe, nawet jeśli masz już duże doświadczenie."
@@ -18276,7 +18312,7 @@ msgstr "Przy plikach i przy zaznaczonym tekście w terminalu, dopóki AI jest w�
 msgid "kontextmenü rechte maustaste erklären zusammenfassen datei text"
 msgstr "menu kontekstowe prawy przycisk wyjaśnij streść plik tekst"
 
-#: rastona/daten/system.json rastona/qml/einstellungen/KiHelfer.qml
+#: rastona/daten/system.json rastona/qml/WFernhilfe.qml rastona/qml/einstellungen/KiHelfer.qml
 msgid "Wer hilft?"
 msgstr "Kto pomaga?"
 
@@ -20975,6 +21011,18 @@ msgstr "0: bez celu"
 #: rastona/daten/widgets.json
 msgid "Wenig ist besser"
 msgstr "Mniej znaczy lepiej"
+
+#: rastona/daten/widgets.json
+msgid "fernwartung rustdesk teamviewer anydesk fernzugriff helfen support"
+msgstr "zdalny dostęp rustdesk teamviewer anydesk pomoc wsparcie serwis"
+
+#: rastona/daten/widgets.json
+msgid "Jemand, dem du vertraust, hilft dir von seinem Rechner aus. Du schaltest es an und aus"
+msgstr "Ktoś, komu ufasz, pomaga ci ze swojego komputera. Ty to włączasz i wyłączasz"
+
+#: rastona/daten/widgets.json
+msgid "Bescheid sagen, wenn sich jemand verbindet"
+msgstr "Powiadom, gdy ktoś się połączy"
 
 #: rastona/daten/widgets.json
 msgid "systemd service server linux ausfall"
@@ -23680,6 +23728,14 @@ msgid "Widget „Mein Zuhause“ zu Home Assistant im Heimnetz, oder der Anschlu
 msgstr "Widżet „Mój dom” do Home Assistant w sieci domowej albo port z jego adresu"
 
 #: rastona/fehlersuche.py
+msgid "Fernhilfe (RustDesk) zu dessen Vermittlung, nur solange der Zugriff erlaubt ist. Am Router ist nichts freizugeben"
+msgstr "Zdalna pomoc (RustDesk) do jej serwera pośredniczącego, tylko gdy dostęp jest dozwolony. Na routerze nie trzeba nic otwierać"
+
+#: rastona/fehlersuche.py
+msgid "Fernhilfe (RustDesk): antwortet im Heimnetz auf die Suche nach Geräten, nur solange der Zugriff erlaubt ist"
+msgstr "Zdalna pomoc (RustDesk): odpowiada na wyszukiwanie urządzeń w sieci domowej, tylko gdy dostęp jest dozwolony"
+
+#: rastona/fehlersuche.py
 msgid "SSH, oder der Anschluss, der beim Server eingetragen ist"
 msgstr "SSH albo port wpisany przy serwerze"
 
@@ -23938,6 +23994,38 @@ msgstr "Szukanie usterek tego nie zna. Wszystkie tematy pokazuje: rastona fehler
 #: rastona/fenster.py
 msgid "rastona: Win-Taste allein ist hier nicht erkennbar:"
 msgstr "rastona: nie da się tu rozpoznać samego klawisza Win:"
+
+#: rastona/fernhilfe.py
+msgid "Die Fernhilfe ist noch nicht eingerichtet."
+msgstr "Zdalna pomoc nie jest jeszcze przygotowana."
+
+#: rastona/fernhilfe.py
+msgid "RustDesk ließ sich nicht laden. Ist der Rechner im Internet?"
+msgstr "Nie udało się pobrać RustDesk. Czy komputer ma internet?"
+
+#: rastona/fernhilfe.py
+msgid "Für dieses Linux gibt es RustDesk nicht fertig."
+msgstr "Dla tego Linuksa nie ma gotowego RustDesk."
+
+#: rastona/fernhilfe.py
+msgid "RustDesk ließ sich nicht schalten. Starte den Rechner neu und versuch es noch einmal."
+msgstr "Nie udało się przełączyć RustDesk. Uruchom komputer ponownie i spróbuj jeszcze raz."
+
+#: rastona/fernhilfe.py
+msgid "RustDesk hat das Passwort nicht angenommen. Nimm ein anderes."
+msgstr "RustDesk nie przyjął hasła. Wybierz inne."
+
+#: rastona/fernhilfe.py
+msgid "Das ging nicht ohne Erlaubnis. Frag jemanden, der den Rechner verwaltet."
+msgstr "To wymaga zgody. Zapytaj osobę, która zarządza komputerem."
+
+#: rastona/fernhilfe.py
+msgid "Jemand verbindet sich gerade mit deinem Rechner."
+msgstr "Ktoś właśnie łączy się z twoim komputerem."
+
+#: rastona/fernhilfe.py rastona/qml/WFernhilfe.qml
+msgid "Zugriff beenden"
+msgstr "Zakończ dostęp"
 
 #: rastona/fremdstarter.py
 msgid "Desktop Entry"
@@ -32194,7 +32282,7 @@ msgstr "Twój komputer potrzebuje do tego jeszcze małego programu (Konta online
 msgid "{0} verbinden"
 msgstr "Połącz {0}"
 
-#: rastona/qml/WDateien.qml rastona/qml/WPasswort.qml
+#: rastona/qml/WDateien.qml rastona/qml/WFernhilfe.qml rastona/qml/WPasswort.qml
 msgid "Wird eingerichtet …"
 msgstr "Trwa przygotowanie …"
 
@@ -32403,6 +32491,171 @@ msgstr "Na listę"
 #: rastona/qml/WEssen.qml
 msgid "Klicke auf einen Tag und schreibe hinein. Rastona merkt sich eure Gerichte und schlägt sie später wieder vor."
 msgstr "Kliknij dzień i wpisz danie. Rastona pamięta wasze potrawy i później znowu je proponuje."
+
+#: rastona/qml/WFernhilfe.qml rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "nach 1 Stunde"
+msgstr "po 1 godzinie"
+
+#: rastona/qml/WFernhilfe.qml rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "nach 4 Stunden"
+msgstr "po 4 godzinach"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "nach 12 Stunden"
+msgstr "po 12 godzinach"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "nie, nur mit dem Knopf"
+msgstr "nigdy, tylko przyciskiem"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Hilfe aus der Ferne"
+msgstr "Pomoc na odległość"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Jemand ist verbunden"
+msgstr "Ktoś jest połączony"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Zugriff ist erlaubt"
+msgstr "Dostęp jest dozwolony"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Zugriff ist aus"
+msgstr "Dostęp jest wyłączony"
+
+#. {0} = feld.wer
+#: rastona/qml/WFernhilfe.qml
+msgid "Niemand sieht deinen Bildschirm. Brauchst du Hilfe von {0}? Dann klick hier."
+msgstr "Nikt nie widzi twojego ekranu. Ma ci pomóc {0}? Kliknij tutaj."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Niemand sieht deinen Bildschirm. Brauchst du Hilfe? Dann klick hier."
+msgstr "Nikt nie widzi twojego ekranu. Potrzebujesz pomocy? Kliknij tutaj."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "RustDesk startet noch …"
+msgstr "RustDesk jeszcze się uruchamia …"
+
+#. {0} = feld.wer
+#: rastona/qml/WFernhilfe.qml
+msgid "{0} kann jetzt deinen Bildschirm sehen und deine Maus bewegen."
+msgstr "{0} może teraz widzieć twój ekran i poruszać twoją myszą."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Wer das Passwort kennt, kann jetzt deinen Bildschirm sehen und deine Maus bewegen."
+msgstr "Kto zna hasło, może teraz widzieć twój ekran i poruszać twoją myszą."
+
+#. {0} = feld.wer
+#: rastona/qml/WFernhilfe.qml
+msgid "Ist das nicht {0}? Dann beende den Zugriff sofort."
+msgstr "To nie {0}? Od razu zakończ dostęp."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Kennst du die Person nicht? Dann beende den Zugriff sofort."
+msgstr "Nie znasz tej osoby? Od razu zakończ dostęp."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Wird erlaubt …"
+msgstr "Trwa zezwalanie …"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Wird beendet …"
+msgstr "Trwa kończenie …"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Zugriff erlauben"
+msgstr "Zezwól na dostęp"
+
+#. {0} = feld.f.um
+#: rastona/qml/WFernhilfe.qml
+msgid "Endet um {0} Uhr von selbst."
+msgstr "Zakończy się samo o {0}."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Endet von selbst, sobald niemand mehr verbunden ist."
+msgstr "Zakończy się samo, gdy nikt już nie będzie połączony."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Ruft dich jemand Fremdes an und will, dass du hier klickst? Leg auf."
+msgstr "Dzwoni ktoś obcy i chce, żebyś tu kliknął lub kliknęła? Rozłącz się."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Das geht auf diesem Rechner nicht. Die Fernhilfe braucht ein Linux mit systemd, zum Beispiel Linux Mint."
+msgstr "Na tym komputerze to nie działa. Zdalna pomoc potrzebuje Linuksa z systemd, na przykład Linux Mint."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Jemand, dem du vertraust, sieht deinen Bildschirm und hilft dir. Du entscheidest mit einem Klick, wann das geht."
+msgstr "Ktoś, komu ufasz, widzi twój ekran i ci pomaga. Jednym kliknięciem decydujesz, kiedy to możliwe."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Das Einrichten macht am besten die Person, die dir helfen soll."
+msgstr "Najlepiej, żeby przygotowała to osoba, która ma ci pomagać."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Name, zum Beispiel Lena"
+msgstr "Imię, na przykład Lena"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Zugriff endet von selbst"
+msgstr "Dostęp kończy się sam"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Passwort für den Helfer"
+msgstr "Hasło dla osoby pomagającej"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Neues Passwort für den Helfer"
+msgstr "Nowe hasło dla osoby pomagającej"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Mindestens 8 Zeichen"
+msgstr "Co najmniej 8 znaków"
+
+#: rastona/qml/WFernhilfe.qml rastona/qml/backup/Passwort.qml
+msgid "Vorschlag"
+msgstr "Propozycja"
+
+#: rastona/qml/WFernhilfe.qml rastona/qml/backup/Passwort.qml
+msgid "Passwort zeigen"
+msgstr "Pokaż hasło"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Damit meldet sich der Helfer an. Schreib es auf, denn hier steht es später nicht mehr."
+msgstr "Tym hasłem loguje się osoba pomagająca. Zapisz je, bo później nie będzie tu widoczne."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "RustDesk ist schon da. Bleibt das Feld leer, gilt das bisherige Passwort weiter."
+msgstr "RustDesk już tu jest. Jeśli pole zostanie puste, obowiązuje dotychczasowe hasło."
+
+#: rastona/qml/WFernhilfe.qml rastona/qml/backup/Uebersicht.qml rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "Passwort ändern"
+msgstr "Zmień hasło"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Rastona lädt dafür RustDesk, ein freies Programm, etwa 25 MB. Das System fragt einmal nach dem Passwort des Rechners."
+msgstr "Rastona pobiera do tego RustDesk, wolny program o wielkości około 25 MB. System raz zapyta o hasło komputera."
+
+#: rastona/qml/WFernhilfe.qml
+msgid "So verbindet sich der Helfer"
+msgstr "Tak łączy się osoba pomagająca"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Auf dem eigenen Rechner oder Handy RustDesk öffnen. Dort diese Nummer und das Passwort eintippen:"
+msgstr "Otworzyć RustDesk na własnym komputerze lub telefonie. Wpisać tam ten numer i hasło:"
+
+#. {0} = text
+#: rastona/qml/WFernhilfe.qml
+msgid "Nummer dieses Rechners: {0}"
+msgstr "Numer tego komputera: {0}"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "Wird geladen …"
+msgstr "Trwa pobieranie …"
+
+#: rastona/qml/WFernhilfe.qml
+msgid "RustDesk aktualisieren"
+msgstr "Zaktualizuj RustDesk"
 
 #: rastona/qml/WFoto.qml
 msgid "Voriges Bild"
@@ -36327,14 +36580,6 @@ msgid "Passwort für das Backup"
 msgstr "Hasło kopii zapasowej"
 
 #: rastona/qml/backup/Passwort.qml
-msgid "Passwort zeigen"
-msgstr "Pokaż hasło"
-
-#: rastona/qml/backup/Passwort.qml
-msgid "Vorschlag"
-msgstr "Propozycja"
-
-#: rastona/qml/backup/Passwort.qml
 msgid "Merke es dir oder schreibe es auf."
 msgstr "Zapamiętaj je albo zapisz."
 
@@ -36600,10 +36845,6 @@ msgstr "{0}: nie da się odczytać"
 #: rastona/qml/backup/Uebersicht.qml
 msgid "Mit Passwort schützen"
 msgstr "Chroń hasłem"
-
-#: rastona/qml/backup/Uebersicht.qml rastona/qml/verschluesseln/Verschluesseln.qml
-msgid "Passwort ändern"
-msgstr "Zmień hasło"
 
 #: rastona/qml/backup/Uebersicht.qml
 msgid "Jedes Teil prüfen"
@@ -41238,14 +41479,6 @@ msgstr "po 10 minutach"
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "nach 30 Minuten"
 msgstr "po 30 minutach"
-
-#: rastona/qml/verschluesseln/Verschluesseln.qml
-msgid "nach 1 Stunde"
-msgstr "po 1 godzinie"
-
-#: rastona/qml/verschluesseln/Verschluesseln.qml
-msgid "nach 4 Stunden"
-msgstr "po 4 godzinach"
 
 #: rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Beim Sperren des Bildschirms schließen"
@@ -46402,6 +46635,22 @@ msgstr "Telefon jako kamera albo pokazywanie ekranu iPhone’a: zainstaluj skła
 #: paket/io.github.mcullmann.rastona.policy
 msgid "Rastona möchte einrichten, was für Bild und Kamera vom Handy fehlt. Dafür braucht es dein Passwort."
 msgstr "Rastona chce zainstalować to, czego brakuje do obrazu i kamery z telefonu. Potrzebne jest do tego twoje hasło."
+
+#: paket/io.github.mcullmann.rastona.policy
+msgid "Fernhilfe einrichten: RustDesk holen und das Passwort für den Helfer setzen"
+msgstr "Przygotowanie zdalnej pomocy: pobranie RustDesk i ustawienie hasła dla osoby pomagającej"
+
+#: paket/io.github.mcullmann.rastona.policy
+msgid "Rastona möchte die Fernhilfe einrichten. Danach kann jemand mit Nummer und Passwort auf diesen Rechner, sobald du es erlaubst. Dafür braucht es dein Passwort."
+msgstr "Rastona chce przygotować zdalną pomoc. Potem osoba z numerem i hasłem będzie mogła wejść na ten komputer, gdy na to pozwolisz. Potrzebne jest twoje hasło."
+
+#: paket/io.github.mcullmann.rastona.policy
+msgid "Den Zugriff über die Fernhilfe erlauben oder beenden"
+msgstr "Zezwolenie na dostęp przez zdalną pomoc lub jego zakończenie"
+
+#: paket/io.github.mcullmann.rastona.policy
+msgid "Rastona möchte den Zugriff über die Fernhilfe erlauben oder beenden. Dafür braucht es dein Passwort."
+msgstr "Rastona chce zezwolić na dostęp przez zdalną pomoc lub go zakończyć. Potrzebne jest twoje hasło."
 
 #: paket/io.github.mcullmann.rastona.policy
 msgid "„restic“ einrichten, das Programm für Backups"

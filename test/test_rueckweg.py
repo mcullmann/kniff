@@ -210,7 +210,9 @@ class Dateien(unittest.TestCase):
         pfade = {a.findtext("annotate") for a in baum.iter("action")}
         self.assertLessEqual({"/usr/share/rastona/backup-holen", "/usr/share/rastona/rueckweg"}, pfade)
         for a in baum.iter("action"):
-            self.assertEqual({d.text for d in a.find("defaults")}, {"auth_admin"})
+            # Einzige Ausnahme ist der Schalter der Fernhilfe: ein Klick, aber nur für den, der gerade am Rechner angemeldet ist (docs/fernhilfe.md).
+            klick = a.get("id") == "io.github.mcullmann.rastona.fernhilfe-schalter"
+            self.assertEqual([d.text for d in a.find("defaults")], ["auth_admin", "auth_admin", "yes" if klick else "auth_admin"], a.get("id"))
         verteilt = (WURZEL / "paket/dateien.sh").read_text("utf-8")
         for p in ("backup-holen", "rueckweg"):
             self.assertIn(f'install -m 755 "$q/paket/{p}"', verteilt)

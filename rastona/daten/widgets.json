@@ -202,6 +202,8 @@
   {"id": "schritt", "name": "Punkte je Klick", "art": "regler", "von": 1, "bis": 100, "schritt": 1, "einheit": ""},
   {"id": "ziel", "name": "Gewonnen hat, wer so viel erreicht", "art": "regler", "von": 0, "bis": 1000, "schritt": 5, "einheit": "", "hilfe": "0: ohne Ziel"},
   {"id": "wenig", "name": "Wenig ist besser", "art": "schalter"}]},
+ {"art": "fernhilfe", "worte": "fernwartung rustdesk teamviewer anydesk fernzugriff helfen support", "name": "Fernhilfe", "bild": "schlossauf", "fuer": ["zuhause", "technik"], "waechst": "", "hilfe": "Jemand, dem du vertraust, hilft dir von seinem Rechner aus. Du schaltest es an und aus", "einstellbar": true, "vorgabe": {"helfer": "", "stunden": 4, "melden": true}, "mehr": [
+  {"id": "melden", "name": "Bescheid sagen, wenn sich jemand verbindet", "art": "schalter"}]},
  {"art": "dienste", "worte": "systemd service server linux ausfall", "name": "Dienste", "bild": "chip", "fuer": ["technik"], "waechst": "liste", "hilfe": "Was im Hintergrund läuft und was ausgefallen ist", "einstellbar": true, "listen": {"liste": {"ziel": "", "bereich": "system"}}, "vorgabe": {"liste": [], "takt": 30, "melden": false}, "mehr": [
   {"id": "takt", "name": "Nachsehen alle", "art": "regler", "von": 10, "bis": 600, "schritt": 10, "einheit": "Sek."},
   {"id": "melden", "name": "Bescheid sagen, wenn einer ausfällt", "art": "schalter"}]},

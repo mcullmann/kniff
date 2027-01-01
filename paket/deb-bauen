@@ -89,6 +89,8 @@ cat > "$bau/DEBIAN/prerm" <<'ENDE'
 #!/bin/sh
 set -e
 if [ "$1" = remove ]; then
+    # Ohne Rastona gäbe es keinen Knopf mehr, der den Zugriff beendet.
+    /usr/share/rastona/fernhilfe weg paket || true
     sh /usr/share/rastona/paketquelle weg || true
     sh /usr/share/rastona/auswahl-merken --weg || true
     sh /usr/share/rastona/von-kniff weg || true
@@ -115,5 +117,5 @@ if [ "$1" = purge ]; then rm -rf /etc/rastona /var/lib/rastona-kinderzeit /var/l
 ENDE
 chmod 755 "$bau/DEBIAN/preinst" "$bau/DEBIAN/prerm" "$bau/DEBIAN/postinst" "$bau/DEBIAN/postrm"
 find "$bau" -type d -exec chmod 755 {} +
-find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name handybild-holen ! -name backup-holen ! -name rueckweg ! -name paketquelle ! -name auswahl-merken ! -name zustand ! -name von-kniff -exec chmod 644 {} +
+find "$bau/usr" -type f ! -path '*/usr/bin/*' ! -name windows-holen ! -name kinderzeit ! -name kinderzeit-mehr ! -name laufwerk-schloss ! -name 'handy-*' ! -name handybild-holen ! -name fernhilfe ! -name fernhilfe-schalter ! -name backup-holen ! -name rueckweg ! -name paketquelle ! -name auswahl-merken ! -name zustand ! -name von-kniff -exec chmod 644 {} +
 dpkg-deb -Zxz --root-owner-group --build "$bau" "$ziel/rastona_${fassung}_all.deb"

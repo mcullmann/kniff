@@ -144,6 +144,7 @@ Nichts davon gehört zu Express. Rastona fragt vorher und verlangt, wo Verwaltun
 | Bildschirm oder Webcam vom Android-Handy | scrcpy, geladen in den eigenen Ordner; für die Webcam das Kernelmodul `v4l2loopback`, sofern es fehlt | 18 MB Download, 46 MB auf der Platte | „Bildschirm zeigen“ und „Als Webcam und Mikrofon nutzen“ |
 | Bildschirm vom iPhone | UxPlay, Avahi, Bausteine von GStreamer | je nach Vorhandenem | „Bildschirm zeigen“ mit iPhone |
 | Handy verbinden | KDE Connect und `sshfs` | etwa 200 MB | „Handy verbinden“; Austausch per QR-Code geht ohne |
+| Fernhilfe | RustDesk 1.5.0 von GitHub, mit Prüfsumme, siehe [Fernhilfe](fernhilfe.md) | etwa 25 MB Download | „Einrichten“ im Widget „Fernhilfe“ |
 | Spracherkennung für das Diktieren | nach Wahl Parakeet mit onnxruntime oder Whisper „small“ mit whisper.cpp, von PyPI und Hugging Face, mit Prüfsummen, siehe [Diktieren](diktieren.md) | etwa 680 MB (Parakeet) oder 195 MB (Whisper) im eigenen Konto | erstes Diktat |
 | Weitere Schriften für Word-Dateien | freie Schriften gleicher Maße, von GitHub, mit Prüfsummen | etwa 40 MB im eigenen Konto | `rastona schriften holen` oder Einstellungen |
 | Vorlesen (Orca, eSpeak NG) und Schrift OpenDyslexic | Pakete der Distribution, siehe [Leichter bedienen](bedienungshilfen.md) | je nach Vorhandenem | „Einrichten“ unter Einstellungen, „Leichter bedienen“ |

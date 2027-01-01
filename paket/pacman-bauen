@@ -32,7 +32,7 @@ ENDE
 cat > "$bau/.INSTALL" <<'ENDE'
 post_install() { sh /usr/share/rastona/von-kniff; sh /usr/share/rastona/von-kniff bruecke; }
 post_upgrade() { sh /usr/share/rastona/auswahl-merken; sh /usr/share/rastona/paketquelle schluessel; if [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl try-restart rastona-kinderzeit.service; fi; }
-pre_remove() { sh /usr/share/rastona/picom-nur-hier aus; /usr/share/rastona/rueckweg aus; sh /usr/share/rastona/paketquelle weg; sh /usr/share/rastona/auswahl-merken --weg; sh /usr/share/rastona/von-kniff weg; systemctl disable --now rastona-kinderzeit.service 2>/dev/null; }
+pre_remove() { sh /usr/share/rastona/picom-nur-hier aus; /usr/share/rastona/fernhilfe weg paket; /usr/share/rastona/rueckweg aus; sh /usr/share/rastona/paketquelle weg; sh /usr/share/rastona/auswahl-merken --weg; sh /usr/share/rastona/von-kniff weg; systemctl disable --now rastona-kinderzeit.service 2>/dev/null; }
 ENDE
 mkdir -p "$bau/usr/share/libalpm/hooks"
 cat > "$bau/usr/share/libalpm/hooks/rastona-picom.hook" <<'ENDE'

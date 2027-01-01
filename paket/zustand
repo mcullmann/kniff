@@ -282,6 +282,7 @@ vorbereiten)
         if sh $s/handy-firewall zu; then heime | while read -r h; do rm -f "$h/.local/share/rastona/handy-firewall"; done; fi
     fi
     if [ -e $s/rueckweg ]; then $s/rueckweg aus; fi
+    if [ -e $s/fernhilfe ]; then $s/fernhilfe weg paket; fi
     exit 0 ;;
 aufraeumen)
     rastona_da && { echo "Rastona ist noch eingerichtet. Entfernen: installieren --zurueck" >&2; exit 1; }

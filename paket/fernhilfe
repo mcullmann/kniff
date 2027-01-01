@@ -1,0 +1,130 @@
+#!/bin/sh
+# Richtet die Fernhilfe ein: RustDesk, ein freies Programm für Fernwartung wie TeamViewer (https://rustdesk.com, AGPL-3.0).
+#   fernhilfe einrichten    holt RustDesk, falls es fehlt oder älter ist, und setzt das Passwort für den Helfer. Das Passwort steht in der
+#                           ersten Zeile der Eingabe; ist sie leer, bleibt das bisherige. Danach ist der Zugriff aus.
+#   fernhilfe neu           holt nur die Fassung von RustDesk, die hier festgelegt ist
+#   fernhilfe weg           nimmt alles zurück. RustDesk selbst bleibt, wenn es schon vorher da war, und steht still.
+# Braucht Verwaltungsrechte. Rastona ruft es über pkexec auf. Aufbau und Abwägungen: docs/fernhilfe.md
+# Rückgabe: 4 = Laden misslang, 5 = geht auf diesem Linux nicht, 6 = RustDesk startet nicht, 7 = Passwort nicht angenommen.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+umask 022
+fassung=1.5.0
+ort=/var/lib/rastona-fernhilfe
+dazu=/etc/systemd/system/rustdesk.service.d
+programm=/usr/share/rustdesk/rustdesk
+hier=$(dirname "$0")
+hat() { command -v "$1" >/dev/null 2>&1; }
+[ "$(id -u)" = 0 ] || { echo "Bitte mit Verwaltungsrechten starten: sudo $0 $1" >&2; exit 1; }
+
+# Prüfsummen der Pakete von github.com/rustdesk/rustdesk/releases. Bei einer neuen Fassung alle sieben ändern, dazu FASSUNG in rastona/fernhilfe.py.
+waehle() {
+    case "$(uname -m)" in x86_64) a=x86_64 ;; aarch64) a=aarch64 ;; *) return 5 ;; esac
+    if hat apt-get; then art=deb datei=rustdesk-$fassung-$a.deb
+    elif hat dnf; then art=dnf datei=rustdesk-$fassung-0.$a.rpm
+    elif hat zypper; then art=zypper datei=rustdesk-$fassung-0.$a-suse.rpm
+    elif hat pacman; then art=pacman datei=rustdesk-$fassung-0-$a.pkg.tar.zst
+    else return 5; fi
+    case "$art-$a" in
+        deb-x86_64) summe=4e2b9701d25a7ef373f3d09bda584a37d6902f97a6ab15f2e86d4a5783e2a0ec ;;
+        deb-aarch64) summe=1f2fc9be8321c10347aa33cb13198c6a956aec272c5e58ac81f4c0ef04037df3 ;;
+        dnf-x86_64) summe=96e4246d62a992630dacac3472f356ad517a5ef6d0cd8ea02b5648bc1cabff26 ;;
+        dnf-aarch64) summe=1b436234e51ca59bfd3beba6ba81096be13a22a7e2f8b94bd45218b8c77e5e13 ;;
+        zypper-x86_64) summe=4cd654cc01fc2543cb24cb373dcabfa750ad6b51d9ea90ff51f6a6cd096bc5ff ;;
+        zypper-aarch64) summe=b7a9ca68aa3d80a0364c8ccf1b08ab8f6ad4f95e0dda9c435bbd8bec6ad2de1d ;;
+        pacman-x86_64) summe=e920621899aeaa18c6e7e23b2b565615e7dc957dc987494795ca7a94c3108d7d ;;
+        *) return 5 ;;
+    esac
+}
+vorhanden() {       # Fassung des eingerichteten Pakets, sonst leer
+    if hat dpkg-query; then dpkg-query -W -f '${db:Status-Status} ${Version}' rustdesk 2>/dev/null | sed -n 's/^installed //p'
+    elif hat rpm; then rpm -q --qf '%{VERSION}' rustdesk 2>/dev/null | grep '^[0-9]'
+    elif hat pacman; then pacman -Q rustdesk 2>/dev/null | cut -d' ' -f2
+    fi | sed 's/-.*//'
+}
+neu_genug() { v=$(vorhanden); [ -n "$v" ] && [ "$(printf '%s\n%s\n' "$fassung" "$v" | sort -V | head -1)" = "$fassung" ]; }
+
+paket() {       # läuft unter „zustand holen“, damit beim Entfernen von Rastona auch RustDesk wieder geht
+    tmp=$(mktemp -d /var/tmp/fernhilfe.XXXXXX) || return 4
+    trap 'rm -rf "$tmp"' EXIT
+    chmod 755 "$tmp"
+    adresse=https://github.com/rustdesk/rustdesk/releases/download/$fassung/$datei
+    if hat curl; then curl -fsSL --proto '=https' --retry 2 -o "$tmp/$datei" "$adresse"; else wget -q -O "$tmp/$datei" "$adresse"; fi || { echo "RustDesk ließ sich nicht laden." >&2; return 4; }
+    echo "$summe  $tmp/$datei" | sha256sum -c --quiet >/dev/null 2>&1 || { echo "Die geladene Datei ist nicht die erwartete." >&2; return 4; }
+    case $art in
+        deb) export DEBIAN_FRONTEND=noninteractive
+             apt-get -q -o DPkg::Lock::Timeout=300 update || echo "Eine Paketquelle antwortet nicht. Es geht mit den übrigen weiter."
+             apt-get install -y -q -o DPkg::Lock::Timeout=300 "$tmp/$datei" ;;
+        dnf) dnf install -y "$tmp/$datei" ;;
+        zypper) zypper --non-interactive install --allow-unsigned-rpm "$tmp/$datei" ;;
+        pacman) pacman -U --noconfirm "$tmp/$datei" ;;
+    esac || return 4
+}
+hole() {
+    neu_genug && { vorhanden > "$ort/fassung"; return 0; }
+    waehle || { echo "Für dieses Linux gibt es kein Paket von RustDesk." >&2; return 5; }
+    if [ -e "$hier/zustand" ]; then sh "$hier/zustand" holen sh "$0" paket; else sh "$0" paket; fi || return 4
+    [ -x "$programm" ] || return 4
+    vorhanden > "$ort/fassung"
+}
+# Die Bedingung steht neben dem Dienst von RustDesk. So startet ihn weder ein Neustart noch eine Aktualisierung von RustDesk, solange „aus“ gilt.
+bedinge() {
+    mkdir -p "$dazu" "$ort"
+    printf '%s\n' "# Angelegt von Rastona (Fernhilfe). Zurücknehmen: sudo $0 weg" "[Unit]" "ConditionPathExists=|$ort/an" "ConditionPathExists=|/run/rastona-fernhilfe-an" > "$dazu/rastona.conf"
+    systemctl daemon-reload
+}
+
+case "$1" in
+paket) waehle && paket; exit ;;
+einrichten|neu)
+    [ "$1" = neu ] || IFS= read -r wort
+    [ -d /run/systemd/system ] || { echo "Die Fernhilfe braucht systemd." >&2; exit 5; }
+    if [ "$1" = neu ] && [ ! -e "$ort/eingerichtet" ]; then exit 3; fi
+    # Was schon da war, soll „weg“ wieder so hinterlassen.
+    if [ ! -e "$dazu/rastona.conf" ]; then
+        mkdir -p "$ort"
+        if [ -n "$(vorhanden)" ]; then systemctl is-enabled --quiet rustdesk.service && echo an > "$ort/vorher" || echo aus > "$ort/vorher"; else rm -f "$ort/vorher"; fi
+    fi
+    war=; for f in "$ort/an" /run/rastona-fernhilfe-an; do [ -e "$f" ] && war=1; done
+    bedinge
+    hole || { r=$?; [ -e "$ort/eingerichtet" ] || "$0" weg; exit $r; }
+    [ "$1" = neu ] && { [ -n "$war" ] && systemctl start rustdesk.service; exit 0; }
+    touch "$ort/eingerichtet"
+    systemctl enable --quiet rustdesk.service
+    ende() { "$hier/fernhilfe-schalter" aus; [ "$1" = 0 ] || rm -f "$ort/eingerichtet"; exit "$1"; }
+    "$hier/fernhilfe-schalter" an 1 || ende 6
+    nummer=
+    for _ in $(seq 30); do
+        nummer=$(timeout 10 rustdesk --get-id 2>/dev/null | tr -d ' ' | grep -x '[0-9A-Za-z_-]\{5,40\}' | tail -1)
+        [ -n "$nummer" ] && break
+        sleep 1
+    done
+    [ -n "$nummer" ] || ende 6
+    if [ -n "$wort" ]; then
+        # RustDesk nimmt das Passwort nur als Angabe im Aufruf; für diesen Augenblick sähen es andere Konten in der Liste der Vorgänge.
+        timeout 20 rustdesk --password "$wort" 2>/dev/null | grep -qx 'Done!' || ende 7
+    fi
+    # Nur das feste Passwort zählt: keine wechselnden Einmal-Passwörter und keine Nachfrage „Annehmen?“, auf die Fremde am Telefon drängen könnten.
+    timeout 20 rustdesk --option verification-method use-permanent-password
+    timeout 20 rustdesk --option approve-mode password
+    [ "$(timeout 20 rustdesk --option approve-mode 2>/dev/null)" = password ] && [ "$(timeout 20 rustdesk --option verification-method 2>/dev/null)" = use-permanent-password ] || ende 6
+    sleep 2     # bis RustDesk beides auf die Platte geschrieben hat
+    echo "$nummer" > "$ort/nummer"
+    ende 0 ;;
+weg)
+    # Beim Entfernen eines der beiden Pakete bleibt alles stehen, solange das andere den Schalter noch mitbringt.
+    if [ "$2" = paket ]; then for d in /usr/share/rastona /usr/share/rastona-widgets; do [ "$d" != "$hier" ] && [ -e "$d/fernhilfe" ] && exit 0; done; fi
+    [ -e "$ort" ] || [ -e "$dazu/rastona.conf" ] || exit 0
+    [ -x "$programm" ] && "$hier/fernhilfe-schalter" aus
+    rm -f "$dazu/rastona.conf"
+    rmdir "$dazu" 2>/dev/null
+    systemctl daemon-reload 2>/dev/null
+    if [ "$(cat "$ort/vorher" 2>/dev/null)" = an ]; then
+        # Wer RustDesk schon vorher hatte, schaltet es in RustDesk selbst wieder ein. Ungefragt geht hier nichts auf.
+        echo "RustDesk war schon vor Rastona da und steht jetzt still. Einschalten: in RustDesk „Dienst starten“."
+    fi
+    systemctl disable --quiet rustdesk.service 2>/dev/null
+    rm -rf "$ort"
+    exit 0 ;;
+*) echo "Aufruf: $0 einrichten|neu|weg" >&2; exit 2 ;;
+esac

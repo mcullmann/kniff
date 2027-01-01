@@ -1,0 +1,80 @@
+#!/bin/sh
+# Schaltet die Fernhilfe (RustDesk) ein oder aus:
+#   fernhilfe-schalter an STUNDEN   Zugriff erlauben, 0 = bis jemand ausschaltet, sonst nach 1 bis 168 Stunden von selbst aus
+#   fernhilfe-schalter aus          Zugriff beenden: trennt auch eine laufende Verbindung
+# Läuft mit Verwaltungsrechten, aber ohne Passwortfrage (Polkit, nur wer am Rechner angemeldet ist). Es nimmt deshalb nichts anderes an
+# und tut nichts, solange „fernhilfe einrichten“ nicht mit Passwort gelaufen ist. Aufbau und Abwägungen: docs/fernhilfe.md
+# Rückgabe: 3 = nicht eingerichtet, 6 = RustDesk ließ sich nicht starten oder beenden.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH LC_ALL=C.UTF-8
+umask 022
+ort=/var/lib/rastona-fernhilfe
+dauernd=$ort/an                     # bleibt über einen Neustart hinweg
+befristet=/run/rastona-fernhilfe-an # ist nach einem Neustart weg
+uhr=rastona-fernhilfe-aus
+[ "$(id -u)" = 0 ] || { echo "Braucht Verwaltungsrechte." >&2; exit 1; }
+
+# RustDesk liest „stop-service“ je Konto. Ohne den Eintrag nähme auch sein offenes Fenster Verbindungen an, selbst wenn der Dienst steht.
+in_konten() {       # $1: sperren oder freigeben
+    getent passwd | awk -F: '$3 == 0 || $3 >= 1000 && $3 < 60000 { print $1 ":" $6 }' | while IFS=: read -r wer heim; do
+        [ -f "$heim/.config/rustdesk/RustDesk2.toml" ] || continue
+        # Als der Besitzer selbst, damit Verweise in seinem Ordner nicht auf fremde Dateien führen.
+        runuser -u "$wer" -- sh -c '
+            cd "$1/.config/rustdesk" || exit
+            awk -v zu="$2" "
+                /^stop-service[ ]*=/ { next }
+                { print }
+                /^\[options\]/ && zu == \"sperren\" && !da { print \"stop-service = \047Y\047\"; da = 1 }
+                END { if (zu == \"sperren\" && !da) print \"\n[options]\nstop-service = \047Y\047\" }
+            " RustDesk2.toml > .rastona.neu && [ -s .rastona.neu ] && mv .rastona.neu RustDesk2.toml || rm -f .rastona.neu
+        ' sh "$heim" "$1" </dev/null
+    done
+}
+laeuft() { ps -C rustdesk -o stat= | grep -qv '^Z'; }       # Beendetes, das noch niemand abgeholt hat, zählt nicht
+verbunden() { pgrep -f '^/usr/share/rustdesk/rustdesk --cm' >/dev/null; }
+
+aus() {
+    rm -f "$dauernd" "$befristet"
+    # Sofort: RustDesk bekäme beim ordentlichen Beenden bis zu 30 Sekunden. Der Dienst räumt danach selbst auf (ExecStopPost).
+    systemctl kill --signal=KILL rustdesk.service 2>/dev/null
+    pkill -KILL -x rustdesk
+    systemctl stop rustdesk.service 2>/dev/null
+    systemctl reset-failed rustdesk.service 2>/dev/null
+    in_konten sperren
+    for _ in 1 2 3 4 5 6 7 8 9 10; do laeuft || return 0; pkill -KILL -x rustdesk; sleep 0.3; done
+    return 6
+}
+
+case "$1" in
+an)
+    case "$2" in ''|*[!0-9]*|????*) exit 2 ;; esac
+    [ "$2" -le 168 ] || exit 2
+    [ -e "$ort/eingerichtet" ] && [ -x /usr/share/rustdesk/rustdesk ] || { echo "Die Fernhilfe ist noch nicht eingerichtet." >&2; exit 3; }
+    systemctl stop $uhr.timer $uhr.service 2>/dev/null
+    if [ ! -e "$dauernd" ] && [ ! -e "$befristet" ]; then
+        pkill -KILL -x rustdesk     # ein offenes Fenster hielte sonst die Einstellung „aus“ fest
+        in_konten freigeben
+    fi
+    rm -f "$dauernd" "$befristet"
+    if [ "$2" = 0 ]; then echo 0 > "$dauernd"
+    else
+        bis=$(($(date +%s) + $2 * 3600))
+        echo $bis > "$befristet"
+        systemd-run --quiet --collect --unit=$uhr --on-calendar=@$bis --timer-property=AccuracySec=1s "$0" zeit || { aus; exit 6; }
+    fi
+    systemctl start rustdesk.service
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        pgrep -f '^/usr/share/rustdesk/rustdesk --server|^/usr/bin/rustdesk --server' >/dev/null && exit 0
+        sleep 0.5
+    done
+    systemctl stop $uhr.timer 2>/dev/null
+    aus
+    exit 6 ;;
+aus)
+    systemctl stop $uhr.timer $uhr.service 2>/dev/null
+    aus ;;
+zeit)       # die Frist ist um. Wer gerade hilft, darf fertig werden.
+    while verbunden; do sleep 30; done
+    [ -e "$befristet" ] && aus ;;
+*) echo "Aufruf: $0 an STUNDEN | aus" >&2; exit 2 ;;
+esac

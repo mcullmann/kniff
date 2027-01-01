@@ -745,11 +745,9 @@ def starttexte():
             if m := re.match(r"(Name|GenericName|Comment|Keywords)=(.+)", z):
                 if m[2] not in ("Rastona", "Kniff"):
                     yield "paket/" + p.name, m[2]
-    p = HIER / "paket/io.github.mcullmann.rastona.policy"
-    if not p.exists():
-        return
-    for m in re.finditer(r"<(description|message)>([^<]+)</\1>", p.read_text("utf-8")):
-        yield "paket/" + p.name, m[2]
+    for p in sorted((HIER / "paket").glob("*.policy")):
+        for m in re.finditer(r"<(description|message)>([^<]+)</\1>", p.read_text("utf-8")):
+            yield "paket/" + p.name, m[2]
 
 
 def starter(ziel):
@@ -762,7 +760,7 @@ def starter(ziel):
             if m := re.match(r"(Name|GenericName|Comment|Keywords)=(.+)", z):
                 aus += [f"{m[1]}[{s}]={k['', m[2]]}" for s, k in kataloge.items() if k.get(("", m[2]))]
         p.write_text("\n".join(aus) + "\n", "utf-8")
-    for p in ziel.glob("usr/share/polkit-1/actions/io.github.mcullmann.rastona.policy"):
+    for p in ziel.glob("usr/share/polkit-1/actions/io.github.mcullmann.rastona*.policy"):
         t = p.read_text("utf-8")
         t = re.sub(r"( *)<(description|message)>([^<]+)</\2>", lambda m: m[0] + "".join(
             f"\n{m[1]}<{m[2]} xml:lang=\"{s}\">{k['', m[3]]}</{m[2]}>" for s, k in kataloge.items() if k.get(("", m[3]))), t)

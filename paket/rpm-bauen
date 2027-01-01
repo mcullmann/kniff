@@ -52,6 +52,7 @@ sh /usr/share/rastona/von-kniff bruecke || :
 if [ "\$1" = 0 ]; then
     sh /usr/share/rastona/picom-nur-hier aus || :
     /usr/share/rastona/rueckweg aus || :
+    /usr/share/rastona/fernhilfe weg paket || :
     sh /usr/share/rastona/paketquelle weg || :
     sh /usr/share/rastona/auswahl-merken --weg || :
     sh /usr/share/rastona/von-kniff weg || :

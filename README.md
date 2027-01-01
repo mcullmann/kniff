@@ -293,6 +293,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Stoppuhr | Zeitmessung mit Runden; läuft auch bei geschlossener Fläche weiter |
 | Spielstand | Punkte und gewonnene Runden mehrerer Personen, auf Wunsch mit Zielpunktzahl |
 | Dienste | Zustand ausgewählter Dienste von systemd sowie aller ausgefallenen; Neustart über die Rechteabfrage des Systems |
+| Fernhilfe | erlaubt oder beendet mit einem Klick, dass eine vertraute Person über RustDesk auf diesem Rechner hilft; endet auf Wunsch von selbst ([Einzelheiten](docs/fernhilfe.md)) |
 | Umrechnen | Länge, Gewicht, Küchenmaße, Temperatur, Tempo, Fläche, Zeit, Datenmengen, Druck und Währungen |
 | Würfel und Zufall | Würfel, Münze, Ziehen von Namen mit oder ohne Zurücklegen |
 | Akkus | Ladestand von Maus, Tastatur, Kopfhörern, Spielgeräten und des Rechners, Fastleeres zuerst |
@@ -747,6 +748,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
 | Alles in Ordnung? | keiner | Stand des Backups, Belegung der Laufwerke, Zahl der wartenden Aktualisierungen laut den bereits geladenen Listen der Paketverwaltung; kein Netzabruf |
 | Dienste | keiner | `systemctl show` und `list-units`; Neustart nur auf Knopfdruck mit `systemctl restart` |
+| Fernhilfe | Passwort für den Helfer, nur in RustDesk abgelegt | [RustDesk](https://rustdesk.com/) (AGPL-3.0), geladen von GitHub mit fester Prüfsumme; Verbindung zu dessen Vermittlung nur, solange der Zugriff erlaubt ist; siehe [docs/fernhilfe.md](docs/fernhilfe.md) |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 | Neues von Claude | keiner; nur für die wahlfreie Quelle Vikunja ein Token mit dem einzigen Recht `projects:read_all` | Hooks von [Claude Code](https://code.claude.com/docs/en/hooks) und Benachrichtigungen am Sitzungsbus, beides ohne Netzabruf; Vikunja: Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 | Mein Zuhause | Anmeldung im Browser bei der eigenen Installation von Home Assistant, wahlweise ein langlebiges Zugriffstoken | [WebSocket- und REST-Schnittstelle](https://developers.home-assistant.io/docs/api/websocket) von Home Assistant; Daten des Rechners nur nach Einschalten; siehe [docs/home-assistant.md](docs/home-assistant.md) |
@@ -877,6 +879,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/widgets.py`, `rastona/widgetlager.py`, `rastona/widgetquellen.py`, `rastona/widgetwerk.py`, `rastona/fuehler.py`, `rastona/holen.py`, `rastona/erreichbar.py`, `rastona/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Zusammenstellungen und Papierkorb; Angaben des eigenen Rechners für Widgets; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
 | `rastona/kalender.py`, `rastona/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `rastona/passwort.py`, `rastona/kdbx.py` | Widget „Passwörter“; Lesen der Datenbank von KeePassXC in einem eigenen Vorgang |
+| `rastona/fernhilfe.py`, `paket/fernhilfe`, `paket/fernhilfe-schalter` | Widget „Fernhilfe“: Zustand und Anzeige; Einrichtung von RustDesk; Ein- und Ausschalten mit Verwaltungsrechten |
 | `rastona/kinderzeit.py`, `rastona/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Rastona); Anzeige und Aufträge |
 | `rastona/programme.py` | installierte Programme, Suche, Autostart |
 | `rastona/skins.py`, `rastona/daten/` | Skins, Optionen und ihre Prüfung |

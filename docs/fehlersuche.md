@@ -55,7 +55,7 @@ Die vorletzte Stufe beruht darauf, dass Linux jedes Gerät einträgt, das nach d
 
 ## 4 Netzwerkanschlüsse aller Funktionen
 
-„Herein“ bedeutet, dass der Rechner Verbindungen annimmt. Das trifft allein auf „Handy“ zu. Eine Freigabe aus dem Internet benötigt keine Funktion.
+„Herein“ bedeutet, dass der Rechner Verbindungen annimmt. Innerhalb von Rastona trifft das allein auf „Handy“ zu; hinzu kommt die Gerätesuche von RustDesk, solange der Zugriff über die [Fernhilfe](fernhilfe.md) erlaubt ist. Eine Freigabe aus dem Internet benötigt keine Funktion.
 
 | Funktion | Richtung | Anschlüsse | Erläuterung |
 |---|---|---|---|

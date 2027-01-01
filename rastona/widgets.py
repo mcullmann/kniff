@@ -22,7 +22,7 @@ from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QTimer, pyqtProp
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import claudemelder, erreichbar, fuehler, grundlage, holen, messen, passwort, programme, rechnen, vonkniff, widgetlager, widgetquellen, widgetwerk  # noqa: E402
+from . import claudemelder, erreichbar, fernhilfe, fuehler, grundlage, holen, messen, passwort, programme, rechnen, vonkniff, widgetlager, widgetquellen, widgetwerk  # noqa: E402
 from .dateibilder import gruppe  # noqa: E402
 from .grundlage import teile  # noqa: E402
 from .vorgaenge import rufe  # noqa: E402
@@ -241,7 +241,7 @@ def eigene_termine(eigene, von, bis):
     return aus
 
 
-class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
+class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QObject):
     datenGeaendert = pyqtSignal()
     termineGeaendert = pyqtSignal()
     quellenGeaendert = pyqtSignal()
@@ -324,6 +324,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
                                    lambda *_: any(w["art"] == "musik" for w in self.sichtbare()) and self.musikuhr.start())
         k.app.aboutToQuit.connect(lambda: self.sichern.isActive() and self.speichere())
         self.richte_quellen_ein()
+        self.richte_fernhilfe_ein()
         self.zeige_aufbau()
         self.aufbauGeaendert.connect(self.stelle_melder)
         k.meldungen_.neu.connect(self.claude_im_web)
