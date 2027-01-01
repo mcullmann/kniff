@@ -31,6 +31,18 @@ Ein ausdrückliches Ausschalten merkt sich Rastona auch für spätere Einrichtun
 
 **Neue Fassung im laufenden Betrieb.** Nach dem Einspielen läuft bis zum Neustart der Oberfläche die bisherige Fassung weiter. Rastona vergleicht minütlich die installierte mit der laufenden Fassung und meldet einmal „Rastona ist neu“ mit dem Knopf „Neu starten“. Geöffnete Fenster bleiben dabei bestehen. Ab- und Anmelden hat dieselbe Wirkung.
 
+**Übersicht der Neuerungen.** Beim ersten Start nach einer Aktualisierung zeigt eine Karte am Bildschirmrand, was seit der zuletzt angesehenen Fassung hinzugekommen ist, höchstens vier Einträge. Sie übernimmt den Tastaturfokus nicht und bleibt stehen, bis sie jemand schließt. Alle Einträge zeigt die Liste „Neu in Rastona“ (Startmenü oder `rastona tue neues`). Abschalten lässt sich die Karte unter Einstellungen → „Updates und Programme“ → „Nach einem Update zeigen, was neu ist“. Neue Konten und Fassungen ohne Eintrag lösen keine Karte aus. War zuvor eine Fassung ohne diese Funktion eingerichtet, erscheinen die vier neuesten Einträge.
+
+Die Einträge stehen in [`rastona/daten/neues.json`](../rastona/daten/neues.json), der neueste zuerst:
+
+| Feld | Inhalt |
+|---|---|
+| `fassung` | Fassung, mit der die Neuerung erscheint; nicht höher als `paket/fassung` |
+| `name`, `kurz` | Bezeichnung (höchstens 40 Zeichen) und ein Satz zum Nutzen (höchstens 18 Wörter) |
+| `bild` | Zeichen aus `rastona/bilder.py` |
+| `tun` | wahlweise: Ziel des Knopfs „Zeig mal“, eine Aktion wie `skins` oder Argumente des Befehls `rastona` als Liste |
+| `funktion` | wahlweise: Kennung aus `funktionen.txt`; wurde die Funktion abgewählt, entfällt der Eintrag |
+
 **Abgewählte Funktionen.** Die Pakete der Quelle enthalten stets den vollen Umfang. Die Auswahl der Einrichtung liegt deshalb außerhalb des Pakets in `/etc/rastona/abgewaehlt` und `/etc/rastona/diktatmodell` und übersteht jede Aktualisierung. Einträge abgewählter Programme verdeckt ein gleichnamiger Eintrag in `/usr/local/share/applications`. Pakete abgewählter Funktionen sind nur Empfehlungen und werden bei einer Aktualisierung nicht nachgeholt.
 
 ## 3 Änderungen am System

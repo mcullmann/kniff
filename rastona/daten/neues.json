@@ -1,0 +1,13 @@
+[
+ {"fassung": "0.85.0", "name": "Neues auf einen Blick", "bild": "glocke", "kurz": "Nach einem Update siehst du hier, was dazugekommen ist."},
+ {"fassung": "0.84.0", "name": "Skin „Klarsicht“", "bild": "auge", "kurz": "Große Schrift, klare Farben und Programme mit Namen in der Leiste.", "tun": "skins"},
+ {"fassung": "0.83.0", "name": "Kurs „Sicher im Internet“", "bild": "schild", "kurz": "Du übst, woran du falsche Nachrichten und Seiten erkennst.", "tun": "erste-schritte"},
+ {"fassung": "0.83.0", "name": "Sterne und Abzeichen", "bild": "stern", "kurz": "Beim Lernen sammelst du Sterne und am Ende eine Urkunde.", "tun": "erste-schritte"},
+ {"fassung": "0.81.0", "name": "Widget „Mein Zuhause“", "bild": "haus", "kurz": "Lampen, Heizung und Saugroboter steuerst du über „Home Assistant“.", "tun": "zeit"},
+ {"fassung": "0.80.0", "name": "Widget „Neues von Claude“", "bild": "ki", "kurz": "Es sagt dir, wenn Claude fertig ist oder etwas wissen will.", "tun": "zeit"},
+ {"fassung": "0.77.0", "name": "Leuchtende Tasten", "bild": "tastatur", "kurz": "Hältst du Win, leuchten auf einer Keychron Q6 die Tasten, die etwas tun.", "tun": "einstellungen-tastatur"},
+ {"fassung": "0.76.0", "name": "Akkus von Maus und Kopfhörern", "bild": "akku", "kurz": "Rastona warnt dich, bevor sie leer sind.", "tun": "einstellungen-strom"},
+ {"fassung": "0.75.0", "name": "Fenster merken sich ihren Platz", "bild": "fenster", "kurz": "Jedes Programm öffnet sich dort, wo du es zuletzt hattest.", "tun": "einstellungen-fenster"},
+ {"fassung": "0.73.0", "name": "Anleitungen zu allem Besonderen", "bild": "tipp", "kurz": "Kurze Schritte zum Nachmachen, gleich mit Knopf zum Ausprobieren.", "tun": "erste-schritte"},
+ {"fassung": "0.68.0", "name": "Leichter bedienen", "bild": "auge", "kurz": "Hilfen, wenn Sehen, Hören, Klicken oder Lesen schwerfällt.", "tun": "einstellungen-hilfe"}
+]

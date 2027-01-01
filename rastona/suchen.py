@@ -28,6 +28,7 @@ AKTIONEN = (
     ("verweilen", "Klicken durch Stillhalten", "input-mouse", "verweilklick maus leichter bedienen"),
     ("einstellungen-hilfe", "Leichter bedienen: Was fällt dir schwer?", "preferences-desktop-accessibility", "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"),
     ("tricks", "Trick-Sammlung", "help-contents", "tipps hilfe lernen"),
+    ("neues", "Neu in Rastona", "help-about", "neuerungen änderungen changelog update fassung version was ist neu"),
 )
 
 

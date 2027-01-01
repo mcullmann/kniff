@@ -667,7 +667,7 @@ class Werkstatt(QObject):
     @pyqtSlot()
     def allesZurueck(self):
         """Wie am ersten Tag; Gelerntes und die Programme in der Leiste bleiben."""
-        leer = json.loads(json.dumps(einstellungen.VORGABEN)) | {k: self.k.e[k] for k in ("leiste", "kacheln", "gelernt", "rundgang", "anfang", "dateien", "mitgenommen", "bildschirme")}
+        leer = json.loads(json.dumps(einstellungen.VORGABEN)) | {k: self.k.e[k] for k in ("leiste", "kacheln", "gelernt", "rundgang", "anfang", "neues", "dateien", "mitgenommen", "bildschirme")}
         einstellungen.sichere(design.ordner() / "leer.json", leer)
         self.uebernimm(design.ordner() / "leer.json", True)
         self.automatikGeaendert.emit()

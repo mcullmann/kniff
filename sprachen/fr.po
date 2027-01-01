@@ -3018,7 +3018,7 @@ msgstr "Menu"
 msgid "Leertaste"
 msgstr "Espace"
 
-#: rastona/bildtastatur.py rastona/daten/system.json rastona/qml/Meldung.qml rastona/qml/Symbol.qml rastona/qml/Vorschau.qml rastona/qml/anfang/Fensterknoepfe.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Halbe.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/qml/windows/Windows.qml rastona/setups.py rastona/terminal.py
+#: rastona/bildtastatur.py rastona/daten/system.json rastona/qml/Meldung.qml rastona/qml/NeuesKarte.qml rastona/qml/Symbol.qml rastona/qml/Vorschau.qml rastona/qml/anfang/Fensterknoepfe.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Halbe.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/qml/windows/Windows.qml rastona/setups.py rastona/terminal.py
 msgid "Schließen"
 msgstr "Fermer"
 
@@ -7595,7 +7595,7 @@ msgstr "Choisis un habillage pour le jour et un pour le soir."
 msgid "Das Nachtlicht unter „Bildschirme“ macht das Bild abends wärmer."
 msgstr "La lumière de nuit sous « Écrans » rend l’image plus chaude le soir."
 
-#: rastona/daten/anleitungen.json rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/anfang/Startseite.qml rastona/qml/einstellungen/Start.qml rastona/tasten.py
+#: rastona/daten/anleitungen.json rastona/daten/neues.json rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/anfang/Startseite.qml rastona/qml/einstellungen/Start.qml rastona/tasten.py
 msgid "Leichter bedienen"
 msgstr "Plus facile à utiliser"
 
@@ -11207,6 +11207,90 @@ msgstr ""
 msgid "In dieser Freigabestufe darf der KI-Helfer keine Programme bedienen. Das ändert nur der Mensch in Rastona."
 msgstr "À ce niveau d’autorisation, l’assistant IA ne peut pas utiliser de programmes. Seule la personne peut changer cela dans Rastona."
 
+#: rastona/daten/neues.json
+msgid "Neues auf einen Blick"
+msgstr "Les nouveautés en un coup d’œil"
+
+#: rastona/daten/neues.json
+msgid "Nach einem Update siehst du hier, was dazugekommen ist."
+msgstr "Après une mise à jour, tu vois ici ce qui a été ajouté."
+
+#: rastona/daten/neues.json
+msgid "Skin „Klarsicht“"
+msgstr "Habillage « Klarsicht »"
+
+#: rastona/daten/neues.json
+msgid "Große Schrift, klare Farben und Programme mit Namen in der Leiste."
+msgstr "Grands caractères, couleurs nettes et programmes avec leur nom dans la barre."
+
+#: rastona/daten/neues.json
+msgid "Kurs „Sicher im Internet“"
+msgstr "Cours « En sécurité sur Internet »"
+
+#: rastona/daten/neues.json
+msgid "Du übst, woran du falsche Nachrichten und Seiten erkennst."
+msgstr "Tu t’exerces à reconnaître les faux messages et les fausses pages."
+
+#: rastona/daten/neues.json
+msgid "Sterne und Abzeichen"
+msgstr "Étoiles et badges"
+
+#: rastona/daten/neues.json
+msgid "Beim Lernen sammelst du Sterne und am Ende eine Urkunde."
+msgstr "En apprenant, tu gagnes des étoiles et, à la fin, un diplôme."
+
+#: rastona/daten/neues.json
+msgid "Widget „Mein Zuhause“"
+msgstr "Widget « Ma maison »"
+
+#: rastona/daten/neues.json
+msgid "Lampen, Heizung und Saugroboter steuerst du über „Home Assistant“."
+msgstr "Commande les lampes, le chauffage et le robot aspirateur avec « Home Assistant »."
+
+#: rastona/daten/neues.json
+msgid "Widget „Neues von Claude“"
+msgstr "Widget « Du nouveau chez Claude »"
+
+#: rastona/daten/neues.json
+msgid "Es sagt dir, wenn Claude fertig ist oder etwas wissen will."
+msgstr "Il te dit quand Claude a fini ou veut savoir quelque chose."
+
+#: rastona/daten/neues.json
+msgid "Leuchtende Tasten"
+msgstr "Touches lumineuses"
+
+#: rastona/daten/neues.json
+msgid "Hältst du Win, leuchten auf einer Keychron Q6 die Tasten, die etwas tun."
+msgstr "Quand tu maintiens Win, les touches utiles s’allument sur un Keychron Q6."
+
+#: rastona/daten/neues.json
+msgid "Akkus von Maus und Kopfhörern"
+msgstr "Batteries de la souris et du casque"
+
+#: rastona/daten/neues.json
+msgid "Rastona warnt dich, bevor sie leer sind."
+msgstr "Rastona te prévient avant qu’elles soient vides."
+
+#: rastona/daten/neues.json rastona/daten/system.json
+msgid "Fenster merken sich ihren Platz"
+msgstr "Les fenêtres retiennent leur place"
+
+#: rastona/daten/neues.json
+msgid "Jedes Programm öffnet sich dort, wo du es zuletzt hattest."
+msgstr "Chaque programme s’ouvre là où tu l’avais la dernière fois."
+
+#: rastona/daten/neues.json
+msgid "Anleitungen zu allem Besonderen"
+msgstr "Des guides pour tout ce qui est spécial"
+
+#: rastona/daten/neues.json
+msgid "Kurze Schritte zum Nachmachen, gleich mit Knopf zum Ausprobieren."
+msgstr "De courtes étapes à suivre, avec un bouton pour essayer tout de suite."
+
+#: rastona/daten/neues.json
+msgid "Hilfen, wenn Sehen, Hören, Klicken oder Lesen schwerfällt."
+msgstr "Des aides quand voir, entendre, cliquer ou lire est difficile."
+
 #: rastona/daten/optionen.json
 msgid "Schnell"
 msgstr "Rapide"
@@ -12733,10 +12817,6 @@ msgstr "Me demander"
 #: rastona/daten/system.json
 msgid "Nichts tun"
 msgstr "Ne rien faire"
-
-#: rastona/daten/system.json
-msgid "Fenster merken sich ihren Platz"
-msgstr "Les fenêtres retiennent leur place"
 
 #: rastona/daten/system.json
 msgid "Steckst du den Bildschirm wieder an, liegen alle Fenster wie vorher."
@@ -15388,6 +15468,22 @@ msgstr "mise à jour automatique nouvelle version logiciel installer désinstall
 #: rastona/daten/system.json
 msgid "Aktualisieren"
 msgstr "Mettre à jour"
+
+#: rastona/daten/system.json rastona/qml/NeuesKarte.qml rastona/qml/NeuesListe.qml rastona/suchen.py rastona/tasten.py
+msgid "Neu in Rastona"
+msgstr "Nouveau dans Rastona"
+
+#: rastona/daten/system.json
+msgid "Nach einem Update zeigen, was neu ist"
+msgstr "Montrer les nouveautés après une mise à jour"
+
+#: rastona/daten/system.json
+msgid "Eine kleine Karte am Rand des Bildschirms. Ansehen kannst du sie jederzeit: Tippe „Neu in Rastona“ ins Startmenü."
+msgstr "Une petite carte au bord de l’écran. Tu peux la revoir à tout moment : tape « Nouveau dans Rastona » dans le menu Démarrer."
+
+#: rastona/daten/system.json
+msgid "neuerungen änderungen changelog"
+msgstr "nouveautés changements changelog"
 
 #: rastona/daten/system.json
 msgid "Installieren und entfernen"
@@ -26488,6 +26584,42 @@ msgstr "J’écris …"
 msgid "Fertig? {0} drücken"
 msgstr "Terminé ? Appuie sur {0}"
 
+#. {0} = fenster.inhalt.punkte.map(p => p.name).join(", ")
+#: rastona/qml/NeuesKarte.qml
+msgid "Neu in Rastona: {0}"
+msgstr "Nouveau dans Rastona : {0}"
+
+#. {0} = fenster.inhalt.mehr
+#: rastona/qml/NeuesKarte.qml
+msgid "Alles ansehen ({0} mehr)"
+msgstr "Tout voir ({0} de plus)"
+
+#: rastona/qml/NeuesKarte.qml rastona/qml/einstellungen/KiProtokoll.qml
+msgid "Alles ansehen"
+msgstr "Tout voir"
+
+#: rastona/qml/NeuesKarte.qml
+msgid "Alles klar"
+msgstr "Compris"
+
+#. {0} = Neues.fassung
+#: rastona/qml/NeuesListe.qml
+msgid "Du hast Fassung {0}"
+msgstr "Tu as la version {0}"
+
+#: rastona/qml/NeuesListe.qml
+msgid "Einstellungen dazu"
+msgstr "Réglages associés"
+
+#. {0} = eintrag.modelData.fassung
+#: rastona/qml/NeuesListe.qml
+msgid "Fassung {0}"
+msgstr "Version {0}"
+
+#: rastona/qml/NeuesPunkt.qml
+msgid "Zeig mal"
+msgstr "Montre-moi"
+
 #. {0} = zeile.option.name
 #: rastona/qml/Option.qml
 msgid "{0} zurücksetzen"
@@ -33726,10 +33858,6 @@ msgid "Gespräch ansehen: {0}"
 msgstr "Voir la conversation : {0}"
 
 #: rastona/qml/einstellungen/KiProtokoll.qml
-msgid "Alles ansehen"
-msgstr "Tout voir"
-
-#: rastona/qml/einstellungen/KiProtokoll.qml
 msgid "Protokoll und aufgenommene Gespräche löschen?"
 msgstr "Supprimer le journal et les conversations enregistrées ?"
 
@@ -38108,6 +38236,10 @@ msgstr "accessibilité handicap voir entendre aide à la saisie"
 #: rastona/suchen.py
 msgid "tipps hilfe lernen"
 msgstr "astuces aide apprendre"
+
+#: rastona/suchen.py
+msgid "neuerungen änderungen changelog update fassung version was ist neu"
+msgstr "nouveautés changements changelog mise à jour version quoi de neuf"
 
 #: rastona/system.py
 msgid "unbekannt"

@@ -46,6 +46,7 @@ from .leuchttasten import Leuchttasten  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
 from .anfang import Anfang  # noqa: E402
+from .neues import Neues  # noqa: E402
 from .rundgang import OFFEN, Rundgang, erster_start  # noqa: E402
 from .schreibtisch import Schreibtisch  # noqa: E402
 from .schuetteln import Schuetteln  # noqa: E402
@@ -64,7 +65,7 @@ BUSXML = """<node><interface name="io.github.mcullmann.Rastona">
 <method name="Frage"><arg type="s" direction="in"/></method>
 </interface></node>"""
 
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups", "neues")
 # Was „rastona tue“ außer Tasten und Klappen noch annimmt
 WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu", "sperren-selbst"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
@@ -176,6 +177,7 @@ class Kern(QObject):
         if erster_start(self.e, bool(os.environ.get("RASTONA_NOTSTART"))):
             self.e["rundgang"] = OFFEN
             self.e["anfang"] = {**self.e["anfang"], "start": True}
+            self.e["neues"] = system.fassung()       # Wer neu anfängt, für den ist alles neu.
             self.speichern.start()
         self.mitgebracht = mitnehmen.uebernimm(self.e, self.programme)
         if self.mitgebracht[1]:
@@ -251,6 +253,7 @@ class Kern(QObject):
         self.verbindung.start()
         self.rundgang = Rundgang(self)
         self.anfang = Anfang(self)
+        self.neues = Neues(self)
         self.kinder = Kinder(self)
         self.setups = setupwerk.Setups(self)
         self.leuchttasten = Leuchttasten(self)
@@ -1448,6 +1451,7 @@ class Kern(QObject):
             if aktion == "rundgang-zu":     # beides für immer, etwa vor Proben
                 self.rundgang.zu()
                 self.anfang.zu()
+                self.neues.gesehen()
             else:
                 self.rundgang.zeige()
             return True
@@ -1662,6 +1666,7 @@ class Kern(QObject):
         self.regelung.neu_lesen()
         self.ki.geaendert.emit()
         self.anfang.geaendert.emit()
+        self.neues.geaendert.emit()
         design.waehle(skins.bedienung(self.e, self.skins), self.e["regeln"])
         self.werk.neu_lesen()
         self.zeige_skin()
@@ -2307,7 +2312,7 @@ def main():
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
     for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
-                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Schule", k.anfang.schule), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer), ("Haus", k.haus)):
+                       ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Neues", k.neues), ("Schule", k.anfang.schule), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer), ("Haus", k.haus)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
     maschine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml/Rastona.qml")))
@@ -2342,6 +2347,7 @@ def main():
     k.ki.start()
     if not k.anfang.starte("RASTONA_AUTOSTART" in os.environ):
         k.rundgang.start()
+    k.neues.start()
     k.kinder.start()
     k.achte_auf_entsperren()
     # Erst jetzt gilt die Oberfläche als bereit; die Sitzung startet danach die Programme aus dem Autostart.

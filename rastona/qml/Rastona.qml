@@ -65,7 +65,8 @@ QtObject {
     readonly property Window start: Startmenue { objectName: "start"; lage: alles.neben(alles.klappenlage); anker: alles.anker }
     readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage; knopf: modus => { const r = alles.finde(modus); return r && r.inhalt.anker(modus); } }
     readonly property Window hilfe: Tastenhilfe { objectName: "hilfe"; lage: alles.lage }
-    readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.neben(alles.lage); klappe: alles.klappe; menue: alles.menue }
+    readonly property Window meldungen: Meldungen { objectName: "meldungen"; lage: alles.neben(alles.lage); klappe: alles.klappe; menue: alles.menue; neues: alles.neues }
+    readonly property Window neues: NeuesKarte { objectName: "neues"; lage: alles.neben(alles.lage); frei: !alles.anfang.visible && !alles.rundgang.visible && !alles.einstellungen.visible && !alles.menue.visible }
     readonly property Window einblendung: Einblendung { objectName: "einblendung"; lage: alles.neben(alles.lage) }
     readonly property Window kante: Window {
         objectName: "kante"

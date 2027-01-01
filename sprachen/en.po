@@ -3017,7 +3017,7 @@ msgstr "Menu"
 msgid "Leertaste"
 msgstr "Space"
 
-#: rastona/bildtastatur.py rastona/daten/system.json rastona/qml/Meldung.qml rastona/qml/Symbol.qml rastona/qml/Vorschau.qml rastona/qml/anfang/Fensterknoepfe.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Halbe.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/qml/windows/Windows.qml rastona/setups.py rastona/terminal.py
+#: rastona/bildtastatur.py rastona/daten/system.json rastona/qml/Meldung.qml rastona/qml/NeuesKarte.qml rastona/qml/Symbol.qml rastona/qml/Vorschau.qml rastona/qml/anfang/Fensterknoepfe.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Halbe.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/qml/windows/Windows.qml rastona/setups.py rastona/terminal.py
 msgid "Schließen"
 msgstr "Close"
 
@@ -7594,7 +7594,7 @@ msgstr "Pick one skin for the day and one for the evening."
 msgid "Das Nachtlicht unter „Bildschirme“ macht das Bild abends wärmer."
 msgstr "The night light under “Screens” makes the picture warmer in the evening."
 
-#: rastona/daten/anleitungen.json rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/anfang/Startseite.qml rastona/qml/einstellungen/Start.qml rastona/tasten.py
+#: rastona/daten/anleitungen.json rastona/daten/neues.json rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/anfang/Startseite.qml rastona/qml/einstellungen/Start.qml rastona/tasten.py
 msgid "Leichter bedienen"
 msgstr "Easier to use"
 
@@ -11206,6 +11206,90 @@ msgstr ""
 msgid "In dieser Freigabestufe darf der KI-Helfer keine Programme bedienen. Das ändert nur der Mensch in Rastona."
 msgstr "At this permission level the AI assistant may not operate programs. Only the person can change that in Rastona."
 
+#: rastona/daten/neues.json
+msgid "Neues auf einen Blick"
+msgstr "News at a glance"
+
+#: rastona/daten/neues.json
+msgid "Nach einem Update siehst du hier, was dazugekommen ist."
+msgstr "After an update, this shows you what has been added."
+
+#: rastona/daten/neues.json
+msgid "Skin „Klarsicht“"
+msgstr "Skin “Klarsicht”"
+
+#: rastona/daten/neues.json
+msgid "Große Schrift, klare Farben und Programme mit Namen in der Leiste."
+msgstr "Large text, clear colors and programs with their names in the bar."
+
+#: rastona/daten/neues.json
+msgid "Kurs „Sicher im Internet“"
+msgstr "Course “Safe on the internet”"
+
+#: rastona/daten/neues.json
+msgid "Du übst, woran du falsche Nachrichten und Seiten erkennst."
+msgstr "You practice how to spot fake messages and pages."
+
+#: rastona/daten/neues.json
+msgid "Sterne und Abzeichen"
+msgstr "Stars and badges"
+
+#: rastona/daten/neues.json
+msgid "Beim Lernen sammelst du Sterne und am Ende eine Urkunde."
+msgstr "As you learn, you collect stars and get a certificate at the end."
+
+#: rastona/daten/neues.json
+msgid "Widget „Mein Zuhause“"
+msgstr "Widget “My home”"
+
+#: rastona/daten/neues.json
+msgid "Lampen, Heizung und Saugroboter steuerst du über „Home Assistant“."
+msgstr "Control lights, heating and the robot vacuum through “Home Assistant”."
+
+#: rastona/daten/neues.json
+msgid "Widget „Neues von Claude“"
+msgstr "Widget “News from Claude”"
+
+#: rastona/daten/neues.json
+msgid "Es sagt dir, wenn Claude fertig ist oder etwas wissen will."
+msgstr "It tells you when Claude is done or wants to know something."
+
+#: rastona/daten/neues.json
+msgid "Leuchtende Tasten"
+msgstr "Glowing keys"
+
+#: rastona/daten/neues.json
+msgid "Hältst du Win, leuchten auf einer Keychron Q6 die Tasten, die etwas tun."
+msgstr "When you hold Win, the keys that do something light up on a Keychron Q6."
+
+#: rastona/daten/neues.json
+msgid "Akkus von Maus und Kopfhörern"
+msgstr "Batteries of mouse and headphones"
+
+#: rastona/daten/neues.json
+msgid "Rastona warnt dich, bevor sie leer sind."
+msgstr "Rastona warns you before they run out."
+
+#: rastona/daten/neues.json rastona/daten/system.json
+msgid "Fenster merken sich ihren Platz"
+msgstr "Windows remember their place"
+
+#: rastona/daten/neues.json
+msgid "Jedes Programm öffnet sich dort, wo du es zuletzt hattest."
+msgstr "Every program opens where you last had it."
+
+#: rastona/daten/neues.json
+msgid "Anleitungen zu allem Besonderen"
+msgstr "Guides to everything special"
+
+#: rastona/daten/neues.json
+msgid "Kurze Schritte zum Nachmachen, gleich mit Knopf zum Ausprobieren."
+msgstr "Short steps to follow, with a button to try them right away."
+
+#: rastona/daten/neues.json
+msgid "Hilfen, wenn Sehen, Hören, Klicken oder Lesen schwerfällt."
+msgstr "Help when seeing, hearing, clicking or reading is hard."
+
 #: rastona/daten/optionen.json
 msgid "Schnell"
 msgstr "Quick"
@@ -12732,10 +12816,6 @@ msgstr "Ask me"
 #: rastona/daten/system.json
 msgid "Nichts tun"
 msgstr "Do nothing"
-
-#: rastona/daten/system.json
-msgid "Fenster merken sich ihren Platz"
-msgstr "Windows remember their place"
 
 #: rastona/daten/system.json
 msgid "Steckst du den Bildschirm wieder an, liegen alle Fenster wie vorher."
@@ -15387,6 +15467,22 @@ msgstr "update automatic new version software install uninstall driver package f
 #: rastona/daten/system.json
 msgid "Aktualisieren"
 msgstr "Update"
+
+#: rastona/daten/system.json rastona/qml/NeuesKarte.qml rastona/qml/NeuesListe.qml rastona/suchen.py rastona/tasten.py
+msgid "Neu in Rastona"
+msgstr "New in Rastona"
+
+#: rastona/daten/system.json
+msgid "Nach einem Update zeigen, was neu ist"
+msgstr "Show what’s new after an update"
+
+#: rastona/daten/system.json
+msgid "Eine kleine Karte am Rand des Bildschirms. Ansehen kannst du sie jederzeit: Tippe „Neu in Rastona“ ins Startmenü."
+msgstr "A small card at the edge of the screen. You can view it anytime: type “New in Rastona” in the start menu."
+
+#: rastona/daten/system.json
+msgid "neuerungen änderungen changelog"
+msgstr "news changes changelog"
 
 #: rastona/daten/system.json
 msgid "Installieren und entfernen"
@@ -26482,6 +26578,42 @@ msgstr "I am writing it down …"
 msgid "Fertig? {0} drücken"
 msgstr "Done? Press {0}"
 
+#. {0} = fenster.inhalt.punkte.map(p => p.name).join(", ")
+#: rastona/qml/NeuesKarte.qml
+msgid "Neu in Rastona: {0}"
+msgstr "New in Rastona: {0}"
+
+#. {0} = fenster.inhalt.mehr
+#: rastona/qml/NeuesKarte.qml
+msgid "Alles ansehen ({0} mehr)"
+msgstr "View all ({0} more)"
+
+#: rastona/qml/NeuesKarte.qml rastona/qml/einstellungen/KiProtokoll.qml
+msgid "Alles ansehen"
+msgstr "View everything"
+
+#: rastona/qml/NeuesKarte.qml
+msgid "Alles klar"
+msgstr "Got it"
+
+#. {0} = Neues.fassung
+#: rastona/qml/NeuesListe.qml
+msgid "Du hast Fassung {0}"
+msgstr "You have version {0}"
+
+#: rastona/qml/NeuesListe.qml
+msgid "Einstellungen dazu"
+msgstr "Settings for this"
+
+#. {0} = eintrag.modelData.fassung
+#: rastona/qml/NeuesListe.qml
+msgid "Fassung {0}"
+msgstr "Version {0}"
+
+#: rastona/qml/NeuesPunkt.qml
+msgid "Zeig mal"
+msgstr "Show me"
+
 #. {0} = zeile.option.name
 #: rastona/qml/Option.qml
 msgid "{0} zurücksetzen"
@@ -33720,10 +33852,6 @@ msgid "Gespräch ansehen: {0}"
 msgstr "Watch conversation: {0}"
 
 #: rastona/qml/einstellungen/KiProtokoll.qml
-msgid "Alles ansehen"
-msgstr "View everything"
-
-#: rastona/qml/einstellungen/KiProtokoll.qml
 msgid "Protokoll und aufgenommene Gespräche löschen?"
 msgstr "Delete the log and recorded conversations?"
 
@@ -38102,6 +38230,10 @@ msgstr "accessibility disability see hear input aid"
 #: rastona/suchen.py
 msgid "tipps hilfe lernen"
 msgstr "tips help learn"
+
+#: rastona/suchen.py
+msgid "neuerungen änderungen changelog update fassung version was ist neu"
+msgstr "news changes changelog update version what is new"
 
 #: rastona/system.py
 msgid "unbekannt"

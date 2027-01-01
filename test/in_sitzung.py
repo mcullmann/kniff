@@ -4285,6 +4285,38 @@ def internetkurs():
         rufe("NeuLesen")
 
 
+@probe
+def neues_nach_dem_update():
+    """Die Karte erscheint nach einem Update einmal, nimmt niemandem die Tastatur weg, und die Liste geht mit Tasten auf und zu."""
+    from rastona.__main__ import rufe
+    alt = Einstellungen()["neues"]
+    fassung = (Path(rastona.__file__).resolve().parent.parent / "paket/fassung").read_text("utf-8").strip()
+
+    def karte():
+        r = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Neu in Rastona$"], capture_output=True, text=True, check=False)
+        return [int(n) for n in r.stdout.split()]
+
+    def stelle(stand):
+        e = Einstellungen()
+        e["neues"] = stand
+        e.speichern()
+        rufe("NeuLesen")
+    a, = fenster(1)
+    try:
+        stelle(fassung)
+        assert warte(lambda: not karte()), "die Karte steht da, obwohl alles angesehen ist"
+        stelle("0.70.0")
+        assert warte(karte), "die Karte erscheint nicht"
+        assert x.aktiv == a, "die Karte nimmt dem Fenster die Tastatur weg"
+        subprocess.run(["rastona", "tue", "neues"], check=True)
+        assert warte(lambda: Einstellungen()["neues"] == fassung), "die Liste gilt nicht als angesehen"
+        taste("Escape")
+        time.sleep(.5)
+        assert not karte(), "die Karte kommt nach der Liste wieder"
+    finally:
+        stelle(alt)
+
+
 if __name__ == "__main__":
     schlecht = 0
     subprocess.run(["rastona", "tue", "rundgang-zu"], check=False)     # sonst liegt er bei einem frischen Konto über allem

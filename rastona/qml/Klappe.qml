@@ -19,7 +19,7 @@ Klappfenster {
         active: klappe.gemeint
         sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,
                             bildschirme: bildschirme, ausschalten: ausschalten,
-                            schublade: schublade, diktat: diktat, zeichen: zeichen, film: film, ki: ki, setups: setups })[K.modus] || skins
+                            schublade: schublade, diktat: diktat, zeichen: zeichen, film: film, ki: ki, setups: setups, neues: neues })[K.modus] || skins
         onLoaded: item.forceActiveFocus()
         Keys.onEscapePressed: K.klappe_zu()
     }
@@ -52,4 +52,5 @@ Klappfenster {
     Component { id: film; Filmwahl {} }
     Component { id: ki; KiFeld {} }
     Component { id: setups; Setupwahl {} }
+    Component { id: neues; NeuesListe {} }
 }

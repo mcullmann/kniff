@@ -353,7 +353,9 @@
    "teile": [{"block": "Setupliste", "mehr": true}, {"titel": "Beim Anmelden", "optionen": [
       {"id": "setup.anmelden", "name": "Nach dem Anmelden beginnt Rastona", "hilfe": "„Mit allem, was zuletzt offen war“ macht dort weiter, wo du aufgehört hast.", "art": "wahl", "werte": "setups", "vor": "", "worte": "autostart sitzung weitermachen anmelden login starten"}]}]},
   {"id": "updates", "gruppe": "Programme", "name": "Updates und Programme", "bild": "runterladen", "text": "Aktualisieren, installieren, entfernen", "worte": "aktualisierung automatisch neue fassung version software installieren deinstallieren treiber paket flatpak flathub appimage snap aur copr ppa deb rpm store funktionen handbuch pakete abwählen assistent laden herunterladen anleitung windows exe msi wine setup",
-   "teile": [{"titel": "Aktualisieren", "liste": "updates"}, {"titel": "Installieren und entfernen", "liste": "software"},
+   "teile": [{"titel": "Aktualisieren", "liste": "updates"},
+    {"titel": "Neu in Rastona", "optionen": [
+      {"id": "neues.zeigen", "name": "Nach einem Update zeigen, was neu ist", "hilfe": "Eine kleine Karte am Rand des Bildschirms. Ansehen kannst du sie jederzeit: Tippe „Neu in Rastona“ ins Startmenü.", "art": "schalter", "vor": true, "worte": "neuerungen änderungen changelog"}]}, {"titel": "Installieren und entfernen", "liste": "software"},
     {"titel": "Windows-Programme", "liste": "windows"},
     {"titel": "Neue Windows-Programme", "optionen": [
       {"id": "windows.hinweis", "name": "Hilfe nach dem Herunterladen", "hilfe": "Liegt eine .exe oder .msi neu im Ordner Downloads, bietet Rastona an, sie Schritt für Schritt zu öffnen.", "art": "schalter", "vor": true, "worte": "exe msi wine"}]},

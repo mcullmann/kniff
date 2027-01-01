@@ -24,6 +24,7 @@ VORGABEN = {
     "kacheln": None,
     "schublade": "",        # Programm, das Win+^ öffnet
     "rundgang": "",         # rundgang.py: offen, bis ihn jemand beendet; leer, wer Rastona schon vorher hatte
+    "neues": "",            # Fassung, deren Neuerungen schon angesehen sind (neues.py)
     "anfang": {"fertig": [], "kapitel": "", "seite": 0, "gross": False, "start": False, "gelesen": [],
                "geloest": [], "quiz": [], "gefeiert": [], "spiel": True, "klasse": ""},     # „Erste Schritte“: geschaffte Kapitel, letzter Ort, große Schrift, nach dem Anmelden zeigen, gelesene Anleitungen; dazu gelöste Übungen, fehlerfreie Quiz, schon gezeigte Abzeichen, Sterne zeigen, Klassenordner (lernstand.py)
     "dateien": False,       # „Dateien“ ist einmal als Programm für Ordner eingetragen worden
