@@ -40,7 +40,7 @@ JEDES = {"name": "", "farbe": "", "immer": False, "ebene": "tisch", "schirm": ""
 GRENZEN = {"dx": (0, 20000), "dy": (0, 20000), "kbreite": (0, 4000), "khoehe": (0, 4000), "zoom": (50, 300), "deckkraft": (0, 100)}
 FORM = ("immer", "ebene", "schirm", "ecke", "oben", "zwei", "unter", "takt", "melden", "verkehr", "was")     # Felder, die mehr als das eine Widget angehen
 KLEINSTES = (140, 60)                   # Breite und Höhe, 0 heißt jeweils: von allein
-ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False,
+ALLGEMEIN = {"spalten": 3, "randzu": False, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False,
              "claude": ""}      # Adresse von Vikunja, sobald „Neues von Claude“ verbunden ist
 ANFANG = [["uhr", "wetter", "dateien"], ["kalender", "meldungen"], [], [], []]
 FARBEN = ["#3b82f6", "#e0533d", "#2ba56b", "#b45ad6", "#e39a13", "#17a2b8", "#d6457f", "#7a7f87"]
@@ -345,9 +345,9 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
             m.setze([{**w, "o": dict(w["o"])} for w in s])
         draussen = [{**w, "o": dict(w["o"])} for w in self.alle() if w["o"]["immer"]]
         self.grund.setze([w for w in draussen if w["o"]["ebene"] == "tisch"])
-        self.freie.setze([w for w in draussen if w["o"]["ebene"] != "tisch"])
+        self.freie.setze([w for w in draussen if w["o"]["ebene"] != "tisch" and not self.verborgen(w)])
         # Ein Wert mehr oder weniger, etwa beim Schieben eines Reglers, geht nur das eine Widget an.
-        form = ([[(w["id"], w["o"]["name"], *(w["o"].get(k) for k in FORM)) for w in s] for s in self.d["spalten"]], self.lage_als_text(), self.entfernt and self.entfernt[2]["id"])
+        form = ([[(w["id"], w["o"]["name"], *(w["o"].get(k) for k in FORM)) for w in s] for s in self.d["spalten"]], self.lage_als_text(), self.entfernt and self.entfernt[2]["id"], self.randZu)
         if form != self.form:
             self.form = form
             self.aufbauGeaendert.emit()
@@ -436,6 +436,8 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
         else:
             o["immer"] = False
         o.update(lage or {})
+        if o["immer"] and o["ebene"] == "platz":        # Wer etwas an den Rand legt, will es dort auch sehen.
+            self.d["allgemein"]["randzu"] = False
         self.geaendert()
         self.frische_auf(w)
         if w["art"] == "dateien":
@@ -500,6 +502,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
     def fensterDa(self, kennung, fenster):
         self.fenster[kennung] = {"fenster": fenster, "seite": "", "dicke": 0, "schirm": None}
         self.k.stelle_widgets()
+        fenster.setProperty("_q_showWithoutActivating", True)       # Wer gerade tippt, tippt im selben Programm weiter.
         fenster.show()
 
     @pyqtSlot(str)
@@ -537,7 +540,39 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
 
     def sichtbare(self):
         """Widgets, die gerade jemand sehen kann."""
-        return [w for w in self.alle() if self.offen or w["o"]["immer"]]
+        return [w for w in self.alle() if self.offen or w["o"]["immer"] and not self.verborgen(w)]
+
+    # ---- Alles am Rand mit einem Klick weg und wieder da. Platz, Größe und Inhalt bleiben, wie sie sind.
+    def verborgen(self, w):
+        return self.d["allgemein"]["randzu"] and w["o"]["immer"] and w["o"]["ebene"] == "platz"
+
+    @pyqtProperty(bool, notify=aufbauGeaendert)
+    def amRand(self):
+        """Ob überhaupt ein Widget am Rand angedockt ist, auch wenn es gerade versteckt ist"""
+        return any(w["o"]["immer"] and w["o"]["ebene"] == "platz" for w in self.alle())
+
+    @pyqtProperty(bool, notify=aufbauGeaendert)
+    def randZu(self):
+        return self.d["allgemein"]["randzu"]
+
+    @pyqtSlot(result=bool)
+    def randUm(self):
+        """Versteckt die Widgets am Rand oder holt sie zurück. Falsch, wenn dort keins ist."""
+        if not self.amRand:
+            return False
+        self.zeigeRand(self.randZu)
+        return True
+
+    def zeigeRand(self, an=True):
+        if self.randZu != an:
+            return
+        self.d["allgemein"]["randzu"] = not an
+        self.geaendert()
+        if an:
+            for w in self.alle():
+                if w["o"]["immer"] and w["o"]["ebene"] == "platz":
+                    self.frische_auf(w)
+        self.stelle_uhr()
 
     def geaendert(self):
         self.zeige_aufbau()

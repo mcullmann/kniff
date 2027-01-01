@@ -74,6 +74,7 @@ Window {
                     { trenner: true }] : [];
                 K.menueGezeigt({ zeilen: ordner.concat([
                     { name: "Widget hinzufügen …", bild: "plus", tun: () => Widgets.waehleFuerTisch() },
+                    ...(Widgets.amRand ? [{ name: Widgets.randZu ? "Widgets am Rand zeigen" : "Widgets am Rand verstecken", bild: "randleiste", tun: "randwidgets" }] : []),
                     { name: "Setups …", tun: "setups", bild: "stapel" },
                     { name: "Bildschirme einstellen …", tun: "einstellungen-bildschirm", bild: "monitor" },
                     { name: "Skin wählen …", tun: "skins", bild: "pinsel" },

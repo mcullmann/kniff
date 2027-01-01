@@ -6898,6 +6898,34 @@ msgid "Aus Versehen gelöscht? Klick auf den Stift und auf „Verwalten“. Dort
 msgstr "Yanlışlıkla mı sildin? Önce kaleme, sonra “Yönet” düğmesine tıkla. Orada çöp kutusunda duruyor."
 
 #: rastona/daten/anleitungen.json
+msgid "Widgets am Rand"
+msgstr "Kenardaki widget’lar"
+
+#: rastona/daten/anleitungen.json
+msgid "Widgets neben deinen Fenstern, mit einem Klick weg und wieder da."
+msgstr "Pencerelerinin yanındaki widget’lar. Tek tıkla gider, tek tıkla geri gelir."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick mit der rechten Maustaste auf ein Widget."
+msgstr "Bir widget’a farenin sağ düğmesiyle tıkla."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle „Am rechten Rand, Fenster daneben“."
+msgstr "“Sağ kenarda, pencereler yanında” seçeneğini seç."
+
+#: rastona/daten/anleitungen.json
+msgid "Neben der Uhr ist jetzt ein neuer Knopf. Ein Klick versteckt alle Widgets am Rand."
+msgstr "Saatin yanında artık yeni bir düğme var. Bir tık kenardaki bütün widget’ları gizler."
+
+#: rastona/daten/anleitungen.json
+msgid "Noch ein Klick holt sie zurück. Mit der Tastatur: {t:randwidgets}."
+msgstr "Bir tık daha onları geri getirir. Klavyeyle: {t:randwidgets}."
+
+#: rastona/daten/anleitungen.json
+msgid "Widgets öffnen"
+msgstr "Widget’ları aç"
+
+#: rastona/daten/anleitungen.json
 msgid "Dateien: hineinsehen und zurücknehmen"
 msgstr "Dosyalar: içine bak ve geri al"
 
@@ -7516,10 +7544,6 @@ msgstr "Saate, sonra kaleme ve “Widget ekle” düğmesine tıkla."
 #: rastona/daten/anleitungen.json
 msgid "Nimm „Passwörter“ und öffne deine Sammlung."
 msgstr "“Parolalar”ı al ve koleksiyonunu aç."
-
-#: rastona/daten/anleitungen.json
-msgid "Widgets öffnen"
-msgstr "Widget’ları aç"
 
 #: rastona/daten/anleitungen.json rastona/shell.py
 msgid "Was füllt den Rechner?"
@@ -14349,6 +14373,26 @@ msgstr "Hemen bankamı ararım."
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Doğru. Sonra parolaları değiştir, kanıtları sakla ve şikâyette bulun."
 
+#: rastona/daten/neues.json rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml
+msgid "Widgets am Rand verstecken"
+msgstr "Kenardaki widget’ları gizle"
+
+#: rastona/daten/neues.json
+msgid "Ein Klick, und die Widgets am Bildschirmrand sind weg. Noch ein Klick holt sie zurück."
+msgstr "Bir tıkla ekranın kenarındaki widget’lar gider. Bir tık daha onları geri getirir."
+
+#: rastona/daten/neues.json
+msgid "Der Knopf dafür steht neben der Uhr, sobald ein Widget am Rand liegt."
+msgstr "Kenarda bir widget olur olmaz düğmesi saatin yanında belirir."
+
+#: rastona/daten/neues.json
+msgid "Deine Fenster bekommen den Platz. Beim Zurückholen ist alles wie vorher."
+msgstr "Yer pencerelerine kalır. Geri getirince her şey eskisi gibidir."
+
+#: rastona/daten/neues.json
+msgid "Mit der Tastatur geht es auch: Win + Umschalt + W."
+msgstr "Klavyeyle de olur: Win + Shift + W."
+
 #: rastona/daten/neues.json
 msgid "Kamera im Großformat"
 msgstr "Kamera büyük boyda"
@@ -15176,6 +15220,14 @@ msgstr "Yalnızca biri bitmek üzereyken"
 #: rastona/daten/optionen.json
 msgid "Nicht zeigen"
 msgstr "Gösterme"
+
+#: rastona/daten/optionen.json
+msgid "Knopf für Widgets am Rand"
+msgstr "Kenardaki widget’lar için düğme"
+
+#: rastona/daten/optionen.json
+msgid "Er steht neben der Uhr, sobald ein Widget am Rand liegt. Ein Klick versteckt sie, noch ein Klick holt sie zurück."
+msgstr "Kenarda bir widget olur olmaz saatin yanında belirir. Bir tık gizler, bir tık daha geri getirir."
 
 #: rastona/daten/optionen.json
 msgid "Leiste festhalten"
@@ -30758,6 +30810,10 @@ msgstr ""
 "\n"
 "Pil % {0}{1}"
 
+#: rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/Zeit.qml
+msgid "Widgets am Rand zeigen"
+msgstr "Kenardaki widget’ları göster"
+
 #: rastona/qml/Leiste.qml
 msgid "Uhr, Kalender und Meldungen"
 msgstr "Saat, takvim ve bildirimler"
@@ -43352,6 +43408,10 @@ msgstr "Başlatıcı engellendi"
 msgid "Bitte im Dateiverwalter mit der rechten Maustaste erlauben, dass diese Datei startet."
 msgstr "Lütfen dosya yöneticisinde farenin sağ düğmesiyle bu dosyanın başlamasına izin ver."
 
+#: rastona/shell.py
+msgid "Am Rand liegt noch kein Widget"
+msgstr "Kenarda henüz widget yok"
+
 #. {0} = rest
 #: rastona/shell.py
 msgid "Platz {0} ist noch leer"
@@ -44266,6 +44326,10 @@ msgstr "Komut alanı"
 #: rastona/tasten.py
 msgid "Kalender und Widgets"
 msgstr "Takvim ve widget’lar"
+
+#: rastona/tasten.py
+msgid "Widgets am Rand verstecken und zeigen"
+msgstr "Kenardaki widget’ları gizle ve göster"
 
 #: rastona/tasten.py
 msgid "Setup: zurück zum Stand davor"

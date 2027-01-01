@@ -457,6 +457,11 @@ def widget_am_rand():
         assert warte(lambda: x.aktiv == a)
         taste("super+Up")
         assert warte(lambda: x.rahmen(a)[2] <= breit - 308), ("Das große Fenster liegt unter dem Widget", x.rahmen(a))
+        taste("super+shift+w")
+        assert warte(lambda: x.frei(0)[2] == breit and x.rahmen(a)[2] > breit - 308), ("Versteckt gibt das Widget seinen Platz nicht her", x.frei(0), x.rahmen(a))
+        taste("super+shift+w")
+        assert warte(lambda: x.frei(0)[2] == breit - 308 and x.rahmen(a)[2] <= breit - 308), ("Das Widget kommt nicht zurück", x.frei(0), x.rahmen(a))
+        assert x.aktiv == a, "Das Zurückholen nimmt dem Fenster den Fokus"
     finally:
         lege_widgets(alt)
     assert warte(lambda: x.frei(0)[2] == breit, 8), ("Der Rand bleibt belegt", x.frei(0))

@@ -153,6 +153,8 @@ class Neues(QObject):
         w = self.widget(art)
         if w and w["o"]["immer"]:
             self.k.klappe_zu()
+            if self.k.widgets.verborgen(w):
+                self.k.widgets.zeigeRand()
             if w["o"]["ebene"] == "tisch" and self.k.x.sichtbare(alle=True):
                 self.k.tue("schreibtisch")
             QTimer.singleShot(400, lambda: self.rahme(w["id"]))

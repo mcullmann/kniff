@@ -737,6 +737,26 @@ class Aufbau(unittest.TestCase):
             widgets.Widgets.uebernimm(w, datei)
             self.assertEqual(w.d["allgemein"]["claude"], "https://geheim.example")
 
+    def test_rand_zu(self):
+        """Ein Aufruf versteckt alles am Rand, der nächste holt es unverändert zurück; der Rest bleibt, wo er ist."""
+        W = widgets.Widgets
+
+        class W2:
+            verborgen, zeigeRand, randUm, sichtbare, alle = W.verborgen, W.zeigeRand, W.randUm, W.sichtbare, W.alle
+            amRand, randZu = property(lambda s: W.amRand.fget(s)), property(lambda s: W.randZu.fget(s))
+            offen, geaendert, frische_auf, stelle_uhr = False, mock.Mock(), mock.Mock(), mock.Mock()
+        w = W2()
+        w.d = widgets.gueltig({"spalten": [[{"id": "a", "art": "notiz", "o": {"immer": True, "ebene": "platz", "ecke": "ro"}}, {"id": "b", "art": "notiz", "o": {"immer": True, "ebene": "vorn", "ecke": "ro"}}]]})
+        vorher = json.dumps(w.d, sort_keys=True)
+        self.assertTrue(w.randUm())
+        self.assertEqual([x["id"] for x in w.sichtbare()], ["b"])
+        self.assertTrue(widgets.gueltig(w.d)["allgemein"]["randzu"], "übersteht die Abmeldung")
+        self.assertTrue(w.randUm())
+        self.assertEqual(json.dumps(w.d, sort_keys=True), vorher)
+        w.d["spalten"][0].pop(0)
+        self.assertFalse(w.randUm(), "Am Rand liegt nichts")
+        self.assertFalse(w.randZu)
+
     def test_andocken(self):
         w = mock.MagicMock(masse={"a": (344, 300)})
         d = widgets.gueltig({"spalten": [[{"id": "a", "art": "kalender"}, {"id": "b", "art": "notiz"}]]})["spalten"][0]

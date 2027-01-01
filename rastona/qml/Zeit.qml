@@ -90,6 +90,7 @@ FocusScope {
             elide: Text.ElideRight
             text: feld.wahl ? "Widget hinzufügen" : feld.bastler ? "Für Experten" : feld.liste ? "Widgets verwalten" : feld.aendern && !Widgets.rueckholbar ? "Zieh die Widgets, wohin du magst" : feld.jetzt.toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM")
         }
+        Bildknopf { visible: Widgets.amRand && !feld.aendern && !feld.unterseite; bild: "randleiste"; groesse: 18; text: Widgets.randZu ? "Widgets am Rand zeigen" : "Widgets am Rand verstecken"; onClicked: Widgets.randUm() }
         Bildknopf { visible: !feld.aendern && !feld.unterseite; bild: "neustart"; groesse: 18; text: "Neu laden"; onClicked: Widgets.neuLaden() }
         Bildknopf { visible: !feld.aendern && !feld.unterseite; bild: "stift"; groesse: 18; text: "Widgets ändern"; onClicked: feld.aendern = true }
         Knopf { visible: !feld.wahl && !feld.bastler && !feld.liste && Widgets.rueckholbar !== ""; bild: "widerruf"; text: feld.sichtbar > 1 ? Widgets.rueckholbar + " zurückholen" : "Zurückholen"; onClicked: Widgets.zurueckholen() }

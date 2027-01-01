@@ -6892,6 +6892,34 @@ msgid "Aus Versehen gelöscht? Klick auf den Stift und auf „Verwalten“. Dort
 msgstr "Supprimé par erreur ? Clique sur le crayon, puis sur « Gérer ». Il est là, dans la corbeille."
 
 #: rastona/daten/anleitungen.json
+msgid "Widgets am Rand"
+msgstr "Widgets au bord"
+
+#: rastona/daten/anleitungen.json
+msgid "Widgets neben deinen Fenstern, mit einem Klick weg und wieder da."
+msgstr "Des widgets à côté de tes fenêtres, cachés ou affichés en un clic."
+
+#: rastona/daten/anleitungen.json
+msgid "Klick mit der rechten Maustaste auf ein Widget."
+msgstr "Fais un clic droit sur un widget."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle „Am rechten Rand, Fenster daneben“."
+msgstr "Choisis « Au bord droit, fenêtres à côté »."
+
+#: rastona/daten/anleitungen.json
+msgid "Neben der Uhr ist jetzt ein neuer Knopf. Ein Klick versteckt alle Widgets am Rand."
+msgstr "Il y a maintenant un nouveau bouton à côté de l’horloge. Un clic cache tous les widgets au bord."
+
+#: rastona/daten/anleitungen.json
+msgid "Noch ein Klick holt sie zurück. Mit der Tastatur: {t:randwidgets}."
+msgstr "Un autre clic les fait revenir. Avec le clavier : {t:randwidgets}."
+
+#: rastona/daten/anleitungen.json
+msgid "Widgets öffnen"
+msgstr "Ouvrir les widgets"
+
+#: rastona/daten/anleitungen.json
 msgid "Dateien: hineinsehen und zurücknehmen"
 msgstr "Fichiers : jeter un œil et annuler"
 
@@ -7510,10 +7538,6 @@ msgstr "Clique sur l’heure, puis sur le crayon et sur « Ajouter un widget ».
 #: rastona/daten/anleitungen.json
 msgid "Nimm „Passwörter“ und öffne deine Sammlung."
 msgstr "Prends « Mots de passe » et ouvre ta collection."
-
-#: rastona/daten/anleitungen.json
-msgid "Widgets öffnen"
-msgstr "Ouvrir les widgets"
 
 #: rastona/daten/anleitungen.json rastona/shell.py
 msgid "Was füllt den Rechner?"
@@ -14343,6 +14367,26 @@ msgstr "J’appelle tout de suite ma banque."
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Juste. Ensuite, change les mots de passe, garde les preuves et porte plainte."
 
+#: rastona/daten/neues.json rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml
+msgid "Widgets am Rand verstecken"
+msgstr "Cacher les widgets au bord"
+
+#: rastona/daten/neues.json
+msgid "Ein Klick, und die Widgets am Bildschirmrand sind weg. Noch ein Klick holt sie zurück."
+msgstr "Un clic, et les widgets au bord de l’écran disparaissent. Un autre clic les fait revenir."
+
+#: rastona/daten/neues.json
+msgid "Der Knopf dafür steht neben der Uhr, sobald ein Widget am Rand liegt."
+msgstr "Le bouton est à côté de l’horloge dès qu’un widget se trouve au bord."
+
+#: rastona/daten/neues.json
+msgid "Deine Fenster bekommen den Platz. Beim Zurückholen ist alles wie vorher."
+msgstr "Tes fenêtres profitent de la place. Quand ils reviennent, tout est comme avant."
+
+#: rastona/daten/neues.json
+msgid "Mit der Tastatur geht es auch: Win + Umschalt + W."
+msgstr "Ça marche aussi avec le clavier : Win + Maj + W."
+
 #: rastona/daten/neues.json
 msgid "Kamera im Großformat"
 msgstr "La caméra en grand format"
@@ -15170,6 +15214,14 @@ msgstr "Seulement quand une est presque vide"
 #: rastona/daten/optionen.json
 msgid "Nicht zeigen"
 msgstr "Ne pas afficher"
+
+#: rastona/daten/optionen.json
+msgid "Knopf für Widgets am Rand"
+msgstr "Bouton pour les widgets au bord"
+
+#: rastona/daten/optionen.json
+msgid "Er steht neben der Uhr, sobald ein Widget am Rand liegt. Ein Klick versteckt sie, noch ein Klick holt sie zurück."
+msgstr "Il est à côté de l’horloge dès qu’un widget se trouve au bord. Un clic les cache, un autre les fait revenir."
 
 #: rastona/daten/optionen.json
 msgid "Leiste festhalten"
@@ -30734,6 +30786,10 @@ msgstr ""
 "\n"
 "Batterie {0} %{1}"
 
+#: rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/Zeit.qml
+msgid "Widgets am Rand zeigen"
+msgstr "Afficher les widgets au bord"
+
 #: rastona/qml/Leiste.qml
 msgid "Uhr, Kalender und Meldungen"
 msgstr "Heure, calendrier et notifications"
@@ -43286,6 +43342,10 @@ msgstr "Lanceur bloqué"
 msgid "Bitte im Dateiverwalter mit der rechten Maustaste erlauben, dass diese Datei startet."
 msgstr "Dans le gestionnaire de fichiers, autorise ce fichier à démarrer avec le bouton droit de la souris."
 
+#: rastona/shell.py
+msgid "Am Rand liegt noch kein Widget"
+msgstr "Il n’y a pas encore de widget au bord"
+
 #. {0} = rest
 #: rastona/shell.py
 msgid "Platz {0} ist noch leer"
@@ -44200,6 +44260,10 @@ msgstr "Champ de commande"
 #: rastona/tasten.py
 msgid "Kalender und Widgets"
 msgstr "Calendrier et widgets"
+
+#: rastona/tasten.py
+msgid "Widgets am Rand verstecken und zeigen"
+msgstr "Cacher et afficher les widgets au bord"
 
 #: rastona/tasten.py
 msgid "Setup: zurück zum Stand davor"

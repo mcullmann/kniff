@@ -76,7 +76,10 @@ Item {
     readonly property bool meldet: meldeort !== "" || !zweit && !["info", "lage", "uhr"].some(k => drueben.includes(k))
     readonly property int meldeplatz: meldeort ? platz(meldeort) - 4 : inhalt.length * block + 5
     // Akkus von Maus, Tastatur und Kopfhörern stehen direkt vor dem Netz, sonst vor der Uhr oder nach den kleinen Symbolen; bei zwei Leisten nur in einer.
-    readonly property string zubehoerort: { const k = ["lage", "uhr", "info"].find(k => hat(k) || drueben.includes(k) || zweit && w.inhalt.split(",").includes(k)); return k && hat(k) ? k : ""; }
+    readonly property string zubehoerort: hierErst(["lage", "uhr", "info"])
+    // Der Knopf für die Widgets am Rand steht direkt vor der Uhr.
+    readonly property string randort: hierErst(["uhr", "lage", "info"])
+    function hierErst(teile) { const k = teile.find(k => hat(k) || drueben.includes(k) || zweit && w.inhalt.split(",").includes(k)); return k && hat(k) ? k : ""; }
     function spalte(n) { return hochkant ? 0 : n; }
     function zeile(n) { return hochkant ? n : 0; }
     readonly property bool dehnbar: hat("tipp") || hat("luft")
@@ -1024,13 +1027,27 @@ Item {
                 }
             }
 
+            // ------------------------------------------------ Widgets am Rand: weg und wieder da. Nur wenn dort welche sind.
+            Leistenknopf {
+                readonly property int ort: leiste.platz(leiste.randort) + ({ uhr: 1, lage: 2, info: 191 }[leiste.randort] || 0)
+                visible: leiste.w.randknopf && leiste.randort !== "" && Widgets.amRand
+                leiste: raster.leiste
+                breite: 34
+                zeichen: "randleiste"
+                name: Widgets.randZu ? "Widgets am Rand zeigen" : "Widgets am Rand verstecken"
+                gedrueckt: !Widgets.randZu
+                tun: "randwidgets"
+                Layout.column: leiste.spalte(ort)
+                Layout.row: leiste.zeile(ort)
+            }
+
             // ------------------------------------------------ Uhr
             Item {
                 id: uhr
                 property date jetzt: new Date()
                 visible: leiste.hat("uhr")
-                Layout.column: leiste.spalte(leiste.platz("uhr") + 1)
-                Layout.row: leiste.zeile(leiste.platz("uhr") + 1)
+                Layout.column: leiste.spalte(leiste.platz("uhr") + 2)
+                Layout.row: leiste.zeile(leiste.platz("uhr") + 2)
                 readonly property bool eine: !leiste.hochkant && (leiste.w.uhrzeilen === "eine" || leiste.zweit && leiste.dicke < 38)
                 function woche(d) {     // nach ISO 8601: Die Woche gehört zu dem Jahr, in dem ihr Donnerstag liegt.
                     const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));

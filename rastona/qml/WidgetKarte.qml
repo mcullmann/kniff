@@ -56,6 +56,7 @@ Item {
             ...(o.immer && Widgets.schirme.length ? [{ trenner: true }] : []),
             ...(b.saetze.length > 1 ? [{ name: "Zusammenstellung", bild: "stapel", unter: b.saetze.map(s => ({ name: s.name, bild: s.bild, haken: s.id === b.satz, tun: () => Widgets.waehleSatz(s.id) })) }] : []),
             { name: "Größe wieder von allein", bild: "widerruf", aktiv: o.immer && (o.kbreite > 0 || o.khoehe > 0), tun: () => Widgets.lege(i, { kbreite: 0, khoehe: 0 }) },
+            ...(ort === "links" || ort === "rechts" || ort === "oben" ? [{ name: "Widgets am Rand verstecken", bild: "randleiste", tun: () => K.tue("randwidgets") }] : []),
             { name: "Alle Widgets festhalten", bild: "schloss", haken: Widgets.allgemein.festgestellt, tun: () => Widgets.allgemeinSetzen("festgestellt", !Widgets.allgemein.festgestellt) },
             { name: "Widget hinzufügen …", bild: "plus", tun: () => tisch ? Widgets.waehleFuerTisch() : zeit.wahl = true },
             { trenner: true },

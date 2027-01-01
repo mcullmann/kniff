@@ -1463,6 +1463,10 @@ class Kern(QObject):
             else:
                 self.rundgang.zeige()
             return True
+        if aktion == "randwidgets":
+            if not self.widgets.randUm():
+                self.einblendung.emit("randleiste", -1, "Am Rand liegt noch kein Widget")
+            return True
         if aktion == "netztaste":
             self.regelung.knopf()
             return True

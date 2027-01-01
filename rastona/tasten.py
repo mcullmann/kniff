@@ -12,7 +12,7 @@ VORGABE = {
     "Win+space": "befehle", "Win+n": "schnell", "Win+u": "setups", "Win+c": "zeit", "Win+f": "spielmodus", "Win+l": "sperren", "Win+e": "dateien", "Win+r": "befehle", "Win+i": "einstellungen",
     "Win+p": "bildschirme", "Win+Tab": "ueberblick", "Win+asciicircum": "schublade", "Win+Umschalt+asciicircum": "schubladenwahl",
     "Win+g": "stapeln", "Win+Umschalt+g": "entstapeln", "Win+Next": "reiter-vor", "Win+Prior": "reiter-zurueck",
-    "Win+h": "diktieren", "Win+Umschalt+space": "sprachsteuerung", "Win+Umschalt+e": "ki-einfach", "Win+Umschalt+b": "ki-bild", "Win+Umschalt+r": "film", "Win+Umschalt+t": "text",
+    "Win+h": "diktieren", "Win+Umschalt+space": "sprachsteuerung", "Win+Umschalt+e": "ki-einfach", "Win+Umschalt+b": "ki-bild", "Win+Umschalt+r": "film", "Win+Umschalt+t": "text", "Win+Umschalt+w": "randwidgets",
     "Win+Strg+Left": "flaeche-zurueck", "Win+Strg+Right": "flaeche-vor",
     "Win+Umschalt+Left": "tausche-links", "Win+Umschalt+Right": "tausche-rechts",
     "Win+Umschalt+Up": "tausche-oben", "Win+Umschalt+Down": "tausche-unten",
@@ -51,7 +51,7 @@ AKTIONEN = [
     ("Arbeitsflächen", [("flaeche-vor", "Nächste Arbeitsfläche"), ("flaeche-zurueck", "Vorige Arbeitsfläche")]
         + [(f"flaeche-{i}", f"Zur Arbeitsfläche {i}") for i in range(1, 10)] + [(f"bringe-{i}", f"Fenster auf Arbeitsfläche {i} legen") for i in range(1, 10)]),
     ("Öffnen", [
-        ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"),
+        ("start", "Startmenü"), ("befehle", "Befehlsfeld"), ("ablage", "Zwischenablage"), ("schnell", "Schnell einstellen"), ("zeit", "Kalender und Widgets"), ("randwidgets", "Widgets am Rand verstecken und zeigen"),
         ("dateien", "Dateien"), ("terminal", "Terminal"), ("skins", "Skins"), ("setups", "Setups: alles auf einmal öffnen"), ("setup-zurueck", "Setup: zurück zum Stand davor"), ("karte", "Tastaturkarte"), ("tricks", "Trick-Sammlung"), ("neues", "Neu in Rastona"), ("rundgang", "Rundgang"), ("erste-schritte", "Erste Schritte am Computer"), ("zeichen", "Smileys und Zeichen"),
         ("schnellmenue", "Schnellmenü neben dem Startknopf"), ("fresser", "Fresser: Was füllt den Rechner?"), ("verschluesseln", "Verschlüsseln und Geheimfächer"), ("handy", "Handy verbinden"), ("fehlersuche", "Fehlersuche: Was klappt nicht?"), ("backup", "Backup: sichern und zurückholen"), ("qr", "Kopiertes als QR-Code zeigen"), ("hintergrundbild", "Hintergrundbild wählen"),
         ("einstellungen", "Einstellungen"), ("einstellungen-bildschirm", "Einstellungen: Bildschirme"), ("einstellungen-bluetooth", "Einstellungen: Bluetooth"),

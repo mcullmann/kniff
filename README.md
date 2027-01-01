@@ -64,6 +64,7 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/
 | Win + G | Fensterstapel: weitere Fenster als Reiter an denselben Platz legen |
 | Win + Bild ab / auf, Win + Umschalt + G | im Stapel blättern, Fenster vom Stapel nehmen |
 | Win + Umschalt + T | Text aus einem Bildschirmbereich kopieren |
+| Win + Umschalt + W | Widgets am Bildschirmrand verstecken und wieder zeigen |
 | Win + H halten | diktieren (wahlweise: einmal drücken beginnt, noch einmal beendet) |
 | Win + D, Win + M | Schreibtisch zeigen |
 | Win + V, dann 1 … 9 | kopierten Inhalt oder festen Text auswählen und einfügen |
@@ -311,6 +312,8 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 ![Widgets verwalten: Zusammenstellungen, Platz jedes Widgets und Papierkorb](docs/bilder/widgets-verwalten.png)
 
 **Widgets auf dem Schreibtisch.** Jedes Widget lässt sich über die Nadel, durch Ziehen aus der Fläche oder über „Widget hinzufügen“ im Menü des Schreibtischs dauerhaft ablegen. Dort wird es an jeder freien Stelle angefasst und verschoben, an Kanten und Ecken in der Größe verändert; Kanten rasten am Bildschirmrand und aneinander ein, mit gedrückter Alt-Taste nicht. Je nach Inhalt vergrößert sich die Darstellung oder die Zahl der Einträge. Ein Rechtsklick bietet fünf Lagen an: hinter den Fenstern, immer im Vordergrund sowie angedockt am linken, rechten oder oberen Rand. Angedockte Widgets belegen einen Streifen, den große und angeordnete Fenster frei lassen; dieselbe Wirkung hat das Ziehen, bis das Widget den Rand berührt. Vom Rand gelöst, bleibt es im Vordergrund. Am oberen Rand liegen mehrere Widgets nebeneinander zwischen den seitlich angedockten; ihre Höhe ist dort ohne eigene Vorgabe auf 40 % der freien Fläche begrenzt, darüber hinaus wird gerollt. Sind mehrere Bildschirme angeschlossen, gilt das Andocken für jeden einzeln, auch an der Grenze zwischen zweien: Dort dockt ein Widget an, wenn seine Kante beim Loslassen auf der Grenze liegt. Kontextmenü und Einstellungen des Widgets bieten zusätzlich die Wahl des Bildschirms. Die Nadel neben dem Zahnrad wechselt zwischen Vordergrund und Hintergrund. Gelöscht wird ein Widget an jedem Ort über das x in seiner Ecke, das Kontextmenü oder seine Einstellungen; anschließend lässt es sich samt Inhalt über eine Meldung, in der Fläche hinter der Uhr über eine Schaltfläche, zurückholen. „Alle Widgets festhalten“ sperrt Lage und Größe und blendet das x aus. Gespeichert werden Bildschirm, nächstgelegene Ecke und Abstand, sodass ein Widget nach einem Wechsel der Auflösung erreichbar bleibt.
+
+**Widgets am Rand verstecken.** Sobald ein Widget am Bildschirmrand angedockt ist, erscheint neben der Uhr ein Knopf. Ein Klick darauf blendet alle angedockten Widgets aus und gibt den Platz an die Fenster zurück, ein weiterer stellt sie mit unveränderter Lage, Größe und Füllung wieder her. Dasselbe bewirken `Win + Umschalt + W`, das Menü des Schreibtischs und `rastona tue randwidgets`. Der Zustand bleibt über die Abmeldung hinaus erhalten; wird ein weiteres Widget angedockt, erscheinen alle wieder. Der Knopf lässt sich unter „Anpassen“ abschalten.
 
 ![Widgets auf dem Schreibtisch, rechts angedockt](docs/bilder/widgets-schreibtisch.png)
 
