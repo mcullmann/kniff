@@ -133,6 +133,7 @@ class Grenzen(Heim):
     @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
     def test_verweise_nach_draussen_stehen_im_protokoll(self):
         u = self.heim / "Bilder/Urlaub"
+        time.sleep(.1)       # „flucht“ muss älter sein als die Kulanz von 50 ms in neue_verweise()
         self.lauf(f"ln -s {self.heim}/geheim.txt {u}/zeiger; ln -s {u}/x {u}/drinnen")
         self.assertIn(f"Verweis nach draußen angelegt: {u}/zeiger führt zu {self.heim}/geheim.txt", self.protokoll())
         self.assertNotIn("drinnen", self.protokoll())
