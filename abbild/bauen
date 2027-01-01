@@ -119,9 +119,9 @@ set color_normal=white/black
 set color_highlight=black/light-gray
 
 ENDE
-sed -i 's/^\( *\)top = 52%/\1top = 46%/; s/height = 48%-80/height = 54%-90/; s/left = 10%/left = 30%/; s/width = 80%/width = 60%/' "$neu/boot/grub/live-theme/theme.txt"
-sed '/^label /,$d; s/^menu title.*/menu title Rastona/; s/^timeout .*/timeout 150/; s/^MENU ROWS.*/MENU ROWS 11/I' "$l" > "$l.neu"
-printf 'default de\n' >> "$l.neu"
+sed -i 's/^\( *\)top = 52%/\1top = 46%/; s/height = 48%-80/height = 54%-90/; s/left = 10%/left = 30%/; s/width = 80%/width = 60%/; s/item_color = "#a8a8a8"/item_color = "#e6f4f2"/; s/selected_item_color= "#ffffff"/selected_item_color= "#ffd9a8"/; s/item_height = 16/item_height = 20/' "$neu/boot/grub/live-theme/theme.txt"
+sed '/^label /,$d; /^default /Id; s/#50ffffff/#c0ffffff/; s/^menu title.*/menu title Sprache \/ Language/; s/^MENU VSHIFT .*/MENU VSHIFT 11/; s/^MENU TABMSGROW .*/MENU TABMSGROW 16/; s/^timeout .*/timeout 150/; s/^MENU ROWS.*/MENU ROWS 11/I' "$l" > "$l.neu"
+# Kein „default de“: Das überginge das Menü. Die Vorauswahl ist der erste Eintrag.
 echo "$sprachen" | while IFS='|' read -r n a s t g_name; do
     eintrag "Rastona - $n" "locale=$s.UTF-8 keyboard-configuration/layoutcode=$t userfullname=$g_name" "quiet splash"
     printf 'label %s\n\tmenu label Rastona - %s\n\tkernel /casper/vmlinuz\n\tappend initrd=/casper/initrd.lz locale=%s.UTF-8 keyboard-configuration/layoutcode=%s userfullname=%s %s quiet splash --\n\n' "$t" "$a" "$s" "$t" "$g_name" "$immer" >> "$l.neu"
@@ -145,12 +145,12 @@ fi
 ENDE
 cat >> "$l.neu" <<ENDE
 label sicher
-	menu label Startet nicht? Einfache Grafik / Safe graphics
+	menu label Startet nicht? / Trouble starting?
 	kernel /casper/vmlinuz
 	append initrd=/casper/initrd.lz $deutsch $immer $sicher --
 
 label platte
-	menu label Von der Festplatte starten / Boot from disk
+	menu label Festplatte / Boot from disk
 	com32 chain.c32
 	append hd0
 
