@@ -26,3 +26,15 @@ html{scroll-behavior:auto}
 .wi{position:relative}.wi em{position:absolute;right:16px;bottom:16px;padding:2px 11px;border-radius:99px;background:var(--akzent);color:var(--akzenttext);font-style:normal;font-weight:700;font-size:14px}
 @media(max-width:900px){.verw{grid-template-columns:minmax(0,1fr)}}
 .breit{margin:32px 0 0}.breit img{width:100%;height:auto;border-radius:12px;box-shadow:0 24px 50px -26px #000c}
+/* Programme */
+.pg{margin-top:38px;scroll-margin-top:28px}.sch .pg>h3{margin:0;font-size:25px}.sch .pr{max-width:none;margin-top:10px;padding:0;list-style:none}.sch .pr li{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:4px 28px;margin:0;padding:16px 0;border-top:1px solid var(--linie);scroll-margin-top:28px}.pr p{margin:0!important}.pr small{display:block;margin-top:5px;font-size:15px;color:var(--nebentext)}
+.pk>b,.pk label{font-size:18px}.pk label{display:flex;gap:12px;align-items:center;min-height:32px;cursor:pointer}.pk input{flex:none;width:24px;height:24px;accent-color:var(--akzent);cursor:pointer}.pk i{display:block;margin-top:4px;font-style:normal;font-size:15px;color:var(--nebentext)}.pr .da .pk{padding-left:36px}
+.anl nav .un{padding:3px 0 3px 18px;font-size:15px}.zaehl{margin-top:16px;padding-top:14px;border-top:1px solid var(--linie)}.anl nav .zaehl b{display:inline;margin:0;font-size:20px}.anl nav .zaehl a{color:var(--akzent);text-decoration:underline}
+@media(max-width:700px){.sch .pr li{grid-template-columns:minmax(0,1fr)}.pr .da .pk{padding-left:0}.anl nav .un{padding:8px 0 8px 18px}}
+/* Warum nicht mehr Windows */
+.satz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px clamp(28px,5vw,80px);align-items:center;padding:clamp(28px,3.5vw,44px) 0;border-top:1px solid var(--linie)}.vor+.satz{margin-top:36px}.satz h3{font-size:clamp(25px,2.8vw,36px);line-height:1.15;letter-spacing:-.02em}.satz p{margin-top:14px;font-size:18px;color:var(--nebentext)}.satz img{display:block;width:100%;height:auto;max-height:390px;object-fit:cover;object-position:0 0;border-radius:12px;box-shadow:0 24px 50px -26px #000c}
+.gegen{margin-top:32px}.gegen table{font-size:17px;min-width:620px;table-layout:fixed}.gegen th[scope=row]{width:22%;color:var(--text)}.gegen thead td{width:22%}.gegen thead th{font-size:20px;color:var(--text)}.gegen td{padding-right:28px;color:var(--nebentext)}.gegen td:last-child{color:var(--text);font-weight:600}
+sup{font-size:12px;line-height:0;margin-left:2px}sup a{display:inline-block;padding:2px}
+.offen{max-width:78ch;margin-top:28px;padding:0;list-style:none}.offen li{padding:16px 0;border-top:1px solid var(--linie);color:var(--nebentext)}.offen b{display:block;color:var(--text);font-size:19px}
+.los{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;margin-top:24px}.qk{margin-top:56px;font-size:20px}.qk~.quellen{margin-top:14px;padding-left:1.6em}.quellen li{scroll-margin-top:40px}.quellen li:target{outline:3px solid var(--akzent);outline-offset:4px}
+@media(max-width:760px){.satz{grid-template-columns:minmax(0,1fr)}}
