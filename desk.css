@@ -337,3 +337,4 @@
 .dk.h-sehen .fe.vorn>.kopf{background:#ffe100;color:#000}.dk.h-sehen .fe.vorn>.kopf button:not(.an){color:#000}.dk.h-sehen .hilfe,.dk.h-sehen .tx{font-size:19px}.dk.h-sehen .hk button{font-size:17px}.dk.h-sehen .hk b{font-size:20px}.dk.h-lesen .hilfe,.dk.h-lesen .tx{font-size:18px}.dk.h-lesen .hk button{font-size:16px}
 .dk.h-lesen *,.dk.h-blind *{transition:none!important}
 @media(prefers-reduced-motion:reduce){.hblitz{animation-duration:.9s}}
+.dk .hb{margin-top:22px;padding-top:14px;border-top:1.5px solid color-mix(in srgb,var(--ft) 26%,var(--fk));color:var(--fn)}.dk .hb>b{font-size:18px;color:var(--ft)}.dk .hb ul{margin:8px 0 0;padding-left:1.2em}.dk .hb li{margin-top:6px}.dk .hb li b{color:var(--ft)}

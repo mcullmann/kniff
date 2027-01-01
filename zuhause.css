@@ -64,3 +64,6 @@
 @media(max-width:900px){.schein{grid-template-columns:minmax(0,1fr)}.karte{min-height:0}}
 @media(max-width:620px){.arten{grid-template-columns:minmax(0,1fr)}.auch{grid-template-columns:minmax(0,1fr);gap:26px}.auch>div{display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:16px;align-items:start}.auch img{grid-row:1/3;margin:3px 0 0}.auch p{margin-top:3px}.bsp{gap:20px 14px}.bsp span{height:170px;padding:10px}.bsp img{max-height:150px}.nochkein{flex-direction:column;align-items:start}}
 .nachtband .hw h3{font-size:20px;letter-spacing:0}.mini{padding-inline:0}
+/* Barrierefrei: was noch kommt */
+.bald{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px clamp(28px,5vw,72px);margin-top:32px;padding:0;list-style:none}.bald li{padding-top:16px;border-top:2px solid var(--linie);color:var(--nebentext)}.bald b{display:block;color:var(--text);font-size:20px}#barrierefrei .knopf{margin-top:24px}
+@media(max-width:760px){.bald{grid-template-columns:minmax(0,1fr);gap:16px}}
