@@ -36,7 +36,9 @@
 .dk .links .app{min-height:58px;width:100%;font-size:11.500px}
 .dk .app img,.dk .app svg.bild{width:var(--sb);height:var(--sb)}
 .dk .linien .app{border-right:1px solid color-mix(in srgb,var(--bart) 14%,transparent)}
-.dk .app:hover img{transform:translateY(-2px)}.dk .app img{transition:transform .12s}
+.dk .app:hover img{transform:translateY(-3px) scale(1.09)}.dk .app:active img{transform:scale(.94)}.dk .app img{transition:transform .22s cubic-bezier(.3,1.7,.5,1)}
+.dk .inhalt .app img,.dk .inhalt .app svg.bild{transition:none;transform-origin:50% 100%}.dk .inhalt .app:hover{background:none}
+.dk .dn{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);padding:5px 12px;border-radius:8px;background:#1d1d21e0;color:#fff;font:600 13px/1.3 inherit;font-family:inherit;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;box-shadow:0 4px 14px #0005}
 .dk .app:hover{background:color-mix(in srgb,var(--bart) 10%,transparent)}
 .dk .app::after{content:"";position:absolute;left:50%;bottom:0;width:0;height:3px;background:var(--bara);transform:translateX(-50%);transition:width .15s}
 .dk .links .app::after{left:0;top:50%;bottom:auto;width:3px!important;height:0;transform:translateY(-50%)}
@@ -311,3 +313,10 @@
 .dk .wwu{text-align:center}.dk .wwu h5{text-align:left}.dk .wwu>div{display:flex;justify-content:center;gap:12px;margin:4px 0 12px}.dk .wuerfel{width:58px;height:58px;padding:9px;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;border-radius:12px;background:#fff}.dk .wuerfel i{width:10px;height:10px;border-radius:50%}.dk .wuerfel .an{background:#20262b}.dk .wwu .gl{min-height:36px;padding-inline:16px}
 .dk .wum{display:flex;align-items:center;gap:10px}.dk .wum .wf{width:110px;margin:0}.dk .werg{display:inline-block;margin-top:8px;font-size:26px}
 .dk .dwi .gl{background:var(--ka)!important;color:var(--kat);font-weight:700}.dk .dwi button{border-radius:min(var(--krad),8px)}
+
+/* Klarsicht: Namen neben den Symbolen, große Schrift, blaue Titelleiste am vorderen Fenster */
+.dk.klar .bar{border-top:2px solid var(--bara)}.dk.klar:not(.eng) .unten .st{width:auto;display:flex;align-items:center;gap:14px;padding-inline:26px 30px;color:#fff;font-size:23px}
+.dk.klar:not(.eng) .unten .app:not([data-korb]){width:auto;display:flex;gap:13px;padding-inline:20px;font-size:19px;white-space:nowrap}.dk.klar .app.offen{background:var(--feld)}
+.dk.klar .uhr{font-size:23px}.dk.klar .uhr small{font-size:16px}.dk.klar .kiz{font-size:17px}.dk.klar .abf{display:none}
+.dk.klar .fe{font-size:18px}.dk.klar .fe .kopf{height:54px;background:var(--fk);background:#dfe4e8}.dk.klar .fe.vorn .kopf{background:#0b4a94;color:#fff}.dk.klar .fe.vorn .kopf .rt:not(.an){color:#fff}.dk.klar .fe.vorn .kopf .rt.an{color:var(--ft)}.dk.klar .kb{width:46px;height:44px}
+.dk.klar .sm{font-size:19px}.dk.klar .sm .az button{min-height:50px;font-size:19px}.dk.klar .sm .kg button{font-size:18px}.dk.klar .wg{font-size:17px}

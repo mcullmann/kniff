@@ -1,4 +1,4 @@
-/* „Mein Zuhause“ zum Anfassen und die nachgemachte E-Mail aus dem Internetkurs. Alles nur in dieser Seite, nichts geht ins Netz. */
+/* „Mein Zuhause“ zum Anfassen. Alles nur in dieser Seite, nichts geht ins Netz. */
 {const $=q=>document.querySelector(q),H=$('#hb'),G={
  robbi:['Robbi','#35b5c9','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M5 8h14"/>'],
  steh:['Stehlampe','#ffb35c','<path d="M8 3h8l3 8H5zM12 11v10M8 21h8"/>'],
@@ -27,13 +27,4 @@ $('.hw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.tag)Object.assign(z,{steh:1,kueche:1,rollo:0,grad:21.5});
  male()});
 $('#hhell').addEventListener('input',e=>{z.hell=+e.target.value;z.steh=z.hell>0?1:0;male()});
-fahr(626);male();
-/* E-Mail zum Üben */
-const L=[['Von: Blockwelt Team &lt;hilfe@blockwelt.sicher-konto.beispiel&gt;',1,'Richtig. Die Seite heißt hier „sicher-konto“, nicht „blockwelt“. Schau immer auf das Stück vor der Endung.'],
-['<b>Betreff: LETZTE WARNUNG!!! Dein Konto wird gelöscht</b>',1,'Richtig. Große Buchstaben, Ausrufezeichen, Drohung: Du sollst Angst bekommen.'],
-['wir haben ein Problem mit deinem Konto bemerkt.',0,'Dieser Satz allein ist noch nicht verdächtig. So könnte auch eine echte Firma schreiben.'],
-['Wenn du nicht in 10 Minuten antwortest, ist alles weg.',1,'Richtig. Wer dich hetzt, will nicht, dass du nachdenkst.'],
-['Klick auf den Knopf und gib dein Passwort ein.',1,'Richtig. Nach deinem Passwort fragt keine echte Firma per E-Mail.']],da=new Set;
-$('#mailz').innerHTML=L.map((l,i)=>`<button data-l="${i}">${l[0]}</button>`).join('');
-$('#mailz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.l,l=L[i];b.className=l[1]?'falsch':'ok';l[1]&&da.add(i);
- $('#mailsatz').innerHTML=`<b>${da.size} von 4 gefunden.</b> ${l[2]}${da.size===4?' <b>Geschafft! Dir macht so schnell keiner etwas vor.</b>':''}`})}
+fahr(626);male();}
