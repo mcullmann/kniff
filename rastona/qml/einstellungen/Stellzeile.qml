@@ -38,6 +38,20 @@ Item {
             NumberAnimation { to: 0; duration: 900 }
         }
     }
+    Rectangle {     // Der Rahmen bleibt länger stehen: Wer erst das neue Fenster überblickt, findet die Zeile danach immer noch.
+        anchors { fill: parent; margins: 2 }
+        radius: 8
+        color: "transparent"
+        border.width: 3
+        border.color: "#ff8a4c"
+        opacity: 0
+        SequentialAnimation on opacity {
+            running: zeile.gesucht
+            NumberAnimation { to: 1; duration: 250 }
+            PauseAnimation { duration: 8000 }
+            NumberAnimation { to: 0; duration: 900 }
+        }
+    }
     Rectangle { visible: zeile.strich; x: 14; width: parent.width - 28; height: 1; color: Qt.alpha(Thema.text, .08) }
 
     // Von Hand gesetzt: Umbrechender Text in verschachtelten Layouts behält sonst seine erste, falsche Höhe.

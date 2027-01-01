@@ -6,7 +6,7 @@ Der Kurs „KI und Betrug“ in „Erste Schritte“ behandelt Täuschungen, die
 
 ## 1 Zielgruppe und Voraussetzungen
 
-- Jugendliche und Erwachsene, die das Internet täglich nutzen und sich für erfahren halten. Die Kachel auf der Startseite heißt deshalb „Mich legt keiner rein“.
+- Jugendliche und Erwachsene, die das Internet täglich nutzen und sich für erfahren halten. Die Kachel auf der Startseite heißt „KI-Führerschein“ und fragt „Dich legt keiner rein?“. Unter demselben Namen findet ihn die Suche im Startmenü (`rastona tue kurs-ki`).
 - Der Kurs „Internet“ vermittelt die Grundlagen. Er wird empfohlen, aber nicht vorausgesetzt.
 - Eine Internetverbindung, ein Konto oder ein KI-Dienst sind nicht erforderlich. Sämtliche Inhalte liegen im Programm.
 - Alle Übungen sind mit der Maus oder allein mit der Tastatur zu bedienen.

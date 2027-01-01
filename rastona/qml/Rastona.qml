@@ -114,6 +114,20 @@ QtObject {
             return r && r.inhalt.anker(was);
         }
     }
+    // Derselbe Rahmen um ein Widget, zu dem „Neu in Rastona“ geführt hat. Er folgt ihm, während die Fläche wächst und rollt.
+    property var widgetort: null
+    readonly property Timer widgetsuche: Timer { interval: 120; repeat: true; triggeredOnStart: true; running: Neues.rahmen !== ""; onRunningChanged: if (!running) alles.widgetort = null; onTriggered: alles.widgetort = alles.findeWidget(Neues.rahmen) }
+    function findeWidget(kennung) {
+        for (let i = 0; i < widgets.count; i++) { const w = widgets.objectAt(i); if (w && w.kennung === kennung) return w.soll; }
+        const hinten = K.modus === "zeit" && klappe.item && klappe.item.karte, k = hinten ? klappe.item.karte(kennung) : grund.widgets.karte(kennung);
+        if (!k) return null;
+        const m = hinten ? klappe.mass : 1, p = k.mapToGlobal(0, 0), r = Qt.rect(p.x - 5, p.y - 5, k.width * m + 10, k.height * m + 10);
+        if (!hinten) return r;
+        const f = klappe.innen, o = Math.max(r.y, f.y), u = Math.min(r.y + r.height, f.y + f.height);        // Was unten herausragt, gehört nicht eingerahmt.
+        return u - o < 30 ? null : Qt.rect(r.x, o, r.width, u - o);
+    }
+    readonly property Fingerzeig neuesRahmen: Fingerzeig { ort: alles.widgetort }
+    readonly property Connections verwaltung: Connections { target: Neues; function onVerwalten() { if (K.modus === "zeit" && alles.klappe.item) { alles.klappe.item.aendern = true; alles.klappe.item.liste = true; } } }
     readonly property Instantiator nummern: Instantiator { model: Schirme.liste.filter(s => s.an && !s.gleich); delegate: Schirmnummern {} }
     readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
     readonly property Window sprachfeld: Sprachfeld { objectName: "sprachfeld"; lage: alles.lage }

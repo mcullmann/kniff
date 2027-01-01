@@ -6,6 +6,7 @@ Window {
     id: grund
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnBottomHint
     title: "Schreibtisch"
+    readonly property alias widgets: tischwidgets
     color: R.werte["grund.farbe"]
     readonly property var arten: ({ ganz: Image.PreserveAspectFit, strecken: Image.Stretch, mitte: Image.Pad, kacheln: Image.Tile })
     readonly property string eigene: K.eigenesBild !== "" && R.werte["grund.lage"] in arten ? K.eigenesBild : ""
@@ -151,5 +152,5 @@ Window {
             }
         }
     }
-    SchreibtischWidgets { anchors.fill: parent }
+    SchreibtischWidgets { id: tischwidgets; anchors.fill: parent }
 }

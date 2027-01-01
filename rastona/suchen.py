@@ -31,6 +31,10 @@ AKTIONEN = (
     ("verweilen", "Klicken durch Stillhalten", "input-mouse", "verweilklick maus leichter bedienen"),
     ("einstellungen-hilfe", "Leichter bedienen: Was fällt dir schwer?", "preferences-desktop-accessibility", "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"),
     ("tricks", "Trick-Sammlung", "help-contents", "tipps hilfe lernen"),
+    ("kurs-ki", "KI-Führerschein", "help-contents", "kurs ki betrug führerschein lernen üben fälschung stimme enkeltrick phishing mich legt keiner rein erste schritte"),
+    ("kurs-netz", "Sicher im Internet", "help-contents", "kurs internet betrug lernen üben passwort phishing internetführerschein erste schritte"),
+    ("kurs-erfolge", "Meine Sterne und Abzeichen", "help-contents", "urkunde kurs lernen führerschein erste schritte"),
+    ("kurs-anleitungen", "Anleitungen", "help-contents", "hilfe lernen erklärung so geht es erste schritte"),
     ("neues", "Neu in Rastona", "help-about", "neuerungen änderungen changelog update fassung version was ist neu"),
 )
 

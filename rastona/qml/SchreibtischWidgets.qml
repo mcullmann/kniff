@@ -10,6 +10,7 @@ Item {
     readonly property var schirme: Lage.neben(K.lage.tisch, Widgets.raender)
     readonly property var schirm: schirme[K.lage.schirmnr] || schirme[0]
     function versatz(r) { const s = Lage.schirmVon(r.x + r.width / 2, r.y + r.height / 2, K.lage.tisch, K.lage.schirmnr); return Qt.point(s.x - s.echtx, s.y - s.echty); }
+    function karte(kennung) { for (let i = 0; i < karten.count; i++) if (karten.itemAt(i) && karten.itemAt(i).kennung === kennung) return karten.itemAt(i); return null; }
     readonly property var plaetze: {
         const wartend = [], belegt = [];
         for (let i = 0; i < karten.count; i++) {

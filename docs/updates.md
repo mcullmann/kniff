@@ -40,8 +40,24 @@ Die Einträge stehen in [`rastona/daten/neues.json`](../rastona/daten/neues.json
 | `fassung` | Fassung, mit der die Neuerung erscheint; nicht höher als `paket/fassung` |
 | `name`, `kurz` | Bezeichnung (höchstens 40 Zeichen) und ein Satz zum Nutzen (höchstens 18 Wörter) |
 | `bild` | Zeichen aus `rastona/bilder.py` |
-| `tun` | wahlweise: Ziel des Knopfs „Zeig mal“, eine Aktion wie `skins` oder Argumente des Befehls `rastona` als Liste |
+| `lang` | ein bis drei Zeilen (je höchstens 20 Wörter), die angeben, was genau neu ist; `{t:aktion}` steht für die belegten Tasten |
+| `tun` | wahlweise: Ziel des Hauptknopfs, siehe unten |
+| `widgets` | wahlweise: Arten aus `widgets.json`; jede erhält eine Zeile mit „Widget zeigen“ oder „Hinzufügen“ |
+| `anleitung` | wahlweise: Kennung aus `anleitungen.json` für den Knopf „Schritt für Schritt“ |
 | `funktion` | wahlweise: Kennung aus `funktionen.txt`; wurde die Funktion abgewählt, entfällt der Eintrag |
+
+„Zeig mal“ öffnet zu jedem Eintrag zunächst eine eigene Seite (`NeuesMehr.qml`), die aus `lang` hervorgeht. Ihre Knöpfe führen zu der einzelnen Stelle und heben sie hervor; ein Verweis auf eine ganze Oberfläche wie `zeit` oder `skins` genügt nicht und wird von `test/test_neues.py` abgelehnt. Zulässige Werte von `tun`:
+
+| Wert | Wirkung |
+|---|---|
+| `einstellungen:SEITE:OPTION` | öffnet die Seite, rollt zur Option und rahmt sie etwa acht Sekunden ein; eine leere Option öffnet nur die Seite |
+| `kurs:neu`, `kurs:netz`, `kurs:ki`, `kurs:erfolge`, `kurs:anleitungen` | öffnet „Erste Schritte“ an dieser Stelle |
+| `skin:KENNUNG` | öffnet die Auswahl der Skins und rahmt diesen ein |
+| `widgets:verwalten` | öffnet die Verwaltung der Widgets |
+| Aktion wie `sprache` | führt sie aus |
+| Liste | Argumente des Befehls `rastona` |
+
+Ein Widget wird dort gezeigt, wo es liegt (hinter der Uhr, auf dem Schreibtisch oder am Rand), und bis zu zwölf Sekunden eingerahmt. Wer von der Karte aus nur einen Eintrag ansieht, findet die übrigen danach weiterhin auf der Karte; erst die vollständige Liste oder „Alles klar“ gilt als angesehen.
 
 **Abgewählte Funktionen.** Die Pakete der Quelle enthalten stets den vollen Umfang. Die Auswahl der Einrichtung liegt deshalb außerhalb des Pakets in `/etc/rastona/abgewaehlt` und `/etc/rastona/diktatmodell` und übersteht jede Aktualisierung. Einträge abgewählter Programme verdeckt ein gleichnamiger Eintrag in `/usr/local/share/applications`. Pakete abgewählter Funktionen sind nur Empfehlungen und werden bei einer Aktualisierung nicht nachgeholt.
 

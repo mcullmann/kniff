@@ -30,6 +30,7 @@ FocusScope {
             // Führt die Suche zu etwas Erweitertem, klappt es gleich auf.
             if (option && s.teile.some(t => (t.optionen || []).some(o => (o.wie || o.id) === option && (tief(o) || t.fein)) || (t.skinoptionen || []).includes(option.slice(5)) && t.fein)) mehr = true;
         }
+        gesucht = "";       // damit dieselbe Zeile auch beim zweiten Mal aufleuchtet
         gesucht = option || "";
         eingabe.text = "";
         lies();

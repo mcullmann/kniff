@@ -7,10 +7,25 @@ FocusScope {
     readonly property int breite: 560
     readonly property int hoehe: 620
     readonly property var alle: JSON.parse(Neues.alle)
-    Component.onCompleted: Neues.gesehen()
+    readonly property int stelle: alle.findIndex(n => n.name === Neues.gewaehlt)
+    readonly property bool genau: stelle >= 0
+    property int zuletzt: 0
+    onStelleChanged: if (stelle >= 0) zuletzt = stelle;
+    // Wer von der Karte aus nur eine Neuerung ansieht, findet die übrigen danach noch auf der Karte.
+    onGenauChanged: if (!genau) { Neues.gesehen(); rolle.forceActiveFocus(); }
+    Component.onCompleted: if (!genau) Neues.gesehen()
+
+    Loader {
+        anchors.fill: parent
+        focus: liste.genau
+        active: liste.genau
+        sourceComponent: NeuesMehr { alle: liste.alle; stelle: liste.zuletzt }
+        onLoaded: item.forceActiveFocus()
+    }
 
     RowLayout {
         id: kopf
+        visible: !liste.genau
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
         spacing: 8
         Ueberschrift { Layout.fillWidth: true; text: "Neu in Rastona" }
@@ -19,7 +34,8 @@ FocusScope {
     }
     Rollfeld {
         id: rolle
-        focus: true
+        visible: !liste.genau
+        focus: !liste.genau
         anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: parent.bottom; leftMargin: 20; rightMargin: 6; topMargin: 12; bottomMargin: 14 }
         contentWidth: width - 16
         contentHeight: spalte.implicitHeight

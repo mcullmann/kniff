@@ -1,5 +1,6 @@
 """Neuerungen nach einem Update: wann die Karte erscheint und ob die Einträge passen."""
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -15,7 +16,8 @@ try:
 except ImportError:
     neues = None
 
-LISTE = json.loads((WURZEL / "rastona/daten/neues.json").read_text("utf-8"))
+DATEN = WURZEL / "rastona/daten"
+LISTE = json.loads((DATEN / "neues.json").read_text("utf-8"))
 
 
 @unittest.skipIf(neues is None, "PyQt6 fehlt")
@@ -48,12 +50,44 @@ class Karte(unittest.TestCase):
 
 
 class Eintraege(unittest.TestCase):
+    def ziel(self, tun):
+        """Führt der Knopf genau dorthin, wo das Neue steckt?"""
+        if not isinstance(tun, str):
+            return
+        art, _, rest = tun.partition(":")
+        self.assertNotIn(tun, ("zeit", "erste-schritte", "skins", "einstellungen"), "zu ungenau: widgets, kurs:…, skin:… oder einstellungen:SEITE:OPTION")
+        if art == "einstellungen":
+            seite, _, option = rest.partition(":")
+            seiten = {s["id"]: {o["id"] for t in s["teile"] for o in t.get("optionen", [])} for s in json.loads((DATEN / "system.json").read_text("utf-8"))}
+            self.assertIn(seite, seiten)
+            self.assertTrue(option == "" or option in seiten[seite], option)
+        elif art == "kurs":
+            self.assertIn(rest, ("neu", "netz", "ki", "erfolge", "anleitungen"))
+        elif art == "skin":
+            self.assertTrue(list((DATEN / "skins").glob(f"*-{rest}.json")))
+        elif art == "widgets":
+            self.assertEqual(rest, "verwalten")
+        elif neues:
+            self.assertTrue(Kern.kennt(tun), tun)
+
     def test_form(self):
         zeichen = (WURZEL / "rastona/bilder.py").read_text("utf-8")
         kennungen = {z.split("|")[0].strip() for z in (WURZEL / "rastona/daten/funktionen.txt").read_text("utf-8").splitlines() if z.strip() and z[0] != "#"}
+        arten = {a["art"] for a in json.loads((DATEN / "widgets.json").read_text("utf-8"))}
+        anleitungen = {a["id"] for a in json.loads((DATEN / "anleitungen.json").read_text("utf-8"))["anleitungen"]}
         for n in LISTE:
             with self.subTest(n["name"]):
-                self.assertLessEqual(set(n), {"fassung", "name", "bild", "kurz", "tun", "funktion"})
+                self.assertLessEqual(set(n), {"fassung", "name", "bild", "kurz", "lang", "tun", "widgets", "anleitung", "funktion"})
+                self.assertTrue(1 <= len(n["lang"]) <= 3, "„lang“ erklärt in ein bis drei Zeilen, was genau neu ist")
+                for s in n["lang"]:
+                    self.assertLessEqual(len(s.split()), 20, s)
+                    self.assertRegex(s, r"[.!?:]$")
+                    for a in re.findall(r"\{t:([\w-]+)\}", s):
+                        self.assertIn(a, tasten.NAMEN)
+                self.assertLessEqual(set(n.get("widgets", [])), arten)
+                if "anleitung" in n:
+                    self.assertIn(n["anleitung"], anleitungen)
+                self.ziel(n.get("tun"))
                 self.assertRegex(n["fassung"], r"^\d+\.\d+\.\d+$")
                 self.assertIn(f'"{n["bild"]}": \'', zeichen)
                 self.assertLessEqual(len(n["name"]), 40)
@@ -61,12 +95,24 @@ class Eintraege(unittest.TestCase):
                 self.assertRegex(n["kurz"], r"[.!?]$")
                 if "funktion" in n:
                     self.assertIn(n["funktion"], kennungen)
-                if neues and isinstance(n.get("tun"), str):
-                    self.assertTrue(Kern.kennt(n["tun"]), n["tun"])
 
     def test_namen_sind_eindeutig(self):
         """Der Knopf findet seinen Eintrag über den Namen."""
         self.assertEqual(len({n["name"] for n in LISTE}), len(LISTE))
+
+    @unittest.skipUnless(neues, "PyQt6 fehlt")
+    def test_knopf_fuehrt_ans_ziel(self):
+        """Jede Form von „tun“ ruft genau das auf, was sie verspricht."""
+        k = mock.Mock()
+        n = mock.Mock(k=k, skin_="")
+        for tun, erwartet in (("einstellungen:ki:ki.stufe", mock.call.oeffne_einstellungen("ki", "ki.stufe")), ("einstellungen:hilfe:", mock.call.oeffne_einstellungen("hilfe", "")),
+                              ("kurs:netz", mock.call.anfang.fuehre("netz")), ("skin:klarsicht", mock.call.tue("skins")), ("sprache", mock.call.tue("sprache")), (["bildtext"], mock.call.starte_rastona("bildtext"))):
+            with self.subTest(tun):
+                k.reset_mock()
+                n.alle_ = [{"name": "x", "tun": tun}]
+                neues.Neues.probiere(n, "x")
+                self.assertIn(erwartet, k.mock_calls)
+        self.assertEqual(n.skin_, "klarsicht")
 
     def test_keine_fassung_aus_der_zukunft(self):
         jetzt = tuple(map(int, (WURZEL / "paket/fassung").read_text("utf-8").strip().split(".")))

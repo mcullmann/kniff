@@ -1102,7 +1102,7 @@ class Kern(QObject):
             self.oeffne_einstellungen(*k.split(":")[1:3])
             return
         if k.startswith("tue:"):        # aus der Suche; nie ein Befehl, denn „k“ kann auch aus einer Datei stammen
-            if k[4:] in tasten.NAMEN or k.startswith("tue:fresser-"):
+            if k[4:] in tasten.NAMEN or k.startswith(("tue:fresser-", "tue:kurs-")) and self.kennt(k[4:]):
                 self.tue(k[4:])
             return
         if k.startswith(setups.VORNE):
@@ -1450,6 +1450,10 @@ class Kern(QObject):
             self.klappe_zu()
             self.anfang.oeffne()
             return True
+        if aktion.startswith("kurs-"):
+            self.klappe_zu()
+            self.anfang.fuehre(aktion[5:])
+            return True
         if aktion.partition("-")[0] == "rundgang":
             self.klappe_zu()
             if aktion == "rundgang-zu":     # beides für immer, etwa vor Proben
@@ -1610,7 +1614,7 @@ class Kern(QObject):
     @staticmethod
     def kennt(aktion):
         art, _, rest = aktion.partition("-")
-        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or aktion.startswith("anordnung:") and len(aktion) > 10 or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu") or setupwerk.Setups.kennt(aktion)
+        return aktion in tasten.NAMEN or aktion in KLAPPEN or aktion in WEITERE or art == "einstellungen" and rest != "" or art == "kurs" and rest in ("neu", "netz", "ki", "erfolge", "anleitungen") or aktion.startswith("anordnung:") and len(aktion) > 10 or art in ("weban", "webab") and bool(webseiten.KENNUNG.fullmatch(rest)) or art == "fresser" and rest in ("platte", "ram", "cpu") or setupwerk.Setups.kennt(aktion)
 
     def terminals(self):
         """Alle Terminals; Bekanntes steht vorn."""

@@ -21,8 +21,8 @@ Klappfenster {
     flaeche.clip: weich
     Loader {
         id: lader
-        width: klappe.innen.width
-        height: klappe.innen.height
+        width: klappe.innen.width / klappe.mass      // „innen“ ist schon vergrößert, die Bühne darunter vergrößert noch einmal
+        height: klappe.innen.height / klappe.mass
         focus: true
         active: klappe.gemeint
         sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,

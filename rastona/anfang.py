@@ -39,6 +39,7 @@ class Anfang(QObject):
     dateienGeaendert = pyqtSignal()
     ortGeaendert = pyqtSignal()
     begonnen = pyqtSignal()
+    gefuehrt = pyqtSignal(str, str)     # Seite des Fensters, dazu die Kennung einer Anleitung
     gesagt = False
 
     def __init__(self, kern):
@@ -220,6 +221,12 @@ class Anfang(QObject):
             self.geaendert.emit()
             self.begonnen.emit()
         QTimer.singleShot(60, lambda: self.k.x.aktiviere(int(w.winId())))
+
+    def fuehre(self, wohin):
+        """Öffnet das Fenster gleich an einer Stelle: ein Kurs, „erfolge“, „anleitungen“ oder „anleitung:KENNUNG“."""
+        self.oeffne()
+        seite, _, kennung = wohin.partition(":")
+        self.gefuehrt.emit(seite, kennung)
 
     @pyqtSlot()
     def einrichten(self):

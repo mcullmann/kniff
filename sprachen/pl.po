@@ -886,7 +886,7 @@ msgstr "Uruchomi się, gdy tylko włączysz tryb gry."
 msgid "Auswählen …"
 msgstr "Wybierz …"
 
-#: rastona/auskunft.py rastona/qml/WDienste.qml rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
+#: rastona/auskunft.py rastona/qml/NeuesMehr.qml rastona/qml/WDienste.qml rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
 msgid "Hinzufügen"
 msgstr "Dodaj"
 
@@ -6381,7 +6381,7 @@ msgstr "Naciśnij Enter. Otworzy się pierwszy wynik."
 msgid "Kleine Tippfehler machen nichts. Rastona sucht dann nach dem ähnlichsten Wort."
 msgstr "Małe literówki nie szkodzą. Rastona szuka wtedy najbardziej podobnego słowa."
 
-#: rastona/daten/anleitungen.json rastona/qml/einstellungen/Automatik.qml
+#: rastona/daten/anleitungen.json rastona/qml/NeuesMehr.qml rastona/qml/einstellungen/Automatik.qml
 msgid "Ausprobieren"
 msgstr "Wypróbuj"
 
@@ -11449,7 +11449,7 @@ msgstr "AI i oszustwa"
 msgid "Fallen, auf die auch Kluge hereinfallen"
 msgstr "Pułapki, w które wpadają też bystrzy"
 
-#: rastona/daten/kikurs.json rastona/daten/neues.json
+#: rastona/daten/kikurs.json rastona/daten/neues.json rastona/qml/anfang/Startseite.qml rastona/suchen.py
 msgid "KI-Führerschein"
 msgstr "Prawo jazdy na AI"
 
@@ -11613,7 +11613,7 @@ msgstr "Nie płacisz nic z góry i idziesz na policję."
 msgid "Recovery Scam"
 msgstr "Oszustwo na odzyskiwanie pieniędzy"
 
-#: rastona/daten/kikurs.json rastona/qml/anfang/Startseite.qml
+#: rastona/daten/kikurs.json
 msgid "Mich legt keiner rein"
 msgstr "Mnie nikt nie nabierze"
 
@@ -14350,12 +14350,40 @@ msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatte
 msgstr "Dobrze. Potem zmień hasła, zachowaj dowody i zgłoś sprawę."
 
 #: rastona/daten/neues.json
+msgid "„Zeig mal“ zeigt es genau"
+msgstr "„Pokaż mi” pokazuje dokładnie, co nowego"
+
+#: rastona/daten/neues.json
+msgid "Zu jeder Neuerung liest du jetzt, was genau neu ist und wo es steckt."
+msgstr "Przy każdej nowości czytasz teraz, co dokładnie jest nowe i gdzie to znaleźć."
+
+#: rastona/daten/neues.json
+msgid "Erst kommt eine kurze Erklärung, dann ein Knopf, der genau dorthin führt."
+msgstr "Najpierw jest krótkie wyjaśnienie, potem przycisk, który prowadzi prosto na miejsce."
+
+#: rastona/daten/neues.json
+msgid "Ein leuchtender Rahmen zeigt dir die Stelle."
+msgstr "Świecąca ramka pokazuje ci to miejsce."
+
+#: rastona/daten/neues.json
 msgid "Wie viel Claude noch übrig ist"
 msgstr "Ile Claude’a jeszcze zostało"
 
 #: rastona/daten/neues.json
 msgid "Das Widget „Neues von Claude“ zeigt, wie viel von deinem Claude-Abo verbraucht ist."
 msgstr "Widżet „Nowości od Claude’a” pokazuje, ile z twojego abonamentu Claude jest już zużyte."
+
+#: rastona/daten/neues.json
+msgid "Unten im Widget stehen jetzt Balken: einer für die laufende Sitzung, einer für die Woche."
+msgstr "Na dole widżetu są teraz paski: jeden dla bieżącej sesji, drugi dla tygodnia."
+
+#: rastona/daten/neues.json
+msgid "Daneben liest du, wann es wieder von vorn losgeht."
+msgstr "Obok czytasz, kiedy liczenie zacznie się od nowa."
+
+#: rastona/daten/neues.json
+msgid "Dafür muss Claude Code auf diesem Rechner mit deinem Abo angemeldet sein."
+msgstr "Do tego Claude Code musi być zalogowany na tym komputerze z twoją subskrypcją."
 
 #: rastona/daten/neues.json rastona/daten/widgets.json rastona/fernhilfe.py rastona/qml/WFernhilfe.qml
 msgid "Fernhilfe"
@@ -14366,16 +14394,60 @@ msgid "Jemand hilft dir von seinem Rechner aus. Du erlaubst und beendest das mit
 msgstr "Ktoś pomaga ci ze swojego komputera. Pozwalasz na to i kończysz to jednym kliknięciem."
 
 #: rastona/daten/neues.json
+msgid "Dafür gibt es ein neues Widget."
+msgstr "Jest do tego nowy widżet."
+
+#: rastona/daten/neues.json
+msgid "Wer dir hilft, richtet es einmal ein. Danach genügt „Zugriff erlauben“."
+msgstr "Osoba, która ci pomaga, ustawia to raz. Potem wystarczy „Zezwól na dostęp”."
+
+#: rastona/daten/neues.json
+msgid "Nach vier Stunden geht der Zugriff von selbst wieder aus."
+msgstr "Po czterech godzinach dostęp sam się wyłącza."
+
+#: rastona/daten/neues.json
 msgid "Du übst an täuschend echten Fallen mit KI, auch wenn du schon viel Erfahrung hast."
 msgstr "Ćwiczysz na pułapkach z AI, które wyglądają jak prawdziwe, nawet jeśli masz już duże doświadczenie."
+
+#: rastona/daten/neues.json
+msgid "In „Erste Schritte“ gibt es einen neuen Kurs über KI und Betrug."
+msgstr "W „Pierwszych krokach” jest nowy kurs o AI i oszustwach."
+
+#: rastona/daten/neues.json
+msgid "Er hat zwölf kurze Kapitel, und am Ende wartet eine Urkunde."
+msgstr "Ma dwanaście krótkich rozdziałów, a na końcu czeka dyplom."
+
+#: rastona/daten/neues.json
+msgid "So findest du ihn später wieder: Tippe „KI-Führerschein“ ins Startmenü."
+msgstr "Żeby znaleźć go później, wpisz „Prawo jazdy na AI” w menu Start."
 
 #: rastona/daten/neues.json
 msgid "Sag „Öffne Firefox“ oder „Klick auf Speichern“. Das geht ohne Internet."
 msgstr "Powiedz „Otwórz Firefox” albo „Kliknij Zapisz”. Działa bez internetu."
 
 #: rastona/daten/neues.json
+msgid "Halte {t:sprachsteuerung} gedrückt, sprich und lass wieder los."
+msgstr "Przytrzymaj {t:sprachsteuerung}, mów i puść."
+
+#: rastona/daten/neues.json
+msgid "Sag „Zeig Nummern“. Dann bekommt jeder Knopf eine Nummer, die du nennen kannst."
+msgstr "Powiedz „Pokaż numery”. Każdy przycisk dostanie wtedy numer, który możesz wypowiedzieć."
+
+#: rastona/daten/neues.json
 msgid "Die KI schreibt markierten Text in kurzen, einfachen Sätzen."
 msgstr "AI zapisze zaznaczony tekst krótkimi, prostymi zdaniami."
+
+#: rastona/daten/neues.json
+msgid "Markiere einen Text und drück {t:ki-einfach}."
+msgstr "Zaznacz tekst i naciśnij {t:ki-einfach}."
+
+#: rastona/daten/neues.json
+msgid "Du siehst erst, was gesendet wird. Dann entscheidest du."
+msgstr "Najpierw widzisz, co zostanie wysłane. Potem decydujesz."
+
+#: rastona/daten/neues.json
+msgid "Die KI muss dafür eingeschaltet sein."
+msgstr "AI musi być do tego włączona."
 
 #: rastona/daten/neues.json
 msgid "Bilder beschreiben lassen"
@@ -14384,6 +14456,14 @@ msgstr "Opisywanie obrazów"
 #: rastona/daten/neues.json
 msgid "Die KI sagt dir, was auf einem Foto oder in einem Fenster zu sehen ist."
 msgstr "AI powie ci, co widać na zdjęciu albo w oknie."
+
+#: rastona/daten/neues.json
+msgid "Öffne ein Bild und drück {t:ki-bild}."
+msgstr "Otwórz obraz i naciśnij {t:ki-bild}."
+
+#: rastona/daten/neues.json
+msgid "In „Dateien“ geht es auch mit einem Rechtsklick auf das Foto."
+msgstr "W „Plikach” działa to też prawym przyciskiem na zdjęciu."
 
 #: rastona/daten/neues.json rastona/daten/system.json rastona/hilfen.py
 msgid "Live-Untertitel"
@@ -14394,8 +14474,32 @@ msgid "Was in Videos und Anrufen gesprochen wird, steht als Text auf dem Bildsch
 msgstr "To, co jest mówione w filmach i rozmowach, pojawia się jako tekst na ekranie."
 
 #: rastona/daten/neues.json
+msgid "{t:untertitel} schaltet sie an und wieder aus."
+msgstr "{t:untertitel} włącza je i wyłącza."
+
+#: rastona/daten/neues.json
+msgid "Die Schrift kannst du größer stellen."
+msgstr "Możesz powiększyć tekst."
+
+#: rastona/daten/neues.json
+msgid "Nichts davon verlässt deinen Rechner."
+msgstr "Nic z tego nie opuszcza twojego komputera."
+
+#: rastona/daten/neues.json
 msgid "Ein Rahmen wandert über den Bildschirm, und eine einzige Taste wählt aus."
 msgstr "Ramka wędruje po ekranie, a jeden klawisz wybiera."
+
+#: rastona/daten/neues.json
+msgid "Der Rahmen springt von Knopf zu Knopf. Steht er richtig, drückst du deine Taste."
+msgstr "Ramka skacze z przycisku na przycisk. Gdy jest we właściwym miejscu, naciskasz swój klawisz."
+
+#: rastona/daten/neues.json
+msgid "Welche Taste das ist und wie schnell er springt, bestimmst du."
+msgstr "Ty decydujesz, który to klawisz i jak szybko skacze ramka."
+
+#: rastona/daten/neues.json
+msgid "Dreimal schnell Esc beendet es."
+msgstr "Trzy szybkie naciśnięcia Esc to kończą."
 
 #: rastona/daten/neues.json rastona/daten/system.json
 msgid "Ruhige Hand"
@@ -14406,12 +14510,24 @@ msgid "Zittert deine Hand, bleibt der Mauszeiger trotzdem ruhig."
 msgstr "Nawet gdy drży ci ręka, wskaźnik myszy pozostaje spokojny."
 
 #: rastona/daten/neues.json
+msgid "Rastona gleicht das Zittern aus, und der Zeiger fährt glatt."
+msgstr "Rastona wyrównuje drżenie, a wskaźnik porusza się płynnie."
+
+#: rastona/daten/neues.json
+msgid "Klickst du aus Versehen doppelt, zählt das nur einmal."
+msgstr "Jeśli przez pomyłkę klikniesz dwa razy, liczy się tylko raz."
+
+#: rastona/daten/neues.json
 msgid "Zehn neue Widgets"
 msgstr "Dziesięć nowych widżetów"
 
 #: rastona/daten/neues.json
 msgid "Zum Beispiel Haushaltskasse, Hausaufgaben, Mein Tag und Stoppuhr."
 msgstr "Na przykład domowy budżet, zadania domowe, mój dzień i stoper."
+
+#: rastona/daten/neues.json
+msgid "Das sind sie. Such dir aus, was du brauchst:"
+msgstr "Oto one. Wybierz, czego potrzebujesz:"
 
 #: rastona/daten/neues.json
 msgid "Widgets leichter verwalten"
@@ -14422,12 +14538,32 @@ msgid "Rechtsklick auf ein Widget zeigt alles. Gelöschtes wartet im Papierkorb.
 msgstr "Prawy przycisk na widżecie pokazuje wszystko. Usunięte czekają w koszu."
 
 #: rastona/daten/neues.json
+msgid "Hinter dem Stift gibt es den neuen Knopf „Verwalten“. Dort stehen alle deine Widgets."
+msgstr "Za ołówkiem jest nowy przycisk „Zarządzaj”. Są tam wszystkie twoje widżety."
+
+#: rastona/daten/neues.json
+msgid "Du kannst mehrere Zusammenstellungen anlegen, etwa für Arbeit und Freizeit."
+msgstr "Możesz utworzyć kilka zestawów, na przykład do pracy i na czas wolny."
+
+#: rastona/daten/neues.json
+msgid "Gelöschte Widgets liegen 30 Tage im Papierkorb."
+msgstr "Usunięte widżety leżą w koszu przez 30 dni."
+
+#: rastona/daten/neues.json
 msgid "Kameras in „Mein Zuhause“"
 msgstr "Kamery w „Mój dom”"
 
 #: rastona/daten/neues.json
 msgid "Mit „Home Assistant“ siehst du deine Kameras jetzt live."
 msgstr "Z „Home Assistant” widzisz teraz swoje kamery na żywo."
+
+#: rastona/daten/neues.json
+msgid "Im Widget gibt es jetzt die Ansicht „Kameras“."
+msgstr "Widżet ma teraz widok „Kamery”."
+
+#: rastona/daten/neues.json
+msgid "Dort laufen die Bilder live, vorher stand nur ein Foto."
+msgstr "Obraz jest tam na żywo. Wcześniej było tylko zdjęcie."
 
 #: rastona/daten/neues.json
 msgid "Neues auf einen Blick"
@@ -14438,12 +14574,36 @@ msgid "Nach einem Update siehst du hier, was dazugekommen ist."
 msgstr "Po aktualizacji zobaczysz tutaj, co doszło."
 
 #: rastona/daten/neues.json
+msgid "Die Karte kommt nach jedem Update, das etwas Neues bringt."
+msgstr "Karta pojawia się po każdej aktualizacji, która przynosi coś nowego."
+
+#: rastona/daten/neues.json
+msgid "Alles zum Nachlesen: Tippe „Neu in Rastona“ ins Startmenü."
+msgstr "Aby przeczytać wszystko jeszcze raz, wpisz „Nowości w Rastonie” w menu Start."
+
+#: rastona/daten/neues.json
+msgid "Magst du die Karte nicht, schaltest du sie hier ab."
+msgstr "Jeśli nie lubisz tej karty, wyłącz ją tutaj."
+
+#: rastona/daten/neues.json
 msgid "Skin „Klarsicht“"
 msgstr "Skórka „Klarsicht”"
 
 #: rastona/daten/neues.json
 msgid "Große Schrift, klare Farben und Programme mit Namen in der Leiste."
 msgstr "Duże litery, wyraźne kolory i programy z nazwami na pasku."
+
+#: rastona/daten/neues.json
+msgid "Auf dem Startknopf steht das Wort „Start“."
+msgstr "Na przycisku Start jest napis „Start”."
+
+#: rastona/daten/neues.json
+msgid "Menüs, Meldungen und Einstellungen sind deutlich größer."
+msgstr "Menu, komunikaty i ustawienia są znacznie większe."
+
+#: rastona/daten/neues.json
+msgid "Die Größe kannst du auch bei jedem anderen Skin ändern, unter „Anpassen“."
+msgstr "Rozmiar możesz zmienić także w każdej innej skórce, w „Dopasuj”."
 
 #: rastona/daten/neues.json
 msgid "Kurs „Sicher im Internet“"
@@ -14454,12 +14614,28 @@ msgid "Du übst, woran du falsche Nachrichten und Seiten erkennst."
 msgstr "Ćwiczysz, jak rozpoznać fałszywe wiadomości i strony."
 
 #: rastona/daten/neues.json
+msgid "Der Kurs hat 13 Kapitel und steht in „Erste Schritte“."
+msgstr "Kurs ma 13 rozdziałów i jest w „Pierwszych krokach”."
+
+#: rastona/daten/neues.json
+msgid "Alle Beispiele sind nachgebaut. Es kann also nichts passieren."
+msgstr "Wszystkie przykłady są zmyślone, więc nic nie może się stać."
+
+#: rastona/daten/neues.json
 msgid "Sterne und Abzeichen"
 msgstr "Gwiazdki i odznaki"
 
 #: rastona/daten/neues.json
 msgid "Beim Lernen sammelst du Sterne und am Ende eine Urkunde."
 msgstr "Podczas nauki zbierasz gwiazdki, a na końcu dostajesz dyplom."
+
+#: rastona/daten/neues.json
+msgid "Jede gelöste Übung bringt einen Stern."
+msgstr "Każde rozwiązane ćwiczenie daje gwiazdkę."
+
+#: rastona/daten/neues.json
+msgid "Deine Sterne, Abzeichen und die Urkunde stehen in „Erste Schritte“."
+msgstr "Twoje gwiazdki, odznaki i dyplom są w „Pierwszych krokach”."
 
 #: rastona/daten/neues.json
 msgid "Widget „Mein Zuhause“"
@@ -14470,12 +14646,28 @@ msgid "Lampen, Heizung und Saugroboter steuerst du über „Home Assistant“."
 msgstr "Sterujesz lampami, ogrzewaniem i robotem sprzątającym przez „Home Assistant”."
 
 #: rastona/daten/neues.json
+msgid "Ein Klick auf eine Kachel schaltet. Ziehen macht das Licht heller oder dunkler."
+msgstr "Kliknięcie kafelka włącza lub wyłącza. Przeciąganie rozjaśnia lub przyciemnia światło."
+
+#: rastona/daten/neues.json
+msgid "Der Pfeil an der Kachel zeigt mehr, zum Beispiel die Räume für den Saugroboter."
+msgstr "Strzałka na kafelku pokazuje więcej, na przykład pokoje dla robota sprzątającego."
+
+#: rastona/daten/neues.json
 msgid "Widget „Neues von Claude“"
 msgstr "Widżet „Nowości od Claude’a”"
 
 #: rastona/daten/neues.json
 msgid "Es sagt dir, wenn Claude fertig ist oder etwas wissen will."
 msgstr "Powie ci, kiedy Claude skończy albo chce się czegoś dowiedzieć."
+
+#: rastona/daten/neues.json
+msgid "Im Widget stehen offene Fragen und alles, was fertig ist."
+msgstr "W widżecie są otwarte pytania i wszystko, co gotowe."
+
+#: rastona/daten/neues.json
+msgid "Rastona meldet sich auch mit einer Sprechblase."
+msgstr "Rastona powiadamia cię też dymkiem."
 
 #: rastona/daten/neues.json
 msgid "Leuchtende Tasten"
@@ -14486,12 +14678,28 @@ msgid "Hältst du Win, leuchten auf einer Keychron Q6 die Tasten, die etwas tun.
 msgstr "Gdy przytrzymasz Win, na Keychron Q6 świecą klawisze, które coś robią."
 
 #: rastona/daten/neues.json
+msgid "Was die gleiche Farbe hat, gehört zusammen."
+msgstr "Klawisze w tym samym kolorze należą do siebie."
+
+#: rastona/daten/neues.json
+msgid "Mit Umschalt oder Strg dazu leuchten andere Tasten."
+msgstr "Z Shiftem lub Ctrl świecą inne klawisze."
+
+#: rastona/daten/neues.json
 msgid "Akkus von Maus und Kopfhörern"
 msgstr "Baterie myszy i słuchawek"
 
 #: rastona/daten/neues.json
 msgid "Rastona warnt dich, bevor sie leer sind."
 msgstr "Rastona ostrzeże cię, zanim się rozładują."
+
+#: rastona/daten/neues.json
+msgid "Ist ein Gerät verbunden, erscheint neben der Uhr sein Zeichen."
+msgstr "Gdy urządzenie jest połączone, obok zegara pojawia się jego znak."
+
+#: rastona/daten/neues.json
+msgid "Alle Akkus auf einmal zeigt dieses Widget:"
+msgstr "Ten widżet pokazuje wszystkie baterie naraz:"
 
 #: rastona/daten/neues.json rastona/daten/system.json
 msgid "Fenster merken sich ihren Platz"
@@ -14502,6 +14710,14 @@ msgid "Jedes Programm öffnet sich dort, wo du es zuletzt hattest."
 msgstr "Każdy program otwiera się tam, gdzie był ostatnio."
 
 #: rastona/daten/neues.json
+msgid "Schließ ein Programm und öffne es wieder. Es kommt an dieselbe Stelle."
+msgstr "Zamknij program i otwórz go ponownie. Wróci w to samo miejsce."
+
+#: rastona/daten/neues.json
+msgid "Auch die Größe bleibt. Einstellen musst du nichts."
+msgstr "Rozmiar też zostaje. Nie musisz nic ustawiać."
+
+#: rastona/daten/neues.json
 msgid "Anleitungen zu allem Besonderen"
 msgstr "Instrukcje do wszystkiego, co wyjątkowe"
 
@@ -14510,8 +14726,24 @@ msgid "Kurze Schritte zum Nachmachen, gleich mit Knopf zum Ausprobieren."
 msgstr "Krótkie kroki do powtórzenia, od razu z przyciskiem do wypróbowania."
 
 #: rastona/daten/neues.json
+msgid "Sie stehen in „Erste Schritte“ und sind nach Themen geordnet."
+msgstr "Są w „Pierwszych krokach”, ułożone według tematów."
+
+#: rastona/daten/neues.json
+msgid "Viele haben einen Knopf, der dir die Sache gleich zeigt."
+msgstr "Wiele z nich ma przycisk, który od razu pokaże ci tę rzecz."
+
+#: rastona/daten/neues.json
 msgid "Hilfen, wenn Sehen, Hören, Klicken oder Lesen schwerfällt."
 msgstr "Pomoc, gdy trudno widzieć, słyszeć, klikać lub czytać."
+
+#: rastona/daten/neues.json
+msgid "Sag, was dir schwerfällt. Rastona schaltet die passenden Hilfen ein."
+msgstr "Powiedz, co sprawia ci trudność. Rastona włączy odpowiednią pomoc."
+
+#: rastona/daten/neues.json
+msgid "Lupe, Vorlesen und Bildschirmtastatur gibt es auch einzeln."
+msgstr "Lupa, czytanie na głos i klawiatura ekranowa są też dostępne osobno."
 
 #: rastona/daten/optionen.json
 msgid "Schnell"
@@ -29453,7 +29685,7 @@ msgstr "Kliknij „Dalej”."
 
 #. {0} = (fenster.nr + 1)
 #. {1} = fenster.kapitel.seiten.length
-#: rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml
+#: rastona/qml/ErsteSchritte.qml rastona/qml/NeuesMehr.qml rastona/qml/Rundgang.qml
 msgid "Seite {0} von {1}"
 msgstr "Strona {0} z {1}"
 
@@ -30880,9 +31112,49 @@ msgid "Einstellungen dazu"
 msgstr "Ustawienia tej karty"
 
 #. {0} = eintrag.modelData.fassung
-#: rastona/qml/NeuesListe.qml
+#: rastona/qml/NeuesListe.qml rastona/qml/NeuesMehr.qml
 msgid "Fassung {0}"
 msgstr "Wersja {0}"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Einstellung zeigen"
+msgstr "Pokaż ustawienie"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "In „Erste Schritte“ zeigen"
+msgstr "Pokaż w „Pierwszych krokach”"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Skin zeigen"
+msgstr "Pokaż skórkę"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Verwaltung zeigen"
+msgstr "Pokaż zarządzanie"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Alle Neuerungen"
+msgstr "Wszystkie nowości"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Das ist neu"
+msgstr "To jest nowe"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Widget zeigen"
+msgstr "Pokaż widżet"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Schritt für Schritt"
+msgstr "Krok po kroku"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Vorherige"
+msgstr "Poprzednia"
+
+#: rastona/qml/NeuesMehr.qml
+msgid "Nächste"
+msgstr "Następna"
 
 #: rastona/qml/NeuesPunkt.qml
 msgid "Zeig mal"
@@ -35070,7 +35342,7 @@ msgstr "Obejrzane poradniki: {0} z {1}."
 msgid "{0} kurze Anleitungen zu allem, was hier besonders ist."
 msgstr "Krótkie poradniki o wszystkim, co jest tu szczególne: {0}."
 
-#: rastona/qml/anfang/Startseite.qml
+#: rastona/qml/anfang/Startseite.qml rastona/suchen.py
 msgid "Sicher im Internet"
 msgstr "Bezpiecznie w internecie"
 
@@ -35079,8 +35351,8 @@ msgid "Was ist echt, was ist Betrug? Übe es hier, ganz ohne Gefahr."
 msgstr "Co jest prawdziwe, a co jest oszustwem? Ćwicz tutaj bez żadnego ryzyka."
 
 #: rastona/qml/anfang/Startseite.qml
-msgid "Täuschend echte Fallen mit KI, auch für Erfahrene. Schaffst du den KI-Führerschein?"
-msgstr "Pułapki z AI jak prawdziwe, także dla doświadczonych. Zdobędziesz prawo jazdy na AI?"
+msgid "Täuschend echte Fallen mit KI, auch für Erfahrene. Dich legt keiner rein? Probier es aus."
+msgstr "Pułapki z AI jak prawdziwe, także dla doświadczonych. Ciebie nikt nie nabierze? Sprawdź się."
 
 #: rastona/qml/anfang/Startseite.qml
 msgid "Computer einrichten"
@@ -43575,6 +43847,30 @@ msgstr "dostępność ułatwienia niepełnosprawność widzieć słyszeć pomoc 
 #: rastona/suchen.py
 msgid "tipps hilfe lernen"
 msgstr "sztuczki wskazówki pomoc nauka"
+
+#: rastona/suchen.py
+msgid "kurs ki betrug führerschein lernen üben fälschung stimme enkeltrick phishing mich legt keiner rein erste schritte"
+msgstr "kurs ai sztuczna inteligencja oszustwo prawo jazdy uczyć ćwiczyć fałszywy głos phishing pierwsze kroki"
+
+#: rastona/suchen.py
+msgid "kurs internet betrug lernen üben passwort phishing internetführerschein erste schritte"
+msgstr "kurs internet oszustwo uczyć ćwiczyć hasło phishing prawo jazdy pierwsze kroki"
+
+#: rastona/suchen.py
+msgid "Meine Sterne und Abzeichen"
+msgstr "Moje gwiazdki i odznaki"
+
+#: rastona/suchen.py
+msgid "urkunde kurs lernen führerschein erste schritte"
+msgstr "dyplom kurs uczyć prawo jazdy pierwsze kroki"
+
+#: rastona/suchen.py
+msgid "Anleitungen"
+msgstr "Instrukcje"
+
+#: rastona/suchen.py
+msgid "hilfe lernen erklärung so geht es erste schritte"
+msgstr "pomoc uczyć wyjaśnienie jak to zrobić pierwsze kroki"
 
 #: rastona/suchen.py
 msgid "neuerungen änderungen changelog update fassung version was ist neu"

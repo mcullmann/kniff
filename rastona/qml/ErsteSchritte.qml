@@ -97,6 +97,14 @@ Window {
     }
     readonly property var selbst: ["Schreiben", "Speichern", "Wahl", "Finger", "Text", "Kopieren", "Labyrinth", "Einordnen", "Klickfalle", "Ablauf", "Paare"]
     Connections { target: Anfang; function onBegonnen() { fenster.gehezu(Schule.an ? "wer" : "start"); } }
+    Connections {
+        target: Anfang
+        function onGefuehrt(wohin, kennung) {
+            const i = kennung === "" ? -1 : fenster.liste.findIndex(a => a.id === kennung);
+            if (i >= 0) fenster.lies(i);
+            else fenster.gehezu(wohin === "anleitung" ? "anleitungen" : wohin);
+        }
+    }
     Connections { target: Schule; function onGewaehlt() { fenster.gehezu("uebersicht"); } }
     onVisibleChanged: if (!visible) { ansicht = "start"; kurs = daten.kurse[0].id; Anfang.geschlossen(); }
 

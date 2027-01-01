@@ -9,6 +9,7 @@ FocusScope {
     property var geaendert: ({})
     property bool beschaeftigt: false
     property string ziel: K.nimmZiel()      // Gruppe, die gleich offen sein soll
+    property string neu: Neues.nimmSkin()       // aus „Neu in Rastona“: diesen Skin einrahmen
     property bool offen: ziel !== ""  // Bereich "Anpassen"; zu, bis man ihn aufmacht
     readonly property var skin: skins.find(s => s.id === aktuell) || null
     signal gewaehlt(string kennung)
@@ -71,7 +72,8 @@ FocusScope {
             cellWidth: 200
             cellHeight: 158
             focus: true
-            currentIndex: Math.max(0, wahl.skins.findIndex(s => s.id === wahl.aktuell))
+            currentIndex: Math.max(0, wahl.skins.findIndex(s => s.id === (wahl.neu || wahl.aktuell)))
+            Component.onCompleted: if (wahl.neu !== "") positionViewAtIndex(currentIndex, GridView.Contain)
             interactive: contentHeight > height
             clip: true
             keyNavigationEnabled: true
@@ -94,6 +96,15 @@ FocusScope {
                     color: gitter.currentIndex === karte.index || zeiger.containsMouse ? Qt.alpha(Thema.akzent, .28) : "transparent"
                     border.width: karte.modelData.id === wahl.aktuell ? 2 : 0
                     border.color: Thema.akzent
+                }
+                Rectangle {
+                    visible: karte.modelData.id === wahl.neu
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: 9
+                    color: "transparent"
+                    border.width: 4
+                    border.color: "#ff8a4c"
                 }
                 Miniatur {
                     id: bild
