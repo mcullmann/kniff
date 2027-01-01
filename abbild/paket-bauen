@@ -1,0 +1,58 @@
+#!/bin/sh
+# Baut die beiden Zusatzpakete des Startmediums: abbild/paket-bauen ZIELORDNER
+#   rastona-vorgabe  bleibt auf dem Rechner: Rastona ist voreingestellt, eigener Hintergrund, eigenes Startbild
+#   rastona-live     nur auf dem Startmedium: Begrüßung; verschwindet bei der Installation
+# Braucht dpkg-deb, rsvg-convert, die Schrift Ubuntu und das Paket plymouth-theme-spinner (Ordner in SPINNER).
+set -e
+hier=$(cd "$(dirname "$0")" && pwd)
+ziel=$1
+spinner=${SPINNER:-/usr/share/plymouth/themes/spinner}
+fassung=$(cat "$hier/../paket/fassung")
+bau=$(mktemp -d)
+trap 'rm -rf "$bau"' EXIT
+steuer() {  # NAME ABHÄNGIG KURZ LANG
+    mkdir -p "$bau/$1/DEBIAN"
+    printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: mcullmann <mcullmann@users.noreply.github.com>\nSection: x11\nPriority: optional\nHomepage: https://github.com/mcullmann/rastona\nDepends: %s\nDescription: %s\n %s\n' \
+        "$1" "$fassung" "$2" "$3" "$4" > "$bau/$1/DEBIAN/control"
+}
+steuer rastona-vorgabe "rastona, lightdm, plymouth" "Macht Rastona zur voreingestellten Oberfläche" \
+    "Andere Oberflächen bleiben im Anmeldebild wählbar. Entfernen stellt die Vorgabe der Distribution wieder her."
+v=$bau/rastona-vorgabe/usr/share
+t=$v/plymouth/themes/rastona
+mkdir -p "$v/glib-2.0/schemas" "$v/backgrounds/rastona" "$t"
+mkdir -p "$bau/rastona-vorgabe/etc/lightdm/lightdm.conf.d"
+cp "$hier/vorgabe/95-rastona.conf" "$bau/rastona-vorgabe/etc/lightdm/lightdm.conf.d/"
+cp "$hier/vorgabe/zz_rastona-vorgabe.gschema.override" "$v/glib-2.0/schemas/"
+rsvg-convert -w 2560 -h 1440 "$hier/../rastona/daten/skins/hintergrund/lichtkante.svg" -o "$v/backgrounds/rastona/rastona.png"
+cp "$hier/vorgabe/rastona.plymouth" "$t/"
+cp "$spinner"/*.png "$t/"
+rm -f "$t/watermark.png" "$t/bgrt-fallback.png"
+rsvg-convert "$hier/schriftzug.svg" -o "$t/watermark.png"
+cat > "$bau/rastona-vorgabe/DEBIAN/postinst" <<'ENDE'
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/rastona/rastona.plymouth 200
+    if [ -d /run/systemd/system ]; then update-initramfs -u || true; fi
+fi
+ENDE
+cat > "$bau/rastona-vorgabe/DEBIAN/prerm" <<'ENDE'
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    update-alternatives --remove default.plymouth /usr/share/plymouth/themes/rastona/rastona.plymouth
+    if [ -d /run/systemd/system ]; then update-initramfs -u || true; fi
+fi
+ENDE
+chmod 755 "$bau/rastona-vorgabe/DEBIAN/postinst" "$bau/rastona-vorgabe/DEBIAN/prerm"
+steuer rastona-live "rastona, zenity" "Begrüßung auf dem Startmedium von Rastona" \
+    "Gehört nur auf das Startmedium. Bei der Installation auf einen Rechner wird das Paket entfernt."
+l=$bau/rastona-live
+mkdir -p "$l/etc/xdg/autostart" "$l/usr/bin"
+cp "$hier/live/rastona-live.desktop" "$l/etc/xdg/autostart/"
+install -m 755 "$hier/live/rastona-live" "$l/usr/bin/rastona-live"
+find "$bau" -type d -exec chmod 755 {} +
+for p in rastona-vorgabe rastona-live; do
+    find "$bau/$p" -type f ! -path '*/DEBIAN/*' ! -path '*/usr/bin/*' -exec chmod 644 {} +
+    dpkg-deb -Zxz --root-owner-group --build "$bau/$p" "$ziel/${p}_${fassung}_all.deb" >/dev/null
+done

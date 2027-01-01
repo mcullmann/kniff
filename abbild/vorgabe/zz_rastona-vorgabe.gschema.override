@@ -1,0 +1,8 @@
+[x.dm.slick-greeter]
+background='/usr/share/backgrounds/rastona/rastona.png'
+
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/rastona/rastona.png'
+
+[org.cinnamon.desktop.background]
+picture-uri='file:///usr/share/backgrounds/rastona/rastona.png'
