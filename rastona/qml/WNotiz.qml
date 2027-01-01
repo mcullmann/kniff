@@ -24,5 +24,6 @@ ColumnLayout {
         readonly property string soll: feld.karte.o.text
         onSollChanged: if (!activeFocus && text !== soll) text = soll
         onTextChanged: if (activeFocus) feld.karte.setze("text", text)
+        onReleased: e => { if (e.button === Qt.RightButton) feld.karte.menue(); }      // Das Feld nähme den Rechtsklick sonst für sich.
     }
 }

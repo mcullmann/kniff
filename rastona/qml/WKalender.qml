@@ -11,6 +11,12 @@ ColumnLayout {
     property date monat: new Date()
     property string gewaehlt: zeit.heute
     property bool neu: false
+    readonly property bool hier: monat.getFullYear() === zeit.jetzt.getFullYear() && monat.getMonth() === zeit.jetzt.getMonth()
+    function aufHeute() { monat = new Date(); gewaehlt = zeit.heute; }
+    // Nach Mitternacht springt der Kalender mit, wenn er auf dem alten Tag stand.
+    property string letztes: ""
+    readonly property string tagHeute: zeit.heute
+    onTagHeuteChanged: { if (letztes === gewaehlt || letztes === "") { if (!neu) aufHeute(); } letztes = tagHeute; }
     readonly property bool sonntag: karte.o.sonntag
     property string alt: ""             // Kennung des Termins, der gerade geändert wird
     // Erster Tag der Woche, in der der Monat beginnt; bei weniger als sechs Zeilen beginnt das Bild mit dieser Woche
@@ -58,8 +64,9 @@ ColumnLayout {
             text: Qt.locale("de_DE").standaloneMonthName(feld.monat.getMonth()) + " " + feld.monat.getFullYear()     // eigene Form für den Monat allein: polnisch „grudzień“, nicht „grudnia“
             font.weight: Font.DemiBold
             font.pixelSize: 16
-            MouseArea { anchors.fill: parent; onClicked: { feld.monat = new Date(); feld.gewaehlt = feld.zeit.heute; } }
+            MouseArea { anchors.fill: parent; onClicked: feld.aufHeute() }
         }
+        Knopf { visible: !feld.hier || feld.gewaehlt !== feld.tagHeute; padding: 3; leftPadding: 8; rightPadding: 8; text: "Heute"; onClicked: feld.aufHeute() }
         Bildknopf { bild: "zurueck"; groesse: 16; padding: 6; text: "Voriger Monat"; onClicked: feld.blaettere(-1) }
         Bildknopf { bild: "vor"; groesse: 16; padding: 6; text: "Nächster Monat"; onClicked: feld.blaettere(1) }
     }

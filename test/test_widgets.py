@@ -934,5 +934,134 @@ class Vorschriften(unittest.TestCase):
         self.assertEqual([(x["y"], x["height"]) for x in f], [(0, 1030), (150, 874)])
 
 
+class Haushalt(unittest.TestCase):
+    def test_kassenmonat(self):
+        m = lambda t, b: tuple(str(x) for x in widgetwerk.kassenmonat(date(*t), b))      # noqa: E731
+        self.assertEqual(m((2027, 1, 1), 1), ("2027-01-01", "2027-01-31"))
+        self.assertEqual(m((2027, 1, 14), 15), ("2026-12-15", "2027-01-14"))
+        self.assertEqual(m((2027, 2, 28), 28), ("2027-02-28", "2027-03-27"))
+
+    def test_tabelle_rechnet_nicht_selbst(self):
+        """Ein Text mit „=“ am Anfang wäre in LibreOffice eine Formel."""
+        t = widgetwerk.ausgaben_tabelle({"posten": [{"tag": "2027-01-02", "cent": 1250, "topf": "Essen", "text": "=1+1"}, {"tag": "2027-01-01", "cent": 5, "topf": "", "text": "Brot; frisch"}]})
+        self.assertEqual(t.splitlines()[1:], ['2027-01-01;0,05;;"Brot; frisch"', "2027-01-02;12,50;Essen;'=1+1"])
+
+    @unittest.skipUnless(widgets, "PyQt6 fehlt")
+    def test_erinnerungen(self):
+        jetzt = datetime(2027, 1, 1, 18, 30)
+        sag = lambda art, liste, **o: widgetwerk.erinnerungen({"art": art, "o": {**widgets.widget(art)["o"], "liste": liste, "erinnern": True, **o}}, jetzt)      # noqa: E731
+        self.assertEqual(sag("aufgaben", [{"text": "Steuer", "fertig": False, "bis": "2026-12-31"}, {"text": "Später", "fertig": False, "bis": "2027-01-02"}, {"text": "Ohne", "fertig": False, "bis": ""}], stunde=8), [("Heute zu erledigen", "Steuer")])
+        self.assertEqual(sag("hausaufgaben", [{"text": "Seite 12", "fach": "Mathe", "bis": "2027-01-02", "fertig": False}, {"text": "fertig", "fach": "", "bis": "2027-01-02", "fertig": True}], stunde=16, vorher=1), [("Hausaufgaben", "Mathe: Seite 12")])
+        self.assertEqual(sag("hausaufgaben", [{"text": "x", "fach": "", "bis": "2027-01-02", "fertig": False}], stunde=19, vorher=1), [])
+        self.assertEqual(sag("dran", [{"text": "Bad", "wer": "Ben", "tage": 7, "zuletzt": "2026-12-25"}, {"text": "Küche", "wer": "Anna", "tage": 7, "zuletzt": "2026-12-26"}], stunde=8), [("Heute ist dran", "Ben: Bad")])
+
+    @unittest.skipUnless(widgets, "PyQt6 fehlt")
+    def test_mein_tag_erinnert_einmal(self):
+        w = {"art": "tagesplan", "o": {**widgets.widget("tagesplan")["o"], "erinnern": True, "liste": [{"text": "Tabletten", "uhr": "18:00", "tage": "", "erledigt": [], "gesagt": ""}]}}
+        self.assertEqual(widgetwerk.erinnerungen(w, datetime(2027, 1, 1, 17, 59)), [])
+        self.assertEqual(len(widgetwerk.erinnerungen(w, datetime(2027, 1, 1, 18, 1))), 1)
+        self.assertEqual(widgetwerk.erinnerungen(w, datetime(2027, 1, 1, 18, 2)), [])
+
+    def test_geld_und_daten_lesen(self):
+        """Was jemand eintippt, etwa „12,50 Brot“ oder „Steuer 31.7.“"""
+        r = js("Worte.js")
+        for t, soll in PROBEN:
+            self.assertEqual(r(t), json.loads(soll), t)
+
+
+PROBEN = [('cent("12,50 €")', "1250"), ('cent("1.234,5")', "123450"), ('cent("1,234.50")', "123450"), ('cent("7")', "700"), ('cent("1.234")', "123400"), ('cent("12,3,4")', "null"), ('cent("Brot")', "null"),
+          ("betrag(1250)", '"12,50"'), ("betrag(-123400)", '"−1.234"'), ("betrag(123456789)", '"1.234.567,89"'), ("betrag(5)", '"0,05"'),
+          ('bis("2027-01-01", "2027-01-01")', '"heute"'), ('bis("2026-12-29", "2027-01-01")', '"seit 3 Tagen"'), ('plus("2026-12-31", 1)', '"2027-01-01"')]
+
+
+@unittest.skipUnless(widgets, "PyQt6 fehlt")
+class Zusammenstellungen(unittest.TestCase):
+    def lager(self, *arten):
+        class Probe(widgets.widgetlager.Lager):
+            offen, entfernt, geaendert, erzeuge = True, None, lambda _s: None, staticmethod(widgets.Widgets.erzeuge)
+            alle, finde, setze_ein = widgets.Widgets.alle, widgets.Widgets.finde, widgets.Widgets.setze_ein
+            lies_quellen = stelle_uhr = lambda _s: None
+            sichtbare, frische_auf, gezeigtesNeu = lambda _s: [], lambda _s, _w: None, mock.Mock()
+        p = Probe()
+        p.d = widgets.gueltig({"spalten": [[{"id": a, "art": a} for a in arten]]})
+        return p
+
+    def da(self, p):
+        return [w["id"] for s in p.d["spalten"] for w in s]
+
+    def test_wechseln_behaelt_inhalt_und_platz(self):
+        p = self.lager("notiz", "timer")
+        p.finde("notiz")[2]["o"].update(text="wichtig", immer=True, ebene="platz")
+        p.neuerSatz("Schule", "zeitung", "hausaufgaben,notiz")
+        schule = p.d["satz"]
+        self.assertEqual([s["name"] for s in p.d["saetze"]], ["Zuhause", "Schule"])
+        self.assertEqual([w["art"] for w in p.alle()], ["hausaufgaben", "notiz"], "die Notiz wird mitbenutzt, nicht neu angelegt")
+        p.finde("notiz")[2]["o"].update(text="neu", immer=False)
+        p.waehleSatz(p.d["saetze"][0]["id"])
+        self.assertEqual(self.da(p), ["notiz", "timer"])
+        o = p.finde("notiz")[2]["o"]
+        self.assertEqual((o["text"], o["immer"], o["ebene"]), ("neu", True, "platz"), "Text gilt überall, der Platz je Zusammenstellung")
+        self.assertEqual(len(p.alle_da()), 3, "was gerade fehlt, erinnert trotzdem weiter")
+        wieder = widgets.gueltig(json.loads(json.dumps(p.d)))
+        self.assertEqual((wieder["saetze"], wieder["lager"], wieder["satz"]), (p.d["saetze"], p.d["lager"], p.d["satz"]))
+        p.satzWeg(schule)
+        self.assertEqual((p.d["saetze"], p.d["lager"], [k["art"] for k in p.d["korb"]]), ([], [], ["hausaufgaben"]))
+        p.ausDemKorb(p.d["korb"][0]["id"])
+        self.assertEqual((len(p.alle()), p.d["korb"]), (3, []))
+
+    def test_papierkorb_vergisst_nach_einem_monat(self):
+        tag = 86400
+        korb = [{"id": "a", "am": 0}, {"id": "b", "am": 5 * tag}, {"id": "z", "am": 99 * tag}]
+        self.assertEqual([k["id"] for k in widgets.widgetlager.frischer_korb(korb, 31 * tag)], ["b"])
+
+    def test_kaputte_datei(self):
+        d = widgets.gueltig({"spalten": [[{"id": "a", "art": "notiz"}]], "lager": [{"id": "b", "art": "timer"}, 7, {"id": "c", "art": "gibtsnicht"}],
+                             "saetze": [{"id": "1", "name": "Eins", "plan": [[{"id": "a", "ebene": "mond", "dx": -4}, {"id": "weg"}, {"id": "a"}], "x"]}, {"name": 3}, None], "satz": "1", "korb": [{"id": "k", "art": "uhr", "i": 99, "j": 0, "am": int(time.time())}, {"id": "l"}]})
+        self.assertEqual(d["saetze"][0]["plan"], [[{"id": "a"}], []])
+        self.assertEqual(d["lager"], [])
+        self.assertEqual([(k["id"], k["i"]) for k in d["korb"]], [("k", 4), ("b", 0)], "ein Widget, das keine Zusammenstellung mehr zeigt, landet im Papierkorb")
+        self.assertEqual(widgets.gueltig({"saetze": [{"id": "1", "name": "x"}], "satz": "anders"})["saetze"], [])
+
+
+@unittest.skipUnless(widgets, "PyQt6 fehlt")
+class Nachsehen(unittest.TestCase):
+    def test_ordner(self):
+        q = widgets.widgetquellen
+        with tempfile.TemporaryDirectory() as o:
+            for i, n in enumerate(("b.pdf", "A.txt", ".versteckt", "laedt.part")):
+                (Path(o) / n).write_bytes(b"x" * (i + 1))
+                os.utime(Path(o) / n, (1000 - i, 1000 - i))
+            (Path(o) / "Zoo").mkdir()
+            os.utime(Path(o) / "Zoo", (1, 1))
+            namen = lambda *a: [x["name"] for x in q.sieh_in_ordner(o, *a, lambda _n: "x")["liste"]]      # noqa: E731
+            self.assertEqual(namen("neu", "", 9), ["b.pdf", "A.txt", "Zoo"])
+            self.assertEqual(namen("name", "", 9), ["Zoo", "A.txt", "b.pdf"])
+            self.assertEqual(namen("groesse", "PDF, *.txt", 1), ["A.txt"])
+
+    def test_alles_in_ordnung(self):
+        q = widgets.widgetquellen
+        platte = mock.Mock(total=100, used=96, free=4 * 10 ** 9)
+        with mock.patch.object(q.shutil, "disk_usage", return_value=platte):
+            self.assertEqual((q.ordnung_platz(90, ["/"])["gut"], q.ordnung_platz(97, ["/"])["gut"], q.ordnung_platz(90, ["/gibt/es/nicht/"])), (2, 0, None))
+        self.assertEqual([q.ordnung_strom(w) and q.ordnung_strom(w)["gut"] for w in ({}, {"akku": 80}, {"akku": 15}, {"akku": 5}, {"akku": 5, "laedt": True})], [None, 0, 1, 2, 0])
+
+    def test_dienste(self):
+        """Ein Name mit Strich am Anfang wäre für systemctl eine Option."""
+        q, rufe = widgets.widgetquellen, []
+
+        def lauf(*b, frist=60):
+            rufe.append(b)
+            return (0, "Id=ssh.service\nActiveState=active\nLoadState=loaded") if "show" in b else (0, "kaputt.service loaded failed failed Etwas" if "--user" not in b else "")
+        with mock.patch.object(q, "lauf", lauf):
+            d = q.sieh_dienste([{"ziel": "ssh.service", "bereich": "system"}, {"ziel": "--root=/x", "bereich": "system"}])
+        self.assertEqual(d, {"lage": {"system:ssh.service": "active"}, "kaputt": [{"ziel": "kaputt.service", "bereich": "system"}]})
+        self.assertFalse([b for b in rufe if "--root=/x" in b])
+
+    def test_arten_haben_suchworte_und_datei(self):
+        for a in widgets.ARTEN:
+            self.assertTrue(a["worte"], a["art"])
+            self.assertTrue((WURZEL / f"rastona/qml/W{a['art'].capitalize()}.qml").exists(), a["art"])
+
+
 if __name__ == "__main__":
     unittest.main()

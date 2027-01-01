@@ -16,8 +16,10 @@ Window {
     property Window menue: null
     property Window neues: null
     readonly property real platz: ort.endsWith("links") ? lage.frei.x - 10 : ort === "obenmitte" ? lage.frei.x + (lage.frei.width - width) / 2 : lage.frei.x + lage.frei.width - width + 10
-    function trifft(f) { return f !== null && f.visible && platz < f.x + f.width && platz + width > f.x && unten < f.y + f.height && unten + height > f.y; }
-    readonly property Window davor: trifft(menue) ? menue : trifft(klappe) ? klappe : trifft(neues) ? neues : null
+    // Das Fenster einer Klappe kann größer sein als das, was man davon sieht.
+    function flaeche(f) { return f === klappe ? Qt.rect(f.innen.x - 24, f.innen.y - 24, f.innen.width + 48, f.innen.height + 48) : Qt.rect(f.x, f.y, f.width, f.height); }
+    function trifft(f) { const r = f && flaeche(f); return f !== null && f.visible && platz < r.x + r.width && platz + width > r.x && unten < r.y + r.height && unten + height > r.y; }
+    readonly property var davor: trifft(menue) ? flaeche(menue) : trifft(klappe) ? flaeche(klappe) : trifft(neues) ? flaeche(neues) : null
     // Ist daneben kein Platz, stehen sie oben am Bildschirm, statt die Klappe zu verdecken.
     readonly property bool eng: davor !== null && (ort.endsWith("links") ? davor.x + davor.width - 14 + width > lage.frei.x + lage.frei.width + 10 : davor.x - width + 14 < lage.frei.x - 10)
     x: davor === null || eng ? platz : ort.endsWith("links") ? davor.x + davor.width - 14 : Math.max(lage.frei.x - 10, davor.x - width + 14)

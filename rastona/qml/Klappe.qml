@@ -10,11 +10,19 @@ Klappfenster {
     hoehe: item ? item.hoehe : 300
     platz: ["schnell", "zeit", "ki"].includes(K.modus) ? "ende" : "mitte"
     ort: K.modus === "ablage" ? K.ablageort : null
+    weich: K.modus === "zeit" && Widgets.formbar
+    // Ein Menü über der Klappe lässt sie offen. Danach ist sie wieder vorn, es sei denn, jemand hat daneben geklickt.
+    property var menue: null
+    haelt: menue !== null && menue.visible && menue.bleibt
+    onHaeltChanged: if (!haelt && auf) danach.restart()
+    Timer { id: danach; interval: 120; onTriggered: if (klappe.auf && !klappe.active && !klappe.haelt) { if (klappe.menue.erledigt) K.holeVor("klappe"); else klappe.weg(); } }
     onWeg: if (gemeint) K.klappe_zu()
 
+    flaeche.clip: weich
     Loader {
         id: lader
-        anchors.fill: parent
+        width: klappe.innen.width
+        height: klappe.innen.height
         focus: true
         active: klappe.gemeint
         sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,

@@ -16,6 +16,8 @@ Window {
     property int wahl: -1
     property point ort
     property bool warAktiv: false
+    property bool bleibt: false         // gehört zur offenen Klappe und lässt sie stehen (m.bleibt)
+    property bool erledigt: false       // ausgewählt oder mit Esc geschlossen, nicht durch einen Klick daneben
     readonly property var zeilen: {
         let z = menue ? menue.zeilen : [];
         for (const i of pfad) {
@@ -65,7 +67,9 @@ Window {
     Connections {
         target: K
         function onMenueGezeigt(m, x, y) {
-            K.klappe_zu();
+            fenster.bleibt = m.bleibt === true;
+            fenster.erledigt = false;
+            if (!fenster.bleibt) K.klappe_zu();
             fenster.warAktiv = false;
             fenster.pfad = [];
             fenster.wahl = -1;
@@ -89,6 +93,7 @@ Window {
         } else if (z.unter && z.unter.length) {
             pfad = pfad.concat([pfad.length && !frage ? i - 1 : i]);
         } else {
+            erledigt = true;
             visible = false;
             if (menue.art === "info") {
                 K.infoMenue(menue.id, menue.pfad, z.nr);
@@ -104,7 +109,7 @@ Window {
         anchors.margins: 24
         ecke: Math.min(Thema.radius, 9)
         focus: true
-        Keys.onEscapePressed: fenster.visible = false
+        Keys.onEscapePressed: { fenster.erledigt = true; fenster.visible = false; }
         Keys.onDownPressed: weiter(1)
         Keys.onUpPressed: weiter(-1)
         Keys.onReturnPressed: fenster.nimm(fenster.wahl)

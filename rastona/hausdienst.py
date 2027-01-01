@@ -10,26 +10,31 @@ Der Zugang steht nur im Schlüsselbund, samt der Adressen, an die er gehen darf.
 """
 import base64
 import hashlib
+import http.client
 import http.server
 import json
+import math
 import os
 import queue
 import re
 import secrets
 import selectors
 import shutil
+import socket
 import sys
 import threading
 import time
 import urllib.parse
+from pathlib import Path
 
 from . import design, hausdinge, tresor
-from .hausnetz import Abgewiesen, Fehler, Fremd, Leitung, Ziel, adressen, ist_haus, netzkennung, suche
+from .hausnetz import Abgewiesen, Fehler, Fremd, Leitung, Ziel, adressen, einzelbilder, ist_haus, netzkennung, suche
 
 KONTO, RECHNER = "haus", "haus-rechner"
 PAUSEN = (2, 5, 10, 30, 60)         # Sekunden bis zum nächsten Versuch
 BILDARTEN = ((b"\x89PNG\r\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif"), (b"RIFF", "webp"))
 BILDGRENZE = 10_000_000
+LIVE = 4                            # so viele Livebilder laufen höchstens zugleich
 ANMELDEFRIST = 600
 AENDERBAR = {"light", "switch", "vacuum", "climate", "cover", "media_player", "fan", "lock", "alarm_control_panel", "scene", "script", "input_boolean", "lawn_mower", "humidifier", "water_heater", "valve",
              "camera", "siren", "button", "input_button", "select", "input_select", "number", "input_number", "timer", "counter", "text", "input_text", "remote", "automation", "update"}
@@ -42,6 +47,12 @@ def uhr():
 
 def bilderordner():
     return design.ordner() / "haus"
+
+
+def liveordner():
+    """Bewegte Bilder gehören in den Arbeitsspeicher: Zehn Dateien je Sekunde nutzten sonst die Platte ab. Nach dem Abmelden sind sie weg."""
+    lauf = os.environ.get("XDG_RUNTIME_DIR")
+    return Path(lauf) / "rastona-haus" if lauf and os.path.isdir(lauf) else bilderordner() / "live"
 
 
 # ---------------------------------------------------------------- Anmeldung
@@ -150,7 +161,75 @@ def melde_ab(auftrag, sag):
     t.vergiss(KONTO)
     t.vergiss(RECHNER)
     shutil.rmtree(bilderordner(), ignore_errors=True)
+    shutil.rmtree(liveordner(), ignore_errors=True)
     sag({"fertig": {"zurueck": zurueck, "token": z.get("art") == "token"}})
+
+
+# ---------------------------------------------------------------- Livebild
+class Strom(threading.Thread):
+    """Liest den Bilderstrom einer Kamera und legt jedes Bild als Datei ab. Was schneller kommt als takt, fällt weg.
+
+    Kameras ohne eigenen Bilderstrom übersetzt Home Assistant: Dann kommen etwa zwei Bilder je Sekunde, und nur, wenn sich etwas ändert.
+    """
+
+    def __init__(self, dienst, k):
+        super().__init__(daemon=True)
+        self.dienst, self.k, self.ziel = dienst, k, dienst.ziel
+        self.stecker = None
+        self.halt, self.takt, self.da, self.beginn = threading.Event(), .1, False, uhr()
+        self.start()
+
+    def beende(self):
+        """Der Faden wartet vielleicht gerade auf ein Bild, das lange nicht kommt."""
+        self.halt.set()
+        try:
+            self.stecker.shutdown(socket.SHUT_RDWR)
+        except (AttributeError, OSError):
+            pass
+
+    def melde(self, tu):
+        self.dienst.ergebnis.put((lambda _a, _f: tu(), None, None))
+        os.write(self.dienst.schreib_weck, b"x")
+
+    def run(self):
+        dateien, letztes = [], 0
+        try:
+            weg = "/api/camera_proxy_stream/" + urllib.parse.quote(self.k)
+            for frisch in (False, True):
+                self.stecker, a = self.ziel.strom(weg, {"Authorization": "Bearer " + self.dienst.zugang(frisch)}, frist=90)
+                if a.status != 401:
+                    break
+                a.close()
+                self.stecker.close()
+            try:
+                if a.status != 200 or not a.headers.get_content_type().startswith("multipart/"):
+                    return
+                ordner = liveordner()
+                ordner.mkdir(mode=0o700, parents=True, exist_ok=True)
+                stamm = hashlib.sha256(self.k.encode()).hexdigest()[:12] + "-live-" + secrets.token_hex(3)
+                for nr, bild in enumerate(einzelbilder(lambda: b"" if self.halt.is_set() else a.read1(65536), a.headers.get_param("boundary") or "", BILDGRENZE)):
+                    if self.halt.is_set():
+                        break
+                    if uhr() - letztes < self.takt:
+                        continue
+                    letztes = uhr()
+                    datei = ordner / f"{stamm}-{nr}.jpg"
+                    datei.write_bytes(bild)
+                    dateien.append(datei)
+                    while len(dateien) > 4:         # die Oberfläche liest vielleicht noch das vorletzte
+                        dateien.pop(0).unlink(missing_ok=True)
+                    self.da = True
+                    self.melde(lambda d=str(datei): self.dienst.live_da(self, d))
+            finally:
+                a.close()
+                self.stecker.close()
+        except (Fehler, OSError, ValueError, http.client.HTTPException, AttributeError):
+            pass
+        finally:
+            self.melde(lambda: self.dienst.live_aus(self))
+            self.halt.wait(1)
+            for d in dateien:
+                d.unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- Dauerverbindung
@@ -172,6 +251,8 @@ class Dienst:
         self.zeichen, self.zeichenplan, self.zeichenteile = set(), None, {}
         self.faellig = {}                           # Name -> wann
         self.bildstand, self.bildweg, self.bildlaeuft = {}, {}, set()
+        shutil.rmtree(liveordner(), ignore_errors=True)     # was ein Absturz übrig gelassen hat
+        self.live, self.stroeme, self.livepause = [], {}, {}    # gewünschte Livebilder, laufende, und wann es wieder versucht wird
         self.werte, self.gesendet, self.angemeldet = None, {}, set()
         self.kanal = 0
         self.arbeit, self.ergebnis = queue.Queue(), queue.Queue()
@@ -288,6 +369,7 @@ class Dienst:
             self.leitung.schliesse()
         self.leitung, self.wartet, self.kanal = None, {}, 0
         self.faellig.clear()
+        self.stelle_live()
 
     # ---- Fragen und Antworten
     def rufe(self, was, da=None, ereignis=None, fehler=None):
@@ -391,13 +473,14 @@ class Dienst:
 
     # ---- Ausgaben, gebündelt
     def bald(self, was, nach):
-        self.faellig.setdefault(was, uhr() + nach)
+        """Der frühere Termin gilt. Sonst käme das Bild einer eben geöffneten Kamera erst, wenn das einer anderen dran ist."""
+        self.faellig[was] = min(self.faellig.get(was, math.inf), uhr() + nach)
 
     def tue_faelliges(self):
         jetzt = uhr()
         for was in [w for w, t in self.faellig.items() if t <= jetzt]:
             del self.faellig[was]
-            {"dinge": self.sag_dinge, "liste": self.sag_liste, "raeume": self.sag_raeume, "verzeichnis": self.lies_verzeichnis, "bilder": self.hole_bilder, "zeichen": self.hole_zeichen, "rechner": self.sende_werte}[was]()
+            {"dinge": self.sag_dinge, "liste": self.sag_liste, "raeume": self.sag_raeume, "verzeichnis": self.lies_verzeichnis, "bilder": self.hole_bilder, "live": self.stelle_live, "zeichen": self.hole_zeichen, "rechner": self.sende_werte}[was]()
         if self.naechstes and jetzt >= self.naechstes:
             self.naechstes = None
             self.verbinde()
@@ -421,6 +504,8 @@ class Dienst:
         self.schmutzig.clear()
         if neu and self.haus.zustand:
             self.sag("dinge", dinge=neu)
+            if self.live:
+                self.stelle_live()
             self.bald("zeichen", .05)
             self.bald("bilder", .05)
 
@@ -451,7 +536,7 @@ class Dienst:
             kamera = k.startswith("camera.")
             wann, was = self.bildstand.get(k, (0, None))
             merkmal = self.haus.s(k) if k.startswith("image.") else "" if kamera else weg
-            frist = (4 if k in self.eilig else 30) if kamera else 2
+            frist = (4 if k in self.eilig and not (k in self.stroeme and self.stroeme[k].da) else 30) if kamera else 2
             if was == merkmal and not kamera:
                 continue
             if wann and jetzt - wann < frist:
@@ -496,6 +581,38 @@ class Dienst:
         self.sag("bild", id=k, datei=str(datei))
         if alt:
             alt.unlink(missing_ok=True)
+
+    # ---- Bewegte Bilder
+    def stelle_live(self):
+        """Startet und beendet Livebilder, so wie die Oberfläche sie gerade zeigt."""
+        jetzt = uhr()
+        darf = [k for k in self.live if self.leitung and k.startswith("camera.") and k in self.haus.zustand and self.haus.a(k).get("entity_picture") and self.haus.s(k) != "unavailable"][:LIVE]
+        for k in set(self.stroeme) - set(darf):
+            self.stroeme.pop(k).beende()
+            self.sag("live", id=k, datei="")
+        for k in darf:
+            if k not in self.stroeme:
+                if jetzt >= self.livepause.get(k, 0):
+                    self.stroeme[k] = Strom(self, k)
+                else:
+                    self.bald("live", self.livepause[k] - jetzt)
+        for s in self.stroeme.values():
+            s.takt = max(.1, .1 * len(self.stroeme))
+
+    def live_da(self, strom, datei):
+        if self.stroeme.get(strom.k) is strom:
+            self.sag("live", id=strom.k, datei=datei)
+
+    def live_aus(self, strom):
+        """Der Strom ist zu Ende. Bis zum nächsten Versuch gibt es wieder einzelne Bilder; lief er eine Weile, geht es gleich weiter."""
+        if self.stroeme.get(strom.k) is strom:
+            del self.stroeme[strom.k]
+            lief = strom.da and uhr() - strom.beginn > 10
+            self.livepause[strom.k] = uhr() + (1 if lief else 60)
+            if not lief:
+                self.sag("live", id=strom.k, datei="")
+            self.bald("live", 1 if lief else 60)
+            self.bald("bilder", .05)
 
     # ---- Zeichen: Home Assistant bringt die „Material Design Icons“ selbst mit, zerlegt in Dateien nach dem Alphabet
     def hole_zeichen(self):
@@ -648,6 +765,8 @@ class Dienst:
             for k in self.gesehen - neu:
                 self.gemeldet.pop(k, None)
             self.gesehen, self.eilig = neu, set(b.get("eilig") or [])
+            self.live = [str(k) for k in b.get("live") or []]
+            self.stelle_live()
             if self.leitung:
                 self.bald("dinge", 0)
                 self.bald("bilder", .05)

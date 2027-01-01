@@ -104,11 +104,24 @@ class Ding(QObject):
 
     def __init__(self, eltern, kennung, text=""):
         super().__init__(eltern)
-        self.kennung, self.text = kennung, text
+        self.kennung, self.text, self.livebild = kennung, text, ""
 
     @pyqtProperty(str, notify=geaendert)
     def json(self):
         return self.text
+
+    # Getrennt vom Rest: Zehnmal in der Sekunde soll nicht alles neu gelesen werden.
+    liveGeaendert = pyqtSignal()
+
+    @pyqtProperty(str, notify=liveGeaendert)
+    def live(self):
+        """Datei mit dem neuesten Bild einer laufenden Kamera; leer: gerade nur Standbilder"""
+        return self.livebild
+
+    def setze_live(self, datei):
+        if datei != self.livebild:
+            self.livebild = datei
+            self.liveGeaendert.emit()
 
     def setze(self, d):
         t = json.dumps(d, ensure_ascii=False)
@@ -134,7 +147,7 @@ class Haus(QObject):
         self.datei = einstellungen.ordner() / "haus.json"
         self.e = lies(self.datei)
         self.zustand = {"lage": "aus" if self.e["adresse"] else "neu", "text": "", "funde": [], "sucht": False, "meldet": False, "anmeldeseite": ""}
-        self.dinge, self.gesehen, self.eilig = {}, {}, {}
+        self.dinge, self.gesehen, self.eilig, self.live = {}, {}, {}, {}
         self.liste_, self.raeume_ = "[]", "{}"
         self.p = self.nebenbei = None
         self.rest = b""
@@ -245,6 +258,10 @@ class Haus(QObject):
         if (g := self.dinge.get(id)) and g.text:
             g.setze({**json.loads(g.text), "bild": datei})
 
+    def da_live(self, id, datei):
+        if g := self.dinge.get(id):
+            g.setze_live(datei)
+
     def da_liste(self, liste):
         self.liste_ = json.dumps(liste, ensure_ascii=False)
         self.listeGeaendert.emit()
@@ -321,16 +338,17 @@ class Haus(QObject):
             self.dinge[kennung] = Ding(self, kennung)
         return self.dinge[kennung]
 
-    @pyqtSlot(str, str, str)
-    def schaue(self, wer, ids, eilig):
-        """Welche Geräte ein Widget gerade zeigt (JSON). Nur sie hält der Dienst aktuell."""
-        self.gesehen[wer], self.eilig[wer] = json.loads(ids), json.loads(eilig)
+    @pyqtSlot(str, str, str, str)
+    def schaue(self, wer, ids, eilig, live):
+        """Welche Geräte ein Widget gerade zeigt (JSON). Nur sie hält der Dienst aktuell. live: Kameras mit bewegtem Bild."""
+        self.gesehen[wer], self.eilig[wer], self.live[wer] = json.loads(ids), json.loads(eilig), json.loads(live)
         if not self.gesehen[wer]:
-            del self.gesehen[wer], self.eilig[wer]
+            del self.gesehen[wer], self.eilig[wer], self.live[wer]
         self.schau_uhr.start()
 
     def sag_gesehenes(self):
-        self.sag(tu="schau", ids=sorted({i for l in self.gesehen.values() for i in l}), eilig=sorted({i for l in self.eilig.values() for i in l}))
+        self.sag(tu="schau", ids=sorted({i for l in self.gesehen.values() for i in l}), eilig=sorted({i for l in self.eilig.values() for i in l}),
+                 live=list(dict.fromkeys(i for l in reversed(self.live.values()) for i in l)))
 
     @pyqtSlot()
     def jetzt(self):

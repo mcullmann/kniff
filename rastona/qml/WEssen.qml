@@ -8,6 +8,7 @@ ColumnLayout {
     readonly property string titel: "Was gibt es zu essen?"
     readonly property var tage: Array.from({ length: karte.viel ? 14 : karte.o.tage }, (x, i) => { const d = Worte.ausSchluessel(karte.zeit.heute); d.setDate(d.getDate() + i); return Worte.schluessel(d); })
     property string aendert: ""
+    property string kocht: ""           // Tag, für den gerade Zutaten aufgeschrieben werden
     function gericht(tag) { const p = karte.o.plan.find(p => p.tag === tag); return p ? p.text : ""; }
     function setze(tag, text) {
         text = text.trim();
@@ -53,9 +54,16 @@ ColumnLayout {
                     onActiveFocusChanged: if (!activeFocus && zeile.offen) feld.aendert = ""
                     Keys.onEscapePressed: { text = zeile.essen; feld.aendert = ""; }
                 }
+                Bildknopf { visible: !zeile.offen && zeile.essen !== ""; opacity: maus.hovered || activeFocus ? 1 : 0; bild: "liste"; groesse: 14; padding: 4; text: "Zutaten auf den Einkaufszettel"; onClicked: { feld.kocht = zeile.modelData; zutaten.forceActiveFocus(); } }
                 Bildknopf { visible: !zeile.offen && feld.karte.o.ideen.length > 1; opacity: maus.hovered || activeFocus ? 1 : 0; bild: "tipp"; groesse: 14; padding: 4; text: "Schlag mir etwas vor"; onClicked: feld.idee(zeile.modelData) }
             }
         }
+    }
+    RowLayout {
+        visible: feld.kocht !== ""
+        Layout.topMargin: 6
+        Eingabe { id: zutaten; Layout.fillWidth: true; placeholderText: "Zutaten: Nudeln, Tomaten"; Accessible.name: "Zutaten für den Einkaufszettel"; onAccepted: { if (text.trim()) Widgets.aufDenZettel(text); text = feld.kocht = ""; } Keys.onEscapePressed: { text = feld.kocht = ""; } }
+        Knopf { betont: true; padding: 6; text: "Auf den Zettel"; enabled: zutaten.text.trim() !== ""; onClicked: zutaten.accepted() }
     }
     Schrift { visible: feld.karte.o.plan.length === 0; Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Klicke auf einen Tag und schreibe hinein. Rastona merkt sich eure Gerichte und schlägt sie später wieder vor." }
 }

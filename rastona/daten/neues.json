@@ -1,4 +1,7 @@
 [
+ {"fassung": "0.86.0", "name": "Zehn neue Widgets", "bild": "plus", "kurz": "Zum Beispiel Haushaltskasse, Hausaufgaben, Mein Tag und Stoppuhr.", "tun": "zeit"},
+ {"fassung": "0.86.0", "name": "Widgets leichter verwalten", "bild": "liste", "kurz": "Rechtsklick auf ein Widget zeigt alles. Gelöschtes wartet im Papierkorb.", "tun": "zeit"},
+ {"fassung": "0.86.0", "name": "Kameras in „Mein Zuhause“", "bild": "kamera", "kurz": "Mit „Home Assistant“ siehst du deine Kameras jetzt live.", "tun": "zeit"},
  {"fassung": "0.85.0", "name": "Neues auf einen Blick", "bild": "glocke", "kurz": "Nach einem Update siehst du hier, was dazugekommen ist."},
  {"fassung": "0.84.0", "name": "Skin „Klarsicht“", "bild": "auge", "kurz": "Große Schrift, klare Farben und Programme mit Namen in der Leiste.", "tun": "skins"},
  {"fassung": "0.83.0", "name": "Kurs „Sicher im Internet“", "bild": "schild", "kurz": "Du übst, woran du falsche Nachrichten und Seiten erkennst.", "tun": "erste-schritte"},

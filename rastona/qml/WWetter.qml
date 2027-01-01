@@ -26,7 +26,8 @@ ColumnLayout {
 
     Connections {
         target: Widgets
-        function onOrteGefunden(fehler, orte) {
+        function onOrteGefunden(wer, fehler, orte) {
+            if (wer !== feld.karte.kennung) return;
             feld.treffer = orte;
             feld.hinweis = fehler || (orte.length ? "" : "Diesen Ort kenne ich nicht.");
         }
@@ -95,7 +96,7 @@ ColumnLayout {
         Layout.fillWidth: true
         font.pixelSize: 11
         elide: Text.ElideRight
-        text: feld.da ? "Sonne " + feld.d.auf + " bis " + feld.d.unter + "  ·  Daten: Open-Meteo.com" : ""
+        text: feld.da && feld.d.stand > 0 && feld.karte.zeit.jetzt.getTime() / 1000 - feld.d.stand > 7200 ? "Stand: " + Worte.vor(feld.d.stand, feld.karte.zeit.jetzt) + "  ·  Daten: Open-Meteo.com" : feld.da ? "Sonne " + feld.d.auf + " bis " + feld.d.unter + "  ·  Daten: Open-Meteo.com" : ""
     }
     Schrift { visible: !feld.da && !feld.karte.einstellen && feld.ort !== null && !!feld.d.laedt; text: "Schaue nach dem Wetter …"; color: Thema.neben }
 
@@ -104,8 +105,8 @@ ColumnLayout {
         spacing: 6
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Für welchen Ort möchtest du das Wetter sehen?"; color: Thema.neben }
         RowLayout {
-            Eingabe { id: name; Layout.fillWidth: true; placeholderText: "Ort"; onAccepted: Widgets.ortSuchen(text) }
-            Knopf { text: "Suchen"; betont: true; enabled: name.text.trim() !== ""; onClicked: Widgets.ortSuchen(name.text) }
+            Eingabe { id: name; Layout.fillWidth: true; placeholderText: "Ort"; onAccepted: Widgets.ortSuchen(feld.karte.kennung, text) }
+            Knopf { text: "Suchen"; betont: true; enabled: name.text.trim() !== ""; onClicked: Widgets.ortSuchen(feld.karte.kennung, name.text) }
         }
         Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.hinweis }
         Repeater {

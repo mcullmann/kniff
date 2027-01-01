@@ -35,9 +35,16 @@ ColumnLayout {
 
     readonly property var raumliste: raeume.raeume || []
     readonly property var hier: raumliste.find(r => r.id === raum) || null
+    readonly property var kameras: raeume.kameras || []
+    readonly property bool nurKameras: raum === "*kameras" && !allein && offen === ""
+    // Höchstens vier Kameras laufen zugleich; den Rest hält der Dienst mit Standbildern aktuell.
+    readonly property string live: JSON.stringify(!karte.o.live || karte.einstellen && !allein ? [] : nurKameras ? JSON.parse(sichtbar).slice(0, 4) : geraet.startsWith("camera.") ? [geraet] : [])
+    readonly property string eilig: JSON.stringify(geraet !== "" ? [geraet] : nurKameras ? JSON.parse(sichtbar) : [])
+    function melde() { Haus.schaue(ich, schaut, eilig, live); }
     readonly property var passend: {
         if (!da) return [];
         if (raum === "") return favoriten;
+        if (raum === "*kameras") return kameras;
         const t = gesucht.trim().toLowerCase();
         if (raum === "*") return liste.filter(x => t === "" ? x.gut || karte.o.alles : t.split(/\s+/).every(w => x.name.toLowerCase().includes(w) || x.id.includes(w) || (raumliste.find(r => r.id === x.raum) || { name: "" }).name.toLowerCase().includes(w))).map(x => x.id);
         return liste.filter(x => x.raum === raum && (x.gut || karte.o.alles)).map(x => x.id);
@@ -49,9 +56,11 @@ ColumnLayout {
     readonly property QtObject gross: geraet !== "" ? Haus.ding(geraet) : null
     readonly property var grossD: gross && gross.json !== "" ? JSON.parse(gross.json) : null
     readonly property string schaut: JSON.stringify(!karte.einstellen || allein ? JSON.parse(sichtbar).concat(geraet !== "" ? [geraet] : [], grossD ? grossD.teile : [], grossD && feinOffen ? grossD.fein : [], grossD && grossD.sauger && grossD.sauger.karte !== "" ? [grossD.sauger.karte] : []) : [])
-    onSchautChanged: Haus.schaue(ich, schaut, JSON.stringify(geraet !== "" ? [geraet] : []))
-    Component.onCompleted: { Haus.jetzt(); Haus.schaue(ich, schaut, JSON.stringify(geraet !== "" ? [geraet] : [])); }
-    Component.onDestruction: Haus.schaue(ich, "[]", "[]")
+    onSchautChanged: melde()
+    onLiveChanged: melde()
+    onEiligChanged: melde()
+    Component.onCompleted: { Haus.jetzt(); melde(); }
+    Component.onDestruction: Haus.schaue(ich, "[]", "[]", "[]")
 
     // was: [Bereich, Aktion, Name der Angabe, feste Angaben]
     function ruf(id, was, wert) {
@@ -96,6 +105,7 @@ ColumnLayout {
             HausMarke { required property var modelData; text: modelData.name; gewaehlt: zuhause.raum === modelData.id; onClicked: zuhause.raum = modelData.id }
         }
         HausMarke { visible: zuhause.raumliste.length > 7; text: zuhause.alleRaeume ? "Weniger" : "Weitere Räume"; bild: zuhause.alleRaeume ? "hoch" : "runter"; onClicked: zuhause.alleRaeume = !zuhause.alleRaeume }
+        HausMarke { visible: zuhause.kameras.length > 0; bild: "kamera"; text: "Kameras"; gewaehlt: zuhause.raum === "*kameras"; onClicked: zuhause.raum = "*kameras" }
         HausMarke { bild: "lupe"; text: "Alles"; gewaehlt: zuhause.raum === "*"; onClicked: zuhause.raum = "*" }
     }
     Eingabe { visible: zuhause.da && zuhause.raum === "*" && !zuhause.allein && zuhause.offen === "" && !zuhause.karte.einstellen; Layout.fillWidth: true; placeholderText: "Suche nach Name oder Raum"; Accessible.name: placeholderText; onTextChanged: { zuhause.gesucht = text; zuhause.mehr = 0; } }
@@ -121,14 +131,14 @@ ColumnLayout {
         id: gitter
         readonly property int hoch: 58
         readonly property real spacing: 8
-        visible: zuhause.da && !zuhause.allein && zuhause.offen === "" && !zuhause.karte.einstellen
+        visible: zuhause.da && !zuhause.allein && zuhause.offen === "" && !zuhause.karte.einstellen && !zuhause.nurKameras
         Layout.fillWidth: true
         implicitHeight: Math.ceil(kacheln.count / columns) * (hoch + spacing) - spacing
         readonly property int columns: zuhause.karte.schreibtisch && zuhause.karte.o.kbreite ? Math.max(zuhause.karte.o.spalten, Math.floor((zuhause.width + 8) / 220)) : zuhause.karte.o.spalten
         opacity: zuhause.lage.lage === "an" ? 1 : .5
         Repeater {
             id: kacheln
-            model: JSON.parse(zuhause.sichtbar)
+            model: zuhause.nurKameras ? [] : JSON.parse(zuhause.sichtbar)
             HausKachel {
                 required property string modelData
                 required property int index
@@ -142,8 +152,31 @@ ColumnLayout {
             }
         }
     }
+    Item {
+        id: wand
+        readonly property int spalten: Math.max(1, Math.min(kamerabilder.count, Math.floor((width + 8) / 300)))
+        readonly property int breit: Math.floor((width - (spalten - 1) * 8) / spalten)
+        readonly property int hoch: Math.round(breit * 9 / 16)
+        visible: zuhause.da && zuhause.nurKameras && !zuhause.karte.einstellen
+        Layout.fillWidth: true
+        implicitHeight: Math.ceil(kamerabilder.count / spalten) * (hoch + 8) - 8
+        opacity: zuhause.lage.lage === "an" ? 1 : .5
+        Repeater {
+            id: kamerabilder
+            model: zuhause.nurKameras ? JSON.parse(zuhause.sichtbar) : []
+            HausKamera {
+                required property string modelData
+                required property int index
+                klein: true
+                ding: Haus.ding(modelData)
+                x: index % wand.spalten * (wand.breit + 8); y: Math.floor(index / wand.spalten) * (wand.hoch + 8)
+                width: wand.breit; height: wand.hoch
+                onGeklickt: zuhause.offen = modelData
+            }
+        }
+    }
     Schrift { visible: gitter.visible && !zuhause.passend.length; Layout.fillWidth: true; wrapMode: Text.Wrap; color: zuhause.karte.neben; text: zuhause.raum === "" ? "Hier stehen deine Favoriten." : "Dazu gibt es nichts." }
-    Knopf { visible: gitter.visible && zuhause.passend.length > zuhause.hoechstens; padding: 5; text: "Mehr zeigen"; onClicked: zuhause.mehr += 12 }
+    Knopf { visible: (gitter.visible || wand.visible) && zuhause.passend.length > zuhause.hoechstens; padding: 5; text: "Mehr zeigen"; onClicked: zuhause.mehr += 12 }
 
     Loader { Layout.fillWidth: true; active: zuhause.da && zuhause.geraet !== "" && !zuhause.karte.einstellen; visible: active; opacity: zuhause.lage.lage === "an" ? 1 : .5; sourceComponent: HausGeraet { kennung: zuhause.geraet; feld: zuhause; allein: zuhause.allein } }
     Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: "#e0533d"; text: zuhause.fehler }

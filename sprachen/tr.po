@@ -523,7 +523,7 @@ msgstr "Kaydedilen kısım"
 msgid "Sie liegt"
 msgstr "Kayıt"
 
-#: rastona/aufnehmen.py rastona/auskunft.py rastona/daten/rundgang.json rastona/kistelle.py rastona/widgets.py
+#: rastona/aufnehmen.py rastona/auskunft.py rastona/daten/rundgang.json rastona/kistelle.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Ansehen"
 msgstr "Göster"
 
@@ -735,7 +735,7 @@ msgstr "Grafik"
 msgid "Festplatte"
 msgstr "Sabit disk"
 
-#: rastona/auskunft.py rastona/backupfenster.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/widgets.py
+#: rastona/auskunft.py rastona/backupfenster.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Das hat nicht geklappt."
 msgstr "Olmadı."
 
@@ -743,7 +743,7 @@ msgstr "Olmadı."
 msgid "kein System-Bus"
 msgstr "sistem veri yolu yok"
 
-#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WPasswort.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
+#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WOrdner.qml rastona/qml/WPasswort.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
 msgid "Öffnen"
 msgstr "Aç"
 
@@ -858,7 +858,7 @@ msgstr "Hızlı: tam güç"
 msgid "Leistung"
 msgstr "Performans"
 
-#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/hausfuehler.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/setups.py rastona/spielmodus.py
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/hausfuehler.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/qml/WSchalter.qml rastona/setups.py rastona/spielmodus.py
 msgid "Spielmodus"
 msgstr "Oyun modu"
 
@@ -866,7 +866,7 @@ msgstr "Oyun modu"
 msgid "Dieses Programm gibt es hier nicht mehr."
 msgstr "Bu program artık burada yok."
 
-#: rastona/auskunft.py rastona/qml/WAufgaben.qml rastona/qml/WEinkauf.qml rastona/qml/WGeburtstage.qml rastona/qml/WGewohnheiten.qml rastona/qml/WHaus.qml rastona/qml/WKarten.qml rastona/qml/WMuell.qml rastona/qml/WServer.qml rastona/qml/WStarter.qml rastona/qml/Wahlzeile.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/qml/WAufgaben.qml rastona/qml/WDienste.qml rastona/qml/WDran.qml rastona/qml/WEinkauf.qml rastona/qml/WGeburtstage.qml rastona/qml/WGewohnheiten.qml rastona/qml/WHaus.qml rastona/qml/WHausaufgaben.qml rastona/qml/WKarten.qml rastona/qml/WKasse.qml rastona/qml/WMuell.qml rastona/qml/WServer.qml rastona/qml/WStarter.qml rastona/qml/WTagesplan.qml rastona/qml/Wahlzeile.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Entfernen"
 msgstr "Kaldır"
 
@@ -886,7 +886,7 @@ msgstr "Oyun modunu açar açmaz başlar."
 msgid "Auswählen …"
 msgstr "Seç …"
 
-#: rastona/auskunft.py rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
+#: rastona/auskunft.py rastona/qml/WDienste.qml rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
 msgid "Hinzufügen"
 msgstr "Ekle"
 
@@ -933,7 +933,7 @@ msgstr "Belgeler"
 msgid "Zwischenspeicher der Programme"
 msgstr "Programların geçici dosyaları"
 
-#: rastona/auskunft.py rastona/backup.py rastona/dateien.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/system.json rastona/fresser.py rastona/korb.py rastona/messen.py rastona/qml/Papierkorb.qml rastona/qml/anfang/UKorb.qml paket/rastona-dateien.desktop
+#: rastona/auskunft.py rastona/backup.py rastona/dateien.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/system.json rastona/fresser.py rastona/korb.py rastona/messen.py rastona/qml/Papierkorb.qml rastona/qml/WidgetListe.qml rastona/qml/anfang/UKorb.qml paket/rastona-dateien.desktop
 msgid "Papierkorb"
 msgstr "Çöp kutusu"
 
@@ -1017,7 +1017,7 @@ msgstr "Yazıcılar"
 msgid "Auf diesem Rechner liegt keine Testseite."
 msgstr "Bu bilgisayarda deneme sayfası yok."
 
-#: rastona/auskunft.py rastona/hausdinge.py rastona/qml/HausVerbinden.qml rastona/qml/KiFeld.qml rastona/qml/WKalender.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Sichern.qml rastona/qml/einstellungen/Tastenfang.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/windows/Windows.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/hausdinge.py rastona/qml/HausVerbinden.qml rastona/qml/KiFeld.qml rastona/qml/WHausaufgaben.qml rastona/qml/WKalender.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Sichern.qml rastona/qml/einstellungen/Tastenfang.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/windows/Windows.qml rastona/terminal.py
 msgid "Abbrechen"
 msgstr "İptal"
 
@@ -1029,7 +1029,7 @@ msgstr "Henüz yedek yok"
 msgid "Geht der Rechner kaputt, sind deine Dateien weg. Mit einer USB-Platte richtest du in wenigen Minuten ein Backup ein."
 msgstr "Bilgisayar bozulursa dosyaların gider. Bir USB diskle birkaç dakikada yedekleme kurarsın."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgets.py
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgetquellen.py rastona/widgets.py
 msgid "Einrichten"
 msgstr "Kur"
 
@@ -1538,7 +1538,7 @@ msgstr "Örneğin programlar İngilizce, ama tarih ve virgül Türkiye’deki gi
 msgid "Wie die Sprache"
 msgstr "Dildeki gibi"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/lernstand.py rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/daten/system.json rastona/lernstand.py rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WDran.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WPunkte.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Name"
 msgstr "Ad"
 
@@ -1842,15 +1842,15 @@ msgstr "Yalnızca ben basınca"
 msgid "Jede Stunde"
 msgstr "Her saat"
 
-#: rastona/backup.py rastona/daten/system.json rastona/qml/backup/Uebersicht.qml
+#: rastona/backup.py rastona/daten/system.json rastona/qml/WDran.qml rastona/qml/backup/Uebersicht.qml
 msgid "Jeden Tag"
 msgstr "Her gün"
 
-#: rastona/backup.py rastona/qml/WKalender.qml rastona/qml/WMuell.qml rastona/qml/backup/Uebersicht.qml
+#: rastona/backup.py rastona/qml/WDran.qml rastona/qml/WKalender.qml rastona/qml/WMuell.qml rastona/qml/backup/Uebersicht.qml
 msgid "Jede Woche"
 msgstr "Her hafta"
 
-#: rastona/backup.py rastona/qml/WKalender.qml rastona/qml/backup/Uebersicht.qml
+#: rastona/backup.py rastona/qml/WDran.qml rastona/qml/WKalender.qml rastona/qml/backup/Uebersicht.qml
 msgid "Jeden Monat"
 msgstr "Her ay"
 
@@ -2774,7 +2774,7 @@ msgstr "Diski güvenle kaldır"
 msgid "Vor dem Update entstand kein Sicherungspunkt"
 msgstr "Güncellemeden önce geri yükleme noktası oluşmadı"
 
-#: rastona/backupwache.py rastona/daten/anfang.json rastona/daten/funktionen.txt rastona/daten/system.json rastona/fehlersuche.py rastona/qml/backup/Backup.qml rastona/qml/backup/Einrichten.qml rastona/rettung.py paket/rastona-backup.desktop
+#: rastona/backupwache.py rastona/daten/anfang.json rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/widgets.json rastona/fehlersuche.py rastona/qml/backup/Backup.qml rastona/qml/backup/Einrichten.qml rastona/rettung.py paket/rastona-backup.desktop
 msgid "Backup"
 msgstr "Yedekleme"
 
@@ -2906,7 +2906,7 @@ msgid " in „{0}“."
 msgstr " yer: “{0}”."
 
 #. {0} = grund
-#: rastona/bemalen.py rastona/claudemelder.py rastona/widgets.py
+#: rastona/bemalen.py rastona/claudemelder.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Das Speichern hat nicht geklappt: {0}"
 msgstr "Kaydetme başarılı olmadı: {0}"
 
@@ -3274,7 +3274,7 @@ msgstr "Çöp kutusuna taşı"
 msgid "Endgültig löschen"
 msgstr "Kalıcı olarak sil"
 
-#: rastona/dateien.py rastona/korb.py rastona/qml/Zeit.qml rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml rastona/widgets.py
+#: rastona/dateien.py rastona/korb.py rastona/qml/WidgetListe.qml rastona/qml/Zeit.qml rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml rastona/widgets.py
 msgid "Zurückholen"
 msgstr "Geri getir"
 
@@ -3291,7 +3291,7 @@ msgstr "Komut burada çalışmaz. Dosya adını ikinci bir komutun içine koyuyo
 msgid "{0} Byte"
 msgstr "{0} bayt"
 
-#: rastona/dateien.py rastona/qml/WEssen.qml rastona/qml/Worte.js
+#: rastona/dateien.py rastona/qml/WEssen.qml rastona/qml/WKalender.qml rastona/qml/Worte.js
 msgid "Heute"
 msgstr "Bugün"
 
@@ -3299,7 +3299,7 @@ msgstr "Bugün"
 msgid "Gestern"
 msgstr "Dün"
 
-#: rastona/dateien.py rastona/daten/anfang.json rastona/setupwerk.py
+#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/WStoppuhr.qml rastona/setupwerk.py
 msgid "Start"
 msgstr "Başlangıç"
 
@@ -3394,7 +3394,7 @@ msgstr "“{0}” artık çıkarılabilir."
 msgid "„{0}“ ist getrennt."
 msgstr "“{0}” bağlantısı kesildi."
 
-#: rastona/dateien.py
+#: rastona/dateien.py rastona/qml/WidgetListe.qml
 msgid "Leer"
 msgstr "Boş"
 
@@ -6842,8 +6842,12 @@ msgid "Zieh ein Widget heraus, wenn es auf dem Schreibtisch liegen soll."
 msgstr "Bir widget’ı masaüstünde istiyorsan dışarı sürükle."
 
 #: rastona/daten/anleitungen.json
-msgid "Ziehst du ein Widget an den Bildschirmrand, machen ihm die Fenster Platz."
-msgstr "Bir widget’ı ekranın kenarına sürükle, pencereler ona yer açar."
+msgid "Ein Rechtsklick auf ein Widget zeigt alles, was du damit machen kannst."
+msgstr "Bir widget’a sağ tıklayınca onunla yapabileceğin her şey görünür."
+
+#: rastona/daten/anleitungen.json
+msgid "Aus Versehen gelöscht? Klick auf den Stift und auf „Verwalten“. Dort liegt es im Papierkorb."
+msgstr "Yanlışlıkla mı sildin? Önce kaleme, sonra “Yönet” düğmesine tıkla. Orada çöp kutusunda duruyor."
 
 #: rastona/daten/anleitungen.json
 msgid "Dateien: hineinsehen und zurücknehmen"
@@ -7250,8 +7254,8 @@ msgid "Ein Klick auf eine Kachel schaltet. Zieh darauf, um das Licht heller oder
 msgstr "Kutucuğa bir tıklama açar ya da kapatır. Işığı açmak veya kısmak için üzerinde sürükle."
 
 #: rastona/daten/anleitungen.json
-msgid "Der Pfeil zeigt alles. Beim Saugroboter tippst du die Räume an, die er saugen soll."
-msgstr "Ok her şeyi gösterir. Robot süpürgede temizlenecek odalara dokun."
+msgid "Der Pfeil zeigt mehr, zum Beispiel die Räume für den Saugroboter. Unter „Kameras“ siehst du alle Kameras live."
+msgstr "Ok daha fazlasını gösterir, örneğin robot süpürge için odaları. “Kameralar” altında bütün kameraları canlı görürsün."
 
 #: rastona/daten/anleitungen.json
 msgid "In den Einstellungen des Widgets kann auch dein Rechner etwas melden. Dann geht zum Beispiel beim Film das Licht aus."
@@ -8703,7 +8707,7 @@ msgstr "Sohbetin ya da oyunun sahibi olan kişilere haber verirsin."
 msgid "Du nutzt den Knopf „Melden“, wenn jemand gemein ist oder Angst macht."
 msgstr "Biri kötü davranır ya da korkutursa “Bildir” düğmesini kullanırsın."
 
-#: rastona/daten/internetkurs.json rastona/daten/system.json rastona/shell.py rastona/suchen.py rastona/tasten.py
+#: rastona/daten/internetkurs.json rastona/daten/system.json rastona/qml/WSchalter.qml rastona/shell.py rastona/suchen.py rastona/tasten.py
 msgid "Bildschirmfoto"
 msgstr "Ekran görüntüsü"
 
@@ -11214,6 +11218,30 @@ msgid "In dieser Freigabestufe darf der KI-Helfer keine Programme bedienen. Das 
 msgstr "Bu izin düzeyinde yapay zekâ yardımcısı program kullanamaz. Bunu Rastona’da yalnızca insan değiştirir."
 
 #: rastona/daten/neues.json
+msgid "Zehn neue Widgets"
+msgstr "On yeni widget"
+
+#: rastona/daten/neues.json
+msgid "Zum Beispiel Haushaltskasse, Hausaufgaben, Mein Tag und Stoppuhr."
+msgstr "Örneğin ev bütçesi, ödevler, günüm ve kronometre."
+
+#: rastona/daten/neues.json
+msgid "Widgets leichter verwalten"
+msgstr "Widget’ları yönetmek daha kolay"
+
+#: rastona/daten/neues.json
+msgid "Rechtsklick auf ein Widget zeigt alles. Gelöschtes wartet im Papierkorb."
+msgstr "Widget’a sağ tıklayınca her şey görünür. Silinenler çöp kutusunda bekler."
+
+#: rastona/daten/neues.json
+msgid "Kameras in „Mein Zuhause“"
+msgstr "“Evim” içinde kameralar"
+
+#: rastona/daten/neues.json
+msgid "Mit „Home Assistant“ siehst du deine Kameras jetzt live."
+msgstr "“Home Assistant” ile artık kameralarını canlı görürsün."
+
+#: rastona/daten/neues.json
 msgid "Neues auf einen Blick"
 msgstr "Yenilikler bir bakışta"
 
@@ -11545,7 +11573,7 @@ msgstr "Arama"
 msgid "Lerntipps und freier Platz"
 msgstr "İpuçları ve boş yer"
 
-#: rastona/daten/optionen.json
+#: rastona/daten/optionen.json rastona/daten/widgets.json
 msgid "Freier Platz"
 msgstr "Boş yer"
 
@@ -12158,7 +12186,7 @@ msgstr "Alt alta"
 msgid "Nebeneinander"
 msgstr "Yan yana"
 
-#: rastona/daten/optionen.json rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Automatik.qml
+#: rastona/daten/optionen.json rastona/qml/WTagesplan.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Automatik.qml
 msgid "Uhrzeit"
 msgstr "Saat"
 
@@ -12744,7 +12772,7 @@ msgstr "Yerleşim, çözünürlük, boyut, gece ışığı"
 msgid "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm höhe höhenunterschied versatz position reihenfolge links rechts oben unten farbprofil icc icm dpi zoll anordnung speichern büro profil"
 msgstr "monitör projektör ekran hz yenileme hızı döndürme ölçek çözünürlük ikinci parlaklık karşıtlık gama renk yansıtma çoğaltma genişletme ana ekran yükseklik fark konum sıra sol sağ üst alt renk profili icc icm dpi inç yerleşim kaydet büro profil"
 
-#: rastona/daten/system.json rastona/setups.py
+#: rastona/daten/system.json rastona/qml/WSchalter.qml rastona/setups.py
 msgid "Nachtlicht"
 msgstr "Gece ışığı"
 
@@ -12856,7 +12884,7 @@ msgstr "Ekranlar farklı yükseklikteyse fare köşede takılıp kalmaz."
 msgid "cursor mauszeiger übergang höhenunterschied versatz rand"
 msgstr "imleç fare geçiş yükseklik farkı kenar"
 
-#: rastona/daten/system.json rastona/hausmeister.py rastona/qml/einstellungen/Start.qml
+#: rastona/daten/system.json rastona/hausmeister.py rastona/qml/WSchalter.qml rastona/qml/einstellungen/Start.qml
 msgid "Ton"
 msgstr "Ses"
 
@@ -12952,7 +12980,7 @@ msgstr "bildirimler sessizlik odak notification"
 msgid "Ruhe"
 msgstr "Sessizlik"
 
-#: rastona/daten/system.json rastona/setups.py
+#: rastona/daten/system.json rastona/qml/WSchalter.qml rastona/setups.py
 msgid "Nicht stören"
 msgstr "Rahatsız etme"
 
@@ -13173,7 +13201,7 @@ msgstr "Sistemin öngördüğü gibi"
 msgid "Schlafen"
 msgstr "Uyku"
 
-#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Startmenue.qml rastona/tasten.py
+#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Startmenue.qml rastona/qml/WSchalter.qml rastona/tasten.py
 msgid "Sperren"
 msgstr "Kilitle"
 
@@ -13653,7 +13681,7 @@ msgstr "ram bellek"
 msgid "Zur Auswahl"
 msgstr "Seçenekler"
 
-#: rastona/daten/system.json rastona/fehlersuche.py rastona/qml/Schnell.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Start.qml
+#: rastona/daten/system.json rastona/fehlersuche.py rastona/qml/Schnell.qml rastona/qml/WSchalter.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Start.qml
 msgid "Bluetooth"
 msgstr "Bluetooth"
 
@@ -13793,7 +13821,7 @@ msgstr "İçerik, telefondaki gibi parmakları izler."
 msgid "Mit zwei Fingern"
 msgstr "İki parmakla"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/qml/WidgetListe.qml
 msgid "Am rechten Rand"
 msgstr "Sağ kenarda"
 
@@ -15704,7 +15732,7 @@ msgstr "Güçlü bir renkle siyah ve beyaz, Rastona’da ve programlarda."
 msgid "high contrast hochkontrast"
 msgstr "high contrast yüksek karşıtlık kontrast"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/qml/WSchalter.qml
 msgid "Weniger Bewegung"
 msgstr "Daha az hareket"
 
@@ -16345,6 +16373,10 @@ msgid "Übersetzer"
 msgstr "Çevirmen"
 
 #: rastona/daten/widgets.json
+msgid "uhrzeit zeit weltzeit zeitzone"
+msgstr "saat zaman dünya saati saat dilimi"
+
+#: rastona/daten/widgets.json
 msgid "Uhrzeit hier und in anderen Städten"
 msgstr "Burada ve başka şehirlerde saat"
 
@@ -16379,6 +16411,10 @@ msgstr "d MMM ddd, HH:mm"
 #: rastona/daten/widgets.json
 msgid "dddd: Wochentag, d: Tag, MMMM: Monat, yyyy: Jahr, HH: Stunde, mm: Minute, ss: Sekunde"
 msgstr "dddd: haftanın günü, d: gün, MMMM: ay, yyyy: yıl, HH: saat, mm: dakika, ss: saniye"
+
+#: rastona/daten/widgets.json
+msgid "regen temperatur vorhersage sonne"
+msgstr "yağmur sıcaklık tahmin güneş"
 
 #: rastona/daten/widgets.json rastona/qml/WWetter.qml
 msgid "Wetter"
@@ -16465,6 +16501,10 @@ msgid "0: Rastona entscheidet selbst."
 msgstr "0: Rastona kendi karar verir."
 
 #: rastona/daten/widgets.json
+msgid "monat termin datum"
+msgstr "ay randevu tarih"
+
+#: rastona/daten/widgets.json
 msgid "Der Monat mit deinen Terminen"
 msgstr "Randevularınla birlikte ay"
 
@@ -16475,6 +16515,10 @@ msgstr "Hafta pazar günü başlar"
 #: rastona/daten/widgets.json
 msgid "Wochen im Bild"
 msgstr "Görünen hafta sayısı"
+
+#: rastona/daten/widgets.json
+msgid "verabredung agenda"
+msgstr "randevu ajanda"
 
 #: rastona/daten/widgets.json rastona/qml/WTermine.qml
 msgid "Nächste Termine"
@@ -16495,6 +16539,10 @@ msgstr "İleriye bakış"
 #: rastona/daten/widgets.json
 msgid "Ganztägige zeigen"
 msgstr "Tüm gün sürenleri göster"
+
+#: rastona/daten/widgets.json
+msgid "cloud kdrive dropbox nextcloud zuletzt"
+msgstr "bulut kdrive dropbox nextcloud son"
 
 #: rastona/daten/widgets.json rastona/qml/WDateien.qml
 msgid "Letzte Änderungen"
@@ -16537,8 +16585,16 @@ msgid "Ganzen Pfad zeigen"
 msgstr "Tüm yolu göster"
 
 #: rastona/daten/widgets.json
+msgid "nachrichten benachrichtigungen"
+msgstr "mesajlar bildirimler"
+
+#: rastona/daten/widgets.json
 msgid "Was deine Programme dir sagen wollten"
 msgstr "Programlarının sana söylemek istedikleri"
+
+#: rastona/daten/widgets.json
+msgid "wecker eieruhr kurzzeit stoppen"
+msgstr "alarm yumurta saati süre durdur"
 
 #: rastona/daten/widgets.json rastona/qml/WTimer.qml
 msgid "Timer"
@@ -16565,6 +16621,10 @@ msgid "Immer wieder von vorn"
 msgstr "Hep baştan yeniden"
 
 #: rastona/daten/widgets.json
+msgid "ferien urlaub weihnachten tage"
+msgstr "tatil izin bayram günler"
+
+#: rastona/daten/widgets.json
 msgid "Noch so viele Tage"
 msgstr "Kalan günler"
 
@@ -16589,12 +16649,24 @@ msgid "Tagen von Montag bis Freitag"
 msgstr "Pazartesiden cumaya kadar olan günler"
 
 #: rastona/daten/widgets.json
+msgid "todo erledigen merkliste"
+msgstr "yapılacak görev liste"
+
+#: rastona/daten/widgets.json rastona/qml/WHausaufgaben.qml
 msgid "Aufgaben"
 msgstr "Görevler"
 
 #: rastona/daten/widgets.json
 msgid "Eine Liste zum Abhaken"
 msgstr "İşaretlenecek bir liste"
+
+#: rastona/daten/widgets.json
+msgid "Am Tag selbst erinnern"
+msgstr "Günü gelince hatırlat"
+
+#: rastona/daten/widgets.json
+msgid "Erinnern um"
+msgstr "Hatırlatma saati"
 
 #: rastona/daten/widgets.json
 msgid "Erledigte"
@@ -16612,6 +16684,10 @@ msgstr "aşağı kaydır"
 msgid "verstecken"
 msgstr "gizle"
 
+#: rastona/daten/widgets.json
+msgid "zettel merken schreiben text"
+msgstr "not hatırla yaz metin"
+
 #: rastona/daten/widgets.json rastona/qml/WNotiz.qml
 msgid "Notiz"
 msgstr "Not"
@@ -16621,12 +16697,20 @@ msgid "Ein Zettel, der sich alles merkt"
 msgstr "Her şeyi aklında tutan bir kâğıt"
 
 #: rastona/daten/widgets.json
+msgid "lied spotify radio lautstärke"
+msgstr "şarkı spotify radyo ses"
+
+#: rastona/daten/widgets.json
 msgid "Zeigt, was gerade spielt, und steuert es"
 msgstr "Çalmakta olanı gösterir ve yönetir"
 
 #: rastona/daten/widgets.json
 msgid "Zeigen, wie weit das Stück ist"
 msgstr "Parçanın neresinde olduğunu göster"
+
+#: rastona/daten/widgets.json
+msgid "bilder diashow bilderrahmen"
+msgstr "resimler slayt gösterisi çerçeve"
 
 #: rastona/daten/widgets.json
 msgid "Foto"
@@ -16659,6 +16743,10 @@ msgstr "Yükseklik"
 #: rastona/daten/widgets.json
 msgid "Bild nie abschneiden"
 msgstr "Resmi hiç kesme"
+
+#: rastona/daten/widgets.json
+msgid "news rss zeitung"
+msgstr "haberler rss gazete"
 
 #: rastona/daten/widgets.json rastona/qml/WNachrichten.qml
 msgid "Schlagzeilen"
@@ -16696,6 +16784,10 @@ msgstr "Bu sözcükler olmadan"
 msgid "Fußball"
 msgstr "futbol"
 
+#: rastona/daten/widgets.json
+msgid "speicher platz langsam"
+msgstr "depolama yer yavaş"
+
 #: rastona/daten/widgets.json rastona/daten/windows.json rastona/qml/WFresser.qml rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
 msgid "Fresser"
 msgstr "Oburlar"
@@ -16728,6 +16820,10 @@ msgstr "Depolama yeri"
 msgid "Leer: dein persönlicher Ordner. Gemessen wird einmal am Tag."
 msgstr "Boş: kişisel klasörün. Günde bir kez ölçülür."
 
+#: rastona/daten/widgets.json
+msgid "cpu temperatur ram computer"
+msgstr "cpu sıcaklık ram bilgisayar"
+
 #: rastona/daten/widgets.json rastona/qml/WRechner.qml
 msgid "Mein Rechner"
 msgstr "Bilgisayarım"
@@ -16751,6 +16847,10 @@ msgstr "Sabit diskin sıcaklığı"
 #: rastona/daten/widgets.json
 msgid "Lüfter"
 msgstr "Vantilatör"
+
+#: rastona/daten/widgets.json
+msgid "internet wlan ping geschwindigkeit"
+msgstr "internet wifi ping hız"
 
 #: rastona/daten/widgets.json
 msgid "Internet und Netz"
@@ -16836,6 +16936,10 @@ msgstr "Çubukları göster"
 msgid "Messen alle"
 msgstr "Ölçme aralığı"
 
+#: rastona/daten/widgets.json
+msgid "mathe taschenrechner prozent"
+msgstr "matematik hesap makinesi yüzde"
+
 #: rastona/daten/widgets.json rastona/qml/WRechnen.qml
 msgid "Taschenrechner"
 msgstr "Hesap makinesi"
@@ -16857,10 +16961,14 @@ msgid "Auch hexadezimal und binär"
 msgstr "Onaltılık ve ikilik de"
 
 #: rastona/daten/widgets.json
+msgid "kopieren einfügen"
+msgstr "kopyala yapıştır"
+
+#: rastona/daten/widgets.json
 msgid "Alles Kopierte; ein Klick fügt es ein"
 msgstr "Kopyalanan her şey; bir tıklama yapıştırır"
 
-#: rastona/daten/widgets.json rastona/qml/backup/Backup.qml rastona/qml/verschluesseln/Geheimfeld.qml rastona/qml/verschluesseln/Verschluesseln.qml
+#: rastona/daten/widgets.json rastona/qml/WidgetListe.qml rastona/qml/backup/Backup.qml rastona/qml/verschluesseln/Geheimfeld.qml rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Zeigen"
 msgstr "Göster"
 
@@ -16883,6 +16991,10 @@ msgstr "Kayıtlar"
 #: rastona/daten/widgets.json
 msgid "Zeilen je Eintrag"
 msgstr "Kayıt başına satır"
+
+#: rastona/daten/widgets.json
+msgid "kennwort keepass"
+msgstr "parola keepass"
 
 #: rastona/daten/widgets.json rastona/qml/WPasswort.qml
 msgid "Passwörter"
@@ -16932,6 +17044,10 @@ msgstr "Denetim yapay zekâdayken de aç"
 msgid "Die KI kann dann mitlesen, was du kopierst."
 msgstr "O zaman yapay zekâ kopyaladıklarını okuyabilir."
 
+#: rastona/daten/widgets.json
+msgid "programme favoriten verknüpfung"
+msgstr "programlar favoriler kısayol"
+
 #: rastona/daten/widgets.json rastona/qml/WStarter.qml
 msgid "Schnellstart"
 msgstr "Hızlı başlatma"
@@ -16947,6 +17063,10 @@ msgstr "Resimlerin boyutu"
 #: rastona/daten/widgets.json
 msgid "Namen darunter zeigen"
 msgstr "Altında adları göster"
+
+#: rastona/daten/widgets.json
+msgid "supermarkt liste lebensmittel"
+msgstr "market liste gıda"
 
 #: rastona/daten/widgets.json
 msgid "Einkaufszettel"
@@ -16965,12 +17085,20 @@ msgid "Vorschläge zum Antippen"
 msgstr "Dokunmalık öneriler"
 
 #: rastona/daten/widgets.json
+msgid "kochen rezepte woche speiseplan"
+msgstr "yemek tarif hafta menü"
+
+#: rastona/daten/widgets.json
 msgid "Essensplan"
 msgstr "Yemek planı"
 
 #: rastona/daten/widgets.json
 msgid "Was gibt es diese Woche?"
 msgstr "Bu hafta ne yiyoruz?"
+
+#: rastona/daten/widgets.json
+msgid "tonne abfall papier bio"
+msgstr "çöp atık kağıt organik"
 
 #: rastona/daten/widgets.json rastona/qml/WMuell.qml rastona/widgetwerk.py
 msgid "Müllabfuhr"
@@ -16985,8 +17113,8 @@ msgid "Am Abend vorher erinnern"
 msgstr "Bir önceki akşam hatırlat"
 
 #: rastona/daten/widgets.json
-msgid "Erinnern um"
-msgstr "Hatırlatma saati"
+msgid "feiern geschenk alter"
+msgstr "kutlama hediye yaş"
 
 #: rastona/daten/widgets.json rastona/qml/WGeburtstage.qml
 msgid "Geburtstage"
@@ -17004,6 +17132,10 @@ msgstr "Hatırlat"
 msgid "Auch schon vorher"
 msgstr "Daha önceden de"
 
+#: rastona/daten/widgets.json
+msgid "trinken sport ziele routine"
+msgstr "su içme spor hedef rutin"
+
 #: rastona/daten/widgets.json rastona/qml/WGewohnheiten.qml
 msgid "Gewohnheiten"
 msgstr "Alışkanlıklar"
@@ -17016,6 +17148,10 @@ msgstr "Her gün bir işaret: su içmek, okumak, hareket etmek"
 msgid "Tage im Bild"
 msgstr "Görünen günler"
 
+#: rastona/daten/widgets.json
+msgid "schule fächer unterricht"
+msgstr "okul dersler program"
+
 #: rastona/daten/widgets.json rastona/qml/WStundenplan.qml
 msgid "Stundenplan"
 msgstr "Ders programı"
@@ -17027,6 +17163,10 @@ msgstr "Şimdi hangi ders var, sonra hangisi geliyor?"
 #: rastona/daten/widgets.json
 msgid "Auch am Samstag"
 msgstr "Cumartesi de"
+
+#: rastona/daten/widgets.json
+msgid "vokabeln lernen abfragen"
+msgstr "kelime öğren tekrar"
 
 #: rastona/daten/widgets.json rastona/qml/WKarten.qml
 msgid "Karteikarten"
@@ -17047,6 +17187,10 @@ msgstr "Tekrar günleri"
 #: rastona/daten/widgets.json
 msgid "Je richtiger Antwort wächst der Abstand. Eine falsche beginnt von vorn."
 msgstr "Her doğru yanıtta ara uzar. Yanlış yanıt baştan başlar."
+
+#: rastona/daten/widgets.json
+msgid "pomodoro pause lernen fokus"
+msgstr "pomodoro mola ders odak"
 
 #: rastona/daten/widgets.json rastona/qml/WKonzentration.qml
 msgid "Lernzeit"
@@ -17076,6 +17220,10 @@ msgstr "Uzun moladan önceki tur"
 msgid "Runden"
 msgstr "tur"
 
+#: rastona/daten/widgets.json
+msgid "stunden zeiterfassung feierabend"
+msgstr "saat mesai takip paydos"
+
 #: rastona/daten/widgets.json rastona/qml/WArbeitszeit.qml rastona/widgets.py
 msgid "Stempeluhr"
 msgstr "Mesai saati"
@@ -17100,6 +17248,10 @@ msgstr "0: hedef yok."
 msgid "Nach Aufgaben trennen"
 msgstr "Görevlere göre ayır"
 
+#: rastona/daten/widgets.json
+msgid "euro dollar währung meter"
+msgstr "euro dolar para birimi metre"
+
 #: rastona/daten/widgets.json rastona/qml/WUmrechnen.qml
 msgid "Umrechnen"
 msgstr "Dönüştürme"
@@ -17107,6 +17259,10 @@ msgstr "Dönüştürme"
 #: rastona/daten/widgets.json
 msgid "Geld, Längen, Gewicht, Temperatur und mehr"
 msgstr "Para, uzunluk, ağırlık, sıcaklık ve daha fazlası"
+
+#: rastona/daten/widgets.json
+msgid "würfel münze los auslosen"
+msgstr "zar yazı tura kura çekiliş"
 
 #: rastona/daten/widgets.json
 msgid "Würfel und Zufall"
@@ -17128,6 +17284,10 @@ msgstr "Yüz sayısı"
 msgid "Jeden Namen nur einmal ziehen"
 msgstr "Her adı yalnızca bir kez çek"
 
+#: rastona/daten/widgets.json
+msgid "batterie maus tastatur"
+msgstr "pil fare klavye"
+
 #: rastona/daten/widgets.json rastona/qml/WZubehoer.qml
 msgid "Akkus"
 msgstr "Piller"
@@ -17145,6 +17305,10 @@ msgid "Nur zeigen, was fast leer ist"
 msgstr "Yalnızca bitmek üzere olanları göster"
 
 #: rastona/daten/widgets.json
+msgid "wlan internet ip adresse"
+msgstr "wifi internet ip adres"
+
+#: rastona/daten/widgets.json
 msgid "Geht das Internet, und wie schnell antwortet es?"
 msgstr "İnternet çalışıyor mu ve ne kadar hızlı yanıt veriyor?"
 
@@ -17159,6 +17323,10 @@ msgstr "Ölçüm sunucusu"
 #: rastona/daten/widgets.json
 msgid "Rechner und Anschluss, zu dem die Antwortzeit gemessen wird, zum Beispiel ein Spieleserver."
 msgstr "Yanıt süresinin ölçüldüğü bilgisayar ve bağlantı noktası, örneğin bir oyun sunucusu."
+
+#: rastona/daten/widgets.json
+msgid "webseite ping online"
+msgstr "web sitesi ping çevrimiçi"
 
 #: rastona/daten/widgets.json rastona/qml/WServer.qml
 msgid "Läuft alles?"
@@ -17176,13 +17344,17 @@ msgstr "Bakma aralığı"
 msgid "Bescheid sagen, wenn etwas ausfällt"
 msgstr "Bir şey durursa haber ver"
 
+#: rastona/daten/widgets.json
+msgid "smart home licht heizung kamera saugroboter steckdose"
+msgstr "akıllı ev ışık ısıtma kamera robot süpürge priz"
+
 #: rastona/daten/widgets.json rastona/qml/WHaus.qml
 msgid "Mein Zuhause"
 msgstr "Evim"
 
 #: rastona/daten/widgets.json
-msgid "Lampen, Heizung, Saugroboter und alles andere aus Home Assistant"
-msgstr "Home Assistant’taki lambalar, ısıtma, robot süpürge ve diğer her şey"
+msgid "Lampen, Heizung, Kameras, Saugroboter und alles andere aus Home Assistant"
+msgstr "Lambalar, ısıtma, kameralar, robot süpürge ve Home Assistant’taki diğer her şey"
 
 #: rastona/daten/widgets.json
 msgid "Kacheln nebeneinander"
@@ -17195,6 +17367,14 @@ msgstr "“Daha fazla göster” çıkmadan önceki kutucuklar"
 #: rastona/daten/widgets.json
 msgid "Auf der Kachel ziehen macht heller und dunkler"
 msgstr "Kutucukta sürüklemek ışığı açar ve kısar"
+
+#: rastona/daten/widgets.json
+msgid "Kameras mit bewegtem Bild"
+msgstr "Hareketli görüntülü kameralar"
+
+#: rastona/daten/widgets.json
+msgid "Aus: alle vier Sekunden ein neues Bild. Das braucht weniger WLAN und Strom."
+msgstr "Kapalı: her dört saniyede yeni bir resim. Daha az Wi-Fi ve elektrik harcar."
 
 #: rastona/daten/widgets.json
 msgid "In Räumen auch Einstellungen und Messwerte zeigen"
@@ -17219,6 +17399,266 @@ msgstr "baş aşağı"
 #: rastona/daten/widgets.json
 msgid "nach links"
 msgstr "sola"
+
+#: rastona/daten/widgets.json
+msgid "geld budget taschengeld ausgaben sparen haushaltsbuch"
+msgstr "para bütçe harçlık harcama biriktirme hesap"
+
+#: rastona/daten/widgets.json rastona/qml/WKasse.qml rastona/widgets.py
+msgid "Haushaltskasse"
+msgstr "Ev bütçesi"
+
+#: rastona/daten/widgets.json
+msgid "Wie viel Geld ist diesen Monat noch da?"
+msgstr "Bu ay ne kadar para kaldı?"
+
+#: rastona/daten/widgets.json
+msgid "Der Monat beginnt am"
+msgstr "Ayın başladığı gün"
+
+#: rastona/daten/widgets.json
+msgid "Währung"
+msgstr "Para birimi"
+
+#: rastona/daten/widgets.json
+msgid "Letzte Ausgaben zeigen"
+msgstr "Son harcamaları göster"
+
+#: rastona/daten/widgets.json
+msgid "Übriges Geld vom letzten Monat dazurechnen"
+msgstr "Geçen aydan kalan parayı ekle"
+
+#: rastona/daten/widgets.json
+msgid "putzplan haushalt abwechseln blumen gießen putzen wg aufgaben"
+msgstr "temizlik sırası ev çiçek sulama ev arkadaşı işler"
+
+#: rastona/daten/widgets.json rastona/qml/WDran.qml
+msgid "Wer ist dran?"
+msgstr "Sıra kimde?"
+
+#: rastona/daten/widgets.json
+msgid "Blumen, Bad, Tisch: Was ist fällig, und wer macht es?"
+msgstr "Çiçekler, banyo, sofra: Sırada ne var, kim yapacak?"
+
+#: rastona/daten/widgets.json
+msgid "Erinnern, wenn etwas fällig ist"
+msgstr "Günü gelen iş olunca hatırlat"
+
+#: rastona/daten/widgets.json
+msgid "Auch zeigen, was noch nicht dran ist"
+msgstr "Günü gelmeyenleri de göster"
+
+#: rastona/daten/widgets.json
+msgid "schule klassenarbeit test lernen mathe"
+msgstr "okul sınav yazılı ders matematik"
+
+#: rastona/daten/widgets.json rastona/widgetwerk.py
+msgid "Hausaufgaben"
+msgstr "Ödevler"
+
+#: rastona/daten/widgets.json
+msgid "Was ist auf, und bis wann? Auch für Klassenarbeiten"
+msgstr "Ne ödev var, ne zamana kadar? Sınavlar da"
+
+#: rastona/daten/widgets.json
+msgid "An Offenes erinnern"
+msgstr "Yapılmayanları hatırlat"
+
+#: rastona/daten/widgets.json
+msgid "So viele Tage vorher"
+msgstr "Kaç gün önce"
+
+#: rastona/daten/widgets.json
+msgid "Erledigte zeigen"
+msgstr "Bitenleri göster"
+
+#: rastona/daten/widgets.json
+msgid "tabletten medikamente routine morgens zähneputzen erinnerung ablauf"
+msgstr "hap ilaç rutin sabah diş fırçalama hatırlatma"
+
+#: rastona/daten/widgets.json rastona/qml/WTagesplan.qml
+msgid "Mein Tag"
+msgstr "Günüm"
+
+#: rastona/daten/widgets.json
+msgid "Jeden Tag dasselbe abhaken, mit Erinnerung zur Uhrzeit"
+msgstr "Her gün aynı işleri işaretle, saatinde hatırlatmayla"
+
+#: rastona/daten/widgets.json
+msgid "Zur Uhrzeit Bescheid sagen"
+msgstr "Saatinde haber ver"
+
+#: rastona/daten/widgets.json
+msgid "Noch einmal erinnern nach"
+msgstr "Tekrar hatırlatma süresi"
+
+#: rastona/daten/widgets.json
+msgid "0: nur einmal erinnern"
+msgstr "0: yalnızca bir kez hatırlat"
+
+#: rastona/daten/widgets.json
+msgid "Die letzten sieben Tage zeigen"
+msgstr "Son yedi günü göster"
+
+#: rastona/daten/widgets.json
+msgid "ton stumm wlan bluetooth nachtlicht nicht stören spielmodus schnell"
+msgstr "ses sessiz wifi bluetooth gece ışığı rahatsız etme oyun modu hızlı"
+
+#: rastona/daten/widgets.json rastona/qml/WSchalter.qml
+msgid "Schalter"
+msgstr "Düğmeler"
+
+#: rastona/daten/widgets.json
+msgid "Ton, WLAN, Nachtlicht und mehr mit einem Klick"
+msgstr "Ses, Wi-Fi, gece ışığı ve daha fazlası tek tıkla"
+
+#: rastona/daten/widgets.json
+msgid "Knöpfe nebeneinander"
+msgstr "Yan yana düğme sayısı"
+
+#: rastona/daten/widgets.json
+msgid "Namen zeigen"
+msgstr "Adları göster"
+
+#: rastona/daten/widgets.json
+msgid "sicherheit backup updates speicherplatz gesund prüfen"
+msgstr "güvenlik yedek güncelleme disk alanı sağlık kontrol"
+
+#: rastona/daten/widgets.json
+msgid "Alles in Ordnung?"
+msgstr "Her şey yolunda mı?"
+
+#: rastona/daten/widgets.json
+msgid "Backup, Updates, Platz und Akku auf einen Blick"
+msgstr "Yedek, güncellemeler, yer ve pil bir bakışta"
+
+#: rastona/daten/widgets.json
+msgid "Warnen, wenn es älter ist als"
+msgstr "Şundan eskiyse uyar"
+
+#: rastona/daten/widgets.json
+msgid "Warnen ab"
+msgstr "Uyarı sınırı"
+
+#: rastona/daten/widgets.json
+msgid "Aktualisierungen"
+msgstr "Güncellemeler"
+
+#: rastona/daten/widgets.json
+msgid "dateien downloads schreibtisch dokumente"
+msgstr "dosyalar indirilenler masaüstü belgeler"
+
+#: rastona/daten/widgets.json rastona/qml/WOrdner.qml
+msgid "Ordner im Blick"
+msgstr "Göz önünde klasör"
+
+#: rastona/daten/widgets.json
+msgid "Was liegt in einem Ordner? Ein Klick öffnet es"
+msgstr "Bir klasörde ne var? Tek tıkla açılır"
+
+#: rastona/daten/widgets.json rastona/qml/WSchalter.qml
+msgid "Reihenfolge"
+msgstr "Sıralama"
+
+#: rastona/daten/widgets.json
+msgid "Neues zuerst"
+msgstr "Önce en yeni"
+
+#: rastona/daten/widgets.json
+msgid "nach dem Namen"
+msgstr "ada göre"
+
+#: rastona/daten/widgets.json
+msgid "Großes zuerst"
+msgstr "Önce en büyük"
+
+#: rastona/daten/widgets.json rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml
+msgid "Ansicht"
+msgstr "Görünüm"
+
+#: rastona/daten/widgets.json
+msgid "als Liste"
+msgstr "liste olarak"
+
+#: rastona/daten/widgets.json
+msgid "als Bilder"
+msgstr "resim olarak"
+
+#: rastona/daten/widgets.json
+msgid "So viele zeigen"
+msgstr "Kaç tane gösterilsin"
+
+#: rastona/daten/widgets.json
+msgid "pdf, jpg"
+msgstr "pdf, jpg"
+
+#: rastona/daten/widgets.json
+msgid "zeit messen runden sport laufen"
+msgstr "süre ölçme tur spor koşu"
+
+#: rastona/daten/widgets.json rastona/qml/WStoppuhr.qml
+msgid "Stoppuhr"
+msgstr "Kronometre"
+
+#: rastona/daten/widgets.json
+msgid "Misst, wie lange etwas dauert, auch in Runden"
+msgstr "Bir şeyin ne kadar sürdüğünü ölçer, turlarla da"
+
+#: rastona/daten/widgets.json
+msgid "Zehntel zeigen"
+msgstr "Saniyenin onda birini göster"
+
+#: rastona/daten/widgets.json
+msgid "So viele Runden zeigen"
+msgstr "Kaç tur gösterilsin"
+
+#: rastona/daten/widgets.json
+msgid "spieleabend punktestand karten gewinner skat würfeln"
+msgstr "oyun gecesi skor kart kazanan puan"
+
+#: rastona/daten/widgets.json rastona/qml/WPunkte.qml
+msgid "Spielstand"
+msgstr "Skor"
+
+#: rastona/daten/widgets.json
+msgid "Punkte zählen für den Spieleabend"
+msgstr "Oyun gecesi için puan say"
+
+#: rastona/daten/widgets.json
+msgid "Punkte je Klick"
+msgstr "Tık başına puan"
+
+#: rastona/daten/widgets.json
+msgid "Gewonnen hat, wer so viel erreicht"
+msgstr "Bu kadara ulaşan kazanır"
+
+#: rastona/daten/widgets.json
+msgid "0: ohne Ziel"
+msgstr "0: hedef yok"
+
+#: rastona/daten/widgets.json
+msgid "Wenig ist besser"
+msgstr "Az olan daha iyi"
+
+#: rastona/daten/widgets.json
+msgid "systemd service server linux ausfall"
+msgstr "systemd hizmet sunucu linux arıza"
+
+#: rastona/daten/widgets.json rastona/qml/WDienste.qml rastona/widgetquellen.py
+msgid "Dienste"
+msgstr "Hizmetler"
+
+#: rastona/daten/widgets.json
+msgid "Was im Hintergrund läuft und was ausgefallen ist"
+msgstr "Arka planda ne çalışıyor, ne durmuş"
+
+#: rastona/daten/widgets.json
+msgid "Bescheid sagen, wenn einer ausfällt"
+msgstr "Biri durunca haber ver"
+
+#: rastona/daten/widgets.json
+msgid "ki assistent"
+msgstr "yapay zeka asistan"
 
 #: rastona/daten/widgets.json rastona/qml/WClaude.qml rastona/widgets.py
 msgid "Neues von Claude"
@@ -17251,6 +17691,10 @@ msgstr "Vikunja’ya bakma aralığı"
 #: rastona/daten/widgets.json
 msgid "Bescheid sagen, wenn es etwas Neues gibt"
 msgstr "Yeni bir şey olduğunda haber ver"
+
+#: rastona/daten/widgets.json
+msgid "terminal skript shell"
+msgstr "terminal betik shell"
 
 #: rastona/daten/widgets.json
 msgid "Zeigt, was ein Befehl ausgibt"
@@ -17493,7 +17937,7 @@ msgstr "Bu program doğrudan USB belleklere yazar. Bu yalnızca Windows’ta olu
 msgid "Ventoy gibt es auch für Linux. Lade auf der Seite des Herstellers die Fassung für Linux."
 msgstr "Ventoy’un Linux sürümü de var. Üreticinin sayfasından Linux sürümünü indir."
 
-#: rastona/daten/windows.json rastona/qml/WGewohnheiten.qml
+#: rastona/daten/windows.json rastona/qml/WGewohnheiten.qml rastona/widgetquellen.py
 msgid "Aufräumen"
 msgstr "Temizlik"
 
@@ -17997,7 +18441,7 @@ msgstr "dalga deniz"
 msgid "baum"
 msgstr "ağaç"
 
-#: rastona/daten/zeichen.json
+#: rastona/daten/zeichen.json rastona/qml/WKasse.qml
 msgid "Essen"
 msgstr "Yemek"
 
@@ -20254,7 +20698,7 @@ msgid "nicht da"
 msgstr "yok"
 
 #. {0} = p.free / 1e9
-#: rastona/fuehler.py rastona/widgets.py
+#: rastona/fuehler.py rastona/widgetquellen.py rastona/widgets.py
 msgid "{0} GB frei"
 msgstr "{0} GB boş"
 
@@ -21979,7 +22423,7 @@ msgstr "Dışarıda"
 msgid "Auf"
 msgstr "Aç"
 
-#: rastona/hausdinge.py
+#: rastona/hausdinge.py rastona/qml/WStoppuhr.qml
 msgid "Stopp"
 msgstr "Dur"
 
@@ -22025,7 +22469,7 @@ msgstr "Duraklat"
 msgid "Abspielen"
 msgstr "Çal"
 
-#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
+#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/WStoppuhr.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
 msgid "Weiter"
 msgstr "İleri"
 
@@ -22061,7 +22505,7 @@ msgstr "Kilidi aç"
 msgid "Tür öffnen"
 msgstr "Kapıyı aç"
 
-#: rastona/hausdinge.py rastona/qml/WidgetWahl.qml
+#: rastona/hausdinge.py rastona/qml/WidgetWahl.qml rastona/widgetlager.py
 msgid "Zuhause"
 msgstr "Ev"
 
@@ -22121,7 +22565,7 @@ msgstr "Kuruluyor"
 msgid "Eingerichtet"
 msgstr "Kuruldu"
 
-#: rastona/hausdinge.py rastona/qml/Zeit.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Inhalt.qml
+#: rastona/hausdinge.py rastona/qml/WidgetListe.qml rastona/qml/Zeit.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Inhalt.qml rastona/widgetlager.py
 msgid "Neu"
 msgstr "Yeni"
 
@@ -22201,6 +22645,10 @@ msgstr " Şarj kablosunu tak, o zaman açık kalır."
 #: rastona/hausnetz.py rastona/holen.py rastona/webseiten.py
 msgid "Diese Adresse stimmt nicht."
 msgstr "Bu adres doğru değil."
+
+#: rastona/hausnetz.py
+msgid "Das Bild ist zu groß."
+msgstr "Resim çok büyük."
 
 #: rastona/hausnetz.py
 msgid "Dieses Netz ist neu. Zur Sicherheit verbindet sich Rastona hier nicht von allein."
@@ -22396,7 +22844,7 @@ msgstr "Çevrim içi hesap yanıt vermiyor. Lütfen çevrim içi hesaplarda yeni
 msgid "Dieses Online-Konto gibt es nicht mehr."
 msgstr "Bu çevrim içi hesap artık yok."
 
-#: rastona/holen.py
+#: rastona/holen.py rastona/widgetquellen.py
 msgid "Den Ordner gibt es nicht mehr."
 msgstr "Klasör artık yok."
 
@@ -25429,7 +25877,7 @@ msgstr "Mor"
 msgid "Rosa"
 msgstr "Pembe"
 
-#: rastona/qml/HausFeld.qml rastona/qml/Sicher.qml
+#: rastona/qml/HausFeld.qml rastona/qml/Sicher.qml rastona/qml/WPunkte.qml
 msgid "Wirklich?"
 msgstr "Emin misin?"
 
@@ -25437,7 +25885,7 @@ msgstr "Emin misin?"
 msgid "Lädt …"
 msgstr "Yükleniyor …"
 
-#: rastona/qml/HausGeraet.qml
+#: rastona/qml/HausGeraet.qml rastona/qml/HausKamera.qml
 msgid "Hole das Bild …"
 msgstr "Resim alınıyor …"
 
@@ -25477,6 +25925,14 @@ msgstr "Denetimleri açar"
 #: rastona/qml/HausKachel.qml
 msgid "Alles einstellen: {0}"
 msgstr "Her şeyi ayarla: {0}"
+
+#: rastona/qml/HausKamera.qml
+msgid "Die Kamera ist gerade nicht erreichbar."
+msgstr "Kameraya şu anda ulaşılamıyor."
+
+#: rastona/qml/HausKamera.qml
+msgid "Live"
+msgstr "Canlı"
 
 #: rastona/qml/HausRechner.qml
 msgid "Dieser Rechner in Home Assistant"
@@ -26026,7 +26482,7 @@ msgstr "Diğerleri"
 msgid "Alle Fenster zeigen"
 msgstr "Tüm pencereleri göster"
 
-#: rastona/qml/Leiste.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/tasten.py
+#: rastona/qml/Leiste.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/qml/WSchalter.qml rastona/tasten.py
 msgid "Schreibtisch zeigen"
 msgstr "Masaüstünü göster"
 
@@ -26436,7 +26892,7 @@ msgstr "Süre"
 msgid "Sekunden"
 msgstr "Saniye"
 
-#: rastona/qml/Masse.js rastona/widgetwerk.py
+#: rastona/qml/Masse.js rastona/widgets.py rastona/widgetwerk.py
 msgid "Stunden"
 msgstr "Saat"
 
@@ -26801,7 +27257,7 @@ msgstr "Kaydet"
 msgid "Alle Einstellungen"
 msgstr "Tüm ayarlar"
 
-#: rastona/qml/Schreibtisch.qml rastona/qml/WidgetGriff.qml
+#: rastona/qml/Schreibtisch.qml rastona/qml/WidgetKarte.qml
 msgid "Widget hinzufügen …"
 msgstr "Widget ekle …"
 
@@ -27684,6 +28140,11 @@ msgstr "Tüm saatleri tablo olarak kaydet"
 msgid "Aufgaben{0}"
 msgstr "Görevler{0}"
 
+#. {0} = Worte.bis(zeile.d.bis, feld.heute)
+#: rastona/qml/WAufgaben.qml rastona/qml/WHausaufgaben.qml
+msgid "{0} fällig"
+msgstr "{0} iş var"
+
 #: rastona/qml/WAufgaben.qml
 msgid "Neue Aufgabe"
 msgstr "Yeni görev"
@@ -27691,6 +28152,14 @@ msgstr "Yeni görev"
 #: rastona/qml/WAufgaben.qml
 msgid "Erledigte wegräumen"
 msgstr "Bitenleri kaldır"
+
+#: rastona/qml/WAufgaben.qml
+msgid "Umbenennen, ordnen und ein Datum geben. An dem Tag erinnert dich Rastona."
+msgstr "Yeniden adlandır, sırala ve tarih ver. O gün Rastona sana hatırlatır."
+
+#: rastona/qml/WAufgaben.qml rastona/qml/WRechnen.qml
+msgid "Aufgabe"
+msgstr "İşlem"
 
 #: rastona/qml/WBefehl.qml
 msgid "(keine Ausgabe)"
@@ -27876,7 +28345,7 @@ msgstr "Neyi sevinçle bekliyorsun?"
 msgid "Datum, zum Beispiel 24.12."
 msgstr "Tarih, örneğin 24.12"
 
-#: rastona/qml/WCountdown.qml rastona/qml/WKalender.qml
+#: rastona/qml/WCountdown.qml rastona/qml/WDran.qml rastona/qml/WKalender.qml
 msgid "Jedes Jahr"
 msgstr "Her yıl"
 
@@ -27957,6 +28426,147 @@ msgstr "Hazırlanıyor …"
 msgid "Fertig. Tippe den Speicher jetzt noch einmal an."
 msgstr "Bitti. Şimdi depolamaya bir kez daha dokun."
 
+#: rastona/qml/WDienste.qml
+msgid "Alle Dienste laufen"
+msgstr "Bütün hizmetler çalışıyor"
+
+#: rastona/qml/WDienste.qml rastona/widgetquellen.py
+msgid "Ein Dienst ist ausgefallen"
+msgstr "Bir hizmet durdu"
+
+#. {0} = kaputt.length
+#: rastona/qml/WDienste.qml
+msgid "{0} Dienste sind ausgefallen"
+msgstr "{0} hizmet durdu"
+
+#: rastona/qml/WDienste.qml
+msgid "läuft"
+msgstr "çalışıyor"
+
+#: rastona/qml/WDienste.qml
+msgid "hält an"
+msgstr "duruyor"
+
+#: rastona/qml/WDienste.qml
+msgid "lädt neu"
+msgstr "yeniden yükleniyor"
+
+#: rastona/qml/WDienste.qml
+msgid "gibt es nicht"
+msgstr "yok"
+
+#. {0} = feld.kurz(d.ziel)
+#: rastona/qml/WDienste.qml
+msgid "{0} neu starten"
+msgstr "{0} yeniden başlat"
+
+#: rastona/qml/WDienste.qml
+msgid "Fällt etwas aus, steht es hier. Bestimmte Dienste merkst du dir hinter dem Zahnrad."
+msgstr "Bir şey durursa burada görünür. Belirli hizmetleri dişlinin arkasında ekleyebilirsin."
+
+#: rastona/qml/WDienste.qml
+msgid "Name, zum Beispiel ssh oder docker"
+msgstr "Ad, örneğin ssh veya docker"
+
+#: rastona/qml/WDienste.qml
+msgid "Dienst"
+msgstr "Hizmet"
+
+#: rastona/qml/WDienste.qml
+msgid "Dienst deines Kontos (--user)"
+msgstr "Hesabının hizmeti (--user)"
+
+#: rastona/qml/WDran.qml
+msgid "Alle 2 Tage"
+msgstr "2 günde bir"
+
+#: rastona/qml/WDran.qml
+msgid "Alle 3 Tage"
+msgstr "3 günde bir"
+
+#: rastona/qml/WDran.qml rastona/qml/WMuell.qml
+msgid "Alle 2 Wochen"
+msgstr "2 haftada bir"
+
+#: rastona/qml/WDran.qml
+msgid "Alle 3 Monate"
+msgstr "3 ayda bir"
+
+#: rastona/qml/WDran.qml
+msgid "Jedes halbe Jahr"
+msgstr "Altı ayda bir"
+
+#: rastona/qml/WDran.qml
+msgid "Was muss immer wieder gemacht werden? Rastona sagt, wann es so weit ist und wer an der Reihe ist."
+msgstr "Neler düzenli yapılmalı? Rastona zamanı gelince ve sıra kimdeyse söyler."
+
+#: rastona/qml/WDran.qml rastona/qml/WTagesplan.qml
+msgid "Etwas eintragen"
+msgstr "Bir şey ekle"
+
+#: rastona/qml/WDran.qml
+msgid "Alles erledigt!"
+msgstr "Hepsi bitti!"
+
+#. {0} = z.d.wer
+#: rastona/qml/WDran.qml
+msgid "{0}. Klick gibt es weiter."
+msgstr "{0}. Tıklayınca sıra geçer."
+
+#: rastona/qml/WDran.qml
+msgid "An die nächste Person weitergeben"
+msgstr "Sonraki kişiye geçir"
+
+#: rastona/qml/WDran.qml
+msgid "Doch noch nicht gemacht"
+msgstr "Aslında yapılmadı"
+
+#: rastona/qml/WDran.qml
+msgid "Wer macht mit?"
+msgstr "Kimler katılıyor?"
+
+#: rastona/qml/WDran.qml
+msgid "Neue Person"
+msgstr "Yeni kişi"
+
+#: rastona/qml/WDran.qml
+msgid "Was ist zu tun?"
+msgstr "Ne yapılacak?"
+
+#. {0} = e.d.text
+#: rastona/qml/WDran.qml
+msgid "Wie oft: {0}"
+msgstr "Ne sıklıkla: {0}"
+
+#. {0} = e.d.tage
+#: rastona/qml/WDran.qml
+msgid "Alle {0} Tage"
+msgstr "{0} günde bir"
+
+#: rastona/qml/WDran.qml
+msgid "Blumen gießen"
+msgstr "Çiçekleri sula"
+
+#: rastona/qml/WDran.qml
+msgid "Bad putzen"
+msgstr "Banyoyu temizle"
+
+#: rastona/qml/WDran.qml
+msgid "Staubsaugen"
+msgstr "Süpür"
+
+#: rastona/qml/WDran.qml
+msgid "Bett beziehen"
+msgstr "Nevresim değiştir"
+
+#: rastona/qml/WDran.qml
+msgid "Tisch decken"
+msgstr "Sofrayı kur"
+
+#: rastona/qml/WDran.qml rastona/qml/WTagesplan.qml
+msgid "Etwas anderes"
+msgstr "Başka bir şey"
+
 #. {0} = (offen.length ? " (" + offen.length + ")" : "")
 #: rastona/qml/WEinkauf.qml
 msgid "Einkaufszettel{0}"
@@ -27982,7 +28592,7 @@ msgstr "Telefona"
 msgid "Was gibt es zu essen?"
 msgstr "Yemekte ne var?"
 
-#: rastona/qml/WEssen.qml rastona/qml/Worte.js
+#: rastona/qml/WEssen.qml rastona/qml/WHausaufgaben.qml rastona/qml/Worte.js
 msgid "Morgen"
 msgstr "Yarın"
 
@@ -27995,12 +28605,40 @@ msgid "Was kochen wir?"
 msgstr "Ne pişirelim?"
 
 #: rastona/qml/WEssen.qml
+msgid "Zutaten auf den Einkaufszettel"
+msgstr "Malzemeleri alışveriş listesine ekle"
+
+#: rastona/qml/WEssen.qml
 msgid "Schlag mir etwas vor"
 msgstr "Bana bir şey öner"
 
 #: rastona/qml/WEssen.qml
+msgid "Zutaten: Nudeln, Tomaten"
+msgstr "Malzemeler: makarna, domates"
+
+#: rastona/qml/WEssen.qml
+msgid "Zutaten für den Einkaufszettel"
+msgstr "Alışveriş listesi için malzemeler"
+
+#: rastona/qml/WEssen.qml
+msgid "Auf den Zettel"
+msgstr "Listeye ekle"
+
+#: rastona/qml/WEssen.qml
 msgid "Klicke auf einen Tag und schreibe hinein. Rastona merkt sich eure Gerichte und schlägt sie später wieder vor."
 msgstr "Bir güne tıkla ve yaz. Rastona yemeklerinizi aklında tutar ve sonra yeniden önerir."
+
+#: rastona/qml/WFoto.qml
+msgid "Voriges Bild"
+msgstr "Önceki resim"
+
+#: rastona/qml/WFoto.qml
+msgid "Groß ansehen"
+msgstr "Büyük göster"
+
+#: rastona/qml/WFoto.qml
+msgid "Nächstes Bild"
+msgstr "Sonraki resim"
 
 #: rastona/qml/WFoto.qml
 msgid "Das sind Bilder aus deinem Ordner „Bilder“. Du kannst auch einen anderen aussuchen."
@@ -28078,7 +28716,7 @@ msgid "morgen"
 msgstr "yarın"
 
 #. {0} = z.modelData.in_
-#: rastona/qml/WGeburtstage.qml rastona/qml/WMuell.qml
+#: rastona/qml/WGeburtstage.qml rastona/qml/WMuell.qml rastona/qml/Worte.js
 msgid "in {0} Tagen"
 msgstr "{0} gün sonra"
 
@@ -28098,7 +28736,7 @@ msgstr "Doğum günü, yıl olmasa da olur"
 msgid "Bitte so schreiben: 3.5.2015 oder 3.5."
 msgstr "Lütfen böyle yaz: 3.5.2015 ya da 3.5"
 
-#: rastona/qml/WGeburtstage.qml rastona/qml/WKalender.qml rastona/qml/WMuell.qml
+#: rastona/qml/WGeburtstage.qml rastona/qml/WHausaufgaben.qml rastona/qml/WKalender.qml rastona/qml/WKasse.qml rastona/qml/WMuell.qml rastona/qml/WTagesplan.qml
 msgid "Eintragen"
 msgstr "Yaz"
 
@@ -28169,6 +28807,10 @@ msgid "Weitere Räume"
 msgstr "Diğer odalar"
 
 #: rastona/qml/WHaus.qml
+msgid "Kameras"
+msgstr "Kameralar"
+
+#: rastona/qml/WHaus.qml
 msgid "Suche nach Name oder Raum"
 msgstr "Ada veya odaya göre ara"
 
@@ -28224,6 +28866,56 @@ msgstr "Sık kullanılanları sırala"
 msgid "Verbindung trennen"
 msgstr "Bağlantıyı kes"
 
+#. {0} = (offen ? " (" + offen + ")" : "")
+#: rastona/qml/WHausaufgaben.qml
+msgid "Hausaufgaben{0}"
+msgstr "Ödevler{0}"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Mathe"
+msgstr "Matematik"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Englisch"
+msgstr "İngilizce"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Sachkunde"
+msgstr "Fen bilgisi"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Test"
+msgstr "Sınav"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Alles fertig. Du hast frei!"
+msgstr "Hepsi bitti. Artık serbestsin!"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Schreib auf, was du aufhast. Rastona erinnert dich am Tag vorher."
+msgstr "Ödevlerini yaz. Rastona bir gün önce hatırlatır."
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Neue Hausaufgabe"
+msgstr "Yeni ödev"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Was ist auf? Seite 12, Nummer 3"
+msgstr "Ödev ne? Sayfa 12, soru 3"
+
+#. {0} = Worte.tagname(s, feld.karte.zeit.jetzt)
+#: rastona/qml/WHausaufgaben.qml
+msgid "Bis {0}"
+msgstr "Son gün: {0}"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "oder ein Datum: 14.1."
+msgstr "ya da tarih: 14.1."
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Das ist ein Test"
+msgstr "Bu bir sınav"
+
 #: rastona/qml/WKalender.qml
 msgid "Voriger Monat"
 msgstr "Önceki ay"
@@ -28232,31 +28924,31 @@ msgstr "Önceki ay"
 msgid "Nächster Monat"
 msgstr "Sonraki ay"
 
-#: rastona/qml/WKalender.qml
+#: rastona/qml/WKalender.qml rastona/qml/WTagesplan.qml
 msgid "So"
 msgstr "Pz"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Mo"
 msgstr "Pt"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Di"
 msgstr "Sa"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Mi"
 msgstr "Ça"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Do"
 msgstr "Pe"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Fr"
 msgstr "Cu"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Sa"
 msgstr "Ct"
 
@@ -28290,7 +28982,7 @@ msgstr "Bir kez"
 msgid "Wie oft"
 msgstr "Ne sıklıkta"
 
-#: rastona/qml/WKalender.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Rechte.qml rastona/qml/webseiten/Webseiten.qml
+#: rastona/qml/WKalender.qml rastona/qml/WMuell.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Rechte.qml rastona/qml/webseiten/Webseiten.qml
 msgid "Ändern"
 msgstr "Değiştir"
 
@@ -28373,6 +29065,89 @@ msgstr "Kopyalanan listeyi yapıştır"
 msgid "{0} Karten durchsuchen"
 msgstr "{0} kartta ara"
 
+#: rastona/qml/WKasse.qml
+msgid "Bitte zuerst den Betrag schreiben, zum Beispiel: 12,50 Brot"
+msgstr "Lütfen önce tutarı yaz, örneğin: 12,50 ekmek"
+
+#: rastona/qml/WKasse.qml
+msgid "Wie viel Geld hast du im Monat zum Ausgeben?"
+msgstr "Ayda ne kadar para harcayabilirsin?"
+
+#: rastona/qml/WKasse.qml
+msgid "Zum Beispiel 400"
+msgstr "Örneğin 400"
+
+#: rastona/qml/WKasse.qml
+msgid "Geld im Monat"
+msgstr "Aylık para"
+
+#: rastona/qml/WKasse.qml rastona/qml/WKonzentration.qml rastona/qml/anfang/ULabyrinth.qml
+msgid "Los"
+msgstr "Başla"
+
+#: rastona/qml/WKasse.qml
+msgid "Mehr ausgegeben, als da war."
+msgstr "Eldekinden fazla harcandı."
+
+#: rastona/qml/WKasse.qml
+msgid "sind heute noch da."
+msgstr "bugün için kaldı."
+
+#. {0} = feld.tage
+#. {1} = feld.geld(Math.floor(feld.rest / feld.tage / 100) * 100)
+#: rastona/qml/WKasse.qml
+msgid "sind noch da für {0} Tage, also {1} am Tag."
+msgstr "{0} gün için kaldı, yani günde {1}."
+
+#: rastona/qml/WKasse.qml
+msgid "Neue Ausgabe"
+msgstr "Yeni harcama"
+
+#: rastona/qml/WKasse.qml
+msgid "Ausgabe"
+msgstr "Harcama"
+
+#: rastona/qml/WKasse.qml
+msgid "Töpfe: Wofür gibst du Geld aus? Eine Grenze ist möglich."
+msgstr "Zarflar: Parayı neye harcıyorsun? Sınır koyabilirsin."
+
+#. {0} = tz.d.text
+#: rastona/qml/WKasse.qml
+msgid "Grenze für {0}"
+msgstr "{0} için sınır"
+
+#: rastona/qml/WKasse.qml
+msgid "Kleidung"
+msgstr "Giyim"
+
+#: rastona/qml/WKasse.qml
+msgid "Freizeit"
+msgstr "Eğlence"
+
+#: rastona/qml/WKasse.qml
+msgid "Geschenke"
+msgstr "Hediyeler"
+
+#: rastona/qml/WKasse.qml
+msgid "Eigener Topf"
+msgstr "Kendi zarfın"
+
+#: rastona/qml/WKasse.qml
+msgid "Geht jeden Monat von allein weg, zum Beispiel: 30 Handy"
+msgstr "Her ay kendiliğinden gider, örneğin: 30 telefon"
+
+#: rastona/qml/WKasse.qml
+msgid "Betrag und Name"
+msgstr "Tutar ve ad"
+
+#: rastona/qml/WKasse.qml
+msgid "Feste Ausgabe"
+msgstr "Sabit gider"
+
+#: rastona/qml/WKasse.qml
+msgid "Alle Ausgaben als Tabelle"
+msgstr "Bütün harcamalar tablo olarak"
+
 #: rastona/qml/WKonzentration.qml
 msgid "Konzentrieren"
 msgstr "Odaklanma"
@@ -28389,10 +29164,6 @@ msgstr "Durdur"
 msgctxt "rastona/qml/WKonzentration.qml"
 msgid "Weiter"
 msgstr "Devam"
-
-#: rastona/qml/WKonzentration.qml rastona/qml/anfang/ULabyrinth.qml
-msgid "Los"
-msgstr "Başla"
 
 #: rastona/qml/WKonzentration.qml
 msgid "Gleich Pause machen"
@@ -28476,17 +29247,22 @@ msgstr "her hafta"
 msgid "alle {0} Wochen"
 msgstr "{0} haftada bir"
 
+#. {0} = modelData.text
+#: rastona/qml/WMuell.qml rastona/qml/webseiten/Webseiten.qml
+msgid "{0} ändern"
+msgstr "Değiştir: {0}"
+
 #: rastona/qml/WMuell.qml
 msgid "Neue Tonne"
 msgstr "Yeni çöp kutusu"
 
 #: rastona/qml/WMuell.qml
-msgid "Nächste Abholung, zum Beispiel 14.1."
-msgstr "Sonraki toplama, örneğin 14.1"
+msgid "Tonne ändern"
+msgstr "Çöp kutusunu değiştir"
 
 #: rastona/qml/WMuell.qml
-msgid "Alle 2 Wochen"
-msgstr "2 haftada bir"
+msgid "Nächste Abholung, zum Beispiel 14.1."
+msgstr "Sonraki toplama, örneğin 14.1"
 
 #: rastona/qml/WMuell.qml
 msgid "Alle 3 Wochen"
@@ -28561,7 +29337,7 @@ msgstr "Birçok sayfa başlıklarını RSS olarak sunar. RSS adresini buraya yap
 msgid "RSS-Adresse"
 msgstr "RSS adresi"
 
-#: rastona/qml/WNetz.qml rastona/qml/WServer.qml
+#: rastona/qml/WNetz.qml rastona/qml/WOrdner.qml rastona/qml/WOrdnung.qml rastona/qml/WServer.qml
 msgid "Sehe nach …"
 msgstr "Bakıyorum …"
 
@@ -28601,6 +29377,35 @@ msgstr "Ağ seç"
 #: rastona/qml/WNotiz.qml
 msgid "Hier kannst du etwas aufschreiben."
 msgstr "Buraya bir şey yazabilirsin."
+
+#: rastona/qml/WOrdner.qml
+msgid "Welchen Ordner möchtest du im Blick behalten?"
+msgstr "Hangi klasör gözünün önünde olsun?"
+
+#: rastona/qml/WOrdner.qml
+msgid "Anderer …"
+msgstr "Başka …"
+
+#: rastona/qml/WOrdner.qml
+msgid "Hier liegt nichts."
+msgstr "Burada bir şey yok."
+
+#. {0} = feld.rest
+#: rastona/qml/WOrdner.qml
+msgid "Öffnen, noch {0} mehr"
+msgstr "Aç, {0} tane daha"
+
+#: rastona/qml/WOrdnung.qml
+msgid "Alles in Ordnung"
+msgstr "Her şey yolunda"
+
+#: rastona/qml/WOrdnung.qml
+msgid "Fast alles in Ordnung"
+msgstr "Neredeyse her şey yolunda"
+
+#: rastona/qml/WOrdnung.qml
+msgid "Bitte darum kümmern"
+msgstr "Lütfen bununla ilgilen"
 
 #: rastona/qml/WPasswort.qml
 msgid "KeePassXC ist ein Tresor für deine Passwörter. Du merkst dir nur noch ein einziges. Das Programm ist kostenlos und fehlt hier noch."
@@ -28726,9 +29531,40 @@ msgstr " Acele et: Kod birazdan değişir."
 msgid "KeePassXC öffnen"
 msgstr "KeePassXC’yi aç"
 
-#: rastona/qml/WRechnen.qml
-msgid "Aufgabe"
-msgstr "İşlem"
+#: rastona/qml/WPunkte.qml
+msgid "Wer spielt mit?"
+msgstr "Kimler oynuyor?"
+
+#: rastona/qml/WPunkte.qml
+msgid "1 Runde gewonnen"
+msgstr "1 tur kazandı"
+
+#. {0} = z.d.siege
+#: rastona/qml/WPunkte.qml
+msgid "{0} Runden gewonnen"
+msgstr "{0} tur kazandı"
+
+#. {0} = z.d.text
+#: rastona/qml/WPunkte.qml
+msgid "Weniger für {0}"
+msgstr "{0} için azalt"
+
+#. {0} = z.d.text
+#: rastona/qml/WPunkte.qml
+msgid "Mehr für {0}"
+msgstr "{0} için artır"
+
+#: rastona/qml/WPunkte.qml
+msgid "Wer spielt noch mit?"
+msgstr "Başka kim oynuyor?"
+
+#: rastona/qml/WPunkte.qml
+msgid "Neue Runde"
+msgstr "Yeni tur"
+
+#: rastona/qml/WPunkte.qml
+msgid "Alles auf null"
+msgstr "Hepsini sıfırla"
 
 #: rastona/qml/WRechnen.qml rastona/qml/anfang/ULabyrinth.qml
 msgid "Alles löschen"
@@ -28829,6 +29665,14 @@ msgstr "Başka disk …"
 msgid "Dafür hat dieser Rechner keinen Fühler: {0}."
 msgstr "Bu bilgisayarda şunun için algılayıcı yok: {0}."
 
+#: rastona/qml/WSchalter.qml rastona/shell.py
+msgid "Ausschalten …"
+msgstr "Kapat …"
+
+#: rastona/qml/WSchalter.qml
+msgid "Welche Knöpfe möchtest du?"
+msgstr "Hangi düğmeleri istersin?"
+
 #: rastona/qml/WServer.qml
 msgid "Eins antwortet nicht"
 msgstr "Biri yanıt vermiyor"
@@ -28890,6 +29734,19 @@ msgstr "Klasör …"
 msgid "Datei …"
 msgstr "Dosya …"
 
+#: rastona/qml/WStoppuhr.qml
+msgid "Runde"
+msgstr "Tur"
+
+#: rastona/qml/WStoppuhr.qml
+msgid "Auf null"
+msgstr "Sıfırla"
+
+#. {0} = (r.nr + 1)
+#: rastona/qml/WStoppuhr.qml
+msgid "Runde {0}"
+msgstr "{0}. tur"
+
 #: rastona/qml/WStundenplan.qml
 msgid "Trage deine Fächer ein. Dann siehst du immer, welche Stunde gerade ist und was danach kommt."
 msgstr "Derslerini yaz. O zaman şu anda hangi dersin olduğunu ve sonra ne geldiğini hep görürsün."
@@ -28924,6 +29781,43 @@ msgstr "Derslerin saatleri"
 msgid "Bitte so schreiben: 8:00-8:45, 8:50-9:35"
 msgstr "Lütfen böyle yaz: 8:00-8:45, 8:50-9:35"
 
+#: rastona/qml/WTagesplan.qml
+msgid "Was machst du jeden Tag? Jeden Morgen sind alle Häkchen wieder leer."
+msgstr "Her gün neler yaparsın? Her sabah bütün işaretler yeniden boş olur."
+
+#: rastona/qml/WTagesplan.qml
+msgid "Alles geschafft für heute!"
+msgstr "Bugünlük hepsi tamam!"
+
+#. {0} = e.d.text
+#: rastona/qml/WTagesplan.qml
+msgid "Uhrzeit für {0}"
+msgstr "{0} için saat"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Dazu kommt"
+msgstr "Şunu da ekle"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Tabletten nehmen"
+msgstr "Hapları al"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Zähne putzen"
+msgstr "Dişleri fırçala"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Schulranzen packen"
+msgstr "Okul çantasını hazırla"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Lüften"
+msgstr "Havalandır"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Erinnert wird nur, solange der Rechner an ist. Verlass dich bei wichtigen Medikamenten nicht allein darauf."
+msgstr "Yalnızca bilgisayar açıkken hatırlatır. Önemli ilaçlarda sadece buna güvenme."
+
 #: rastona/qml/WTermine.qml
 msgid "Nichts geplant."
 msgstr "Planlanan bir şey yok."
@@ -28954,6 +29848,10 @@ msgstr "Başlat"
 #: rastona/qml/WTimer.qml rastona/qml/WidgetMehr.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Zurücksetzen"
 msgstr "Sıfırla"
+
+#: rastona/qml/WTimer.qml
+msgid "+1 Min."
+msgstr "+1 dk"
 
 #. {0} = Worte.woche(feld.jetzt)
 #. {1} = feld.jetzt.getFullYear()
@@ -29047,6 +29945,11 @@ msgstr "Rüzgâr yönü"
 msgid "UV-Index heute"
 msgstr "Bugünkü UV endeksi"
 
+#. {0} = Worte.vor(feld.d.stand, feld.karte.zeit.jetzt)
+#: rastona/qml/WWetter.qml
+msgid "Stand: {0}  ·  Daten: Open-Meteo.com"
+msgstr "Güncelleme: {0}  ·  Veri: Open-Meteo.com"
+
 #. {0} = feld.d.auf
 #. {1} = feld.d.unter
 #: rastona/qml/WWetter.qml
@@ -29125,43 +30028,55 @@ msgstr "Kalan: {0}"
 msgid "Alle waren dran."
 msgstr "Herkes çıktı."
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml
+#: rastona/qml/WidgetKarte.qml
 msgid "Einstellen"
 msgstr "Ayarla"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+msgid "Verdoppeln"
+msgstr "Çoğalt"
+
+#: rastona/qml/WidgetKarte.qml
+msgid "Widgets verschieben"
+msgstr "Widget’ları taşı"
+
+#: rastona/qml/WidgetKarte.qml
+msgid "Nur hinter der Uhr zeigen"
+msgstr "Yalnızca saatin arkasında göster"
+
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Hinter den Fenstern"
 msgstr "Pencerelerin arkasında"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetListe.qml rastona/qml/WidgetMehr.qml
 msgid "Immer im Vordergrund"
 msgstr "Her zaman önde"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Am linken Rand, Fenster daneben"
 msgstr "Sol kenarda, pencereler yanında"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Am rechten Rand, Fenster daneben"
 msgstr "Sağ kenarda, pencereler yanında"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Am oberen Rand, Fenster darunter"
 msgstr "Üst kenarda, pencereler altında"
 
-#: rastona/qml/WidgetGriff.qml
+#: rastona/qml/WidgetKarte.qml
+msgid "Zusammenstellung"
+msgstr "Takım"
+
+#: rastona/qml/WidgetKarte.qml
 msgid "Größe wieder von allein"
 msgstr "Boyut yeniden kendiliğinden"
 
-#: rastona/qml/WidgetGriff.qml
+#: rastona/qml/WidgetKarte.qml
 msgid "Alle Widgets festhalten"
 msgstr "Tüm widget’ları sabitle"
 
-#: rastona/qml/WidgetGriff.qml
-msgid "Nur noch hinter der Uhr zeigen"
-msgstr "Yalnızca saatin arkasında göster"
-
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Widget löschen"
 msgstr "Widget’ı sil"
 
@@ -29189,6 +30104,108 @@ msgstr "Ayarla: {0}"
 #: rastona/qml/WidgetKarte.qml
 msgid "Wieder hinter die Fenster"
 msgstr "Yeniden pencerelerin arkasına"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Nur hinter der Uhr"
+msgstr "Yalnızca saatin arkasında"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Auf dem Schreibtisch"
+msgstr "Masaüstünde"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Am linken Rand"
+msgstr "Sol kenarda"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Am oberen Rand"
+msgstr "Üst kenarda"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Wie jetzt"
+msgstr "Şimdiki gibi"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Familie"
+msgstr "Aile"
+
+#: rastona/qml/WidgetListe.qml rastona/qml/WidgetWahl.qml rastona/setupwerk.py
+msgid "Schule"
+msgstr "Okul"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Büro"
+msgstr "Ofis"
+
+#: rastona/qml/WidgetListe.qml rastona/qml/WidgetWahl.qml rastona/setupwerk.py
+msgid "Spielen"
+msgstr "Oyun"
+
+#: rastona/qml/WidgetListe.qml rastona/qml/WidgetWahl.qml rastona/qml/einstellungen/Bildschirme.qml
+msgid "Technik"
+msgstr "Teknik"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Zusammenstellungen"
+msgstr "Takımlar"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Zum Beispiel eine für die Schule und eine für daheim. Oben über den Widgets wechselst du mit einem Klick. Was in den Widgets steht, bleibt überall gleich."
+msgstr "Örneğin biri okul, biri ev için. Widget’ların üstünden tek tıkla geçersin. İçindekiler her yerde aynı kalır."
+
+#: rastona/qml/WidgetListe.qml
+msgid "Name der Zusammenstellung"
+msgstr "Takımın adı"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Wird gezeigt"
+msgstr "Gösteriliyor"
+
+#. {0} = s.d.name
+#: rastona/qml/WidgetListe.qml
+msgid "{0} löschen"
+msgstr "{0} sil"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Neu anlegen:"
+msgstr "Yeni oluştur:"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Widgets in dieser Zusammenstellung"
+msgstr "Bu takımdaki widget’lar"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Alle Widgets"
+msgstr "Bütün widget’lar"
+
+#. {0} = feld.name(r.w)
+#: rastona/qml/WidgetListe.qml
+msgid "{0}: wo es liegt"
+msgstr "{0}: nerede duruyor"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Nur in anderen Zusammenstellungen"
+msgstr "Yalnızca başka takımlarda"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Hier auch zeigen"
+msgstr "Burada da göster"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Wirklich alles löschen?"
+msgstr "Gerçekten hepsi silinsin mi?"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Jetzt leeren"
+msgstr "Şimdi boşalt"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Gelöschte Widgets bleiben hier 30 Tage, samt allem, was darin stand."
+msgstr "Silinen widget’lar içindekilerle birlikte 30 gün burada kalır."
+
+#: rastona/qml/WidgetListe.qml
+msgid "d. MMM"
+msgstr "d MMM"
 
 #: rastona/qml/WidgetMehr.qml
 msgid "Auf dem Schreibtisch zeigen"
@@ -29227,10 +30244,6 @@ msgstr "Büyüt"
 msgid "Gilt auf dem Schreibtisch."
 msgstr "Masaüstünde geçerlidir."
 
-#: rastona/qml/WidgetMehr.qml
-msgid "Verdoppeln"
-msgstr "Çoğalt"
-
 #: rastona/qml/WidgetTipp.qml
 msgid "Nicht mehr zeigen"
 msgstr "Artık gösterme"
@@ -29240,24 +30253,49 @@ msgid "Alle"
 msgstr "Hepsi"
 
 #: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
-msgid "Schule"
-msgstr "Okul"
-
-#: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
 msgid "Arbeit"
 msgstr "İş"
 
-#: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
-msgid "Spielen"
-msgstr "Oyun"
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt hinter die Uhr"
+msgstr "Saatin arkasına gider"
 
-#: rastona/qml/WidgetWahl.qml rastona/qml/einstellungen/Bildschirme.qml
-msgid "Technik"
-msgstr "Teknik"
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt auf den Schreibtisch"
+msgstr "Masaüstüne gider"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt in den Vordergrund"
+msgstr "Öne gelir"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt an den linken Rand"
+msgstr "Sol kenara gider"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt an den rechten Rand"
+msgstr "Sağ kenara gider"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt an den oberen Rand"
+msgstr "Üst kenara gider"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Wohin das neue Widget kommt"
+msgstr "Yeni widget nereye gider"
 
 #: rastona/qml/WidgetWahl.qml
 msgid "Widget suchen"
 msgstr "Widget ara"
+
+#. {0} = kachel.da
+#: rastona/qml/WidgetWahl.qml
+msgid "{0}-mal da"
+msgstr "{0} tane var"
+
+#: rastona/qml/WidgetWahl.qml rastona/schriften.py
+msgid "ist da"
+msgstr "hazır"
 
 #: rastona/qml/WidgetWahl.qml
 msgid "So ein Widget kenne ich nicht."
@@ -29375,6 +30413,15 @@ msgstr "Dolulu fırtına"
 msgid "Starkes Gewitter"
 msgstr "Kuvvetli fırtına"
 
+#: rastona/qml/Worte.js
+msgid "seit gestern"
+msgstr "dünden beri"
+
+#. {0} = -n
+#: rastona/qml/Worte.js
+msgid "seit {0} Tagen"
+msgstr "{0} gündür"
+
 #: rastona/qml/Zeichenwahl.qml
 msgid "Suchen, zum Beispiel: herz, hund, danke"
 msgstr "Ara, örneğin: kalp, köpek, teşekkür"
@@ -29392,8 +30439,12 @@ msgid "Widget hinzufügen"
 msgstr "Widget ekle"
 
 #: rastona/qml/Zeit.qml
-msgid "Zieh die Widgets, wohin du magst, auch auf den Schreibtisch"
-msgstr "Widget’ları istediğin yere sürükle, masaüstüne de"
+msgid "Widgets verwalten"
+msgstr "Widget’ları yönet"
+
+#: rastona/qml/Zeit.qml
+msgid "Zieh die Widgets, wohin du magst"
+msgstr "Widget’ları istediğin yere sürükle"
 
 #: rastona/qml/Zeit.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Inhalt.qml
 msgid "Neu laden"
@@ -29407,6 +30458,10 @@ msgstr "Widget’ları değiştir"
 #: rastona/qml/Zeit.qml
 msgid "{0} zurückholen"
 msgstr "{0} geri getir"
+
+#: rastona/qml/Zeit.qml
+msgid "Verwalten"
+msgstr "Yönet"
 
 #: rastona/qml/Zeit.qml
 msgid "Jedes Widget kann auch auf dem Schreibtisch liegen. Dort lässt es sich verschieben und größer ziehen."
@@ -31741,7 +32796,7 @@ msgstr "Hedef: “{0}”"
 msgid "Probe bestanden"
 msgstr "Deneme başarılı"
 
-#: rastona/qml/backup/Uebersicht.qml
+#: rastona/qml/backup/Uebersicht.qml rastona/widgetquellen.py
 msgid "Jetzt sichern"
 msgstr "Şimdi yedekle"
 
@@ -32232,10 +33287,6 @@ msgstr "Page Up"
 msgctxt "rastona/qml/dateien/Befehle.qml"
 msgid "Ende"
 msgstr "End"
-
-#: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml
-msgid "Ansicht"
-msgstr "Görünüm"
 
 #: rastona/qml/dateien/Befehle.qml
 msgid "Dateiendungen zeigen"
@@ -36690,11 +37741,6 @@ msgstr "Firefox, Chromium, Chrome, Brave, Vivaldi ya da Edge ile olur. Birini pr
 msgid "Deine Webseiten"
 msgstr "Web sayfaların"
 
-#. {0} = modelData.name
-#: rastona/qml/webseiten/Webseiten.qml
-msgid "{0} ändern"
-msgstr "Değiştir: {0}"
-
 #: rastona/qml/webseiten/Webseiten.qml
 msgid "Rastona holt Name und Bild der Seite …"
 msgstr "Rastona sayfanın adını ve resmini alıyor …"
@@ -37393,10 +38439,6 @@ msgstr "Yazı tipleri indirilemedi. İnternetin var mı? ({0})"
 msgid "Aufruf: rastona schriften [holen | entfernen]"
 msgstr "Kullanım: rastona schriften [holen | entfernen]"
 
-#: rastona/schriften.py
-msgid "ist da"
-msgstr "hazır"
-
 #: rastona/schuetteln.py
 msgid "rastona: Zeiger beim Schütteln:"
 msgstr "rastona: sallarken imleç:"
@@ -37805,7 +38847,7 @@ msgid "--title=Wohin mit dem Skin?"
 msgstr "--title=Temayı nereye koyalım?"
 
 #. {0} = ziel
-#: rastona/shell.py rastona/umzug.py rastona/widgets.py
+#: rastona/shell.py rastona/umzug.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Gespeichert: {0}"
 msgstr "Kaydedildi: {0}"
 
@@ -37869,10 +38911,6 @@ msgstr "Lütfen dosya yöneticisinde farenin sağ düğmesiyle bu dosyanın baş
 #: rastona/shell.py
 msgid "Platz {0} ist noch leer"
 msgstr "Yer {0} henüz boş"
-
-#: rastona/shell.py
-msgid "Ausschalten …"
-msgstr "Kapat …"
 
 #. {0} = i + 1
 #. {1} = self.x.flaechen
@@ -40401,6 +41439,86 @@ msgstr "Alındı"
 msgid "Alle Einstellungen sind geladen. Der Stand davor liegt in einstellungen.vorher.json."
 msgstr "Tüm ayarlar yüklendi. Öncekiler einstellungen.vorher.json içinde."
 
+#: rastona/widgetquellen.py
+msgid "^Inst "
+msgstr "^Inst "
+
+#: rastona/widgetquellen.py
+msgid "Noch kein Backup eingerichtet"
+msgstr "Henüz yedek kurulmadı"
+
+#: rastona/widgetquellen.py
+msgid "Das Backup ist noch nie gelungen"
+msgstr "Yedekleme henüz hiç başarılı olmadı"
+
+#. {0} = alt
+#: rastona/widgetquellen.py
+msgid "Letztes Backup vor {0} Tagen"
+msgstr "Son yedek {0} gün önce"
+
+#: rastona/widgetquellen.py
+msgid "Backup von heute"
+msgstr "Bugünkü yedek var"
+
+#: rastona/widgetquellen.py
+msgid "Backup von gestern"
+msgstr "Dünkü yedek var"
+
+#. {0} = alt
+#: rastona/widgetquellen.py
+msgid "Backup vor {0} Tagen"
+msgstr "Yedek {0} gün önce"
+
+#. {0} = frei
+#: rastona/widgetquellen.py
+msgid "Nur noch {0} GB frei"
+msgstr "Yalnızca {0} GB boş"
+
+#: rastona/widgetquellen.py
+msgid "Nach einem Update bitte neu starten"
+msgstr "Güncellemeden sonra yeniden başlat"
+
+#: rastona/widgetquellen.py
+msgid "Neu starten …"
+msgstr "Yeniden başlat …"
+
+#: rastona/widgetquellen.py
+msgid "1 Aktualisierung wartet"
+msgstr "1 güncelleme bekliyor"
+
+#. {0} = zahl
+#: rastona/widgetquellen.py
+msgid "{0} Aktualisierungen warten"
+msgstr "{0} güncelleme bekliyor"
+
+#: rastona/widgetquellen.py
+msgid "Alles ist aktuell"
+msgstr "Her şey güncel"
+
+#. {0} = akku
+#: rastona/widgetquellen.py
+msgid "Akku nur noch {0} %, bitte laden"
+msgstr "Pil yalnızca %{0}, lütfen şarj et"
+
+#. {0} = akku
+#: rastona/widgetquellen.py
+msgid "Akku {0} %"
+msgstr "Pil %{0}"
+
+#: rastona/widgetquellen.py
+msgid "Auf diesem Rechner gibt es kein systemd."
+msgstr "Bu bilgisayarda systemd yok."
+
+#: rastona/widgetquellen.py
+msgid "rastona: Nachsehen misslang:"
+msgstr "rastona: denetim başarısız:"
+
+#. {0} = ziel
+#. {1} = fehler.strip().splitlines()[-1][:200] if fehler.strip() else ''
+#: rastona/widgetquellen.py
+msgid "{0} ließ sich nicht neu starten. {1}"
+msgstr "{0} yeniden başlatılamadı. {1}"
+
 #: rastona/widgets.py
 msgid "London"
 msgstr "Londra"
@@ -40502,6 +41620,10 @@ msgid "kein Aufbau"
 msgstr "yerleşim değil"
 
 #: rastona/widgets.py
+msgid "Seeked"
+msgstr "Seeked"
+
+#: rastona/widgets.py
 msgid "Widget gelöscht"
 msgstr "Widget silindi"
 
@@ -40593,10 +41715,9 @@ msgstr "--title=Takvim dosyası seç"
 msgid "--file-filter=Kalender | *.ics *.ical"
 msgstr "--file-filter=Takvimler | *.ics *.ical"
 
-#. {0} = date.today()
 #: rastona/widgets.py
-msgid "Stunden {0}"
-msgstr "Saat {0}"
+msgid "Ausgaben"
+msgstr "Harcamalar"
 
 #: rastona/widgets.py
 msgid "Datei wählen"
@@ -40676,6 +41797,21 @@ msgstr "rastona: sıcaklık algılayıcıları okunamadı:"
 msgid "--title=Laufwerk oder Ordner wählen"
 msgstr "--title=Disk ya da klasör seç"
 
+#. {0} = p['uhr']
+#: rastona/widgetwerk.py
+msgid "Es ist Zeit, seit {0} Uhr."
+msgstr "Saati {0} idi."
+
+#. {0} = p['uhr']
+#: rastona/widgetwerk.py
+msgid "Es ist {0} Uhr."
+msgstr "Saat {0}."
+
+#. {0} = und(frueh)
+#: rastona/widgetwerk.py
+msgid "Heute wird abgeholt: {0}. Steht schon alles draußen?"
+msgstr "Bugün alınacak: {0}. Hepsi dışarıda mı?"
+
 #. {0} = und(morgen)
 #: rastona/widgetwerk.py
 msgid "Morgen wird abgeholt: {0}. Heute Abend rausstellen."
@@ -40712,9 +41848,34 @@ msgid ", es ist der {0}. Geburtstag."
 msgstr " Bu, {0}. yaş günü."
 
 #: rastona/widgetwerk.py
+msgid "Heute zu erledigen"
+msgstr "Bugün yapılacak"
+
+#: rastona/widgetwerk.py
+msgid "Heute ist dran"
+msgstr "Bugün sırada"
+
+#. {0} = len(namen) - 4
+#: rastona/widgetwerk.py
+msgid " und {0} mehr"
+msgstr " ve {0} tane daha"
+
+#: rastona/widgetwerk.py
 msgctxt "rastona/widgetwerk.py"
 msgid "Tag"
 msgstr "Gün"
+
+#: rastona/widgetwerk.py
+msgid "Betrag"
+msgstr "Tutar"
+
+#: rastona/widgetwerk.py
+msgid "Topf"
+msgstr "Zarf"
+
+#: rastona/widgetwerk.py
+msgid "Wofür"
+msgstr "Ne için"
 
 #: rastona/widgetwerk.py
 msgctxt "rastona/widgetwerk.py"

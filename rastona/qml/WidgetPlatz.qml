@@ -16,7 +16,8 @@ Item {
     readonly property var zwischen: Lage.neben(schirme, Widgets.raender.filter(r => r.seite !== "oben"))
     readonly property var frei: (oben ? zwischen : schirme).find(s => s.name === o.schirm)?.frei || ((oben ? zwischen : schirme)[haupt] || schirme[0]).frei
     // Zum Einstellen braucht auch ein kleines Widget Platz.
-    readonly property int breite: Math.min(frei.width, karte.einstellen ? Math.max(o.kbreite || Widgets.allgemein.breite, 320) : o.kbreite || (Widgets.breit.length && karte.art === "dateien" && o.zwei && !o.unter ? Math.max(500, Widgets.allgemein.breite) : Widgets.allgemein.breite))
+    readonly property int vonAllein: Widgets.allgemein.breite * (karte.info.waechst === "bild" ? Math.max(1, o.zoom / 100) : 1)
+    readonly property int breite: Math.min(frei.width, karte.einstellen ? Math.max(o.kbreite || Widgets.allgemein.breite, 320) : o.kbreite || (Widgets.breit.length && karte.art === "dateien" && o.zwei && !o.unter ? Math.max(500, Widgets.allgemein.breite) : vonAllein))
     // Was höher wäre als der Bildschirm, bekommt dessen Höhe und lässt sich rollen.
     // Oben bleibt den Fenstern mehr als die Hälfte; wer das Widget selbst größer zieht, bekommt etwas mehr.
     readonly property int hoechstens: oben && !karte.einstellen ? Math.round(frei.height * (o.khoehe ? .7 : .4)) : frei.height

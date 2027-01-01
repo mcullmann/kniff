@@ -61,7 +61,7 @@ QtObject {
         klappennr = r.lage.nr;
     }
     readonly property Window vorschau: Vorschau { objectName: "vorschau" }
-    readonly property Window klappe: Klappe { objectName: "klappe"; lage: alles.neben(alles.klappenlage); anker: alles.anker }
+    readonly property Window klappe: Klappe { objectName: "klappe"; menue: alles.menue; lage: alles.neben(alles.klappenlage); anker: alles.anker }
     readonly property Window start: Startmenue { objectName: "start"; lage: alles.neben(alles.klappenlage); anker: alles.anker }
     readonly property Window menue: Menue { objectName: "menue"; lage: alles.lage; knopf: modus => { const r = alles.finde(modus); return r && r.inhalt.anker(modus); } }
     readonly property Window hilfe: Tastenhilfe { objectName: "hilfe"; lage: alles.lage }

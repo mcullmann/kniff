@@ -32,7 +32,7 @@ ColumnLayout {
 
     // ---- Kopf für alles außer Saugern
     RowLayout {
-        visible: g.d !== null && !(g.d.art === "vacuum" && g.d.da) && !kopfbild.visible
+        visible: g.d !== null && !(g.d.art === "vacuum" && g.d.da) && !kopfbild.visible && !kamerabild.visible
         spacing: 12
         Rectangle {
             implicitWidth: 52; implicitHeight: 52; radius: 26
@@ -49,7 +49,7 @@ ColumnLayout {
     // ---- Kamera, Bild, Musik
     Rectangle {
         id: kopfbild
-        visible: g.d !== null && !!g.d.hatbild && g.d.art !== "person" && (foto.status === Image.Ready || g.d.art === "camera")
+        visible: g.d !== null && !!g.d.hatbild && g.d.art !== "person" && g.d.art !== "camera" && foto.status === Image.Ready
         Layout.fillWidth: true
         implicitHeight: g.d && g.d.art === "media_player" ? 190 : foto.implicitWidth > 0 ? Math.min(420, width * foto.implicitHeight / foto.implicitWidth) : width * .56
         radius: Math.min(Thema.ecke + 3, 12)
@@ -70,6 +70,13 @@ ColumnLayout {
             height: 76
             gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: "#d9000000" } }
         }
+    }
+    HausKamera {
+        id: kamerabild
+        visible: g.d !== null && g.d.art === "camera" && !!g.d.hatbild
+        ding: visible ? Haus.ding(g.kennung) : null
+        Layout.fillWidth: true
+        implicitHeight: Math.max(60, Math.min(g.feld.karte.schreibtisch ? 1200 : 420, width / form))      // nie 0, sonst ordnet das Layout nichts an
     }
     ColumnLayout {
         visible: g.d !== null && !!g.d.musik

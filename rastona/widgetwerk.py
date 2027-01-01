@@ -69,26 +69,95 @@ def und(namen):
     return namen[0] if len(namen) == 1 else ", ".join(namen[:-1]) + " und " + namen[-1]
 
 
+def verschoben(tag, tage):
+    t = tag_von(tag)
+    return str(t + timedelta(days=min(max(tage, 0), 3650))) if t and t.year < 9000 else ""
+
+
+def punkte_von_heute(liste, heute):
+    """Was „Mein Tag“ heute zeigt, nach der Uhrzeit. tage: Ziffern von 1 (Montag) bis 7, leer: jeden Tag."""
+    return sorted((p for p in liste if not p["tage"] or str(heute.isoweekday()) in p["tage"]), key=lambda p: p["uhr"] or "99")
+
+
+def erinnere_tag(o, jetzt):
+    """Pünktlich und, wer möchte, später noch einmal, solange nichts abgehakt ist. War der Rechner aus, holt es bis zu drei Stunden nach."""
+    heute, aus = str(jetzt.date()), []
+    for p in punkte_von_heute(o["liste"], jetzt.date()):
+        m = re.fullmatch(r"(\d{2}):(\d{2})", p["uhr"])
+        if not m or not (int(m[1]) < 24 and int(m[2]) < 60) or heute in p["erledigt"]:
+            continue
+        seit = (jetzt - jetzt.replace(hour=int(m[1]), minute=int(m[2]), second=0, microsecond=0)).total_seconds() / 60
+        mal = int(p["gesagt"][11:]) if p["gesagt"][:11] == heute + "/" and p["gesagt"][11:].isdigit() else 0
+        if 0 <= seit < 180 and (mal == 0 or mal == 1 and o["nachhaken"] and seit >= o["nachhaken"]):
+            p["gesagt"] = f"{heute}/{mal + 1}"
+            aus.append((p["text"], f"Es ist Zeit, seit {p['uhr']} Uhr." if mal or seit >= 2 else f"Es ist {p['uhr']} Uhr."))
+    return aus
+
+
 def erinnerungen(widget, jetzt):
     """Was ein Widget jetzt melden will: Liste aus (Titel, Text). Höchstens einmal je Tag, auch wenn der Rechner erst später angeht."""
-    o, heute = widget["o"], jetzt.date()
-    if widget["art"] not in ("muell", "geburtstage") or not o["erinnern"] or o["gemeldet"] == str(heute):
+    o, art, heute = widget["o"], widget["art"], jetzt.date()
+    if art not in ("muell", "geburtstage", "aufgaben", "hausaufgaben", "dran", "tagesplan") or not o["erinnern"]:
         return []
-    if widget["art"] == "muell":
-        if jetzt.hour < o["stunde"]:
-            return []
-        morgen = tonnen_am(o["liste"], heute + timedelta(days=1))
+    if art == "tagesplan":
+        return erinnere_tag(o, jetzt)
+    if art == "muell":
+        # Wer abends nicht am Rechner war, erfährt es am Morgen noch.
+        frueh = tonnen_am(o["liste"], heute) if 5 <= jetzt.hour < 9 else []
+        if frueh and o["gemeldet"] not in (str(heute), str(heute - timedelta(days=1))):
+            o["gemeldet"] = str(heute - timedelta(days=1))      # die Erinnerung an morgen kommt heute Abend trotzdem
+            return [("Müllabfuhr", f"Heute wird abgeholt: {und(frueh)}. Steht schon alles draußen?")]
+    if o["gemeldet"] == str(heute):
+        return []
+    aus = []
+    if art == "muell":
+        morgen = tonnen_am(o["liste"], heute + timedelta(days=1)) if jetzt.hour >= o["stunde"] else []
         aus = [("Müllabfuhr", f"Morgen wird abgeholt: {und(morgen)}. Heute Abend rausstellen.")] if morgen else []
-    else:
+    elif art == "geburtstage":
         if jetzt.hour < 8:
             return []
         aus = [(f"{n} hat heute Geburtstag", f"Alles Gute zum {a}." if a else "Zeit zum Gratulieren.") for n, a in geburtstage_am(o["liste"], heute)]
         if o["vorher"]:
             bald = heute + timedelta(days=o["vorher"])
             aus += [(f"Bald hat {n} Geburtstag", f"Am {bald.day}.{bald.month}." + (f", es ist der {a}. Geburtstag." if a else "")) for n, a in geburtstage_am(o["liste"], bald)]
+    elif jetzt.hour < o["stunde"]:
+        return []
+    elif art == "aufgaben":
+        faellig = [a["text"] for a in o["liste"] if not a["fertig"] and a["bis"] and a["bis"] <= str(heute)]
+        aus = [("Heute zu erledigen", kurz(faellig))] if faellig else []
+    elif art == "hausaufgaben":
+        bald = str(heute + timedelta(days=o["vorher"]))
+        offen = [(a["fach"] + ": " if a["fach"] else "") + a["text"] for a in o["liste"] if not a["fertig"] and a["bis"] and str(heute) < a["bis"] <= bald]
+        aus = [("Hausaufgaben", kurz(offen))] if offen else []
+    elif art == "dran":
+        offen = [(a["wer"] + ": " if a["wer"] else "") + a["text"] for a in o["liste"] if (verschoben(a["zuletzt"], a["tage"]) or str(heute)) <= str(heute)]
+        aus = [("Heute ist dran", kurz(offen))] if offen else []
     if aus:
         o["gemeldet"] = str(heute)
     return aus
+
+
+def kurz(namen):
+    return ", ".join(namen) if len(namen) < 5 else ", ".join(namen[:4]) + f" und {len(namen) - 4} mehr"
+
+
+# ---------------------------------------------------------------- Haushaltskasse
+def kassenmonat(heute, beginn):
+    """Erster und letzter Tag des laufenden Kassenmonats; beginn ist der Tag, an dem das Geld kommt (1 bis 28)."""
+    erster = heute.replace(day=beginn)
+    if heute.day < beginn:
+        erster = (erster.replace(day=1) - timedelta(days=1)).replace(day=beginn)
+    return erster, (erster.replace(day=1) + timedelta(days=32)).replace(day=beginn) - timedelta(days=1)
+
+
+def ausgaben_tabelle(o):
+    aus = io.StringIO()
+    w = csv.writer(aus, delimiter=";")
+    w.writerow(["Tag", "Betrag", "Topf", "Wofür"])
+    sicher = lambda t: "'" + t if t[:1] in ("=", "+", "-", "@") else t      # noqa: E731
+    for p in sorted(o["posten"], key=lambda p: p["tag"]):
+        w.writerow([p["tag"], f"{p['cent'] / 100:.2f}".replace(".", ","), sicher(p["topf"]), sicher(p["text"])])
+    return aus.getvalue()
 
 
 # ---------------------------------------------------------------- Neues von Claude
@@ -180,6 +249,8 @@ def verbuche(o, bis):
 
 def buche(o, tag, sekunden):
     was = o["was"].strip() if o["projekte"] else ""
+    if sekunden < 0 and not any(t["tag"] == tag and t["was"] == was for t in o["tage"]):
+        was = next((t["was"] for t in reversed(o["tage"]) if t["tag"] == tag), was)     # Für diese Aufgabe steht heute noch nichts da.
     z = next((t for t in o["tage"] if t["tag"] == tag and t["was"] == was), None)
     if not z:
         z = {"tag": tag, "sekunden": 0, "was": was}

@@ -23,6 +23,7 @@ ColumnLayout {
         }
         return false;
     }
+    property int aendert: -1            // Nummer der Tonne, die gerade geändert wird
     spacing: 6
     Schrift { visible: feld.naechste.length === 0 && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Trage ein, wann welche Tonne geleert wird. Am Abend vorher sagt Rastona Bescheid." }
     Knopf { visible: feld.naechste.length === 0 && !feld.karte.einstellen; bild: "plus"; betont: true; text: "Tonne eintragen"; onClicked: feld.karte.einstellen = true }
@@ -51,10 +52,11 @@ ColumnLayout {
                 required property int index
                 Rectangle { implicitWidth: 14; implicitHeight: 14; radius: 4; color: modelData.farbe || Thema.akzent }
                 Schrift { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.text + ", " + (modelData.wochen === 1 ? "jede Woche" : "alle " + modelData.wochen + " Wochen") }
+                Bildknopf { bild: "stift"; groesse: 13; padding: 6; text: modelData.text + " ändern"; onClicked: { feld.aendert = index; was.text = modelData.text; wann.text = Worte.kurzdatum(Worte.ausSchluessel(feld.naechste.find(t => t.text === modelData.text && t.farbe === modelData.farbe).tag), true); takt.currentIndex = modelData.wochen - 1; } }
                 Sicher { text: "Entfernen"; onJa: feld.karte.setze("liste", feld.karte.o.liste.filter((a, i) => i !== index)) }
             }
         }
-        Schrift { text: "Neue Tonne"; color: Thema.neben }
+        Schrift { text: feld.aendert < 0 ? "Neue Tonne" : "Tonne ändern"; color: Thema.neben }
         Flow {
             Layout.fillWidth: true
             spacing: 5
@@ -64,11 +66,13 @@ ColumnLayout {
         Eingabe { id: wann; readonly property string tag: Worte.lies(text, feld.karte.zeit.jetzt); Layout.fillWidth: true; placeholderText: "Nächste Abholung, zum Beispiel 14.1." }
         Auswahl { id: takt; Layout.fillWidth: true; Accessible.name: "Wie oft"; model: ["Jede Woche", "Alle 2 Wochen", "Alle 3 Wochen", "Alle 4 Wochen"]; currentIndex: 1 }
         Knopf {
-            text: "Eintragen"; betont: true; enabled: was.text.trim() !== "" && wann.tag !== ""
+            text: feld.aendert < 0 ? "Eintragen" : "Ändern"; betont: true; enabled: was.text.trim() !== "" && wann.tag !== ""
             onClicked: {
                 const a = feld.arten.find(a => a[0] === was.text);
-                feld.karte.setze("liste", feld.karte.o.liste.concat([{ text: was.text.trim(), tag: wann.tag, wochen: takt.currentIndex + 1, farbe: a ? a[1] : "" }]));
+                const neu = { text: was.text.trim(), tag: wann.tag, wochen: takt.currentIndex + 1, farbe: a ? a[1] : "" }, l = feld.karte.o.liste;
+                feld.karte.setze("liste", feld.aendert in l ? l.map((t, i) => i === feld.aendert ? neu : t) : l.concat([neu]));
                 was.text = wann.text = "";
+                feld.aendert = -1;
             }
         }
     }

@@ -90,6 +90,28 @@ def netzkennung():
 
 
 # ---------------------------------------------------------------- Verbindung
+def einzelbilder(lies, trenner, grenze):
+    """Zerlegt den Bilderstrom einer Kamera (multipart) in einzelne JPEG-Bilder. lies() gibt das nächste Stück, leer am Ende.
+
+    Manche Kameras schreiben ihren Trenner anders, als sie ihn ankündigen. Gesucht wird deshalb nur sein Kern, und das Bild reicht von seiner
+    Anfangs- bis zu seiner letzten Endmarke.
+    """
+    marke = trenner.strip().strip('"').strip("-").encode() or b"Content-Type:"
+    puffer, ab = bytearray(), 0
+    while neu := lies():
+        puffer += neu
+        while (i := puffer.find(marke, ab)) >= 0:
+            teil = bytes(puffer[:i])
+            del puffer[:i + len(marke)]
+            ab = 0
+            a, e = teil.find(b"\xff\xd8\xff"), teil.rfind(b"\xff\xd9")
+            if 0 <= a < e:
+                yield teil[a:e + 2]
+        ab = max(0, len(puffer) - len(marke))
+        if len(puffer) > grenze:
+            raise Fehler("Das Bild ist zu groß.")
+
+
 class Ziel:
     """Eine Adresse von Home Assistant. netze: Kennungen der Netze, in denen es unverschlüsselt sein darf; None: noch wird nichts Geheimes geschickt."""
 
@@ -146,6 +168,18 @@ class Ziel:
         if len(daten) > grenze:
             raise Fehler("Die Antwort ist zu groß.")
         return a.status, a.headers, daten
+
+    def strom(self, weg, kopf, frist=FRIST):
+        """Eine Antwort, die nicht endet. Gibt (Stecker, Antwort) zurück; schließen muss der Aufrufer."""
+        v = http.client.HTTPConnection(self.rechner, self.nr, timeout=frist)
+        v.sock = s = self.stecker(frist)
+        wirt = f"[{self.rechner}]" if ":" in self.rechner else self.rechner
+        try:
+            v.request("GET", weg, None, {"Host": wirt if self.nr in (80, 443) else f"{wirt}:{self.nr}", "User-Agent": "Rastona", **kopf})
+            return s, v.getresponse()
+        except (OSError, http.client.HTTPException, ValueError) as f:
+            v.close()
+            raise Fehler("Home Assistant antwortet nicht. Ist es an, und bist du im selben Netz?") from f
 
     def json(self, weg, **a):
         code, _, daten = self.http(weg, **a)

@@ -20,11 +20,11 @@ ColumnLayout {
         Repeater { model: ["Genug trinken", "Lesen", "Bewegen", "Üben", "Aufräumen"]; Knopf { required property string modelData; text: modelData; padding: 5; onClicked: feld.karte.setze("liste", feld.karte.o.liste.concat([{ text: modelData, tage: [] }])) } }
     }
     Repeater {
-        model: feld.karte.o.liste
+        model: feld.karte.o.liste.length
         ColumnLayout {
             id: g
-            required property var modelData
             required property int index
+            readonly property var modelData: feld.karte.o.liste[index] || ({ text: "", tage: [] })
             readonly property int serie: feld.serie(modelData)
             spacing: 3
             HoverHandler { id: maus }
