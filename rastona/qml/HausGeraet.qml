@@ -78,6 +78,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: Math.max(60, Math.min(g.feld.karte.schreibtisch ? 1200 : 420, width / form))      // nie 0, sonst ordnet das Layout nichts an
     }
+    HausKameraknoepfe { visible: kamerabild.visible && g.d !== null && (!!g.d.licht || g.d.sprechen); Layout.fillWidth: true; kennung: g.kennung; d: g.d }
     ColumnLayout {
         visible: g.d !== null && !!g.d.musik
         spacing: 2

@@ -300,7 +300,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
 | Neues von Claude | offene Fragen und Fertiges von Claude Code auf diesem Rechner sowie Benachrichtigungen von claude.ai, je mit dem Namen des Projekts; dazu die Nutzung des Claude-Abos |
-| Mein Zuhause | Licht, Heizung, Rollläden, Medien, Kameras mit Livebild und Saugroboter (Räume, Karte, Saugkraft) aus Home Assistant; auf Wunsch Daten dieses Rechners für Automationen ([Einzelheiten](docs/home-assistant.md)) |
+| Mein Zuhause | Licht, Heizung, Rollläden, Medien, Kameras mit Livebild, Vollbild, Licht und Sprechfunktion und Saugroboter (Räume, Karte, Saugkraft) aus Home Assistant; auf Wunsch Daten dieses Rechners für Automationen ([Einzelheiten](docs/home-assistant.md)) |
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
 

@@ -5,6 +5,7 @@ Reine Rechnung ohne Netz und ohne Oberfläche. Zustände und Betriebsarten komme
 Ein Regler („Feld“) ist ein dict. „ruf“ sagt, was er in Home Assistant auslöst: [Bereich, Aktion, Name der Angabe, feste Angaben].
 """
 import math
+import re
 from datetime import datetime, timezone
 
 WEG = ("unavailable", "unknown")
@@ -18,6 +19,9 @@ RANG = {d: i for i, d in enumerate(REIHE)}
 MESSWERTE = {"temperature", "humidity", "carbon_dioxide", "power", "energy", "illuminance", "pm25", "aqi", "door", "window", "garage_door", "opening", "motion", "occupancy", "presence", "moisture", "smoke", "gas"}
 SELTEN = {"automation", "update", "image", "device_tracker", "todo", "calendar", "text", "input_text", "number", "input_number", "select", "input_select", "counter", "remote", "siren"}
 DRUECKBAR = {"scene": "turn_on", "script": "turn_on", "button": "press", "input_button": "press"}
+# Woran man die Lampe einer Kamera erkennt, und was nur so heißt: Licht für die Nachtsicht, Lämpchen am Gehäuse, Zeitpläne
+LAMPE = re.compile(r"flood|spot_?light|white_?(light|led)|flutlicht|scheinwerfer|strahler|weisslicht|projecteur|faretto|proyector", re.I)
+KEINE_LAMPE = re.compile(r"status|infra|(^|[_ ])ir([_ ]|$)|night_?vision|nachtsicht|indicator|privacy|event|schedule", re.I)
 HEIKEL = {"garage", "gate", "door"}      # Öffnet sich ein Tor aus Versehen, steht das Haus offen.
 # Falls Home Assistant keine Zeichen nennt (sehr alte Fassungen)
 ZEICHEN = {"light": "lightbulb", "switch": "toggle-switch-variant", "vacuum": "robot-vacuum", "climate": "thermostat", "cover": "window-shutter", "media_player": "cast", "fan": "fan", "lock": "lock",
@@ -69,6 +73,7 @@ class Haus:
         self.worte, self.zeichen = {}, {"entity": {}, "entity_component": {}}
         self.zuordnung = {}         # Sauger -> Räume, die Home Assistant ihm zuordnet
         self.bilder = {}            # Kennung -> Datei
+        self.sprechend = set()      # Kameras, durch die man sprechen kann
 
     # ------------------------------------------------------------ Einlesen
     def nimm(self, e):
@@ -539,6 +544,18 @@ class Haus:
         z = zahl(self.a(k).get("battery_level"))
         return -1 if z is None else round(z)
 
+    def licht(self, k):
+        """Die Lampe an einer Kamera, sonst "". Ein Status- oder Infrarotlicht ist keine: Es macht draußen nichts hell."""
+        da = []
+        for x, fein in self.geschwister(k):
+            b, worte = bereich(x), x.partition(".")[2] + " " + str(self.eintrag[x].get("tk") or "")
+            if b not in ("light", "switch") or self.s(x) in WEG or KEINE_LAMPE.search(worte):
+                continue
+            strahler = bool(LAMPE.search(worte))
+            if strahler or b == "light" and not fein:
+                da.append((not strahler, b != "light", x))
+        return min(da)[2] if da else ""
+
     def karte(self, k):
         """Das Bild mit der Karte eines Saugers. Integrationen legen sie als „image“ oder „camera“ am selben Gerät ab."""
         da = [x for x, _ in self.geschwister(k) if bereich(x) in ("image", "camera") and self.a(x).get("entity_picture")]
@@ -561,7 +578,7 @@ class Haus:
     def ding(self, k):
         """Alles, was Kachel und Regler eines Geräts brauchen. Fehlt es, steht das auch da."""
         if k not in self.zustand:
-            return {"id": k, "name": k.partition(".")[2].replace("_", " "), "kurz": k.partition(".")[2].replace("_", " "), "art": bereich(k), "schieb": None, "da": False, "an": False, "text": "gibt es nicht mehr", "zeichen": "help-circle-outline", "farbe": "", "fuellung": -1, "haupt": None, "felder": [], "teile": [], "fein": [], "raum": "", "raumname": "", "geraet": ""}
+            return {"id": k, "name": k.partition(".")[2].replace("_", " "), "kurz": k.partition(".")[2].replace("_", " "), "art": bereich(k), "schieb": None, "da": False, "an": False, "text": "gibt es nicht mehr", "zeichen": "help-circle-outline", "farbe": "", "fuellung": -1, "haupt": None, "felder": [], "teile": [], "fein": [], "raum": "", "raumname": "", "geraet": "", "licht": None, "sprechen": False}
         a, s, b = self.a(k), self.s(k), bereich(k)
         r = self.raum(k)
         g = self.geschwister(k)
@@ -576,6 +593,10 @@ class Haus:
             d["ende"] = zeitpunkt(a.get("finishes_at"))
         if b == "vacuum":
             d["sauger"] = self.sauger(k)
+        if b == "camera":
+            l = self.licht(k)
+            d["licht"] = {"id": l, "an": self.s(l) == "on", "ruf": self.haupt(l)} if l else None
+            d["sprechen"] = k in self.sprechend and s not in WEG
         if b == "media_player" and s in ("playing", "paused", "buffering"):
             wer = a.get("media_artist") or a.get("media_series_title") or a.get("app_name") or ""
             d["kopf"] = self.wort(k, s)             # der Titel steht darunter

@@ -255,6 +255,7 @@ class Dienst:
         self.live, self.stroeme, self.livepause = [], {}, {}    # gewünschte Livebilder, laufende, und wann es wieder versucht wird
         self.werte, self.gesendet, self.angemeldet = None, {}, set()
         self.kanal = 0
+        self.rede = None                            # laufendes Gespräch über eine Kamera: {"id", "abo", "sitzung", "wartend"}
         self.arbeit, self.ergebnis = queue.Queue(), queue.Queue()
         self.lies_weck, self.schreib_weck = os.pipe()
         for _ in range(3):
@@ -362,12 +363,16 @@ class Dienst:
         for was in ("entity_registry_updated", "area_registry_updated", "device_registry_updated"):
             self.rufe({"type": "subscribe_events", "event_type": was}, None, lambda _e: self.bald("verzeichnis", 1.5))
         self.rufe({"type": "subscribe_entities"}, self.steht, self.nimm)
+        self.frage_kameras(self.gesehen)
         self.stelle_rechner()
 
     def trenne(self):
         if self.leitung:
             self.leitung.schliesse()
         self.leitung, self.wartet, self.kanal = None, {}, 0
+        if self.rede:
+            self.rede = None
+            self.sag("rede", was="aus")
         self.faellig.clear()
         self.stelle_live()
 
@@ -614,6 +619,69 @@ class Dienst:
             self.bald("live", 1 if lief else 60)
             self.bald("bilder", .05)
 
+    # ---- Sprechen: Home Assistant vermittelt nur, der Ton läuft über hausrede.py
+    def frage_kameras(self, kennungen):
+        """Ob man durch eine Kamera sprechen kann, weiß nur Home Assistant (ab 2026.11). Ältere Fassungen kennen die Frage nicht, dann geht es nicht."""
+        for k in kennungen:
+            if k.startswith("camera."):
+                self.rufe({"type": "camera/capabilities", "entity_id": k}, lambda a, k=k: self.da_faehigkeit(k, a))
+
+    def da_faehigkeit(self, k, a):
+        kann = isinstance(a, dict) and a.get("two_way_audio") is True
+        if kann != (k in self.haus.sprechend):
+            (self.haus.sprechend.add if kann else self.haus.sprechend.discard)(k)
+            self.schmutzig.add(k)
+            self.bald("dinge", .05)
+
+    def beginne_rede(self, k):
+        self.beende_rede()
+        r = self.rede = {"id": k, "abo": 0, "sitzung": "", "wartend": []}
+
+        def da(a):
+            if self.rede is r:
+                a = a if isinstance(a, dict) else {}
+                self.sag("rede", was="netz", netz=a.get("configuration") or {}, kanal=a.get("dataChannel") or "")
+        self.rufe({"type": "camera/webrtc/get_client_config", "entity_id": k}, da, None, lambda t: self.rede is r and self.rede_weg(t))
+
+    def rede_weg(self, text):
+        self.beende_rede()
+        self.sag("rede", was="fehler", text=text)
+
+    def beende_rede(self):
+        r, self.rede = self.rede, None
+        if r and r["abo"]:
+            self.wartet.pop(r["abo"], None)
+            self.rufe({"type": "unsubscribe_events", "subscription": r["abo"]})
+
+    def biete_an(self, sdp):
+        r = self.rede
+        if not r or r["abo"]:
+            return
+
+        def ereignis(e):
+            was = e.get("type")
+            if self.rede is not r:
+                return
+            if was == "session":
+                r["sitzung"] = str(e.get("session_id") or "")
+                wartend, r["wartend"] = r["wartend"], []
+                for k in wartend:
+                    self.sende_kandidat(k)
+            elif was == "answer":
+                self.sag("rede", was="antwort", sdp=str(e.get("answer") or ""))
+            elif was == "candidate":
+                self.sag("rede", was="kandidat", kandidat=e.get("candidate") or {})
+            elif was == "error":
+                self.rede_weg(str(e.get("message") or "")[:300])
+        r["abo"] = self.rufe({"type": "camera/webrtc/offer", "entity_id": r["id"], "offer": sdp}, None, ereignis, lambda t: self.rede is r and self.rede_weg(t))
+
+    def sende_kandidat(self, k):
+        r = self.rede
+        if r and r["sitzung"]:
+            self.rufe({"type": "camera/webrtc/candidate", "entity_id": r["id"], "session_id": r["sitzung"], "candidate": k})
+        elif r:
+            r["wartend"].append(k)
+
     # ---- Zeichen: Home Assistant bringt die „Material Design Icons“ selbst mit, zerlegt in Dateien nach dem Alphabet
     def hole_zeichen(self):
         fehlen = {self.haus.zeichenname(k) for k in self.haus.zustand if hausdinge.bereich(k) in hausdinge.RANG} - self.zeichen
@@ -762,6 +830,7 @@ class Dienst:
         elif was == "schau":
             neu = {str(k) for k in b.get("ids") or []}
             self.schmutzig |= neu - self.gesehen
+            self.frage_kameras(neu - self.gesehen)
             for k in self.gesehen - neu:
                 self.gemeldet.pop(k, None)
             self.gesehen, self.eilig = neu, set(b.get("eilig") or [])
@@ -774,6 +843,14 @@ class Dienst:
             self.dienst(b)
         elif was == "verlauf":
             self.verlauf(b)
+        elif was == "rede":
+            self.beginne_rede(str(b.get("id") or ""))
+        elif was == "rede_angebot":
+            self.biete_an(str(b.get("sdp") or ""))
+        elif was == "rede_kandidat":
+            self.sende_kandidat({"candidate": str(b.get("candidate") or ""), "sdpMLineIndex": int(b.get("sdpMLineIndex") or 0)})
+        elif was == "rede_aus":
+            self.beende_rede()
         elif was == "rechner":
             self.stelle_werte(b.get("werte"))
         elif was == "antwort":

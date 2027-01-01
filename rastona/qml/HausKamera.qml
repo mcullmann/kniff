@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import "Haus.js" as H
 
 // Das Bild einer Kamera: bewegt, wenn Home Assistant es liefert, sonst das letzte Standbild.
@@ -11,7 +12,10 @@ Rectangle {
     readonly property string quelle: live ? H.datei(ding.live) : d !== null ? H.datei(d.bild || "") : ""
     readonly property bool bereit: a.status === Image.Ready || b.status === Image.Ready
     readonly property real form: { const i = vorn ? b : a; return i.implicitHeight > 0 ? i.implicitWidth / i.implicitHeight : 16 / 9; }
+    property int breit: klein ? 640 : 1280      // so genau wird das Bild gelesen
+    property bool vollbild: true        // mit Knopf und Klick für den ganzen Bildschirm
     signal geklickt()
+    function gross() { Haus.zeigeGross(ding.id, Screen.name); }
     // Zwei Bilder im Wechsel: Das neue lädt verdeckt und kommt erst nach vorn, wenn es da ist. So flackert nichts.
     property bool vorn: false           // b liegt oben
     function lade() {
@@ -23,7 +27,7 @@ Rectangle {
     radius: Math.min(Thema.ecke + 3, 12)
     color: "#1b1f24"
     clip: true
-    component Bildseite: Image { anchors.fill: parent; asynchronous: true; cache: false; fillMode: kamera.klein ? Image.PreserveAspectCrop : Image.PreserveAspectFit; sourceSize.width: kamera.klein ? 640 : 1280 }
+    component Bildseite: Image { anchors.fill: parent; asynchronous: true; cache: false; fillMode: kamera.klein ? Image.PreserveAspectCrop : Image.PreserveAspectFit; sourceSize.width: kamera.breit }
     Bildseite { id: a; z: kamera.vorn ? 0 : 1; onStatusChanged: if (status === Image.Ready && kamera.vorn) kamera.vorn = false }
     Bildseite { id: b; z: kamera.vorn ? 1 : 0; onStatusChanged: if (status === Image.Ready && !kamera.vorn) kamera.vorn = true }
     Accessible.role: klein ? Accessible.Button : Accessible.Graphic
@@ -51,5 +55,13 @@ Rectangle {
         Schrift { id: wort; x: 18; anchors.verticalCenter: parent.verticalCenter; text: "Live"; font.pixelSize: 11; color: "white" }
     }
     Rectangle { z: 3; anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: kamera.activeFocus ? 2 : 0; border.color: Thema.akzent }
-    MouseArea { enabled: kamera.klein; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: kamera.geklickt() }
+    MouseArea { enabled: kamera.klein || kamera.vollbild; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: kamera.klein ? kamera.geklickt() : kamera.gross() }
+    Bildknopf {
+        z: 4
+        visible: kamera.vollbild && kamera.bereit
+        anchors { right: parent.right; top: parent.top; margins: 6 }
+        bild: "vollbild"; groesse: 18; padding: 7; farbe: "white"; text: "Ganzer Bildschirm"
+        Rectangle { z: -1; anchors.fill: parent; radius: Thema.ecke; color: "#80000000" }
+        onClicked: kamera.gross()
+    }
 }

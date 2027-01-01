@@ -1028,7 +1028,7 @@ msgstr "No backup yet"
 msgid "Geht der Rechner kaputt, sind deine Dateien weg. Mit einer USB-Platte richtest du in wenigen Minuten ein Backup ein."
 msgstr "If the computer breaks, your files are gone. With a USB drive you can set up a backup in a few minutes."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/WFernhilfe.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgetquellen.py rastona/widgets.py
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/HausKameraknoepfe.qml rastona/qml/WDateien.qml rastona/qml/WFernhilfe.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgetquellen.py rastona/widgets.py
 msgid "Einrichten"
 msgstr "Set up"
 
@@ -7323,8 +7323,8 @@ msgid "Ein Klick auf eine Kachel schaltet. Zieh darauf, um das Licht heller oder
 msgstr "A click on a tile switches it. Drag on it to make the light brighter or darker."
 
 #: rastona/daten/anleitungen.json
-msgid "Der Pfeil zeigt mehr, zum Beispiel die Räume für den Saugroboter. Unter „Kameras“ siehst du alle Kameras live."
-msgstr "The arrow shows more, for example the rooms for the robot vacuum. Under “Cameras” you see all cameras live."
+msgid "Der Pfeil zeigt mehr, zum Beispiel die Räume für den Saugroboter. Das Zeichen in der Ecke eines Kamerabilds macht es ganz groß."
+msgstr "The arrow shows more, for example the rooms for the robot vacuum. The symbol in the corner of a camera picture makes it really big."
 
 #: rastona/daten/anleitungen.json
 msgid "In den Einstellungen des Widgets kann auch dein Rechner etwas melden. Dann geht zum Beispiel beim Film das Licht aus."
@@ -14343,6 +14343,26 @@ msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatte
 msgstr "Right. Then change passwords, save evidence and report it."
 
 #: rastona/daten/neues.json
+msgid "Kamera im Großformat"
+msgstr "Camera in full size"
+
+#: rastona/daten/neues.json
+msgid "In „Mein Zuhause“ füllt deine Kamera jetzt den ganzen Bildschirm."
+msgstr "In “My home”, your camera can now fill the whole screen."
+
+#: rastona/daten/neues.json
+msgid "Klick auf das Zeichen in der Ecke des Kamerabilds. Mit Esc geht es zurück."
+msgstr "Click the symbol in the corner of the camera picture. Esc takes you back."
+
+#: rastona/daten/neues.json
+msgid "Hat die Kamera eine Lampe, steht dort ein Knopf für das Licht."
+msgstr "If the camera has a lamp, there is a button for the light."
+
+#: rastona/daten/neues.json
+msgid "Kann man durch die Kamera sprechen, gibt es den Knopf „Sprechen“."
+msgstr "If you can talk through the camera, there is a “Talk” button."
+
+#: rastona/daten/neues.json
 msgid "„Zeig mal“ zeigt es genau"
 msgstr "“Show me” shows exactly what is new"
 
@@ -15495,7 +15515,7 @@ msgstr "Small"
 msgid "Groß"
 msgstr "Large"
 
-#: rastona/daten/optionen.json rastona/qml/Filmwahl.qml rastona/qml/KiFeld.qml
+#: rastona/daten/optionen.json rastona/qml/Filmwahl.qml rastona/qml/HausKamera.qml rastona/qml/KiFeld.qml
 msgid "Ganzer Bildschirm"
 msgstr "Whole screen"
 
@@ -20933,8 +20953,8 @@ msgid "Bescheid sagen, wenn etwas ausfällt"
 msgstr "Tell me when something goes down"
 
 #: rastona/daten/widgets.json
-msgid "smart home licht heizung kamera saugroboter steckdose"
-msgstr "smart home light heating camera robot vacuum socket"
+msgid "smart home licht heizung kamera saugroboter steckdose klingel tür sprechen"
+msgstr "smart home light heating camera robot vacuum socket doorbell door talk"
 
 #: rastona/daten/widgets.json rastona/qml/WHaus.qml
 msgid "Mein Zuhause"
@@ -26018,6 +26038,22 @@ msgid "Die Verbindung ist abgerissen."
 msgstr "The connection was lost."
 
 #: rastona/haus.py
+msgid "Das Gespräch ist abgebrochen."
+msgstr "The conversation was cut off."
+
+#: rastona/haus.py
+msgid "Rastona findet kein Mikrofon. Ist eins angeschlossen und eingeschaltet?"
+msgstr "Rastona can’t find a microphone. Is one plugged in and switched on?"
+
+#: rastona/haus.py
+msgid "Die Kamera hat das Gespräch nicht angenommen."
+msgstr "The camera did not accept the conversation."
+
+#: rastona/haus.py
+msgid "Das geht hier nicht von allein. Bitte hol dir über die Programmverwaltung: GStreamer mit WebRTC"
+msgstr "This can’t be done automatically here. Please use your software manager to get: GStreamer with WebRTC"
+
+#: rastona/haus.py
 msgid "Getrennt. Das Token gilt in Home Assistant noch, dort kannst du es unter deinem Profil löschen."
 msgstr "Disconnected. The token is still valid in Home Assistant; you can delete it there in your profile."
 
@@ -29826,6 +29862,47 @@ msgstr "The camera cannot be reached right now."
 msgid "Live"
 msgstr "Live"
 
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Licht ausmachen"
+msgstr "Turn light off"
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Licht anmachen"
+msgstr "Turn light on"
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Zuhören"
+msgstr "Listen"
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgctxt "rastona/qml/HausKameraknoepfe.qml"
+msgid "Sprechen"
+msgstr "Talk"
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Auflegen"
+msgstr "Hang up"
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Verbinde mit der Kamera …"
+msgstr "Connecting to the camera …"
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Zum Sprechen fehlt noch ein Baustein. Rastona holt ihn für dich. Dein Rechner fragt dabei nach deinem Passwort."
+msgstr "One component for talking is still missing. Rastona will get it for you. Your computer will ask for your password."
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Der Baustein wird eingerichtet. Das dauert einen Moment."
+msgstr "The component is being set up. This takes a moment."
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Du sprichst. Klick auf „Zuhören“, wenn du fertig bist."
+msgstr "You are talking. Click “Listen” when you are done."
+
+#: rastona/qml/HausKameraknoepfe.qml
+msgid "Du hörst zu. Dein Mikrofon ist aus."
+msgstr "You are listening. Your microphone is off."
+
 #: rastona/qml/HausRechner.qml
 msgid "Dieser Rechner in Home Assistant"
 msgstr "This computer in Home Assistant"
@@ -29966,6 +30043,18 @@ msgstr "Only Home Assistant itself sees your password, not Rastona."
 #: rastona/qml/HausVerlauf.qml
 msgid "vor 24 Stunden"
 msgstr "24 hours ago"
+
+#: rastona/qml/HausVollbild.qml rastona/qml/dateien/Tafel.qml
+msgid "Schließen (Esc)"
+msgstr "Close (Esc)"
+
+#: rastona/qml/HausVollbild.qml
+msgid "Vorige Kamera"
+msgstr "Previous camera"
+
+#: rastona/qml/HausVollbild.qml
+msgid "Nächste Kamera"
+msgstr "Next camera"
 
 #: rastona/qml/KalenderListe.qml
 msgid "Name: dein Infomaniak-Kürzel, zum Beispiel AB12345. Passwort: ein Anwendungspasswort aus deinem Infomaniak-Konto."
@@ -38374,10 +38463,6 @@ msgstr "Connected"
 #: rastona/qml/dateien/Startseite.qml
 msgid "Zuletzt benutzt"
 msgstr "Last used"
-
-#: rastona/qml/dateien/Tafel.qml
-msgid "Schließen (Esc)"
-msgstr "Close (Esc)"
 
 #: rastona/qml/dateien/Umbenenner.qml
 msgid " Element umbenennen"

@@ -18,7 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from rastona import hausdienst, hausdinge, hausnetz  # noqa: E402
+from rastona import hausdienst, hausdinge, hausnetz, hausrede  # noqa: E402
 from rastona.hausnetz import Abgewiesen, Fehler, Fremd, Ziel  # noqa: E402
 
 DATEN = Path(__file__).resolve().parent.parent / "rastona" / "daten"
@@ -54,6 +54,7 @@ class Nachbau(http.server.ThreadingHTTPServer):
         self.adresse = f"http://127.0.0.1:{self.server_port}"
         self.zugang, self.auffrischung, self.probe = "zugang-1", "auffrischung-1", None
         self.dienste, self.webhooks, self.fremde, self.leitungen = [], [], [], []
+        self.reden, self.zweiwege, self.lehnt_ab = [], True, False
         self.geloescht, self.strom, self.zuschauer = False, True, 0
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -176,10 +177,21 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 if a["service"] == "toggle":
                     self.sag({"id": nr, "type": "result", "success": False, "error": {"message": "Lampe klemmt"}})
                     continue
+            if art == "camera/capabilities":
+                erg = {"frontend_stream_types": ["web_rtc"], "two_way_audio": self.server.zweiwege}
+            if art == "camera/webrtc/get_client_config":
+                erg = {"configuration": {"iceServers": []}, "dataChannel": "kanal"}
+            if art.startswith("camera/webrtc/") or art == "unsubscribe_events":
+                self.server.reden.append(a)
             if art == "ping":
                 self.sag({"id": nr, "type": "pong"})
                 continue
             self.sag({"id": nr, "type": "result", "success": True, "result": erg})
+            if art == "camera/webrtc/offer":
+                for e in ({"type": "session", "session_id": "s1"}, {"type": "answer", "answer": "v=0"}, {"type": "candidate", "candidate": {"candidate": "candidate:1", "sdpMLineIndex": 0}}):
+                    self.sag({"id": nr, "type": "event", "event": e})
+                if self.server.lehnt_ab:
+                    self.sag({"id": nr, "type": "event", "event": {"type": "error", "code": "x", "message": "belegt"}})
             if art == "subscribe_entities":
                 self.abo = nr
                 self.sag({"id": nr, "type": "event", "event": {"a": {"vacuum.robbi": SAUGER, "light.steh": LICHT, "sensor.robbi_akku": {"s": "80", "a": {"device_class": "battery", "unit_of_measurement": "%"}, "lc": 1000},
@@ -284,6 +296,37 @@ class Dinge(unittest.TestCase):
         self.assertEqual(h.kameras(), ["camera.garten"])
         self.assertIn("camera.garten", h.vorschlag())
 
+    def test_licht_an_der_kamera(self):
+        def licht(**mehr):
+            h = hausdinge.Haus("de")
+            h.nimm({"a": {"camera.tor": {"s": "idle", "a": {"entity_picture": "/x"}, "lc": 1}, **{k.replace("__", "."): {"s": "off", "a": {}, "lc": 1} for k in mehr}}})
+            h.eintrag = {"camera.tor": {"ei": "camera.tor", "di": "g"}, **{k.replace("__", "."): {"ei": k, **e} for k, e in mehr.items()}}
+            return h.ding("camera.tor")["licht"]
+        self.assertEqual(licht(light__tor_floodlight={"di": "g"}, light__tor_status_led={"di": "g", "ec": 0}), {"id": "light.tor_floodlight", "an": False, "ruf": ["light", "turn_on", "", {}]})
+        self.assertEqual(licht(light__tor={"di": "g"})["id"], "light.tor")
+        self.assertEqual(licht(switch__tor_x={"di": "g", "ec": 0, "tk": "white_light_switch"})["id"], "switch.tor_x")
+        self.assertIsNone(licht(light__tor_infrared={"di": "g"}, switch__tor_ton={"di": "g"}, light__flur={"di": "anderes"}, light__tor_led={"di": "g", "ec": 0}))
+
+    def test_angebot_und_antwort(self):
+        rohr = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 0\r\na=mid:0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=mid:1\r\n"
+        ton, bild = hausrede.mit_kennung(rohr, 77).split("m=video")
+        self.assertIn("a=ssrc:77 cname:rastona\r\n", ton)
+        self.assertNotIn("ssrc", bild)
+        ohne_bild = hausrede.mit_kennung("v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 0\r\n", 5)
+        self.assertTrue(ohne_bild.endswith("msid:rastona ton\r\n"))
+        def antwort(zeile, richtung="sendrecv"):
+            return hausrede.vereinbart(f"v=0\r\n{zeile}\r\na=rtpmap:97 opus/48000/2\r\na={richtung}\r\n")
+        self.assertEqual(antwort("m=audio 9 UDP/TLS/RTP/SAVPF 97 0"), ("OPUS", 97))
+        self.assertEqual(antwort("m=audio 9 UDP/TLS/RTP/SAVPF 9 8", "recvonly"), ("PCMA", 8))
+        self.assertIsNone(antwort("m=audio 9 UDP/TLS/RTP/SAVPF 97", "sendonly"))
+        self.assertIsNone(antwort("m=audio 0 UDP/TLS/RTP/SAVPF 97"))
+        self.assertIsNone(antwort("m=video 9 UDP/TLS/RTP/SAVPF 97"))
+
+    def test_helfer_im_netz(self):
+        self.assertEqual(hausrede.helfer([{"urls": ["stun:a.b:80", "stun:c.d:3478"]}, {"urls": "turn:e.f:3478?transport=udp", "username": "n@x", "credential": "g/h"}, {"urls": "turn:ohne.zugang"}, {"urls": "http://x"}]),
+                         ("stun://a.b:80", ["turn://n%40x:g%2Fh@e.f:3478?transport=udp"]))
+        self.assertEqual(hausrede.helfer(None), ("", []))
+
     def test_verlauf(self):
         p = hausdinge.verlauf([{"s": str(i % 50), "lu": i} for i in range(5000)])
         self.assertLessEqual(len(p), 130)
@@ -380,6 +423,37 @@ class Dienst(unittest.TestCase):
         self.tu(tu="schau", ids=["camera.tuer"], eilig=["camera.tuer"], live=["camera.tuer"])
         a = self.bis(lambda a: a["art"] == "bild")
         self.assertEqual(Path(a["datei"]).read_bytes(), JPG)
+
+    def test_sprechen_nur_wenn_die_kamera_es_kann(self):
+        for kann in (True, False):
+            self.h.zweiwege = kann
+            self.an()
+            self.tu(tu="schau", ids=["camera.tuer"], eilig=[], live=[])
+            self.bis(lambda a: a["art"] == "dinge" and a["dinge"].get("camera.tuer", {}).get("sprechen") is kann)
+            self.beende()
+
+    def test_gespraech(self):
+        self.an()
+        self.tu(tu="rede", id="camera.tuer")
+        self.assertEqual(self.bis(lambda a: a["art"] == "rede")["kanal"], "kanal")
+        self.tu(tu="rede_kandidat", candidate="candidate:frueh", sdpMLineIndex=0)       # wartet auf die Sitzung
+        self.tu(tu="rede_angebot", sdp="v=0 angebot")
+        self.assertEqual([self.bis(lambda a: a["art"] == "rede")["was"] for _ in range(2)], ["antwort", "kandidat"])
+        self.tu(tu="rede_kandidat", candidate="candidate:spaet", sdpMLineIndex=0)
+        self.tu(tu="rede_aus")
+        self.tu(tu="verlauf", id="sensor.robbi_akku")       # danach ist alles davor angekommen
+        self.bis(lambda a: a["art"] == "verlauf")
+        angebot = next(a for a in self.h.reden if a["type"] == "camera/webrtc/offer")
+        self.assertEqual((angebot["entity_id"], angebot["offer"]), ("camera.tuer", "v=0 angebot"))
+        self.assertEqual([(a["session_id"], a["candidate"]["candidate"]) for a in self.h.reden if a["type"] == "camera/webrtc/candidate"], [("s1", "candidate:frueh"), ("s1", "candidate:spaet")])
+        self.assertEqual([a["subscription"] for a in self.h.reden if a["type"] == "unsubscribe_events"], [angebot["id"]])
+
+    def test_kamera_lehnt_das_gespraech_ab(self):
+        self.h.lehnt_ab = True
+        self.an()
+        self.tu(tu="rede", id="camera.tuer")
+        self.tu(tu="rede_angebot", sdp="v=0")
+        self.assertEqual(self.bis(lambda a: a["art"] == "rede" and a["was"] == "fehler")["text"], "belegt")
 
     def test_der_fruehere_termin_gilt(self):
         d = hausdienst.Dienst(lambda _a: None)

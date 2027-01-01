@@ -2150,6 +2150,7 @@ class Kern(QObject):
             self.leereAblage()
             self.zwischenablage.clear()
         self.widgets.passwoerter_.sperre_alle()
+        self.haus.schluss()
         self.raeume_geheimes()
         self.werk.geschieht("sperren")
         if any(f["beim_sperren"] and f["offen"] for f in geheim.liste()):

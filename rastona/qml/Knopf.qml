@@ -6,7 +6,7 @@ Button {
     property string bild: ""
     property bool betont: false
     property bool mittig: false        // Inhalt in die Mitte, wenn der Knopf breiter ist als er
-    readonly property color schrift: betont ? Thema.akzenttext : Thema.text
+    property color schrift: betont ? Thema.akzenttext : Thema.text
     Accessible.name: text
     padding: 8
     leftPadding: 13

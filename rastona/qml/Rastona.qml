@@ -99,6 +99,7 @@ QtObject {
         return Object.assign(Lage.stapel(alle, 8), Lage.reihe(oben, 8));
     }
     readonly property Window aufnahme: Aufnahme { objectName: "aufnahme"; lage: alles.lage }
+    readonly property Window hausbild: HausVollbild { objectName: "hausbild" }
     readonly property Window fensterwahl: Fensterwahl { objectName: "fensterwahl" }
     readonly property Window einstellungen: Einstellungen { objectName: "einstellungen" }
     readonly property Window rundgang: Rundgang { objectName: "rundgang" }

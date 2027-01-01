@@ -27,6 +27,12 @@ from . import fuehler, grundlage, sprache, start
 FUEHLER = json.loads((Path(__file__).parent / "daten/hausfuehler.json").read_text("utf-8"))
 NACH_ID = {f["id"]: f for f in FUEHLER}
 RUHIG = 300                             # Sekunden ohne Eingabe, nach denen niemand mehr am Rechner sitzt
+STILL = {"id": "", "lage": "", "redet": False, "pegel": 0, "text": ""}      # kein Gespräch
+# Zum Sprechen durch eine Kamera: GStreamer mit WebRTC. Holt Rastona erst, wenn es jemand benutzen will (docs/installation.md, Abschnitt 4).
+SPRECHPAKETE = {"apt-get": ("gir1.2-gst-plugins-bad-1.0", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good", "gstreamer1.0-plugins-bad", "gstreamer1.0-nice"),
+                "dnf": ("gstreamer1-plugins-base", "gstreamer1-plugins-good", "gstreamer1-plugins-bad-free", "libnice-gstreamer1"),
+                "pacman": ("gst-plugins-base", "gst-plugins-good", "gst-plugins-bad", "libnice"),
+                "zypper": ("gstreamer-plugins-base", "gstreamer-plugins-good", "gstreamer-plugins-bad", "gstreamer-libnice", "typelib-1_0-GstWebRTC-1_0")}
 LEER = {"adresse": "", "name": "", "netze": [], "rechner": False, "meldungen": False, "fuehler": {}, "geraet": ""}
 
 
@@ -106,6 +112,10 @@ class Ding(QObject):
         super().__init__(eltern)
         self.kennung, self.text, self.livebild = kennung, text, ""
 
+    @pyqtProperty(str, constant=True)
+    def id(self):
+        return self.kennung
+
     @pyqtProperty(str, notify=geaendert)
     def json(self):
         return self.text
@@ -139,6 +149,8 @@ class Haus(QObject):
     getan = pyqtSignal(str, str)                # Gerät, Fehlertext (leer: hat geklappt)
     verlaufDa = pyqtSignal(str, str)            # Gerät, JSON
     angemeldet = pyqtSignal(str)                # Fehlertext (leer: hat geklappt)
+    redeGeaendert = pyqtSignal()
+    grossGeaendert = pyqtSignal()
     _gemessen = pyqtSignal(object)
 
     def __init__(self, k):
@@ -157,6 +169,11 @@ class Haus(QObject):
         self.merke_zeichen(self.lies_zeichen())
         self.schau_uhr = QTimer(self, singleShot=True, interval=60)
         self.schau_uhr.timeout.connect(self.sag_gesehenes)
+        self.rede_, self.gespraech, self.grossbild = dict(STILL), None, {"id": "", "schirm": ""}
+        self.redeuhr = QTimer(self, singleShot=True, interval=700)      # Beim Wechsel ins Vollbild sieht kurz niemand hin.
+        self.redeuhr.timeout.connect(self.hoert_noch_jemand)
+        self.sprechuhr = QTimer(self, singleShot=True, interval=180_000)        # Ein vergessenes Mikrofon geht von allein aus.
+        self.sprechuhr.timeout.connect(lambda: self.sprich(self.rede_["id"], False))
         self.haltuhr = QTimer(self, singleShot=True, interval=1500)
         self.haltuhr.timeout.connect(self.stelle)
         self.messuhr = QTimer(self, interval=10_000)
@@ -172,6 +189,7 @@ class Haus(QObject):
             s.connect(lambda: self.messuhr.isActive() and self.eil_uhr.start())
         if k.system_.dbus:
             k.system_.dbus.signal_subscribe("org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep", None, None, Gio.DBusSignalFlags.NONE, lambda *a: self.schlaf(a[-1].unpack()[0] if len(a) > 5 else False))
+        k.app.aboutToQuit.connect(self.schluss)
         k.app.aboutToQuit.connect(self.halt_an)
         QTimer.singleShot(3000, self.stelle)
 
@@ -345,6 +363,7 @@ class Haus(QObject):
         if not self.gesehen[wer]:
             del self.gesehen[wer], self.eilig[wer], self.live[wer]
         self.schau_uhr.start()
+        self.redeuhr.start()
 
     def sag_gesehenes(self):
         self.sag(tu="schau", ids=sorted({i for l in self.gesehen.values() for i in l}), eilig=sorted({i for l in self.eilig.values() for i in l}),
@@ -376,6 +395,146 @@ class Haus(QObject):
         """Eine Seite von Home Assistant im Browser"""
         if self.e["adresse"] and weg.startswith("/"):
             self.k.widgets.oeffne("", self.e["adresse"] + weg)
+
+    # ------------------------------------------------------------ Kamera im Vollbild
+    @pyqtProperty(str, notify=grossGeaendert)
+    def gross(self):
+        """Kennung der Kamera, die den ganzen Bildschirm füllt"""
+        return self.grossbild["id"]
+
+    @pyqtProperty(str, notify=grossGeaendert)
+    def grossSchirm(self):
+        return self.grossbild["schirm"]
+
+    @pyqtSlot(str, str)
+    def zeigeGross(self, kennung, schirm):
+        neu = {"id": kennung if kennung.startswith("camera.") else "", "schirm": schirm or self.grossbild["schirm"]}
+        if neu != self.grossbild:
+            self.grossbild = neu
+            self.grossGeaendert.emit()
+
+    def schluss(self):
+        self.auflegen()
+        self.zeigeGross("", "")
+
+    # ------------------------------------------------------------ Sprechen
+    @pyqtProperty(str, notify=redeGeaendert)
+    def rede(self):
+        """Das Gespräch über eine Kamera: id, lage (verbindet, an, fehlt, richtet, fehler), redet, pegel, text"""
+        return json.dumps(self.rede_, ensure_ascii=False)
+
+    def setze_rede(self, **neu):
+        if any(self.rede_[k] != v for k, v in neu.items()):
+            if neu.get("redet", self.rede_["redet"]) != self.rede_["redet"]:
+                self.sprechuhr.start() if neu["redet"] else self.sprechuhr.stop()
+            self.rede_.update(neu)
+            self.redeGeaendert.emit()
+
+    @pyqtSlot(str, bool)
+    def sprich(self, kennung, an):
+        """Mikrofon an oder aus. Das erste Mal baut die Verbindung auf."""
+        if self.rede_["id"] == kennung and self.gespraech:
+            self.setze_rede(redet=an, **({} if an else {"pegel": 0}))
+            self.sag_rede(tu="reden", an=an)
+        elif an and self.p and not self.k.gesperrt and self.rede_["lage"] != "richtet":
+            self.auflegen()
+            self.setze_rede(id=kennung, lage="verbindet", redet=True)
+            p = self.gespraech = QProcess(self)
+            rest = [b""]
+
+            def lies():
+                rest[0] += bytes(p.readAllStandardOutput())
+                *zeilen, rest[0] = rest[0].split(b"\n")
+                for z in filter(None, zeilen):
+                    if self.gespraech is p:
+                        self.aus_gespraech(json.loads(z))
+
+            def ende(*_):
+                if self.gespraech is p:
+                    self.rede_aus("Das Gespräch ist abgebrochen.")
+                p.deleteLater()
+            p.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedErrorChannel)
+            p.readyReadStandardOutput.connect(lies)
+            p.finished.connect(ende)
+            befehl = start("rastona.hausrede")
+            p.start(befehl[0], befehl[1:])
+
+    def sag_rede(self, **b):
+        if self.gespraech:
+            self.gespraech.write((json.dumps(b) + "\n").encode())
+
+    def aus_gespraech(self, a):
+        was = a["was"]
+        if was == "bereit":
+            self.sag(tu="rede", id=self.rede_["id"])
+        elif was == "angebot":
+            self.sag(tu="rede_angebot", sdp=a["sdp"])
+        elif was == "kandidat":
+            self.sag(tu="rede_kandidat", candidate=a["candidate"], sdpMLineIndex=a["sdpMLineIndex"])
+        elif was == "steht":
+            self.setze_rede(lage="an")
+        elif was == "pegel":
+            self.setze_rede(pegel=a["wert"] if self.rede_["redet"] else 0)
+        elif was == "fehlt":
+            self.lege_auf()
+            self.setze_rede(lage="fehlt", redet=False, text="")
+        elif was == "mikrofon":
+            self.rede_aus("Rastona findet kein Mikrofon. Ist eins angeschlossen und eingeschaltet?")
+        elif was == "weg":
+            self.rede_aus("Die Kamera hat das Gespräch nicht angenommen." if self.rede_["lage"] == "verbindet" else "Das Gespräch ist abgebrochen.")
+
+    def da_rede(self, was, **mehr):
+        """Antworten von Home Assistant, durchgereicht an das Gespräch"""
+        if not self.gespraech:
+            return
+        if was == "netz":
+            self.sag_rede(tu="an", **mehr)
+            self.sag_rede(tu="reden", an=self.rede_["redet"])
+        elif was in ("antwort", "kandidat"):
+            self.sag_rede(tu=was, **mehr)
+        elif was == "fehler":
+            self.rede_aus("Die Kamera hat das Gespräch nicht angenommen.")
+        else:
+            self.rede_aus("Die Verbindung ist abgerissen.")
+
+    def lege_auf(self):
+        p, self.gespraech = self.gespraech, None
+        if p:
+            p.closeWriteChannel()       # daraufhin gibt es das Mikrofon frei und endet
+            QTimer(p, singleShot=True, interval=1500, timeout=p.kill).start()
+            self.sag(tu="rede_aus")
+
+    def rede_aus(self, text):
+        self.lege_auf()
+        self.setze_rede(lage="fehler", redet=False, pegel=0, text=text)
+
+    @pyqtSlot()
+    def auflegen(self):
+        self.lege_auf()
+        if self.rede_["lage"] != "richtet":
+            self.setze_rede(**STILL)
+
+    def hoert_noch_jemand(self):
+        """Ist die Kamera nirgends mehr zu sehen, endet auch das Gespräch. Sonst bliebe ein Mikrofon offen, das niemand bemerkt."""
+        k = self.rede_["id"]
+        if k and self.rede_["lage"] != "richtet" and not any(k in l for l in self.eilig.values()):
+            self.auflegen()
+
+    @pyqtSlot()
+    def richteSprechenEin(self):
+        """Holt GStreamer mit WebRTC aus den Paketquellen; das System fragt vorher nach dem Passwort."""
+        from .widgets import einrichter
+        if self.rede_["lage"] == "richtet":
+            return
+        wahl = next(((b, p) for b, p in SPRECHPAKETE.items() if shutil.which(b)), None)
+        aufruf = einrichter((wahl[0],)) if wahl else None
+        if not aufruf or not shutil.which("pkexec"):
+            return self.setze_rede(lage="fehler", text="Das geht hier nicht von allein. Bitte hol dir über die Programmverwaltung: GStreamer mit WebRTC")
+
+        def da(code, _a, _f):
+            self.setze_rede(**(STILL if not code else {"lage": "fehler", "text": "Das hat nicht geklappt."}))
+        self.setze_rede(lage="richtet", text="")
+        self.k.befehle.los(["pkexec", *aufruf, *wahl[1]], da)
 
     # ------------------------------------------------------------ Verbinden
     def auftrag(self, was, auftrag, da):

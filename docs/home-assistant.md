@@ -25,6 +25,17 @@ Schlösser, Alarmanlagen sowie Garagentore, Türen und Tore werden nicht durch e
 
 **Kameras.** Sind Kameras vorhanden, führt die Auswahl der Räume zusätzlich den Eintrag „Kameras“. Er zeigt alle Kameras großflächig untereinander oder nebeneinander. Das Schild „Live“ erscheint nur, solange tatsächlich bewegte Bilder eintreffen. Die Option „Kameras mit bewegtem Bild“ schaltet auf Standbilder um und verringert so die Datenmenge.
 
+Ein Klick auf das Bild in der Einzelansicht oder auf das Zeichen in der Bildecke zeigt die Kamera auf dem ganzen Bildschirm. Dort wechseln die Pfeiltasten zur vorigen und nächsten Kamera; Esc oder ein Doppelklick beendet die Ansicht.
+
+Zwei weitere Knöpfe erscheinen nur, wenn die jeweilige Kamera die Funktion anbietet:
+
+| Knopf | Voraussetzung |
+|---|---|
+| Licht | Am selben Gerät ist eine Lampe angelegt (Entität `light`, ersatzweise ein Schalter für Flut- oder Weißlicht). Statusleuchten und Infrarotlicht zählen nicht dazu |
+| Sprechen | Home Assistant ab Fassung 2026.11 meldet für die Kamera `two_way_audio`. Dafür ist dort unter Einstellungen → System → Labs die Funktion „Two-way audio“ einzuschalten. Die Dokumentation zu dieser Fassung nennt Reolink (nur mit dem Protokoll RTSP) und Matter; im Quelltext meldet auch Ring die Funktion |
+
+**Sprechen.** Ein Klick öffnet das Mikrofon, der nächste schließt es wieder und lässt den Ton der Kamera hören. Wird der Knopf gedrückt gehalten, endet das Sprechen mit dem Loslassen. Während des Sprechens ist die Wiedergabe stumm, damit keine Rückkopplung entsteht. Das Mikrofon ist ausschließlich während des Sprechens geöffnet und schließt spätestens nach drei Minuten. Das Gespräch endet durch „Auflegen“, sobald die Kamera nicht mehr angezeigt wird, sowie beim Sperren des Bildschirms in Rastona. Fehlen die nötigen Pakete, bietet das Widget deren Einrichtung an ([Installation](installation.md), Abschnitt 4).
+
 Ohne eigene Auswahl schlägt das Widget je Geräteklasse die wichtigsten Geräte vor und bevorzugt solche, die einem Raum zugeordnet sind. Räume, Namen, Symbole und Übersetzungen der Zustände stammen aus Home Assistant.
 
 | Bereich | Regler |
@@ -94,16 +105,21 @@ Das Zugriffsrecht entspricht dem des angemeldeten Kontos. Für gemeinsam genutzt
 | `rastona/hausnetz.py` | Adressen, HTTP, WebSocket, Erkennung des Netzes, Suche |
 | `rastona/hausdinge.py` | Übersetzung der Zustände in Kacheln und Regler |
 | `rastona/hausdienst.py` | eigener Vorgang: Verbindung, Anmeldung, Bilder, Symbole, Meldung des Rechners |
+| `rastona/hausrede.py` | eigener Vorgang während eines Gesprächs: Mikrofon, Wiedergabe, WebRTC über GStreamer |
 | `rastona/haus.py` | Anbindung an die Oberfläche, Messung am Rechner |
 | `rastona/daten/hausfuehler.json` | Fühler des Rechners |
 | `rastona/qml/WHaus.qml`, `Haus*.qml` | Darstellung |
 
 Zustände treffen über `subscribe_entities` ohne regelmäßiges Abfragen ein. Kamerabilder werden nur bei sichtbarem Widget geholt. Das Livebild stammt aus der Schnittstelle `camera_proxy_stream` (Folge einzelner JPEG-Bilder) und läuft für höchstens vier Kameras zugleich; die Bilder liegen im Arbeitsspeicher unter `$XDG_RUNTIME_DIR` und werden beim Ende gelöscht. Kann eine Kamera es nicht liefern, bleibt es beim Standbild: alle 4 Sekunden in der Einzelansicht, sonst alle 30 Sekunden. Nach einem Abbruch wird die Verbindung nach 2 bis 60 Sekunden erneut aufgebaut.
 
+Ein Gespräch wird über die WebSocket-Befehle `camera/webrtc/…` vermittelt. Der Ton läuft danach verschlüsselt (DTLS-SRTP) unmittelbar zwischen dem Rechner und der Kamera oder dem Vermittler go2rtc, den Home Assistant mitbringt. Zur Ermittlung der eigenen Adresse wird der STUN-Server angefragt, den Home Assistant vorgibt (ab Werk `stun.home-assistant.io`). Angeboten werden Opus, G.711 µ-law und A-law; die Gegenseite wählt aus.
+
 ## 6. Grenzen und Prüfstand
 
+- Liefert eine Kamera ihren Ton in einem anderen Format, als sie ihn annimmt, kann die Wiedergabe beim Sprechen entfallen.
+- Gleichzeitiges Sprechen und Hören ist nicht vorgesehen.
 - Das Livebild überträgt weder Ton noch hohe Bildraten; bei Kameras ohne eigenen Bilderstrom erzeugt Home Assistant etwa zwei Bilder je Sekunde.
 - Beim Einschlafen des Rechners wird „aus“ gemeldet; ob die Nachricht noch rechtzeitig ankommt, ist nicht gewährleistet. Nach einem Absturz oder Netzausfall bleibt „Rechner an“ in Home Assistant auf dem letzten Stand. Automationen sollten den Zustand daher durch eine Zeitbedingung absichern.
 - Mit einer zusätzlichen Anmeldeschicht vor Home Assistant (etwa einem vorgeschalteten Anmeldedienst) ist keine Verbindung möglich.
 
-Geprüft (31.12.2026): Home Assistant 2026.12.4 mit der Integration „Demo“ und einem nachgebildeten Saugroboter unter Ubuntu 24.04, einschließlich Anmeldung im Browser, Ausfall und Wiederkehr der Installation, Raumreinigung, Meldung des Rechners und Nachrichten; automatische Tests gegen einen Nachbau (`test/test_haus.py`). Livebild geprüft am 1.1.2027 mit den Kameras der Integration „Demo“ derselben Fassung. Nicht geprüft: echte Kameras, Saugroboter und andere Geräte im Betrieb, ältere Fassungen von Home Assistant, Zugriff über eine externe Adresse, Rechner mit Akku.
+Geprüft (31.12.2026): Home Assistant 2026.12.4 mit der Integration „Demo“ und einem nachgebildeten Saugroboter unter Ubuntu 24.04, einschließlich Anmeldung im Browser, Ausfall und Wiederkehr der Installation, Raumreinigung, Meldung des Rechners und Nachrichten; automatische Tests gegen einen Nachbau (`test/test_haus.py`). Livebild geprüft am 1.1.2027 mit den Kameras der Integration „Demo“ derselben Fassung. Vollbild, Licht und Sprechen geprüft am 1.1.2027 mit derselben Fassung, go2rtc 1.11.0 und einer nachgebildeten RTSP-Kamera mit Rückkanal: Testtöne kamen in beiden Richtungen an, mit GStreamer 1.24 (Ubuntu 24.04) und, ohne Home Assistant, 1.28 (Arch Linux). Die Einrichtung der Pakete über das Widget wurde nicht ausgeführt; die Paketnamen für Fedora und openSUSE sind nicht geprüft. Nicht geprüft: echte Kameras, Saugroboter und andere Geräte im Betrieb, ältere Fassungen von Home Assistant, Zugriff über eine externe Adresse, Rechner mit Akku.
