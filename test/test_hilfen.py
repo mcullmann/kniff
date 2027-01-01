@@ -152,6 +152,22 @@ class Sperrbild(unittest.TestCase):
         self.assertFalse(f(self.hilfen(ohnesperre=True, bildtastatur=False)), "ohne Tastatur gilt die Sperre wieder")
         self.assertTrue(f(self.hilfen(ohnesperre=True, bildtastatur=False, eintaste=True)))
 
+    def test_startmedium_sperrt_nie(self):
+        """Vom USB-Stick aus gibt es kein Passwort; das Sperrbild ließe sich nicht mehr öffnen, auch nicht mitten in der Installation."""
+        with tempfile.TemporaryDirectory() as t:
+            z = Path(t, "cmdline")
+            for zeile, da in (("BOOT_IMAGE=/casper/vmlinuz boot=casper quiet --\n", True), ("boot=live components", True), ("root=UUID=1 ro quiet splash", False)):
+                z.write_text(zeile)
+                self.assertIs(sperre.startmedium(z), da, zeile)
+            self.assertFalse(sperre.startmedium(Path(t, "fehlt")))
+        with mock.patch.object(sperre, "startmedium", return_value=True):
+            h = self.hilfen(bildtastatur=False)
+            self.assertTrue(hilfen.Hilfen.ohne_sperre(h))
+            hilfen.Hilfen.sperre_gleich(h)
+            h.k.sperre.assert_not_called()
+            h.k.selbstmeldung.assert_called_once()
+            self.assertEqual(sperre.selbst(), 0)
+
     def test_frage_schaltet_nichts_still_um(self):
         h = self.hilfen()
         hilfen.Hilfen.frage_nach_sperre(h)

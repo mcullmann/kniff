@@ -23288,6 +23288,14 @@ msgid "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Re
 msgstr "Kilit ekranında ekran klavyesi yok. Bilgisayar artık kendiliğinden kilitlenmesin mi? Ama o zaman onu başına oturan herkes kullanabilir."
 
 #: rastona/hilfen.py
+msgid "Sperren geht hier nicht"
+msgstr "Burada kilitlenemez"
+
+#: rastona/hilfen.py
+msgid "Rastona läuft vom USB-Stick und hat kein Passwort. Nach der Installation geht es."
+msgstr "Rastona USB bellekten çalışıyor ve parolası yok. Kurulumdan sonra kilitleyebilirsin."
+
+#: rastona/hilfen.py
 msgid "Gleich wird gesperrt"
 msgstr "Birazdan kilitlenecek"
 

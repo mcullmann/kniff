@@ -364,9 +364,20 @@ def halte(bild):
     return w.halte()
 
 
+def startmedium(zeile=Path("/proc/cmdline")):
+    """Läuft das System vom USB-Stick zum Ausprobieren? Dort hat niemand ein Passwort bekommen: Aus dem Sperrbild käme keiner mehr heraus."""
+    try:
+        teile = zeile.read_text("utf-8", "replace").split()
+    except OSError:
+        return False
+    return any(t in ("boot=casper", "boot=live", "rd.live.image") or t.startswith("archisobasedir=") for t in teile)
+
+
 # ------------------------------------------------------------------ für xss-lock
 def ohne_sperre():
     """Dieselbe Regel wie Hilfen.ohne_sperre, hier ohne die Oberfläche"""
+    if startmedium():
+        return True
     from .einstellungen import ordner
     try:
         s = json.loads((ordner() / "einstellungen.json").read_text("utf-8"))["system"]
