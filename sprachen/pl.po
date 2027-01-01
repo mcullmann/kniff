@@ -14349,6 +14349,14 @@ msgstr "Od razu dzwonię do swojego banku."
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Dobrze. Potem zmień hasła, zachowaj dowody i zgłoś sprawę."
 
+#: rastona/daten/neues.json
+msgid "Wie viel Claude noch übrig ist"
+msgstr "Ile Claude’a jeszcze zostało"
+
+#: rastona/daten/neues.json
+msgid "Das Widget „Neues von Claude“ zeigt, wie viel von deinem Claude-Abo verbraucht ist."
+msgstr "Widżet „Nowości od Claude’a” pokazuje, ile z twojego abonamentu Claude jest już zużyte."
+
 #: rastona/daten/neues.json rastona/daten/widgets.json rastona/fernhilfe.py rastona/qml/WFernhilfe.qml
 msgid "Fernhilfe"
 msgstr "Zdalna pomoc"
@@ -21041,16 +21049,16 @@ msgid "Bescheid sagen, wenn einer ausfällt"
 msgstr "Daj znać, gdy któraś przestanie działać"
 
 #: rastona/daten/widgets.json
-msgid "ki assistent"
-msgstr "ai asystent"
+msgid "ki assistent nutzung limit verbrauch abo"
+msgstr "ai asystent zużycie limit abonament subskrypcja"
 
 #: rastona/daten/widgets.json rastona/qml/WClaude.qml rastona/widgets.py
 msgid "Neues von Claude"
 msgstr "Nowości od Claude’a"
 
 #: rastona/daten/widgets.json
-msgid "Sagt, wenn Claude fertig ist oder etwas von dir wissen will"
-msgstr "Mówi, kiedy Claude skończy albo chce cię o coś zapytać"
+msgid "Sagt, wenn Claude fertig ist oder etwas wissen will, und wie viel vom Abo verbraucht ist"
+msgstr "Mówi, kiedy Claude skończy albo chce o coś zapytać, i ile abonamentu jest już zużyte"
 
 #: rastona/daten/widgets.json
 msgid "Fragen und Fertiges"
@@ -26489,6 +26497,14 @@ msgstr "Wybierz folder z obrazami."
 #: rastona/holen.py
 msgid "In diesem Ordner sind noch keine Bilder."
 msgstr "W tym folderze nie ma jeszcze obrazów."
+
+#: rastona/holen.py
+msgid "Claude Code antwortet nicht."
+msgstr "Claude Code nie odpowiada."
+
+#: rastona/holen.py
+msgid "Claude Code antwortet nicht verständlich. Hilft ein Update davon?"
+msgstr "Odpowiedź Claude Code jest niezrozumiała. Może pomoże jego aktualizacja?"
 
 #: rastona/ideen.py rastona/selbstordnen.py
 msgid "Fenster ordnen sich"
@@ -31970,7 +31986,7 @@ msgstr "Przychodzę"
 msgid "Woran arbeitest du?"
 msgstr "Nad czym pracujesz?"
 
-#: rastona/qml/WArbeitszeit.qml
+#: rastona/qml/WArbeitszeit.qml rastona/qml/WClaude.qml
 msgid "Diese Woche"
 msgstr "W tym tygodniu"
 
@@ -32051,6 +32067,15 @@ msgid "Claude wartet auf dich ({0})"
 msgstr "Claude czeka na ciebie ({0})"
 
 #: rastona/qml/WClaude.qml
+msgid "Aktuelle Sitzung"
+msgstr "Bieżąca sesja"
+
+#. {0} = n.name
+#: rastona/qml/WClaude.qml
+msgid "Diese Woche, nur {0}"
+msgstr "W tym tygodniu, tylko {0}"
+
+#: rastona/qml/WClaude.qml
 msgid "Hier steht, wenn Claude fertig ist oder etwas von dir wissen will."
 msgstr "Tu zobaczysz, kiedy Claude skończy albo chce cię o coś zapytać."
 
@@ -32091,6 +32116,28 @@ msgstr "Otwórz w Vikunji"
 msgid "claude.ai öffnen"
 msgstr "Otwórz claude.ai"
 
+#. {0} = Worte.ab(modelData.neu, feld.karte.zeit.jetzt)
+#: rastona/qml/WClaude.qml
+msgid "Neu ab {0}"
+msgstr "Odnowi się: {0}"
+
+#. {0} = feld.grenzname(modelData)
+#. {1} = modelData.anteil
+#. {2} = ab
+#: rastona/qml/WClaude.qml
+msgid "{0}: {1} % verbraucht. {2}"
+msgstr "{0}: zużyte {1} %. {2}"
+
+#. {0} = grenze.modelData.anteil
+#: rastona/qml/WClaude.qml
+msgid "{0} % verbraucht"
+msgstr "Zużyte {0} %"
+
+#. {0} = Worte.vor(feld.nutzung.zeit, feld.karte.zeit.jetzt)
+#: rastona/qml/WClaude.qml
+msgid "Stand: {0}"
+msgstr "Stan: {0}"
+
 #: rastona/qml/WClaude.qml
 msgid "Claude Code auf diesem Rechner"
 msgstr "Claude Code na tym komputerze"
@@ -32106,6 +32153,34 @@ msgstr "Claude da ci znać, gdy skończy albo o coś zapyta. Rastona wpisze to d
 #: rastona/qml/WClaude.qml
 msgid "Claude Code ist auf diesem Rechner nicht eingerichtet. Das ist nicht schlimm, unten steht ein anderer Weg."
 msgstr "Claude Code nie jest zainstalowany na tym komputerze. Nie szkodzi, poniżej jest inny sposób."
+
+#: rastona/qml/WClaude.qml
+msgid "Nutzung deines Abos"
+msgstr "Zużycie twojego abonamentu"
+
+#: rastona/qml/WClaude.qml
+msgid "Dein Claude Code ist zu alt, um die Nutzung zu nennen. Nach einem Update davon geht es."
+msgstr "Twój Claude Code jest za stary, aby podać zużycie. Zadziała po jego aktualizacji."
+
+#: rastona/qml/WClaude.qml
+msgid "Claude Code nennt die Nutzung. Sie gilt für alles, auch für claude.ai und das Handy."
+msgstr "Claude Code podaje zużycie. Dotyczy ono wszystkiego, także claude.ai i telefonu."
+
+#: rastona/qml/WClaude.qml
+msgid "Claude verrät die Nutzung gerade nicht. Rastona fragt später noch einmal."
+msgstr "Claude nie podaje teraz zużycia. Rastona zapyta ponownie później."
+
+#: rastona/qml/WClaude.qml
+msgid "Die Nutzung steht hier, sobald Claude Code auf diesem Rechner mit deinem Claude-Abo angemeldet ist."
+msgstr "Zużycie pojawi się tutaj, gdy Claude Code na tym komputerze będzie zalogowany z twoim abonamentem Claude."
+
+#: rastona/qml/WClaude.qml
+msgid "Nutzung anzeigen"
+msgstr "Pokaż zużycie"
+
+#: rastona/qml/WClaude.qml
+msgid "Nutzung auf claude.ai ansehen"
+msgstr "Zobacz zużycie na claude.ai"
 
 #: rastona/qml/WClaude.qml
 msgid "claude.ai im Browser"

@@ -48,6 +48,12 @@ function vor(sekunden, jetzt) {
     return kurzdatum(d, d.getFullYear() !== jetzt.getFullYear());
 }
 
+// Wann etwas in den nächsten Tagen so weit ist: "22:26 Uhr", "Montag, 20:16 Uhr" oder "24.12."
+function ab(sekunden, jetzt) {
+    const d = new Date(sekunden * 1000), n = tageBis(jetzt, d), uhr = zwei(d.getHours()) + ":" + zwei(d.getMinutes()) + " Uhr";
+    return n <= 0 ? uhr : n < 7 ? tage[d.getDay()] + ", " + uhr : kurzdatum(d, false);
+}
+
 function tagname(s, jetzt) {
     const d = ausSchluessel(s), n = tageBis(jetzt, d);
     return n === 0 ? "Heute" : n === 1 ? "Morgen" : tage[d.getDay()] + ", " + kurzdatum(d, false);

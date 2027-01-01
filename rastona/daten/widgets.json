@@ -207,7 +207,7 @@
  {"art": "dienste", "worte": "systemd service server linux ausfall", "name": "Dienste", "bild": "chip", "fuer": ["technik"], "waechst": "liste", "hilfe": "Was im Hintergrund läuft und was ausgefallen ist", "einstellbar": true, "listen": {"liste": {"ziel": "", "bereich": "system"}}, "vorgabe": {"liste": [], "takt": 30, "melden": false}, "mehr": [
   {"id": "takt", "name": "Nachsehen alle", "art": "regler", "von": 10, "bis": 600, "schritt": 10, "einheit": "Sek."},
   {"id": "melden", "name": "Bescheid sagen, wenn einer ausfällt", "art": "schalter"}]},
- {"art": "claude", "worte": "ki assistent", "name": "Neues von Claude", "bild": "ki", "fuer": ["arbeit", "technik"], "waechst": "liste", "hilfe": "Sagt, wenn Claude fertig ist oder etwas von dir wissen will", "einstellbar": true, "vorgabe": {"zeigen": "alles", "anzahl": 5, "takt": 2, "melden": true}, "mehr": [
+ {"art": "claude", "worte": "ki assistent nutzung limit verbrauch abo", "name": "Neues von Claude", "bild": "ki", "fuer": ["arbeit", "technik"], "waechst": "liste", "hilfe": "Sagt, wenn Claude fertig ist oder etwas wissen will, und wie viel vom Abo verbraucht ist", "einstellbar": true, "vorgabe": {"zeigen": "alles", "anzahl": 5, "takt": 2, "melden": true, "nutzung": true}, "mehr": [
   {"id": "zeigen", "name": "Zeigen", "art": "wahl", "werte": {"alles": "Fragen und Fertiges", "fragen": "nur Fragen", "fertig": "nur Fertiges"}},
   {"id": "anzahl", "name": "Fertiges", "art": "regler", "von": 1, "bis": 30, "schritt": 1, "einheit": ""},
   {"id": "takt", "name": "In Vikunja nachsehen alle", "art": "regler", "von": 1, "bis": 60, "schritt": 1, "einheit": "Min."},

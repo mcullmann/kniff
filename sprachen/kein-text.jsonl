@@ -879,3 +879,9 @@
 "rastona: Nachricht des KI-Helfers:"
 "Rastona-Sprachfeld"
 "Rastona-Nummern"
+["rastona/holen.py", "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"]
+["rastona/holen.py", "Current week \\((.+?)(?: only)?\\)"]
+["rastona/holen.py", "Current session"]
+["rastona/holen.py", "Current week"]
+["rastona/holen.py", "Current week (all models)"]
+["rastona/holen.py", "using your subscription"]

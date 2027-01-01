@@ -225,3 +225,5 @@
 ["rastona/qml/anfang/UPaare.qml", ", gefunden"]
 ["rastona/qml/anfang/UText.qml", ", an"]
 ["rastona/qml/anfang/UWahl.qml", ", richtig"]
+["rastona/qml/WClaude.qml", "{0} % verbraucht"]
+["rastona/qml/WClaude.qml", "{0}: {1} % verbraucht. {2}"]

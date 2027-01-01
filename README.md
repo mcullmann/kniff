@@ -299,7 +299,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Akkus | Ladestand von Maus, Tastatur, Kopfhörern, Spielgeräten und des Rechners, Fastleeres zuerst |
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
-| Neues von Claude | offene Fragen und Fertiges von Claude Code auf diesem Rechner sowie Benachrichtigungen von claude.ai, je mit dem Namen des Projekts |
+| Neues von Claude | offene Fragen und Fertiges von Claude Code auf diesem Rechner sowie Benachrichtigungen von claude.ai, je mit dem Namen des Projekts; dazu die Nutzung des Claude-Abos |
 | Mein Zuhause | Licht, Heizung, Rollläden, Medien, Kameras mit Livebild und Saugroboter (Räume, Karte, Saugkraft) aus Home Assistant; auf Wunsch Daten dieses Rechners für Automationen ([Einzelheiten](docs/home-assistant.md)) |
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
@@ -750,7 +750,7 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Dienste | keiner | `systemctl show` und `list-units`; Neustart nur auf Knopfdruck mit `systemctl restart` |
 | Fernhilfe | Passwort für den Helfer, nur in RustDesk abgelegt | [RustDesk](https://rustdesk.com/) (AGPL-3.0), geladen von GitHub mit fester Prüfsumme; Verbindung zu dessen Vermittlung nur, solange der Zugriff erlaubt ist; siehe [docs/fernhilfe.md](docs/fernhilfe.md) |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
-| Neues von Claude | keiner; nur für die wahlfreie Quelle Vikunja ein Token mit dem einzigen Recht `projects:read_all` | Hooks von [Claude Code](https://code.claude.com/docs/en/hooks) und Benachrichtigungen am Sitzungsbus, beides ohne Netzabruf; Vikunja: Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
+| Neues von Claude | keiner; nur für die wahlfreie Quelle Vikunja ein Token mit dem einzigen Recht `projects:read_all` | Hooks von [Claude Code](https://code.claude.com/docs/en/hooks) und Benachrichtigungen am Sitzungsbus, beides ohne Netzabruf; Nutzung des Abos: Befehl `claude -p /usage`, den Claude Code mit seiner eigenen Anmeldung beantwortet; Vikunja: Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 | Mein Zuhause | Anmeldung im Browser bei der eigenen Installation von Home Assistant, wahlweise ein langlebiges Zugriffstoken | [WebSocket- und REST-Schnittstelle](https://developers.home-assistant.io/docs/api/websocket) von Home Assistant; Daten des Rechners nur nach Einschalten; siehe [docs/home-assistant.md](docs/home-assistant.md) |
 
 **Zugangsdaten.** Passwörter, Tokens und geheime Adressen werden nur im Schlüsselbund des Systems abgelegt (Secret Service, etwa `gnome-keyring`), erst nach erfolgreicher Prüfung und nie in Dateien von Rastona. Passwörter werden nur verschlüsselt übertragen (ausgenommen Adressen im eigenen Heimnetz) und bei Weiterleitungen nicht an fremde Server weitergegeben.
@@ -783,6 +783,12 @@ Sitzungen von Claude Code in der Cloud lesen die Einstellungen dieses Rechners n
 „Einschalten“ trägt je einen Hook für die Ereignisse `Stop`, `PermissionRequest`, `Notification`, `UserPromptSubmit` und `SessionEnd` in `~/.claude/settings.json` ein (bei gesetztem `CLAUDE_CONFIG_DIR` dort). Vorhandene Einträge bleiben erhalten, der vorherige Stand liegt einmalig als `settings.vor-rastona.json` daneben, und „Ausschalten“ entfernt nur die eigenen Einträge. Eine nicht lesbare Datei wird nicht verändert. Der Hook (`rastona/claudemelder.py`) läuft neben Claude her, gibt nichts aus und beeinflusst keine Entscheidung. Er schreibt Projekt, Art und einen kurzen Textauszug nach `~/.cache/rastona/claude`, höchstens 50 Dateien, die das Widget nach dem Lesen löscht. Ohne das Widget oder ohne Rastona schreibt er nichts. Aufrufe mit `claude -p` werden übergangen. Es wird nichts übertragen.
 
 Eine Frage verschwindet, sobald sie beantwortet ist. Zeigt das aktive Fenster die betreffende Sitzung, entfällt die Sprechblase. Erkannt wird das am Vorgang und am Titel des Fensters; ein Terminal, das den Titel nicht anzeigt, meldet daher auch dann.
+
+*Nutzung des Abos.* Solange das Widget sichtbar ist, ruft es alle zehn Minuten sowie nach einer Meldung von Claude (frühestens nach zwei Minuten) `claude -p /usage` auf. Claude Code beantwortet diesen Befehl ohne Modellaufruf; er zählt daher nicht auf das Kontingent. Angezeigt werden die Anteile der laufenden Sitzung, der Woche und gegebenenfalls einzelner Modelle mit dem Zeitpunkt des Zurücksetzens. Die Grenzen gelten für das gesamte Abo, also auch für claude.ai und das Telefon. Rastona liest die Anmeldedaten nicht. Hooks, MCP-Server und Werkzeuge sind bei dem Aufruf abgeschaltet, und es entsteht kein Eintrag im Gesprächsverlauf.
+
+Voraussetzung ist, dass Claude Code auf diesem Rechner mit einem Abo angemeldet ist; mit einem API-Schlüssel gibt es keine solchen Grenzen. Die getrennte Anmeldung des KI-Helfers in der Abschottung wird nicht verwendet. Antwortet der Dienst nicht, bleibt der letzte Stand mit Zeitangabe stehen. Ausgewertet wird der englische Text der Ausgabe (geprüft mit Claude Code 2.1.358); ändert Anthropic ihn, entfällt die Anzeige bis zu einer Anpassung. Abschalten lässt sie sich in den Einstellungen des Widgets.
+
+![Nutzung des Abos im Widget „Neues von Claude“ mit Beispieldaten](docs/bilder/claude-nutzung.png)
 
 Für Vikunja werden in der Beschreibung des Projekts drei Abschnitte ausgewertet, deren Überschrift fett gesetzt ist und einen Absatz beginnt:
 

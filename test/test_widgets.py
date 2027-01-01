@@ -656,6 +656,62 @@ class Aufbau(unittest.TestCase):
         for unsinn in (None, {}, [1], [{**l3[0], "kette": 1}], [{**l3[0], "art": "x"}]):
             self.assertEqual(widgetwerk.hier_gemerkt(unsinn), [])
 
+    def test_claude_nutzung(self):
+        jetzt = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
+        text = ("You are currently using your subscription to power your Claude Code usage\n\nCurrent session: 42% used · resets Dec 30, 9:26pm (UTC)\nCurrent week (all models): 100% used · resets Jan 2, 9am (UTC)\n"
+                "Current week (Sonnet only): 0% used\nCurrent week (Fable): 7% used · resets 12:30am (UTC)\nSomething new: 3% used · resets Foo 99, 9pm (UTC)\n50% of your usage came from x")
+        z = lambda *a: int(datetime(*a, tzinfo=timezone.utc).timestamp())      # noqa: E731
+        self.assertEqual([tuple(n.values()) for n in holen.lies_nutzung(text, jetzt)], [
+            ("sitzung", "", 42, z(2026, 12, 30, 21, 26)), ("woche", "", 100, z(2027, 1, 2, 9)), ("modell", "Sonnet", 0, 0), ("modell", "Fable", 7, z(2026, 12, 31, 0, 30)), ("sonst", "Something new", 3, 0)])
+        with tempfile.TemporaryDirectory() as o:
+            ruf = lambda: holen.claude_nutzung({"pfad": f"{o}:/usr/bin:/bin", "ordner": o})      # noqa: E731
+            self.assertEqual(ruf(), {"abo": False, "alt": False, "liste": []})
+            p = Path(o, "claude")
+
+            def antwort(**d):
+                p.write_text("#!/bin/sh\necho \"$TZ $*\" > ruf\ncat <<'X'\n" + json.dumps(d) + "\nX\n")
+                p.chmod(0o755)
+            antwort(num_turns=0, result=text)
+            a = ruf()
+            self.assertEqual((a["abo"], a["alt"], len(a["liste"])), (True, False, 5))
+            self.assertRegex(Path(o, "ruf").read_text(), r"^UTC -p /usage .*--no-session-persistence .*disableAllHooks")
+            antwort(num_turns=0, result="Estimated cost: $0.0000")
+            self.assertEqual(ruf(), {"abo": False, "alt": False, "liste": []})
+            antwort(num_turns=1, result="Current session: 42% used")
+            self.assertEqual(ruf(), {"abo": False, "alt": True, "liste": []})
+            p.write_text("#!/bin/sh\necho kaputt")
+            with self.assertRaises(holen.Fehler):
+                ruf()
+
+    def test_claude_nutzung_takt(self):
+        w = mock.MagicMock(nutzung={"abo": False, "alt": False, "liste": [], "zeit": 0, "fehler": ""}, nutzung_versucht=0)
+        w.sichtbare.return_value = [widgets.widget("claude")]
+        hole = lambda *a: widgets.Widgets.hole_nutzung(w, *a)      # noqa: E731
+        with mock.patch("time.time", return_value=10000) as uhr, mock.patch.object(widgets.grundlage, "lager"):
+            hole()
+            hole()
+            w.auftrag.assert_called_once()
+            da = w.auftrag.call_args.args[2]
+            voll = {"abo": True, "alt": False, "liste": [{"art": "sitzung", "name": "", "anteil": 5, "neu": 10100}]}
+            da(voll)
+            self.assertEqual(w.nutzung, {**voll, "zeit": 10000, "fehler": ""})
+            uhr.return_value = 10090
+            hole()
+            da({"abo": True, "alt": False, "liste": []})        # der Dienst schweigt: alter Stand samt alter Zeit
+            da({"fehler": "x"})
+            self.assertEqual(w.nutzung, {**voll, "zeit": 10000, "fehler": "x"})
+            w.auftrag.assert_called_once()
+            uhr.return_value = 10101        # zurückgesetzt, also gleich noch einmal fragen
+            hole()
+            self.assertEqual(w.auftrag.call_count, 2)
+            da({"abo": False, "alt": True, "liste": []})
+            uhr.return_value = 99999
+            hole()
+            w.nutzung["alt"] = False
+            w.sichtbare.return_value = [widgets.widget("claude", nutzung=False)]
+            hole()
+            self.assertEqual(w.auftrag.call_count, 2)
+
     def test_claude_im_browser(self):
         lies = lambda programm, titel, text: widgetwerk.meldung_von_claude({"id": 3, "programm": programm, "titel": titel, "text": text}, 100.5)      # noqa: E731
         m = lies("Google Chrome", "Urlaub", "claude.ai\n\nHier ist der Reiseplan.")

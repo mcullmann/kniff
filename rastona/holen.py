@@ -891,7 +891,54 @@ def fresser(a):
     return messen.ueberblick(ort)
 
 
-AUFTRAEGE = {f.__name__: f for f in (orte, wetter, kurse, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, claude, verbinde_claude, vergiss, fotos, fresser)}
+MONATE = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()       # so schreibt Claude Code sie
+NUTZUNG = re.compile(r"^(.+?): (\d+)% used(?: · resets (?:([A-Z][a-z]{2}) (\d+),? )?(?:at )?(\d+)(?::(\d\d))?(am|pm) \(UTC\))?\s*$", re.M)
+
+
+def lies_nutzung(text, jetzt):
+    """Zeilen wie „Current session: 42% used · resets Jan 1, 10:26pm (UTC)“. art: sitzung, woche, modell (die Woche eines einzelnen Modells) oder sonst."""
+    aus = []
+    for name, anteil, monat, tag, stunde, minute, halb in NUTZUNG.findall(text):
+        neu = 0
+        if stunde:
+            d = jetzt.replace(hour=int(stunde) % 12 + 12 * (halb == "pm"), minute=int(minute or 0), second=0, microsecond=0)
+            try:
+                if monat:
+                    d = d.replace(month=MONATE.index(monat) + 1, day=int(tag))
+                    if d < jetzt - timedelta(days=180):       # über Silvester
+                        d = d.replace(year=d.year + 1)
+                elif d < jetzt:
+                    d += timedelta(days=1)
+                neu = int(d.timestamp())
+            except ValueError:
+                pass
+        modell = re.fullmatch(r"Current week \((.+?)(?: only)?\)", name)
+        art = "sitzung" if name == "Current session" else "woche" if name in ("Current week", "Current week (all models)") else "modell" if modell else "sonst"
+        aus.append({"art": art, "name": modell[1][:40] if art == "modell" else name[:40] if art == "sonst" else "", "anteil": min(int(anteil), 999), "neu": neu})
+    return aus[:8]
+
+
+def claude_nutzung(a):
+    """Fragt Claude Code mit seinem eigenen Befehl /usage nach den Grenzen des Abos. Das kostet nichts, und Rastona bekommt die Anmeldung nie zu sehen.
+    abo: angemeldet mit einem Abo. alt: Diese Fassung kennt den Befehl so noch nicht und hat ein Modell gefragt, also nicht wieder rufen."""
+    wo = shutil.which("claude", path=a["pfad"])
+    if not wo:
+        return {"abo": False, "alt": False, "liste": []}
+    umgebung = {k: w for k, w in os.environ.items() if not k.startswith("CLAUDE_CODE_ENTRY") and k != "CLAUDECODE"}
+    try:
+        # Ohne Hooks, Zusatzserver, Werkzeuge und Eintrag im Verlauf: Es soll nur diese Auskunft geben.
+        p = subprocess.run([wo, "-p", "/usage", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--tools", "", "--settings", '{"disableAllHooks": true}'],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60, cwd=a["ordner"], env={**umgebung, "PATH": a["pfad"], "TZ": "UTC", "DISABLE_AUTOUPDATER": "1"})
+        d = json.loads(p.stdout)
+        text, runden = str(d.get("result") or ""), d.get("num_turns")
+    except subprocess.TimeoutExpired as e:
+        raise Fehler("Claude Code antwortet nicht.") from e
+    except (OSError, ValueError, AttributeError) as e:
+        raise Fehler("Claude Code antwortet nicht verständlich. Hilft ein Update davon?") from e
+    return {"abo": "using your subscription" in text, "alt": bool(runden), "liste": [] if runden else lies_nutzung(text, datetime.now(timezone.utc))}
+
+
+AUFTRAEGE = {f.__name__: f for f in (orte, wetter, kurse, nachrichten, kalender, verbinde_kalender, kalender_aus_konten, quellen, dateien, verbinde_speicher, claude, verbinde_claude, claude_nutzung, vergiss, fotos, fresser)}
 
 
 def main():

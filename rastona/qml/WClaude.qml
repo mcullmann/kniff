@@ -24,6 +24,10 @@ ColumnLayout {
         const a = adresse.text.trim().replace(/\/+$/, "");
         return a === "" ? "" : (/^https?:\/\//.test(a) ? "" : "https://") + a + "/user/settings/api-tokens?title=Rastona&scopes=projects:read_all";
     }
+    readonly property var nutzung: Widgets.claude.nutzung
+    // Ist die Grenze inzwischen zurückgesetzt, stimmt die alte Zahl nicht mehr. Gleich kommt eine neue.
+    readonly property var grenzen: karte.o.nutzung && nutzung.abo ? nutzung.liste.filter(n => n.neu === 0 || n.neu * 1000 > karte.zeit.jetzt.getTime()) : []
+    function grenzname(n) { return n.art === "sitzung" ? "Aktuelle Sitzung" : n.art === "woche" ? "Diese Woche" : n.art === "modell" ? "Diese Woche, nur " + n.name : n.name; }
     function verbinde() { wartet = true; meldung = ""; Widgets.verbindeClaude(adresse.text, geheim.text); }
     spacing: 4
     Connections {
@@ -109,6 +113,38 @@ ColumnLayout {
     Knopf { visible: !feld.karte.einstellen && feld.fertige.length > feld.anzahl; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
     Schrift { visible: text !== "" && feld.verbunden && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: Widgets.claude.fehler }
 
+    // ---- Wie viel vom Abo schon verbraucht ist
+    Rectangle { visible: nutzungsfeld.visible; Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: 1; color: Qt.alpha(Thema.text, .14) }
+    ColumnLayout {
+        id: nutzungsfeld
+        visible: !feld.karte.einstellen && feld.grenzen.length > 0
+        Layout.topMargin: 2
+        spacing: 7
+        Repeater {
+            model: nutzungsfeld.visible ? feld.grenzen : []
+            ColumnLayout {
+                id: grenze
+                required property var modelData
+                readonly property string ab: modelData.neu > 0 ? "Neu ab " + Worte.ab(modelData.neu, feld.karte.zeit.jetzt) : ""
+                spacing: 3
+                Accessible.role: Accessible.ProgressBar
+                Accessible.name: feld.grenzname(modelData) + ": " + modelData.anteil + " % verbraucht. " + ab
+                RowLayout {
+                    spacing: 6
+                    Schrift { Layout.fillWidth: true; text: feld.grenzname(grenze.modelData); font.pixelSize: 13; elide: Text.ElideRight }
+                    Schrift { text: grenze.modelData.anteil + " % verbraucht"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 6; radius: 3; color: Qt.alpha(Thema.text, .14)
+                    Rectangle { height: 6; radius: 3; width: parent.width * Math.min(1, grenze.modelData.anteil / 100); color: grenze.modelData.anteil >= 90 ? "#dc2626" : grenze.modelData.anteil >= 75 ? "#d97706" : Thema.akzent }
+                }
+                Schrift { visible: text !== ""; text: grenze.ab; font.pixelSize: 12; color: Thema.neben }
+            }
+        }
+        Schrift { visible: feld.karte.zeit.jetzt.getTime() / 1000 - feld.nutzung.zeit > 1500; text: "Stand: " + Worte.vor(feld.nutzung.zeit, feld.karte.zeit.jetzt); font.pixelSize: 12; color: Thema.neben }
+    }
+
     ColumnLayout {
         visible: feld.karte.einstellen
         spacing: 6
@@ -124,6 +160,20 @@ ColumnLayout {
         }
         Knopf { visible: feld.melder.da || feld.melder.an; betont: !feld.melder.an; padding: 5; text: feld.melder.an ? "Ausschalten" : "Einschalten"; onClicked: Widgets.schalteMelder(!feld.melder.an) }
         Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.melder.fehler }
+        Schrift { Layout.topMargin: 6; text: "Nutzung deines Abos"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+        Schrift {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font.pixelSize: 12
+            color: Thema.neben
+            text: feld.nutzung.fehler !== "" ? feld.nutzung.fehler
+                : feld.nutzung.alt ? "Dein Claude Code ist zu alt, um die Nutzung zu nennen. Nach einem Update davon geht es."
+                : feld.nutzung.abo && feld.nutzung.liste.length ? "Claude Code nennt die Nutzung. Sie gilt für alles, auch für claude.ai und das Handy."
+                : feld.nutzung.abo ? "Claude verrät die Nutzung gerade nicht. Rastona fragt später noch einmal."
+                : "Die Nutzung steht hier, sobald Claude Code auf diesem Rechner mit deinem Claude-Abo angemeldet ist."
+        }
+        Umschalter { text: "Nutzung anzeigen"; checked: feld.karte.o.nutzung; onToggled: feld.karte.setze("nutzung", checked) }
+        Knopf { text: "Nutzung auf claude.ai ansehen"; padding: 5; onClicked: Widgets.oeffne("", "https://claude.ai/settings/usage") }
         Schrift { Layout.topMargin: 6; text: "claude.ai im Browser"; font.weight: Font.DemiBold; font.pixelSize: 13 }
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Erlaube in den Einstellungen von claude.ai die Benachrichtigungen. Fragt der Browser nach, klick auf „Zulassen“. Was claude.ai dann meldet, steht auch hier." }
         Knopf { text: "claude.ai öffnen"; padding: 5; onClicked: Widgets.oeffne("", "https://claude.ai/settings") }

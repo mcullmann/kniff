@@ -272,6 +272,8 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
         self.hier = widgetwerk.hier_gemerkt(m["claude"].get("hier") if isinstance(m.get("claude"), dict) else None)
         self.claudeblasen = {}
         self.melder = {"da": False, "an": False, "fehler": ""}
+        self.nutzung = {"abo": False, "alt": False, "liste": [], "zeit": 0, "fehler": ""}
+        self.nutzung_versucht = 0
         self.briefkasten = QFileSystemWatcher(self)
         self.hieruhr = QTimer(self, singleShot=True, interval=150)
         self.hieruhr.timeout.connect(self.lies_hier)
@@ -962,6 +964,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
         self.lies_quellen()
         self.hole_kalender()
         self.hole_claude()
+        self.hole_nutzung()
         self.stelle_melder()
         self.lies_musik()
         self.stelle_uhr()
@@ -986,6 +989,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
         self.lies_quellen(True)
         self.hole_kalender(True)
         self.hole_claude(True)
+        self.hole_nutzung(10)
 
     @pyqtSlot(str, str)
     def ortSuchen(self, kennung, name):
@@ -1456,6 +1460,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
         for w in self.sichtbare():
             self.frische_auf(w, geduld=300)
         self.hole_claude()
+        self.hole_nutzung()
         self.stelle_melder()
 
     @staticmethod
@@ -1474,7 +1479,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
         """liste: alles zusammen, das Neueste zuerst. verbunden: Gibt es überhaupt eine Quelle?"""
         hier = [{**{k: v for k, v in m.items() if k not in ("ns", "kette", "verlauf")}, "fenster": self.claudefenster(m) if m["quelle"] == "code" else 0} for m in self.hier]
         liste = sorted([*({**m, "quelle": "vikunja", "erlaubnis": False, "fenster": 0} for m in self.claude_["liste"]), *hier], key=lambda m: -m["zeit"])
-        return {**{k: v for k, v in self.claude_.items() if k != "projekte"}, "liste": liste, "melder": self.melder}
+        return {**{k: v for k, v in self.claude_.items() if k != "projekte"}, "liste": liste, "melder": self.melder, "nutzung": self.nutzung}
 
     def claudefenster(self, m):
         """Das Fenster, in dem diese Sitzung läuft, 0: nicht zu finden. Bei mehreren zählt das mit dem passenden Namen."""
@@ -1524,6 +1529,8 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
             self.claudeGeaendert.emit()
             self.merken.start()
         self.melde_claude([m for m in neu if m in liste and not self.sieht_hin(m)])
+        if neu:
+            self.hole_nutzung(120)
 
     @staticmethod
     def geaendert_um(pfad):
@@ -1570,6 +1577,26 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
             self.oeffne("", m["link"])
         else:
             self.k.zeige("zeit")
+
+    def hole_nutzung(self, abstand=600):
+        """Wie viel vom Abo verbraucht ist, solange es jemand sieht. abstand: So viele Sekunden muss die letzte Frage her sein."""
+        if not any(w["art"] == "claude" and w["o"]["nutzung"] for w in self.sichtbare()) or self.nutzung["alt"]:
+            return
+        jetzt = time.time()
+        if any(self.nutzung["zeit"] < n["neu"] <= jetzt for n in self.nutzung["liste"]):       # seitdem beginnt es wieder bei null
+            abstand = min(abstand, 60)
+        if jetzt - self.nutzung_versucht < abstand:
+            return
+        self.nutzung_versucht = jetzt
+
+        def da(a):
+            neu = {**self.nutzung, "fehler": a["fehler"]} if "fehler" in a else {**a, "zeit": int(time.time()), "fehler": ""}
+            if "fehler" not in a and a["abo"] and not a["liste"]:       # Der Dienst schweigt gerade, dann gilt der alte Stand weiter.
+                neu = {**self.nutzung, "abo": True, "fehler": ""}
+            self.nutzung = neu
+            self.claudeGeaendert.emit()
+        grundlage.lager().mkdir(parents=True, exist_ok=True)
+        self.auftrag("nutzung", {"was": "claude_nutzung", "pfad": grundlage.suchpfad(), "ordner": str(grundlage.lager())}, da)
 
     def hole_claude(self, erzwinge=False):
         """Sieht in Vikunja nach, solange ein Widget zu sehen ist oder Bescheid sagen soll. Mehrere Widgets teilen sich einen Abruf."""
