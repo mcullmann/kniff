@@ -1,5 +1,6 @@
 """„Leichter bedienen“: Rechenwege von Lupe, Verweilklick und Bildschirmtastatur, Karten und starker Kontrast."""
 import json
+import math
 import re
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest import mock
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
 try:
-    from rastona import bildtastatur, hilfen, hilfsfenster, lupe, verweilen
+    from rastona import bildtastatur, eintaste, geraete, hilfen, hilfsfenster, knoepfe, lupe, ruhighand, untertitel, verweilen
     from Xlib import XK
 except ImportError as f:
     raise unittest.SkipTest(f"fehlt hier: {f}") from None
@@ -125,12 +126,12 @@ class Karten(unittest.TestCase):
         for k, art in hilfen.FENSTER.items():
             self.assertIs(OPTIONEN[k]["vor"], False)
             self.assertTrue((WURZEL / f"rastona/qml/hilfen/{hilfsfenster.QML[art]}.qml").exists())
-        for klasse in (lupe.Lupe, lupe.Lineal, verweilen.Verweilen, bildtastatur.Bildtastatur):
+        for klasse in (lupe.Lupe, lupe.Lineal, verweilen.Verweilen, bildtastatur.Bildtastatur, ruhighand.Ruhigehand, eintaste.Eintaste, untertitel.Untertitel):
             for k, v in klasse.vorgaben.items():
                 self.assertEqual(OPTIONEN["hilfe." + k]["vor"], v, k)
 
     def test_tasten(self):
-        for k, a in (("Win+plus", "lupe"), ("Win+minus", "lupe-kleiner"), ("Win+Umschalt+h", "vorlesen")):
+        for k, a in (("Win+plus", "lupe"), ("Win+minus", "lupe-kleiner"), ("Win+Umschalt+h", "vorlesen"), ("Win+Strg+l", "untertitel")):
             self.assertEqual(tasten.VORGABE[k], a)
 
 
@@ -149,6 +150,7 @@ class Sperrbild(unittest.TestCase):
         self.assertFalse(f(self.hilfen()))
         self.assertTrue(f(self.hilfen(ohnesperre=True)))
         self.assertFalse(f(self.hilfen(ohnesperre=True, bildtastatur=False)), "ohne Tastatur gilt die Sperre wieder")
+        self.assertTrue(f(self.hilfen(ohnesperre=True, bildtastatur=False, eintaste=True)))
 
     def test_frage_schaltet_nichts_still_um(self):
         h = self.hilfen()
@@ -232,6 +234,127 @@ class Vorlesen(unittest.TestCase):
         with mock.patch.object(hilfen, "melde_bereitschaft") as m:
             hilfen.vor_dem_start({})
             m.assert_not_called()
+
+
+class RuhigeHand(unittest.TestCase):
+    def lauf(self, staerke, weg, sekunden=4):
+        """Fährt weg(t) mit 125 Schritten je Sekunde ab und liefert die geglätteten Orte der zweiten Hälfte."""
+        g = ruhighand.Glaetter(*ruhighand.STAERKEN[staerke][:2])
+        g.setze(*weg(0))
+        orte = [tuple(g.neu(*weg(i / 125), 1 / 125)) for i in range(round(sekunden * 125))]
+        return orte[len(orte) // 2:]
+
+    def test_zittern_verschwindet(self):
+        for staerke, rest in (("leicht", .4), ("mittel", .15), ("stark", .06)):
+            orte = self.lauf(staerke, lambda t: (20 * math.sin(2 * math.pi * 5 * t), 0))
+            self.assertLess(max(x for x, _ in orte) - min(x for x, _ in orte), 40 * rest, staerke)
+
+    def test_weg_kommt_an(self):
+        for staerke in ruhighand.STAERKEN:
+            x, y = self.lauf(staerke, lambda t: (min(1, t / .4) * 900, min(1, t / .4) * 300))[-1]
+            self.assertAlmostEqual(x, 900, delta=1)
+            self.assertAlmostEqual(y, 300, delta=1)
+
+    def test_doppelter_klick_zaehlt_einmal(self):
+        k = ruhighand.Klicks(.15)
+        self.assertTrue(k.drueck(1, 1))
+        self.assertTrue(k.lass(1, 1.1))
+        self.assertFalse(k.drueck(1, 1.15))
+        self.assertTrue(k.drueck(3, 1.16), "eine andere Taste zählt")
+        self.assertFalse(k.lass(1, 1.2), "sonst käme ein Loslassen ohne Druck an")
+        self.assertFalse(k.drueck(1, 1.3), "auch der dritte ist zu schnell")
+        k.lass(1, 1.35)
+        self.assertTrue(k.drueck(1, 1.6))
+
+    def geraet(self, name="Maus", use=3, achsen=(0, 0), extra=()):
+        teile = [mock.Mock(type=1)] + [mock.Mock(type=2, number=i, mode=m) for i, m in enumerate(achsen)] + list(extra)
+        g = mock.Mock(enabled=True, use=use, classes=teile)
+        g.name = name
+        return g
+
+    def test_nimmt_nur_maeuse(self):
+        self.assertEqual(geraete.taugt(self.geraet(), {"maus"}), "maus")
+        self.assertIsNone(geraete.taugt(self.geraet(), {"tasten"}))
+        self.assertIsNone(geraete.taugt(self.geraet("Virtual core XTEST pointer"), {"maus"}), "sonst finge Rastona sich selbst")
+        self.assertIsNone(geraete.taugt(self.geraet(achsen=(1, 1)), {"maus"}), "ein Stift zeigt auf einen Ort")
+        self.assertIsNone(geraete.taugt(self.geraet(extra=[mock.Mock(type=8, mode=1)]), {"maus"}), "ein Touchscreen auch")
+        self.assertEqual(geraete.taugt(mock.Mock(enabled=True, use=4, classes=[mock.Mock(type=0)]), {"tasten"}), "tasten")
+
+
+class EineTaste(unittest.TestCase):
+    def test_teile(self):
+        self.assertEqual(eintaste.teile([1, 2, 3]), [[1], [2], [3]])
+        for n in range(1, 400):
+            t = eintaste.teile(list(range(n)))
+            self.assertEqual([z for s in t for z in s], list(range(n)))
+            self.assertLessEqual(len(t), eintaste.GRUPPE)
+            self.assertTrue(n == 1 or all(len(s) < n for s in t), "sonst käme man nie an")
+
+    def test_drittel_lassen_nichts_aus(self):
+        for quer in (True, False):
+            r = eintaste.drittel((10, 20, 100, 50), quer)
+            self.assertEqual(eintaste.huelle(r), (10, 20, 100, 50))
+            self.assertEqual(sum(b * h for _, _, b, h in r), 5000)
+
+    def test_rahmen_ruht_und_wacht_auf(self):
+        w = eintaste.Wanderer()
+        w.setze(3)
+        for _ in range(4):
+            w.weiter()
+        self.assertEqual(w.druck(), 1)
+        for _ in range(3 * eintaste.RUNDEN):
+            w.weiter()
+        self.assertTrue(w.ruht)
+        self.assertIsNone(w.druck(), "der erste Druck weckt nur")
+        self.assertEqual(w.druck(), 0)
+        w.setze(0)
+        self.assertIsNone(w.druck())
+
+    def test_druck(self):
+        m = eintaste.Druckmesser()
+        self.assertEqual([m.zaehlt(t) for t in (1, 1.1, 1.3, 2)], [True, False, False, True])
+        d = eintaste.Dreimal()
+        self.assertEqual([d.neu(t) for t in (1, 5, 5.5, 6)], [False, False, False, True])
+
+    def test_alle_buchstaben(self):
+        self.assertEqual(set("abcdefghijklmnopqrstuvwxyzäöüß"), set(eintaste.HAEUFIG))
+        for z in (eintaste.HAEUFIG, eintaste.ZEICHEN):
+            self.assertEqual(len(set(z)), len(z))
+
+    def test_sichtbare_knoepfe(self):
+        s = knoepfe.sichte([("B", "knopf", 300, 102, 50, 30), ("A", "knopf", 100, 100, 50, 30), ("", "knopf", 100, 200, 50, 30), ("Name", "text", 100, 200, 50, 30),
+                            ("weg", "knopf", 900, 100, 50, 30), ("alles", "text", 0, 0, 800, 590), ("Rand", "knopf", 780, 300, 50, 30)], (0, 0, 800, 600))
+        self.assertEqual([k["name"] for k in s], ["A", "B", "Name", "Rand"])
+        self.assertEqual(s[-1]["b"], 20, "nur der sichtbare Teil zählt")
+
+
+class LiveUntertitel(unittest.TestCase):
+    LAUT, STILL = (b"\x00\x20\x00\xe0" * 800), bytes(3200)       # je eine Zehntelsekunde
+
+    def test_satz_endet_mit_der_pause(self):
+        s = untertitel.Schnitt(.9, 12)
+        s.dazu(self.STILL * 30)
+        self.assertIsNone(s.nimm(), "Stille ist kein Satz")
+        s.dazu(self.LAUT * 10)
+        self.assertEqual(s.nimm()[0], "vorlaeufig")
+        self.assertIsNone(s.nimm(), "nichts Neues")
+        s.dazu(self.LAUT * 5 + self.STILL * untertitel.PAUSE)
+        art, ton = s.nimm()
+        self.assertEqual(art, "fest")
+        self.assertIn(self.LAUT * 15, ton)
+        self.assertLess(len(ton), 3200 * 26, "die Stille davor fehlt")
+        self.assertIsNone(s.nimm())
+
+    def test_lange_rede_geht_nicht_verloren(self):
+        s, aus = untertitel.Schnitt(0, 5), b""
+        rede = b"".join(bytes([i % 250 + 1, 32]) * 1600 for i in range(200))
+        for i in range(0, len(rede), 1000):        # krumme Stücke, wie sie aus dem Rohr kommen
+            s.dazu(rede[i:i + 1000])
+            if n := s.nimm():
+                self.assertEqual(n[0], "fest")
+                self.assertLessEqual(len(n[1]), 3200 * 51)
+                aus += n[1]
+        self.assertEqual(aus + bytes(s.ton), rede)
 
 
 def helligkeit(f):

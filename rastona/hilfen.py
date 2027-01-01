@@ -19,16 +19,17 @@ from PyQt6.QtGui import QClipboard
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import skins, zuruf  # noqa: E402
+from . import diktat, skins, zuruf  # noqa: E402
 
-FENSTER = {"hilfe.lupe": "lupe", "hilfe.lineal": "lineal", "hilfe.verweilen": "verweilen", "hilfe.bildtastatur": "bildtastatur"}
+FENSTER = {"hilfe.lupe": "lupe", "hilfe.lineal": "lineal", "hilfe.verweilen": "verweilen", "hilfe.bildtastatur": "bildtastatur",
+           "hilfe.ruhigehand": "ruhigehand", "hilfe.eintaste": "eintaste", "hilfe.untertitel": "untertitel"}
 KARTEN = json.loads((skins.DATEN / "hilfen.json").read_text("utf-8"))
 A11Y = ("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties")
 # Damit schalten Programme ihre Beschreibungen für Vorleseprogramme ein: Qt, Chromium, Firefox.
 UMGEBUNG = {"QT_LINUX_ACCESSIBILITY_ALWAYS_ON": "1", "ACCESSIBILITY_ENABLED": "1", "GNOME_ACCESSIBILITY": "1"}
 BLITZPAUSE = 1.0        # Sekunden; häufiges Blinken kann Anfälle auslösen, erlaubt wären höchstens drei je Sekunde
 beschrieben = False     # die Fenster der Oberfläche beschreiben sich dem Vorleseprogramm
-FREI = {"hilfe.lineal", "hilfe.verweilen", "hilfe.lupe"}       # liegen über allem und kämen auch vor das Sperrbild
+FREI = {"hilfe.lineal", "hilfe.verweilen", "hilfe.lupe", "hilfe.eintaste", "hilfe.untertitel"}       # liegen über allem und kämen auch vor das Sperrbild
 SPERRFRIST = 15         # Sekunden bis zum Sperren, wenn dort die Tastatur fehlen wird
 LAENGE = 20000          # so viele Zeichen liest Rastona höchstens vor
 # Freiwillige Programme: Kennung -> (Prüfung, Pakete je Paketverwaltung)
@@ -58,9 +59,10 @@ def melde_bereitschaft(an, stimme):
 def vor_dem_start(system):
     """Vor dem ersten Fenster der Oberfläche: Nur wer es hier schon weiß, beschreibt sich später dem Vorleseprogramm."""
     global beschrieben
-    if system.get("hilfe.vorleser") is True and shutil.which("orca"):
+    stimme_an = system.get("hilfe.vorleser") is True and shutil.which("orca") is not None
+    if stimme_an or system.get("hilfe.eintaste") is True:
         os.environ.update(UMGEBUNG)
-        melde_bereitschaft(True, True)
+        melde_bereitschaft(True, stimme_an)
         beschrieben = True      # auch wenn das scheiterte; sonst startete die Oberfläche immer wieder neu
 
 
@@ -198,10 +200,12 @@ class Hilfen(QObject):
         for k in namen & set(FENSTER):
             self.stuerze.pop(k, None)
             (self.oeffne if self.r(k) else self.schliesse)(k)
-        if namen & {"hilfe.bildtastatur", "hilfe.ohnesperre"} and not beim_anmelden:
+        if "hilfe.eintaste" in namen:
+            self.stelle_eintaste(beim_anmelden)
+        if namen & {"hilfe.bildtastatur", "hilfe.eintaste", "hilfe.ohnesperre"} and not beim_anmelden:
             self.r.energie()
             self.raeume("frage")
-            if "hilfe.bildtastatur" in namen:
+            if namen & {"hilfe.bildtastatur", "hilfe.eintaste"}:
                 self.frage_nach_sperre()
         if "hilfe.blitz" in namen:
             if self.r("hilfe.blitz") and not self.glocke:
@@ -217,11 +221,22 @@ class Hilfen(QObject):
 
     def melde_an(self):
         folgt = self.r("hilfe.lupe") and self.r("hilfe.lupefolgt")
-        if folgt or self.r("hilfe.vorleser"):
+        if folgt or self.r("hilfe.vorleser") or self.r("hilfe.eintaste"):
             melde_bereitschaft(True, self.r("hilfe.vorleser"))
 
+    def stelle_eintaste(self, beim_anmelden):
+        """Der Rahmen findet nur Knöpfe, die sich beschreiben; die eigenen Fenster lernen das erst bei einem neuen Start."""
+        if self.r("hilfe.eintaste"):
+            self.melde_an()
+            os.environ.update(UMGEBUNG)
+            if not beschrieben and not beim_anmelden:
+                QTimer.singleShot(2500, lambda: self.r("hilfe.eintaste") and self.k.tue("neustart"))
+        elif not beim_anmelden:
+            # Solange die Tastatur gegriffen war, gingen Änderungen an der Belegung an ihr vorbei.
+            QTimer.singleShot(1500, self.r.tastatur)
+
     def oeffne(self, k):
-        if k in self.laeuft or k in FREI and self.k.gesperrt:
+        if k in self.laeuft or k in FREI and self.k.gesperrt or k == "hilfe.untertitel" and not self.kann_untertitel():
             return
         p = QProcess(self)
         p.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
@@ -230,6 +245,24 @@ class Hilfen(QObject):
         self.ruecke_nach()
         befehl = [*zuruf.rastona(), "hilfsfenster", FENSTER[k]]
         p.start(befehl[0], befehl[1:])
+
+    def kann_untertitel(self):
+        """Ohne geladene Spracherkennung gibt es noch keine Untertitel. Sobald sie da ist, geht es von selbst los."""
+        if diktat.bereit(diktat.wahl(self.r("diktat.modell"))):
+            return True
+        if not diktat.modelle() or "diktat" in self.r.abgewaehlt or not self.r("diktat.an"):
+            self.r.setze("hilfe.untertitel", False)
+            self.k.selbstmeldung("Live-Untertitel", "Dafür braucht Rastona die Spracherkennung. Schalte zuerst das Diktieren ein." if diktat.modelle() else "Für diesen Rechner gibt es noch keine Spracherkennung.",
+                                 *(("Zum Diktieren", lambda: self.k.tue("einstellungen-diktat")) if diktat.modelle() else ()))
+            return False
+        self.raeume("untertitel")
+        self.zettel["untertitel"] = self.k.selbstmeldung("Live-Untertitel", "Dafür muss Rastona erst die Spracherkennung laden. Danach geht es ohne Internet.", "Ansehen und laden", lambda: self.k.zeige("diktat"), wichtig=True)
+        return False
+
+    def diktat_da(self):
+        if self.r("hilfe.untertitel") and "hilfe.untertitel" not in self.laeuft and self.k.ideen.d["lage"] == "bereit":
+            self.raeume("untertitel")
+            self.oeffne("hilfe.untertitel")
 
     def schliesse(self, k):
         p = self.laeuft.pop(k, None)
@@ -257,8 +290,8 @@ class Hilfen(QObject):
 
     # ------------------------------------------------------------ Sperrbild
     def ohne_sperre(self):
-        """Soll sich der Rechner nicht von selbst sperren? Gilt nur, solange die Bildschirmtastatur an ist, denn das Sperrbild verdeckt sie."""
-        return self.r("hilfe.bildtastatur") and self.r("hilfe.ohnesperre")
+        """Soll sich der Rechner nicht von selbst sperren? Gilt nur, solange Bildschirmtastatur oder Eine-Taste-Modus an ist, denn auf dem Sperrbild fehlen beide."""
+        return (self.r("hilfe.bildtastatur") or self.r("hilfe.eintaste")) and self.r("hilfe.ohnesperre")
 
     def raeume(self, art):
         """Nimmt eine eigene Meldung weg, die nicht mehr gilt."""
@@ -268,18 +301,21 @@ class Hilfen(QObject):
 
     def frage_nach_sperre(self):
         """Wer nur mit der Maus tippt, käme am Sperrbild nicht mehr herein. Entscheiden muss das der Mensch: Ohne Sperre ist der Rechner offen."""
-        if self.r("hilfe.bildtastatur") and not self.r("hilfe.ohnesperre"):
+        if self.r("hilfe.eintaste") and not self.r("hilfe.ohnesperre"):
+            self.zettel["frage"] = self.k.selbstmeldung("Kommst du wieder herein?", "Auf dem Sperrbild hilft dir die eine Taste nicht. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt.",
+                                                        "Nicht mehr von selbst sperren", lambda: self.r.setze("hilfe.ohnesperre", True), ueberall=False, wichtig=True)
+        elif self.r("hilfe.bildtastatur") and not self.r("hilfe.ohnesperre"):
             self.zettel["frage"] = self.k.selbstmeldung("Kommst du wieder herein?", "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt.",
                                                         "Nicht mehr von selbst sperren", lambda: self.r.setze("hilfe.ohnesperre", True), ueberall=False, wichtig=True)
 
     def sperre_gleich(self):
         """Jemand will sperren. Mit Bildschirmtastatur bleibt etwas Zeit, es sich anders zu überlegen; ein zweites Mal sperrt sofort."""
-        if not self.r("hilfe.bildtastatur") or self.frist.isActive() or self.k.gesperrt:
+        if not (self.r("hilfe.bildtastatur") or self.r("hilfe.eintaste")) or self.frist.isActive() or self.k.gesperrt:
             self.k.sperre()
             return
         self.frist.start()
         self.raeume("gleich")
-        self.zettel["gleich"] = self.k.selbstmeldung("Gleich wird gesperrt", "Zum Entsperren brauchst du eine richtige Tastatur. Die auf dem Bildschirm fehlt dort.", "Nicht sperren", self.frist.stop, ueberall=False, wichtig=True)
+        self.zettel["gleich"] = self.k.selbstmeldung("Gleich wird gesperrt", "Zum Entsperren musst du dein Passwort mit einer richtigen Tastatur eintippen.", "Nicht sperren", self.frist.stop, ueberall=False, wichtig=True)
 
     def sperrbild(self, da):
         """Vor dem Sperren und nach dem Entsperren: Dort verdunkelte das Lineal das Passwortfeld, und niemand soll mithören."""
@@ -298,7 +334,7 @@ class Hilfen(QObject):
     def miss_rand(self):
         """Wie viel Lupe und Tastatur oben und unten auf dem Hauptbildschirm belegen. Startmenü, Klappen und Meldungen bleiben davon weg."""
         neu = {}
-        if self.laeuft.keys() & {"hilfe.lupe", "hilfe.bildtastatur"}:
+        if self.laeuft.keys() & {"hilfe.lupe", "hilfe.bildtastatur", "hilfe.eintaste"}:
             self.randuhr.isActive() or self.randuhr.start()
             s, x, f = self.k.lage["schirm"], self.k.x, self.k.faktor
             nr = x.schirm_von((s["x"], s["y"], s["width"] * f, s["height"] * f))
@@ -378,6 +414,9 @@ class Hilfen(QObject):
             if self.orca:
                 p, self.orca = self.orca, None
                 p.terminate()
+                if self.r("hilfe.eintaste"):
+                    self.melde_an()
+                    return
                 self.melde_an() if self.r("hilfe.lupe") and self.r("hilfe.lupefolgt") else melde_bereitschaft(False, False)
                 for k in UMGEBUNG:
                     os.environ.pop(k, None)

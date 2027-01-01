@@ -3,6 +3,8 @@
 Hier wird nur gerechnet; Fenster stellt shell.py, das Bild malt bilder.py. Alle Maße sind Bildpunkte der
 Oberfläche. Nur strut() rechnet in echte Bildpunkte um, weil der Fensterverwalter sie so verlangt.
 """
+from .grundlage import ragt_hinein, strut  # noqa: F401
+
 KANTE = {"unten": "u", "oben": "o", "links": "l", "rechts": "r"}
 STEHT = ("links", "rechts")
 SCHATTEN = 24       # Platz für den Schatten zum Schreibtisch hin
@@ -102,36 +104,6 @@ def plane(schirme, haupt, leiste, w, laengen=None, tief=0):
     for l in leisten:
         l["frei"] = frei[l["schirmnr"]]
     return leisten, frei
-
-
-def strut(l, faktor, wurzel):
-    """Der Rand, den Fenster frei lassen sollen, nach _NET_WM_STRUT_PARTIAL: gemessen vom Rand aller Bildschirme zusammen.
-
-    wurzel: Breite und Höhe der ganzen Fläche in echten Bildpunkten. Die Ecke eines Bildschirms steht schon in echten da.
-    """
-    s, aus = l["schirm"], [0] * 12
-    x, y, b, h = s["x"], s["y"], s["width"] * faktor, s["height"] * faktor
-    i = ("links", "rechts", "oben", "unten").index(l["seite"])
-    aus[i] = l["dicke"] * faktor + (x, wurzel[0] - x - b, y, wurzel[1] - y - h)[i]
-    anfang, laenge = (y, h) if i < 2 else (x, b)
-    aus[4 + 2 * i], aus[5 + 2 * i] = anfang, anfang + laenge - 1
-    return aus
-
-
-def ragt_hinein(rand, faktor, schirm, schirme):
-    """Schneidet der Rand einer Leiste in einen anderen Bildschirm?
-
-    Er zählt vom Rand der ganzen Fläche. Liegt dort noch ein Bildschirm, hielte Openbox dessen ganze Fläche für belegt.
-    """
-    x, y, b, h = schirm["x"], schirm["y"], schirm["width"] * faktor, schirm["height"] * faktor
-    i = next((i for i in range(4) if rand[i]), None)
-    for s in schirme:
-        sx, sy, sb, sh = s["x"], s["y"], s["width"] * faktor, s["height"] * faktor
-        davor = (sx + sb <= x, sx >= x + b, sy + sh <= y, sy >= y + h)
-        neben = sy < y + h and sy + sh > y if i in (0, 1) else sx < x + b and sx + sb > x
-        if i is not None and davor[i] and neben:
-            return True
-    return False
 
 
 def hinein(fenster, alt, neu):

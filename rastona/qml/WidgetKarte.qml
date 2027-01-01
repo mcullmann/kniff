@@ -45,7 +45,7 @@ Item {
             { name: "Verdoppeln", bild: "doppelt", tun: () => Widgets.verdopple(i) },
             ...(tisch ? [] : [{ name: "Widgets verschieben", bild: "stift", tun: () => zeit.aendern = true }]),
             { trenner: true },
-            { name: "Nur hinter der Uhr zeigen", bild: "uhr", haken: ort === "", tun: () => Widgets.docke(i, "") },
+            { name: K.allein ? "Nur in der Übersicht zeigen" : "Nur hinter der Uhr zeigen", bild: "uhr", haken: ort === "", tun: () => Widgets.docke(i, "") },
             { name: "Hinter den Fenstern", bild: "stapel", haken: ort === "tisch", tun: () => Widgets.docke(i, "tisch") },
             { name: "Immer im Vordergrund", bild: "fenster", haken: ort === "vorn", tun: () => Widgets.docke(i, "vorn") },
             { name: "Am linken Rand, Fenster daneben", bild: "zurueck", haken: ort === "links", tun: () => Widgets.docke(i, "links") },

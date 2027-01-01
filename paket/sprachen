@@ -424,6 +424,8 @@ JSON_MARKE = re.compile(r'\s*(?:("(?:[^"\\]|\\.)*")|([{}\[\],:])|([^\s{}\[\],:"]
 
 
 def json_stellen(t, datei):
+    if datei.endswith("/sprachbefehle.json"):        # enthält schon alle Sprachen
+        return []
     aus, stapel, i, schluessel = [], [], 0, None
     ordner = "/skins/" in datei
     nur = {"beschreibung", "bringt"} if ordner else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "wort", "vorher", "urkunde", "blatt", "ziel"} if datei.endswith("/anfang.json") else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "sagt", "frage", "lage", "schild", "marke", "kopf", "urkunde", "woerter"} if datei.endswith(("/internetkurs.json", "/kikurs.json")) else (FELDER - {"gruppe"}) | {"tipp"} if datei.endswith("/anleitungen.json") else FELDER
@@ -725,7 +727,7 @@ HELFER = ("laufwerk-schloss", "rueckweg", "backup-holen")
 
 def helfertexte():
     """Sie liegen außerhalb von rastona/ und sprechen Deutsch; die Oberfläche übersetzt ihre Meldungen mit rastona.meldung()."""
-    for name in HELFER:
+    for name in [h for h in HELFER if (HIER / "paket" / h).exists()]:        # rastona-widgets benutzt dieses Programm auch, hat aber keine davon
         t = (HIER / "paket" / name).read_text("utf-8")
         if t.startswith("#!/bin/sh"):
             texte = [m[1] for m in re.finditer(r'echo "([^"$]+)"', t)]
@@ -744,6 +746,8 @@ def starttexte():
                 if m[2] not in ("Rastona", "Kniff"):
                     yield "paket/" + p.name, m[2]
     p = HIER / "paket/io.github.mcullmann.rastona.policy"
+    if not p.exists():
+        return
     for m in re.finditer(r"<(description|message)>([^<]+)</\1>", p.read_text("utf-8")):
         yield "paket/" + p.name, m[2]
 

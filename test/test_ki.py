@@ -131,8 +131,52 @@ class Grenzen(Heim):
             self.assertNotIn("{text}", " ".join(z["still"]))
 
     @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_bild_geht_mit(self):
+        """Claude bekommt das Bild über die Standardeingabe, Codex als Datei; ohne Erlaubnis geht nichts hinaus."""
+        name = "bild-" + "a" * 16 + ".jpg"
+        ki.laufordner().mkdir(parents=True, exist_ok=True)
+        (ki.laufordner() / name).write_bytes(b"JPEG")
+        suchpfad = f"{self.heim}/.local/bin:/usr/bin:/bin"
+        claude, codex = self.heim / ".local/bin/claude", self.heim / ".local/bin/codex"
+        claude.write_text("#!/usr/bin/python3\nimport base64, json, sys\ni = json.loads(sys.stdin.readline())['message']['content']\nb = base64.b64decode(i[0]['source']['data']).decode()\n"
+                          "print(json.dumps({'type': 'system'}))\nprint(json.dumps({'type': 'result', 'is_error': False, 'result': b + ' ' + i[1]['text']}))\n")
+        codex.write_text('#!/bin/sh\necho "$(cat /run/rastona/bild.jpg) $(cat)"\n')
+        claude.chmod(0o755)
+        codex.chmod(0o755)
+        for helfer in ("claude", "codex"):
+            self.stelle(stufe="reden", helfer=helfer)
+            with self.subTest(helfer), mock.patch.dict(os.environ, {"RASTONA_KI_BILD": name, "PATH": suchpfad}):
+                r = subprocess.run([sys.executable, "-m", "rastona", "ki", "still"], capture_output=True, text=True, timeout=40, input="Was ist da?")
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, "JPEG Was ist da?"), r.stderr)
+        for bild, k in ((name, {"bilder": False}), ("../geheim.txt", {}), ("bild-fehlt.jpg", {})):
+            self.stelle(stufe="reden", helfer="claude", **k)
+            with self.subTest(bild), mock.patch.dict(os.environ, {"RASTONA_KI_BILD": bild, "PATH": suchpfad}):
+                r = subprocess.run([sys.executable, "-m", "rastona", "ki", "still"], capture_output=True, text=True, timeout=40, input="Was ist da?")
+                self.assertNotEqual(r.returncode, 0)
+                self.assertNotIn("JPEG", r.stdout)
+
+    def test_gescheiterte_antwort_ist_keine(self):
+        self.assertEqual(ki.aus_ereignissen(b'{"type": "result", "is_error": true, "result": "Anmeldung fehlt"}\nkaputt\n'), b"")
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
+    def test_auftrag_steht_auf_keiner_befehlszeile(self):
+        """Der gesprochene Satz liegt in einer Datei im Kasten und ist nicht für andere Konten sichtbar."""
+        self.helfer("")
+        d = self.heim / ".local/bin/claude"
+        d.write_text("#!/bin/sh\necho \"[$@]\"; cat /run/rastona/auftrag.txt\n")
+        d.chmod(0o755)
+        self.stelle(stufe="reden", helfer="claude")
+        with mock.patch.dict(os.environ, {"PATH": f"{self.heim}/.local/bin:/usr/bin:/bin"}):
+            r = subprocess.run([sys.executable, "-m", "rastona", "ki", "auftrag"], capture_output=True, text=True, timeout=40, input="Mach den Brumsel größer")
+        zeile = re.search(r"\[--.*?\]", r.stdout)[0]
+        self.assertIn("auftrag.txt", zeile, r.stderr)
+        self.assertNotIn("Brumsel", zeile)
+        self.assertTrue(r.stdout.rstrip().endswith("Mach den Brumsel größer"))
+
+    @unittest.skipIf(ki.kasten_geht(), "Abschottung geht hier nicht")
     def test_verweise_nach_draussen_stehen_im_protokoll(self):
         u = self.heim / "Bilder/Urlaub"
+        time.sleep(.1)       # „flucht“ muss älter sein als die Kulanz von 50 ms in neue_verweise()
         self.lauf(f"ln -s {self.heim}/geheim.txt {u}/zeiger; ln -s {u}/x {u}/drinnen")
         self.assertIn(f"Verweis nach draußen angelegt: {u}/zeiger führt zu {self.heim}/geheim.txt", self.protokoll())
         self.assertNotIn("drinnen", self.protokoll())
@@ -791,6 +835,19 @@ class Bedienung(unittest.TestCase):
         self.assertEqual(self.getan, [("gimp.desktop", "/x/bild.png")])
         self.assertEqual(sum("abgelehnt" in z for z in self.gemeldet), 4)
 
+    def test_sage_und_zeige(self):
+        gesagt = []
+        self.assertIn("fehler", self.ruf("sage", "Hallo"))      # ohne Anzeige gibt es beides nicht
+        self.stelle.sage = lambda text, ort: gesagt.append((text, ort))
+        self.assertNotIn("fehler", self.ruf("sage", "Ich", "öffne den Brief."))
+        self.assertIn("langsamer", self.ruf("sage", "Noch was")["fehler"])
+        self.stelle.gesagt = -9
+        self.assertIn("Alles", self.ruf("zeige", "5", "6", "Hier klicken")["fehler"])
+        self.stelle.ganz = True
+        self.assertIn("rastona-ki zeige", self.ruf("zeige", "x", "6", "Hier klicken")["fehler"])
+        self.assertNotIn("fehler", self.ruf("zeige", "5", "6", "Hier", "klicken"))
+        self.assertEqual(gesagt, [("Ich öffne den Brief.", None), ("Hier klicken", [5, 6])])
+
     def test_unsinn_schadet_nicht(self):
         for w in (b"{", b"[]", b"[1]", b'{"a": 1}', b'["klick", "a", "b"]', b'["tue"]', b'["__init__"]', b"[" * 50000):
             self.assertTrue(self.ruf(w)["fehler"])
@@ -853,6 +910,13 @@ class Antworten(unittest.TestCase):
         a = self.s.absturztext(z)
         self.assertEqual(a["text"], "Programm: gedit\nSignal: SIGSEGV\nZuletzt ausgeführt:\n#0 g_free in libglib-2.0.so.0\n#1 ? in plugin.so")
         self.assertIsNone(self.s.absturztext({"MESSAGE": [1, 2]}))
+
+
+
+class Lebende(unittest.TestCase):
+    def test_laufende_wird_jedes_mal_neu_gelesen(self):
+        """Der Not-Aus beendet, was hier steht. Eine gemerkte Antwort ließe einen Helfer weiterlaufen."""
+        self.assertFalse(hasattr(ki.laufende, "cache_info"))
 
 
 if __name__ == "__main__":

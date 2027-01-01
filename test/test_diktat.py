@@ -136,7 +136,7 @@ class Diktat(unittest.TestCase):
         stumm = bytes(20000)
         ein = b"".join(struct.pack("<I", len(b)) + b for b in (ton(5000), ton(6000), stumm, ton(7000))) + b"\x01"
         aus = io.StringIO()
-        with mock.patch.object(diktat, "whisper", lambda s: lies):
+        with mock.patch.object(diktat, "whisper", lambda s, schnell=False: lies):
             diktat.bleibe("de", "whisper", io.BytesIO(ein), aus)
         self.assertEqual([json.loads(z) for z in aus.getvalue().splitlines()], [{"text": "Größe 5000"}, {"fehler": "kaputt"}, {"text": ""}, {"text": "Größe 7000"}])
 

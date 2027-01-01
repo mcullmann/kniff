@@ -116,6 +116,16 @@ QtObject {
     }
     readonly property Instantiator nummern: Instantiator { model: Schirme.liste.filter(s => s.an && !s.gleich); delegate: Schirmnummern {} }
     readonly property Window mikrofon: Mikrofon { objectName: "mikrofon"; lage: alles.lage }
+    readonly property Window sprachfeld: Sprachfeld { objectName: "sprachfeld"; lage: alles.lage }
+    readonly property Window sprachnummern: Sprachnummern { objectName: "sprachnummern" }
+    // Worauf der KI-Helfer gerade zeigt
+    property var hinweisort: null
+    readonly property Fingerzeig hinweis: Fingerzeig { ort: alles.hinweisort }
+    readonly property Timer hinweisuhr: Timer { interval: 8000; onTriggered: alles.hinweisort = null }
+    readonly property Connections hinweishorcher: Connections {
+        target: Sprache
+        function onOrtGezeigt(ort) { alles.hinweisort = Qt.rect(ort.x - 44, ort.y - 32, 88, 64); alles.hinweisuhr.restart(); }
+    }
     readonly property Window filmzeichen: Filmzeichen { objectName: "filmzeichen"; lage: alles.lage }
     readonly property Window filmrahmen: Filmrahmen { objectName: "filmrahmen" }
     readonly property Window zeiger: Zeiger { objectName: "zeiger" }

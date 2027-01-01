@@ -15,6 +15,8 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+from .grundlage import teile  # noqa: E402
+
 FOLGE = Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS
 KOPIE = Gio.FileCopyFlags.NOFOLLOW_SYMLINKS | Gio.FileCopyFlags.ALL_METADATA
 IOF = Gio.IOErrorEnum
@@ -65,14 +67,6 @@ def klartext(e):
     # Der Papierkorb meldet fehlende Rechte nur als allgemeinen Fehler, der Grund steht allein im Text.
     grund = {os.strerror(n): k for n, k in ((errno.EACCES, IOF.PERMISSION_DENIED), (errno.EPERM, IOF.PERMISSION_DENIED), (errno.EROFS, IOF.READ_ONLY), (errno.ENOSPC, IOF.NO_SPACE))}
     return next((saetze[k] for text, k in grund.items() if text in e.message), e.message)
-
-
-def teile(name, ordner=False):
-    """„Bild.tar.gz“ -> („Bild“, „.tar.gz“)"""
-    if ordner:
-        return name, ""
-    m = re.fullmatch(r"(.+?)((?:\.tar)?\.[A-Za-z0-9]{1,8})", name)
-    return (m[1], m[2]) if m else (name, "")
 
 
 def freier_name(ordner, name, ist_ordner=False, wort=""):

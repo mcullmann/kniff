@@ -9,7 +9,9 @@ ColumnLayout {
     readonly property var stand: JSON.parse(Widgets.schalter)
     readonly property var arten: [["ton", "Ton", "ton"], ["wlan", "WLAN", "wlan"], ["bluetooth", "Bluetooth", "bluetooth"], ["still", "Nicht stören", "glocke"], ["nacht", "Nachtlicht", "mond"], ["spiel", "Spielmodus", "spielgeraet"],
                                  ["ruhe", "Weniger Bewegung", "laub"], ["foto", "Bildschirmfoto", "kamera"], ["schreibtisch", "Schreibtisch zeigen", "monitor"], ["sperren", "Sperren", "schloss"], ["ausschalten", "Ausschalten …", "aus"]].filter(a => a[0] in stand)
-    readonly property var gewaehlt: karte.o.liste.length ? karte.o.liste.map(x => x.id) : ["ton", "wlan", "still", "nacht", "foto", "sperren"]
+    // Die üblichen sechs; gibt es davon hier kaum welche, die ersten, die es gibt.
+    readonly property var ueblich: ["ton", "wlan", "still", "nacht", "foto", "sperren"]
+    readonly property var gewaehlt: karte.o.liste.length ? karte.o.liste.map(x => x.id) : ueblich.filter(i => i in stand).length > 2 ? ueblich : arten.slice(0, 6).map(a => a[0])
     readonly property var gezeigt: gewaehlt.map(i => arten.find(a => a[0] === i)).filter(a => a)
     function nimm(id, an) { karte.setze("liste", (an ? gewaehlt.concat([id]) : gewaehlt.filter(x => x !== id)).map(x => ({ id: x }))); }
     spacing: 6

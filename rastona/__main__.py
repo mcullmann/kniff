@@ -158,6 +158,9 @@ def main(a):
     if a[0] == "hilfsfenster":          # Lupe und Co.; ruft nur die Oberfläche auf
         from rastona import hilfsfenster
         return hilfsfenster.main(a[1:]) or 0
+    if a[0] == "klickziele":            # Sprachsteuerung; ruft nur die Oberfläche auf
+        from rastona import klickziele
+        return klickziele.main(a[1:])
     if a[0] == "kinderzeit":
         from rastona import kinderzeit
         return kinderzeit.main(a[1:])

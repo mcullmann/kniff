@@ -1,4 +1,4 @@
-"""Die Fenster von „Leichter bedienen“: Lupe, Leselineal, Verweilklick und Bildschirmtastatur. Jedes ist ein eigener Vorgang.
+"""Die Fenster von „Leichter bedienen“: Lupe, Leselineal, Verweilklick, Bildschirmtastatur, ruhige Hand, Eine-Taste-Modus und Live-Untertitel. Jedes ist ein eigener Vorgang.
 
 hilfen.py startet und beendet sie. Ihre Werte lesen sie aus einstellungen.json und bemerken jede Änderung. Alle Maße in diesem Teil sind
 echte Bildpunkte, wenn nichts anderes dabeisteht.
@@ -19,7 +19,8 @@ from gi.repository import Gio  # noqa: E402
 
 from . import design, einstellungen, skins  # noqa: E402
 
-QML = {"lupe": "Lupe", "lineal": "Lineal", "verweilen": "Verweilen", "bildtastatur": "Bildtastatur"}
+QML = {"lupe": "Lupe", "lineal": "Lineal", "verweilen": "Verweilen", "bildtastatur": "Bildtastatur", "ruhigehand": "Ruhigehand",
+       "eintaste": "Eintaste", "untertitel": "Untertitel"}
 
 
 class Xhand:
@@ -41,6 +42,10 @@ class Xhand:
     def groesse(self):
         g = self.wurzel.get_geometry()
         return g.width, g.height
+
+    def bewege(self, x, y):
+        xtest.fake_input(self.d, X.MotionNotify, 0, x=x, y=y)
+        self.d.sync()
 
     def knopf(self, nr, unten):
         xtest.fake_input(self.d, X.ButtonPress if unten else X.ButtonRelease, nr)
@@ -161,6 +166,15 @@ def baue(art, hand):
     if art == "verweilen":
         from .verweilen import Verweilen
         return Verweilen(hand)
+    if art == "ruhigehand":
+        from .ruhighand import Ruhigehand
+        return Ruhigehand(hand)
+    if art == "eintaste":
+        from .eintaste import Eintaste
+        return Eintaste(hand)
+    if art == "untertitel":
+        from .untertitel import Untertitel
+        return Untertitel(hand)
     from . import lupe
     return (lupe.Lupe if art == "lupe" else lupe.Lineal)(hand)
 

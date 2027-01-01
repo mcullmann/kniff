@@ -12,7 +12,7 @@ from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtProperty, pyqtSignal, py
 
 from gi.repository import GLib
 
-from .dienste import rufe
+from .vorgaenge import rufe
 
 UPOWER, WEG, GERAET = "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower.Device"
 EIGEN = "org.freedesktop.DBus.Properties"

@@ -22,4 +22,5 @@
 - Was Nutzer an einer Fassung bemerken, kommt als Eintrag nach `rastona/daten/neues.json`, oben in die Liste; daraus entsteht nach dem Update die Karte „Neu in Rastona“ (`docs/updates.md`, Abschnitt 2). Reine Fehlerbehebungen bekommen keinen.
 - Texte bleiben im Quelltext deutsch; `paket/sprachen` findet und übersetzt sie beim Packen (`docs/sprachen.md`). Angezeigte Texte daher nie als Schlüssel zum Vergleichen verwenden und Sätze nicht aus Wortteilen zusammensetzen. Nach neuen Texten `python3 paket/sprachen fehlend en` ausfüllen; ohne Übersetzung erscheinen sie auf Deutsch.
 - Vor dem Abschluss: `python3 -m unittest discover test`, danach `test/in_sitzung.py` in einer Testsitzung. Ungeprüftes als ungeprüft benennen.
+- Die Widgets gibt es auch als eigenes Programm im Repository `rastona-widgets`. Was in `paket/widgets.json` steht, ist dort wortgleich: nach jeder Änderung `paket/widgets bringen ORDNER`, sonst scheitert `test/test_widgetpaket.py` (`docs/widgets-paket.md`).
 - Keine Passwörter, Tokens oder Anmelde-Links in Dateien.

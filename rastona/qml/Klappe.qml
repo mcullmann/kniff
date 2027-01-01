@@ -27,7 +27,7 @@ Klappfenster {
         active: klappe.gemeint
         sourceComponent: ({ ablage: ablage, karte: karte, befehle: befehle, tricks: tricks, schnell: schnell, zeit: zeit,
                             bildschirme: bildschirme, ausschalten: ausschalten,
-                            schublade: schublade, diktat: diktat, zeichen: zeichen, film: film, ki: ki, setups: setups, neues: neues })[K.modus] || skins
+                            schublade: schublade, diktat: diktat, zeichen: zeichen, film: film, ki: ki, setups: setups, neues: neues, sprache: sprache })[K.modus] || skins
         onLoaded: item.forceActiveFocus()
         Keys.onEscapePressed: K.klappe_zu()
     }
@@ -56,6 +56,7 @@ Klappfenster {
     Component { id: ausschalten; Ausschalten {} }
     Component { id: schublade; Schublade {} }
     Component { id: diktat; Diktat {} }
+    Component { id: sprache; Sprachklappe {} }
     Component { id: zeichen; Zeichenwahl {} }
     Component { id: film; Filmwahl {} }
     Component { id: ki; KiFeld {} }

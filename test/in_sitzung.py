@@ -5,6 +5,7 @@ Nur in einer Testumgebung starten: Das Programm öffnet und schließt Fenster un
 Aufruf in der Sitzung:  python3 test/in_sitzung.py [NAME …]
 Braucht: xterm, xdotool, xclip und den Befehl rastona
 """
+import ctypes
 import json
 import math
 import os
@@ -1546,6 +1547,44 @@ def diktieren_mit_antippen():
         subprocess.run(["pactl", "set-default-source", vorher], check=False)
         subprocess.run(["pactl", "unload-module", modul], check=False)
         ziel.unlink(missing_ok=True)
+
+
+@probe
+def sprachsteuerung():
+    """Ein gesprochener Satz öffnet ein Programm, ohne KI und ohne dass der Satz in der Zwischenablage landet. Ausgeschaltet tut die Taste nichts."""
+    from rastona import diktat
+    if not any(diktat.bereit(m["id"]) for m in diktat.modelle()) or not all(map(shutil.which, ("espeak-ng", "pactl", "paplay"))):
+        print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
+        return
+    nimmt_auf = lambda: not subprocess.run(["pgrep", "-x", diktat.AUFNAHME[0]], capture_output=True).returncode     # noqa: E731
+    dateien = lambda: [n for n, d in x.liste.items() if "dateien" in d.get("klasse", "").lower()]       # noqa: E731
+    modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=probe"], capture_output=True, text=True, check=True).stdout.strip()
+    vorher = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
+    try:
+        subprocess.run(["pactl", "set-default-source", "probe.monitor"], check=True)
+        subprocess.run(["rastona", "einstellen", "sprache.an=ja", "sprache.antwortet=nein"], check=True)
+        subprocess.run(["xclip", "-selection", "clipboard"], input="bleibt", text=True, check=True)
+        fenster(0)
+        da = set(dateien())
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["espeak-ng", "-v", "de", "-s", "130", "-w", t + "/s.wav", "Öffne Dateien."], check=True)
+            subprocess.run(["xdotool", "keydown", "super", "keydown", "shift", "keydown", "space"], check=True)
+            assert warte(nimmt_auf, 4), "Win+Umschalt+Leertaste hört nicht zu"
+            time.sleep(.5)
+            subprocess.run(["paplay", "--device=probe", t + "/s.wav"], check=True)
+            time.sleep(.4)
+            subprocess.run(["xdotool", "keyup", "space", "keyup", "shift", "keyup", "super"], check=True)
+        assert warte(lambda: set(dateien()) - da, 20), "„Öffne Dateien“ öffnet nichts"
+        assert subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout == "bleibt", "Der Satz liegt in der Zwischenablage"
+        for n in set(dateien()) - da:
+            x.schliesse(n)
+        subprocess.run(["rastona", "einstellen", "sprache.an=nein"], check=True)
+        assert warte(lambda: not nimmt_auf()), "Ausgeschaltet läuft die Aufnahme weiter"
+    finally:
+        subprocess.run(["xdotool", "keyup", "space", "keyup", "shift", "keyup", "super"], check=False)
+        subprocess.run(["rastona", "einstellen", "sprache.an=", "sprache.antwortet="], check=False)
+        subprocess.run(["pactl", "set-default-source", vorher], check=False)
+        subprocess.run(["pactl", "unload-module", modul], check=False)
 
 
 @probe
@@ -4164,6 +4203,134 @@ def klicken_durch_stillhalten():
         assert warte(lambda: x.rahmen(a)[0] > vorher[0] + 60, 4), "„Ziehen“ verschiebt das Fenster nicht"
         time.sleep(1.4)
     assert warte(lambda: not hilfsfenster("Klickwahl"), 5), "die Klickwahl bleibt stehen"
+
+
+class Echt:
+    """Bewegt Maus und Tastatur dort, wo es die Hand täte: am Gerät selbst. xdotool träfe nur das Ersatzgerät, das „Ruhige Hand“ und „Eine Taste“ nicht anfassen."""
+
+    def __init__(self):
+        xi, self.t, self.x = ctypes.CDLL("libXi.so.6"), ctypes.CDLL("libXtst.so.6"), ctypes.CDLL("libX11.so.6")
+        self.x.XOpenDisplay.restype = xi.XOpenDevice.restype = ctypes.c_void_p
+        self.d = ctypes.c_void_p(self.x.XOpenDisplay(None))
+        liste = subprocess.run(["xinput", "list", "--short"], capture_output=True, text=True).stdout.splitlines()
+        nr = lambda art: next((int(z.split("id=")[1].split()[0]) for z in liste if "slave" in z and art in z and "XTEST" not in z), None)      # noqa: E731
+        nummern = nr("pointer"), nr("keyboard")
+        self.da = None not in nummern
+        if not self.da:
+            print("        ausgelassen: Hier gibt es keine Maus und Tastatur")
+            return
+        self.maus, self.tasten = (ctypes.c_void_p(xi.XOpenDevice(self.d, ctypes.c_ulong(n))) for n in nummern)
+
+    def bewege(self, dx, dy):
+        self.t.XTestFakeDeviceMotionEvent(self.d, self.maus, 1, 0, (ctypes.c_int * 2)(dx, dy), 2, 0)
+        self.x.XSync(self.d, 0)
+
+    def klick(self):
+        for unten in (1, 0):
+            self.t.XTestFakeDeviceButtonEvent(self.d, self.maus, 1, unten, None, 0, 0)
+            self.x.XSync(self.d, 0)
+            time.sleep(.04)
+
+    def taste(self, code):
+        for unten in (1, 0):
+            self.t.XTestFakeDeviceKeyEvent(self.d, self.tasten, code, unten, None, 0, 0)
+            self.x.XSync(self.d, 0)
+            time.sleep(.04)
+
+
+@probe
+def ruhige_hand():
+    """Zittert die Maus, bleibt der Zeiger fast stehen; ein Weg kommt an; danach gehört die Maus wieder allen."""
+    hand = Echt()
+    if not hand.da:
+        return
+    frei = lambda: "floating" not in subprocess.run(["xinput", "list", "--short"], capture_output=True, text=True).stdout
+    ort = lambda: (lambda q: (q.root_x, q.root_y))(x.wurzel.query_pointer())
+
+    def zittere():
+        alt, orte, los = (0, 0), [], time.monotonic()
+        while (t := time.monotonic() - los) < 2.4:
+            neu = round(20 * math.sin(31 * t)), round(20 * math.sin(28 * t))
+            hand.bewege(neu[0] - alt[0], neu[1] - alt[1])
+            alt = neu
+            if t > 1:
+                orte.append(ort())
+            time.sleep(.008)
+        return max(max(o[i] for o in orte) - min(o[i] for o in orte) for i in (0, 1))
+    subprocess.run(["xdotool", "mousemove", "600", "300"], check=True)
+    ohne = zittere()
+    with Eingestellt(hilfe_ruhigehand="an"):
+        assert warte(lambda: not frei(), 8), "Rastona nimmt die Maus nicht"
+        subprocess.run(["xdotool", "mousemove", "600", "300"], check=True)
+        time.sleep(.5)
+        mit = zittere()
+        assert mit < ohne / 3, f"der Zeiger zittert noch: {mit} statt {ohne}"
+        subprocess.run(["xdotool", "mousemove", "300", "300"], check=True)
+        time.sleep(.5)
+        hand.bewege(400, 100)
+        assert warte(lambda: abs(ort()[0] - 700) < 4 and abs(ort()[1] - 400) < 4, 3), f"der Weg kommt nicht an: {ort()}"
+    assert warte(frei, 6), "die Maus bleibt gegriffen"
+
+
+@probe
+def alles_mit_einer_taste():
+    """Nur mit der Leertaste: schreiben und das Fenster wechseln. Dreimal Esc gibt die Tastatur zurück."""
+    hand = Echt()
+    if not hand.da:
+        return
+
+    def station():
+        r = subprocess.run(["xdotool", "search", "--name", "^Rastona-Eine-Taste$"], capture_output=True, text=True).stdout.split()
+        r = r and subprocess.run(["xprop", "-id", r[-1], "-notype", "-f", "_RASTONA_STATION", "8u", "_RASTONA_STATION"], capture_output=True, text=True).stdout
+        return r.split('"')[1] if r and '"' in r else ""
+
+    def waehle(anfang):
+        assert warte(lambda: station().startswith(anfang), 25), f"{anfang} kommt nicht dran, zuletzt {station()!r}"
+        hand.taste(65)
+        time.sleep(.45)
+    with tempfile.TemporaryDirectory() as t:
+        p = subprocess.Popen(["xterm", "-T", "schreib", "-e", "sh", "-c", f"cat > {t}/text"])
+        assert warte(lambda: any(f["titel"] == "schreib" for f in x.programme()))
+        try:
+            with Eingestellt(hilfe_ohnesperre="an", hilfe_eintasteschritt=700, hilfe_eintaste="an"):
+                assert warte(lambda: station(), 25), "der Rahmen kommt nicht"       # beim ersten Mal startet die Oberfläche einmal neu
+                time.sleep(4)
+                x.aktiviere(next(f["nr"] for f in x.programme() if f["titel"] == "schreib"))
+                waehle("Schreiben")
+                for z in ("e", "e", "h", "h", "Leer", "Eingabe", "Leer", "Fertig"):        # je Zeichen: erst die Zeile, dann das Feld
+                    waehle(z)
+                assert warte(lambda: Path(t, "text").read_text() == "eh\n"), f"es kommt an: {Path(t, 'text').read_text()!r}"
+                for _ in range(3):
+                    hand.taste(9)
+                assert warte(lambda: Einstellungen()["system"].get("hilfe.eintaste") is not True, 6), "dreimal Esc beendet es nicht"
+                assert warte(lambda: not hilfsfenster("Eine-Taste"), 6), "der Streifen bleibt stehen"
+        finally:
+            p.terminate()
+
+
+@probe
+def untertitel_zum_mitlesen():
+    """Spricht der Rechner, erscheint Text; ist es still, verschwindet er. Nach dem Ausschalten hört nichts mehr zu."""
+    from rastona import diktat
+    if not (diktat.bereit(diktat.wahl(Einstellungen()["system"].get("diktat.modell") or "")) and all(map(shutil.which, ("espeak-ng", "pactl", "paplay")))):
+        print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
+        return
+    laeuft = lambda: subprocess.run(["pgrep", "-u", str(os.getuid()), "-fa", "diktat.py bleibe|^/usr/bin/parec|^parec"], capture_output=True, text=True).stdout     # noqa: E731
+    vorher = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True).stdout.strip()
+    modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=mitlesen"], capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        subprocess.run(["pactl", "set-default-sink", "mitlesen"], check=True)
+        with Eingestellt(hilfe_untertitel="an"), tempfile.TemporaryDirectory() as t:
+            assert warte(lambda: hilfsfenster("Untertitel"), 10), "die Untertitel kommen nicht"
+            assert warte(lambda: not hilfsfenster("Untertitel"), 15), "bei Stille bleibt das Feld stehen"
+            subprocess.run(["espeak-ng", "-v", "de", "-s", "140", "-w", t + "/s.wav", "Guten Tag und willkommen zu den Nachrichten. Heute scheint die Sonne."], check=True)
+            subprocess.Popen(["paplay", "--device=mitlesen", t + "/s.wav"])
+            assert warte(lambda: hilfsfenster("Untertitel"), 20), "Gesprochenes erscheint nicht als Text"
+            assert warte(lambda: not hilfsfenster("Untertitel"), 30), "der Text verschwindet nicht wieder"
+        assert warte(lambda: not laeuft(), 6), f"es hört noch etwas zu: {laeuft()}"
+    finally:
+        subprocess.run(["pactl", "set-default-sink", vorher], check=False)
+        subprocess.run(["pactl", "unload-module", modul], check=False)
 
 
 @probe

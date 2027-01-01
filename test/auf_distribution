@@ -33,8 +33,18 @@ bildschirm() {    # Neuere Xvfb melden immer 1280x1024, egal wie groß die Fläc
         timeout 400 '"$python"' "$1/test/in_sitzung.py"; r=$?
         kill $p; wait $p 2>/dev/null; exit $r' sh "$quelle" || { tail -30 $HOME/.cache/rastona/sitzung.log; return 1; }
 }
+pakete() { { dpkg-query -W -f '${db:Status-Status} ${Package}:${Architecture}\n' 2>/dev/null | sed -n 's/^installed //p'; rpm -qa --qf '%{NAME}\n' 2>/dev/null; pacman -Qq 2>/dev/null; xbps-query -l 2>/dev/null | awk '{ print $2 }' | sed 's/-[^-]*$//'; apk info 2>/dev/null; } | sort -u; }
+# Was die Paketverwaltung nicht hergibt, fehlt nur in den kargen Containern; auf echten Rechnern ist es immer schon da.
+wie_vorher() {
+    pakete > /tmp/nachher
+    weg=$(grep -vxFf /tmp/nachher /tmp/vorher) && { echo "fehlt: "$weg; return 1; }
+    { command -v systemctl || command -v fsck.ext4; } >/dev/null 2>&1 && [ $(grep -vxFf /tmp/vorher /tmp/nachher | wc -l) -lt 30 ] && return
+    mehr=$(grep -vxFf /tmp/vorher /tmp/nachher) && { echo "zu viel: "$mehr; return 1; }
+    return 0
+}
 python=/usr/bin/python3
 schritt "Prüfwerkzeug holen" werkzeug
+pakete > /tmp/vorher
 schritt "Einrichten mit Abwahl" sh "$quelle/installieren" --ohne ki,backup --diktat whisper --ja
 schritt "Abgewähltes ist nicht da" sh -c '! command -v restic && ! command -v Xephyr && grep -q Hidden=true /usr/local/share/applications/rastona-backup.desktop &&
     [ "$(sort /etc/rastona/abgewaehlt | xargs)" = "backup ki" ] && [ "$(cat /etc/rastona/diktatmodell)" = whisper ] && rastona pruefen >/dev/null'
@@ -49,6 +59,7 @@ schritt "Tests ohne Bildschirm" sh -c "cd '$quelle' && PYTHONDONTWRITEBYTECODE=1
 schritt "Sitzung bedienen" bildschirm
 schritt "Noch einmal einrichten" sh "$quelle/installieren" --ja
 schritt "Entfernen" sh "$quelle/installieren" --zurueck --ja
+schritt "Pakete wie vorher" wie_vorher
 schritt "Nichts bleibt übrig" sh -c '! find /usr /etc -name "*rastona*" ! -name "*.von-rastona-abgeschaltet" | grep .'
 echo "ergebnis: $([ $fehler = 0 ] && echo gut || echo "$fehler Fehler")"
 [ $fehler = 0 ]

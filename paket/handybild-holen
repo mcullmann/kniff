@@ -23,6 +23,8 @@ if [ "$was" = weg ]; then
     exit 0
 fi
 
+# Merkt sich, welche Pakete dazukommen; „installieren --zurueck“ nimmt sie wieder mit.
+if [ -z "$RASTONA_GEMERKT" ] && [ -e /usr/share/rastona/zustand ]; then exec sh /usr/share/rastona/zustand holen sh "$0" "$@"; fi
 apt_hole() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get install -y -q -o DPkg::Lock::Timeout=300 "$@"

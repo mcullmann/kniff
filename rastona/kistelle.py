@@ -13,9 +13,9 @@ from pathlib import Path
 
 from gi.repository import GLib
 from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QProcessEnvironment, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QClipboard, QGuiApplication
+from PyQt6.QtGui import QClipboard, QGuiApplication, QImage
 
-from . import einstellungen, ki, kifrage, kiholen, programme, regeln, skins, start
+from . import einstellungen, hilfen, ki, kifrage, kihand, kiholen, programme, regeln, skins, start, zuruf
 from .regelung import OPTIONEN
 
 ABSTURZ = "fc2e22bc6ee647b6b90729ab34a250b1"      # Kennung, unter der systemd-coredump einen Absturz ins Journal schreibt
@@ -211,6 +211,7 @@ class KI(QObject):
                 ordner.append({"id": p, "name": kurz(p), "fehler": falsch, "nurlesen": ki.nur_lesen(nurlesen, p)})
         return {"stufe": stufe, "stufenname": ki.STUFEN[stufe], "an": stufe != "aus", "knopf": knopf == "immer" or knopf == "an" and stufe != "aus", "nie": knopf == "nie", "weg": self.weg(),
                 "erlaubt": list(ki.STUFEN)[:list(ki.STUFEN).index(ki.grenze()) + 1], "hoechstens": ki.STUFEN[ki.grenze()], "grenzen": self.grenzen(), "helfer": name, "fehlt": fehlt,
+                "sieht": ki.sieht_bilder({"helfer": e["helfer"], "bilder": r("ki.bilder")}), "bilder": r("ki.bilder"), "stimme": hilfen.stimme(100, "de") is not None,
                 "kennung": e["helfer"], "ordner": ordner, "bereit": any(not o["fehler"] for o in ordner), "vorschlaege": self.vorschlaege(), "ordnerfehler": falsch, "programme": [self.k.programme.zeile(p) for p in self.erlaubte()],
                 "laeuft": [z for z in self.laeuft if not z.get("still")], "arbeit": self.arbeit, "meldung": self.meldung, "antwort": self.antwort,
                 "neu": self.neu["text"] if self.neu else "", "absturz": self.absturz or {}, "kann_fragen": e["helfer"] != "eigener"}
@@ -280,7 +281,8 @@ class KI(QObject):
             return
         self.meldung = ""
         if stufe == "aus":
-            self.thema, self.verlauf = None, ()
+            self.thema, self.verlauf, self.gespraech = None, (), ()
+            self.raeume_bilder()
         self.r.setze("ki.stufe", stufe)
         # Sofort auf die Platte: Laufende Helfer lesen die Stufe dort und enden, wenn sie nicht mehr stimmt.
         self.k.speichern.stop()
@@ -316,6 +318,12 @@ class KI(QObject):
             self.starte()
         elif aktion == "ki-frage":
             self.frageAuswahl()
+        elif aktion == "ki-einfach":
+            self.k.sprache.verdecke(True)
+            QTimer.singleShot(300, self.einfach)        # erst muss zu sein, was vor dem Fenster lag
+        elif aktion == "ki-bild":
+            self.k.sprache.verdecke(True)
+            QTimer.singleShot(300, self.bild)
         else:
             return False
         return True
@@ -388,6 +396,15 @@ class KI(QObject):
             self.k.klappe_zu()
             self.im_terminal("einrichten", kennung)
 
+    def auftrag(self, text):
+        """Startet den Helfer mit einer gesprochenen Aufgabe. Sie steht in einer Datei, nicht auf der Befehlszeile."""
+        d = ki.laufordner() / "auftrag.txt"
+        d.unlink(missing_ok=True)
+        with open(d, "x", encoding="utf-8", opener=lambda p, f: os.open(p, f, 0o600)) as f:
+            f.write(text[:4000])
+        self.k.klappe_zu()
+        self.im_terminal("auftrag")
+
     def im_terminal(self, *a):
         self.k.starte_rastona("terminal", "--", "env", "RASTONA_KI_WARTE=1", shutil.which("rastona") or "/usr/bin/rastona", "ki", *a)
 
@@ -408,8 +425,9 @@ class KI(QObject):
             self.k.befehle.los(["xdg-open", adresse])
 
     # ------------------------------------------------------------ Eine Frage an den Helfer
-    def frage_helfer(self, was, text, fertig, zu=""):
-        """Stellt eine einzelne Frage. Der Helfer läuft dafür ohne Dateien und Werkzeuge; zurück kommt nur Text."""
+    def frage_helfer(self, was, text, fertig, zu="", bild="", schief=None):
+        """Stellt eine einzelne Frage. Der Helfer läuft dafür ohne Dateien und Werkzeuge; zurück kommt nur Text. bild: Name eines Bildes im Laufordner.
+        schief(Text): bekommt den Grund, wenn nichts zurückkommt; sonst steht er in der Klappe."""
         if self.frage or self.stufe() == "aus":
             return
         self.k.speichern.stop()
@@ -419,6 +437,7 @@ class KI(QObject):
         p = QProcess(self)
         u = QProcessEnvironment.systemEnvironment()
         u.insert("RASTONA_KI_ZU", zu)
+        u.insert("RASTONA_KI_BILD", bild)
         p.setProcessEnvironment(u)
         self.frage = p
 
@@ -428,7 +447,11 @@ class KI(QObject):
             self.frage, self.arbeit = None, ""
             aus = bytes(p.readAllStandardOutput()).decode("utf-8", "replace")
             if code:
-                self.meldung = bytes(p.readAllStandardError()).decode("utf-8", "replace").strip()[-500:] or "Der Helfer hat nicht geantwortet."
+                grund = bytes(p.readAllStandardError()).decode("utf-8", "replace").strip()[-500:] or "Der Helfer hat nicht geantwortet."
+                if schief:
+                    schief(grund)
+                else:
+                    self.meldung = grund
             else:
                 fertig(aus.strip())
             p.deleteLater()
@@ -448,6 +471,97 @@ class KI(QObject):
             QTimer.singleShot(1500, p.kill)
             self.geaendert.emit()
 
+    gespraech, gefragt = (), 0
+
+    def gesprochen(self, text, fertig):
+        """Eine gesprochene Frage. fertig(Antwort, hat es geklappt?). Nein, wenn der Helfer gerade etwas anderes beantwortet."""
+        if self.frage or self.stufe() == "aus":
+            return False
+        if time.monotonic() - self.gefragt > 600:       # danach beginnt ein neues Gespräch
+            self.gespraech = ()
+
+        def da(aus):
+            self.gefragt = time.monotonic()
+            self.gespraech = (*self.gespraech, {"frage": text, "antwort": aus[:4000]})[-4:]
+            fertig(aus, True)
+        self.frage_helfer("gesprochen", "Die Frage ist gesprochen und kann Hörfehler enthalten. Die Antwort wird vorgelesen: höchstens vier Sätze.\n\n"
+                          + kifrage.bitte(text[:2000], kifrage.auswahl(""), self.gespraech, ""), da, schief=lambda grund: fertig(grund, False))
+        return True
+
+    # ------------------------------------------------------------ Leichte Sprache, Bilder
+    aufnahmen = None    # {"fenster": QImage, "schirm": QImage}, solange die Klappe mit dem Bild offen ist
+
+    def knipse(self):
+        """Das vordere Fenster und sein Bildschirm, bevor eine Klappe davor aufgeht"""
+        n, hand = self.k.x.ziel(), kihand.Hand(os.environ.get("DISPLAY"))
+        try:
+            gross = hand.groesse()
+            x, y, b, h = self.k.x.rahmen(n) if n else (0, 0, 0, 0)
+            mx, my = x + b / 2, y + h / 2
+            schirme = self.k.x.schirme()
+            teile = {"schirm": next((s for s in schirme if s[0] <= mx < s[0] + s[2] and s[1] <= my < s[1] + s[3]), schirme[0])}
+            if n:
+                teile = {"fenster": (x, y, b, h), **teile}
+            aus = {}
+            for was, (x, y, b, h) in teile.items():
+                r, u, x, y = min(x + b, gross[0]), min(y + h, gross[1]), max(x, 0), max(y, 0)
+                if r - x > 8 and u - y > 8:
+                    aus[was] = QImage(hand.ausschnitt(x, y, r - x, u - y), r - x, u - y, 4 * (r - x), QImage.Format.Format_RGB32).copy()
+            return aus
+        finally:
+            hand.d.close()
+
+    def raeume_bilder(self, ausser=""):
+        try:
+            kifrage.bilder_weg(ausser)
+        except (ki.Nein, OSError) as f:
+            print("rastona:", f)
+
+    @pyqtSlot()
+    def einfach(self):
+        """Der markierte Text in leichter Sprache. Ist nichts markiert, liest Rastona, was im vorderen Fenster steht."""
+        QTimer.singleShot(0, lambda: self.k.sprache.verdecke(False))
+        if self.stufe() == "aus":
+            self.zeige_frage(None)
+            return
+        t = kifrage.auswahl(QGuiApplication.clipboard().text(QClipboard.Mode.Selection))
+        if t["text"] or t["fehler"]:
+            self.zeige_frage(t | {"zweck": "einfach"})
+            return
+        bild = self.knipse().get("fenster")
+        if bild is None:
+            self.zeige_frage({**t, "art": "fenster", "fehler": "Markiere zuerst einen Text oder öffne ein Fenster, in dem er steht."})
+            return
+        nr, name = secrets.token_hex(8), f"bild-{secrets.token_hex(8)}.png"
+        self.zeige_frage({**t, "art": "liest", "nr": nr, "zweck": "einfach"})
+        d = ki.laufordner() / name
+        d.touch(0o600)
+        bild.save(str(d), "PNG")
+        self.k.befehle.los([*zuruf.rastona(), "ki", "frage", "--fenster", name, nr], lambda *_: None)
+
+    @pyqtSlot()
+    def bild(self):
+        """Zeigt, welches Bild die KI bekäme: zuerst das vordere Fenster."""
+        QTimer.singleShot(0, lambda: self.k.sprache.verdecke(False))
+        if self.stufe() == "aus":
+            self.zeige_frage(None)
+            return
+        self.aufnahmen = self.knipse()
+        kopiert = QGuiApplication.clipboard().image()
+        if not kopiert.isNull():
+            self.aufnahmen["kopiert"] = kopiert
+        self.nimmBild(next(iter(self.aufnahmen), ""))
+
+    @pyqtSlot(str)
+    def nimmBild(self, was):
+        if self.frage or not self.aufnahmen or was not in self.aufnahmen:
+            return
+        leer = kifrage.auswahl("")
+        try:
+            self.zeige_frage({**leer, "art": "bild", "bild": kifrage.lege_bild(self.aufnahmen[was]), "zweck": "bild", "quelle": was, "quellen": list(self.aufnahmen)})
+        except (ki.Nein, OSError) as f:
+            self.zeige_frage({**leer, "art": "bild", "fehler": str(f)})
+
     # ------------------------------------------------------------ „KI dazu fragen“
     thema = None        # {art, namen, text, gekuerzt, fehler}, siehe kifrage.py
     verlauf = ()
@@ -455,7 +569,8 @@ class KI(QObject):
     @pyqtProperty(str, notify=geaendert)
     def frageStand(self):
         t = self.thema if self.stufe() != "aus" else None
-        return json.dumps({"an": t is not None, "verlauf": list(self.verlauf), **{k: (t or {}).get(k, "") for k in ("art", "namen", "text", "gekuerzt", "fehler")}})
+        return json.dumps({"an": t is not None, "verlauf": list(self.verlauf), "bild": str(ki.laufordner() / t["bild"]) if t and t.get("bild") else "", "quellen": (t or {}).get("quellen", []),
+                           **{k: (t or {}).get(k, "") for k in ("art", "namen", "text", "gekuerzt", "fehler", "zweck", "quelle")}})
 
     def zeige_frage(self, thema):
         """Zeigt, was die KI bekäme. Verschickt wird erst mit stelleFrage()."""
@@ -463,6 +578,7 @@ class KI(QObject):
             if self.arbeit == "frage":
                 self.brich_ab()
             self.thema, self.verlauf, self.meldung = thema, (), ""
+            self.raeume_bilder((thema or {}).get("bild", ""))
         self.geaendert.emit()
         if self.k._w["modus"] != "ki":
             self.k.zeige("ki")
@@ -471,10 +587,11 @@ class KI(QObject):
         try:
             d = json.loads(text)
             nr = str(d.get("nr", ""))
-            neu = ({"art": str(d["art"]), "nr": nr, "geheim": d.get("geheim") is True, "namen": [str(n) for n in d["namen"]], "text": kifrage.kuerze(str(d["text"]))[0], "gekuerzt": bool(d["gekuerzt"]), "fehler": str(d["fehler"])})
+            neu = ({"art": str(d["art"]), "nr": nr, "geheim": d.get("geheim") is True, "namen": [str(n) for n in d["namen"]], "text": kifrage.kuerze(str(d["text"]))[0], "gekuerzt": bool(d["gekuerzt"]), "fehler": str(d["fehler"]),
+                    "bild": d["bild"] if re.fullmatch(r"bild-[0-9a-f]{16}\.jpg", str(d.get("bild", ""))) else ""})
             if nr and neu["art"] != "liest":
                 if self.thema and self.thema.get("nr") == nr:       # sonst hat die Person inzwischen „Fertig“ gedrückt oder anderes gefragt
-                    self.thema = neu
+                    self.thema = neu | {"zweck": self.thema.get("zweck", "")}
                     self.geaendert.emit()
             else:
                 self.zeige_frage(neu)
@@ -487,16 +604,18 @@ class KI(QObject):
         self.zeige_frage(kifrage.auswahl(QGuiApplication.clipboard().text(QClipboard.Mode.Selection) if self.stufe() != "aus" else ""))
 
     @pyqtSlot(str)
-    def stelleFrage(self, frage):
+    @pyqtSlot(str, str)
+    def stelleFrage(self, frage, name=""):
+        """name: wie die Frage in der Klappe heißt, wenn sie von einem Knopf kommt"""
         t, frage = self.thema, frage.strip()[:2000]
         if t is None or t["art"] == "liest" or not frage or self.frage:
             return
 
         def fertig(aus):
             if self.thema is t:
-                self.verlauf = (*self.verlauf, {"frage": frage, "antwort": aus[:20000]})[-5:]
+                self.verlauf = (*self.verlauf, {"frage": name or frage, "antwort": aus[:20000]})[-5:]
         self.frage_helfer("frage", kifrage.bitte(frage, t, self.verlauf, "=" * 8 + secrets.token_hex(8)), fertig,
-                          kifrage.protokollname(t))
+                          kifrage.protokollname(t), t.get("bild", ""))
 
     @pyqtSlot()
     def ohneText(self):
@@ -510,11 +629,22 @@ class KI(QObject):
         if 0 <= i < len(self.verlauf):
             QGuiApplication.clipboard().setText(self.verlauf[i]["antwort"])
 
+    @pyqtSlot(int)
+    def liesVor(self, i):
+        """Spricht eine Antwort; noch einmal: still"""
+        ansager = self.k.hilfen.ansager
+        if ansager.vorgang:
+            ansager.still()
+        elif 0 <= i < len(self.verlauf):
+            ansager.sage(self.verlauf[i]["antwort"], sofort=True)
+
     @pyqtSlot()
     def frageFertig(self):
         if self.arbeit == "frage":
             self.brich_ab()
-        self.thema, self.verlauf, self.meldung = None, (), ""
+        self.k.hilfen.ansager.still()
+        self.thema, self.verlauf, self.meldung, self.aufnahmen = None, (), "", None
+        self.raeume_bilder()
         self.geaendert.emit()
 
     @pyqtSlot(str)

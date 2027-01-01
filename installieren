@@ -10,6 +10,7 @@
 # Die bisherige Oberfläche bleibt unverändert; Rastona steht danach zusätzlich im Anmeldebild zur Wahl.
 # Geht auch ohne vorheriges Herunterladen; dann holt sich das Skript den Rest selbst.
 set -e
+{       # Alles in einer Klammer: So liest die Shell das Skript ganz ein, bevor es losgeht. Sonst nähme bei „wget … | sh“ ein Programm den Rest als Eingabe.
 quelle=https://github.com/mcullmann/rastona/archive/refs/heads/main.tar.gz
 
 hat() { command -v "$1" >/dev/null 2>&1; }
@@ -84,20 +85,62 @@ esac
 system=$(paketverwaltung)
 name=$( [ -r /etc/os-release ] && . /etc/os-release; echo "${PRETTY_NAME:-diesem System}" )
 
+# Holt den Rest, wenn nur dieses Skript da ist. Setzt „hier“.
+lade_rest() {
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    chmod 755 "$tmp"
+    hier=
+    case $0 in */installieren|installieren) hier=$(cd "$(dirname "$0")" && pwd) ;; esac
+    if [ -n "$hier" ] && [ -r "$hier/paket/dateien.sh" ]; then return; fi
+    echo "Rastona wird heruntergeladen …"
+    if hat curl; then curl -fsSL "$quelle" -o "$tmp/rastona.tar.gz"
+    elif hat wget; then wget -qO "$tmp/rastona.tar.gz" "$quelle"
+    else stopp "Zum Herunterladen fehlt curl oder wget."; fi
+    tar xzf "$tmp/rastona.tar.gz" -C "$tmp"
+    hier=$(echo "$tmp"/*-main)       # der Ordner heißt wie das Repository
+}
+
 if [ "$zurueck" = 1 ]; then
-    ja "Rastona von diesem Rechner entfernen? Deine Dateien und die andere Oberfläche bleiben."
-    p=rastona
+    p=rastona da=1
     if [ ! -e /usr/share/rastona/rastona ] && [ -e /usr/share/kniff/kniff/daten ]; then p=kniff liste=/usr/share/kniff/dateiliste; fi      # der Name bis 0.62
-    if hat dpkg && dpkg -s $p >/dev/null 2>&1; then mit_eingabe mit_rechten apt-get remove ${immer:+-y} $p
-    elif hat rpm && rpm -q $p >/dev/null 2>&1; then
-        if hat dnf; then mit_eingabe mit_rechten dnf remove ${immer:+-y} --setopt=clean_requirements_on_remove=False $p; else mit_eingabe mit_rechten zypper ${immer:+-n} remove $p; fi
-        # Der Schlüssel der Paketquelle; während des Entfernens ist die Datenbank dafür gesperrt.
-        schluessel=$(rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*\(Rastona\|Kniff\) Paketquelle.*//p')
-        if [ -n "$schluessel" ]; then mit_rechten rpm -e $schluessel; fi
-    elif hat pacman && pacman -Q $p >/dev/null 2>&1; then mit_eingabe mit_rechten pacman -R ${immer:+--noconfirm} $p
-    elif [ -r "$liste" ]; then weg_nach_liste ganz $p
-    else stopp "Rastona ist hier nicht eingerichtet."; fi
-    echo "Rastona ist entfernt. Deine Einstellungen liegen noch in ~/.config/rastona."
+    if [ ! -e /usr/share/$p/$p ]; then
+        da=
+        # Ist nur noch der Rest da, etwa nach „apt remove rastona“, räumt es den auf.
+        [ -d /var/lib/rastona-vorher ] || stopp "Rastona ist hier nicht eingerichtet."
+    fi
+    # Mitten in der Sitzung verschwänden Fensterrahmen und Leiste. Ohne andere Oberfläche bleibt nur dieser Weg.
+    case $XDG_CURRENT_DESKTOP in *Rastona*|*Kniff*)
+        for d in /usr/share/xsessions/*.desktop /usr/share/wayland-sessions/*.desktop; do
+            case $d in *"*"*|*/rastona.desktop|*/kniff.desktop) ;; *)
+                stopp "Du benutzt Rastona gerade. Melde dich ab, wähle im Anmeldebild deine alte Oberfläche und rufe den Befehl dort noch einmal auf." "Es wurde nichts verändert." ;; esac
+        done ;;
+    esac
+    lade_rest
+    cp "$hier/paket/zustand" "$tmp/zustand"     # bleibt benutzbar, wenn das Paket weg ist
+    if [ "$immer" != 1 ] && [ -d /var/lib/rastona-vorher ]; then
+        echo "Mit Rastona kamen diese Pakete. Was davon kein anderes Programm braucht, geht mit:"
+        echo $(sh "$tmp/zustand" liste)
+    fi
+    ja "Rastona von diesem Rechner entfernen? Deine Dateien und die andere Oberfläche bleiben."
+    # Die Eingabe ist bei „wget … | sh“ das Skript selbst; die Paketverwaltung darf daraus nichts lesen.
+    if [ -n "$da" ]; then
+        mit_rechten sh "$tmp/zustand" vorbereiten
+        if hat dpkg && dpkg -s $p >/dev/null 2>&1; then mit_rechten apt-get purge -y -o APT::Get::AutomaticRemove=false $p </dev/null
+        elif hat rpm && rpm -q $p >/dev/null 2>&1; then
+            if hat dnf; then mit_rechten dnf remove -y --setopt=clean_requirements_on_remove=False $p </dev/null; else mit_rechten zypper -n remove $p </dev/null; fi
+            # Der Schlüssel der Paketquelle; während des Entfernens ist die Datenbank dafür gesperrt.
+            schluessel=$(rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n' | sed -n 's/ .*\(Rastona\|Kniff\) Paketquelle.*//p')
+            if [ -n "$schluessel" ]; then mit_rechten rpm -e $schluessel; fi
+        elif hat pacman && pacman -Q $p >/dev/null 2>&1; then mit_rechten pacman -R --noconfirm $p </dev/null
+        elif [ -r "$liste" ]; then weg_nach_liste ganz $p
+        else stopp "Rastona ist hier nicht eingerichtet."; fi
+    fi
+    mit_rechten sh "$tmp/zustand" aufraeumen
+    echo "Rastona ist entfernt."
+    for d in "$HOME/.config/rastona" "$HOME/.local/share/rastona"; do
+        if [ -d "$d" ]; then echo "Deine eigenen Einstellungen und Daten liegen noch hier. Löschen kannst du sie im Dateimanager: $d"; fi
+    done
     exit 0
 fi
 
@@ -108,19 +151,7 @@ fi
 [ -n "$system" ] || stopp "Die Paketverwaltung von $name kennt Rastona nicht. Es wurde nichts verändert." \
     "Wie es von Hand geht, steht in docs/einrichten.md: https://github.com/mcullmann/rastona/blob/main/docs/einrichten.md"
 
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-chmod 755 "$tmp"
-hier=
-case $0 in */installieren|installieren) hier=$(cd "$(dirname "$0")" && pwd) ;; esac
-if [ -z "$hier" ] || ! [ -r "$hier/paket/dateien.sh" ]; then
-    echo "Rastona wird heruntergeladen …"
-    if hat curl; then curl -fsSL "$quelle" -o "$tmp/rastona.tar.gz"
-    elif hat wget; then wget -qO "$tmp/rastona.tar.gz" "$quelle"
-    else stopp "Zum Herunterladen fehlt curl oder wget."; fi
-    tar xzf "$tmp/rastona.tar.gz" -C "$tmp"
-    hier=$(echo "$tmp"/*-main)       # der Ordner heißt wie das Repository
-fi
+lade_rest
 
 # Welche Funktionen kommen dazu? Abgewähltes merkt sich /etc/rastona, damit es bei der nächsten Fassung dabei bleibt.
 # Bis 0.62 hieß Rastona „Kniff“; dann gilt, was dort gewählt war.
@@ -174,6 +205,7 @@ if [ -n "$kniff_da" ]; then
     echo "Kniff heißt jetzt Rastona. Das neue Paket löst das alte ab, deine Einstellungen kommen mit."
     mit_rechten sh "$hier/paket/von-kniff"      # bevor das alte Paket beim Gehen aufräumt
 fi
+mit_rechten sh "$hier/paket/zustand" merken      # damit beim Entfernen alles wieder wird wie jetzt
 echo "$name erkannt. Gleich zeigt die Paketverwaltung, welche Bausteine dazukommen, und fragt nach."
 case $system in
 debian)
@@ -239,6 +271,7 @@ void|alpine)
     mit_rechten install -m 644 "$tmp/dateiliste" "$liste"
     ;;
 esac
+mit_rechten sh "$hier/paket/zustand" gebracht
 if [ "$system" != debian ] && [ -z "$picom_da" ]; then mit_rechten sh /usr/share/rastona/picom-nur-hier an; fi
 if [ -d /etc/kniff ] || [ -e /var/lib/rastona-von-kniff ]; then mit_rechten sh /usr/share/rastona/von-kniff; fi
 mit_rechten sh /usr/share/rastona/von-kniff bruecke
@@ -262,3 +295,5 @@ if [ -n "$RASTONA_OHNE" ]; then
 fi
 if [ -n "$aktuell" ]; then echo "Neue Fassungen von Rastona kommen ab jetzt mit den Updates von Linux."; fi
 echo "Fertig. Jetzt abmelden und im Anmeldebild neben dem Namen die Sitzung „Rastona“ wählen."
+exit 0
+}

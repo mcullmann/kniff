@@ -45,7 +45,7 @@ FocusScope {
             }
 
             // ---- Eine Frage zu Dateien oder markiertem Text
-            ColumnLayout {
+            Column {            // kein ColumnLayout: Das ordnete mit Qt 6.4 nicht neu, wenn Knöpfe dazukamen oder wegfielen
                 id: fragen
                 visible: feld.fragt
                 Layout.fillWidth: true
@@ -53,18 +53,25 @@ FocusScope {
                 property bool ganz: false
                 Timer { id: nachUnten; interval: 60; onTriggered: { const r = runden.itemAt(runden.count - 1), c = rolle.contentItem; if (r) c.contentY = Math.max(0, Math.min(fragen.y + r.y, c.contentHeight - c.height)); } }
                 readonly property bool liest: feld.f.art === "liest"
-                readonly property bool geht: feld.s.kann_fragen && !feld.s.fehlt && !liest
+                readonly property bool geht: feld.s.kann_fragen && !feld.s.fehlt && !liest && (feld.f.text !== "" || feld.f.bild === "" || feld.s.sieht) && !(feld.f.art === "bild" && feld.f.bild === "")
+                readonly property var vorschlaege: feld.f.zweck === "einfach" ? [["In leichter Sprache", fragen.leicht], ["Was soll ich jetzt tun?", "Was muss ich wegen dieses Textes tun, und bis wann? Antworte in höchstens drei sehr kurzen Sätzen. Wenn nichts zu tun ist, sag das."], ["Schwere Wörter erklären", "Erkläre die schweren Wörter aus dem Text, jedes mit einem kurzen Satz."]]
+                    : feld.f.bild && feld.s.sieht ? [["Was ist zu sehen?", "Beschreibe, was auf dem Bild zu sehen ist: zuerst das Wichtigste in einem Satz, dann die Einzelheiten."], ["Lies mir den Text vor", "Gib den Text wieder, der auf dem Bild steht, in der Reihenfolge, in der man ihn liest."],
+                        ...(feld.f.quelle === "fenster" || feld.f.quelle === "schirm" ? [["Was kann ich hier tun?", "Das Bild zeigt ein Programm auf meinem Bildschirm. Sag mir in einfachen Worten, was ich hier tun kann und wo ich dafür klicken muss."]] : [])]
+                    : [["Erklär es mir", "Erkläre mir den Text einfach."], ["In leichter Sprache", fragen.leicht], ["Kurz zusammenfassen", "Fasse den Text in wenigen Sätzen zusammen."], ["Auf Deutsch übersetzen", "Übersetze den Text ins Deutsche."],
+                       ["Fehler suchen", "Suche Fehler im Text und nenne sie mit einer Verbesserung."]]
+                // Nach den Regeln für Leichte Sprache, soweit sie ohne Gestaltung gehen
+                readonly property string leicht: "Schreibe den Text in leichter Sprache. Kurze Sätze mit höchstens zehn Wörtern. In jedem Satz nur ein Gedanke, jeder Satz in einer eigenen Zeile. Einfache Wörter, keine Fremdwörter und keine Abkürzungen. Ein schweres Wort, das nötig ist, erklärst du gleich. Zahlen, Namen, Geldbeträge und Fristen bleiben genau gleich. Lass nichts Wichtiges weg und erfinde nichts dazu."
                 readonly property bool denkt: feld.s.arbeit === "frage"
-                function stelle(t) { if (t.trim() !== "" && geht && feld.s.arbeit === "") { Ki.stelleFrage(t); eigene.text = ""; } }
+                function stelle(t, name) { if (t.trim() !== "" && geht && feld.s.arbeit === "") { Ki.stelleFrage(t, name || ""); eigene.text = ""; } }
                 Schrift {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold
+                    width: fragen.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold
                     maximumLineCount: 3; elide: Text.ElideRight
-                    text: fragen.liest ? "Einen Augenblick, die Datei wird gelesen …" : (feld.f.art === "auswahl" && feld.f.text ? "Das hast du markiert:" : feld.f.namen.length ? feld.f.namen.join(", ") : feld.f.fehler ? "Das geht leider nicht" : "Was möchtest du wissen?")
+                    text: fragen.liest ? "Einen Augenblick, ich lese den Text …" : (feld.f.art === "auswahl" && feld.f.text ? "Das hast du markiert:" : feld.f.art === "fenster" && feld.f.text ? "Das steht im Fenster:" : feld.f.art === "bild" && feld.f.bild ? "Dieses Bild zeigst du der KI:" : feld.f.namen.length ? feld.f.namen.join(", ") : feld.f.fehler ? "Das geht leider nicht" : "Was möchtest du wissen?")
                 }
-                Schrift { visible: feld.f.fehler !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: feld.f.fehler }
+                Schrift { visible: feld.f.fehler !== ""; width: fragen.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: feld.f.fehler }
                 Rectangle {
                     visible: feld.f.text !== ""
-                    Layout.fillWidth: true
+                    width: fragen.width
                     implicitHeight: Math.min(vorschau.implicitHeight, fragen.ganz ? 320 : 92) + 16
                     radius: Thema.ecke
                     color: Thema.feld
@@ -74,14 +81,45 @@ FocusScope {
                         Schrift { id: vorschau; width: vorschaurolle.availableWidth; wrapMode: Text.Wrap; font.pixelSize: 12; textFormat: Text.PlainText; text: fragen.ganz ? feld.f.text : feld.f.text.slice(0, 600) + (feld.f.text.length > 600 ? " …" : "") }
                     }
                 }
+                Rectangle {
+                    visible: feld.f.bild !== ""
+                    width: fragen.width
+                    implicitHeight: 236
+                    radius: Thema.ecke
+                    color: Thema.feld
+                    Image {
+                        anchors { fill: parent; margins: 8 }
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: false
+                        sourceSize.width: 1080
+                        source: feld.f.bild ? "file://" + feld.f.bild : ""
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: "Das Bild, das die KI bekommt"
+                    }
+                }
+                Flow {
+                    visible: feld.f.quellen.length > 1 && !feld.f.verlauf.length && !fragen.denkt
+                    width: fragen.width
+                    spacing: 8
+                    Repeater {
+                        model: feld.f.quellen
+                        Knopf { required property string modelData; text: ({ fenster: "Nur das Fenster", schirm: "Ganzer Bildschirm", kopiert: "Das kopierte Bild" })[modelData]; enabled: modelData !== feld.f.quelle; onClicked: Ki.nimmBild(modelData) }
+                    }
+                }
                 Schrift {
-                    visible: feld.f.text !== ""
-                    Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Thema.neben
-                    text: (fragen.denkt || feld.f.verlauf.length ? "Dieser Text ging" : "Wenn du fragst, geht dieser Text") + " an den Anbieter von " + feld.s.helfer + "." + (feld.f.gekuerzt ? " Er ist gekürzt: Nur der Anfang geht mit." : "")
+                    visible: feld.f.bild !== "" && !feld.s.sieht
+                    width: fragen.width; wrapMode: Text.WordWrap
+                    text: !feld.s.bilder ? "Du hast der KI verboten, Bilder anzusehen. Ändern kannst du das unter „Mehr einstellen“." : feld.s.helfer + " kann hier keine Bilder ansehen. Wähl unter „Mehr einstellen“ einen anderen Helfer, zum Beispiel Claude Code oder Codex."
+                }
+                Schrift {
+                    visible: feld.f.text !== "" || feld.f.bild !== "" && feld.s.sieht
+                    width: fragen.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Thema.neben
+                    text: (feld.f.bild !== "" && feld.s.sieht ? fragen.denkt || feld.f.verlauf.length ? "Dieses Bild ging" : "Wenn du fragst, geht dieses Bild" : fragen.denkt || feld.f.verlauf.length ? "Dieser Text ging" : "Wenn du fragst, geht dieser Text") + " an den Anbieter von " + feld.s.helfer + "." + (feld.f.gekuerzt ? " Er ist gekürzt: Nur der Anfang geht mit." : "")
                 }
                 Flow {
                     visible: feld.f.text !== "" && !feld.f.verlauf.length && !fragen.denkt
-                    Layout.fillWidth: true
+                    width: fragen.width
                     spacing: 8
                     Knopf { visible: feld.f.text.length > 600 || vorschau.implicitHeight > 92; text: fragen.ganz ? "Weniger zeigen" : "Ganz zeigen"; onClicked: fragen.ganz = !fragen.ganz }
                     Knopf { text: "Text weglassen"; onClicked: Ki.ohneText() }
@@ -91,39 +129,43 @@ FocusScope {
                     model: feld.f.verlauf
                     // Bei langen Antworten rollt die Klappe zur neuesten Frage
                     onItemAdded: (i, runde) => { if (i === feld.f.verlauf.length - 1) nachUnten.restart(); }
-                    ColumnLayout {
+                    Column {
                         id: runde
                         required property var modelData
                         required property int index
-                        Layout.fillWidth: true
+                        width: fragen.width
                         spacing: 6
-                        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Thema.text, .18) }
-                        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold; text: runde.modelData.frage }
+                        Rectangle { width: runde.width; implicitHeight: 1; color: Qt.alpha(Thema.text, .18) }
+                        Schrift { width: runde.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.weight: Font.DemiBold; text: runde.modelData.frage }
                         TextEdit {
-                            Layout.fillWidth: true
+                            width: runde.width
                             readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
                             color: Thema.text; selectionColor: Thema.akzent; selectedTextColor: Thema.akzenttext
                             font.family: Thema.schriftart; font.pixelSize: 15
                             text: runde.modelData.antwort
                         }
-                        Knopf { text: kopiert.running ? "Kopiert" : "Antwort kopieren"; bild: "ablage"; onClicked: { Ki.kopiereAntwort(runde.index); kopiert.restart(); } Timer { id: kopiert; interval: 2000 } }
+                        Flow {
+                            width: runde.width
+                            spacing: 8
+                            Knopf { visible: feld.s.stimme; text: "Vorlesen"; bild: "lautsprecher"; onClicked: Ki.liesVor(runde.index) }
+                            Knopf { text: kopiert.running ? "Kopiert" : "Antwort kopieren"; bild: "ablage"; onClicked: { Ki.kopiereAntwort(runde.index); kopiert.restart(); } Timer { id: kopiert; interval: 2000 } }
+                        }
                     }
                 }
-                Schrift { visible: feld.f.verlauf.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Thema.neben; text: "Die KI kann sich irren. Prüfe Wichtiges nach." }
-                Schrift { visible: !feld.s.kann_fragen; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Dein eigener Helfer kann hier keine Fragen beantworten. Wähl unter „Mehr einstellen“ einen anderen." }
+                Schrift { visible: feld.f.verlauf.length > 0; width: fragen.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: Thema.neben; text: "Die KI kann sich irren. Prüfe Wichtiges nach." }
+                Schrift { visible: !feld.s.kann_fragen; width: fragen.width; wrapMode: Text.WordWrap; text: "Dein eigener Helfer kann hier keine Fragen beantworten. Wähl unter „Mehr einstellen“ einen anderen." }
                 Flow {
-                    visible: feld.f.text !== "" && !feld.f.verlauf.length && fragen.geht && !fragen.denkt
-                    Layout.fillWidth: true
+                    visible: (feld.f.text !== "" || feld.f.bild !== "") && !feld.f.verlauf.length && fragen.geht && !fragen.denkt
+                    width: fragen.width
                     spacing: 8
                     Repeater {
-                        model: [["Erklär es mir", "Erkläre mir den Text einfach."], ["Kurz zusammenfassen", "Fasse den Text in wenigen Sätzen zusammen."], ["Auf Deutsch übersetzen", "Übersetze den Text ins Deutsche."],
-                                ["Fehler suchen", "Suche Fehler im Text und nenne sie mit einer Verbesserung."]]
-                        Knopf { required property var modelData; text: modelData[0]; enabled: feld.s.arbeit === ""; onClicked: fragen.stelle(modelData[1]) }
+                        model: fragen.vorschlaege
+                        Knopf { required property var modelData; required property int index; betont: index === 0 && feld.f.zweck !== ""; text: modelData[0]; enabled: feld.s.arbeit === ""; onClicked: fragen.stelle(modelData[1], modelData[0]) }
                     }
                 }
                 RowLayout {
                     visible: fragen.geht && !fragen.denkt
-                    Layout.fillWidth: true
+                    width: fragen.width
                     spacing: 8
                     Eingabe {
                         id: eigene
@@ -253,6 +295,8 @@ FocusScope {
                 Knopf { visible: feld.s.fehlt !== "" && feld.s.seite !== ""; betont: true; text: feld.s.helfer + " einrichten"; bild: "runterladen"; onClicked: Ki.richteEin(feld.s.kennung) }
                 Knopf { visible: feld.s.laeuft.length > 0; text: "Not-Aus"; bild: "aus"; onClicked: Ki.notaus() }
                 Knopf { visible: feld.uebrig && !feld.s.fehlt && feld.s.kann_fragen; text: "Etwas fragen"; onClicked: Ki.frageAuswahl() }
+                Knopf { visible: feld.uebrig && !feld.s.fehlt && feld.s.kann_fragen; text: "In leichter Sprache"; onClicked: K.tue("ki-einfach") }
+                Knopf { visible: feld.uebrig && !feld.s.fehlt && feld.s.sieht; text: "Bild beschreiben"; onClicked: K.tue("ki-bild") }
                 Knopf { visible: feld.uebrig; text: "Protokoll"; onClicked: Ki.protokoll() }
                 Knopf { text: "Mehr einstellen"; onClicked: K.tue("einstellungen-ki") }
             }

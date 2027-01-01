@@ -9,6 +9,8 @@
   rastona-ki rolle X Y ZEILEN         positiv heißt nach unten
   rastona-ki tippe TEXT
   rastona-ki taste KOMBINATION        zum Beispiel: Return, ctrl+s, alt+F4
+  rastona-ki sage TEXT                ein kurzer Satz an die Person: steht auf ihrem Bildschirm und wird vorgelesen
+  rastona-ki zeige X Y TEXT           dasselbe, mit einem Rahmen um diese Stelle (nur Freigabestufe „alles“)
 """
 import base64
 import json

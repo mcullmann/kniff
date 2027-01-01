@@ -1,5 +1,11 @@
 [
- {"fassung": "0.87.0", "name": "KI-Führerschein", "bild": "ki", "kurz": "Du übst an täuschend echten Fallen mit KI, auch wenn du schon viel Erfahrung hast.", "tun": "erste-schritte"},
+ {"fassung": "0.89.0", "name": "KI-Führerschein", "bild": "ki", "kurz": "Du übst an täuschend echten Fallen mit KI, auch wenn du schon viel Erfahrung hast.", "tun": "erste-schritte"},
+ {"fassung": "0.88.0", "name": "Mit dem Rechner sprechen", "bild": "blase", "kurz": "Sag „Öffne Firefox“ oder „Klick auf Speichern“. Das geht ohne Internet.", "tun": "sprache"},
+ {"fassung": "0.88.0", "name": "Schwere Texte leicht gemacht", "bild": "text", "kurz": "Die KI schreibt markierten Text in kurzen, einfachen Sätzen.", "tun": "ki-einfach"},
+ {"fassung": "0.88.0", "name": "Bilder beschreiben lassen", "bild": "bild", "kurz": "Die KI sagt dir, was auf einem Foto oder in einem Fenster zu sehen ist.", "tun": "ki-bild"},
+ {"fassung": "0.87.0", "name": "Live-Untertitel", "bild": "blase", "kurz": "Was in Videos und Anrufen gesprochen wird, steht als Text auf dem Bildschirm.", "tun": "einstellungen-hilfe", "funktion": "diktat"},
+ {"fassung": "0.87.0", "name": "Alles mit einer Taste", "bild": "ziel", "kurz": "Ein Rahmen wandert über den Bildschirm, und eine einzige Taste wählt aus.", "tun": "einstellungen-hilfe"},
+ {"fassung": "0.87.0", "name": "Ruhige Hand", "bild": "maus", "kurz": "Zittert deine Hand, bleibt der Mauszeiger trotzdem ruhig.", "tun": "einstellungen-hilfe"},
  {"fassung": "0.86.0", "name": "Zehn neue Widgets", "bild": "plus", "kurz": "Zum Beispiel Haushaltskasse, Hausaufgaben, Mein Tag und Stoppuhr.", "tun": "zeit"},
  {"fassung": "0.86.0", "name": "Widgets leichter verwalten", "bild": "liste", "kurz": "Rechtsklick auf ein Widget zeigt alles. Gelöschtes wartet im Papierkorb.", "tun": "zeit"},
  {"fassung": "0.86.0", "name": "Kameras in „Mein Zuhause“", "bild": "kamera", "kurz": "Mit „Home Assistant“ siehst du deine Kameras jetzt live.", "tun": "zeit"},

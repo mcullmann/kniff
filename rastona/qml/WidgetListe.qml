@@ -6,7 +6,7 @@ Rollfeld {
     id: feld
     readonly property var b: JSON.parse(Widgets.bestand)
     readonly property int hoehe: Math.min(Math.max(inhalt.implicitHeight, 300), 720)
-    readonly property var orte: [["", "Nur hinter der Uhr"], ["tisch", "Auf dem Schreibtisch"], ["vorn", "Immer im Vordergrund"], ["links", "Am linken Rand"], ["rechts", "Am rechten Rand"], ["oben", "Am oberen Rand"]]
+    readonly property var orte: [["", K.allein ? "Nur in der Übersicht" : "Nur hinter der Uhr"], ["tisch", "Auf dem Schreibtisch"], ["vorn", "Immer im Vordergrund"], ["links", "Am linken Rand"], ["rechts", "Am rechten Rand"], ["oben", "Am oberen Rand"]]
     // Fertige Mischungen für den Anfang
     readonly property var mischungen: [["Wie jetzt", "doppelt", "kopie"], ["Leer", "blatt", ""], ["Familie", "haus", "kalender,wetter,einkauf,dran,essen,muell"], ["Schule", "zeitung", "stundenplan,hausaufgaben,karten,konzentration,rechnen"],
         ["Büro", "chip", "termine,aufgaben,arbeitszeit,dateien,notiz,ordner"], ["Spielen", "spielgeraet", "rechner,musik,stoppuhr,punkte,zubehoer"], ["Technik", "terminal", "rechner,netz,server,dienste,ordnung,fresser"]]

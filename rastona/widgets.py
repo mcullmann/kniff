@@ -22,10 +22,10 @@ from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QTimer, pyqtProp
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import claudemelder, design, einstellungen, erreichbar, fuehler, holen, ki, messen, passwort, programme, rechnen, vonkniff, widgetlager, widgetquellen, widgetwerk  # noqa: E402
-from .dateiarbeit import teile  # noqa: E402
+from . import claudemelder, erreichbar, fuehler, grundlage, holen, messen, passwort, programme, rechnen, vonkniff, widgetlager, widgetquellen, widgetwerk  # noqa: E402
 from .dateibilder import gruppe  # noqa: E402
-from .dienste import rufe  # noqa: E402
+from .grundlage import teile  # noqa: E402
+from .vorgaenge import rufe  # noqa: E402
 from . import sprache  # noqa: E402
 from .kalender import LAENDER, feiertage, heimat  # noqa: E402
 from .modell import Zeilen  # noqa: E402
@@ -53,14 +53,16 @@ STAEDTE = [("London", "Europe/London"), ("Lissabon", "Europe/Lisbon"), ("Athen",
            ("Mexiko-Stadt", "America/Mexico_City"), ("New York", "America/New_York"), ("São Paulo", "America/Sao_Paulo"),
            ("Buenos Aires", "America/Argentina/Buenos_Aires")]
 AUSGABE = 16000                         # so viele Bytes eines eigenen Befehls werden höchstens gelesen
+ZUSTAND = Path("/usr/share/rastona/zustand")
 EINRICHTEN = [("apt-get", "install", "-y"), ("dnf", "install", "-y"), ("zypper", "--non-interactive", "install"), ("pacman", "-S", "--needed", "--noconfirm")]
 
 
-def einrichter(programme=None):
+def einrichter(programme=None, merken=True):
     """Aufruf der Paketverwaltung dieses Rechners mit festem Pfad oder None. pkexec suchte einen bloßen Namen im Suchpfad der Person."""
     for name, *rest in EINRICHTEN:
         if (programme is None or name in programme) and (pfad := shutil.which(name, path="/usr/sbin:/usr/bin:/sbin:/bin")):
-            return [pfad, *rest]
+            # Was Rastona für sich holt, geht beim Entfernen wieder mit (paket/zustand).
+            return [*([str(ZUSTAND), "holen"] if merken and ZUSTAND.exists() else []), pfad, *rest]
     return None
 
 
@@ -260,8 +262,8 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
     def __init__(self, k):
         super().__init__(k)
         self.k = k
-        self.datei = einstellungen.ordner() / "widgets.json"
-        self.merkdatei = design.ordner() / "widgets.json"
+        self.datei = grundlage.ordner() / "widgets.json"
+        self.merkdatei = grundlage.lager() / "widgets.json"
         self.d = lade_aufbau(self.datei)
         m = lies_json(self.merkdatei)
         self.daten_, self.fremd = gemerktes(m)
@@ -296,7 +298,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
         self.sichern = QTimer(self, singleShot=True, interval=500)
         self.sichern.timeout.connect(self.speichere)
         self.merken = QTimer(self, singleShot=True, interval=2000)
-        self.merken.timeout.connect(lambda: einstellungen.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd, "claude": {**{k: self.claude_[k] for k in ("projekte", "liste")}, "hier": self.hier}}))
+        self.merken.timeout.connect(lambda: grundlage.sichere(self.merkdatei, {"daten": self.daten_, "termine": self.fremd, "claude": {**{k: self.claude_[k] for k in ("projekte", "liste")}, "hier": self.hier}}))
         self.uhr = QTimer(self, interval=15000)
         self.uhr.timeout.connect(self.schlag)
         self.gesehen = datetime.now()
@@ -333,7 +335,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
 
     # ------------------------------------------------------------ Aufbau
     def speichere(self):
-        einstellungen.sichere(self.datei, self.d)
+        grundlage.sichere(self.datei, self.d)
 
     def zeige_aufbau(self):
         for m, s in zip(self.modelle, self.d["spalten"]):
@@ -719,7 +721,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
         name = f"rastona-widgets-{date.today()}"
         ziel = next(z for z in (ordner / f"{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
         try:
-            einstellungen.sichere(ziel, {"rastona-widgets": 1, **{k: self.d[k] for k in ("spalten", "eigene", "saetze", "satz", "lager")}, "allgemein": {**self.d["allgemein"], "claude": ""}})
+            grundlage.sichere(ziel, {"rastona-widgets": 1, **{k: self.d[k] for k in ("spalten", "eigene", "saetze", "satz", "lager")}, "allgemein": {**self.d["allgemein"], "claude": ""}})
         except OSError as e:
             return f"Das Speichern hat nicht geklappt: {e.strerror}"
         return f"Gespeichert: {ziel}"
@@ -747,7 +749,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
             if w["art"] == "befehl":
                 w["o"]["an"] = False
         kopie = self.datei.with_suffix(".vorher.json")
-        einstellungen.sichere(kopie, self.d)
+        grundlage.sichere(kopie, self.d)
         neu["allgemein"]["claude"] = self.d["allgemein"]["claude"]
         self.d = {**neu, "kalender": self.d["kalender"], "speicher": self.d["speicher"], "korb": self.d["korb"]}
         self.daten_, self.versucht, self.entfernt = {}, {}, None
@@ -826,7 +828,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
         p.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedErrorChannel)
         p.finished.connect(ende)
         p.errorOccurred.connect(lambda f: f == QProcess.ProcessError.FailedToStart and ende())
-        p.start(sys.executable, ["-I", holen.__file__])
+        p.start(sys.executable, ["-I", "-B", holen.__file__])
         p.write(json.dumps(auftrag).encode())
         p.closeWriteChannel()
         QTimer.singleShot(240_000, lambda: self.laeuft.get(schluessel) is p and p.kill())
@@ -1095,7 +1097,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
     @pyqtSlot(str)
     def richteEin(self, paket):
         """Holt ein freiwilliges Programm aus den Paketquellen; das System fragt vorher nach dem Passwort."""
-        befehl = einrichter()
+        befehl = einrichter(merken=paket != "keepassxc")       # Der Passwortspeicher gehört dir und bleibt auch ohne Rastona.
         if paket not in ("rclone", "gnome-online-accounts-gtk", "keepassxc") or self.richtet:
             return
         if not befehl or not shutil.which("pkexec"):
@@ -1484,7 +1486,7 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
         ziel, da = claudemelder.ablage(), any(w["art"] == "claude" for w in self.alle())
         if not da and not self.melder["an"] and not ziel.is_dir():
             return
-        neu = {"da": bool(shutil.which("claude", path=ki.suchpfad())) or claudemelder.einstellungsdatei().parent.is_dir(), "an": claudemelder.an(), "fehler": self.melder["fehler"]} if da else {"da": False, "an": False, "fehler": ""}
+        neu = {"da": bool(shutil.which("claude", path=grundlage.suchpfad())) or claudemelder.einstellungsdatei().parent.is_dir(), "an": claudemelder.an(), "fehler": self.melder["fehler"]} if da else {"da": False, "an": False, "fehler": ""}
         try:
             if neu["an"]:
                 ziel.mkdir(parents=True, exist_ok=True, mode=0o700)
