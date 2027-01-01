@@ -44,3 +44,25 @@ Keine Rechtsberatung, sondern Stand der Recherche vom 1. Januar 2027.
 - **Linux Mint** gestattet abgeleitete Systeme. Nach den [Hinweisen zur Marke](https://blog.linuxmint.com/?p=209) darf ein solches System Linux Mint nennen, den Namen aber nicht im eigenen Namen führen und sich nicht als „Linux Mint Edition“ bezeichnen. Das Logo darf weder im Startbild noch im Startmenü noch im voreingestellten Hintergrund erscheinen. Das Image heißt deshalb „Rastona auf Basis von Linux Mint 22.3“ und zeigt an diesen Stellen eigene Bilder.
 - **Ubuntu**, auf dem Linux Mint beruht: Die [Richtlinie von Canonical](https://canonical.com/legal/intellectual-property-policy) verlangt für veränderte Fassungen von Ubuntu eine Genehmigung oder das Entfernen der Marken samt Neuübersetzung der Pakete. Rechte aus den freien Lizenzen der einzelnen Programme bleiben davon ausdrücklich unberührt. Ob und wieweit die Forderung ein Abbild von Linux Mint trifft, ist ungeklärt. Vor einer breiten Veröffentlichung ist eine Anfrage bei Canonical und beim Projekt Linux Mint zu empfehlen.
 - **Freie Lizenzen** (GPL): Wer das Image weitergibt, muss den Quelltext zugänglich machen. Die Pakete stammen unverändert aus den Quellen von Ubuntu und Linux Mint; der Quelltext von Rastona und dieses Bauverfahren liegen im Repository.
+
+## 5 Prüfstand
+
+Geprüft am 1. Januar 2027 in einer virtuellen Maschine (QEMU ohne Hardwarebeschleunigung) und im Dateisystem des Images.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Prüfsumme des Originals, zwei Spiegel verglichen | stimmt überein |
+| Startmenü mit Sprachwahl über UEFI und über BIOS | erscheint |
+| Start mit Secure Boot bis zum Startbild | gelingt |
+| laufendes System auf Deutsch mit deutscher Tastatur, Begrüßung, Installationssymbol | wie vorgesehen |
+| Sperren vom Startmedium aus | unterbleibt mit Hinweis, da kein Passwort besteht |
+| eigene Bilder während der Installation, Deutsch | erscheinen |
+| `installieren` und `installieren --zurueck` auf dem unveränderten Linux Mint 22.3 | Paketliste danach wie zuvor |
+| vollständige Installation auf eine leere Platte (Versuchs-Image mit 0.83.0) | gelingt, `rastona-live` und das Installationsprogramm sind danach entfernt |
+| Anmeldebild des installierten Systems | „Rastona (Vorgabe)“ ausgewählt, Cinnamon wählbar |
+| Anmelden, Sperren mit Passwort, `rastona pruefen` im installierten System | gelingt, keine Bausteine fehlen |
+| Umstieg dieses Systems auf 0.88.1 über die Pakete | gelingt, die Begrüßung von Linux Mint erscheint in Rastona nicht mehr |
+| Prüfsummen aller 1278 Dateien im Image mit 0.88.1 | stimmen überein |
+| Startbild des installierten Systems mit dem korrigierten Paket | zeigt Rastona |
+
+Ungeprüft sind: echte Rechner, die Installation neben Windows, die Installation mit dem Image der Fassung 0.88.1, die übrigen Sprachen während der Installation, Secure Boot im laufenden Betrieb sowie die digitale Unterschrift der Prüfsummenliste von Linux Mint. Verglichen wurde nur die Prüfsumme selbst.

@@ -32,7 +32,7 @@ cat > "$bau/rastona-vorgabe/DEBIAN/postinst" <<'ENDE'
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/rastona/rastona.plymouth 200
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/rastona/rastona.plymouth 300
     if [ -d /run/systemd/system ]; then update-initramfs -u || true; fi
 fi
 ENDE
