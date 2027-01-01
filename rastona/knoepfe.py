@@ -117,7 +117,8 @@ def liste(nummer=None, grenze=GRENZE):
     Atspi.init()
     Atspi.set_timeout(250, 500)
     S = Atspi.StateType
-    gleich, aktiv = [], []
+    gleich, aktiv, menues = [], [], []
+    klein = {getattr(Atspi.Role, n) for n in ("POPUP_MENU", "MENU", "WINDOW", "LIST", "COMBO_BOX") if hasattr(Atspi.Role, n)}      # ein Hauptfenster heißt FRAME oder DIALOG
     for p in programme(Atspi):
         if time.monotonic() > ende:
             break
@@ -127,7 +128,11 @@ def liste(nummer=None, grenze=GRENZE):
                 w = p.get_child_at_index(i)
                 if not w:
                     continue
-                if eigen:
+                if eigen and w.get_role() in klein:
+                    z = w.get_state_set()
+                    if z.contains(S.SHOWING) and z.contains(S.VISIBLE):
+                        menues.append(w)
+                elif eigen:
                     gleich.append(w)
                 elif w.get_state_set().contains(S.ACTIVE):       # in Flatpak stimmt die Nummer des Vorgangs nicht
                     aktiv.append(w)
@@ -140,6 +145,11 @@ def liste(nummer=None, grenze=GRENZE):
             return abs(r.width - ort[2]) + abs(r.height - ort[3]) + (abs(r.x - ort[0]) + abs(r.y - ort[1])) * (r.x != 0 or r.y != 0)
         except Exception:       # noqa: BLE001
             return 1e9
+    for w in menues:            # ein offenes Menü liegt vor dem Fenster und hält Maus und Tastatur fest
+        r = w.get_extents(Atspi.CoordType.SCREEN)
+        flaeche = r.x, r.y, r.width, r.height
+        if min(flaeche[2:]) > 10 and (gefunden := sichte(sammle(Atspi, w, flaeche, ende), (r.x - 1, r.y - 1, r.width + 2, r.height + 2))):
+            return gefunden
     wahl = sorted(gleich or aktiv, key=abstand)[:1]
     return sichte(sammle(Atspi, wahl[0], ort, ende), ort) if wahl else []
 
