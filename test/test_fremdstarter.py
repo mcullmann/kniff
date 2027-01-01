@@ -31,6 +31,10 @@ class Fremd(unittest.TestCase):
             m = mock.patch.object(fremdstarter.GLib, n, w)
             m.start()
             self.addCleanup(m.stop)
+        self.menue = []
+        m = mock.patch.object(fremdstarter, "menue", lambda: self.menue)
+        m.start()
+        self.addCleanup(m.stop)
         self.gerufen = []
         m = mock.patch.object(fremdstarter.subprocess, "Popen", lambda b, **_: self.gerufen.append(b))
         m.start()
@@ -77,6 +81,41 @@ class Fremd(unittest.TestCase):
         self.assertFalse(fremdstarter.Starter(p).bekannt())
         da.write_text(FREMD, "utf-8")
         self.assertTrue(fremdstarter.Starter(p).bekannt())
+
+    def eingerichtet(self, befehl, name="Firefox", bild="firefox", mehr=""):
+        k = fremdstarter.GLib.KeyFile()
+        t = f"[Desktop Entry]\nType=Application\nName={name}\nIcon={bild}\nExec={befehl}\n{mehr}"
+        k.load_from_data(t, len(t.encode()), fremdstarter.GLib.KeyFileFlags.NONE)
+        i = fremdstarter.Gio.DesktopAppInfo.new_from_keyfile(k)
+        self.menue.append(i)
+        return i
+
+    def test_nach_einem_update_bleibt_das_symbol(self):
+        """Ändert ein Update den Eintrag im Startmenü, gleicht die Kopie auf dem Schreibtisch ihm nicht mehr aufs Byte, startet aber dasselbe."""
+        p = self.lege(FREMD.replace('sh -c "true"', "ls --neu %u"))
+        self.assertEqual(fremdstarter.ansicht(p), ("rechnung.desktop", fremdstarter.NEUTRAL))
+        i = self.eingerichtet("ls --neu %U")
+        # Name und Bild kommen aus dem Startmenü, nicht aus der Datei.
+        self.assertEqual(fremdstarter.ansicht(p), ("Firefox", "firefox"))
+        s = fremdstarter.Starter(p)
+        self.assertTrue(s.bekannt())
+        self.assertFalse(s.vertraut())
+        self.assertIs(s.eintrag()[0], i)
+
+    def test_gleiches_programm_zeigt_sein_symbol_und_fragt(self):
+        self.eingerichtet("ls --writer %U", "Writer", "writer")
+        self.eingerichtet("ls --calc %U", "Calc", "calc")
+        p = self.lege(FREMD.replace('sh -c "true"', "ls --calc /tmp/x"))
+        self.assertEqual(fremdstarter.ansicht(p), ("rechnung.desktop", "calc"))
+        fremdstarter.oeffne(p)
+        self.assertEqual((self.gestartet, len(self.gerufen)), ([], 1))
+
+    def test_huellen_verraten_kein_programm(self):
+        self.eingerichtet('sh -c "ls"')
+        self.assertEqual(fremdstarter.ansicht(self.lege()), ("rechnung.desktop", fremdstarter.NEUTRAL))
+        for befehl, soll in (("env A=1 B=2 ls -l", fremdstarter.shutil.which("ls")), ("env python3 x.py", ""), ("/gibt/es/nicht/ls", ""), ("'offen", ""),
+                             ("flatpak run --branch=stable --command=x org.test.App @@u %U @@", "flatpak:org.test.App"), ("flatpak install x", "")):
+            self.assertEqual(fremdstarter.programm(fremdstarter.aufruf(befehl)), soll, befehl)
 
     def test_startet_den_gezeigten_inhalt(self):
         p = self.lege()

@@ -1,13 +1,15 @@
 """Starter (.desktop-Dateien), die jemand auf den Schreibtisch oder in einen Ordner gelegt hat: Erst fragt Rastona, dann laufen sie.
 
 Dass eine Datei „ausführbar“ ist, zeigt keine Zustimmung: Archive und viele Datenträger bringen das mit. Rastona merkt sich deshalb selbst,
-was die Person erlaubt hat, und erkennt es am Inhalt. Ändert sich die Datei, fragt es wieder. Ohne Frage laufen nur Starter, die genau so
-auch im Startmenü eingerichtet sind, und Verknüpfungen zu bekannten Servern, denn dafür führt Rastona nichts aus der Datei aus.
+was die Person erlaubt hat, und erkennt es am Inhalt. Ändert sich die Datei, fragt es wieder. Ohne Frage laufen nur Starter, die auch im
+Startmenü eingerichtet sind, und Verknüpfungen zu bekannten Servern. Gleicht nur der Befehl einem Eintrag im Startmenü, etwa weil ein Update
+den Eintrag geändert hat, läuft dieser Eintrag; aus der Datei gelten dann weder Name noch Bild noch Befehl.
 """
 import hashlib
 import json
 import os
 import shlex
+import shutil
 import signal
 import stat
 import subprocess
@@ -19,7 +21,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import einstellungen, server, zuruf  # noqa: E402
+from . import einstellungen, programme, server, zuruf  # noqa: E402
 from .sichtbar import sichtbar  # noqa: E402
 
 GRENZE = 1_000_000      # größere Dateien sind keine Starter
@@ -28,6 +30,35 @@ SERVERSTART = "/usr/bin/rastona terminal --server %k"       # so schreibt sie se
 NEUTRAL = "application-x-executable"
 # Startet in Rastona nicht mit: Die Begrüßung von Linux Mint läge über „Erste Schritte“ und erklärt Cinnamon; im Startmenü steht sie weiter.
 RUHT = ("mintwelcome.desktop",)
+# Starten nur etwas anderes; ihr Name sagt nicht, welches Programm gemeint ist.
+HUELLEN = {"env", "sh", "bash", "dash", "zsh", "python", "python3", "perl", "flatpak", "snap", "wine", "pkexec", "sudo", "xdg-open", "gio", "gtk-launch"}
+
+
+def aufruf(befehl):
+    """Eine Startzeile als Liste, ohne vorangestellte Umgebungswerte und ohne Platzhalter wie %U"""
+    try:
+        w = shlex.split(befehl or "")
+    except ValueError:
+        return []
+    return [x.replace("%%", "%") for x in w if not (len(x) == 2 and x[0] == "%" and x[1] != "%")]
+
+
+def programm(w):
+    """Woran man das Programm einer Startzeile erkennt: der volle Weg oder, bei einem Flatpak, dessen Kennung. Leer, wenn es offen bleibt."""
+    if w and os.path.basename(w[0]) == "env":       # Snaps: env BAMF_DESKTOP_FILE_HINT=… /snap/bin/firefox
+        w = w[1:]
+        while w and "=" in w[0] and w[0][0] not in "-/":
+            w = w[1:]
+    if not w:
+        return ""
+    if os.path.basename(w[0]) == "flatpak" and w[1:2] == ["run"]:
+        return next(("flatpak:" + x for x in w[2:] if not x.startswith(("-", "@@"))), "")
+    return "" if os.path.basename(w[0]) in HUELLEN else shutil.which(w[0]) or ""
+
+
+def menue():
+    """Alle Einträge des Startmenüs, auch die dort nicht gezeigten"""
+    return programme.brauchbar(Gio.AppInfo.get_all())
 
 
 def datei():
@@ -47,7 +78,7 @@ class Starter:
 
     def __init__(self, pfad):
         self.pfad = os.path.abspath(pfad)
-        self.info, self.roh, self.mit_ort = None, "", False
+        self.info, self.roh, self.mit_ort, self.passend = None, "", False, None
         try:
             # Ohne O_NONBLOCK wartete das Öffnen einer Pipe, bis jemand hineinschreibt.
             with open(self.pfad, "rb", opener=lambda p, art: os.open(p, art | os.O_NONBLOCK)) as f:
@@ -99,15 +130,34 @@ class Starter:
                             pass
         return False
 
-    def bekannt(self):
+    def vertraut(self):
+        """Gilt die Datei selbst, mit Name, Bild und Befehl darin?"""
         return self.info is not None and (self.kennung() in gemerkte() or self.ist_eingerichtet() or self.ist_server())
+
+    def eintrag(self):
+        """(Eintrag im Startmenü, gleicher Befehl?): welches eingerichtete Programm diese Datei startet, sonst (None, False)"""
+        if self.passend is None:
+            self.passend = None, False
+            w = [] if self.info is None or self.mit_ort else aufruf(self.roh)
+            p, beste = programm(w), -1
+            for i in menue() if w else ():
+                v = aufruf(i.get_commandline())
+                if v == w:
+                    self.passend = i, True
+                    break
+                # Sonst wenigstens dasselbe Programm; von mehreren Einträgen (LibreOffice) der mit den meisten gleichen Angaben.
+                if p and programm(v) == p and (gleich := len(set(v) & set(w))) > beste:
+                    self.passend, beste = (i, False), gleich
+        return self.passend
+
+    def bekannt(self):
+        return self.vertraut() or self.eintrag()[1]
 
     def name(self):
         return self.info.get_display_name() if self.info else ""
 
     def bild(self):
-        b = self.info.get_icon() if self.info else None
-        return b.to_string() if b else "text-x-generic"
+        return symbol(self.info, "text-x-generic")
 
     def befehl(self):
         return sichtbar(self.info.get_commandline() or "")
@@ -120,19 +170,29 @@ class Starter:
         os.chdir(Path.home())
         if self.roh == SERVERSTART:
             subprocess.Popen([*zuruf.rastona(), "terminal", "--server", self.pfad], stdin=subprocess.DEVNULL, start_new_session=True)
-        else:
+        elif self.vertraut():
             self.info.launch([], None)
+        else:       # nur der Befehl ist bekannt: Es läuft der Eintrag aus dem Startmenü
+            self.eintrag()[0].launch([], None)
+
+
+def symbol(info, sonst):
+    b = info.get_icon() if info else None
+    return b.to_string() if b else sonst
 
 
 def ansicht(pfad):
-    """(Name, Symbol) für den Schreibtisch. Was noch niemand erlaubt hat, steht dort mit seinem Dateinamen und einem Symbol für Programme:
-    Name und Bild aus der Datei könnten sonst ein Dokument vortäuschen."""
+    """(Name, Symbol) für den Schreibtisch. Was noch niemand erlaubt hat, steht dort mit seinem Dateinamen und dem Symbol, das
+    sein Programm im Startmenü hat, sonst mit einem für Programme: Name und Bild aus der Datei könnten ein Dokument vortäuschen."""
     name = os.path.basename(pfad)
     try:
         s = Starter(pfad)
         if s.info is None:
             return name, "text-x-generic"
-        return (s.name(), s.bild()) if s.bekannt() else (name, NEUTRAL)
+        if s.vertraut():
+            return s.name(), s.bild()
+        i, gleich = s.eintrag()
+        return i.get_display_name() if gleich else name, symbol(i, NEUTRAL)
     except Exception as f:      # noqa: BLE001  Auf dem Schreibtisch kann alles liegen; keine Datei darf ihn verhindern.
         print("rastona: Starter", ascii(name), "ist nicht lesbar:", repr(f), file=sys.stderr)
         return name, "text-x-generic"
