@@ -192,6 +192,7 @@ class Kern(QObject):
         self.rechne_skin()
         self.ideen = Ideen(self)
         self.ideen.diktatGeaendert.connect(lambda: self.auskunft.auffrischen("diktat"))
+        self.ideen.diktatGeaendert.connect(lambda: self.hilfen.diktat_da())
         self.tisch = Schreibtisch(self)
         self.x.geaendert.connect(self.lies_fenster)
         self.weiche = QTimer(self, singleShot=True, interval=120)
@@ -1514,7 +1515,7 @@ class Kern(QObject):
             self.starte_rastona("verschluesseln")
         elif aktion == "faecher-zu":
             self.starte_rastona("verschluesseln", "--schliesse")
-        elif aktion in ("lupe", "lupe-kleiner", "vorlesen", "vorleser", "bildtastatur", "lineal", "verweilen"):
+        elif aktion in ("lupe", "lupe-kleiner", "vorlesen", "vorleser", "bildtastatur", "lineal", "verweilen", "untertitel", "ruhigehand", "eintaste"):
             self.hilfen.tue(aktion)
         elif aktion == "terminal":
             t = self.terminal()

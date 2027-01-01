@@ -164,7 +164,7 @@
  "rastona/qml/Zeitlauf.qml": "cba35d05bb264da899073f0ca97831cbccae0e92b442fd7d6426a6d46ccafbec",
  "rastona/qml/qmldir": "c6ae31183a1a616d354b19f854ed3f894d7fca6e13de89d7c024fc4f47751dff",
  "paket/sprachen": "38fe679535f0fabb1806874d0e2cf71b364a3f22c29efedd2fe90f96bac7d0d9",
- "sprachen/kein-text.jsonl": "998519a3578a6efea073af98d9fe26be5dca41dbe3bdb675f786fa9145d861e8",
+ "sprachen/kein-text.jsonl": "9bdbf8787be793f7f9ee682ff642e29fe4fdd9f1998c4bd9eaf815eaf8169cc1",
  "sprachen/doch-text.jsonl": "fb100f2dcf39729a3b51a48e0a8c92482b9878bd3702a7d5a1c801443302c30d",
  "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
  "test/test_ablage.py": "084118dee63da5bcc10a103e2635b5a69cf01ada452a734205267cb66ae00ee4",

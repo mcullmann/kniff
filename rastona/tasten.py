@@ -23,7 +23,7 @@ VORGABE = {
     "XF86AudioRaiseVolume": "lauter", "XF86AudioLowerVolume": "leiser", "XF86AudioMute": "stumm", "XF86AudioPlay": "medien-PlayPause",
     "XF86AudioNext": "medien-Next", "XF86AudioPrev": "medien-Previous", "XF86MonBrightnessUp": "heller", "XF86MonBrightnessDown": "dunkler",
     "XF86PowerOff": "netztaste",
-    "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Win+minus": "lupe-kleiner", "Win+Umschalt+h": "vorlesen", "Win+Strg+Return": "vorleser", "Win+Strg+o": "bildtastatur", "Win+Strg+u": "einstellungen-hilfe", "Strg+Umschalt+Escape": "aufgaben",
+    "Win+period": "zeichen", "Win+x": "schnellmenue", "Win+m": "schreibtisch", "Win+plus": "lupe", "Win+minus": "lupe-kleiner", "Win+Umschalt+h": "vorlesen", "Win+Strg+Return": "vorleser", "Win+Strg+o": "bildtastatur", "Win+Strg+l": "untertitel", "Win+Strg+u": "einstellungen-hilfe", "Strg+Umschalt+Escape": "aufgaben",
 }
 VORGABE |= {f"Win+{i}": f"programm-{i}" for i in range(1, 10)} | {f"Win+Strg+{i}": f"server-{i}" for i in range(1, 10)} | {f"Win+Alt+{i}": f"einfuegen-{i}" for i in range(1, 10)}
 
@@ -59,7 +59,7 @@ AKTIONEN = [
         + [(f"programm-{i}", f"Programm {i} der Leiste") for i in range(1, 10)] + [(f"server-{i}", f"Server {i}") for i in range(1, 10)] + [(f"einfuegen-{i}", f"Platz {i} der Zwischenablage einfügen") for i in range(1, 10)]),
     ("Leichter bedienen", [
         ("lupe", "Lupe: an und größer"), ("lupe-kleiner", "Lupe: kleiner und aus"), ("vorlesen", "Markierten Text vorlesen, noch einmal: aufhören"), ("vorleser", "Bildschirm vorlesen an und aus"),
-        ("bildtastatur", "Tastatur auf dem Bildschirm"), ("lineal", "Leselineal"), ("verweilen", "Klicken durch Stillhalten"), ("einstellungen-hilfe", "Einstellungen: Leichter bedienen")]),
+        ("bildtastatur", "Tastatur auf dem Bildschirm"), ("lineal", "Leselineal"), ("verweilen", "Klicken durch Stillhalten"), ("untertitel", "Live-Untertitel an und aus"), ("ruhigehand", "Ruhige Hand an und aus"), ("eintaste", "Eine Taste genügt: an und aus"), ("einstellungen-hilfe", "Einstellungen: Leichter bedienen")]),
     ("Aufnehmen", [
         ("foto", "Bildschirmfoto"), ("ausschnitt", "Bildschirmfoto von einem Bereich"), ("bemalen", "Bildschirmfoto machen und bemalen"), ("schirmmalen", "Auf dem Bildschirm malen"), ("fensterfoto", "Bildschirmfoto vom Fenster"),
         ("text", "Text aus einem Bild kopieren"), ("film", "Bildschirm aufnehmen, noch einmal: beenden"),

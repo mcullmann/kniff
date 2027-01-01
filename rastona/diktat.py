@@ -261,7 +261,7 @@ def parakeet():
     return lambda ton: " ".join(t for t in map(lies, stuecke(ton)) if t)
 
 
-def whisper(sprache):
+def whisper(sprache, schnell=False):
     motor, m = orte("whisper")
     sys.path.insert(0, str(motor))
     import _pywhispercpp as w
@@ -274,6 +274,8 @@ def whisper(sprache):
         p.language = sprache
         p.n_threads = min(os.cpu_count() or 2, 8)
         p.no_timestamps = True
+        if schnell:             # sonst rechnet Whisper immer für 30 Sekunden; 50 Schritte sind eine Sekunde, mit weniger Luft leidet der Text
+            p.audio_ctx = min(1500, max(384, len(ton) * 75 // 16000 + 64))
         p.print_progress = p.print_realtime = p.print_timestamps = False
         if w.whisper_full(c, p, ton, len(ton)):
             raise RuntimeError("Die Spracherkennung ist gescheitert.")
@@ -284,8 +286,8 @@ def whisper(sprache):
     return lies
 
 
-def erkenner(modell, sprache):
-    lies = parakeet() if modell == "parakeet" else whisper(sprache)
+def erkenner(modell, sprache, schnell=False):
+    lies = parakeet() if modell == "parakeet" else whisper(sprache, schnell)
     import numpy as np
 
     def hoere(daten):
@@ -296,12 +298,13 @@ def erkenner(modell, sprache):
     return hoere
 
 
-def bleibe(sprache, modell, ein, aus):
+def bleibe(sprache, modell, ein, aus, schnell=False):
     """Lädt einmal und beantwortet dann jedes Diktat. Hinein: vier Bytes Länge (little endian) und der Ton. Heraus: je eine Zeile JSON mit „text“ oder „fehler“.
 
     Rastona startet das beim Drücken der Tasten, damit das Laden schon während des Sprechens läuft. Es endet mit der Eingabe.
+    schnell: für kurze Stücke laufender Sprache (Live-Untertitel), etwas ungenauer.
     """
-    hoere = erkenner(modell, sprache)
+    hoere = erkenner(modell, sprache, schnell)
     while len(kopf := ein.read(4)) == 4:
         daten = ein.read(struct.unpack("<I", kopf)[0])
         try:
@@ -323,8 +326,8 @@ def main(a):
         laden(a[1] if len(a) > 1 else wahl())
     elif a[:1] == ["hoere"] and len(a) > 1:
         print(erkenner(a[2] if len(a) > 2 else wahl(), a[1])(sys.stdin.buffer.read()))
-    elif a[:1] == ["bleibe"] and len(a) == 3:
-        bleibe(a[1], a[2], sys.stdin.buffer, sys.stdout)
+    elif a[:1] == ["bleibe"] and (len(a) == 3 or len(a) == 4 and a[3] == "schnell"):
+        bleibe(a[1], a[2], sys.stdin.buffer, sys.stdout, len(a) == 4)
     else:
         print(__doc__)
         return 1

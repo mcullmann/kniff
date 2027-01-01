@@ -26,6 +26,7 @@ gut | schrift:emoji | smileys | bunte Smileys | fonts-noto-color-emoji | google-
 gut | schrift:carlito | office | Dokumente mit „Calibri“ anzeigen | fonts-crosextra-carlito | google-carlito-fonts | ttf-carlito | google-carlito-fonts | font-crosextra-carlito-ttf | font-carlito
 gut | schrift:caladea | office | Dokumente mit „Cambria“ anzeigen | fonts-crosextra-caladea | google-crosextra-caladea-fonts | ttf-caladea | google-caladea-fonts | font-crosextra-caladea-ttf | !
 gut | schrift:liberation sans | office | Dokumente mit „Arial“ und „Times New Roman“ anzeigen | fonts-liberation | liberation-sans-fonts liberation-serif-fonts liberation-mono-fonts | ttf-liberation | liberation-fonts | liberation-fonts-ttf | font-liberation
+gut | gir:Atspi-2.0 | kern | Knöpfe finden für „Eine Taste genügt“, Lupe folgt der Schrift | gir1.2-atspi-2.0 | at-spi2-core | at-spi2-core | typelib-1_0-Atspi-2_0 | at-spi2-core | at-spi2-core
 gut | gir:Vte-2.91 | terminal | Terminal | gir1.2-vte-2.91 | vte291 | vte3 | typelib-1_0-Vte-2.91 | vte3 | vte3
 gut | bef:ssh | terminal | Server im Terminal | openssh-client | openssh-clients | openssh | openssh-clients | openssh | openssh-client-default
 gut | bef:bwrap | kern | fremde Dateien und KI-Helfer abschotten | bubblewrap | bubblewrap | bubblewrap | bubblewrap | bubblewrap | bubblewrap

@@ -7,8 +7,10 @@
    "werte": {"hilfe.blitz": true, "hilfe.mono": true, "meldung.dauer": 15}},
   {"id": "maus", "name": "Klicken fällt mir schwer", "text": "Maus stillhalten genügt, und die Tastatur steht auf dem Bildschirm", "bild": "maus",
    "werte": {"hilfe.verweilen": true, "hilfe.bildtastatur": true}},
-  {"id": "tippen", "name": "Meine Hände zittern", "text": "Versehentliche Anschläge zählen nicht, Tasten gehen nacheinander", "bild": "tastatur",
-   "werte": {"hilfe.prellen": true, "hilfe.einrasten": true, "maus.schuetteln": false}},
+  {"id": "tippen", "name": "Meine Hände zittern", "text": "Der Zeiger bleibt ruhig, doppelte Klicks und Anschläge zählen nicht", "bild": "tastatur",
+   "werte": {"hilfe.ruhigehand": true, "hilfe.prellen": true, "hilfe.einrasten": true, "maus.schuetteln": false}},
+  {"id": "eintaste", "name": "Ich kann mich kaum bewegen", "text": "Ein Rahmen wandert über den Bildschirm, deine Taste wählt aus", "bild": "ziel",
+   "werte": {"hilfe.eintaste": true}},
   {"id": "lesen", "name": "Lesen strengt mich an", "text": "Leselineal, größere Schrift, nichts bewegt sich", "bild": "text",
    "werte": {"hilfe.lineal": true, "schrift.groesse": 120, "hilfe.ruhe": true}}
 ]

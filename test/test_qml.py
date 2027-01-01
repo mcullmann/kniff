@@ -46,6 +46,8 @@ class ReinerText(unittest.TestCase):
                     self.assertIn(d.name, eigene, stelle + ": bitte Kurzhinweis nehmen")
                 elif m[1] in ("TextEdit", "TextArea"):       # deren Vorgabe ist schon reiner Text
                     self.assertNotRegex(t[m.end():i], r"textFormat:\s*\w+\.(Auto|Rich|Styled|Markdown)Text", stelle)
+                elif d.name == "Untertitel.qml":             # zwei Helligkeiten in einem Satz; Gesprochenes wird vorher entschärft
+                    self.assertEqual((WURZEL / "rastona/untertitel.py").read_text("utf-8").count("html.escape("), 2)
                 else:
                     self.assertRegex(t[m.end():i], r"textFormat:\s*Text\.PlainText", stelle)
             self.assertNotRegex(t, r"ToolTip\.text", d.name)

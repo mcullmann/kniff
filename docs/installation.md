@@ -240,6 +240,7 @@ Nicht geprüft sind openSUSE, die Paketquelle von Linux Mint, vollständige Arbe
 | Grundausstattung | Schriften finden | `fontconfig` | `fontconfig` | `fontconfig` | `fontconfig` | `fontconfig` | `fontconfig` |
 | Grundausstattung | eigene Befehle ausführen | enthalten | `bash` | `bash` | `bash` | `bash` | `bash` |
 | Grundausstattung | Text anzeigen | `fonts-dejavu-core` | `dejavu-sans-fonts`, `dejavu-sans-mono-fonts` | `ttf-dejavu` | `dejavu-fonts` | `dejavu-fonts-ttf` | `font-dejavu` |
+| Grundausstattung | Knöpfe finden für „Eine Taste genügt“, Lupe folgt der Schrift | `gir1.2-atspi-2.0` | `at-spi2-core` | `at-spi2-core` | `typelib-1_0-Atspi-2_0` | `at-spi2-core` | `at-spi2-core` |
 | Grundausstattung | fremde Dateien und KI-Helfer abschotten | `bubblewrap` | `bubblewrap` | `bubblewrap` | `bubblewrap` | `bubblewrap` | `bubblewrap` |
 | Grundausstattung | Schatten und Durchsichtigkeit | `picom` | `picom` | `picom` | `picom` | `picom` | `picom` |
 | Grundausstattung | Aussehen der Programme | `xsettingsd` | `xsettingsd` | `xsettingsd` | `xsettingsd` | `xsettingsd` | `xsettingsd` |

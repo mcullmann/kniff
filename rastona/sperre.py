@@ -370,7 +370,7 @@ def ohne_sperre():
     from .einstellungen import ordner
     try:
         s = json.loads((ordner() / "einstellungen.json").read_text("utf-8"))["system"]
-        return bool(s.get("hilfe.bildtastatur") and s.get("hilfe.ohnesperre"))
+        return bool((s.get("hilfe.bildtastatur") or s.get("hilfe.eintaste")) and s.get("hilfe.ohnesperre"))
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return False
 

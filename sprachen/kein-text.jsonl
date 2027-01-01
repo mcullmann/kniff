@@ -859,3 +859,13 @@
 ["rastona/qml/ErsteSchritte.qml", "Ablauf"]
 ["rastona/qml/ErsteSchritte.qml", "Paare"]
 ["rastona/lernstand.py", "Quiz"]
+"Rastona-Ruhige-Hand"
+"Rastona-Untertitel"
+"Rastona-Eine-Taste"
+"Rastona-Eine-Taste-Rahmen"
+"Rastona-Eine-Taste-Platz"
+"Ruhigehand"
+"Eintaste"
+"Default Source:"
+"Default Sink:"
+["rastona/hilfsfenster.py", "Untertitel"]

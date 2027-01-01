@@ -54,6 +54,9 @@ FocusScope {
         if (!wenn) {
             return true;
         }
+        if (wenn.includes("|")) {
+            return wenn.split("|").some(gilt);
+        }
         if (wenn.includes("!=")) {
             const [k, w] = wenn.split("!=");
             return String(R.werte[k]) !== w && gilt(bedingungen[k]);
@@ -284,6 +287,7 @@ FocusScope {
         anchors { left: spalte.right; right: parent.right; bottom: parent.bottom }
         height: offen ? innen.implicitHeight + 24 : 0
         clip: true
+        visible: offen          // sonst finden Vorlesen und „Eine Taste genügt“ die Knöpfe darin
         color: Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .16))
         onFragtChanged: if (fragt) ja.forceActiveFocus()
         Keys.onEscapePressed: if (fragt) Schirme.zurueck()

@@ -467,7 +467,7 @@ msgstr ""
 msgid "Bildschirm aufnehmen"
 msgstr "Grabar la pantalla"
 
-#: rastona/aufnehmen.py
+#: rastona/aufnehmen.py rastona/eintaste.py
 msgid "Es ist kein Fenster offen."
 msgstr "No hay ninguna ventana abierta."
 
@@ -965,7 +965,7 @@ msgstr "Predeterminado"
 msgid "Vom System übernommen"
 msgstr "Igual que el sistema"
 
-#: rastona/auskunft.py rastona/qml/Sortierliste.qml rastona/qml/WidgetKarte.qml rastona/qml/anfang/ULabyrinth.qml
+#: rastona/auskunft.py rastona/eintaste.py rastona/qml/Sortierliste.qml rastona/qml/WidgetKarte.qml rastona/qml/anfang/ULabyrinth.qml
 msgid "Nach oben"
 msgstr "Hacia arriba"
 
@@ -1732,7 +1732,7 @@ msgstr "En uso"
 msgid "Geladen"
 msgstr "Descargado"
 
-#: rastona/auskunft.py rastona/qml/Setupwahl.qml rastona/qml/backup/Rueckweg.qml rastona/qml/dateien/Inhalt.qml rastona/qml/einstellungen/Automatik.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Sichern.qml
+#: rastona/auskunft.py rastona/eintaste.py rastona/qml/Setupwahl.qml rastona/qml/backup/Rueckweg.qml rastona/qml/dateien/Inhalt.qml rastona/qml/einstellungen/Automatik.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Löschen"
 msgstr "Borrar"
 
@@ -1757,7 +1757,7 @@ msgstr " (recomendado)"
 msgid "{0} Beim Diktieren braucht es etwa {1} GB Arbeitsspeicher."
 msgstr "{0} Al dictar necesita unos {1} GB de memoria."
 
-#: rastona/auskunft.py rastona/diktat.py rastona/qml/Diktat.qml
+#: rastona/auskunft.py rastona/diktat.py rastona/hilfen.py rastona/qml/Diktat.qml
 msgid "Für diesen Rechner gibt es noch keine Spracherkennung."
 msgstr "Para este ordenador todavía no hay reconocimiento de voz."
 
@@ -2982,7 +2982,7 @@ msgstr "Esc"
 msgid "Entf"
 msgstr "Supr"
 
-#: rastona/bildtastatur.py rastona/qml/anfang/Tastenbild.qml rastona/qml/anfang/USchreiben.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/tasten.py rastona/terminal.py
+#: rastona/bildtastatur.py rastona/eintaste.py rastona/qml/anfang/Tastenbild.qml rastona/qml/anfang/USchreiben.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/tasten.py rastona/terminal.py
 msgid "Eingabe"
 msgstr "Intro"
 
@@ -3015,7 +3015,7 @@ msgstr "Alt"
 msgid "Menü"
 msgstr "Menú"
 
-#: rastona/bildtastatur.py rastona/qml/Tastaturkarte.qml rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/anfang/UFinger.qml rastona/qml/anfang/USchreiben.qml rastona/qml/dateien/Kasten.qml rastona/qml/fresser/Kacheln.qml rastona/tasten.py
+#: rastona/bildtastatur.py rastona/daten/system.json rastona/qml/Tastaturkarte.qml rastona/qml/Tipps.js rastona/qml/anfang/Tastenbild.qml rastona/qml/anfang/UFinger.qml rastona/qml/anfang/USchreiben.qml rastona/qml/dateien/Kasten.qml rastona/qml/fresser/Kacheln.qml rastona/tasten.py
 msgid "Leertaste"
 msgstr "Espacio"
 
@@ -3394,7 +3394,7 @@ msgstr "Ya puedes desconectar «{0}»."
 msgid "„{0}“ ist getrennt."
 msgstr "«{0}» está desconectado."
 
-#: rastona/dateien.py rastona/qml/WidgetListe.qml
+#: rastona/dateien.py rastona/eintaste.py rastona/qml/WidgetListe.qml
 msgid "Leer"
 msgstr "Vacío"
 
@@ -3898,7 +3898,7 @@ msgstr "Así pulsas botones y eliges cosas."
 msgid "Klick, Linksklick, anklicken"
 msgstr "Clic, clic izquierdo, pinchar"
 
-#: rastona/daten/anfang.json rastona/verweilen.py
+#: rastona/daten/anfang.json rastona/eintaste.py rastona/verweilen.py
 msgid "Doppelklick"
 msgstr "Doble clic"
 
@@ -3910,7 +3910,7 @@ msgstr "Hacer clic dos veces seguidas, rápido, sin mover el ratón."
 msgid "Du öffnest damit Dateien und Ordner."
 msgstr "Así abres archivos y carpetas."
 
-#: rastona/daten/anfang.json rastona/daten/system.json rastona/verweilen.py
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/eintaste.py rastona/verweilen.py
 msgid "Rechtsklick"
 msgstr "Clic derecho"
 
@@ -3971,7 +3971,7 @@ msgstr "Te muestra: aquí aparecerá la próxima letra."
 msgid "Cursor"
 msgstr "Cursor de texto"
 
-#: rastona/daten/anfang.json rastona/qml/bemalen/Bemalen.qml
+#: rastona/daten/anfang.json rastona/daten/system.json rastona/qml/bemalen/Bemalen.qml
 msgid "Eingabetaste"
 msgstr "Tecla Intro"
 
@@ -7605,6 +7605,86 @@ msgstr "Elige un aspecto para el día y otro para la noche."
 msgid "Das Nachtlicht unter „Bildschirme“ macht das Bild abends wärmer."
 msgstr "La luz nocturna, en «Pantallas», da un tono más cálido por la noche."
 
+#: rastona/daten/anleitungen.json
+msgid "Maus bei zitternder Hand"
+msgstr "El ratón cuando tiembla la mano"
+
+#: rastona/daten/anleitungen.json
+msgid "Der Mauszeiger bleibt ruhig, auch wenn deine Hand zittert."
+msgstr "El puntero se queda quieto aunque te tiemble la mano."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Leichter bedienen“ und schalte „Ruhige Hand“ ein."
+msgstr "Abre «Más fácil de usar» y activa «Mano firme»."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähl darunter, wie stark deine Hand zittert."
+msgstr "Elige debajo cuánto te tiembla la mano."
+
+#: rastona/daten/anleitungen.json
+msgid "Klickst du aus Versehen zweimal, zählt das nur einmal."
+msgstr "Si haces clic dos veces sin querer, solo cuenta una."
+
+#: rastona/daten/anleitungen.json
+msgid "Folgt der Zeiger zu langsam? Dann stell „Ein wenig“ ein."
+msgstr "¿El puntero te sigue muy despacio? Entonces elige «Un poco»."
+
+#: rastona/daten/anleitungen.json rastona/daten/neues.json
+msgid "Alles mit einer Taste"
+msgstr "Todo con una tecla"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Rahmen wandert über den Bildschirm. Deine Taste wählt aus."
+msgstr "Un marco se mueve por la pantalla. Tu tecla elige."
+
+#: rastona/daten/anleitungen.json
+msgid "Schalte in „Leichter bedienen“ „Alles mit einer einzigen Taste“ ein."
+msgstr "En «Más fácil de usar», activa «Todo con una sola tecla»."
+
+#: rastona/daten/anleitungen.json
+msgid "Warte, bis der Rahmen auf dem Richtigen steht. Drück dann die Leertaste."
+msgstr "Espera a que el marco esté en el sitio correcto. Entonces pulsa la barra espaciadora."
+
+#: rastona/daten/anleitungen.json
+msgid "„Knöpfe im Fenster“ klickt, „Schreiben“ tippt, „Programm öffnen“ startet etwas."
+msgstr "«Botones de la ventana» hace clic, «Escribir» escribe, «Abrir programa» inicia algo."
+
+#: rastona/daten/anleitungen.json
+msgid "Dreimal schnell Esc beendet alles wieder."
+msgstr "Pulsar Esc tres veces seguidas lo termina todo."
+
+#: rastona/daten/anleitungen.json
+msgid "Auch eine Maustaste geht. So passt jeder Taster, der wie eine Maus klickt."
+msgstr "También sirve un botón del ratón. Así vale cualquier pulsador que haga clic como un ratón."
+
+#: rastona/daten/anleitungen.json
+msgid "Mitlesen, was gesprochen wird"
+msgstr "Leer lo que se dice"
+
+#: rastona/daten/anleitungen.json
+msgid "Videos und Anrufe bekommen Untertitel. Alles bleibt auf deinem Rechner."
+msgstr "Los vídeos y las llamadas tienen subtítulos. Todo se queda en tu ordenador."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück {t:untertitel}."
+msgstr "Pulsa {t:untertitel}."
+
+#: rastona/daten/anleitungen.json
+msgid "Beim ersten Mal lädt Rastona die Spracherkennung."
+msgstr "La primera vez, Rastona descarga el reconocimiento de voz."
+
+#: rastona/daten/anleitungen.json
+msgid "Starte ein Video. Unten steht, was gesprochen wird."
+msgstr "Pon un vídeo. Abajo aparece lo que se dice."
+
+#: rastona/daten/anleitungen.json
+msgid "Die gleichen Tasten schalten es wieder aus."
+msgstr "Las mismas teclas lo apagan."
+
+#: rastona/daten/anleitungen.json
+msgid "Es geht auch mit dem Mikrofon. Dann liest du mit, was im Raum gesprochen wird."
+msgstr "También funciona con el micrófono. Así lees lo que se dice en la habitación."
+
 #: rastona/daten/anleitungen.json rastona/daten/neues.json rastona/daten/system.json rastona/hilfen.py rastona/qml/Rundgang.qml rastona/qml/Tipps.js rastona/qml/anfang/Startseite.qml rastona/qml/einstellungen/Start.qml rastona/tasten.py
 msgid "Leichter bedienen"
 msgstr "Más fácil de usar"
@@ -7984,6 +8064,10 @@ msgstr "Mostrar documentos con «Cambria»"
 #: rastona/daten/bausteine.txt
 msgid "Dokumente mit „Arial“ und „Times New Roman“ anzeigen"
 msgstr "Mostrar documentos con «Arial» y «Times New Roman»"
+
+#: rastona/daten/bausteine.txt
+msgid "Knöpfe finden für „Eine Taste genügt“, Lupe folgt der Schrift"
+msgstr "Encontrar botones para «Basta una tecla», la lupa sigue el texto"
 
 #: rastona/daten/bausteine.txt
 msgid "Server im Terminal"
@@ -8436,8 +8520,16 @@ msgid "Meine Hände zittern"
 msgstr "Me tiemblan las manos"
 
 #: rastona/daten/hilfen.json
-msgid "Versehentliche Anschläge zählen nicht, Tasten gehen nacheinander"
-msgstr "Las pulsaciones sin querer no cuentan, las teclas van una tras otra"
+msgid "Der Zeiger bleibt ruhig, doppelte Klicks und Anschläge zählen nicht"
+msgstr "El puntero se queda quieto, los clics y teclas dobles no cuentan"
+
+#: rastona/daten/hilfen.json
+msgid "Ich kann mich kaum bewegen"
+msgstr "Apenas puedo moverme"
+
+#: rastona/daten/hilfen.json
+msgid "Ein Rahmen wandert über den Bildschirm, deine Taste wählt aus"
+msgstr "Un marco se mueve por la pantalla, tu tecla elige"
 
 #: rastona/daten/hilfen.json
 msgid "Lesen strengt mich an"
@@ -11217,6 +11309,26 @@ msgstr ""
 msgid "In dieser Freigabestufe darf der KI-Helfer keine Programme bedienen. Das ändert nur der Mensch in Rastona."
 msgstr "En este nivel de permiso el asistente de IA no puede manejar programas. Solo la persona puede cambiarlo en Rastona."
 
+#: rastona/daten/neues.json rastona/daten/system.json rastona/hilfen.py
+msgid "Live-Untertitel"
+msgstr "Subtítulos en directo"
+
+#: rastona/daten/neues.json
+msgid "Was in Videos und Anrufen gesprochen wird, steht als Text auf dem Bildschirm."
+msgstr "Lo que se dice en vídeos y llamadas aparece como texto en la pantalla."
+
+#: rastona/daten/neues.json
+msgid "Ein Rahmen wandert über den Bildschirm, und eine einzige Taste wählt aus."
+msgstr "Un marco se mueve por la pantalla y una sola tecla elige."
+
+#: rastona/daten/neues.json rastona/daten/system.json
+msgid "Ruhige Hand"
+msgstr "Mano firme"
+
+#: rastona/daten/neues.json
+msgid "Zittert deine Hand, bleibt der Mauszeiger trotzdem ruhig."
+msgstr "Aunque te tiemble la mano, el puntero se queda quieto."
+
 #: rastona/daten/neues.json
 msgid "Zehn neue Widgets"
 msgstr "Diez widgets nuevos"
@@ -11365,19 +11477,19 @@ msgstr "Lugar de la barra"
 msgid "Klick auf den kleinen Bildschirm: Dort steht dann die Leiste."
 msgstr "Haz clic en la pantallita: ahí estará entonces la barra."
 
-#: rastona/daten/optionen.json rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml
+#: rastona/daten/optionen.json rastona/daten/system.json rastona/eintaste.py rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml
 msgid "Unten"
 msgstr "Abajo"
 
-#: rastona/daten/optionen.json rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml
+#: rastona/daten/optionen.json rastona/daten/system.json rastona/eintaste.py rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml
 msgid "Oben"
 msgstr "Arriba"
 
-#: rastona/daten/optionen.json rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml rastona/regeln.py
+#: rastona/daten/optionen.json rastona/eintaste.py rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml rastona/regeln.py
 msgid "Links"
 msgstr "Izquierda"
 
-#: rastona/daten/optionen.json rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml rastona/regeln.py
+#: rastona/daten/optionen.json rastona/eintaste.py rastona/qml/Leiste.qml rastona/qml/Leistenplatz.qml rastona/qml/WDateien.qml rastona/regeln.py
 msgid "Rechts"
 msgstr "Derecha"
 
@@ -11942,7 +12054,7 @@ msgstr "Clic con la rueda en un programa"
 msgid "Neues Fenster"
 msgstr "Ventana nueva"
 
-#: rastona/daten/optionen.json rastona/qml/anfang/UKlickfalle.qml rastona/tasten.py
+#: rastona/daten/optionen.json rastona/eintaste.py rastona/qml/anfang/UKlickfalle.qml rastona/tasten.py
 msgid "Fenster schließen"
 msgstr "Cerrar ventana"
 
@@ -12074,11 +12186,11 @@ msgstr "Más espera ayuda si aparece demasiadas veces sola."
 msgid "Größe des Startmenüs"
 msgstr "Tamaño del menú Inicio"
 
-#: rastona/daten/optionen.json rastona/daten/system.json
+#: rastona/daten/optionen.json rastona/daten/system.json rastona/eintaste.py
 msgid "Klein"
 msgstr "Pequeño"
 
-#: rastona/daten/optionen.json rastona/daten/system.json
+#: rastona/daten/optionen.json rastona/daten/system.json rastona/eintaste.py
 msgid "Groß"
 msgstr "Grande"
 
@@ -12912,7 +13024,7 @@ msgstr "Programas con sonido"
 msgid "Gerade spielt kein Programm Ton ab."
 msgstr "Ahora mismo ningún programa reproduce sonido."
 
-#: rastona/daten/system.json rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/dateien/Inhalt.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/terminal.py
+#: rastona/daten/system.json rastona/eintaste.py rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/dateien/Inhalt.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/terminal.py
 msgid "Mehr"
 msgstr "Más"
 
@@ -15853,12 +15965,68 @@ msgid "mono einohrig stereo links rechts"
 msgstr "mono un oído estéreo izquierda derecha"
 
 #: rastona/daten/system.json
+msgid "Was in Videos und Anrufen gesprochen wird, steht als Text auf dem Bildschirm. Nichts davon verlässt den Rechner."
+msgstr "Lo que se dice en vídeos y llamadas aparece como texto en la pantalla. Nada de eso sale del ordenador."
+
+#: rastona/daten/system.json
+msgid "untertitel captions gehörlos taub schwerhörig mitlesen film video sprache text"
+msgstr "subtítulos sordo sorda hipoacusia leer película vídeo voz texto"
+
+#: rastona/daten/system.json
+msgid "Was soll ich mitschreiben?"
+msgstr "¿Qué debo escribir?"
+
+#: rastona/daten/system.json
+msgid "Was der Rechner abspielt"
+msgstr "Lo que reproduce el ordenador"
+
+#: rastona/daten/system.json
+msgid "Was im Raum gesprochen wird"
+msgstr "Lo que se dice en la habitación"
+
+#: rastona/daten/system.json
+msgid "Größe der Untertitel"
+msgstr "Tamaño de los subtítulos"
+
+#: rastona/daten/system.json
+msgid "Platz der Untertitel"
+msgstr "Lugar de los subtítulos"
+
+#: rastona/daten/system.json
 msgid "So lange sind Meldungen zu sehen"
 msgstr "Cuánto tiempo se ven los avisos"
 
 #: rastona/daten/system.json
 msgid "Klicken und Zeigen"
 msgstr "Hacer clic y señalar"
+
+#: rastona/daten/system.json
+msgid "Der Mauszeiger zittert nicht mehr mit, und doppelte Klicks zählen nur einmal."
+msgstr "El puntero ya no tiembla contigo, y los clics dobles solo cuentan una vez."
+
+#: rastona/daten/system.json
+msgid "zittern tremor parkinson maus glätten doppelklick prellen"
+msgstr "temblar temblor parkinson ratón suavizar doble clic rebote"
+
+#: rastona/daten/system.json
+msgid "Wie stark deine Hand zittert"
+msgstr "Cuánto te tiembla la mano"
+
+#: rastona/daten/system.json
+msgid "Ein wenig"
+msgstr "Un poco"
+
+#: rastona/daten/system.json
+msgid "Zweiter Klick zählt erst nach"
+msgstr "El segundo clic solo cuenta después de"
+
+#: rastona/daten/system.json
+msgid "Bei hohen Werten geht kein Doppelklick mehr."
+msgstr "Con valores altos ya no funciona el doble clic."
+
+#: rastona/daten/system.json
+msgid "doppelklick prellen"
+msgstr "doble clic rebote"
 
 #: rastona/daten/system.json rastona/suchen.py rastona/tasten.py
 msgid "Klicken durch Stillhalten"
@@ -15909,6 +16077,58 @@ msgid "8 hoch, 2 runter, 4 links, 6 rechts, 5 klickt."
 msgstr "8 arriba, 2 abajo, 4 izquierda, 6 derecha, 5 hace clic."
 
 #: rastona/daten/system.json
+msgid "Eine Taste genügt"
+msgstr "Basta una tecla"
+
+#: rastona/daten/system.json
+msgid "Alles mit einer einzigen Taste"
+msgstr "Todo con una sola tecla"
+
+#: rastona/daten/system.json
+msgid "Ein Rahmen wandert über Knöpfe und Buchstaben. Ist er richtig, drückst du deine Taste. Dreimal schnell Esc beendet das wieder."
+msgstr "Un marco pasa por botones y letras. Cuando esté en el sitio correcto, pulsa tu tecla. Esc tres veces seguidas lo termina."
+
+#: rastona/daten/system.json
+msgid "taster switch scanning scannen einhandbedienung lähmung als umfeldsteuerung schalter"
+msgstr "pulsador conmutador barrido escaneo una mano parálisis ela"
+
+#: rastona/daten/system.json
+msgid "Deine Taste"
+msgstr "Tu tecla"
+
+#: rastona/daten/system.json
+msgid "Linke Maustaste"
+msgstr "Botón izquierdo del ratón"
+
+#: rastona/daten/system.json
+msgid "Jede Taste außer Esc"
+msgstr "Cualquier tecla menos Esc"
+
+#: rastona/daten/system.json
+msgid "Tempo des Rahmens"
+msgstr "Velocidad del marco"
+
+#: rastona/daten/system.json
+msgid "Flott"
+msgstr "Rápido"
+
+#: rastona/daten/system.json
+msgid "Langsam"
+msgstr "Despacio"
+
+#: rastona/daten/system.json
+msgid "Sehr langsam"
+msgstr "Muy despacio"
+
+#: rastona/daten/system.json
+msgid "Sagen, was umrahmt ist"
+msgstr "Decir lo que está en el marco"
+
+#: rastona/daten/system.json
+msgid "vorlesen stimme"
+msgstr "leer en voz alta voz"
+
+#: rastona/daten/system.json
 msgid "Tippen"
 msgstr "Teclear"
 
@@ -15929,8 +16149,8 @@ msgid "Nicht von selbst sperren"
 msgstr "No bloquear por sí solo"
 
 #: rastona/daten/system.json
-msgid "Auf dem Sperrbild fehlt diese Tastatur. Ohne Sperre kann aber jeder an den Rechner, der davorsitzt."
-msgstr "En la pantalla de bloqueo falta este teclado. Pero sin bloqueo, cualquiera que se siente delante puede usar el ordenador."
+msgid "Auf dem Sperrbild fehlen Bildschirmtastatur und Rahmen. Ohne Sperre kann aber jeder an den Rechner, der davorsitzt."
+msgstr "En la pantalla de bloqueo faltan el teclado en pantalla y el marco. Pero sin bloqueo, cualquiera que se siente delante puede usar el ordenador."
 
 #: rastona/daten/system.json
 msgid "sperrbild aussperren passwort"
@@ -17204,7 +17424,7 @@ msgstr "Trabajar con concentración y luego una pausa"
 msgid "Arbeiten"
 msgstr "Trabajar"
 
-#: rastona/daten/widgets.json
+#: rastona/daten/widgets.json rastona/eintaste.py
 msgid "Pause"
 msgstr "Pausa"
 
@@ -18954,6 +19174,159 @@ msgstr "no es una carpeta"
 #: rastona/einstellungen.py rastona/widgets.py
 msgid "rastona: {0} ist nicht lesbar, es gelten die Vorgaben: {1}"
 msgstr "rastona: no se puede leer {0}, valen los valores de fábrica: {1}"
+
+#: rastona/eintaste.py
+msgid "enisratdhulcgmobwfkzpväüößjyxq"
+msgstr "eaosrnidlctumpbgvyqhfzjñxwkáéíóúü"
+
+#: rastona/eintaste.py rastona/qml/dateien/Befehlssuche.qml
+msgid "Was möchtest du tun?"
+msgstr "¿Qué quieres hacer?"
+
+#: rastona/eintaste.py
+msgid "Knöpfe im Fenster"
+msgstr "Botones de la ventana"
+
+#: rastona/eintaste.py
+msgid "Irgendwo klicken"
+msgstr "Hacer clic donde sea"
+
+#: rastona/eintaste.py
+msgid "Schreiben"
+msgstr "Escribir"
+
+#: rastona/eintaste.py
+msgid "Blättern"
+msgstr "Desplazarse"
+
+#: rastona/eintaste.py
+msgid "Programm öffnen"
+msgstr "Abrir programa"
+
+#: rastona/eintaste.py
+msgid "Fenster wechseln"
+msgstr "Cambiar de ventana"
+
+#: rastona/eintaste.py
+msgid "Nächstes Feld (Tab)"
+msgstr "Campo siguiente (Tab)"
+
+#: rastona/eintaste.py rastona/hausdinge.py rastona/tasten.py
+msgid "Lauter"
+msgstr "Más alto"
+
+#: rastona/eintaste.py rastona/hausdinge.py rastona/tasten.py
+msgid "Leiser"
+msgstr "Más bajo"
+
+#: rastona/eintaste.py
+msgid "Jemanden rufen"
+msgstr "Llamar a alguien"
+
+#: rastona/eintaste.py rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/HausGeraet.qml rastona/qml/Menue.qml rastona/qml/Rundgang.qml rastona/qml/Setupwahl.qml rastona/qml/WDateien.qml rastona/qml/Zeit.qml rastona/qml/anfang/UNetzsuche.qml rastona/qml/anfang/WerBistDu.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Rahmen.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py
+msgid "Zurück"
+msgstr "Atrás"
+
+#: rastona/eintaste.py
+msgid "Hallo! Ich brauche bitte Hilfe. Kannst du kurz zu mir kommen?"
+msgstr "¡Hola! Necesito ayuda, por favor. ¿Puedes venir un momento?"
+
+#: rastona/eintaste.py
+msgid "Ich rufe: Bitte komm zu mir!"
+msgstr "Estoy llamando: ¡ven, por favor!"
+
+#: rastona/eintaste.py
+msgid "Ich sehe nach …"
+msgstr "Estoy mirando …"
+
+#: rastona/eintaste.py
+msgid "Dieses Fenster verrät mir seine Knöpfe nicht. Ich teile den Bildschirm für dich auf."
+msgstr "Esta ventana no me dice sus botones. Te divido la pantalla."
+
+#: rastona/eintaste.py
+msgid "Knopf ohne Namen"
+msgstr "Botón sin nombre"
+
+#: rastona/eintaste.py
+msgid "Was möchtest du anklicken?"
+msgstr "¿En qué quieres hacer clic?"
+
+#: rastona/eintaste.py
+msgid "Geklickt"
+msgstr "Clic hecho"
+
+#: rastona/eintaste.py rastona/qml/anfang/UText.qml rastona/terminal.py
+msgid "Mitte"
+msgstr "Centro"
+
+#: rastona/eintaste.py
+msgid "Hier klicken"
+msgstr "Hacer clic aquí"
+
+#: rastona/eintaste.py
+msgid "Wo möchtest du klicken?"
+msgstr "¿Dónde quieres hacer clic?"
+
+#: rastona/eintaste.py
+msgid "Wie möchtest du klicken?"
+msgstr "¿Cómo quieres hacer clic?"
+
+#: rastona/eintaste.py rastona/verweilen.py
+msgid "Klick"
+msgstr "Clic"
+
+#: rastona/eintaste.py
+msgid "Nochmal zielen"
+msgstr "Apuntar otra vez"
+
+#: rastona/eintaste.py rastona/qml/Sortierliste.qml rastona/qml/WidgetKarte.qml rastona/qml/anfang/ULabyrinth.qml
+msgid "Nach unten"
+msgstr "Hacia abajo"
+
+#: rastona/eintaste.py
+msgid "Ganz nach oben"
+msgstr "Hasta arriba del todo"
+
+#: rastona/eintaste.py
+msgid "Ziffern und Zeichen"
+msgstr "Cifras y signos"
+
+#: rastona/eintaste.py
+msgid "Buchstaben"
+msgstr "Letras"
+
+#: rastona/eintaste.py rastona/qml/KiFeld.qml rastona/qml/KiProgramme.qml rastona/qml/Setupwahl.qml rastona/qml/WClaude.qml rastona/qml/WGeburtstage.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml rastona/qml/anfang/Anleitung.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Kasten.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml
+msgid "Fertig"
+msgstr "Listo"
+
+#: rastona/eintaste.py
+msgid "Leer, Löschen und mehr"
+msgstr "Espacio, borrar y más"
+
+#: rastona/eintaste.py
+msgid "Schreiben: erst die Zeile, dann das Zeichen"
+msgstr "Escribir: primero la fila, luego el carácter"
+
+#: rastona/eintaste.py
+msgid "Andere Zeile"
+msgstr "Otra fila"
+
+#: rastona/eintaste.py
+msgid "Welches Programm?"
+msgstr "¿Qué programa?"
+
+#. {0} = name
+#: rastona/eintaste.py
+msgid "{0} geht auf …"
+msgstr "Se abre {0} …"
+
+#: rastona/eintaste.py
+msgid "Welches Fenster?"
+msgstr "¿Qué ventana?"
+
+#: rastona/eintaste.py
+msgid "Ich schließe das Fenster."
+msgstr "Cierro la ventana."
 
 #: rastona/erreichbar.py
 msgid "Diese Adresse stimmt nicht"
@@ -22468,10 +22841,6 @@ msgstr "Oscilar"
 msgid "Richtung"
 msgstr "Dirección"
 
-#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/HausGeraet.qml rastona/qml/Menue.qml rastona/qml/Rundgang.qml rastona/qml/Setupwahl.qml rastona/qml/WDateien.qml rastona/qml/Zeit.qml rastona/qml/anfang/UNetzsuche.qml rastona/qml/anfang/WerBistDu.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Rahmen.qml rastona/qml/fehlersuche/Fehlersuche.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py
-msgid "Zurück"
-msgstr "Atrás"
-
 #: rastona/hausdinge.py
 msgctxt "rastona/hausdinge.py"
 msgid "Pause"
@@ -22484,14 +22853,6 @@ msgstr "Reproducir"
 #: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/WStoppuhr.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
 msgid "Weiter"
 msgstr "Siguiente"
-
-#: rastona/hausdinge.py rastona/tasten.py
-msgid "Leiser"
-msgstr "Más bajo"
-
-#: rastona/hausdinge.py rastona/tasten.py
-msgid "Lauter"
-msgstr "Más alto"
 
 #: rastona/hausdinge.py
 msgid "Quelle"
@@ -22703,6 +23064,22 @@ msgid "rastona: Warnton:"
 msgstr "rastona: sonido de alerta:"
 
 #: rastona/hilfen.py
+msgid "Dafür braucht Rastona die Spracherkennung. Schalte zuerst das Diktieren ein."
+msgstr "Para esto Rastona necesita el reconocimiento de voz. Activa primero el dictado."
+
+#: rastona/hilfen.py
+msgid "Zum Diktieren"
+msgstr "Ir al dictado"
+
+#: rastona/hilfen.py
+msgid "Dafür muss Rastona erst die Spracherkennung laden. Danach geht es ohne Internet."
+msgstr "Para esto Rastona tiene que descargar antes el reconocimiento de voz. Después funciona sin Internet."
+
+#: rastona/hilfen.py
+msgid "Ansehen und laden"
+msgstr "Ver y descargar"
+
+#: rastona/hilfen.py
 msgid "Diese Hilfe läuft hier nicht. Rastona hat sie wieder ausgeschaltet."
 msgstr "Esta ayuda no funciona aquí. Rastona la ha vuelto a desactivar."
 
@@ -22711,20 +23088,24 @@ msgid "Kommst du wieder herein?"
 msgstr "¿Podrás volver a entrar?"
 
 #: rastona/hilfen.py
-msgid "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt."
-msgstr "En la pantalla de bloqueo falta el teclado en pantalla. ¿Quieres que el ordenador ya no se bloquee por sí solo? Pero entonces puede usarlo cualquiera que se siente delante."
+msgid "Auf dem Sperrbild hilft dir die eine Taste nicht. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt."
+msgstr "En la pantalla de bloqueo, tu tecla no te ayuda. ¿Quieres que el ordenador deje de bloquearse solo? Pero entonces cualquiera que se siente delante puede usarlo."
 
 #: rastona/hilfen.py
 msgid "Nicht mehr von selbst sperren"
 msgstr "No volver a bloquear por sí solo"
 
 #: rastona/hilfen.py
+msgid "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Rechner nicht mehr von selbst sperren? Dann kann ihn aber jeder benutzen, der davorsitzt."
+msgstr "En la pantalla de bloqueo falta el teclado en pantalla. ¿Quieres que el ordenador ya no se bloquee por sí solo? Pero entonces puede usarlo cualquiera que se siente delante."
+
+#: rastona/hilfen.py
 msgid "Gleich wird gesperrt"
 msgstr "Se va a bloquear enseguida"
 
 #: rastona/hilfen.py
-msgid "Zum Entsperren brauchst du eine richtige Tastatur. Die auf dem Bildschirm fehlt dort."
-msgstr "Para desbloquear necesitas un teclado de verdad. El de la pantalla falta allí."
+msgid "Zum Entsperren musst du dein Passwort mit einer richtigen Tastatur eintippen."
+msgstr "Para desbloquear tienes que escribir tu contraseña con un teclado de verdad."
 
 #: rastona/hilfen.py
 msgid "Nicht sperren"
@@ -26277,10 +26658,6 @@ msgstr "Pedir explicación"
 msgid "Nein danke"
 msgstr "No, gracias"
 
-#: rastona/qml/KiFeld.qml rastona/qml/KiProgramme.qml rastona/qml/Setupwahl.qml rastona/qml/WClaude.qml rastona/qml/WGeburtstage.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml rastona/qml/anfang/Anleitung.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Kasten.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml
-msgid "Fertig"
-msgstr "Listo"
-
 #: rastona/qml/KiFeld.qml
 msgid "Sie kann dann auch Dateien löschen und in deinem Namen schreiben. Wirklich?"
 msgstr "Entonces también puede borrar archivos y escribir en tu nombre. ¿Seguro?"
@@ -27438,10 +27815,6 @@ msgstr "Quitar este aspecto propio"
 #: rastona/qml/SkinWahl.qml rastona/qml/rundgang/Skinwahl.qml
 msgid "„{0}“ ändert auch die Bedienung: {1}."
 msgstr "«{0}» también cambia el manejo: {1}."
-
-#: rastona/qml/Sortierliste.qml rastona/qml/WidgetKarte.qml rastona/qml/anfang/ULabyrinth.qml
-msgid "Nach unten"
-msgstr "Hacia abajo"
 
 #: rastona/qml/Startmenue.qml
 msgid "Gute Nacht"
@@ -31784,10 +32157,6 @@ msgstr "Negrita"
 msgid "Größer"
 msgstr "Más grande"
 
-#: rastona/qml/anfang/UText.qml rastona/terminal.py
-msgid "Mitte"
-msgstr "Centro"
-
 #: rastona/qml/anfang/UText.qml
 msgid ", an"
 msgstr ", activado"
@@ -33416,10 +33785,6 @@ msgstr "Mostrar el estado de Git"
 #: rastona/qml/dateien/Befehle.qml
 msgid "Zeigt Zweig und geänderte Dateien. Jedem Ordner musst du einmal zustimmen, denn git kann darin hinterlegte Befehle starten"
 msgstr "Muestra la rama y los archivos cambiados. Tienes que aceptar cada carpeta una vez, porque git puede iniciar órdenes guardadas en ella"
-
-#: rastona/qml/dateien/Befehlssuche.qml
-msgid "Was möchtest du tun?"
-msgstr "¿Qué quieres hacer?"
 
 #: rastona/qml/dateien/Befehlszeile.qml
 msgid "Befehle laufen in dem Ordner, der oben zu sehen ist. „cd“ wechselt ihn, %F steht für die Auswahl. Für Programme mit Rückfragen nimm das Terminal."
@@ -36541,6 +36906,14 @@ msgstr "Este móvil ya no estará conectado."
 #: rastona/qml/handy/Handy.qml
 msgid "Doch nicht"
 msgstr "Mejor no"
+
+#: rastona/qml/hilfen/Eintaste.qml
+msgid "Pause. Drück deine Taste, dann geht es weiter."
+msgstr "En pausa. Pulsa tu tecla para seguir."
+
+#: rastona/qml/hilfen/Eintaste.qml
+msgid "Zum Beenden dreimal schnell Esc drücken"
+msgstr "Para terminar, pulsa Esc tres veces seguidas"
 
 #: rastona/qml/hilfen/Verweilen.qml
 msgid "Loslassen"
@@ -39735,6 +40108,18 @@ msgid "Markierten Text vorlesen, noch einmal: aufhören"
 msgstr "Leer en voz alta el texto marcado; otra vez: parar"
 
 #: rastona/tasten.py
+msgid "Live-Untertitel an und aus"
+msgstr "Activar o apagar los subtítulos en directo"
+
+#: rastona/tasten.py
+msgid "Ruhige Hand an und aus"
+msgstr "Activar o apagar la mano firme"
+
+#: rastona/tasten.py
+msgid "Eine Taste genügt: an und aus"
+msgstr "Basta una tecla: activar o apagar"
+
+#: rastona/tasten.py
 msgid "Einstellungen: Leichter bedienen"
 msgstr "Ajustes: Más fácil de usar"
 
@@ -40807,6 +41192,14 @@ msgstr "Falta: {0}"
 msgid "Unter neuem Namen angekommen:"
 msgstr "Ha llegado con un nombre nuevo:"
 
+#: rastona/untertitel.py
+msgid "Ich höre zu. Gleich steht hier, was gesprochen wird."
+msgstr "Estoy escuchando. Enseguida aparecerá aquí lo que se dice."
+
+#: rastona/untertitel.py
+msgid "Ich bekomme gerade keinen Ton."
+msgstr "Ahora mismo no recibo ningún sonido."
+
 #: rastona/urkunde.py
 msgid "Diese Urkunde bekommt"
 msgstr "Este diploma es para"
@@ -41175,10 +41568,6 @@ msgstr "El contenido está en la carpeta «{0}». Allí ya no está cifrado."
 #: rastona/verschluesseln.py
 msgid "Kopiert."
 msgstr "Copiado."
-
-#: rastona/verweilen.py
-msgid "Klick"
-msgstr "Clic"
 
 #: rastona/verweilen.py
 msgctxt "rastona/verweilen.py"
