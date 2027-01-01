@@ -21,7 +21,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 import rastona  # noqa: E402
-from . import backup, bildtext, design, einstellungen, programme, regelung, schriften, system, werkstatt, zuruf  # noqa: E402
+from . import backup, bildtext, design, einstellungen, fremdstarter, programme, regelung, schriften, system, werkstatt, zuruf  # noqa: E402
 from .kinderzeit import dauer  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 
@@ -906,7 +906,7 @@ class Auskunft(QObject):
     def l_autostart(self, gib):
         aus = self.r.gemerkt.get("autostart.aus", [])
         zeilen = [{"id": n, "name": i.get_display_name(), "hilfe": "Ruht: Rastona kümmert sich selbst um die Gesten" if self.kern.gesten.da and programme.macht_gesten(i) else i.get_description() or "", "symbol": i.get_icon().to_string() if i.get_icon() else "application-x-executable",
-                   "art": "schalter", "wert": n not in aus} for n, i in programme.autostartliste()]
+                   "art": "schalter", "wert": n not in aus} for n, i in programme.autostartliste() if n not in fremdstarter.RUHT]
         for k in self.start_dazu:
             if k in self.kern.programme.alle:
                 p = self.kern.programme.zeile(k)

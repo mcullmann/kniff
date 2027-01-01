@@ -212,8 +212,9 @@ debian)
     sh "$hier/paket/deb-bauen" "$tmp" >/dev/null
     chmod 644 "$tmp"/rastona_*.deb
     # Der Schalter „Ordner | Pfad“ im Dateiverwalter Nemo braucht dessen Python-Anbindung; ohne Nemo ist sie überflüssig.
+    # Linux Mint bringt sie als python-nemo mit. nemo-python würde dieses und damit auch nemo-emblems verdrängen.
     dazu=
-    if dpkg -s nemo >/dev/null 2>&1; then dazu=nemo-python; fi
+    if dpkg -s nemo >/dev/null 2>&1 && ! dpkg -s python-nemo 2>/dev/null | grep -q "ok installed"; then dazu=nemo-python; fi
     extra=
     for p in $neu; do
         if ! dpkg -s "$p" >/dev/null 2>&1 && apt-cache show "$p" >/dev/null 2>&1; then extra="$extra $p"; fi

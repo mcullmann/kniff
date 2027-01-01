@@ -2109,7 +2109,7 @@ class Kern(QObject):
 
     def sperre(self):
         """Sperrbild: der weichgezeichnete Hintergrund mit einem Satz, was zu tun ist."""
-        if self.gesperrt or self.sperruhr:
+        if self.gesperrt or self.sperruhr or sperre.startmedium():
             return
         flaechen = [QRect(*s) for s in self.x.schirme()]        # echte Bildpunkte; Qt rechnet bei 125 % und mehr in größeren
         alles = QRect(0, 0, 1, 1)
@@ -2376,7 +2376,7 @@ def main():
     QTimer.singleShot(4500, k.melde_mitgebrachtes)
     if os.environ.pop("RASTONA_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
-        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))
+        QTimer.singleShot(1500, lambda: programme.autostart([*k.regelung.gemerkt.get("autostart.aus", []), *fremdstarter.RUHT], k.auskunft.start_dazu, k.gesten.da))
         QTimer.singleShot(2800, k.setups.angemeldet)
     else:
         k.setups.angefangen = True      # nur neu geladen: Die Fenster sind alle noch da

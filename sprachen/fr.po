@@ -26188,6 +26188,14 @@ msgid "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Re
 msgstr "Le clavier sur l’écran manque sur l’écran verrouillé. L’ordinateur ne doit-il plus se verrouiller tout seul ? Mais alors, toute personne assise devant peut s’en servir."
 
 #: rastona/hilfen.py
+msgid "Sperren geht hier nicht"
+msgstr "Le verrouillage ne marche pas ici"
+
+#: rastona/hilfen.py
+msgid "Rastona läuft vom USB-Stick und hat kein Passwort. Nach der Installation geht es."
+msgstr "Rastona fonctionne depuis la clé USB et n’a pas de mot de passe. Après l’installation, ça marche."
+
+#: rastona/hilfen.py
 msgid "Gleich wird gesperrt"
 msgstr "Verrouillage imminent"
 

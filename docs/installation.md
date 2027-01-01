@@ -131,7 +131,7 @@ Die Größe bezeichnet den zusätzlichen Platz auf der Platte gegenüber der Gru
 | Bunte Smileys | `smileys` | `fonts-noto-color-emoji` | farbige Zeichen | 11 MB | leere Kästchen oder einfarbige Zeichen |
 | Eigener Bildschirm für die KI | `ki` | `xserver-xephyr` | zweiter Bildschirm in einem Fenster, in dem ein KI-Helfer Programme bedient | 2 MB | KI-Helfer bedienen keine Programme; Reden und Ordnerzugriff bleiben |
 
-Gesamtumfang derselben Messung: Grundausstattung 248 MB Download und 1004 MB auf der Platte, mit allen Funktionen 400 MB und 1405 MB. Darin sind Grafikserver, Treiber und Qt enthalten, die ein eingerichteter Desktop zum größten Teil mitbringt. Eine Messung auf Linux Mint mit Cinnamon liegt nicht vor.
+Gesamtumfang derselben Messung: Grundausstattung 248 MB Download und 1004 MB auf der Platte, mit allen Funktionen 400 MB und 1405 MB. Darin sind Grafikserver, Treiber und Qt enthalten, die ein eingerichteter Desktop zum größten Teil mitbringt. Auf einem vollständigen Linux Mint 22.3 (Cinnamon) kamen mit allen Funktionen 81 Pakete hinzu: 61 MB Download einschließlich Rastona und 256 MB auf der Platte (Fassung 0.86.1).
 
 ## 4 Teile, die erst auf Wunsch nachkommen
 
@@ -150,7 +150,7 @@ Nichts davon gehört zu Express. Rastona fragt vorher und verlangt, wo Verwaltun
 | KI-Helfer | nichts bei der Einrichtung von Rastona; später auf Wunsch das Installationsprogramm des Herstellers (Einstellungen, „KI-Helfer“) | – | ausdrückliche Zustimmung im Terminal; setzt `curl` voraus |
 | Ordner in Cloud-Speichern | nichts; Rastona nutzt vorhandenes `rclone` | – | eigene Installation |
 
-Auf Rechnern mit dem Dateiverwalter Nemo (Linux Mint) richtet das Skript zusätzlich `nemo-python` ein. Es wird für den Schalter „Ordner | Pfad“ in Nemo gebraucht. Auf Fedora und openSUSE kommt `rpm-build` hinzu, mit dem das Skript das Paket baut; es darf danach entfernt werden.
+Auf Rechnern mit dem Dateiverwalter Nemo (Linux Mint) braucht der Schalter „Ordner | Pfad“ in Nemo dessen Anbindung an Python. Linux Mint bringt sie als `python-nemo` mit; fehlt sie, richtet das Skript zusätzlich `nemo-python` ein. Auf Fedora und openSUSE kommt `rpm-build` hinzu, mit dem das Skript das Paket baut; es darf danach entfernt werden.
 
 ## 5 Weitere Änderungen am System
 
@@ -205,6 +205,7 @@ Prüfstand (1. Januar 2027, Container; verglichen wurden Paketliste, Vermerke, U
 
 | Fall | System | Ergebnis |
 |---|---|---|
+| mit allen Funktionen eingerichtet, entfernt | vollständiges Linux Mint 22.3 Cinnamon mit dessen Paketquelle (Dateisystem des Originals, ohne laufende Sitzung) | 81 Pakete kamen und gingen; Liste der 2005 Pakete und der von Hand gewählten wie zuvor |
 | frisch eingerichtet, entfernt | Ubuntu 24.04, Grundsystem von Mint 22.3, Arch Linux, Void Linux, Alpine Linux | Paketliste wie zuvor |
 | frisch eingerichtet, entfernt | Debian 13, Fedora 45 | wie zuvor bis auf geschützte Kernbestandteile (`systemd`, `e2fsprogs`, `selinux-policy`), die den Containern fehlten |
 | Altbestand 0.83.0 mit KDE Connect und eigenen Programmen | Grundsystem von Mint 22.3, Fedora 45, Arch Linux | Eigenes bleibt, Übriges wie zuvor |
@@ -212,7 +213,7 @@ Prüfstand (1. Januar 2027, Container; verglichen wurden Paketliste, Vermerke, U
 | Wine samt 32-Bit-Architektur | Ubuntu 24.04 | Paketliste wie zuvor |
 | verdrängte Pakete `python-nemo`, `nemo-emblems` | nachgestellt | kehren zurück |
 
-Nicht geprüft sind openSUSE, die Paketquelle von Linux Mint, vollständige Arbeitsumgebungen und echte Rechner sowie die Rücknahme von Firewall, Handy-Kamera und Sicherungspunkten.
+Nicht geprüft sind openSUSE, laufende Arbeitsumgebungen und echte Rechner sowie die Rücknahme von Firewall, Handy-Kamera und Sicherungspunkten.
 
 ## 6 Paketnamen je Distribution
 

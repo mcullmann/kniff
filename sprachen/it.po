@@ -26212,6 +26212,14 @@ msgid "Auf dem Sperrbild fehlt die Tastatur auf dem Bildschirm. Soll sich der Re
 msgstr "Nella schermata di blocco manca la tastiera sullo schermo. Il computer non deve più bloccarsi da solo? Ma allora può usarlo chiunque si siede davanti."
 
 #: rastona/hilfen.py
+msgid "Sperren geht hier nicht"
+msgstr "Qui non si può bloccare"
+
+#: rastona/hilfen.py
+msgid "Rastona läuft vom USB-Stick und hat kein Passwort. Nach der Installation geht es."
+msgstr "Rastona funziona dalla chiavetta USB e non ha una password. Dopo l’installazione si può."
+
+#: rastona/hilfen.py
 msgid "Gleich wird gesperrt"
 msgstr "Tra poco si blocca"
 

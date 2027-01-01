@@ -26,6 +26,8 @@ GRENZE = 1_000_000      # größere Dateien sind keine Starter
 GRUPPE = "Desktop Entry"
 SERVERSTART = "/usr/bin/rastona terminal --server %k"       # so schreibt sie server.schreibe_datei()
 NEUTRAL = "application-x-executable"
+# Startet in Rastona nicht mit: Die Begrüßung von Linux Mint läge über „Erste Schritte“ und erklärt Cinnamon; im Startmenü steht sie weiter.
+RUHT = ("mintwelcome.desktop",)
 
 
 def datei():
