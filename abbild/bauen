@@ -62,6 +62,18 @@ chroot "$w" env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 DE
     apt-get clean'
 # Installationsprogramm unter dem Namen Rastona. Beides gehört zu Paketen, die die Installation wieder entfernt.
 cp "$hier/live/rastona-installieren.desktop" "$w/usr/share/applications/ubiquity.desktop"
+# Das Installationsprogramm schreibt beim Zeichnen des Schiebers „neben Windows“ jedes Mal dessen Beschriftung neu, was das nächste Zeichnen
+# auslöst. Zeichnet der Rechner langsam, kommt es davon nicht mehr los und bleibt stehen. Deshalb nur schreiben, wenn sich der Text ändert.
+g=$w/usr/lib/ubiquity/ubiquity/gtkwidgets.py
+python3 -I - "$g" <<'ENDE'
+import sys
+alt = """        self.size.set_markup('<span size="x-large">%s</span>' % size)\n"""
+neu = "        if self.size.get_text() != size:\n    " + alt
+text = open(sys.argv[1], encoding="utf-8").read()
+if text.count(alt) != 1:
+    sys.exit("gtkwidgets.py sieht anders aus als erwartet")
+open(sys.argv[1], "w", encoding="utf-8").write(text.replace(alt, neu))
+ENDE
 # Ebenso die Bilder während der Installation; die des Originals stellen Linux Mint vor.
 bilder=$hier/../docs/bilder
 d=$w/usr/share/ubiquity-slideshow
