@@ -163,5 +163,17 @@ class Startmenue(unittest.TestCase):
         self.assertIn("da: ['gut']", r.stdout, r.stderr)
 
 
+class Autostart(unittest.TestCase):
+    def test_was_nicht_mitstartet(self):
+        from rastona import programme
+        with tempfile.TemporaryDirectory() as t:
+            o = Path(t, "autostart")
+            o.mkdir()
+            for name, mehr in (("eins", ""), ("mintwelcome", ""), ("picom", ""), ("nur", "OnlyShowIn=X-Cinnamon;\n"), ("nicht", "NotShowIn=Rastona;\n")):
+                (o / f"{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n{mehr}")
+            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": t, "XDG_CONFIG_DIRS": t}):
+                self.assertEqual([n for n, _ in programme.autostartliste()], ["eins.desktop"])
+
+
 if __name__ == "__main__":
     unittest.main()
