@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Install Rastona
+Name[de]=Rastona installieren
+Name[es]=Instalar Rastona
+Name[fr]=Installer Rastona
+Name[it]=Installa Rastona
+Name[pl]=Zainstaluj Rastona
+Name[tr]=Rastona'yı kur
+Comment=Put Rastona and Linux Mint on this computer
+Comment[de]=Bringt Rastona und Linux Mint auf diesen Rechner
+Exec=sudo --preserve-env=DBUS_SESSION_BUS_ADDRESS,XDG_DATA_DIRS,XDG_RUNTIME_DIR sh -c 'GTK_THEME=Mint-Y WEBKIT_DISABLE_COMPOSITING_MODE=1 ubiquity gtk_ui'
+Icon=mintubiquity
+Terminal=false
+Categories=System;

@@ -40,6 +40,8 @@ Neue Fassungen sollen künftig zusammen mit den Updates von Linux eintreffen; Ve
 
 Bis Fassung 0.62 hieß Rastona „Kniff“. Derselbe Befehl stellt um; Einstellungen bleiben erhalten: [Umbenennung von Kniff in Rastona](docs/von-kniff.md).
 
+Für Rechner ohne Linux lässt sich ein Startmedium bauen, das Linux Mint und Rastona in einem Schritt installiert: [Startmedium](docs/abbild.md).
+
 Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/einrichten.md). Wie sich weitere Programme je nach Distribution installieren lassen, beschreibt [Software installieren unter Linux](docs/software-installieren.md).
 
 ## Bedienung

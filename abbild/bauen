@@ -1,0 +1,190 @@
+#!/bin/sh
+# Baut das Startmedium „Rastona auf Basis von Linux Mint“:  sudo abbild/bauen ARBEITSORDNER [ISO-DATEI]
+# Ohne ISO-DATEI holt das Skript das Original von einem Spiegel. Die Prüfsumme muss in jedem Fall stimmen.
+# Braucht root, 25 GB Platz und: xorriso squashfs-tools librsvg2-bin imagemagick fonts-ubuntu cpio curl
+# SCHNELL=1 packt schwächer, nur für Versuche. Beschreibung: docs/abbild.md
+set -eu
+hier=$(cd "$(dirname "$0")" && pwd)
+. "$hier/grundlage"
+fassung=$(cat "$hier/../paket/fassung")
+[ "$(id -u)" = 0 ] || { echo "Bitte als root ausführen." >&2; exit 1; }
+[ $# -ge 1 ] || { echo "Aufruf: abbild/bauen ARBEITSORDNER [ISO-DATEI]" >&2; exit 1; }
+mkdir -p "$1"
+arbeit=$(cd "$1" && pwd)
+iso=${2:-$arbeit/$datei}
+w=$arbeit/wurzel
+neu=$arbeit/neu           # nur die Dateien, die sich auf dem Medium ändern
+ziel=$arbeit/rastona-$fassung-$kennung-amd64.iso
+sage() { echo "== $*"; }
+
+if [ ! -e "$iso" ]; then
+    sage "Original laden"
+    for s in $spiegel; do curl -fL -o "$iso.teil" "$s/$datei" && mv "$iso.teil" "$iso" && break; done
+fi
+sage "Prüfsumme des Originals"
+echo "$sha256  $iso" | sha256sum -c -
+
+frei() { for m in dev/pts dev proc sys run; do if mountpoint -q "$w/$m"; then umount -l "$w/$m"; fi; done; }
+trap frei EXIT
+frei
+if [ -e "$w" ] || [ -e "$neu" ]; then rm -rf --one-file-system "$w" "$neu"; fi
+mkdir -p "$neu"
+
+sage "Original auspacken"
+hole() { xorriso -osirrox on -indev "$iso" -extract "$1" "$2" >/dev/null 2>&1; }
+hole /casper/filesystem.squashfs "$arbeit/original.squashfs"
+unsquashfs -q -n -d "$w" "$arbeit/original.squashfs"
+rm -f "$arbeit/original.squashfs"
+for d in /md5sum.txt /casper/filesystem.manifest-remove /casper/initrd.lz /.disk/info /isolinux/live.cfg /boot/grub/live-theme/theme.txt; do
+    mkdir -p "$neu$(dirname "$d")"
+    hole "$d" "$neu$d"
+done
+chmod -R u+w "$neu"
+
+sage "Rastona einrichten"
+mount -t proc proc "$w/proc"
+mount -t sysfs sys "$w/sys"
+mount --bind /dev "$w/dev"
+mount --bind /dev/pts "$w/dev/pts"
+mount -t tmpfs tmpfs "$w/run"       # damit startet kein Dienst: /run/systemd/system fehlt
+mkdir -p "$w/run/systemd/resolve" "$w/tmp/rastona"
+cp /etc/resolv.conf "$w/run/systemd/resolve/stub-resolv.conf"
+printf '#!/bin/sh\nexit 101\n' > "$w/usr/sbin/policy-rc.d"
+chmod 755 "$w/usr/sbin/policy-rc.d"
+(cd "$hier/.." && tar c --exclude=.git .) | tar x -C "$w/tmp/rastona"
+SPINNER="$w/usr/share/plymouth/themes/spinner" sh "$hier/paket-bauen" "$w/tmp"
+chroot "$w" env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive sh -eu -c '
+    apt-get update -q
+    # Alles mitnehmen, unabhängig vom Rechner, auf dem gebaut wird
+    sh /tmp/rastona/installieren --ohne "" --ja
+    apt-get install -qy --no-install-recommends /tmp/rastona-vorgabe_*.deb /tmp/rastona-live_*.deb
+    test ! -e /etc/rastona/abgewaehlt
+    apt-get clean'
+# Installationsprogramm unter dem Namen Rastona. Beides gehört zu Paketen, die die Installation wieder entfernt.
+cp "$hier/live/rastona-installieren.desktop" "$w/usr/share/applications/ubiquity.desktop"
+# Ebenso die Bilder während der Installation; die des Originals stellen Linux Mint vor.
+bilder=$hier/../docs/bilder
+d=$w/usr/share/ubiquity-slideshow
+rm -rf "$d/slides"
+# Die leeren Ordner zeigen dem Installationsprogramm, welche Sprachen es gibt.
+for s in de en es fr it pl tr; do mkdir -p "$d/slides/l10n/$s"; done
+cp "$hier/diaschau/slideshow.conf" "$d/"
+cp "$hier/diaschau/index.html" "$d/slides/"
+rsvg-convert -w 785 -h 442 "$hier/../rastona/daten/skins/hintergrund/lichtkante.svg" -o "$d/slides/grund.png"
+convert "$bilder/erste-schritte.png" -crop 976x556+0+0 +repage -resize 700x "$d/slides/anfang.png"
+convert "$bilder/dateien.png" -crop 972x605+14+14 +repage -resize 700x "$d/slides/dateien.png"
+convert "$bilder/leichter-bedienen.png" -resize 700x "$d/slides/leichter.png"
+convert "$bilder/zwischenablage.png" -crop 556x632+10+14 +repage -resize 500x "$d/slides/ablage.png"
+chroot "$w" dpkg-query -W -f '${binary:Package}\t${Version}\n' > "$neu/casper/filesystem.manifest"
+echo rastona-live >> "$neu/casper/filesystem.manifest-remove"
+rm -rf "$w/tmp/rastona" "$w"/tmp/*.deb "$w/usr/sbin/policy-rc.d" "$w"/root/.cache "$w"/var/log/apt/* "$w"/var/log/dpkg.log "$w"/var/cache/apt/*.bin "$w"/var/lib/apt/lists/partial/*
+: > "$w/etc/machine-id"
+frei
+du -sx --block-size=1 "$w" | cut -f1 | tr -d '\n' > "$neu/casper/filesystem.size"
+
+sage "Startmenü"
+# Startbild: eigener Schriftzug auf dem Hintergrund von Rastona; die Regeln von Linux Mint verbieten hier das Mint-Logo.
+rsvg-convert -w 1066 -h 600 "$hier/../rastona/daten/skins/hintergrund/lichtkante.svg" -o "$arbeit/grund.png"
+rsvg-convert "$hier/schriftzug.svg" -o "$arbeit/schriftzug.png"
+mkdir -p "$neu/isolinux" "$neu/boot/grub"
+convert "$arbeit/grund.png" -gravity center -crop 800x600+0+0 +repage -gravity north "$arbeit/schriftzug.png" -geometry +0+110 -composite -depth 8 "PNG24:$neu/isolinux/splash800x600.png"
+convert "$neu/isolinux/splash800x600.png" -resize 640x480 -depth 8 "PNG24:$neu/isolinux/splash.png"
+immer='boot=casper uuid=6e72f523-dc09-4880-8910-93ffa64401c5 username=mint hostname=rastona'
+grep -q "$(echo "$immer" | cut -d' ' -f2)" "$neu/isolinux/live.cfg" || { echo "Die Kennung des Startmediums hat sich geändert." >&2; exit 1; }
+# Name | Name ohne Sonderzeichen | Sprache | Tastatur | Anrede im laufenden System („Hallo Gast!“)
+sprachen='Deutsch|Deutsch|de_DE|de|Gast
+English|English|en_US|us|Guest
+Español|Espanol|es_ES|es|Invitado
+Français|Francais|fr_FR|fr|Invité
+Italiano|Italiano|it_IT|it|Ospite
+Polski|Polski|pl_PL|pl|Gość
+Türkçe|Turkce|tr_TR|tr|Misafir'
+g=$neu/boot/grub/grub.cfg
+l=$neu/isolinux/live.cfg
+eintrag() {  # TITEL ZUSATZ BILD
+    printf 'menuentry "%s" --class linuxmint {\n\tset gfxpayload=keep\n\tlinux\t/casper/vmlinuz %s %s iso-scan/filename=${iso_path} %s --\n\tinitrd\t/casper/initrd.lz\n}\n' "$1" "$2" "$immer" "$3" >> "$g"
+}
+cat > "$g" <<'ENDE'
+set timeout=15
+set default=0
+if loadfont unicode; then
+	set gfxmode=800x600,auto
+	insmod all_video
+	insmod gfxterm
+	insmod png
+	terminal_output gfxterm
+	set theme=/boot/grub/live-theme/theme.txt
+fi
+set color_normal=white/black
+set color_highlight=black/light-gray
+
+ENDE
+sed -i 's/^\( *\)top = 52%/\1top = 46%/; s/height = 48%-80/height = 54%-90/; s/left = 10%/left = 30%/; s/width = 80%/width = 60%/; s/item_color = "#a8a8a8"/item_color = "#e6f4f2"/; s/selected_item_color= "#ffffff"/selected_item_color= "#ffd9a8"/; s/item_height = 16/item_height = 20/' "$neu/boot/grub/live-theme/theme.txt"
+sed '/^label /,$d; /^default /Id; s/#50ffffff/#c0ffffff/; s/^menu title.*/menu title Sprache \/ Language/; s/^MENU VSHIFT .*/MENU VSHIFT 11/; s/^MENU TABMSGROW .*/MENU TABMSGROW 16/; s/^timeout .*/timeout 150/; s/^MENU ROWS.*/MENU ROWS 11/I' "$l" > "$l.neu"
+# Kein „default de“: Das überginge das Menü. Die Vorauswahl ist der erste Eintrag.
+echo "$sprachen" | while IFS='|' read -r n a s t g_name; do
+    eintrag "Rastona - $n" "locale=$s.UTF-8 keyboard-configuration/layoutcode=$t userfullname=$g_name" "quiet splash"
+    printf 'label %s\n\tmenu label Rastona - %s\n\tkernel /casper/vmlinuz\n\tappend initrd=/casper/initrd.lz locale=%s.UTF-8 keyboard-configuration/layoutcode=%s userfullname=%s %s quiet splash --\n\n' "$t" "$a" "$s" "$t" "$g_name" "$immer" >> "$l.neu"
+done
+deutsch='locale=de_DE.UTF-8 keyboard-configuration/layoutcode=de userfullname=Gast'
+sicher='noapic noacpi nosplash irqpoll nomodeset'
+printf 'submenu "Startet nicht? / Trouble starting?" {\n' >> "$g"
+eintrag "Rastona - Deutsch, einfache Grafik" "$deutsch" "$sicher"
+eintrag "Rastona - English, safe graphics" "" "$sicher"
+eintrag "OEM install (for manufacturers)" "oem-config/enable=true only-ubiquity" "quiet splash"
+cat >> "$g" <<'ENDE'
+if [ "$grub_platform" = "efi" ]; then
+menuentry "UEFI Firmware Settings" {
+	fwsetup
+}
+menuentry "Memory test" {
+	linux	/boot/memtest.efi
+}
+fi
+}
+ENDE
+cat >> "$l.neu" <<ENDE
+label sicher
+	menu label Startet nicht? / Trouble starting?
+	kernel /casper/vmlinuz
+	append initrd=/casper/initrd.lz $deutsch $immer $sicher --
+
+label platte
+	menu label Festplatte / Boot from disk
+	com32 chain.c32
+	append hd0
+
+label memtest
+	menu label Memory test
+	linux /boot/memtest.bin
+ENDE
+mv "$l.neu" "$l"
+printf 'Rastona %s (auf Basis von %s) - amd64 %s\n' "$fassung" "$name" "$(date -u +%Y%m%d)" > "$neu/.disk/info"
+
+# Startbild: Der Startkern liest angehängte Archive zusätzlich; das Original bleibt davor unverändert.
+p=$arbeit/initrd-dazu
+rm -rf "$p"
+mkdir -p "$p/usr/share/plymouth/themes"
+cp -r "$w/usr/share/plymouth/themes/rastona" "$p/usr/share/plymouth/themes/"
+cp "$w/usr/share/plymouth/themes/rastona/rastona.plymouth" "$p/usr/share/plymouth/themes/default.plymouth"
+i=$neu/casper/initrd.lz
+truncate -s %4 "$i"
+(cd "$p" && find . | LC_ALL=C sort | cpio -o -H newc -R 0:0 --quiet | gzip -9n) >> "$i"
+
+sage "Packen"
+# Blockgröße wie beim Original: Größere Blöcke sparen 200 MB, machen den Start vom Stick aber spürbar langsamer.
+if [ -n "${SCHNELL:-}" ]; then packen="-comp zstd -Xcompression-level 3"; else packen="-comp xz -b 128K"; fi
+mksquashfs "$w" "$neu/casper/filesystem.squashfs" -noappend -no-progress -quiet $packen
+# Prüfsummen auf dem Medium: für geänderte Dateien neu, der Rest bleibt
+(cd "$neu" && find . -type f ! -name md5sum.txt ! -path ./isolinux/\* | LC_ALL=C sort) > "$arbeit/geaendert"
+awk 'NR == FNR { weg[$0]; next } { d = $0; sub(/^[^ ]+ +/, "", d); if (!(d in weg)) print }' "$arbeit/geaendert" "$neu/md5sum.txt" | grep -v ' \./isolinux/' > "$arbeit/md5"
+(cd "$neu" && xargs -d '\n' md5sum < "$arbeit/geaendert") >> "$arbeit/md5"
+mv "$arbeit/md5" "$neu/md5sum.txt"
+
+sage "Image schreiben"
+rm -f "$ziel"
+set --
+for d in $(cd "$neu" && find . -type f | sed 's/^\.//'); do set -- "$@" -map "$neu$d" "$d"; done
+xorriso -indev "$iso" -outdev "$ziel" -boot_image any replay -volid "RASTONA_$(echo "$fassung" | tr . _)" -overwrite on "$@" -chown_r 0 / -- -chgrp_r 0 / -- -commit 2>&1 | tail -3
+(cd "$arbeit" && sha256sum "$(basename "$ziel")" | tee "$(basename "$ziel").sha256")
+ls -l "$ziel"
