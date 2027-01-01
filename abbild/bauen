@@ -172,7 +172,8 @@ truncate -s %4 "$i"
 (cd "$p" && find . | LC_ALL=C sort | cpio -o -H newc -R 0:0 --quiet | gzip -9n) >> "$i"
 
 sage "Packen"
-if [ -n "${SCHNELL:-}" ]; then packen="-comp zstd -Xcompression-level 3"; else packen="-comp xz -b 1M"; fi
+# Blockgröße wie beim Original: Größere Blöcke sparen 200 MB, machen den Start vom Stick aber spürbar langsamer.
+if [ -n "${SCHNELL:-}" ]; then packen="-comp zstd -Xcompression-level 3"; else packen="-comp xz -b 128K"; fi
 mksquashfs "$w" "$neu/casper/filesystem.squashfs" -noappend -no-progress -quiet $packen
 # Prüfsummen auf dem Medium: für geänderte Dateien neu, der Rest bleibt
 (cd "$neu" && find . -type f ! -name md5sum.txt ! -path ./isolinux/\* | LC_ALL=C sort) > "$arbeit/geaendert"
