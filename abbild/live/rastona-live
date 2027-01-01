@@ -1,0 +1,29 @@
+#!/bin/sh
+# Begrüßt beim Start vom USB-Stick: erst ausprobieren oder gleich installieren. Gehört nur zum Startmedium.
+case $LANG in
+de*) warte="Das Installationsprogramm startet. Das dauert einen Moment."
+    titel="Willkommen bei Rastona" ja="Installieren" nein="Erst ausprobieren"
+    text="Rastona läuft gerade vom USB-Stick. Auf deinem Rechner hat sich nichts geändert.\n\n<b>Erst ausprobieren:</b> Sieh dir alles in Ruhe an.\n<b>Installieren:</b> Bringt Rastona fest auf den Rechner. Bevor etwas gelöscht wird, fragt das Programm noch einmal nach.\n\nInstallieren geht auch später: mit dem Bild „Rastona installieren“ auf dem Schreibtisch." ;;
+es*) warte="El programa de instalación se está abriendo. Tarda un momento."
+    titel="Te damos la bienvenida a Rastona" ja="Instalar" nein="Probar primero"
+    text="Rastona funciona ahora desde la memoria USB. En tu ordenador no ha cambiado nada.\n\n<b>Probar primero:</b> míralo todo con calma.\n<b>Instalar:</b> pone Rastona en el ordenador. Antes de borrar algo, el programa vuelve a preguntar.\n\nTambién puedes instalar más tarde: con el icono «Instalar Rastona» del escritorio." ;;
+fr*) warte="Le programme d’installation démarre. Cela prend un moment."
+    titel="Bienvenue dans Rastona" ja="Installer" nein="Essayer d’abord"
+    text="Rastona fonctionne en ce moment depuis la clé USB. Rien n’a changé sur ton ordinateur.\n\n<b>Essayer d’abord :</b> regarde tout tranquillement.\n<b>Installer :</b> met Rastona sur l’ordinateur. Avant d’effacer quoi que ce soit, le programme redemande.\n\nTu peux aussi installer plus tard, avec l’icône « Installer Rastona » sur le bureau." ;;
+it*) warte="Il programma di installazione si sta aprendo. Ci vuole un attimo."
+    titel="Benvenuto in Rastona" ja="Installa" nein="Prima prova"
+    text="Rastona ora funziona dalla chiavetta USB. Sul tuo computer non è cambiato nulla.\n\n<b>Prima prova:</b> guarda tutto con calma.\n<b>Installa:</b> mette Rastona sul computer. Prima di cancellare qualcosa, il programma chiede di nuovo.\n\nPuoi installare anche più tardi, con l’icona «Installa Rastona» sulla scrivania." ;;
+pl*) warte="Program instalacyjny się uruchamia. To chwilę potrwa."
+    titel="Witaj w Rastona" ja="Zainstaluj" nein="Najpierw wypróbuj"
+    text="Rastona działa teraz z pamięci USB. Na twoim komputerze nic się nie zmieniło.\n\n<b>Najpierw wypróbuj:</b> obejrzyj wszystko spokojnie.\n<b>Zainstaluj:</b> umieszcza Rastona na komputerze. Zanim coś zostanie usunięte, program zapyta jeszcze raz.\n\nMożesz też zainstalować później: ikoną „Zainstaluj Rastona” na pulpicie." ;;
+tr*) warte="Kurulum programı açılıyor. Biraz sürebilir."
+    titel="Rastona'ya hoş geldin" ja="Kur" nein="Önce dene"
+    text="Rastona şu anda USB bellekten çalışıyor. Bilgisayarında hiçbir şey değişmedi.\n\n<b>Önce dene:</b> her şeye rahatça bak.\n<b>Kur:</b> Rastona'yı bilgisayara yerleştirir. Bir şey silmeden önce program yeniden sorar.\n\nDaha sonra da kurabilirsin: masaüstündeki “Rastona'yı kur” simgesiyle." ;;
+*) warte="The installer is starting. This takes a moment."
+    titel="Welcome to Rastona" ja="Install" nein="Try it first"
+    text="Rastona is running from the USB stick. Nothing has changed on your computer.\n\n<b>Try it first:</b> take your time and look around.\n<b>Install:</b> puts Rastona on the computer. Before anything is erased, the program asks again.\n\nYou can also install later, with the “Install Rastona” icon on the desktop." ;;
+esac
+if zenity --question --title="$titel" --text="<big><b>$titel</b></big>\n\n$text" --ok-label="$ja" --cancel-label="$nein" --width=520; then
+    notify-send -i mintubiquity "$titel" "$warte" || true
+    exec gtk-launch ubiquity
+fi
