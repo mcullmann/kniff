@@ -24,7 +24,8 @@ Rollfeld {
     readonly property bool gesperrt: !alles && dran < 0
     readonly property var stufe: lohn.stufen[b.stufe] || ({ name: "", bild: "stern" })
     function frei(id) { return offen === null || offen.includes(id); }
-    readonly property var danach: alles ? daten.kurse.find(k => k.id !== kurs && b.kurse[k.id].fertig < b.kurse[k.id].kapitel) || null : null
+    readonly property bool zugabe: daten.kurse.some(k => k.id === kurs && k.zugabe === true)
+    readonly property var danach: alles && !zugabe ? daten.kurse.find(k => k.id !== kurs && !k.zugabe && b.kurse[k.id].fertig < b.kurse[k.id].kapitel) || null : null
     property string zu: ""                  // eben angeklicktes, noch nicht freigegebenes Kapitel
     onVisibleChanged: zu = ""
     onKursChanged: zu = ""

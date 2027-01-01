@@ -12,12 +12,13 @@ Dieses Dokument beschreibt den Lernweg für Personen ohne Computererfahrung, die
 
 ## 2 Lernweg
 
-Zwei Kurse mit je 13 Kapiteln stehen zur Wahl. Die Übersicht stellt sie als nummerierten Weg dar; die Reihenfolge ist empfohlen, jedoch nicht erzwungen.
+Zwei Kurse mit je 13 Kapiteln und ein weiterführender Kurs mit 12 Kapiteln stehen zur Wahl. Die Übersicht stellt sie als nummerierten Weg dar; die Reihenfolge ist empfohlen, jedoch nicht erzwungen.
 
 | Kurs | Kapitel |
 |---|---|
 | Computer | Maus, Tastatur, Bildschirm, Fenster, Gut arbeiten, Programme, Dateien und Ordner, Schöne Texte, Internet, Sicher bleiben, Aufhören und Hilfe finden, Mit zehn Fingern, So denkt ein Computer |
 | Internet | siehe [Kurs „Internet“](internetkurs.md) |
+| KI und Betrug | siehe [Kurs „KI und Betrug“](kikurs.md) |
 
 Jedes Kapitel verbindet Erklärungen, Übungen und ein abschließendes Quiz mit drei Fragen. Zu jeder Antwort nennt das Quiz eine Begründung; eine falsche Antwort sperrt nur sich selbst. Der Kurs „Computer“ enthält neben den Übungen an der wirklichen Leiste und an einem wirklichen Fenster folgende Aufgabenformen:
 
@@ -39,7 +40,7 @@ Jede Übung lässt sich auslassen und später nachholen.
 | Erster Stern eines Kapitels | Kapitel bis zum Ende gelesen |
 | Zweiter Stern | alle Übungen einschließlich des Quiz gelöst |
 | Dritter Stern | Quiz in einem Durchgang ohne Fehler |
-| Fünf Stufen | Anteil der erreichten an allen Sternen (0, 15, 40, 70, 100 %) |
+| Fünf Stufen | Anteil der erreichten an allen Sternen der Kurse „Computer“ und „Internet“ (0, 15, 40, 70, 100 %) |
 | Abzeichen | festgelegte Leistungen, etwa alle Sterne eines Kapitels |
 | Urkunde | in jedem Kapitel eines Kurses mindestens zwei Sterne |
 
@@ -90,7 +91,7 @@ Ausschalten lässt den Ordner unverändert. Ein endgültiges Entfernen erfolgt j
 
 - `test/test_lernstand.py`: Lösbarkeit der Labyrinthe, Sterne, Stufen, Abzeichen, Vereinigung zweier Stände, beschädigte und fremde Dateien, Dateirechte, Geheimzahl, Tabelle.
 - `test/test_anfang.py`: Form und Satzlänge aller Texte, Anleitungen, Speichern.
-- `test/in_sitzung.py`, Proben `erste_schritte`, `klassenzimmer` und `internetkurs`: Ablauf in einer Testsitzung allein mit der Tastatur.
+- `test/in_sitzung.py`, Proben `erste_schritte`, `klassenzimmer`, `internetkurs` und `kikurs`: Ablauf in einer Testsitzung allein mit der Tastatur.
 - Betrachtet wurden die Ansichten auf virtuellen Bildschirmen mit 1024 × 768 und 1366 × 768 Bildpunkten, hellem und dunklem Skin sowie großer Schrift.
 
 Nicht geprüft sind der Einsatz mit wirklichen Schülerinnen und Schülern, ein tatsächliches Netzlaufwerk mit mehreren Rechnern, der Ausdruck der Urkunde auf einem Drucker sowie die Bedienung mit einem Vorleseprogramm.

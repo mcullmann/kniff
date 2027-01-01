@@ -41,7 +41,7 @@ Uebung {
                     readonly property var s: feld.schritte[modelData] || ({ text: "", bild: "blatt" })
                     readonly property bool da: modelData < feld.stand
                     width: (gitter.width - (gitter.columns - 1) * 14) / gitter.columns
-                    height: Anfang.gross ? 128 : 112
+                    height: Math.max(Anfang.gross ? 128 : 112, wort.implicitHeight + 24)
                     radius: Math.max(12, Thema.ecke)
                     color: da ? Qt.alpha("#4aa96c", .25) : feld.daneben === modelData ? Qt.alpha("#f2a134", .25) : Qt.alpha(Thema.text, maus.containsMouse ? .15 : .07)
                     border.width: activeFocus ? 3 : 1
@@ -61,7 +61,7 @@ Uebung {
                         Bild { visible: !karte.da; anchors.centerIn: parent; width: 30; height: 30; zeichen: karte.s.bild }
                         Satz { visible: karte.da; anchors.centerIn: parent; px: 26; font.weight: Font.Bold; color: "#ffffff"; text: karte.modelData + 1 }
                     }
-                    Satz { x: 90; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 14; px: 18; font.weight: Font.DemiBold; text: karte.s.text }
+                    Satz { id: wort; x: 90; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 14; px: 18; font.weight: Font.DemiBold; text: karte.s.text }
                     MouseArea { id: maus; anchors.fill: parent; hoverEnabled: true; onClicked: feld.nimm(karte.modelData) }
                 }
             }

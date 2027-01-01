@@ -4,7 +4,7 @@ import QtQuick.Window
 import "anfang"
 
 // „Erste Schritte“: Startseite nach dem Anmelden. Von dort zum Lehrgang für alle, die noch nie an einem Computer saßen
-// (daten/anfang.json, Übungen in anfang/U….qml), zum Internetkurs (daten/internetkurs.json), zu den Anleitungen (daten/anleitungen.json) und zum Wörterbuch.
+// (daten/anfang.json, Übungen in anfang/U….qml), zum Internetkurs (daten/internetkurs.json), zum KI-Führerschein (daten/kikurs.json), zu den Anleitungen (daten/anleitungen.json) und zum Wörterbuch.
 // Lernt eine ganze Klasse an diesem Rechner, kommt vor allem anderen die Frage, wer da sitzt (schule.py).
 Window {
     id: fenster
@@ -64,7 +64,7 @@ Window {
     function zurUebersicht() { gehezu("uebersicht"); }
     function gehezu(neu) {
         if (neu === "einrichten") { Anfang.einrichten(); return; }
-        if (neu === "netz") { kurs = "netz"; neu = "uebersicht"; }
+        if (["netz", "ki"].includes(neu)) { kurs = neu; neu = "uebersicht"; }
         else if (neu === "neu") { kurs = "computer"; neu = "uebersicht"; }
         if (["uebersicht", "erfolge"].includes(neu) && Schule.an && !lernt.id) neu = "wer";
         if (neu === "klasse" && ansicht !== "urkunde") klasse.beginne();

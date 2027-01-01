@@ -9,6 +9,7 @@ Item {
     property var kurse: ({})
     readonly property var pc: kurse.computer || ({ fertig: 0, kapitel: 0 })
     readonly property var netz: kurse.netz || ({ fertig: 0, kapitel: 0 })
+    readonly property var ki: kurse.ki || ({ fertig: 0, kapitel: 0 })
     property int anleitungen: 0
     signal wahl(string ansicht)
     function waehle() { if (felder.count) felder.itemAt(0).forceActiveFocus(); }
@@ -18,6 +19,7 @@ Item {
         { ansicht: "anleitungen", bild: "tipp", name: "Ich kenne Computer, aber nicht Rastona",
           text: Anfang.gelesen.length ? Anfang.gelesen.length + " von " + anleitungen + " Anleitungen angesehen." : anleitungen + " kurze Anleitungen zu allem, was hier besonders ist." },
         { ansicht: "netz", bild: "schild", name: "Sicher im Internet", text: Schule.an || !netz.fertig ? "Was ist echt, was ist Betrug? Übe es hier, ganz ohne Gefahr." : stand(netz) },
+        { ansicht: "ki", bild: "ki", name: "Mich legt keiner rein", text: Schule.an || !ki.fertig ? "Täuschend echte Fallen mit KI, auch für Erfahrene. Schaffst du den KI-Führerschein?" : stand(ki) },
         { ansicht: "einrichten", bild: "zahnrad", name: "Computer einrichten", text: "Aussehen, WLAN und die ersten Tasten. Das dauert zwei Minuten." },
         { ansicht: "woerter", bild: "lupe", name: "Wie heißt das?", text: "Ein Wort nachschlagen, zum Beispiel „Browser“ oder „Taskleiste“." },
         { ansicht: "klasse", bild: "person", name: "Für die Schule", text: "Eine ganze Klasse lernt an diesem Rechner. Für Lehrkräfte." }

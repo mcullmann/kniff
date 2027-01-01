@@ -21,7 +21,7 @@ from pathlib import Path
 from .einstellungen import ist_text, sichere, texte
 
 DATEN = Path(__file__).parent / "daten"
-DATEIEN = ("anfang.json", "internetkurs.json")
+DATEIEN = ("anfang.json", "internetkurs.json", "kikurs.json")
 VORGABE = Path("/etc/rastona/schule.json")       # Damit richtet eine Verwaltung viele Rechner auf einmal ein (docs/schule.md).
 TIERE = ("fuchs", "hase", "baer", "katze", "hund", "eule", "frosch", "panda", "maus", "loewe", "pinguin", "schwein")
 LEER = {"fertig": [], "geloest": [], "quiz": [], "gefeiert": [], "kapitel": "", "seite": 0, "gross": False}
@@ -88,7 +88,8 @@ def bilanz(alles, stand, belohnungen):
     je = {k["id"]: sterne(k, stand) for k in alles["kapitel"]}
     kurs_von = {k["id"]: k["kurs"] for k in alles["kapitel"]}
     summe, moeglich = sum(je.values()), 3 * len(je)
-    nr, bis = stufe(summe, moeglich, belohnungen["stufen"])
+    zugabe = {k["id"] for k in alles["kurse"] if k.get("zugabe")}      # Ihre Sterne zählen mit, heben aber keine Stufe an: Sonst verlöre jemand eine, sobald ein Kurs dazukommt.
+    nr, bis = stufe(summe, 3 * sum(k not in zugabe for k in kurs_von.values()), belohnungen["stufen"])
     kursteile = {}
     for k in alles["kurse"]:
         eigene = [n for i, n in je.items() if kurs_von[i] == k["id"]]

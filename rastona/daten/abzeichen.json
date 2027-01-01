@@ -20,6 +20,9 @@
   {"id": "fair", "name": "Fair im Netz", "bild": "smiley", "text": "Hol alle Sterne im Kapitel über Fairness im Internet.", "wenn": {"kapitel": ["netz-fair"], "sterne": 3}},
   {"id": "zwanzig", "name": "Sternensammler", "bild": "sternvoll", "text": "Sammle 20 Sterne.", "wenn": {"summe": 20}},
   {"id": "computer", "name": "Computer-Profi", "bild": "laptop", "text": "Hol alle Sterne im Kurs „Computer“.", "wenn": {"kurs": "computer", "sterne": 3}},
-  {"id": "netz", "name": "Internet-Profi", "bild": "welt", "text": "Hol alle Sterne im Kurs „Internet“.", "wenn": {"kurs": "netz", "sterne": 3}}
+  {"id": "netz", "name": "Internet-Profi", "bild": "welt", "text": "Hol alle Sterne im Kurs „Internet“.", "wenn": {"kurs": "netz", "sterne": 3}},
+  {"id": "ohr", "name": "Feines Ohr", "bild": "mikrofon", "text": "Hol alle Sterne im Kapitel über nachgemachte Stimmen.", "wenn": {"kapitel": ["ki-stimme"], "sterne": 3}},
+  {"id": "zuegel", "name": "Zügel in der Hand", "bild": "ki", "text": "Hol alle Sterne im Kapitel „KI, die selbst klickt“.", "wenn": {"kapitel": ["ki-agent"], "sterne": 3}},
+  {"id": "ki", "name": "Unbestechlich", "bild": "schild", "text": "Hol alle Sterne im Kurs „KI und Betrug“.", "wenn": {"kurs": "ki", "sterne": 3}}
  ]
 }

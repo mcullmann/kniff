@@ -59,7 +59,7 @@ Uebung {
                     spacing: 8
                     Bild { anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; zeichen: feld.seite ? "lupe" : feld.post.art === "chat" ? "blase" : "brief"; farbe: "#48555f" }
                     Satz { id: kopfwort; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 30; px: 16; color: "#48555f"; elide: Text.ElideRight; wrapMode: Text.NoWrap
-                           text: feld.seite ? (feld.post.kopf || feld.post.adresse || "") : feld.post.art === "chat" ? "Neue Nachricht" : "Neue E-Mail" }
+                           text: feld.post.kopf ? feld.post.kopf : feld.seite ? (feld.post.adresse || "") : feld.post.art === "chat" ? "Neue Nachricht" : "Neue E-Mail" }
                 }
                 Rectangle { width: parent.width; height: 1; color: "#d8dee3" }
 

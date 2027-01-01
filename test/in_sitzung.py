@@ -1245,13 +1245,13 @@ def erste_schritte():
         subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
         assert warte(lambda: da() and x.aktiv == da()), "die Startseite öffnet sich nicht noch einmal"
         time.sleep(.6)
-        taste("Tab", "Tab", "Tab", "Return")   # „Computer einrichten“
+        taste("Tab", "Tab", "Tab", "Tab", "Return")   # „Computer einrichten“
         assert warte(lambda: da("rastona-rundgang") and not da()), "„Computer einrichten“ führt nicht in den Rundgang"
         time.sleep(.5)
         taste("alt+F4")
         assert warte(lambda: da() and not da("rastona-rundgang")), "nach dem Rundgang kommt die Startseite nicht wieder"
         time.sleep(.6)
-        taste(*["Tab"] * 6, "space")      # der Schalter ganz unten
+        taste(*["Tab"] * 7, "space")      # der Schalter ganz unten
         assert warte(lambda: not Einstellungen()["anfang"]["start"]), "das Fenster lässt sich nicht abwählen"
         taste("alt+F4")
         assert warte(lambda: not da()), "das Fenster schließt nicht"
@@ -4241,9 +4241,8 @@ def warnton_leuchtet_auf():
         assert warte(lambda: not hilfsfenster("Blitz"), 4), "der Rand leuchtet weiter"
 
 
-@probe
-def internetkurs():
-    """Der Kurs „Internet“: von der Startseite über die Lernkarte ins erste Kapitel, das Quiz allein mit den Tasten A, B, C lösen, Kapitel geschafft."""
+def kurs_mit_tasten(kapitel, kachel):
+    """Von der Startseite über die Lernkarte ins erste Kapitel eines Kurses, das Quiz allein mit den Tasten A, B, C lösen, Kapitel geschafft."""
     from rastona.__main__ import rufe
     datei = Path.home() / ".config/rastona/einstellungen.json"
     alt = Einstellungen()["anfang"]
@@ -4256,25 +4255,25 @@ def internetkurs():
     fenster(0)
     try:
         e = Einstellungen()
-        e["anfang"] = {**alt, "fertig": [], "geloest": [], "quiz": [], "gefeiert": [], "kapitel": "netz-netz", "seite": 3, "gross": False, "start": False, "klasse": ""}
+        e["anfang"] = {**alt, "fertig": [], "geloest": [], "quiz": [], "gefeiert": [], "kapitel": kapitel, "seite": 3, "gross": False, "start": False, "klasse": ""}
         e.speichern()
         rufe("NeuLesen")
         time.sleep(.6)
         subprocess.run(["rastona", "tue", "erste-schritte"], check=True)
         assert warte(lambda: da() and x.aktiv == da()), "die Startseite öffnet sich nicht"
         time.sleep(.6)
-        taste("Tab", "Tab", "Return")                           # die dritte Kachel: „Sicher im Internet“
+        taste(*["Tab"] * (kachel - 1), "Return")
         time.sleep(.6)
         taste("Return")                                         # „Weitermachen“ oder „Anfangen“
         time.sleep(.8)
-        assert (stand()["kapitel"], stand()["seite"]) == ("netz-netz", 3), f"die Kachel führt nicht ins Quiz des ersten Kapitels: {stand()['kapitel']}, {stand()['seite']}"
+        assert (stand()["kapitel"], stand()["seite"]) == (kapitel, 3), f"die Kachel führt nicht ins Quiz des ersten Kapitels: {stand()['kapitel']}, {stand()['seite']}"
         for _ in range(3):                                      # drei Fragen; die Reihenfolge der Antworten ist gemischt, also alle drei Tasten
             taste("a", "b", "c")
             time.sleep(.3)
             taste("Return")                                     # „Nächste Frage“, zuletzt „Weiter“
             time.sleep(.5)
-        assert warte(lambda: "netz-netz" in stand()["fertig"]), "nach dem Quiz ist das Kapitel nicht geschafft"
-        assert "netz-netz/Quiz" in stand()["geloest"], f"das Quiz zählt nicht als gelöst: {stand()['geloest']}"
+        assert warte(lambda: kapitel in stand()["fertig"]), "nach dem Quiz ist das Kapitel nicht geschafft"
+        assert kapitel + "/Quiz" in stand()["geloest"], f"das Quiz zählt nicht als gelöst: {stand()['geloest']}"
         taste("alt+F4")
         assert warte(lambda: not da()), "das Fenster schließt nicht"
     finally:
@@ -4283,6 +4282,18 @@ def internetkurs():
         e["anfang"] = alt
         e.speichern()
         rufe("NeuLesen")
+
+
+@probe
+def internetkurs():
+    """Der Kurs „Internet“, dritte Kachel der Startseite."""
+    kurs_mit_tasten("netz-netz", 3)
+
+
+@probe
+def kikurs():
+    """Der Kurs „KI und Betrug“, vierte Kachel der Startseite."""
+    kurs_mit_tasten("ki-klug", 4)
 
 
 @probe

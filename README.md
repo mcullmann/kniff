@@ -163,7 +163,7 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 
 **Schreibtisch und Suche.** Dateien auf dem Schreibtisch lassen sich über den Rechtsklick öffnen, ausschneiden, kopieren, umbenennen und in den Papierkorb legen; auf der freien Fläche stehen „Neuer Ordner“ und „Einfügen“ bereit. Die Suche des Startmenüs findet neben Programmen und Einstellungen auch Aktionen wie „Ausschalten“. Bleibt sie ohne Treffer, wird mit dem ähnlichsten bekannten Wort erneut gesucht, sodass einfache Tippfehler folgenlos bleiben.
 
-**Erste Schritte.** Auf einem neuen Konto öffnet sich nach jeder Anmeldung eine Startseite mit sechs Wegen: Lehrgang für Personen ohne Computererfahrung, Anleitungen für Personen, die Computer, aber nicht Rastona kennen, Kurs „Internet“, Einrichtung (Rundgang), Wörterbuch und Klassenzimmer für Schulen. Der Schalter „Dieses Fenster nach dem Anmelden zeigen“ beendet das selbsttätige Öffnen; unter Einstellungen → Tasten und Tipps lässt es sich jederzeit wieder einschalten. Bestehende Konten bleiben unverändert.
+**Erste Schritte.** Auf einem neuen Konto öffnet sich nach jeder Anmeldung eine Startseite mit sieben Wegen: Lehrgang für Personen ohne Computererfahrung, Anleitungen für Personen, die Computer, aber nicht Rastona kennen, Kurs „Internet“, Kurs „KI und Betrug“, Einrichtung (Rundgang), Wörterbuch und Klassenzimmer für Schulen. Der Schalter „Dieses Fenster nach dem Anmelden zeigen“ beendet das selbsttätige Öffnen; unter Einstellungen → Tasten und Tipps lässt es sich jederzeit wieder einschalten. Bestehende Konten bleiben unverändert.
 
 **Anleitungen.** 67 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
 
@@ -174,6 +174,10 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 ![Erste Schritte: Übungsfenster, Rechtsklick, Schreiben, Suchen im Internet](docs/bilder/erste-schritte.png)
 
 **Kurs „Internet“.** 13 Kapitel vermitteln, wie sich Suchtreffer, Anzeigen, Falschmeldungen, Betrugsversuche und unbekannte Gesprächspartner erkennen lassen, wie ein starkes Passwort entsteht und wo es Hilfe gibt. Geübt wird an nachgebauten Nachrichten und Seiten ohne Verbindung ins Internet. Aufbau und Grundsätze: [Kurs „Internet“](docs/internetkurs.md).
+
+**KI-Führerschein.** Der Kurs „KI und Betrug“ richtet sich an Jugendliche und Erwachsene mit Erfahrung im Internet. 12 Kapitel behandeln nachgemachte Stimmen und Gesichter, fehlerfreie Betrugspost, erfundene Auskünfte von KI-Helfern, untergeschobene Befehle, Anmeldecodes und langfristig angelegten Betrug. Gelehrt wird ein Vorgehen, das nicht vom Erkennen der Fälschung abhängt. Aufbau, Quellen und Grenzen: [Kurs „KI und Betrug“](docs/kikurs.md).
+
+![Lernkarte des KI-Führerscheins und drei Übungen](docs/bilder/kikurs.png)
 
 **Belohnungen und Klassenzimmer.** Je Kapitel sind drei Sterne erreichbar, daraus ergeben sich Stufen, Abzeichen und je Kurs eine Urkunde als PDF. Zeitmessung, Punktabzug und Ranglisten gibt es nicht; die Anzeige ist abschaltbar. Für Schulen führt das Klassenzimmer je Schüler einen eigenen Lernstand, der auf einem Netzlaufwerk liegen kann. Lehrkräfte geben Kapitel frei, sehen den Fortschritt der Klasse und speichern ihn als Tabelle. Datenhaltung und Grenzen: [Rastona in der Schule](docs/schule.md).
 
@@ -857,7 +861,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/sperre.py` | Bildschirmsperre: hält das Sperrbild, wiederholt gescheiterte Versuche, meldet den Stand |
 | `rastona/leisten.py` | Platz und Maße aller Leisten auf allen Bildschirmen, reine Berechnung |
 | `rastona/rundgang.py`, `rastona/qml/Rundgang.qml`, `rastona/qml/rundgang/` | Rundgang („Computer einrichten“) |
-| `rastona/anfang.py`, `rastona/qml/ErsteSchritte.qml`, `rastona/qml/anfang/`, `rastona/daten/anfang.json`, `rastona/daten/internetkurs.json`, `rastona/daten/anleitungen.json` | „Erste Schritte“: Startseite, Anleitungen, Kurse, Übungen (`U….qml`), Wörterbuch |
+| `rastona/anfang.py`, `rastona/qml/ErsteSchritte.qml`, `rastona/qml/anfang/`, `rastona/daten/anfang.json`, `rastona/daten/internetkurs.json`, `rastona/daten/kikurs.json`, `rastona/daten/anleitungen.json` | „Erste Schritte“: Startseite, Anleitungen, Kurse, Übungen (`U….qml`), Wörterbuch |
 | `rastona/lernstand.py`, `rastona/schule.py`, `rastona/urkunde.py`, `rastona/daten/abzeichen.json` | Sterne, Stufen, Abzeichen, Klassenzimmer und Urkunde |
 | `rastona/backup.py`, `rastona/backupfenster.py`, `rastona/backupwache.py`, `rastona/qml/backup/` | „Backup“: Kern ohne Oberfläche und Terminalbefehle, Fenster (eigener Vorgang), selbsttätiges Sichern und Erinnern in der Sitzung |
 | `paket/rueckweg`, `paket/backup-holen` | Hilfsprogramme mit Verwaltungsrechten: Sicherungspunkte mit Timeshift, Einrichten von restic |
