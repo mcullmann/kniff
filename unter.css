@@ -22,3 +22,7 @@ figcaption{margin-top:12px;font-size:16px;color:var(--nebentext)}figcaption b{di
 @media(max-width:700px){.hwk,.kam,.karten,.wege{grid-template-columns:minmax(0,1fr)}.mau,.wl{columns:1}.quellen,.anl nav{columns:1}.anl nav a{padding:10px 0}#leiste a[href*='skins'],#leiste a[href*='leute']{display:none}}
 #leiste #uhr{margin-left:auto}
 html{scroll-behavior:auto}
+.verw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(28px,5vw,72px);align-items:center;margin-top:clamp(40px,5vw,64px)}.verw h3{font-size:26px}.verw p,.verw ul{margin-top:10px;color:var(--nebentext)}.verw ul{padding-left:1.2em}.verw li+li{margin-top:8px}.verw b{color:var(--text)}.verw img{width:100%;height:auto;border-radius:12px;box-shadow:0 24px 50px -26px #000c}
+.wi{position:relative}.wi em{position:absolute;right:16px;bottom:16px;padding:2px 11px;border-radius:99px;background:var(--akzent);color:var(--akzenttext);font-style:normal;font-weight:700;font-size:14px}
+@media(max-width:900px){.verw{grid-template-columns:minmax(0,1fr)}}
+.breit{margin:32px 0 0}.breit img{width:100%;height:auto;border-radius:12px;box-shadow:0 24px 50px -26px #000c}
