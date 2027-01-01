@@ -19,7 +19,7 @@ from PyQt6.QtGui import QClipboard
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import skins, zuruf  # noqa: E402
+from . import skins, sperre, zuruf  # noqa: E402
 
 FENSTER = {"hilfe.lupe": "lupe", "hilfe.lineal": "lineal", "hilfe.verweilen": "verweilen", "hilfe.bildtastatur": "bildtastatur"}
 KARTEN = json.loads((skins.DATEN / "hilfen.json").read_text("utf-8"))
@@ -257,8 +257,8 @@ class Hilfen(QObject):
 
     # ------------------------------------------------------------ Sperrbild
     def ohne_sperre(self):
-        """Soll sich der Rechner nicht von selbst sperren? Gilt nur, solange die Bildschirmtastatur an ist, denn das Sperrbild verdeckt sie."""
-        return self.r("hilfe.bildtastatur") and self.r("hilfe.ohnesperre")
+        """Soll sich der Rechner nicht von selbst sperren? Gilt auf einem Startmedium, sonst nur, solange die Bildschirmtastatur an ist, denn das Sperrbild verdeckt sie."""
+        return sperre.startmedium() or self.r("hilfe.bildtastatur") and self.r("hilfe.ohnesperre")
 
     def raeume(self, art):
         """Nimmt eine eigene Meldung weg, die nicht mehr gilt."""
@@ -274,6 +274,9 @@ class Hilfen(QObject):
 
     def sperre_gleich(self):
         """Jemand will sperren. Mit Bildschirmtastatur bleibt etwas Zeit, es sich anders zu überlegen; ein zweites Mal sperrt sofort."""
+        if sperre.startmedium():
+            self.k.selbstmeldung("Sperren geht hier nicht", "Rastona läuft vom USB-Stick und hat kein Passwort. Nach der Installation geht es.", ueberall=False)
+            return
         if not self.r("hilfe.bildtastatur") or self.frist.isActive() or self.k.gesperrt:
             self.k.sperre()
             return

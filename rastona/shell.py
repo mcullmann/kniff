@@ -2101,7 +2101,7 @@ class Kern(QObject):
 
     def sperre(self):
         """Sperrbild: der weichgezeichnete Hintergrund mit einem Satz, was zu tun ist."""
-        if self.gesperrt or self.sperruhr:
+        if self.gesperrt or self.sperruhr or sperre.startmedium():
             return
         flaechen = [QRect(*s) for s in self.x.schirme()]        # echte Bildpunkte; Qt rechnet bei 125 % und mehr in größeren
         alles = QRect(0, 0, 1, 1)

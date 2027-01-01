@@ -19,7 +19,7 @@ from Xlib.ext import screensaver, xinput
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import arbeitsplatz, design, diktat, fenster, hausmeister, schirme, setups, skins, suchen, system, tasten  # noqa: E402
+from . import arbeitsplatz, design, diktat, fenster, hausmeister, schirme, setups, skins, sperre, suchen, system, tasten  # noqa: E402
 from .programme import einfach  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
@@ -596,8 +596,8 @@ class Regelung(QObject):
         weiter(liste)
 
     def gehemmt(self):
-        """Soll der Bildschirm an und der Rechner wach bleiben?"""
-        return self.kern.spiel.wach or self.alle["strom.wach"] and bool(self.hemmer)
+        """Soll der Bildschirm an und der Rechner wach bleiben? Auf einem Startmedium immer: Ein dunkler Bildschirm mitten in der Installation sieht aus, als sei sie gescheitert."""
+        return sperre.startmedium() or self.kern.spiel.wach or self.alle["strom.wach"] and bool(self.hemmer)
 
     def leerlauf(self):
         """Schläft nach der eingestellten Zeit ohne Eingabe, außer ein Programm bittet darum, wach zu bleiben."""

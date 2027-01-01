@@ -22707,6 +22707,14 @@ msgid "Nicht mehr von selbst sperren"
 msgstr "Już nie blokuj samoczynnie"
 
 #: rastona/hilfen.py
+msgid "Sperren geht hier nicht"
+msgstr "Tutaj nie można zablokować"
+
+#: rastona/hilfen.py
+msgid "Rastona läuft vom USB-Stick und hat kein Passwort. Nach der Installation geht es."
+msgstr "Rastona działa z pamięci USB i nie ma hasła. Po instalacji blokada będzie działać."
+
+#: rastona/hilfen.py
 msgid "Gleich wird gesperrt"
 msgstr "Zaraz nastąpi blokada"
 

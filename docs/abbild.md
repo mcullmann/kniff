@@ -20,6 +20,7 @@ Linux Mint 27 dient bewusst nicht als Grundlage: Dessen Installationsprogramm bi
 
 - **Startmenü.** Auswahl der Sprache (Deutsch zuerst, dazu Englisch, Spanisch, Französisch, Italienisch, Polnisch, Türkisch); Sprache und Tastatur gelten für das laufende System. Nach 15 Sekunden startet der erste Eintrag. Unter „Startet nicht?“ stehen der Start mit einfacher Grafik, die Vorinstallation für Händler (OEM), die Einstellungen des UEFI und der Speichertest.
 - **Laufendes System.** Ein Fenster bietet „Erst ausprobieren“ und „Installieren“ an. Auf dem Schreibtisch liegt „Rastona installieren“.
+- **Installation.** Ablauf und Programm sind unverändert; die sechs Bilder, die währenddessen erscheinen, stellen Rastona statt Linux Mint vor, in denselben sieben Sprachen (`abbild/diaschau`).
 - **Paket `rastona-vorgabe`** (bleibt auf dem Rechner): `/etc/lightdm/lightdm.conf.d/95-rastona.conf` mit `user-session=rastona`, Hintergrund des Anmeldebilds, Startbild. Es hängt von `rastona` ab und verschwindet mit ihm; danach gilt wieder die Vorgabe von Linux Mint.
 - **Paket `rastona-live`** (nur auf dem Medium): die Begrüßung. Es steht in `casper/filesystem.manifest-remove` und wird bei der Installation entfernt.
 
