@@ -93,3 +93,28 @@ const wetter = {
     95: ["Gewitter", "wolke", "blitz"], 96: ["Gewitter mit Hagel", "wolke", "blitz"], 97: ["Starkes Gewitter", "wolke", "blitz"], 99: ["Gewitter mit Hagel", "wolke", "blitz"]
 };
 function wetterart(code) { return wetter[code] || ["", "wolke", ""]; }
+
+// "12,50", "1.234,5" oder "3" -> Cent; null, wenn es kein Betrag ist
+function cent(text) {
+    let t = text.replace(/[€$£\s]/g, "");
+    if (!/^\d{1,3}([.,']?\d{3})*([.,]\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(t)) return null;
+    const m = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(t);
+    const n = Number(m[1].replace(/[.,']/g, "")) * 100 + Number(((m[2] || "") + "00").slice(0, 2));
+    return n <= 1e11 ? n : null;
+}
+
+// 1250 -> "12,50"; ganze Beträge ohne Nachkommastellen
+function betrag(cent) {
+    const a = Math.abs(cent);
+    let ganz = String(Math.floor(a / 100));
+    for (let i = ganz.length - 3; i > 0; i -= 3) ganz = ganz.slice(0, i) + "." + ganz.slice(i);      // Qt setzt beim Ersetzen ohne Zeichen doppelte Punkte
+    return (cent < 0 ? "−" : "") + ganz + (a % 100 ? "," + zwei(a % 100) : "");
+}
+
+// "heute", "in 3 Tagen", "seit 2 Tagen"
+function bis(tag, heute) {
+    const n = tageBis(ausSchluessel(heute), ausSchluessel(tag));
+    return n === 0 ? "heute" : n === 1 ? "morgen" : n === -1 ? "seit gestern" : n < 0 ? "seit " + -n + " Tagen" : "in " + n + " Tagen";
+}
+
+function plus(tag, n) { const d = ausSchluessel(tag); d.setDate(d.getDate() + n); return schluessel(d); }

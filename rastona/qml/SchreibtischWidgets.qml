@@ -32,6 +32,7 @@ Item {
             x: lage.ort.x + v.x
             y: lage.ort.y + v.y
             width: lage.ort.width
+            platzziel: lage.ort
             festhoehe: lage.zug ? lage.ort.height : lage.festhoehe
             zeit: lauf
             spalte: 0

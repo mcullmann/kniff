@@ -585,6 +585,11 @@ class Fenster(QObject):
             zwei = [self.a(f"_NET_WM_STATE_{n}") for n in was[i:i + 2]]
             self.melde(w, "_NET_WM_STATE", [1 if an else 0, zwei[0], zwei[1] if len(zwei) > 1 else 0, 2])
 
+    def nur_hier(self, nummer, x, y, breite, hoehe):
+        """Ein Fenster nimmt nur in diesem Rechteck Mausklicks an, daneben gelten sie dem, was dahinter liegt."""
+        self.fenster(nummer).shape_rectangles(shape.SO.Set, shape.SK.Input, X.Unsorted, 0, 0, [(x, y, breite, hoehe)])
+        self.d.flush()
+
     def aktiviere(self, nummer):
         f = self.liste.get(nummer)
         if f and not self.hier(f):

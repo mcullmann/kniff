@@ -14,11 +14,19 @@ Window {
     color: "transparent"
     // Der Fensterverwalter meldet manchmal noch die alte Lage und überschreibt damit die neue; richte() stellt sie wieder her.
     readonly property rect soll: Qt.rect(Math.round(platz.ort.x), Math.round(platz.ort.y), Math.round(platz.ort.width), Math.max(1, Math.round(platz.ort.height)))
+    // Das Fenster wandert mit und ist immer so hoch wie der Bildschirm: Änderte es seine Größe, blitzte der neue Teil kurz auf.
+    // Klicks unter dem Widget gehen durch. Innen bleibt alles links oben.
+    readonly property rect bereich: {
+        const g = karte.gleiter;
+        const r = g.laeuft ? g.ist : soll, hoch = Widgets.formbar ? Math.max(soll.height, platz.frei.height) : g.laeuft ? Math.max(g.von.height, g.nach.height) : soll.height;
+        return Qt.rect(Math.round(r.x), Math.round(r.y), g.laeuft ? Math.ceil(Math.max(g.von.width, g.nach.width)) : soll.width, Math.ceil(hoch));
+    }
+    onBereichChanged: richte()
+    readonly property size tastbar: Qt.size(soll.width, soll.height)
+    onTastbarChanged: if (visible) Widgets.klickbar(fenster, 0, 0, tastbar.width, tastbar.height)
+    onVisibleChanged: if (visible) Widgets.klickbar(fenster, 0, 0, tastbar.width, tastbar.height)
     function richte() {
-        if (x !== soll.x) x = soll.x;
-        if (y !== soll.y) y = soll.y;
-        if (width !== soll.width) width = soll.width;
-        if (height !== soll.height) height = soll.height;
+        if (x !== bereich.x || y !== bereich.y || width !== bereich.width || height !== bereich.height) Widgets.setzeOrt(fenster, bereich.x, bereich.y, bereich.width, bereich.height);
     }
     onSollChanged: { richte(); if (!platz.zug) nachher.restart(); }
     onXChanged: nachher.restart()
@@ -43,7 +51,9 @@ Window {
         id: karte
         model: fenster.model
         index: fenster.index
-        width: parent.width
+        width: fenster.soll.width
+        platzziel: fenster.soll
+        fensterweise: true
         festhoehe: platz.zug ? platz.ort.height : platz.festhoehe
         zeit: lauf
         spalte: 0

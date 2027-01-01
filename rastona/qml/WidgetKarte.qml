@@ -19,6 +19,15 @@ Item {
     readonly property var daten: Widgets.daten[kennung] || ({})
     readonly property var info: Widgets.arten.find(a => a.art === art)
     property bool einstellen: false
+    readonly property string merkwort: kennung + (schreibtisch ? "/tisch" : "")
+    property bool fertig: false         // erst danach ist jede Änderung fließend
+    onEinstellenChanged: if (fertig) { Widgets.merkeEinstellen(merkwort, einstellen); auftritt.restart(); rolle.contentY = 0; }
+    Component.onCompleted: { einstellen = Widgets.stelltEin(merkwort); eingewoehnt.start(); }
+    Timer { id: eingewoehnt; interval: 250; onTriggered: karte.fertig = true }
+    // Der Inhalt blendet ein, wenn er wechselt. Der alte weicht sofort, sonst lägen beide übereinander.
+    NumberAnimation { id: auftritt; target: blatt; property: "opacity"; from: .1; to: 1; duration: Thema.dauer }
+    // Kurz aufleuchten, damit man ein neues Widget gleich findet
+    function leuchte() { licht.restart(); }
     // So viel lässt der Inhalt oben rechts frei für Nadel, Zahnrad und Löschen.
     readonly property bool angedockt: o.immer && o.ebene === "platz"
     readonly property int knopfplatz: 30 + (Widgets.allgemein.festgestellt ? 0 : 34) + (angedockt ? 0 : 34)
@@ -27,6 +36,31 @@ Item {
     readonly property var inhalt: lader.item
     readonly property color text: inhalt && inhalt.eigeneFarbe ? "#ffffff" : Thema.text
     readonly property color neben: inhalt && inhalt.eigeneFarbe ? "#e4eaf2" : Thema.neben
+    Keys.onMenuPressed: menue()
+    // Dasselbe Menü hinter der Uhr, auf dem Schreibtisch und angedockt
+    function menue() {
+        const i = kennung, tisch = halter !== null, ort = !o.immer ? "" : o.ebene === "platz" ? (o.oben ? "oben" : o.ecke[0] === "l" ? "links" : "rechts") : o.ebene, p = K.mausort(), b = JSON.parse(Widgets.bestand);
+        K.menueGezeigt({ bleibt: !tisch, zeilen: [
+            { name: "Einstellen", bild: "zahnrad", haken: einstellen, tun: () => einstellen = !einstellen },
+            { name: "Verdoppeln", bild: "doppelt", tun: () => Widgets.verdopple(i) },
+            ...(tisch ? [] : [{ name: "Widgets verschieben", bild: "stift", tun: () => zeit.aendern = true }]),
+            { trenner: true },
+            { name: "Nur hinter der Uhr zeigen", bild: "uhr", haken: ort === "", tun: () => Widgets.docke(i, "") },
+            { name: "Hinter den Fenstern", bild: "stapel", haken: ort === "tisch", tun: () => Widgets.docke(i, "tisch") },
+            { name: "Immer im Vordergrund", bild: "fenster", haken: ort === "vorn", tun: () => Widgets.docke(i, "vorn") },
+            { name: "Am linken Rand, Fenster daneben", bild: "zurueck", haken: ort === "links", tun: () => Widgets.docke(i, "links") },
+            { name: "Am rechten Rand, Fenster daneben", bild: "vor", haken: ort === "rechts", tun: () => Widgets.docke(i, "rechts") },
+            { name: "Am oberen Rand, Fenster darunter", bild: "hoch", haken: ort === "oben", tun: () => Widgets.docke(i, "oben") },
+            { trenner: true },
+            ...(o.immer ? Widgets.schirme.map(s => ({ name: s.text, bild: "monitor", haken: s.name === Widgets.schirmVon(i), tun: () => Widgets.aufSchirm(i, s.name) })) : []),
+            ...(o.immer && Widgets.schirme.length ? [{ trenner: true }] : []),
+            ...(b.saetze.length > 1 ? [{ name: "Zusammenstellung", bild: "stapel", unter: b.saetze.map(s => ({ name: s.name, bild: s.bild, haken: s.id === b.satz, tun: () => Widgets.waehleSatz(s.id) })) }] : []),
+            { name: "Größe wieder von allein", bild: "widerruf", aktiv: o.immer && (o.kbreite > 0 || o.khoehe > 0), tun: () => Widgets.lege(i, { kbreite: 0, khoehe: 0 }) },
+            { name: "Alle Widgets festhalten", bild: "schloss", haken: Widgets.allgemein.festgestellt, tun: () => Widgets.allgemeinSetzen("festgestellt", !Widgets.allgemein.festgestellt) },
+            { name: "Widget hinzufügen …", bild: "plus", tun: () => tisch ? Widgets.waehleFuerTisch() : zeit.wahl = true },
+            { trenner: true },
+            { name: "Widget löschen", bild: "muell", tun: () => Widgets.weg(i) }] }, p.x, p.y);
+    }
     function setze(was, wert) { Widgets.setze(kennung, was, wert); }
 
     // Wohin mit dem Platz, wenn jemand das Widget größer zieht? „bild“ vergrößert alles, „raum“ füllt den Inhalt aus, „liste“ zeigt mehr Einträge.
@@ -36,34 +70,55 @@ Item {
         const z = schreibtisch ? o.zoom / 100 : 1;
         if (!wieBild) return z;
         const b = (width - 24) / bildbreite;
-        return z * Math.max(.3, festhoehe ? Math.min(b, (festhoehe - 24) / Math.max(innen.implicitHeight, 1)) : b);
+        // „Vergrößern“ macht hier das Widget breiter (WidgetPlatz). Größer als seine Fläche darf der Inhalt nie werden, sonst wäre er abgeschnitten.
+        return Math.min(1, z) * Math.max(.3, festhoehe ? Math.min(b, (festhoehe - 24) / Math.max(innen.implicitHeight, 1)) : b);
     }
     readonly property bool viel: festhoehe > 0 && info.waechst === "liste" && !einstellen
     readonly property int raum: festhoehe > 0 && info.waechst === "raum" && !einstellen ? (festhoehe - 24) / vergroesserung - (kopfzeile.visible ? 32 : 0) : 0
     readonly property int inhaltshoehe: Math.ceil(innen.implicitHeight * vergroesserung) + 24
 
-    height: flaeche.height
+    readonly property int zielhoehe: festhoehe || inhaltshoehe
+    // Nur außerhalb der Uhr-Fläche: der Platz in Bildschirmpunkten. Dort gleitet auch die ganze Karte.
+    property rect platzziel: Qt.rect(0, 0, width, zielhoehe)
+    property alias gleiter: gleiter
+    property bool fensterweise: false   // hat ein eigenes Fenster, das die Bewegung selbst macht
+    Gleiter { id: gleiter; ziel: karte.platzziel; an: karte.fertig && !karte.gezogen; weit: karte.schreibtisch ? 900 : 1e6 }
+
+    height: zielhoehe
     z: gezogen ? 10 : 0
 
     // Auf dem Schreibtisch liegt die Karte direkt auf dem Bild und braucht einen dichten Grund.
     Rectangle { visible: karte.schreibtisch; anchors.fill: flaeche; radius: flaeche.radius; color: Qt.alpha(Thema.grund, karte.o.deckkraft / 100) }
     Rectangle {
         id: flaeche
-        width: parent.width
-        height: karte.festhoehe || karte.inhaltshoehe
+        width: gleiter.ist.width
+        height: gleiter.ist.height
+        transform: Translate { x: karte.fensterweise ? 0 : gleiter.ist.x - karte.platzziel.x; y: karte.fensterweise ? 0 : gleiter.ist.y - karte.platzziel.y }
         radius: Math.min(Thema.radius, 14)
         color: karte.gezogen ? Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .3)) : o.farbe ? Qt.alpha(o.farbe, .38) : Qt.alpha(Thema.text, .06)
         gradient: karte.inhalt && karte.inhalt.verlauf && !karte.gezogen ? karte.inhalt.verlauf : null
         border.width: karte.zeit.aendern ? 1 : 0
         border.color: Qt.alpha(karte.gezogen ? Thema.akzent : Thema.text, karte.gezogen ? 1 : .25)
+        clip: gleiter.laeuft
         HoverHandler { id: maus }
+        Rectangle {
+            anchors.fill: parent
+            radius: flaeche.radius
+            color: Qt.alpha(Thema.akzent, .25)
+            border.width: 2; border.color: Thema.akzent
+            opacity: 0
+            SequentialAnimation on opacity { id: licht; running: false; NumberAnimation { to: 1; duration: 150 } PauseAnimation { duration: 700 } NumberAnimation { to: 0; duration: 600 } }
+        }
 
         // Auf dem Schreibtisch lässt sich ein Widget überall anfassen, wo kein Knopf ist.
         Loader { anchors.fill: parent; active: karte.halter !== null; sourceComponent: WidgetGriff { karte: selbst; halter: selbst.halter } }
+        MouseArea { anchors.fill: parent; enabled: karte.halter === null; acceptedButtons: Qt.RightButton; onClicked: karte.menue() }
 
         Flickable {
             id: rolle
-            anchors.fill: parent
+            // Gleich so groß wie am Ende. Was noch übersteht, schneidet die Fläche ab.
+            width: karte.width
+            height: karte.zielhoehe
             interactive: false
             clip: karte.festhoehe > 0
             contentWidth: width
@@ -157,21 +212,25 @@ Item {
                     }
                     Item { visible: zahnrad.visible; implicitWidth: 26 + (Widgets.allgemein.festgestellt ? 0 : 34) + (nadel.visible ? 34 : 0); implicitHeight: 1 }
                 }
-                Loader {
-                    id: lader
-                    Layout.fillWidth: true
-                    visible: !karte.einstellen || karte.info.einstellbar
-                    Component.onCompleted: setSource("W" + karte.art[0].toUpperCase() + karte.art.slice(1) + ".qml", { karte: karte })
+                ColumnLayout {
+                    id: blatt
+                    spacing: 8
+                    Loader {
+                        id: lader
+                        Layout.fillWidth: true
+                        visible: !karte.einstellen || karte.info.einstellbar
+                        Component.onCompleted: setSource("W" + karte.art[0].toUpperCase() + karte.art.slice(1) + ".qml", { karte: karte })
+                    }
+                    Schrift {
+                        visible: text !== "" && !karte.einstellen && !(karte.inhalt && karte.inhalt.eigeneFehler)
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 12
+                        color: karte.neben
+                        text: karte.daten.fehler || karte.daten.warnung || ""
+                    }
+                    Loader { Layout.fillWidth: true; visible: active; active: karte.einstellen; sourceComponent: WidgetMehr { karte: selbst } }
                 }
-                Schrift {
-                    visible: text !== "" && !karte.einstellen && !(karte.inhalt && karte.inhalt.eigeneFehler)
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    font.pixelSize: 12
-                    color: karte.neben
-                    text: karte.daten.fehler || karte.daten.warnung || ""
-                }
-                Loader { Layout.fillWidth: true; visible: active; active: karte.einstellen; sourceComponent: WidgetMehr { karte: selbst } }
             }
         }
         Rectangle {

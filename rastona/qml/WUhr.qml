@@ -8,6 +8,7 @@ ColumnLayout {
     readonly property string titel: ""
     readonly property date jetzt: karte.zeit.jetzt
     readonly property var staedte: karte.o.staedte
+    readonly property int stunde: jetzt.getHours()      // jede Stunde neu fragen: Anderswo kann die Sommerzeit beginnen
     readonly property string eigenes: karte.o.format ? jetzt.toLocaleString(Qt.locale("de_DE"), karte.o.format) : ""
     readonly property string format: (karte.o.zwoelf ? "h:mm" : "HH:mm") + (karte.o.sekunden ? ":ss" : "") + (karte.o.zwoelf ? " AP" : "")
     // Wer den Namen einer Zeitzone kennt, trägt ihn ein; falsche fallen weg.
@@ -56,7 +57,7 @@ ColumnLayout {
         RowLayout {
             id: stadt
             required property var modelData
-            readonly property int um: Widgets.versatz(modelData.zone)
+            readonly property int um: { feld.stunde; return Widgets.versatz(modelData.zone); }
             readonly property date dort: new Date(feld.jetzt.getTime() + um * 60000)
             readonly property int tage: Worte.tageBis(feld.jetzt, dort)
             Schrift { Layout.fillWidth: true; text: stadt.modelData.name; elide: Text.ElideRight }

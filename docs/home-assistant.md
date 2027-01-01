@@ -23,6 +23,8 @@ In der Expertenansicht lässt sich stattdessen ein langlebiges Zugriffstoken ein
 
 Schlösser, Alarmanlagen sowie Garagentore, Türen und Tore werden nicht durch einen einfachen Klick auf die Kachel bedient, sondern nur über ihre Regler.
 
+**Kameras.** Sind Kameras vorhanden, führt die Auswahl der Räume zusätzlich den Eintrag „Kameras“. Er zeigt alle Kameras großflächig untereinander oder nebeneinander. Das Schild „Live“ erscheint nur, solange tatsächlich bewegte Bilder eintreffen. Die Option „Kameras mit bewegtem Bild“ schaltet auf Standbilder um und verringert so die Datenmenge.
+
 Ohne eigene Auswahl schlägt das Widget je Geräteklasse die wichtigsten Geräte vor und bevorzugt solche, die einem Raum zugeordnet sind. Räume, Namen, Symbole und Übersetzungen der Zustände stammen aus Home Assistant.
 
 | Bereich | Regler |
@@ -32,7 +34,7 @@ Ohne eigene Auswahl schlägt das Widget je Geräteklasse die wichtigsten Geräte
 | Heizung, Klimagerät, Warmwasser, Luftbefeuchter | Sollwert am Drehring oder Bereich, Betriebsart, Voreinstellung, Gebläse |
 | Rollläden, Tore, Ventile | auf, zu, Halt, Öffnung, Neigung |
 | Medien | Wiedergabe, Titel, Fortschritt, Lautstärke, Quelle, Klang |
-| Weitere | Kamera (Standbild), Schloss, Alarmanlage, Ventilator, Mähroboter, Szene, Skript, Schalter, Zahl, Auswahl, Text, Timer, Sirene, Wetter, Personen, Messwerte |
+| Weitere | Kamera (Livebild, ersatzweise Standbild), Schloss, Alarmanlage, Ventilator, Mähroboter, Szene, Skript, Schalter, Zahl, Auswahl, Text, Timer, Sirene, Wetter, Personen, Messwerte |
 
 **Räume saugen.** Verwendet wird die Aktion `vacuum.clean_area`. Sie setzt eine Integration voraus, die sie unterstützt, und die einmalige Zuordnung der Kartenbereiche zu Räumen in Home Assistant. Fehlt die Zuordnung, weist das Widget darauf hin und öffnet die zuständige Seite. **Karte.** Angezeigt wird eine Bild- oder Kamera-Entität am selben Gerät; stellt die Integration keine bereit, entfällt die Karte. Sie lässt sich in Schritten von 90° drehen.
 
@@ -96,12 +98,12 @@ Das Zugriffsrecht entspricht dem des angemeldeten Kontos. Für gemeinsam genutzt
 | `rastona/daten/hausfuehler.json` | Fühler des Rechners |
 | `rastona/qml/WHaus.qml`, `Haus*.qml` | Darstellung |
 
-Zustände treffen über `subscribe_entities` ohne regelmäßiges Abfragen ein. Kamerabilder werden nur bei sichtbarem Widget geholt, alle 4 Sekunden in der Einzelansicht, sonst alle 30 Sekunden. Nach einem Abbruch wird die Verbindung nach 2 bis 60 Sekunden erneut aufgebaut.
+Zustände treffen über `subscribe_entities` ohne regelmäßiges Abfragen ein. Kamerabilder werden nur bei sichtbarem Widget geholt. Das Livebild stammt aus der Schnittstelle `camera_proxy_stream` (Folge einzelner JPEG-Bilder) und läuft für höchstens vier Kameras zugleich; die Bilder liegen im Arbeitsspeicher unter `$XDG_RUNTIME_DIR` und werden beim Ende gelöscht. Kann eine Kamera es nicht liefern, bleibt es beim Standbild: alle 4 Sekunden in der Einzelansicht, sonst alle 30 Sekunden. Nach einem Abbruch wird die Verbindung nach 2 bis 60 Sekunden erneut aufgebaut.
 
 ## 6. Grenzen und Prüfstand
 
-- Kameras erscheinen als Standbilder, nicht als Video.
+- Das Livebild überträgt weder Ton noch hohe Bildraten; bei Kameras ohne eigenen Bilderstrom erzeugt Home Assistant etwa zwei Bilder je Sekunde.
 - Beim Einschlafen des Rechners wird „aus“ gemeldet; ob die Nachricht noch rechtzeitig ankommt, ist nicht gewährleistet. Nach einem Absturz oder Netzausfall bleibt „Rechner an“ in Home Assistant auf dem letzten Stand. Automationen sollten den Zustand daher durch eine Zeitbedingung absichern.
 - Mit einer zusätzlichen Anmeldeschicht vor Home Assistant (etwa einem vorgeschalteten Anmeldedienst) ist keine Verbindung möglich.
 
-Geprüft (31.12.2026): Home Assistant 2026.12.4 mit der Integration „Demo“ und einem nachgebildeten Saugroboter unter Ubuntu 24.04, einschließlich Anmeldung im Browser, Ausfall und Wiederkehr der Installation, Raumreinigung, Meldung des Rechners und Nachrichten; automatische Tests gegen einen Nachbau (`test/test_haus.py`). Nicht geprüft: Saugroboter und andere Geräte im Betrieb, ältere Fassungen von Home Assistant, Zugriff über eine externe Adresse, Rechner mit Akku.
+Geprüft (31.12.2026): Home Assistant 2026.12.4 mit der Integration „Demo“ und einem nachgebildeten Saugroboter unter Ubuntu 24.04, einschließlich Anmeldung im Browser, Ausfall und Wiederkehr der Installation, Raumreinigung, Meldung des Rechners und Nachrichten; automatische Tests gegen einen Nachbau (`test/test_haus.py`). Livebild geprüft am 1.1.2027 mit den Kameras der Integration „Demo“ derselben Fassung. Nicht geprüft: echte Kameras, Saugroboter und andere Geräte im Betrieb, ältere Fassungen von Home Assistant, Zugriff über eine externe Adresse, Rechner mit Akku.

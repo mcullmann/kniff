@@ -463,6 +463,32 @@ def widget_am_rand():
 
 
 @probe
+def rechtsklick_hinter_der_uhr():
+    """Rechtsklick auf ein Widget hinter der Uhr: Das Menü geht auf, die Fläche bleibt, und Escape schließt erst das Menü, dann die Fläche."""
+    datei = ordner() / "widgets.json"
+    alt = datei.read_bytes() if datei.is_file() else None
+    a, = fenster(1)
+    try:
+        lege_widgets(json.dumps({"spalten": [[{"id": "n", "art": "notiz", "o": {"text": "Hallo"}}], [], []], "allgemein": {"spalten": 1}}).encode())
+        warte(lambda: False, 3)
+        taste("super+c")
+        assert warte(lambda: offen("Rastona") and x.liste.get(x.aktiv, {}).get("klasse") == "rastona"), "Win+C öffnet die Widgets nicht"
+        flaeche = x.aktiv
+        warte(lambda: False, .8)
+        r, f = x.rahmen(flaeche), x.frei(0)
+        subprocess.run(["xdotool", "mousemove", str(r[0] + r[2] - 120), str(f[1] + f[3] - 50), "click", "3"], check=True)
+        assert warte(lambda: offen("Rastona-Menü") and x.aktiv != flaeche), ("Der Rechtsklick öffnet kein Menü", r, f)
+        assert flaeche in x.liste, "Das Menü schließt die Widgets"
+        taste("Escape")
+        assert warte(lambda: x.aktiv == flaeche), "Nach dem Menü ist die Fläche nicht wieder vorn"
+        taste("Escape")
+        assert warte(lambda: x.aktiv == a), "Escape schließt die Widgets nicht"
+    finally:
+        lege_widgets(alt)
+    warte(lambda: False, 3)
+
+
+@probe
 def widgets_oben_und_auf_zwei_bildschirmen():
     """Angedockt wird auch oben und an der Grenze zwischen zwei Bildschirmen; der andere Bildschirm bleibt jeweils frei."""
     b, h = x.flaechenmass()

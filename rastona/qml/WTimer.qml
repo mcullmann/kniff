@@ -34,12 +34,13 @@ ColumnLayout {
                 visible: !feld.an
                 spacing: 4
                 Bildknopf { bild: "runter"; groesse: 16; text: "Eine Minute weniger"; enabled: feld.o.dauer > 60; onClicked: feld.karte.setze("dauer", feld.o.dauer - 60) }
-                Schrift { text: Math.round(feld.o.dauer / 60) + " Min."; horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: 58 }
+                Schrift { text: feld.o.dauer % 60 ? feld.text(feld.o.dauer) : feld.o.dauer / 60 + " Min."; horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: 58 }
                 Bildknopf { bild: "hoch"; groesse: 16; text: "Eine Minute mehr"; enabled: feld.o.dauer < 86400; onClicked: feld.karte.setze("dauer", feld.o.dauer + 60) }
             }
             RowLayout {
                 Knopf { betont: true; bild: feld.laeuft ? "pause" : "spiel"; text: feld.laeuft ? "Pause" : feld.an ? "Weiter" : "Start"; onClicked: feld.tu(feld.laeuft ? "pause" : "los") }
                 Bildknopf { visible: feld.an; bild: "widerruf"; groesse: 18; text: "Zurücksetzen"; onClicked: feld.tu("stopp") }
+                Knopf { visible: feld.an; padding: 6; text: "+1 Min."; Accessible.name: "Eine Minute mehr"; onClicked: feld.tu("mehr", 60) }
             }
         }
     }

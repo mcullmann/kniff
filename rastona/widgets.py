@@ -22,7 +22,7 @@ from PyQt6.QtCore import QFileSystemWatcher, QObject, QProcess, QTimer, pyqtProp
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import claudemelder, design, einstellungen, erreichbar, fuehler, holen, ki, messen, passwort, programme, rechnen, vonkniff, widgetwerk  # noqa: E402
+from . import claudemelder, design, einstellungen, erreichbar, fuehler, holen, ki, messen, passwort, programme, rechnen, vonkniff, widgetlager, widgetquellen, widgetwerk  # noqa: E402
 from .dateiarbeit import teile  # noqa: E402
 from .dateibilder import gruppe  # noqa: E402
 from .dienste import rufe  # noqa: E402
@@ -38,6 +38,7 @@ SPALTEN = 5                             # höchstens; ab Werk sind es drei
 # Bildschirms (l oder r, dann o oder u, leer: von allein), dx und dy der Abstand zu ihr. Angedockt wird an der Seite der Ecke oder oben. So bleibt es auch bei anderer Auflösung am Rand.
 JEDES = {"name": "", "farbe": "", "immer": False, "ebene": "tisch", "schirm": "", "ecke": "", "dx": 14, "dy": 14, "oben": False, "kbreite": 0, "khoehe": 0, "zoom": 100, "deckkraft": 86}
 GRENZEN = {"dx": (0, 20000), "dy": (0, 20000), "kbreite": (0, 4000), "khoehe": (0, 4000), "zoom": (50, 300), "deckkraft": (0, 100)}
+FORM = ("immer", "ebene", "schirm", "ecke", "oben", "zwei", "unter", "takt", "melden", "verkehr", "was")     # Felder, die mehr als das eine Widget angehen
 KLEINSTES = (140, 60)                   # Breite und Höhe, 0 heißt jeweils: von allein
 ALLGEMEIN = {"spalten": 3, "breite": 344, "abstand": 12, "vorher": 0, "fremd": False, "land": heimat(sprache(), next((os.environ[v] for v in ("LC_ALL", "LC_TIME", "LANG") if os.environ.get(v)), "")), "bastler": False, "festgestellt": False,
              "claude": ""}      # Adresse von Vikunja, sobald „Neues von Claude“ verbunden ist
@@ -172,19 +173,20 @@ def gemerktes(m):
 def gueltig(d):
     """Übernimmt nur, was zu dieser Fassung passt; eine von Hand geänderte Datei darf nichts lahmlegen."""
     spalten, da = [], set()
+
+    def sauber(w):
+        if not hat(w, art=str, id=str) or w["art"] not in NACH_ART:
+            return None
+        vorgabe = widget(w["art"])["o"]
+        eigen = w.get("o") if isinstance(w.get("o"), dict) else {}
+        if w["art"] == "rechner" and "zeilen" not in eigen:
+            eigen = rechnerzeilen(eigen)
+        kennung = neue_id() if w["id"] in da else w["id"]
+        da.add(kennung)
+        return {"id": kennung, "art": w["art"], "o": bereinigt({**vorgabe, **{k: v for k, v in eigen.items() if k in vorgabe and passt(v, vorgabe[k])}}, w["art"])}
     roh = d.get("spalten") if isinstance(d.get("spalten"), list) else None
     for s in (roh or [])[:SPALTEN]:
-        gut = []
-        for w in s if isinstance(s, list) else []:
-            if hat(w, art=str, id=str) and w["art"] in NACH_ART:
-                vorgabe = widget(w["art"])["o"]
-                eigen = w.get("o") if isinstance(w.get("o"), dict) else {}
-                if w["art"] == "rechner" and "zeilen" not in eigen:
-                    eigen = rechnerzeilen(eigen)
-                kennung = neue_id() if w["id"] in da else w["id"]
-                da.add(kennung)
-                gut.append({"id": kennung, "art": w["art"], "o": bereinigt({**vorgabe, **{k: v for k, v in eigen.items() if k in vorgabe and passt(v, vorgabe[k])}}, w["art"])})
-        spalten.append(gut)
+        spalten.append([w for w in map(sauber, s if isinstance(s, list) else []) if w])
     if roh is None:
         spalten = [[widget(a) for a in s] for s in ANFANG]
     spalten += [[] for _ in range(SPALTEN - len(spalten))]
@@ -199,7 +201,7 @@ def gueltig(d):
     allgemein["breite"] = min(max(allgemein["breite"], 280), 640)
     allgemein["abstand"] = min(max(allgemein["abstand"], 0), 40)
     allgemein["vorher"] = min(max(allgemein["vorher"], 0), 1440)
-    return {"spalten": spalten, "allgemein": allgemein, **listen}
+    return {"spalten": spalten, "allgemein": allgemein, **listen, **widgetlager.gueltige_saetze(d, spalten, sauber)}
 
 
 def wiederholt(tag, wie, von, bis):
@@ -237,7 +239,7 @@ def eigene_termine(eigene, von, bis):
     return aus
 
 
-class Widgets(QObject):
+class Widgets(widgetlager.Lager, widgetquellen.Quellen, QObject):
     datenGeaendert = pyqtSignal()
     termineGeaendert = pyqtSignal()
     quellenGeaendert = pyqtSignal()
@@ -253,7 +255,7 @@ class Widgets(QObject):
     schirmeGeaendert = pyqtSignal()
     verbunden = pyqtSignal(str, str)        # wofür, Fehlertext (leer: hat geklappt)
     claudeGeaendert = pyqtSignal()
-    orteGefunden = pyqtSignal(str, "QVariant")
+    orteGefunden = pyqtSignal(str, str, "QVariant")     # Widget, Fehlertext, Orte
 
     def __init__(self, k):
         super().__init__(k)
@@ -282,6 +284,8 @@ class Widgets(QObject):
         self.laeuft, self.zuletzt = {}, {}
         self.versucht = {}
         self.entfernt = None
+        self.form = None                        # woran sich erkennen lässt, ob sich mehr als ein Wert geändert hat
+        self.einstellt = set()                  # Widgets, deren Einstellungen offen sind
         self.offen = False
         self.musik_ = {}
         self.rechner_ = {"last": 0, "speicher": 0, "platte": 0, "frei": "", "takt": None, "verlauf": [], "verlaufram": [], "verlaufgrad": [], "f": {}}
@@ -297,6 +301,8 @@ class Widgets(QObject):
         self.uhr.timeout.connect(self.schlag)
         self.gesehen = datetime.now()
         self.uhr.start()
+        self.zaehluhr = QTimer(self, interval=500)      # nur, solange ein Timer oder die Lernzeit läuft
+        self.zaehluhr.timeout.connect(self.zaehle)
         self.messung = QTimer(self, interval=2000)
         self.messung.timeout.connect(self.miss)
         self.vorgaenge, self.fresser_, self.fressermisst = messen.Vorgaenge(), {}, False
@@ -309,11 +315,13 @@ class Widgets(QObject):
         self._geprueft.connect(self.geprueft)
         self.musikuhr = QTimer(self, singleShot=True, interval=120)
         self.musikuhr.timeout.connect(self.lies_musik)
+        k.bus.signal_subscribe(None, SPIELER + ".Player", "Seeked", "/org/mpris/MediaPlayer2", None, Gio.DBusSignalFlags.NONE, lambda *_: any(w["art"] == "musik" for w in self.sichtbare()) and self.musikuhr.start())
         for schnitt in ("org.freedesktop.DBus.Properties", "org.freedesktop.DBus"):
             k.bus.signal_subscribe(None, schnitt, "PropertiesChanged" if "Prop" in schnitt else "NameOwnerChanged",
                                    "/org/mpris/MediaPlayer2" if "Prop" in schnitt else "/org/freedesktop/DBus", None, Gio.DBusSignalFlags.NONE,
                                    lambda *_: any(w["art"] == "musik" for w in self.sichtbare()) and self.musikuhr.start())
         k.app.aboutToQuit.connect(lambda: self.sichern.isActive() and self.speichere())
+        self.richte_quellen_ein()
         self.zeige_aufbau()
         self.aufbauGeaendert.connect(self.stelle_melder)
         k.meldungen_.neu.connect(self.claude_im_web)
@@ -333,8 +341,43 @@ class Widgets(QObject):
         draussen = [{**w, "o": dict(w["o"])} for w in self.alle() if w["o"]["immer"]]
         self.grund.setze([w for w in draussen if w["o"]["ebene"] == "tisch"])
         self.freie.setze([w for w in draussen if w["o"]["ebene"] != "tisch"])
-        self.aufbauGeaendert.emit()
+        # Ein Wert mehr oder weniger, etwa beim Schieben eines Reglers, geht nur das eine Widget an.
+        form = ([[(w["id"], w["o"]["name"], *(w["o"].get(k) for k in FORM)) for w in s] for s in self.d["spalten"]], self.lage_als_text(), self.entfernt and self.entfernt[2]["id"])
+        if form != self.form:
+            self.form = form
+            self.aufbauGeaendert.emit()
         self.stelle_messung()
+
+    @pyqtProperty(str, notify=aufbauGeaendert)
+    def bestand(self):
+        """Alles zum Verwalten: Zusammenstellungen, vorhandene, wartende und gelöschte Widgets (JSON)"""
+        return self.lage_als_text()
+
+    @pyqtSlot(str, bool)
+    def merkeEinstellen(self, wo, an):
+        """Damit die Einstellungen offen bleiben, wenn ein Widget dabei in ein anderes Fenster umzieht."""
+        (self.einstellt.add if an else self.einstellt.discard)(wo)
+
+    @pyqtSlot(str, result=bool)
+    def stelltEin(self, wo):
+        return wo in self.einstellt
+
+    @pyqtSlot(QObject, int, int, int, int)
+    def setzeOrt(self, fenster, x, y, breite, hoehe):
+        """Lage und Größe eines Fensters in einem Zug; einzeln gesetzt, wanderte es sichtbar."""
+        fenster.setGeometry(x, y, max(1, breite), max(1, hoehe))
+
+    @pyqtProperty(bool, constant=True)
+    def formbar(self):
+        """Ob ein Fenster größer sein darf als das, was man davon sieht (klickbar)."""
+        return hasattr(self.k.x, "nur_hier")
+
+    @pyqtSlot(QObject, int, int, int, int)
+    def klickbar(self, fenster, x, y, breite, hoehe):
+        """Nur hier fängt ein Fenster Klicks ab; der durchsichtige Rest lässt sie durch."""
+        if self.formbar:
+            f = getattr(self.k, "faktor", 1)
+            self.k.x.nur_hier(int(fenster.winId()), *(round(w * f) for w in (x, y, breite, hoehe)))
 
     @pyqtProperty(QObject, constant=True)
     def aufSchreibtisch(self):
@@ -381,7 +424,7 @@ class Widgets(QObject):
             o.update(immer=True, ebene="platz", oben=False, ecke=seite + "o", dx=8, dy=unten)
         elif wo in ("tisch", "vorn"):
             if wo == "vorn" and not o["ecke"]:
-                o["ecke"] = "ro"
+                o.update(ecke="ro", dx=14, dy=self.unter_rechts_oben(w))
             if o["ebene"] == "platz":       # vom Rand weg, sonst sähe man keinen Unterschied
                 o["ecke"] = o["ecke"] if wo == "vorn" else ""
             o.update(immer=True, ebene=wo, oben=False)
@@ -404,6 +447,12 @@ class Widgets(QObject):
             if ort and rand == "oben" and lage.get("ecke") in ("lo", "ro"):
                 ort["ecke"] = lage["ecke"]
             self.docke(kennung, rand, ort)
+
+    def unter_rechts_oben(self, w, schirm=None):
+        """Abstand nach oben, bei dem nichts verdeckt wird, was rechts oben schon liegt"""
+        schirm = schirm or self.schirmname(w["o"])
+        return max((a["o"]["dy"] + self.masse.get(a["id"], (0, 200))[1] + 12 for a in self.alle()
+                    if a is not w and a["o"]["immer"] and a["o"]["ecke"] == "ro" and a["o"]["ebene"] != "platz" and self.schirmname(a["o"]) == schirm), default=14)
 
     def schirmname(self, o):
         """Der Bildschirm eines Widgets. Ist seiner gerade nicht angeschlossen, der Hauptbildschirm."""
@@ -435,9 +484,7 @@ class Widgets(QObject):
             self.docke(kennung, "oben" if o["oben"] else "links" if o["ecke"][:1] == "l" else "rechts")
             return
         if not o["ecke"]:       # lag bisher von allein: dort unter das, was schon rechts oben liegt
-            unten = [a["o"]["dy"] + self.masse.get(a["id"], (0, 200))[1] + 12 for a in self.alle()
-                     if a is not w and a["o"]["immer"] and a["o"]["ecke"] == "ro" and a["o"]["ebene"] != "platz" and self.schirmname(a["o"]) == name]
-            o.update(ecke="ro", dx=14, dy=max(unten, default=14))
+            o.update(ecke="ro", dx=14, dy=self.unter_rechts_oben(w, name))
         self.geaendert()
 
     @pyqtSlot(str, int, int)
@@ -501,6 +548,10 @@ class Widgets(QObject):
                     return i, j, w
         return -1, -1, None
 
+    @staticmethod
+    def erzeuge(art):
+        return widget(art) if art in NACH_ART else None
+
     @pyqtSlot(int, result=QObject)
     def spalte(self, i):
         return self.modelle[i]
@@ -530,6 +581,12 @@ class Widgets(QObject):
         if was not in ALLGEMEIN or not passt(wert, ALLGEMEIN[was]) or self.d["allgemein"][was] == wert:
             return
         self.d["allgemein"] = gueltig({"spalten": [], "allgemein": {**self.d["allgemein"], was: wert}})["allgemein"]
+        if was == "spalten":        # was weiter rechts lag, rückt in die kürzesten Spalten
+            s, n = self.d["spalten"], self.d["allgemein"]["spalten"]
+            for w in [w for sp in s[n:] for w in sp]:
+                min(s[:n], key=len).append(w)
+            s[n:] = [[] for _ in s[n:]]
+            self.zeige_aufbau()
         self.aufbauGeaendert.emit()
         self.sichern.start()
         if was == "land":
@@ -550,16 +607,18 @@ class Widgets(QObject):
     @pyqtSlot(str, result=str)
     def neu(self, art):
         """Legt ein Widget an, dort wo am meisten Platz ist."""
-        if art not in NACH_ART:
+        w = self.erzeuge(art)
+        if not w:
             return ""
         s = self.d["spalten"]
-        w = widget(art)
         leer = [i for i in range(self.d["allgemein"]["spalten"]) if not s[i]]
         voll = all(len(x) >= 3 for x in s if x)
         ziel = leer[0] if leer and voll else min((i for i in range(SPALTEN) if s[i] or not any(s)), key=lambda i: len(s[i]))
         s[ziel].append(w)
         self.geaendert()
         self.frische_auf(w)
+        self.stelle_uhr()
+        self.gezeigtesNeu.emit(w["id"])
         return w["id"]
 
     @pyqtSlot(str, str, result=str)
@@ -576,17 +635,26 @@ class Widgets(QObject):
         if w:
             del self.d["spalten"][i][j]
             self.entfernt = (i, j, w)
+            woanders = widgetlager.plaene_mit(self.d["saetze"], kennung, self.d["satz"])
+            if woanders:        # Dort bleibt es, samt Inhalt.
+                self.d["lager"].append(w)
+            else:
+                widgetlager.Lager.in_den_korb(self, w, i, j)
+            self.einstellt -= {kennung, kennung + "/tisch"}
             self.vergiss_daten(kennung)
             self.geaendert()
             self.merken.start()
+            self.stelle_uhr()
             if not self.offen:      # in der Fläche hinter der Uhr steht dafür ein Knopf
                 self.k.selbstmeldung("Widget gelöscht", f"„{w['o']['name'] or NACH_ART[w['art']]['name']}“ ist weg.", "Zurückholen", lambda: self.setze_ein(i, j, w), ueberall=False)
 
     def setze_ein(self, i, j, w):
         if self.finde(w["id"])[2]:
             return
-        if self.entfernt and self.entfernt[2] is w:
+        if self.entfernt and self.entfernt[2]["id"] == w["id"]:
             self.entfernt = None
+        for wo in ("korb", "lager"):
+            self.d[wo] = [x for x in self.d[wo] if x["id"] != w["id"]]
         self.d["spalten"][i].insert(j, w)
         self.geaendert()
         self.frische_auf(w)
@@ -595,7 +663,7 @@ class Widgets(QObject):
     @pyqtProperty(str, notify=aufbauGeaendert)
     def rueckholbar(self):
         """Name des zuletzt weggenommenen Widgets, solange die Fläche offen ist."""
-        return NACH_ART[self.entfernt[2]["art"]]["name"] if self.entfernt else ""
+        return self.entfernt[2]["o"]["name"] or NACH_ART[self.entfernt[2]["art"]]["name"] if self.entfernt else ""
 
     @pyqtSlot()
     def zurueckholen(self):
@@ -609,6 +677,8 @@ class Widgets(QObject):
             neu = {"id": neue_id(), "art": w["art"], "o": json.loads(json.dumps(w["o"]))}
             if w["art"] in ("timer", "konzentration"):
                 neu["o"]["ende"] = neu["o"]["rest"] = 0
+            if w["art"] == "stoppuhr":
+                neu["o"].update(seit=0, summe=0, runden=[])
             if w["art"] == "arbeitszeit":
                 neu["o"]["seit"] = 0
             neu["o"]["dx"], neu["o"]["dy"] = w["o"]["dx"] + 24, w["o"]["dy"] + 24
@@ -649,7 +719,7 @@ class Widgets(QObject):
         name = f"rastona-widgets-{date.today()}"
         ziel = next(z for z in (ordner / f"{name}{n}.json" for n in ["", *(f"-{i}" for i in range(2, 10000))]) if not z.exists())
         try:
-            einstellungen.sichere(ziel, {"rastona-widgets": 1, **{k: self.d[k] for k in ("spalten", "eigene")}, "allgemein": {**self.d["allgemein"], "claude": ""}})
+            einstellungen.sichere(ziel, {"rastona-widgets": 1, **{k: self.d[k] for k in ("spalten", "eigene", "saetze", "satz", "lager")}, "allgemein": {**self.d["allgemein"], "claude": ""}})
         except OSError as e:
             return f"Das Speichern hat nicht geklappt: {e.strerror}"
         return f"Gespeichert: {ziel}"
@@ -673,13 +743,13 @@ class Widgets(QObject):
         except Exception as e:       # noqa: BLE001  fremde Datei, siehe lade_aufbau
             print(f"rastona: {datei}: {e!r}", file=sys.stderr)
             return "Diese Datei ist kaputt. Dein Aufbau bleibt, wie er ist."
-        for w in (w for s in neu["spalten"] for w in s):
+        for w in [w for s in neu["spalten"] for w in s] + neu["lager"]:
             if w["art"] == "befehl":
                 w["o"]["an"] = False
         kopie = self.datei.with_suffix(".vorher.json")
         einstellungen.sichere(kopie, self.d)
         neu["allgemein"]["claude"] = self.d["allgemein"]["claude"]
-        self.d = {**neu, "kalender": self.d["kalender"], "speicher": self.d["speicher"]}
+        self.d = {**neu, "kalender": self.d["kalender"], "speicher": self.d["speicher"], "korb": self.d["korb"]}
         self.daten_, self.versucht, self.entfernt = {}, {}, None
         self.geaendert()
         self.datenGeaendert.emit()
@@ -693,6 +763,7 @@ class Widgets(QObject):
     def verschiebe(self, kennung, spalte, platz):
         i, j, w = self.finde(kennung)
         if w and 0 <= spalte < SPALTEN:
+            platz = max(0, min(platz, len(self.d["spalten"][spalte])))
             del self.d["spalten"][i][j]
             self.d["spalten"][spalte].insert(max(0, platz), w)
             self.geaendert()
@@ -714,9 +785,20 @@ class Widgets(QObject):
         self.geaendert()
         if was == "was":
             self.frische_auf(w)
-        if was in ("ort", "adresse", "ordner", "quelle", "quelle2") or any(m["id"] == was and m.get("holt") for m in NACH_ART[w["art"]]["mehr"]):
+        if w["art"] in widgetquellen.NACHSEHEN:
+            self.sieh_nach(w, True)
+        elif w["art"] in ("server", "netz") and was in ("liste", "ziel", "takt"):        # Neues gleich prüfen, nicht erst beim nächsten Takt
+            self.versucht.pop(kennung, None)
+            QTimer.singleShot(0, self.pruefe)
+        elif was in ("ort", "adresse", "ordner", "quelle", "quelle2") or any(m["id"] == was and m.get("holt") for m in NACH_ART[w["art"]]["mehr"]):
+            holt = {teil for teil, *_ in self.auftraege(w)}
             for teil in ("",) if was == "quelle" else ("/2",) if was == "quelle2" else ("", "/2"):      # andere Quelle, andere Daten
-                self.daten_.pop(kennung + teil, None)
+                # Das Alte bleibt blass stehen, bis das Neue da ist. Sonst fiele das Widget zusammen und wüchse gleich wieder.
+                if teil in holt and kennung + teil in self.daten_:
+                    self.daten_[kennung + teil] = {**self.daten_[kennung + teil], "veraltet": True, "stand": 0}
+                    self.versucht.pop(kennung + teil, None)
+                else:
+                    self.daten_.pop(kennung + teil, None)
             self.datenGeaendert.emit()
             self.frische_auf(w)
 
@@ -759,7 +841,8 @@ class Widgets(QObject):
             if not self.finde(kennung)[2] or self.zuletzt.get(platz) != schluessel:      # inzwischen gelöscht oder umgestellt
                 return
             if "fehler" in a:
-                self.daten_[platz] = {**self.daten_.get(platz, {}), "laedt": False, "fehler": a["fehler"]}
+                alt = self.daten_.get(platz, {})
+                self.daten_[platz] = {**({} if alt.get("veraltet") else alt), "laedt": False, "fehler": a["fehler"]}
             else:
                 self.daten_[platz] = {**a, "laedt": False, "fehler": "", "stand": int(time.time())}
                 self.merken.start()
@@ -796,8 +879,10 @@ class Widgets(QObject):
         jetzt = time.time()
         for teil, auftrag, frist in self.auftraege(w):
             platz = w["id"] + teil
-            if erzwinge or jetzt - self.daten_.get(platz, {}).get("stand", 0) > frist and jetzt - self.versucht.get(platz, 0) >= geduld:
+            if erzwinge or jetzt - self.daten_.get(platz, {}).get("stand", 0) > frist and jetzt - self.versucht.get(platz, 0) >= min(geduld, frist):
                 self.hole(w["id"], {**auftrag, "fragen": True} if erzwinge else auftrag, teil)
+        if w["art"] in widgetquellen.NACHSEHEN:
+            self.sieh_nach(w, erzwinge)
         if w["art"] == "befehl" and w["o"]["an"] and w["o"]["befehl"].strip() and (erzwinge or jetzt - self.versucht.get(w["id"], 0) >= w["o"]["alle"]):
             self.fuehre_aus(w)
 
@@ -832,6 +917,7 @@ class Widgets(QObject):
             self.vergiss_daten(kennung)
             self.geaendert()
             self.frische_auf(w, True)
+            self.stelle_uhr()
 
     @pyqtSlot(str, int, bool, result="QVariant")
     def rechne(self, text, stellen, basis):
@@ -884,6 +970,8 @@ class Widgets(QObject):
     def schliessen(self):
         self.offen = False
         self.entfernt = None
+        self.einstellt = {w for w in self.einstellt if w.endswith("/tisch")}
+        self.zeige_aufbau()
         self.stelle_messung()
         self.stelle_uhr()
 
@@ -896,10 +984,10 @@ class Widgets(QObject):
         self.hole_kalender(True)
         self.hole_claude(True)
 
-    @pyqtSlot(str)
-    def ortSuchen(self, name):
+    @pyqtSlot(str, str)
+    def ortSuchen(self, kennung, name):
         if name.strip():
-            self.auftrag(("orte", name), {"was": "orte", "name": name.strip()}, lambda a: self.orteGefunden.emit(a.get("fehler", ""), a.get("orte", [])))
+            self.auftrag(("orte", kennung, name), {"was": "orte", "name": name.strip()}, lambda a: self.orteGefunden.emit(kennung, a.get("fehler", ""), a.get("orte", [])))
 
     # ------------------------------------------------------------ Speicher
     @pyqtProperty("QVariant", notify=quellenGeaendert)
@@ -1196,9 +1284,11 @@ class Widgets(QObject):
             return 0
 
     def stelle_uhr(self):
-        """Läuft ein Timer, zählt jede Sekunde; sonst reicht es, viermal je Minute nach Terminen zu sehen."""
-        laeuft = any(w["art"] in ("timer", "konzentration") and w["o"]["ende"] for w in self.alle())
-        self.uhr.setInterval(500 if laeuft else 5000 if any(w["art"] == "befehl" for w in self.sichtbare()) else 15000)
+        """Läuft ein Timer, zählt jede Sekunde; nach Terminen zu sehen, reicht viermal je Minute."""
+        laeuft = any(w["art"] in ("timer", "konzentration") and w["o"]["ende"] for w in self.alle_da())
+        if laeuft != self.zaehluhr.isActive():
+            self.zaehluhr.start() if laeuft else self.zaehluhr.stop()
+        self.uhr.setInterval(5000 if any(w["art"] == "befehl" for w in self.sichtbare()) else 15000)
 
     @pyqtSlot(str, str, int)
     def timer(self, kennung, was, sekunden):
@@ -1213,6 +1303,9 @@ class Widgets(QObject):
             o["rest"], o["ende"] = max(1, o["ende"] - int(time.time())), 0
         elif was == "stopp":
             o["ende"] = o["rest"] = 0
+        elif was == "mehr" and (o["ende"] or o["rest"]) and 0 < sekunden <= 3600:       # eine Minute länger, auch im Lauf
+            o["ende" if o["ende"] else "rest"] += sekunden
+            o["dauer"] += sekunden
         self.stelle_uhr()
         self.geaendert()
 
@@ -1248,19 +1341,32 @@ class Widgets(QObject):
         w = self.finde(kennung)[2]
         if not w or w["art"] != "arbeitszeit":
             return
-        ordner, name = Path(holen.ordner_namens("DOCUMENTS") or Path.home()), f"Stunden {date.today()}"
-        text = "\ufeff" + widgetwerk.zeiten_tabelle(w["o"])        # daran erkennt Excel die Umlaute
-        for n in ["", *(f" ({i})" for i in range(2, 1000))]:
-            try:
-                with open(ordner / f"{name}{n}.csv", "x", encoding="utf-8", newline="") as f:
-                    f.write(text)
-                self.k.selbstmeldung("Stempeluhr", f"Gespeichert: {f.name}")
-                return
-            except FileExistsError:
-                continue
-            except OSError as e:
-                self.k.selbstmeldung("Stempeluhr", f"Das Speichern hat nicht geklappt: {e.strerror}")
-                return
+        self.lege_tabelle("Stunden", widgetwerk.zeiten_tabelle(w["o"]), "Stempeluhr")
+
+    @pyqtProperty("QVariant", notify=aufbauGeaendert)
+    def plaene(self):
+        """Fächer aus allen Stundenplänen"""
+        return list(dict.fromkeys(p["text"] for w in self.alle() if w["art"] == "stundenplan" for p in w["o"]["plan"]))
+
+    @pyqtProperty("QVariant", constant=True)
+    def ueblicheOrdner(self):
+        """Ordner zum Antippen, mit ihren Namen in der Sprache des Systems"""
+        alle = [holen.ordner_namens(n) for n in ("DOWNLOAD", "DESKTOP", "DOCUMENTS", "PICTURES")]
+        return [{"name": os.path.basename(p), "pfad": p} for p in dict.fromkeys(alle) if p and p != str(Path.home()) and os.path.isdir(p)]
+
+    @pyqtSlot(str)
+    def ausgabenAlsDatei(self, kennung):
+        w = self.finde(kennung)[2]
+        if w and w["art"] == "kasse":
+            self.lege_tabelle("Ausgaben", widgetwerk.ausgaben_tabelle(w["o"]), "Haushaltskasse")
+
+    @pyqtSlot(str)
+    def aufDenZettel(self, text):
+        """Schreibt etwas auf den ersten Einkaufszettel; gibt es keinen, entsteht einer."""
+        w = next((w for w in self.alle() if w["art"] == "einkauf"), None) or self.finde(self.neu("einkauf"))[2]
+        da = {p["text"].casefold() for p in w["o"]["liste"] if not p["fertig"]}
+        neu = [t for t in dict.fromkeys(t.strip() for t in re.split(r"[,;\n]", text)) if t and t.casefold() not in da]
+        self.setze(w["id"], "liste", [*w["o"]["liste"], *({"text": t, "fertig": False} for t in neu)])
 
     @pyqtSlot(str)
     def alsCode(self, text):
@@ -1299,9 +1405,8 @@ class Widgets(QObject):
         else:
             self.oeffne(ziel if art == "datei" else "", ziel if art == "web" else "")
 
-    def schlag(self):
-        jetzt = datetime.now()
-        for w in self.alle():
+    def zaehle(self):
+        for w in self.alle_da():
             if w["art"] == "timer" and w["o"]["ende"] and w["o"]["ende"] <= time.time():
                 w["o"]["ende"] = 0
                 name = f"„{w['o']['name']}“" if w["o"]["name"] else f"Dein Timer über {self.lang(w['o']['dauer'])}"
@@ -1324,6 +1429,10 @@ class Widgets(QObject):
                     self.klingle()
                 self.stelle_uhr()
                 self.geaendert()
+
+    def schlag(self):
+        jetzt = datetime.now()
+        self.zaehle()
         if jetzt.minute != self.gesehen.minute or jetzt.date() != self.gesehen.date():
             a = self.d["allgemein"]
             um = timedelta(minutes=a["vorher"])
@@ -1336,7 +1445,7 @@ class Widgets(QObject):
                 self.hole_kalender()
             if jetzt.date() != self.gesehen.date():
                 self.rechne_termine()
-            for w in self.alle():
+            for w in self.alle_da():
                 for titel, text in widgetwerk.erinnerungen(w, jetzt):
                     self.k.selbstmeldung(titel, text)
                     self.sichern.start()

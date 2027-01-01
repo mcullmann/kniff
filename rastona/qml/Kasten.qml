@@ -6,6 +6,7 @@ Item {
     property int ecke: Thema.radius
     property string fest: ""        // Seiten, die am Bildschirmrand oder an der Leiste anliegen: l, r, o, u
     property point ort: Qt.point(-1, -1)    // Lage auf dem Bildschirm; dann scheint das Hintergrundbild weich durch
+    property size mass: Qt.size(width, height)     // Größe des Milchglases; wächst die Fläche gerade, wird es solange nur gestreckt
     default property alias inhalt: innen.data
     function mehr(seite) { return fest.includes(seite) ? ecke + 2 : 0; }
     BorderImage {
@@ -19,7 +20,7 @@ Item {
         visible: kasten.ort.x >= 0
         anchors.fill: parent
         cache: false
-        source: visible && width > 0 && height > 0 ? "image://rastona/klappe/" + [kasten.ort.x, kasten.ort.y, Math.round(width), Math.round(height), kasten.ecke, kasten.fest || "-", K.lage.stand].join("/") : ""
+        source: visible && width > 0 && height > 0 ? "image://rastona/klappe/" + [kasten.ort.x, kasten.ort.y, Math.round(kasten.mass.width), Math.round(kasten.mass.height), kasten.ecke, kasten.fest || "-", K.lage.stand].join("/") : ""
     }
     Rectangle {
         visible: kasten.ort.x < 0

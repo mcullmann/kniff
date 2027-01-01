@@ -616,17 +616,22 @@ class Haus:
             elif not x["grad"] and b == "sensor" and klasse == "temperature" and zahl(self.s(k)) is not None:
                 x["grad"] = self.text(k)
         leer = {"lichter": 0, "an": 0, "offen": 0, "grad": "", "zahl": 0}
-        return {"raeume": [{**r, **raum.get(r["id"], leer)} for r in self.raeume if r["id"] in raum], "ohne": raum.get("", leer)["zahl"], "vorschlag": self.vorschlag()}
+        return {"raeume": [{**r, **raum.get(r["id"], leer)} for r in self.raeume if r["id"] in raum], "ohne": raum.get("", leer)["zahl"], "vorschlag": self.vorschlag(), "kameras": self.kameras()}
+
+    def kameras(self):
+        """Alles, was ein Kamerabild zeigt. Die Karte eines Saugers ist keins, auch wenn sie als Kamera geführt wird."""
+        karten = {self.karte(k) for k in self.zustand if bereich(k) == "vacuum"}
+        return [x["id"] for x in self.liste() if x["art"] == "camera" and x["gut"] and x["id"] not in karten and self.a(x["id"]).get("entity_picture")]
 
     def vorschlag(self, hoechstens=8):
         """Das Wichtigste aus jeder Geräteklasse, Sauger zuerst"""
-        je = {}
+        je, kameras = {}, self.kameras()
         for x in self.liste():
-            if x["gut"] and self.s(x["id"]) != "unavailable" and x["art"] in ("vacuum", "light", "climate", "media_player", "cover", "lock", "switch", "fan", "scene", "lawn_mower", "alarm_control_panel", "weather"):
+            if x["gut"] and self.s(x["id"]) != "unavailable" and x["art"] in ("vacuum", "light", "climate", "media_player", "cover", "lock", "switch", "fan", "scene", "lawn_mower", "alarm_control_panel", "weather") or x["id"] in kameras:
                 je.setdefault(x["art"], []).append(x["id"])
         for ids in je.values():                     # was in einem Raum steht, ist eingerichtet und wird benutzt
             ids.sort(key=lambda e: not self.raum(e))
-        folge = [a for a in ("vacuum", "light", "climate", "media_player", "cover", "lock", "lawn_mower", "switch", "fan", "scene", "alarm_control_panel", "weather") if a in je]
+        folge = [a for a in ("vacuum", "light", "climate", "camera", "media_player", "cover", "lock", "lawn_mower", "switch", "fan", "scene", "alarm_control_panel", "weather") if a in je]
         aus = []
         for runde in range(hoechstens):
             aus += [je[a][runde] for a in folge if len(je[a]) > runde and (runde == 0 or a in ("light", "climate", "cover", "switch"))]

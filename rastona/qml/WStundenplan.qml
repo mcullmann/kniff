@@ -20,6 +20,9 @@ ColumnLayout {
         return Math.min(heute, tagnamen.length);
     }
     property int gewaehlt: 0
+    onHeuteChanged: gewaehlt = 0
+    onGewaehltChanged: if (gewaehlt) zurueck.restart()
+    Timer { id: zurueck; interval: 300000; onTriggered: if (feld.karte.einstellen) restart(); else feld.gewaehlt = 0 }      // danach wieder der Tag, um den es gerade geht
     readonly property int tag: gewaehlt || naechster
     function stunden(t) { return karte.o.plan.filter(p => p.tag === t).sort((a, b) => a.stunde - b.stunde); }
     function text(m) { return Math.floor(m / 60) + ":" + Worte.zwei(m % 60); }

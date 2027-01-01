@@ -257,7 +257,7 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
 
-**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt; ein weggenommenes Widget lässt sich zurückholen. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser, Taschenrechner und Zwischenablage sowie die weiteren Arten der folgenden Tabelle; jede Art ist mehrfach möglich. Die Auswahl lässt sich nach Zuhause, Schule, Arbeit, Spielen und Technik eingrenzen und durchsuchen. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
+**Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt. Ein Rechtsklick auf ein Widget öffnet dort dasselbe Menü wie auf dem Schreibtisch und am Bildschirmrand. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser, Taschenrechner und Zwischenablage sowie die weiteren Arten der folgenden Tabelle; jede Art ist mehrfach möglich. Die Auswahl lässt sich nach Zuhause, Schule, Arbeit, Spielen und Technik eingrenzen und durchsuchen; die Suche berücksichtigt auch verwandte Begriffe, etwa „Geld“ für die Haushaltskasse. Dabei ist wählbar, ob das neue Widget hinter der Uhr, auf dem Schreibtisch oder am Rand erscheint. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
 ![Widgets hinter der Uhr; „Letzte Änderungen“ mit zwei Speichern](docs/bilder/widgets.png)
 
@@ -275,15 +275,31 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 | Karteikarten | Lernkartei nach Leitner mit einstellbaren Abständen, Übernahme kopierter Listen |
 | Lernzeit | Wechsel aus Arbeits- und Pausenabschnitten |
 | Stempeluhr | Arbeitszeit je Tag und Woche, auf Wunsch je Aufgabe und mit Sollzeit, Ausgabe als CSV-Datei |
+| Haushaltskasse | Budget je Monat mit frei wählbarem Monatsbeginn, feste Ausgaben, Töpfe mit eigener Grenze, verbleibender Betrag je Tag, Ausgabe als CSV-Datei |
+| Wer ist dran? | wiederkehrende Aufgaben im Haushalt mit Wechsel der zuständigen Person und Erinnerung |
+| Hausaufgaben | Fach, Aufgabe und Abgabetag, Kennzeichnung von Tests, Erinnerung am Vortag |
+| Mein Tag | Tagesablauf mit Uhrzeiten zum Abhaken, pünktliche Meldung, auf Wunsch Wiederholung und Wochenübersicht |
+| Schalter | häufige Einstellungen wie „Nicht stören“, Nachtlicht und Bildschirmfoto als Schaltflächen |
+| Alles in Ordnung? | Backup, freier Speicherplatz, Aktualisierungen und Akku in einer Ampel, mit Schaltfläche zur Abhilfe |
+| Ordner im Blick | neueste, größte oder alphabetisch erste Einträge eines Ordners, auf Dateiarten begrenzbar |
+| Stoppuhr | Zeitmessung mit Runden; läuft auch bei geschlossener Fläche weiter |
+| Spielstand | Punkte und gewonnene Runden mehrerer Personen, auf Wunsch mit Zielpunktzahl |
+| Dienste | Zustand ausgewählter Dienste von systemd sowie aller ausgefallenen; Neustart über die Rechteabfrage des Systems |
 | Umrechnen | Länge, Gewicht, Küchenmaße, Temperatur, Tempo, Fläche, Zeit, Datenmengen, Druck und Währungen |
 | Würfel und Zufall | Würfel, Münze, Ziehen von Namen mit oder ohne Zurücklegen |
 | Akkus | Ladestand von Maus, Tastatur, Kopfhörern, Spielgeräten und des Rechners, Fastleeres zuerst |
 | Internet | Antwortzeit und Verlauf; bei einer Störung die Angabe, ob Rechner, Router oder Anbieter die Ursache ist |
 | Läuft alles? | Erreichbarkeit von Webseiten, Servern und Geräten, Meldung bei Ausfall und Rückkehr |
 | Neues von Claude | offene Fragen und Fertiges von Claude Code auf diesem Rechner sowie Benachrichtigungen von claude.ai, je mit dem Namen des Projekts |
-| Mein Zuhause | Licht, Heizung, Rollläden, Medien, Kameras und Saugroboter (Räume, Karte, Saugkraft) aus Home Assistant; auf Wunsch Daten dieses Rechners für Automationen ([Einzelheiten](docs/home-assistant.md)) |
+| Mein Zuhause | Licht, Heizung, Rollläden, Medien, Kameras mit Livebild und Saugroboter (Räume, Karte, Saugkraft) aus Home Assistant; auf Wunsch Daten dieses Rechners für Automationen ([Einzelheiten](docs/home-assistant.md)) |
 
 ![Die neuen Widgets in der Fläche hinter der Uhr](docs/bilder/widgets-neu.png)
+
+![Zehn weitere Widgets mit Beispieldaten](docs/bilder/widgets-zehn.png)
+
+**Widgets verwalten.** Die Schaltfläche „Verwalten“ hinter dem Stift führt alle Widgets mit ihrem Platz auf; Platz, Einstellungen, Verdoppeln und Löschen sind dort ohne Ziehen erreichbar. Mehrere Zusammenstellungen, etwa für Schule und Zuhause, legen fest, welche Widgets an welcher Stelle erscheinen. Gewechselt wird über Reiter oberhalb der Widgets oder über das Kontextmenü. Inhalte wie Notizen und Listen bestehen nur einmal und gelten in allen Zusammenstellungen; Erinnerungen derzeit nicht gezeigter Widgets bleiben wirksam. Gelöschte Widgets verbleiben samt Inhalt 30 Tage im Papierkorb, höchstens jedoch die 20 zuletzt gelöschten.
+
+![Widgets verwalten: Zusammenstellungen, Platz jedes Widgets und Papierkorb](docs/bilder/widgets-verwalten.png)
 
 **Widgets auf dem Schreibtisch.** Jedes Widget lässt sich über die Nadel, durch Ziehen aus der Fläche oder über „Widget hinzufügen“ im Menü des Schreibtischs dauerhaft ablegen. Dort wird es an jeder freien Stelle angefasst und verschoben, an Kanten und Ecken in der Größe verändert; Kanten rasten am Bildschirmrand und aneinander ein, mit gedrückter Alt-Taste nicht. Je nach Inhalt vergrößert sich die Darstellung oder die Zahl der Einträge. Ein Rechtsklick bietet fünf Lagen an: hinter den Fenstern, immer im Vordergrund sowie angedockt am linken, rechten oder oberen Rand. Angedockte Widgets belegen einen Streifen, den große und angeordnete Fenster frei lassen; dieselbe Wirkung hat das Ziehen, bis das Widget den Rand berührt. Vom Rand gelöst, bleibt es im Vordergrund. Am oberen Rand liegen mehrere Widgets nebeneinander zwischen den seitlich angedockten; ihre Höhe ist dort ohne eigene Vorgabe auf 40 % der freien Fläche begrenzt, darüber hinaus wird gerollt. Sind mehrere Bildschirme angeschlossen, gilt das Andocken für jeden einzeln, auch an der Grenze zwischen zweien: Dort dockt ein Widget an, wenn seine Kante beim Loslassen auf der Grenze liegt. Kontextmenü und Einstellungen des Widgets bieten zusätzlich die Wahl des Bildschirms. Die Nadel neben dem Zahnrad wechselt zwischen Vordergrund und Hintergrund. Gelöscht wird ein Widget an jedem Ort über das x in seiner Ecke, das Kontextmenü oder seine Einstellungen; anschließend lässt es sich samt Inhalt über eine Meldung, in der Fläche hinter der Uhr über eine Schaltfläche, zurückholen. „Alle Widgets festhalten“ sperrt Lage und Größe und blendet das x aus. Gespeichert werden Bildschirm, nächstgelegene Ecke und Abstand, sodass ein Widget nach einem Wechsel der Auflösung erreichbar bleibt.
 
@@ -721,6 +737,8 @@ Alle Quellen werden ausschließlich gelesen. Ein Abruf erfolgt nur, solange Widg
 | Wetter | keiner | [Open-Meteo](https://open-meteo.com/) (Daten unter CC BY 4.0, nichtkommerzielle Nutzung); übertragen wird der auf zwei Nachkommastellen gerundete Ort |
 | Währungen (Umrechnen) | keiner | Referenzkurse der [Europäischen Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), Abruf nur bei der Wahl „Geld“ |
 | Internet | keiner | Dauer eines Verbindungsaufbaus (TCP), ab Werk alle 10 Sekunden zu `1.1.1.1` (Cloudflare), solange das Widget sichtbar ist; Gegenstelle und Abstand sind einstellbar |
+| Alles in Ordnung? | keiner | Stand des Backups, Belegung der Laufwerke, Zahl der wartenden Aktualisierungen laut den bereits geladenen Listen der Paketverwaltung; kein Netzabruf |
+| Dienste | keiner | `systemctl show` und `list-units`; Neustart nur auf Knopfdruck mit `systemctl restart` |
 | Läuft alles? | keiner | Verbindungsaufbau (TCP) oder HTTP-Anfrage `HEAD` zu den selbst eingetragenen Zielen, ab Werk jede Minute; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 | Neues von Claude | keiner; nur für die wahlfreie Quelle Vikunja ein Token mit dem einzigen Recht `projects:read_all` | Hooks von [Claude Code](https://code.claude.com/docs/en/hooks) und Benachrichtigungen am Sitzungsbus, beides ohne Netzabruf; Vikunja: Schnittstelle von [Vikunja](https://vikunja.io/), Abruf der Projektliste ab Werk alle 2 Minuten; bei eingeschalteten Meldungen auch, wenn das Widget nicht zu sehen ist |
 | Mein Zuhause | Anmeldung im Browser bei der eigenen Installation von Home Assistant, wahlweise ein langlebiges Zugriffstoken | [WebSocket- und REST-Schnittstelle](https://developers.home-assistant.io/docs/api/websocket) von Home Assistant; Daten des Rechners nur nach Einschalten; siehe [docs/home-assistant.md](docs/home-assistant.md) |
@@ -847,7 +865,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/gesten.py` | Wischen mit drei und vier Fingern auf dem Touchpad |
 | `rastona/schirmwechsel.py` | Fenster und Maus beim An- und Abstecken sowie beim Umordnen |
 | `rastona/funk.py`, `rastona/auskunft.py` | Bluetooth; gerätabhängige Listen der Einstellungen (Ton, Energie, Drucker, Netz) |
-| `rastona/widgets.py`, `rastona/widgetwerk.py`, `rastona/fuehler.py`, `rastona/holen.py`, `rastona/erreichbar.py`, `rastona/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
+| `rastona/widgets.py`, `rastona/widgetlager.py`, `rastona/widgetquellen.py`, `rastona/widgetwerk.py`, `rastona/fuehler.py`, `rastona/holen.py`, `rastona/erreichbar.py`, `rastona/rechnen.py` | Widgets hinter der Uhr und auf dem Schreibtisch; Zusammenstellungen und Papierkorb; Angaben des eigenen Rechners für Widgets; Erinnerungen, Lernzeit und Stempeluhr; Datenabruf in einem eigenen Vorgang; Erreichbarkeit; Taschenrechner |
 | `rastona/kalender.py`, `rastona/tresor.py` | iCalendar und Wiederholungen; Zugangsdaten im Schlüsselbund |
 | `rastona/passwort.py`, `rastona/kdbx.py` | Widget „Passwörter“; Lesen der Datenbank von KeePassXC in einem eigenen Vorgang |
 | `rastona/kinderzeit.py`, `rastona/kinder.py` | Bildschirmzeit: Systemdienst (läuft als root, ohne den Rest von Rastona); Anzeige und Aufträge |

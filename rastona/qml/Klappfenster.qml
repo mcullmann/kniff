@@ -14,6 +14,8 @@ Window {
     signal weg()
     default property alias inhalt: buehne.data
     readonly property alias flaeche: kasten
+    property bool weich: false          // ändert ihre Größe fließend; der Inhalt nimmt dann innen als Maß
+    property bool haelt: false          // ein Menü über der Klappe ist offen: Sie bleibt, obwohl sie gerade nicht vorn ist
     readonly property bool quer: lage.seite === "unten" || lage.seite === "oben"
     // Das Fenster liegt ohne Lücke an der Leiste und am Bildschirmrand an; nur eine schwebende Leiste hält Abstand.
     readonly property int abstand: lage.schwebend || ort ? 8 : 0
@@ -56,20 +58,36 @@ Window {
     title: "Rastona"
     // Der Fensterverwalter meldet nach dem Öffnen manchmal noch die alte Größe. Deshalb gilt "soll",
     // und richte() stellt es wieder her.
-    readonly property rect soll: {
-        return Qt.rect(innen.x - luft("l"), innen.y - luft("o"), innen.width + luft("l") + luft("r"), innen.height + luft("o") + luft("u"));
+    // Wer fließend wächst, hat von Anfang an ein Fenster mit genug Platz dafür: Beim Vergrößern und Versetzen eines Fensters sähe man
+    // sonst kurz den Inhalt an der alten Stelle. Klicks neben der Fläche gehen durch (Widgets.klickbar).
+    readonly property rect raum: {
+        const i = innen, f = lage.frei, b = Math.max(i.width, Math.min(1120, f.width - 2 * abstand));
+        if (!weich || ort || !quer) return i;
+        return Qt.rect(Math.max(f.x, Math.min(i.x + i.width - b, f.x + f.width - b)), lage.seite === "oben" ? i.y : f.y, b, lage.seite === "oben" ? f.y + f.height - i.y : i.y + i.height - f.y);
     }
+    readonly property rect tastbar: weich ? Qt.rect(innen.x - soll.x, innen.y - soll.y, innen.width, innen.height) : Qt.rect(0, 0, soll.width, soll.height)
+    onTastbarChanged: melde()
+    onVisibleChanged: if (visible) melde()
+    property bool geformt: false
+    function melde() {
+        if (!visible || !weich && !geformt) return;
+        geformt = weich;
+        Widgets.klickbar(fenster, tastbar.x, tastbar.y, tastbar.width, tastbar.height);
+    }
+    readonly property rect soll: {
+        return Qt.rect(raum.x - luft("l"), raum.y - luft("o"), raum.width + luft("l") + luft("r"), raum.height + luft("o") + luft("u"));
+    }
+    Gleiter { id: gleiter; ziel: fenster.innen; an: fenster.weich && fenster.visible && eingewoehnt.fertig }
+    Timer { id: eingewoehnt; property bool fertig: false; interval: 300; running: fenster.visible; onTriggered: fertig = true }
     function richte() {
-        if (x !== soll.x) x = soll.x;
-        if (y !== soll.y) y = soll.y;
-        if (width !== soll.width) width = soll.width;
-        if (height !== soll.height) height = soll.height;
+        if (x !== soll.x || y !== soll.y || width !== soll.width || height !== soll.height) Widgets.setzeOrt(fenster, soll.x, soll.y, soll.width, soll.height);
     }
     onSollChanged: { richte(); nachher.restart(); }
     onWidthChanged: nachher.restart()
     onHeightChanged: nachher.restart()
     onAufChanged: {
         warAktiv = false;
+        eingewoehnt.fertig = false;
         richte();
         visible = auf;
         nachher.restart();
@@ -78,17 +96,18 @@ Window {
     onActiveChanged: {
         if (active) {
             warAktiv = true;
-        } else if (warAktiv && auf) {
+        } else if (warAktiv && auf && !haelt) {
             weg();
         }
     }
     Kasten {
         id: kasten
-        anchors.fill: parent
-        anchors { leftMargin: fenster.luft("l"); rightMargin: fenster.luft("r"); topMargin: fenster.luft("o"); bottomMargin: fenster.luft("u") }
+        x: gleiter.ist.x - fenster.soll.x; y: gleiter.ist.y - fenster.soll.y
+        width: gleiter.ist.width; height: gleiter.ist.height
+        mass: Qt.size(fenster.innen.width, fenster.innen.height)
         fest: fenster.fest
         ecke: fenster.fest && Thema.guss ? 0 : Thema.radius
-        ort: Qt.point(fenster.soll.x + fenster.luft("l") - fenster.lage.schirm.x, fenster.soll.y + fenster.luft("o") - fenster.lage.schirm.y)
+        ort: Qt.point(fenster.innen.x - fenster.lage.schirm.x, fenster.innen.y - fenster.lage.schirm.y)
         opacity: fenster.auf ? 1 : 0
         transform: Translate {
             y: fenster.auf ? 0 : (fenster.lage.seite === "oben" ? -14 : fenster.quer ? 14 : 0)

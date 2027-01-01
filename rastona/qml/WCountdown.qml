@@ -13,10 +13,12 @@ ColumnLayout {
     readonly property int n: Worte.tageBis(jetzt, Worte.ausSchluessel(tag))
     function naechster(s) {
         const t = Worte.ausSchluessel(s);
-        for (let j = Math.max(jetzt.getFullYear(), t.getFullYear()); ; j++) {
+        if (isNaN(t.getTime())) return s;
+        for (let j = Math.max(jetzt.getFullYear(), t.getFullYear()), ende = j + 9; j < ende; j++) {
             const d = new Date(j, t.getMonth(), t.getDate());
             if (Worte.tageBis(jetzt, d) >= 0) return Worte.schluessel(d);
         }
+        return s;
     }
     readonly property string einheit: n === 0 ? "tage" : karte.o.einheit
     // Tage von Montag bis Freitag zwischen heute und dem Ziel

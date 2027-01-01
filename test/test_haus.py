@@ -23,6 +23,7 @@ from rastona.hausnetz import Abgewiesen, Fehler, Fremd, Ziel  # noqa: E402
 
 DATEN = Path(__file__).resolve().parent.parent / "rastona" / "daten"
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(20)
+JPG = b"\xff\xd8\xff\xe0" + bytes(20) + b"\xff\xd9"
 SAUGER = {"s": "docked", "a": {"friendly_name": "Robbi", "supported_features": 4 | 8 | 16 | 32 | 512 | 8192 | 16384, "fan_speed": "quiet", "fan_speed_list": ["quiet", "turbo"]}, "lc": 1000}
 LICHT = {"s": "on", "a": {"friendly_name": "Stehlampe", "brightness": 128, "supported_color_modes": ["brightness"], "color_mode": "brightness"}, "lc": 1000}
 
@@ -53,7 +54,7 @@ class Nachbau(http.server.ThreadingHTTPServer):
         self.adresse = f"http://127.0.0.1:{self.server_port}"
         self.zugang, self.auffrischung, self.probe = "zugang-1", "auffrischung-1", None
         self.dienste, self.webhooks, self.fremde, self.leitungen = [], [], [], []
-        self.geloescht = False
+        self.geloescht, self.strom, self.zuschauer = False, True, 0
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     def handle_error(self, *_):
@@ -91,7 +92,28 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             return self.antworte(200, {"lightbulb": "M1 1z", "robot-vacuum": "M2 2z", "floor-plan": "<script>"})
         if weg == "/api/image_proxy/image.karte":
             return self.antworte(200, PNG, "image/png") if self.erlaubt() else self.antworte(401, b"")
+        if weg == "/api/camera_proxy/camera.tuer":
+            return self.antworte(200, JPG, "image/jpeg") if self.erlaubt() else self.antworte(401, b"")
+        if weg == "/api/camera_proxy_stream/camera.tuer" and self.server.strom:
+            return self.stroeme() if self.erlaubt() else self.antworte(401, b"")
         self.antworte(404, {})
+
+    def stroeme(self):
+        """So liefert Home Assistant ein Livebild: in Stücken, mit einem Trenner vor jedem Bild."""
+        self.server.zuschauer += 1
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=--frameboundary")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            for nr in range(400):
+                teil = b"--frameboundary\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % (len(JPG) + 2) + JPG[:-2] + bytes([nr % 200, 1]) + JPG[-2:] + b"\r\n"
+                for stueck in (teil[:50], teil[50:]):
+                    self.wfile.write(b"%x\r\n" % len(stueck) + stueck + b"\r\n")
+                self.wfile.flush()
+                time.sleep(.02)
+        finally:
+            self.server.zuschauer -= 1
 
     def do_POST(self):
         roh = self.rfile.read(int(self.headers.get("Content-Length") or 0))
@@ -161,6 +183,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if art == "subscribe_entities":
                 self.abo = nr
                 self.sag({"id": nr, "type": "event", "event": {"a": {"vacuum.robbi": SAUGER, "light.steh": LICHT, "sensor.robbi_akku": {"s": "80", "a": {"device_class": "battery", "unit_of_measurement": "%"}, "lc": 1000},
+                                                                      "camera.tuer": {"s": "idle", "a": {"friendly_name": "Haustür", "entity_picture": "/api/camera_proxy/camera.tuer?token=x"}, "lc": 1000},
                                                                       "image.karte": {"s": "2026", "a": {"entity_picture": "/api/image_proxy/image.karte?token=x"}, "lc": 1000}}}})
             if art == "mobile_app/push_notification_channel":
                 for text in ("command_screen_off", "Die Wäsche ist fertig."):
@@ -244,6 +267,23 @@ class Dinge(unittest.TestCase):
                     h = self.haus(**{f"{b}__x": {"s": s, "a": a, "lc": 1}})
                     json.dumps([h.ding(f"{b}.x"), h.liste(), h.ueberblick()], allow_nan=False)
 
+    def test_einzelbilder(self):
+        """Trenner, die anders heißen als angekündigt, und Bilder, in denen die Endmarke schon vorher vorkommt"""
+        bild = b"\xff\xd8\xff\xe1" + b"klein\xff\xd9" + bytes(9) + b"\xff\xd9"
+        strom = b"".join(b"\r\n----grenze\r\nContent-Type: image/jpeg\r\n\r\n" + bild for _ in range(3)) + b"\r\n----grenze"
+        for n in (1, 7, 1000):
+            stuecke = [strom[i:i + n] for i in range(0, len(strom), n)] + [b""]
+            self.assertEqual(list(hausnetz.einzelbilder(iter(stuecke).__next__, '"--grenze"', 9999)), [bild] * 3)
+        with self.assertRaises(Fehler):
+            list(hausnetz.einzelbilder(lambda: bytes(1000), "x", 5000))
+
+    def test_kameras(self):
+        h = hausdinge.Haus("de")
+        bild = {"entity_picture": "/x"}
+        h.nimm({"a": {"vacuum.robbi": SAUGER, "camera.robbi_map": {"s": "idle", "a": dict(bild), "lc": 1}, "camera.garten": {"s": "idle", "a": dict(bild), "lc": 1}, "camera.ohne": {"s": "idle", "a": {}, "lc": 1}}})
+        self.assertEqual(h.kameras(), ["camera.garten"])
+        self.assertIn("camera.garten", h.vorschlag())
+
     def test_verlauf(self):
         p = hausdinge.verlauf([{"s": str(i % 50), "lu": i} for i in range(5000)])
         self.assertLessEqual(len(p), 130)
@@ -259,7 +299,7 @@ class Dienst(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         Tresor.inhalt = {"haus": {"art": "browser", "auffrischung": "auffrischung-1", "kennung": "http://127.0.0.1:1/", "adresse": self.h.adresse, "aussen": ""}}
-        for p in (mock.patch.object(hausdienst.tresor, "Tresor", Tresor), mock.patch.object(hausdienst, "bilderordner", return_value=Path(self.tmp.name) / "haus"), mock.patch.object(hausdienst, "netzkennung", return_value="netz1")):
+        for p in (mock.patch.object(hausdienst.tresor, "Tresor", Tresor), mock.patch.object(hausdienst, "bilderordner", return_value=Path(self.tmp.name) / "haus"), mock.patch.object(hausdienst, "liveordner", return_value=Path(self.tmp.name) / "live"), mock.patch.object(hausdienst, "netzkennung", return_value="netz1")):
             p.start()
             self.addCleanup(p.stop)
 
@@ -314,6 +354,38 @@ class Dienst(unittest.TestCase):
         self.assertEqual(z.get("lightbulb"), "M1 1z")
         self.assertNotIn("floor-plan", z)       # kein Pfad, sondern Markup
         self.assertEqual(Path(bild).read_bytes(), PNG)
+
+    def test_kamera_live(self):
+        self.an()
+        self.tu(tu="schau", ids=["camera.tuer"], eilig=["camera.tuer"], live=["camera.tuer"])
+        bilder = []
+        for _ in range(4):
+            datei = Path(self.bis(lambda a: a["art"] == "live" and a["datei"])["datei"])
+            bilder.append(datei.read_bytes())
+        self.assertEqual(len(set(bilder)), 4)
+        self.assertTrue(all(b.startswith(b"\xff\xd8\xff") and b.endswith(b"\xff\xd9") for b in bilder))
+        self.assertEqual(datei.parent.stat().st_mode & 0o777, 0o700)
+        self.assertLessEqual(len(list(datei.parent.iterdir())), 5)      # Alte Bilder bleiben nicht liegen.
+        # Sieht niemand mehr hin, endet der Strom, und die Dateien sind weg.
+        self.tu(tu="schau", ids=[], eilig=[], live=[])
+        self.bis(lambda a: a["art"] == "live" and a["datei"] == "")
+        ende = time.monotonic() + 5
+        while (self.h.zuschauer or list(datei.parent.iterdir())) and time.monotonic() < ende:
+            time.sleep(.05)
+        self.assertEqual((self.h.zuschauer, list(datei.parent.iterdir())), (0, []))
+
+    def test_kamera_ohne_livebild(self):
+        self.h.strom = False
+        self.an()
+        self.tu(tu="schau", ids=["camera.tuer"], eilig=["camera.tuer"], live=["camera.tuer"])
+        a = self.bis(lambda a: a["art"] == "bild")
+        self.assertEqual(Path(a["datei"]).read_bytes(), JPG)
+
+    def test_der_fruehere_termin_gilt(self):
+        d = hausdienst.Dienst(lambda _a: None)
+        d.bald("bilder", 30)
+        d.bald("bilder", .05)
+        self.assertLess(d.faellig["bilder"], hausdienst.uhr() + 1)
 
     def test_schalten(self):
         self.an()

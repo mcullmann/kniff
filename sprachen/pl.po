@@ -523,7 +523,7 @@ msgstr "To, co się nagrało, leży"
 msgid "Sie liegt"
 msgstr "Leży"
 
-#: rastona/aufnehmen.py rastona/auskunft.py rastona/daten/rundgang.json rastona/kistelle.py rastona/widgets.py
+#: rastona/aufnehmen.py rastona/auskunft.py rastona/daten/rundgang.json rastona/kistelle.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Ansehen"
 msgstr "Zobacz"
 
@@ -735,7 +735,7 @@ msgstr "Grafika"
 msgid "Festplatte"
 msgstr "Dysk twardy"
 
-#: rastona/auskunft.py rastona/backupfenster.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/widgets.py
+#: rastona/auskunft.py rastona/backupfenster.py rastona/haus.py rastona/hausdienst.py rastona/hilfen.py rastona/kinder.py rastona/laufwerke.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Das hat nicht geklappt."
 msgstr "Nie udało się."
 
@@ -743,7 +743,7 @@ msgstr "Nie udało się."
 msgid "kein System-Bus"
 msgstr "brak magistrali systemowej"
 
-#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WPasswort.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
+#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WOrdner.qml rastona/qml/WPasswort.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
 msgid "Öffnen"
 msgstr "Otwórz"
 
@@ -858,7 +858,7 @@ msgstr "Szybko: pełna moc"
 msgid "Leistung"
 msgstr "Wydajność"
 
-#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/hausfuehler.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/setups.py rastona/spielmodus.py
+#: rastona/auskunft.py rastona/daten/anleitungen.json rastona/daten/hausfuehler.json rastona/daten/system.json rastona/qml/Schnell.qml rastona/qml/WSchalter.qml rastona/setups.py rastona/spielmodus.py
 msgid "Spielmodus"
 msgstr "Tryb gry"
 
@@ -866,7 +866,7 @@ msgstr "Tryb gry"
 msgid "Dieses Programm gibt es hier nicht mehr."
 msgstr "Tego programu już tu nie ma."
 
-#: rastona/auskunft.py rastona/qml/WAufgaben.qml rastona/qml/WEinkauf.qml rastona/qml/WGeburtstage.qml rastona/qml/WGewohnheiten.qml rastona/qml/WHaus.qml rastona/qml/WKarten.qml rastona/qml/WMuell.qml rastona/qml/WServer.qml rastona/qml/WStarter.qml rastona/qml/Wahlzeile.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/qml/WAufgaben.qml rastona/qml/WDienste.qml rastona/qml/WDran.qml rastona/qml/WEinkauf.qml rastona/qml/WGeburtstage.qml rastona/qml/WGewohnheiten.qml rastona/qml/WHaus.qml rastona/qml/WHausaufgaben.qml rastona/qml/WKarten.qml rastona/qml/WKasse.qml rastona/qml/WMuell.qml rastona/qml/WServer.qml rastona/qml/WStarter.qml rastona/qml/WTagesplan.qml rastona/qml/Wahlzeile.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/handy/Handy.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Entfernen"
 msgstr "Usuń"
 
@@ -886,7 +886,7 @@ msgstr "Uruchomi się, gdy tylko włączysz tryb gry."
 msgid "Auswählen …"
 msgstr "Wybierz …"
 
-#: rastona/auskunft.py rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
+#: rastona/auskunft.py rastona/qml/WDienste.qml rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
 msgid "Hinzufügen"
 msgstr "Dodaj"
 
@@ -933,7 +933,7 @@ msgstr "Dokumenty"
 msgid "Zwischenspeicher der Programme"
 msgstr "Pliki tymczasowe programów"
 
-#: rastona/auskunft.py rastona/backup.py rastona/dateien.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/system.json rastona/fresser.py rastona/korb.py rastona/messen.py rastona/qml/Papierkorb.qml rastona/qml/anfang/UKorb.qml paket/rastona-dateien.desktop
+#: rastona/auskunft.py rastona/backup.py rastona/dateien.py rastona/daten/anfang.json rastona/daten/optionen.json rastona/daten/system.json rastona/fresser.py rastona/korb.py rastona/messen.py rastona/qml/Papierkorb.qml rastona/qml/WidgetListe.qml rastona/qml/anfang/UKorb.qml paket/rastona-dateien.desktop
 msgid "Papierkorb"
 msgstr "Kosz"
 
@@ -1017,7 +1017,7 @@ msgstr "Drukarki"
 msgid "Auf diesem Rechner liegt keine Testseite."
 msgstr "Na tym komputerze nie ma strony próbnej."
 
-#: rastona/auskunft.py rastona/hausdinge.py rastona/qml/HausVerbinden.qml rastona/qml/KiFeld.qml rastona/qml/WKalender.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Sichern.qml rastona/qml/einstellungen/Tastenfang.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/windows/Windows.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/hausdinge.py rastona/qml/HausVerbinden.qml rastona/qml/KiFeld.qml rastona/qml/WHausaufgaben.qml rastona/qml/WKalender.qml rastona/qml/WPasswort.qml rastona/qml/backup/Backup.qml rastona/qml/bemalen/Bemalen.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Festtexte.qml rastona/qml/einstellungen/Sichern.qml rastona/qml/einstellungen/Tastenfang.qml rastona/qml/fresser/Fresser.qml rastona/qml/handy/Handy.qml rastona/qml/umzug/Umzug.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/windows/Windows.qml rastona/terminal.py
 msgid "Abbrechen"
 msgstr "Anuluj"
 
@@ -1029,7 +1029,7 @@ msgstr "Nie ma jeszcze kopii zapasowej"
 msgid "Geht der Rechner kaputt, sind deine Dateien weg. Mit einer USB-Platte richtest du in wenigen Minuten ein Backup ein."
 msgstr "Jeśli komputer się zepsuje, twoje pliki przepadną. Z dyskiem USB przygotujesz kopię zapasową w kilka minut."
 
-#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgets.py
+#: rastona/auskunft.py rastona/daten/anfang.json rastona/daten/rundgang.json rastona/hausdinge.py rastona/hilfen.py rastona/qml/WDateien.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/einstellungen/KiHelfer.qml rastona/qml/handy/Handy.qml rastona/widgetquellen.py rastona/widgets.py
 msgid "Einrichten"
 msgstr "Przygotuj"
 
@@ -1538,7 +1538,7 @@ msgstr "Na przykład programy po angielsku, ale data i przecinek jak w Polsce. D
 msgid "Wie die Sprache"
 msgstr "Tak jak język"
 
-#: rastona/auskunft.py rastona/daten/system.json rastona/lernstand.py rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
+#: rastona/auskunft.py rastona/daten/system.json rastona/lernstand.py rastona/qml/KalenderListe.qml rastona/qml/WDateien.qml rastona/qml/WDran.qml rastona/qml/WMuell.qml rastona/qml/WPasswort.qml rastona/qml/WPunkte.qml rastona/qml/WStarter.qml rastona/qml/anfang/USpeichern.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/terminal.py
 msgid "Name"
 msgstr "Nazwa"
 
@@ -1842,15 +1842,15 @@ msgstr "Tylko gdy nacisnę"
 msgid "Jede Stunde"
 msgstr "Co godzinę"
 
-#: rastona/backup.py rastona/daten/system.json rastona/qml/backup/Uebersicht.qml
+#: rastona/backup.py rastona/daten/system.json rastona/qml/WDran.qml rastona/qml/backup/Uebersicht.qml
 msgid "Jeden Tag"
 msgstr "Codziennie"
 
-#: rastona/backup.py rastona/qml/WKalender.qml rastona/qml/WMuell.qml rastona/qml/backup/Uebersicht.qml
+#: rastona/backup.py rastona/qml/WDran.qml rastona/qml/WKalender.qml rastona/qml/WMuell.qml rastona/qml/backup/Uebersicht.qml
 msgid "Jede Woche"
 msgstr "Co tydzień"
 
-#: rastona/backup.py rastona/qml/WKalender.qml rastona/qml/backup/Uebersicht.qml
+#: rastona/backup.py rastona/qml/WDran.qml rastona/qml/WKalender.qml rastona/qml/backup/Uebersicht.qml
 msgid "Jeden Monat"
 msgstr "Co miesiąc"
 
@@ -2774,7 +2774,7 @@ msgstr "Wysuń dysk"
 msgid "Vor dem Update entstand kein Sicherungspunkt"
 msgstr "Przed aktualizacją nie powstał punkt przywracania"
 
-#: rastona/backupwache.py rastona/daten/anfang.json rastona/daten/funktionen.txt rastona/daten/system.json rastona/fehlersuche.py rastona/qml/backup/Backup.qml rastona/qml/backup/Einrichten.qml rastona/rettung.py paket/rastona-backup.desktop
+#: rastona/backupwache.py rastona/daten/anfang.json rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/widgets.json rastona/fehlersuche.py rastona/qml/backup/Backup.qml rastona/qml/backup/Einrichten.qml rastona/rettung.py paket/rastona-backup.desktop
 msgid "Backup"
 msgstr "Kopia zapasowa"
 
@@ -2906,7 +2906,7 @@ msgid " in „{0}“."
 msgstr " w „{0}”."
 
 #. {0} = grund
-#: rastona/bemalen.py rastona/claudemelder.py rastona/widgets.py
+#: rastona/bemalen.py rastona/claudemelder.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Das Speichern hat nicht geklappt: {0}"
 msgstr "Zapisywanie się nie udało: {0}"
 
@@ -3274,7 +3274,7 @@ msgstr "Przenieś do kosza"
 msgid "Endgültig löschen"
 msgstr "Usuń na zawsze"
 
-#: rastona/dateien.py rastona/korb.py rastona/qml/Zeit.qml rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml rastona/widgets.py
+#: rastona/dateien.py rastona/korb.py rastona/qml/WidgetListe.qml rastona/qml/Zeit.qml rastona/qml/anfang/UKorb.qml rastona/qml/backup/Backup.qml rastona/qml/backup/Holen.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Inhalt.qml rastona/widgets.py
 msgid "Zurückholen"
 msgstr "Odzyskaj"
 
@@ -3291,7 +3291,7 @@ msgstr "To polecenie tu nie działa. Wstawia nazwę pliku do drugiego polecenia,
 msgid "{0} Byte"
 msgstr "{0} B"
 
-#: rastona/dateien.py rastona/qml/WEssen.qml rastona/qml/Worte.js
+#: rastona/dateien.py rastona/qml/WEssen.qml rastona/qml/WKalender.qml rastona/qml/Worte.js
 msgid "Heute"
 msgstr "Dzisiaj"
 
@@ -3299,7 +3299,7 @@ msgstr "Dzisiaj"
 msgid "Gestern"
 msgstr "Wczoraj"
 
-#: rastona/dateien.py rastona/daten/anfang.json rastona/setupwerk.py
+#: rastona/dateien.py rastona/daten/anfang.json rastona/qml/WStoppuhr.qml rastona/setupwerk.py
 msgid "Start"
 msgstr "Start"
 
@@ -3394,7 +3394,7 @@ msgstr "Możesz już odłączyć „{0}”."
 msgid "„{0}“ ist getrennt."
 msgstr "„{0}”: rozłączone."
 
-#: rastona/dateien.py
+#: rastona/dateien.py rastona/qml/WidgetListe.qml
 msgid "Leer"
 msgstr "Pusto"
 
@@ -6866,8 +6866,12 @@ msgid "Zieh ein Widget heraus, wenn es auf dem Schreibtisch liegen soll."
 msgstr "Wyciągnij widżet na zewnątrz, jeśli chcesz mieć go na pulpicie."
 
 #: rastona/daten/anleitungen.json
-msgid "Ziehst du ein Widget an den Bildschirmrand, machen ihm die Fenster Platz."
-msgstr "Przeciągnij widżet do krawędzi ekranu, a okna zrobią mu miejsce."
+msgid "Ein Rechtsklick auf ein Widget zeigt alles, was du damit machen kannst."
+msgstr "Kliknięcie prawym przyciskiem na widżet pokazuje wszystko, co możesz z nim zrobić."
+
+#: rastona/daten/anleitungen.json
+msgid "Aus Versehen gelöscht? Klick auf den Stift und auf „Verwalten“. Dort liegt es im Papierkorb."
+msgstr "Usunięty przez pomyłkę? Kliknij ołówek, a potem „Zarządzaj”. Leży tam w koszu."
 
 #: rastona/daten/anleitungen.json
 msgid "Dateien: hineinsehen und zurücknehmen"
@@ -7274,8 +7278,8 @@ msgid "Ein Klick auf eine Kachel schaltet. Zieh darauf, um das Licht heller oder
 msgstr "Kliknięcie kafelka włącza lub wyłącza. Przeciągnij po nim, aby światło było jaśniejsze lub ciemniejsze."
 
 #: rastona/daten/anleitungen.json
-msgid "Der Pfeil zeigt alles. Beim Saugroboter tippst du die Räume an, die er saugen soll."
-msgstr "Strzałka pokazuje wszystko. Przy robocie dotknij pokoi, które ma odkurzyć."
+msgid "Der Pfeil zeigt mehr, zum Beispiel die Räume für den Saugroboter. Unter „Kameras“ siehst du alle Kameras live."
+msgstr "Strzałka pokazuje więcej, na przykład pokoje dla robota odkurzającego. W „Kamery” widzisz wszystkie kamery na żywo."
 
 #: rastona/daten/anleitungen.json
 msgid "In den Einstellungen des Widgets kann auch dein Rechner etwas melden. Dann geht zum Beispiel beim Film das Licht aus."
@@ -8727,7 +8731,7 @@ msgstr "Dajesz znać ludziom, do których należy czat albo gra."
 msgid "Du nutzt den Knopf „Melden“, wenn jemand gemein ist oder Angst macht."
 msgstr "Używasz przycisku „Zgłoś”, gdy ktoś jest wredny albo cię straszy."
 
-#: rastona/daten/internetkurs.json rastona/daten/system.json rastona/shell.py rastona/suchen.py rastona/tasten.py
+#: rastona/daten/internetkurs.json rastona/daten/system.json rastona/qml/WSchalter.qml rastona/shell.py rastona/suchen.py rastona/tasten.py
 msgid "Bildschirmfoto"
 msgstr "Zrzut ekranu"
 
@@ -14150,6 +14154,30 @@ msgid "Du übst an täuschend echten Fallen mit KI, auch wenn du schon viel Erfa
 msgstr "Ćwiczysz na pułapkach z AI, które wyglądają jak prawdziwe, nawet jeśli masz już duże doświadczenie."
 
 #: rastona/daten/neues.json
+msgid "Zehn neue Widgets"
+msgstr "Dziesięć nowych widżetów"
+
+#: rastona/daten/neues.json
+msgid "Zum Beispiel Haushaltskasse, Hausaufgaben, Mein Tag und Stoppuhr."
+msgstr "Na przykład domowy budżet, zadania domowe, mój dzień i stoper."
+
+#: rastona/daten/neues.json
+msgid "Widgets leichter verwalten"
+msgstr "Łatwiejsze zarządzanie widżetami"
+
+#: rastona/daten/neues.json
+msgid "Rechtsklick auf ein Widget zeigt alles. Gelöschtes wartet im Papierkorb."
+msgstr "Prawy przycisk na widżecie pokazuje wszystko. Usunięte czekają w koszu."
+
+#: rastona/daten/neues.json
+msgid "Kameras in „Mein Zuhause“"
+msgstr "Kamery w „Mój dom”"
+
+#: rastona/daten/neues.json
+msgid "Mit „Home Assistant“ siehst du deine Kameras jetzt live."
+msgstr "Z „Home Assistant” widzisz teraz swoje kamery na żywo."
+
+#: rastona/daten/neues.json
 msgid "Neues auf einen Blick"
 msgstr "Nowości w skrócie"
 
@@ -14481,7 +14509,7 @@ msgstr "Szukanie"
 msgid "Lerntipps und freier Platz"
 msgstr "Wskazówki i wolne miejsce"
 
-#: rastona/daten/optionen.json
+#: rastona/daten/optionen.json rastona/daten/widgets.json
 msgid "Freier Platz"
 msgstr "Wolne miejsce"
 
@@ -15094,7 +15122,7 @@ msgstr "Jedna pod drugą"
 msgid "Nebeneinander"
 msgstr "Obok siebie"
 
-#: rastona/daten/optionen.json rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Automatik.qml
+#: rastona/daten/optionen.json rastona/qml/WTagesplan.qml rastona/qml/dateien/Umbenenner.qml rastona/qml/einstellungen/Automatik.qml
 msgid "Uhrzeit"
 msgstr "Godzina"
 
@@ -15680,7 +15708,7 @@ msgstr "Układ, rozdzielczość, rozmiar, światło nocne"
 msgid "monitor beamer display hz bildfrequenz drehen skalierung auflösung zweiter helligkeit kontrast gamma farbe spiegeln duplizieren erweitern hauptbildschirm höhe höhenunterschied versatz position reihenfolge links rechts oben unten farbprofil icc icm dpi zoll anordnung speichern büro profil"
 msgstr "monitor projektor ekran hz odświeżanie obrót skalowanie rozdzielczość drugi jasność kontrast gamma kolor powielanie duplikowanie rozszerzanie główny wysokość różnica pozycja kolejność lewo prawo góra dół profil kolorów icc icm dpi cale układ zapis biuro profil"
 
-#: rastona/daten/system.json rastona/setups.py
+#: rastona/daten/system.json rastona/qml/WSchalter.qml rastona/setups.py
 msgid "Nachtlicht"
 msgstr "Światło nocne"
 
@@ -15792,7 +15820,7 @@ msgstr "Gdy ekrany stoją na różnej wysokości, mysz nie zatrzymuje się w rog
 msgid "cursor mauszeiger übergang höhenunterschied versatz rand"
 msgstr "kursor wskaźnik przejście różnica wysokości krawędź"
 
-#: rastona/daten/system.json rastona/hausmeister.py rastona/qml/einstellungen/Start.qml
+#: rastona/daten/system.json rastona/hausmeister.py rastona/qml/WSchalter.qml rastona/qml/einstellungen/Start.qml
 msgid "Ton"
 msgstr "Dźwięk"
 
@@ -15888,7 +15916,7 @@ msgstr "powiadomienia cisza skupienie notification"
 msgid "Ruhe"
 msgstr "Cisza"
 
-#: rastona/daten/system.json rastona/setups.py
+#: rastona/daten/system.json rastona/qml/WSchalter.qml rastona/setups.py
 msgid "Nicht stören"
 msgstr "Nie przeszkadzać"
 
@@ -16109,7 +16137,7 @@ msgstr "Tak jak ustala system"
 msgid "Schlafen"
 msgstr "Uśpij"
 
-#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Startmenue.qml rastona/tasten.py
+#: rastona/daten/system.json rastona/qml/Ausschalten.qml rastona/qml/Startmenue.qml rastona/qml/WSchalter.qml rastona/tasten.py
 msgid "Sperren"
 msgstr "Zablokuj"
 
@@ -16589,7 +16617,7 @@ msgstr "ram pamięć"
 msgid "Zur Auswahl"
 msgstr "Do wyboru"
 
-#: rastona/daten/system.json rastona/fehlersuche.py rastona/qml/Schnell.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Start.qml
+#: rastona/daten/system.json rastona/fehlersuche.py rastona/qml/Schnell.qml rastona/qml/WSchalter.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/einstellungen/Start.qml
 msgid "Bluetooth"
 msgstr "Bluetooth"
 
@@ -16729,7 +16757,7 @@ msgstr "Treść podąża za palcami jak w telefonie."
 msgid "Mit zwei Fingern"
 msgstr "Dwoma palcami"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/qml/WidgetListe.qml
 msgid "Am rechten Rand"
 msgstr "Przy prawej krawędzi"
 
@@ -18632,7 +18660,7 @@ msgstr "Czerń i biel z jednym mocnym kolorem, w Rastonie i w programach."
 msgid "high contrast hochkontrast"
 msgstr "high contrast wysoki kontrast"
 
-#: rastona/daten/system.json
+#: rastona/daten/system.json rastona/qml/WSchalter.qml
 msgid "Weniger Bewegung"
 msgstr "Mniej ruchu"
 
@@ -19273,6 +19301,10 @@ msgid "Übersetzer"
 msgstr "Tłumacz"
 
 #: rastona/daten/widgets.json
+msgid "uhrzeit zeit weltzeit zeitzone"
+msgstr "godzina czas strefa czasowa świat"
+
+#: rastona/daten/widgets.json
 msgid "Uhrzeit hier und in anderen Städten"
 msgstr "Godzina tutaj i w innych miastach"
 
@@ -19307,6 +19339,10 @@ msgstr "ddd d MMM, HH:mm"
 #: rastona/daten/widgets.json
 msgid "dddd: Wochentag, d: Tag, MMMM: Monat, yyyy: Jahr, HH: Stunde, mm: Minute, ss: Sekunde"
 msgstr "dddd: dzień tygodnia, d: dzień, MMMM: miesiąc, yyyy: rok, HH: godzina, mm: minuta, ss: sekunda"
+
+#: rastona/daten/widgets.json
+msgid "regen temperatur vorhersage sonne"
+msgstr "deszcz temperatura prognoza słońce"
 
 #: rastona/daten/widgets.json rastona/qml/WWetter.qml
 msgid "Wetter"
@@ -19393,6 +19429,10 @@ msgid "0: Rastona entscheidet selbst."
 msgstr "0: Rastona decyduje sama."
 
 #: rastona/daten/widgets.json
+msgid "monat termin datum"
+msgstr "miesiąc termin data"
+
+#: rastona/daten/widgets.json
 msgid "Der Monat mit deinen Terminen"
 msgstr "Miesiąc z twoimi terminami"
 
@@ -19403,6 +19443,10 @@ msgstr "Tydzień zaczyna się w niedzielę"
 #: rastona/daten/widgets.json
 msgid "Wochen im Bild"
 msgstr "Widoczne tygodnie"
+
+#: rastona/daten/widgets.json
+msgid "verabredung agenda"
+msgstr "spotkanie terminarz"
 
 #: rastona/daten/widgets.json rastona/qml/WTermine.qml
 msgid "Nächste Termine"
@@ -19423,6 +19467,10 @@ msgstr "Ile dni naprzód"
 #: rastona/daten/widgets.json
 msgid "Ganztägige zeigen"
 msgstr "Pokazuj całodniowe"
+
+#: rastona/daten/widgets.json
+msgid "cloud kdrive dropbox nextcloud zuletzt"
+msgstr "chmura kdrive dropbox nextcloud ostatnie"
 
 #: rastona/daten/widgets.json rastona/qml/WDateien.qml
 msgid "Letzte Änderungen"
@@ -19465,8 +19513,16 @@ msgid "Ganzen Pfad zeigen"
 msgstr "Pokazuj całą ścieżkę"
 
 #: rastona/daten/widgets.json
+msgid "nachrichten benachrichtigungen"
+msgstr "wiadomości powiadomienia"
+
+#: rastona/daten/widgets.json
 msgid "Was deine Programme dir sagen wollten"
 msgstr "Co chciały ci powiedzieć programy"
+
+#: rastona/daten/widgets.json
+msgid "wecker eieruhr kurzzeit stoppen"
+msgstr "budzik minutnik jajka zatrzymać"
 
 #: rastona/daten/widgets.json rastona/qml/WTimer.qml
 msgid "Timer"
@@ -19493,6 +19549,10 @@ msgid "Immer wieder von vorn"
 msgstr "Ciągle od nowa"
 
 #: rastona/daten/widgets.json
+msgid "ferien urlaub weihnachten tage"
+msgstr "ferie urlop święta dni"
+
+#: rastona/daten/widgets.json
 msgid "Noch so viele Tage"
 msgstr "Ile dni jeszcze"
 
@@ -19517,12 +19577,24 @@ msgid "Tagen von Montag bis Freitag"
 msgstr "Dniach od poniedziałku do piątku"
 
 #: rastona/daten/widgets.json
+msgid "todo erledigen merkliste"
+msgstr "todo do zrobienia lista"
+
+#: rastona/daten/widgets.json rastona/qml/WHausaufgaben.qml
 msgid "Aufgaben"
 msgstr "Zadania"
 
 #: rastona/daten/widgets.json
 msgid "Eine Liste zum Abhaken"
 msgstr "Lista do odhaczania"
+
+#: rastona/daten/widgets.json
+msgid "Am Tag selbst erinnern"
+msgstr "Przypomnij w tym dniu"
+
+#: rastona/daten/widgets.json
+msgid "Erinnern um"
+msgstr "Przypomnij o"
 
 #: rastona/daten/widgets.json
 msgid "Erledigte"
@@ -19540,6 +19612,10 @@ msgstr "przesuń na dół"
 msgid "verstecken"
 msgstr "ukryj"
 
+#: rastona/daten/widgets.json
+msgid "zettel merken schreiben text"
+msgstr "notatka zapamiętać pisać tekst"
+
 #: rastona/daten/widgets.json rastona/qml/WNotiz.qml
 msgid "Notiz"
 msgstr "Notatka"
@@ -19549,12 +19625,20 @@ msgid "Ein Zettel, der sich alles merkt"
 msgstr "Karteczka, która wszystko pamięta"
 
 #: rastona/daten/widgets.json
+msgid "lied spotify radio lautstärke"
+msgstr "piosenka spotify radio głośność"
+
+#: rastona/daten/widgets.json
 msgid "Zeigt, was gerade spielt, und steuert es"
 msgstr "Pokazuje, co teraz gra, i steruje tym"
 
 #: rastona/daten/widgets.json
 msgid "Zeigen, wie weit das Stück ist"
 msgstr "Pokazuj, jak daleko jest utwór"
+
+#: rastona/daten/widgets.json
+msgid "bilder diashow bilderrahmen"
+msgstr "obrazy pokaz slajdów ramka"
 
 #: rastona/daten/widgets.json
 msgid "Foto"
@@ -19587,6 +19671,10 @@ msgstr "Wysokość"
 #: rastona/daten/widgets.json
 msgid "Bild nie abschneiden"
 msgstr "Nigdy nie przycinaj obrazu"
+
+#: rastona/daten/widgets.json
+msgid "news rss zeitung"
+msgstr "wiadomości rss gazeta"
 
 #: rastona/daten/widgets.json rastona/qml/WNachrichten.qml
 msgid "Schlagzeilen"
@@ -19624,6 +19712,10 @@ msgstr "Bez tych słów"
 msgid "Fußball"
 msgstr "piłka nożna"
 
+#: rastona/daten/widgets.json
+msgid "speicher platz langsam"
+msgstr "pamięć miejsce wolno"
+
 #: rastona/daten/widgets.json rastona/daten/windows.json rastona/qml/WFresser.qml rastona/qml/fresser/Fresser.qml paket/rastona-fresser.desktop
 msgid "Fresser"
 msgstr "Pożeracze"
@@ -19656,6 +19748,10 @@ msgstr "Miejsce w"
 msgid "Leer: dein persönlicher Ordner. Gemessen wird einmal am Tag."
 msgstr "Puste: twój folder osobisty. Mierzone raz dziennie."
 
+#: rastona/daten/widgets.json
+msgid "cpu temperatur ram computer"
+msgstr "cpu temperatura ram komputer"
+
 #: rastona/daten/widgets.json rastona/qml/WRechner.qml
 msgid "Mein Rechner"
 msgstr "Mój komputer"
@@ -19679,6 +19775,10 @@ msgstr "Temperatura dysku"
 #: rastona/daten/widgets.json
 msgid "Lüfter"
 msgstr "Wentylator"
+
+#: rastona/daten/widgets.json
+msgid "internet wlan ping geschwindigkeit"
+msgstr "internet wifi ping prędkość"
 
 #: rastona/daten/widgets.json
 msgid "Internet und Netz"
@@ -19764,6 +19864,10 @@ msgstr "Pokazuj paski"
 msgid "Messen alle"
 msgstr "Mierz co"
 
+#: rastona/daten/widgets.json
+msgid "mathe taschenrechner prozent"
+msgstr "matematyka kalkulator procent"
+
 #: rastona/daten/widgets.json rastona/qml/WRechnen.qml
 msgid "Taschenrechner"
 msgstr "Kalkulator"
@@ -19785,10 +19889,14 @@ msgid "Auch hexadezimal und binär"
 msgstr "Także szesnastkowo i dwójkowo"
 
 #: rastona/daten/widgets.json
+msgid "kopieren einfügen"
+msgstr "kopiuj wklej"
+
+#: rastona/daten/widgets.json
 msgid "Alles Kopierte; ein Klick fügt es ein"
 msgstr "Wszystko, co skopiowane; kliknięcie wkleja"
 
-#: rastona/daten/widgets.json rastona/qml/backup/Backup.qml rastona/qml/verschluesseln/Geheimfeld.qml rastona/qml/verschluesseln/Verschluesseln.qml
+#: rastona/daten/widgets.json rastona/qml/WidgetListe.qml rastona/qml/backup/Backup.qml rastona/qml/verschluesseln/Geheimfeld.qml rastona/qml/verschluesseln/Verschluesseln.qml
 msgid "Zeigen"
 msgstr "Pokazuj"
 
@@ -19811,6 +19919,10 @@ msgstr "Wpisy"
 #: rastona/daten/widgets.json
 msgid "Zeilen je Eintrag"
 msgstr "Wiersze na wpis"
+
+#: rastona/daten/widgets.json
+msgid "kennwort keepass"
+msgstr "hasło keepass"
 
 #: rastona/daten/widgets.json rastona/qml/WPasswort.qml
 msgid "Passwörter"
@@ -19860,6 +19972,10 @@ msgstr "Otwieraj mimo sterowania przez AI"
 msgid "Die KI kann dann mitlesen, was du kopierst."
 msgstr "AI może wtedy czytać to, co kopiujesz."
 
+#: rastona/daten/widgets.json
+msgid "programme favoriten verknüpfung"
+msgstr "programy ulubione skrót"
+
 #: rastona/daten/widgets.json rastona/qml/WStarter.qml
 msgid "Schnellstart"
 msgstr "Szybki start"
@@ -19875,6 +19991,10 @@ msgstr "Rozmiar obrazków"
 #: rastona/daten/widgets.json
 msgid "Namen darunter zeigen"
 msgstr "Pokazuj nazwy pod spodem"
+
+#: rastona/daten/widgets.json
+msgid "supermarkt liste lebensmittel"
+msgstr "supermarket lista jedzenie"
 
 #: rastona/daten/widgets.json
 msgid "Einkaufszettel"
@@ -19893,12 +20013,20 @@ msgid "Vorschläge zum Antippen"
 msgstr "Propozycje do dotknięcia"
 
 #: rastona/daten/widgets.json
+msgid "kochen rezepte woche speiseplan"
+msgstr "gotowanie przepisy tydzień jadłospis"
+
+#: rastona/daten/widgets.json
 msgid "Essensplan"
 msgstr "Plan posiłków"
 
 #: rastona/daten/widgets.json
 msgid "Was gibt es diese Woche?"
 msgstr "Co jemy w tym tygodniu?"
+
+#: rastona/daten/widgets.json
+msgid "tonne abfall papier bio"
+msgstr "kosz śmieci papier bio"
 
 #: rastona/daten/widgets.json rastona/qml/WMuell.qml rastona/widgetwerk.py
 msgid "Müllabfuhr"
@@ -19913,8 +20041,8 @@ msgid "Am Abend vorher erinnern"
 msgstr "Przypominaj dzień wcześniej wieczorem"
 
 #: rastona/daten/widgets.json
-msgid "Erinnern um"
-msgstr "Przypomnij o"
+msgid "feiern geschenk alter"
+msgstr "świętowanie prezent wiek"
 
 #: rastona/daten/widgets.json rastona/qml/WGeburtstage.qml
 msgid "Geburtstage"
@@ -19932,6 +20060,10 @@ msgstr "Przypominaj"
 msgid "Auch schon vorher"
 msgstr "Także wcześniej"
 
+#: rastona/daten/widgets.json
+msgid "trinken sport ziele routine"
+msgstr "picie sport cele rutyna"
+
 #: rastona/daten/widgets.json rastona/qml/WGewohnheiten.qml
 msgid "Gewohnheiten"
 msgstr "Nawyki"
@@ -19944,6 +20076,10 @@ msgstr "Codziennie jeden znaczek: picie, czytanie, ruch"
 msgid "Tage im Bild"
 msgstr "Widoczne dni"
 
+#: rastona/daten/widgets.json
+msgid "schule fächer unterricht"
+msgstr "szkoła przedmioty lekcje"
+
 #: rastona/daten/widgets.json rastona/qml/WStundenplan.qml
 msgid "Stundenplan"
 msgstr "Plan lekcji"
@@ -19955,6 +20091,10 @@ msgstr "Która lekcja jest teraz, a która następna?"
 #: rastona/daten/widgets.json
 msgid "Auch am Samstag"
 msgstr "Także w sobotę"
+
+#: rastona/daten/widgets.json
+msgid "vokabeln lernen abfragen"
+msgstr "słówka nauka powtórka"
 
 #: rastona/daten/widgets.json rastona/qml/WKarten.qml
 msgid "Karteikarten"
@@ -19975,6 +20115,10 @@ msgstr "Powtarzaj po dniach"
 #: rastona/daten/widgets.json
 msgid "Je richtiger Antwort wächst der Abstand. Eine falsche beginnt von vorn."
 msgstr "Z każdą dobrą odpowiedzią odstęp rośnie. Zła zaczyna od początku."
+
+#: rastona/daten/widgets.json
+msgid "pomodoro pause lernen fokus"
+msgstr "pomodoro przerwa nauka skupienie"
 
 #: rastona/daten/widgets.json rastona/qml/WKonzentration.qml
 msgid "Lernzeit"
@@ -20004,6 +20148,10 @@ msgstr "Długa przerwa po"
 msgid "Runden"
 msgstr "rundach"
 
+#: rastona/daten/widgets.json
+msgid "stunden zeiterfassung feierabend"
+msgstr "godziny czas pracy fajrant"
+
 #: rastona/daten/widgets.json rastona/qml/WArbeitszeit.qml rastona/widgets.py
 msgid "Stempeluhr"
 msgstr "Zegar pracy"
@@ -20028,6 +20176,10 @@ msgstr "0: bez celu."
 msgid "Nach Aufgaben trennen"
 msgstr "Rozdzielaj według zadań"
 
+#: rastona/daten/widgets.json
+msgid "euro dollar währung meter"
+msgstr "euro dolar waluta metr"
+
 #: rastona/daten/widgets.json rastona/qml/WUmrechnen.qml
 msgid "Umrechnen"
 msgstr "Przeliczanie"
@@ -20035,6 +20187,10 @@ msgstr "Przeliczanie"
 #: rastona/daten/widgets.json
 msgid "Geld, Längen, Gewicht, Temperatur und mehr"
 msgstr "Pieniądze, długości, waga, temperatura i więcej"
+
+#: rastona/daten/widgets.json
+msgid "würfel münze los auslosen"
+msgstr "kostka moneta losowanie"
 
 #: rastona/daten/widgets.json
 msgid "Würfel und Zufall"
@@ -20056,6 +20212,10 @@ msgstr "Ścianki"
 msgid "Jeden Namen nur einmal ziehen"
 msgstr "Losuj każde imię tylko raz"
 
+#: rastona/daten/widgets.json
+msgid "batterie maus tastatur"
+msgstr "bateria mysz klawiatura"
+
 #: rastona/daten/widgets.json rastona/qml/WZubehoer.qml
 msgid "Akkus"
 msgstr "Baterie"
@@ -20073,6 +20233,10 @@ msgid "Nur zeigen, was fast leer ist"
 msgstr "Pokazuj tylko to, co prawie puste"
 
 #: rastona/daten/widgets.json
+msgid "wlan internet ip adresse"
+msgstr "wifi internet ip adres"
+
+#: rastona/daten/widgets.json
 msgid "Geht das Internet, und wie schnell antwortet es?"
 msgstr "Czy internet działa i jak szybko odpowiada?"
 
@@ -20087,6 +20251,10 @@ msgstr "Serwer do pomiaru"
 #: rastona/daten/widgets.json
 msgid "Rechner und Anschluss, zu dem die Antwortzeit gemessen wird, zum Beispiel ein Spieleserver."
 msgstr "Komputer i port, do którego mierzy się czas odpowiedzi, na przykład serwer gry."
+
+#: rastona/daten/widgets.json
+msgid "webseite ping online"
+msgstr "strona ping online"
 
 #: rastona/daten/widgets.json rastona/qml/WServer.qml
 msgid "Läuft alles?"
@@ -20104,13 +20272,17 @@ msgstr "Sprawdzaj co"
 msgid "Bescheid sagen, wenn etwas ausfällt"
 msgstr "Powiadom, gdy coś przestanie działać"
 
+#: rastona/daten/widgets.json
+msgid "smart home licht heizung kamera saugroboter steckdose"
+msgstr "inteligentny dom światło ogrzewanie kamera robot odkurzający gniazdko"
+
 #: rastona/daten/widgets.json rastona/qml/WHaus.qml
 msgid "Mein Zuhause"
 msgstr "Mój dom"
 
 #: rastona/daten/widgets.json
-msgid "Lampen, Heizung, Saugroboter und alles andere aus Home Assistant"
-msgstr "Lampy, ogrzewanie, robot sprzątający i wszystko inne z Home Assistant"
+msgid "Lampen, Heizung, Kameras, Saugroboter und alles andere aus Home Assistant"
+msgstr "Lampy, ogrzewanie, kamery, robot odkurzający i wszystko inne z Home Assistant"
 
 #: rastona/daten/widgets.json
 msgid "Kacheln nebeneinander"
@@ -20123,6 +20295,14 @@ msgstr "Kafelki, zanim pojawi się „Pokaż więcej”"
 #: rastona/daten/widgets.json
 msgid "Auf der Kachel ziehen macht heller und dunkler"
 msgstr "Przeciąganie po kafelku rozjaśnia i ściemnia"
+
+#: rastona/daten/widgets.json
+msgid "Kameras mit bewegtem Bild"
+msgstr "Kamery z ruchomym obrazem"
+
+#: rastona/daten/widgets.json
+msgid "Aus: alle vier Sekunden ein neues Bild. Das braucht weniger WLAN und Strom."
+msgstr "Wyłączone: nowy obraz co cztery sekundy. Zużywa to mniej Wi-Fi i prądu."
 
 #: rastona/daten/widgets.json
 msgid "In Räumen auch Einstellungen und Messwerte zeigen"
@@ -20147,6 +20327,266 @@ msgstr "do góry nogami"
 #: rastona/daten/widgets.json
 msgid "nach links"
 msgstr "w lewo"
+
+#: rastona/daten/widgets.json
+msgid "geld budget taschengeld ausgaben sparen haushaltsbuch"
+msgstr "pieniądze budżet kieszonkowe wydatki oszczędzanie"
+
+#: rastona/daten/widgets.json rastona/qml/WKasse.qml rastona/widgets.py
+msgid "Haushaltskasse"
+msgstr "Domowy budżet"
+
+#: rastona/daten/widgets.json
+msgid "Wie viel Geld ist diesen Monat noch da?"
+msgstr "Ile pieniędzy zostało w tym miesiącu?"
+
+#: rastona/daten/widgets.json
+msgid "Der Monat beginnt am"
+msgstr "Miesiąc zaczyna się dnia"
+
+#: rastona/daten/widgets.json
+msgid "Währung"
+msgstr "Waluta"
+
+#: rastona/daten/widgets.json
+msgid "Letzte Ausgaben zeigen"
+msgstr "Pokaż ostatnie wydatki"
+
+#: rastona/daten/widgets.json
+msgid "Übriges Geld vom letzten Monat dazurechnen"
+msgstr "Dolicz pieniądze, które zostały z zeszłego miesiąca"
+
+#: rastona/daten/widgets.json
+msgid "putzplan haushalt abwechseln blumen gießen putzen wg aufgaben"
+msgstr "sprzątanie grafik dom podlewanie kwiatów współlokatorzy obowiązki"
+
+#: rastona/daten/widgets.json rastona/qml/WDran.qml
+msgid "Wer ist dran?"
+msgstr "Czyja kolej?"
+
+#: rastona/daten/widgets.json
+msgid "Blumen, Bad, Tisch: Was ist fällig, und wer macht es?"
+msgstr "Kwiaty, łazienka, stół: co trzeba zrobić i kto to zrobi?"
+
+#: rastona/daten/widgets.json
+msgid "Erinnern, wenn etwas fällig ist"
+msgstr "Przypomnij, gdy coś trzeba zrobić"
+
+#: rastona/daten/widgets.json
+msgid "Auch zeigen, was noch nicht dran ist"
+msgstr "Pokaż też to, na co jeszcze nie pora"
+
+#: rastona/daten/widgets.json
+msgid "schule klassenarbeit test lernen mathe"
+msgstr "szkoła klasówka sprawdzian nauka matematyka"
+
+#: rastona/daten/widgets.json rastona/widgetwerk.py
+msgid "Hausaufgaben"
+msgstr "Zadania domowe"
+
+#: rastona/daten/widgets.json
+msgid "Was ist auf, und bis wann? Auch für Klassenarbeiten"
+msgstr "Co jest zadane i na kiedy? Także klasówki"
+
+#: rastona/daten/widgets.json
+msgid "An Offenes erinnern"
+msgstr "Przypominaj o niezrobionych"
+
+#: rastona/daten/widgets.json
+msgid "So viele Tage vorher"
+msgstr "Ile dni wcześniej"
+
+#: rastona/daten/widgets.json
+msgid "Erledigte zeigen"
+msgstr "Pokaż zrobione"
+
+#: rastona/daten/widgets.json
+msgid "tabletten medikamente routine morgens zähneputzen erinnerung ablauf"
+msgstr "tabletki leki rutyna rano mycie zębów przypomnienie"
+
+#: rastona/daten/widgets.json rastona/qml/WTagesplan.qml
+msgid "Mein Tag"
+msgstr "Mój dzień"
+
+#: rastona/daten/widgets.json
+msgid "Jeden Tag dasselbe abhaken, mit Erinnerung zur Uhrzeit"
+msgstr "Codziennie odhaczaj to samo, z przypomnieniem o godzinie"
+
+#: rastona/daten/widgets.json
+msgid "Zur Uhrzeit Bescheid sagen"
+msgstr "Daj znać o godzinie"
+
+#: rastona/daten/widgets.json
+msgid "Noch einmal erinnern nach"
+msgstr "Przypomnij ponownie po"
+
+#: rastona/daten/widgets.json
+msgid "0: nur einmal erinnern"
+msgstr "0: przypomnij tylko raz"
+
+#: rastona/daten/widgets.json
+msgid "Die letzten sieben Tage zeigen"
+msgstr "Pokaż ostatnie siedem dni"
+
+#: rastona/daten/widgets.json
+msgid "ton stumm wlan bluetooth nachtlicht nicht stören spielmodus schnell"
+msgstr "dźwięk wyciszenie wifi bluetooth światło nocne nie przeszkadzać tryb gry szybko"
+
+#: rastona/daten/widgets.json rastona/qml/WSchalter.qml
+msgid "Schalter"
+msgstr "Przełączniki"
+
+#: rastona/daten/widgets.json
+msgid "Ton, WLAN, Nachtlicht und mehr mit einem Klick"
+msgstr "Dźwięk, Wi-Fi, światło nocne i więcej jednym kliknięciem"
+
+#: rastona/daten/widgets.json
+msgid "Knöpfe nebeneinander"
+msgstr "Przyciski obok siebie"
+
+#: rastona/daten/widgets.json
+msgid "Namen zeigen"
+msgstr "Pokaż nazwy"
+
+#: rastona/daten/widgets.json
+msgid "sicherheit backup updates speicherplatz gesund prüfen"
+msgstr "bezpieczeństwo kopia aktualizacje miejsce stan sprawdzić"
+
+#: rastona/daten/widgets.json
+msgid "Alles in Ordnung?"
+msgstr "Wszystko w porządku?"
+
+#: rastona/daten/widgets.json
+msgid "Backup, Updates, Platz und Akku auf einen Blick"
+msgstr "Kopia zapasowa, aktualizacje, miejsce i bateria na jeden rzut oka"
+
+#: rastona/daten/widgets.json
+msgid "Warnen, wenn es älter ist als"
+msgstr "Ostrzegaj, gdy jest starsza niż"
+
+#: rastona/daten/widgets.json
+msgid "Warnen ab"
+msgstr "Ostrzegaj od"
+
+#: rastona/daten/widgets.json
+msgid "Aktualisierungen"
+msgstr "Aktualizacje"
+
+#: rastona/daten/widgets.json
+msgid "dateien downloads schreibtisch dokumente"
+msgstr "pliki pobrane pulpit dokumenty"
+
+#: rastona/daten/widgets.json rastona/qml/WOrdner.qml
+msgid "Ordner im Blick"
+msgstr "Folder pod ręką"
+
+#: rastona/daten/widgets.json
+msgid "Was liegt in einem Ordner? Ein Klick öffnet es"
+msgstr "Co jest w folderze? Jedno kliknięcie otwiera"
+
+#: rastona/daten/widgets.json rastona/qml/WSchalter.qml
+msgid "Reihenfolge"
+msgstr "Kolejność"
+
+#: rastona/daten/widgets.json
+msgid "Neues zuerst"
+msgstr "Najpierw najnowsze"
+
+#: rastona/daten/widgets.json
+msgid "nach dem Namen"
+msgstr "według nazwy"
+
+#: rastona/daten/widgets.json
+msgid "Großes zuerst"
+msgstr "Najpierw największe"
+
+#: rastona/daten/widgets.json rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml
+msgid "Ansicht"
+msgstr "Widok"
+
+#: rastona/daten/widgets.json
+msgid "als Liste"
+msgstr "jako lista"
+
+#: rastona/daten/widgets.json
+msgid "als Bilder"
+msgstr "jako obrazy"
+
+#: rastona/daten/widgets.json
+msgid "So viele zeigen"
+msgstr "Ile pokazać"
+
+#: rastona/daten/widgets.json
+msgid "pdf, jpg"
+msgstr "pdf, jpg"
+
+#: rastona/daten/widgets.json
+msgid "zeit messen runden sport laufen"
+msgstr "mierzyć czas okrążenia sport bieganie"
+
+#: rastona/daten/widgets.json rastona/qml/WStoppuhr.qml
+msgid "Stoppuhr"
+msgstr "Stoper"
+
+#: rastona/daten/widgets.json
+msgid "Misst, wie lange etwas dauert, auch in Runden"
+msgstr "Mierzy, ile coś trwa, także w okrążeniach"
+
+#: rastona/daten/widgets.json
+msgid "Zehntel zeigen"
+msgstr "Pokaż dziesiąte sekundy"
+
+#: rastona/daten/widgets.json
+msgid "So viele Runden zeigen"
+msgstr "Ile okrążeń pokazać"
+
+#: rastona/daten/widgets.json
+msgid "spieleabend punktestand karten gewinner skat würfeln"
+msgstr "wieczór gier wynik karty zwycięzca punkty"
+
+#: rastona/daten/widgets.json rastona/qml/WPunkte.qml
+msgid "Spielstand"
+msgstr "Wynik gry"
+
+#: rastona/daten/widgets.json
+msgid "Punkte zählen für den Spieleabend"
+msgstr "Liczenie punktów na wieczór gier"
+
+#: rastona/daten/widgets.json
+msgid "Punkte je Klick"
+msgstr "Punkty na kliknięcie"
+
+#: rastona/daten/widgets.json
+msgid "Gewonnen hat, wer so viel erreicht"
+msgstr "Wygrywa, kto zdobędzie tyle"
+
+#: rastona/daten/widgets.json
+msgid "0: ohne Ziel"
+msgstr "0: bez celu"
+
+#: rastona/daten/widgets.json
+msgid "Wenig ist besser"
+msgstr "Mniej znaczy lepiej"
+
+#: rastona/daten/widgets.json
+msgid "systemd service server linux ausfall"
+msgstr "systemd usługa serwer linux awaria"
+
+#: rastona/daten/widgets.json rastona/qml/WDienste.qml rastona/widgetquellen.py
+msgid "Dienste"
+msgstr "Usługi"
+
+#: rastona/daten/widgets.json
+msgid "Was im Hintergrund läuft und was ausgefallen ist"
+msgstr "Co działa w tle, a co przestało działać"
+
+#: rastona/daten/widgets.json
+msgid "Bescheid sagen, wenn einer ausfällt"
+msgstr "Daj znać, gdy któraś przestanie działać"
+
+#: rastona/daten/widgets.json
+msgid "ki assistent"
+msgstr "ai asystent"
 
 #: rastona/daten/widgets.json rastona/qml/WClaude.qml rastona/widgets.py
 msgid "Neues von Claude"
@@ -20179,6 +20619,10 @@ msgstr "Sprawdzaj w Vikunja co"
 #: rastona/daten/widgets.json
 msgid "Bescheid sagen, wenn es etwas Neues gibt"
 msgstr "Powiadom, gdy jest coś nowego"
+
+#: rastona/daten/widgets.json
+msgid "terminal skript shell"
+msgstr "terminal skrypt shell"
 
 #: rastona/daten/widgets.json
 msgid "Zeigt, was ein Befehl ausgibt"
@@ -20421,7 +20865,7 @@ msgstr "Ten program zapisuje bezpośrednio na pendrive’ach. Udaje się to tylk
 msgid "Ventoy gibt es auch für Linux. Lade auf der Seite des Herstellers die Fassung für Linux."
 msgstr "Ventoy jest też dla Linuksa. Pobierz ze strony producenta wersję dla Linuksa."
 
-#: rastona/daten/windows.json rastona/qml/WGewohnheiten.qml
+#: rastona/daten/windows.json rastona/qml/WGewohnheiten.qml rastona/widgetquellen.py
 msgid "Aufräumen"
 msgstr "Porządki"
 
@@ -20925,7 +21369,7 @@ msgstr "fala morze"
 msgid "baum"
 msgstr "drzewo"
 
-#: rastona/daten/zeichen.json
+#: rastona/daten/zeichen.json rastona/qml/WKasse.qml
 msgid "Essen"
 msgstr "Jedzenie"
 
@@ -23182,7 +23626,7 @@ msgid "nicht da"
 msgstr "niedostępne"
 
 #. {0} = p.free / 1e9
-#: rastona/fuehler.py rastona/widgets.py
+#: rastona/fuehler.py rastona/widgetquellen.py rastona/widgets.py
 msgid "{0} GB frei"
 msgstr "{0} GB wolne"
 
@@ -24907,7 +25351,7 @@ msgstr "Poza domem"
 msgid "Auf"
 msgstr "Otwórz"
 
-#: rastona/hausdinge.py
+#: rastona/hausdinge.py rastona/qml/WStoppuhr.qml
 msgid "Stopp"
 msgstr "Stop"
 
@@ -24953,7 +25397,7 @@ msgstr "Pauza"
 msgid "Abspielen"
 msgstr "Odtwórz"
 
-#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
+#: rastona/hausdinge.py rastona/qml/ErsteSchritte.qml rastona/qml/Rundgang.qml rastona/qml/WStoppuhr.qml rastona/qml/backup/Backup.qml rastona/qml/einstellungen/Bluetooth.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml
 msgid "Weiter"
 msgstr "Dalej"
 
@@ -24985,7 +25429,7 @@ msgstr "Otwórz"
 msgid "Tür öffnen"
 msgstr "Otwórz drzwi"
 
-#: rastona/hausdinge.py rastona/qml/WidgetWahl.qml
+#: rastona/hausdinge.py rastona/qml/WidgetWahl.qml rastona/widgetlager.py
 msgid "Zuhause"
 msgstr "Dom"
 
@@ -25045,7 +25489,7 @@ msgstr "Konfigurowanie"
 msgid "Eingerichtet"
 msgstr "Skonfigurowano"
 
-#: rastona/hausdinge.py rastona/qml/Zeit.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Inhalt.qml
+#: rastona/hausdinge.py rastona/qml/WidgetListe.qml rastona/qml/Zeit.qml rastona/qml/dateien/Auftraege.qml rastona/qml/dateien/Inhalt.qml rastona/widgetlager.py
 msgid "Neu"
 msgstr "Nowe"
 
@@ -25125,6 +25569,10 @@ msgstr " Podłącz ładowarkę, to zostanie włączony."
 #: rastona/hausnetz.py rastona/holen.py rastona/webseiten.py
 msgid "Diese Adresse stimmt nicht."
 msgstr "Ten adres się nie zgadza."
+
+#: rastona/hausnetz.py
+msgid "Das Bild ist zu groß."
+msgstr "Obraz jest za duży."
 
 #: rastona/hausnetz.py
 msgid "Dieses Netz ist neu. Zur Sicherheit verbindet sich Rastona hier nicht von allein."
@@ -25320,7 +25768,7 @@ msgstr "Konto online nie odpowiada. Zaloguj się na nowo w kontach online."
 msgid "Dieses Online-Konto gibt es nicht mehr."
 msgstr "Tego konta online już nie ma."
 
-#: rastona/holen.py
+#: rastona/holen.py rastona/widgetquellen.py
 msgid "Den Ordner gibt es nicht mehr."
 msgstr "Folderu już nie ma."
 
@@ -28353,7 +28801,7 @@ msgstr "Fioletowy"
 msgid "Rosa"
 msgstr "Różowy"
 
-#: rastona/qml/HausFeld.qml rastona/qml/Sicher.qml
+#: rastona/qml/HausFeld.qml rastona/qml/Sicher.qml rastona/qml/WPunkte.qml
 msgid "Wirklich?"
 msgstr "Na pewno?"
 
@@ -28361,7 +28809,7 @@ msgstr "Na pewno?"
 msgid "Lädt …"
 msgstr "Wczytuję …"
 
-#: rastona/qml/HausGeraet.qml
+#: rastona/qml/HausGeraet.qml rastona/qml/HausKamera.qml
 msgid "Hole das Bild …"
 msgstr "Pobieram obraz …"
 
@@ -28401,6 +28849,14 @@ msgstr "Otwiera regulację"
 #: rastona/qml/HausKachel.qml
 msgid "Alles einstellen: {0}"
 msgstr "Ustaw wszystko: {0}"
+
+#: rastona/qml/HausKamera.qml
+msgid "Die Kamera ist gerade nicht erreichbar."
+msgstr "Kamera jest teraz niedostępna."
+
+#: rastona/qml/HausKamera.qml
+msgid "Live"
+msgstr "Na żywo"
 
 #: rastona/qml/HausRechner.qml
 msgid "Dieser Rechner in Home Assistant"
@@ -28950,7 +29406,7 @@ msgstr "Pozostałe"
 msgid "Alle Fenster zeigen"
 msgstr "Pokaż wszystkie okna"
 
-#: rastona/qml/Leiste.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/tasten.py
+#: rastona/qml/Leiste.qml rastona/qml/Tastenhilfe.qml rastona/qml/Tipps.js rastona/qml/WSchalter.qml rastona/tasten.py
 msgid "Schreibtisch zeigen"
 msgstr "Pokaż pulpit"
 
@@ -29360,7 +29816,7 @@ msgstr "Czas"
 msgid "Sekunden"
 msgstr "Sekundy"
 
-#: rastona/qml/Masse.js rastona/widgetwerk.py
+#: rastona/qml/Masse.js rastona/widgets.py rastona/widgetwerk.py
 msgid "Stunden"
 msgstr "Godziny"
 
@@ -29725,7 +30181,7 @@ msgstr "Nagraj"
 msgid "Alle Einstellungen"
 msgstr "Wszystkie ustawienia"
 
-#: rastona/qml/Schreibtisch.qml rastona/qml/WidgetGriff.qml
+#: rastona/qml/Schreibtisch.qml rastona/qml/WidgetKarte.qml
 msgid "Widget hinzufügen …"
 msgstr "Dodaj widżet …"
 
@@ -30608,6 +31064,11 @@ msgstr "Zapisz wszystkie godziny jako tabelę"
 msgid "Aufgaben{0}"
 msgstr "Zadania{0}"
 
+#. {0} = Worte.bis(zeile.d.bis, feld.heute)
+#: rastona/qml/WAufgaben.qml rastona/qml/WHausaufgaben.qml
+msgid "{0} fällig"
+msgstr "Do zrobienia: {0}"
+
 #: rastona/qml/WAufgaben.qml
 msgid "Neue Aufgabe"
 msgstr "Nowe zadanie"
@@ -30615,6 +31076,14 @@ msgstr "Nowe zadanie"
 #: rastona/qml/WAufgaben.qml
 msgid "Erledigte wegräumen"
 msgstr "Sprzątnij zrobione"
+
+#: rastona/qml/WAufgaben.qml
+msgid "Umbenennen, ordnen und ein Datum geben. An dem Tag erinnert dich Rastona."
+msgstr "Zmień nazwę, kolejność i podaj datę. W tym dniu Rastona ci przypomni."
+
+#: rastona/qml/WAufgaben.qml rastona/qml/WRechnen.qml
+msgid "Aufgabe"
+msgstr "Działanie"
 
 #: rastona/qml/WBefehl.qml
 msgid "(keine Ausgabe)"
@@ -30800,7 +31269,7 @@ msgstr "Na co czekasz z radością?"
 msgid "Datum, zum Beispiel 24.12."
 msgstr "Data, na przykład 24.12"
 
-#: rastona/qml/WCountdown.qml rastona/qml/WKalender.qml
+#: rastona/qml/WCountdown.qml rastona/qml/WDran.qml rastona/qml/WKalender.qml
 msgid "Jedes Jahr"
 msgstr "Co rok"
 
@@ -30881,6 +31350,147 @@ msgstr "Trwa przygotowanie …"
 msgid "Fertig. Tippe den Speicher jetzt noch einmal an."
 msgstr "Gotowe. Teraz dotknij magazynu jeszcze raz."
 
+#: rastona/qml/WDienste.qml
+msgid "Alle Dienste laufen"
+msgstr "Wszystkie usługi działają"
+
+#: rastona/qml/WDienste.qml rastona/widgetquellen.py
+msgid "Ein Dienst ist ausgefallen"
+msgstr "Jedna usługa nie działa"
+
+#. {0} = kaputt.length
+#: rastona/qml/WDienste.qml
+msgid "{0} Dienste sind ausgefallen"
+msgstr "Niedziałające usługi: {0}"
+
+#: rastona/qml/WDienste.qml
+msgid "läuft"
+msgstr "działa"
+
+#: rastona/qml/WDienste.qml
+msgid "hält an"
+msgstr "zatrzymuje się"
+
+#: rastona/qml/WDienste.qml
+msgid "lädt neu"
+msgstr "wczytuje się ponownie"
+
+#: rastona/qml/WDienste.qml
+msgid "gibt es nicht"
+msgstr "nie istnieje"
+
+#. {0} = feld.kurz(d.ziel)
+#: rastona/qml/WDienste.qml
+msgid "{0} neu starten"
+msgstr "Uruchom ponownie {0}"
+
+#: rastona/qml/WDienste.qml
+msgid "Fällt etwas aus, steht es hier. Bestimmte Dienste merkst du dir hinter dem Zahnrad."
+msgstr "Gdy coś przestanie działać, zobaczysz to tutaj. Wybrane usługi zapamiętasz pod kółkiem zębatym."
+
+#: rastona/qml/WDienste.qml
+msgid "Name, zum Beispiel ssh oder docker"
+msgstr "Nazwa, na przykład ssh lub docker"
+
+#: rastona/qml/WDienste.qml
+msgid "Dienst"
+msgstr "Usługa"
+
+#: rastona/qml/WDienste.qml
+msgid "Dienst deines Kontos (--user)"
+msgstr "Usługa twojego konta (--user)"
+
+#: rastona/qml/WDran.qml
+msgid "Alle 2 Tage"
+msgstr "Co 2 dni"
+
+#: rastona/qml/WDran.qml
+msgid "Alle 3 Tage"
+msgstr "Co 3 dni"
+
+#: rastona/qml/WDran.qml rastona/qml/WMuell.qml
+msgid "Alle 2 Wochen"
+msgstr "Co 2 tygodnie"
+
+#: rastona/qml/WDran.qml
+msgid "Alle 3 Monate"
+msgstr "Co 3 miesiące"
+
+#: rastona/qml/WDran.qml
+msgid "Jedes halbe Jahr"
+msgstr "Co pół roku"
+
+#: rastona/qml/WDran.qml
+msgid "Was muss immer wieder gemacht werden? Rastona sagt, wann es so weit ist und wer an der Reihe ist."
+msgstr "Co trzeba robić regularnie? Rastona powie, kiedy pora i czyja kolej."
+
+#: rastona/qml/WDran.qml rastona/qml/WTagesplan.qml
+msgid "Etwas eintragen"
+msgstr "Dodaj coś"
+
+#: rastona/qml/WDran.qml
+msgid "Alles erledigt!"
+msgstr "Wszystko zrobione!"
+
+#. {0} = z.d.wer
+#: rastona/qml/WDran.qml
+msgid "{0}. Klick gibt es weiter."
+msgstr "{0}. Kliknięcie przekazuje dalej."
+
+#: rastona/qml/WDran.qml
+msgid "An die nächste Person weitergeben"
+msgstr "Przekaż następnej osobie"
+
+#: rastona/qml/WDran.qml
+msgid "Doch noch nicht gemacht"
+msgstr "Jednak niezrobione"
+
+#: rastona/qml/WDran.qml
+msgid "Wer macht mit?"
+msgstr "Kto bierze udział?"
+
+#: rastona/qml/WDran.qml
+msgid "Neue Person"
+msgstr "Nowa osoba"
+
+#: rastona/qml/WDran.qml
+msgid "Was ist zu tun?"
+msgstr "Co jest do zrobienia?"
+
+#. {0} = e.d.text
+#: rastona/qml/WDran.qml
+msgid "Wie oft: {0}"
+msgstr "Jak często: {0}"
+
+#. {0} = e.d.tage
+#: rastona/qml/WDran.qml
+msgid "Alle {0} Tage"
+msgstr "Co {0} dni"
+
+#: rastona/qml/WDran.qml
+msgid "Blumen gießen"
+msgstr "Podlać kwiaty"
+
+#: rastona/qml/WDran.qml
+msgid "Bad putzen"
+msgstr "Posprzątać łazienkę"
+
+#: rastona/qml/WDran.qml
+msgid "Staubsaugen"
+msgstr "Odkurzyć"
+
+#: rastona/qml/WDran.qml
+msgid "Bett beziehen"
+msgstr "Zmienić pościel"
+
+#: rastona/qml/WDran.qml
+msgid "Tisch decken"
+msgstr "Nakryć do stołu"
+
+#: rastona/qml/WDran.qml rastona/qml/WTagesplan.qml
+msgid "Etwas anderes"
+msgstr "Coś innego"
+
 #. {0} = (offen.length ? " (" + offen.length + ")" : "")
 #: rastona/qml/WEinkauf.qml
 msgid "Einkaufszettel{0}"
@@ -30906,7 +31516,7 @@ msgstr "Na telefon"
 msgid "Was gibt es zu essen?"
 msgstr "Co dziś do jedzenia?"
 
-#: rastona/qml/WEssen.qml rastona/qml/Worte.js
+#: rastona/qml/WEssen.qml rastona/qml/WHausaufgaben.qml rastona/qml/Worte.js
 msgid "Morgen"
 msgstr "Jutro"
 
@@ -30919,12 +31529,40 @@ msgid "Was kochen wir?"
 msgstr "Co gotujemy?"
 
 #: rastona/qml/WEssen.qml
+msgid "Zutaten auf den Einkaufszettel"
+msgstr "Składniki na listę zakupów"
+
+#: rastona/qml/WEssen.qml
 msgid "Schlag mir etwas vor"
 msgstr "Zaproponuj mi coś"
 
 #: rastona/qml/WEssen.qml
+msgid "Zutaten: Nudeln, Tomaten"
+msgstr "Składniki: makaron, pomidory"
+
+#: rastona/qml/WEssen.qml
+msgid "Zutaten für den Einkaufszettel"
+msgstr "Składniki na listę zakupów"
+
+#: rastona/qml/WEssen.qml
+msgid "Auf den Zettel"
+msgstr "Na listę"
+
+#: rastona/qml/WEssen.qml
 msgid "Klicke auf einen Tag und schreibe hinein. Rastona merkt sich eure Gerichte und schlägt sie später wieder vor."
 msgstr "Kliknij dzień i wpisz danie. Rastona pamięta wasze potrawy i później znowu je proponuje."
+
+#: rastona/qml/WFoto.qml
+msgid "Voriges Bild"
+msgstr "Poprzedni obraz"
+
+#: rastona/qml/WFoto.qml
+msgid "Groß ansehen"
+msgstr "Pokaż duży"
+
+#: rastona/qml/WFoto.qml
+msgid "Nächstes Bild"
+msgstr "Następny obraz"
 
 #: rastona/qml/WFoto.qml
 msgid "Das sind Bilder aus deinem Ordner „Bilder“. Du kannst auch einen anderen aussuchen."
@@ -31002,7 +31640,7 @@ msgid "morgen"
 msgstr "jutro"
 
 #. {0} = z.modelData.in_
-#: rastona/qml/WGeburtstage.qml rastona/qml/WMuell.qml
+#: rastona/qml/WGeburtstage.qml rastona/qml/WMuell.qml rastona/qml/Worte.js
 msgid "in {0} Tagen"
 msgstr "za {0} dni"
 
@@ -31022,7 +31660,7 @@ msgstr "Urodziny, rok nie jest konieczny"
 msgid "Bitte so schreiben: 3.5.2015 oder 3.5."
 msgstr "Napisz tak: 3.5.2015 albo 3.5"
 
-#: rastona/qml/WGeburtstage.qml rastona/qml/WKalender.qml rastona/qml/WMuell.qml
+#: rastona/qml/WGeburtstage.qml rastona/qml/WHausaufgaben.qml rastona/qml/WKalender.qml rastona/qml/WKasse.qml rastona/qml/WMuell.qml rastona/qml/WTagesplan.qml
 msgid "Eintragen"
 msgstr "Wpisz"
 
@@ -31093,6 +31731,10 @@ msgid "Weitere Räume"
 msgstr "Więcej pokoi"
 
 #: rastona/qml/WHaus.qml
+msgid "Kameras"
+msgstr "Kamery"
+
+#: rastona/qml/WHaus.qml
 msgid "Suche nach Name oder Raum"
 msgstr "Szukaj według nazwy lub pokoju"
 
@@ -31148,6 +31790,56 @@ msgstr "Uporządkuj ulubione"
 msgid "Verbindung trennen"
 msgstr "Przerwij połączenie"
 
+#. {0} = (offen ? " (" + offen + ")" : "")
+#: rastona/qml/WHausaufgaben.qml
+msgid "Hausaufgaben{0}"
+msgstr "Zadania domowe{0}"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Mathe"
+msgstr "Matematyka"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Englisch"
+msgstr "Angielski"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Sachkunde"
+msgstr "Przyroda"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Test"
+msgstr "Klasówka"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Alles fertig. Du hast frei!"
+msgstr "Wszystko gotowe. Masz wolne!"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Schreib auf, was du aufhast. Rastona erinnert dich am Tag vorher."
+msgstr "Zapisz, co masz zadane. Rastona przypomni ci dzień wcześniej."
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Neue Hausaufgabe"
+msgstr "Nowe zadanie"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Was ist auf? Seite 12, Nummer 3"
+msgstr "Co jest zadane? Strona 12, zadanie 3"
+
+#. {0} = Worte.tagname(s, feld.karte.zeit.jetzt)
+#: rastona/qml/WHausaufgaben.qml
+msgid "Bis {0}"
+msgstr "Na: {0}"
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "oder ein Datum: 14.1."
+msgstr "albo data: 14.1."
+
+#: rastona/qml/WHausaufgaben.qml
+msgid "Das ist ein Test"
+msgstr "To klasówka"
+
 #: rastona/qml/WKalender.qml
 msgid "Voriger Monat"
 msgstr "Poprzedni miesiąc"
@@ -31156,31 +31848,31 @@ msgstr "Poprzedni miesiąc"
 msgid "Nächster Monat"
 msgstr "Następny miesiąc"
 
-#: rastona/qml/WKalender.qml
+#: rastona/qml/WKalender.qml rastona/qml/WTagesplan.qml
 msgid "So"
 msgstr "Nd"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Mo"
 msgstr "Pn"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Di"
 msgstr "Wt"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Mi"
 msgstr "Śr"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Do"
 msgstr "Cz"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Fr"
 msgstr "Pt"
 
-#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml
+#: rastona/qml/WKalender.qml rastona/qml/WStundenplan.qml rastona/qml/WTagesplan.qml
 msgid "Sa"
 msgstr "So"
 
@@ -31214,7 +31906,7 @@ msgstr "Raz"
 msgid "Wie oft"
 msgstr "Jak często"
 
-#: rastona/qml/WKalender.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Rechte.qml rastona/qml/webseiten/Webseiten.qml
+#: rastona/qml/WKalender.qml rastona/qml/WMuell.qml rastona/qml/backup/Uebersicht.qml rastona/qml/dateien/Rechte.qml rastona/qml/webseiten/Webseiten.qml
 msgid "Ändern"
 msgstr "Zmień"
 
@@ -31297,6 +31989,89 @@ msgstr "Wklej skopiowaną listę"
 msgid "{0} Karten durchsuchen"
 msgstr "Szukaj w kartach ({0})"
 
+#: rastona/qml/WKasse.qml
+msgid "Bitte zuerst den Betrag schreiben, zum Beispiel: 12,50 Brot"
+msgstr "Najpierw wpisz kwotę, na przykład: 12,50 chleb"
+
+#: rastona/qml/WKasse.qml
+msgid "Wie viel Geld hast du im Monat zum Ausgeben?"
+msgstr "Ile pieniędzy możesz wydać w miesiącu?"
+
+#: rastona/qml/WKasse.qml
+msgid "Zum Beispiel 400"
+msgstr "Na przykład 400"
+
+#: rastona/qml/WKasse.qml
+msgid "Geld im Monat"
+msgstr "Pieniądze na miesiąc"
+
+#: rastona/qml/WKasse.qml rastona/qml/WKonzentration.qml rastona/qml/anfang/ULabyrinth.qml
+msgid "Los"
+msgstr "Start"
+
+#: rastona/qml/WKasse.qml
+msgid "Mehr ausgegeben, als da war."
+msgstr "Wydano więcej, niż było."
+
+#: rastona/qml/WKasse.qml
+msgid "sind heute noch da."
+msgstr "zostało na dziś."
+
+#. {0} = feld.tage
+#. {1} = feld.geld(Math.floor(feld.rest / feld.tage / 100) * 100)
+#: rastona/qml/WKasse.qml
+msgid "sind noch da für {0} Tage, also {1} am Tag."
+msgstr "zostało na {0} dni, czyli {1} dziennie."
+
+#: rastona/qml/WKasse.qml
+msgid "Neue Ausgabe"
+msgstr "Nowy wydatek"
+
+#: rastona/qml/WKasse.qml
+msgid "Ausgabe"
+msgstr "Wydatek"
+
+#: rastona/qml/WKasse.qml
+msgid "Töpfe: Wofür gibst du Geld aus? Eine Grenze ist möglich."
+msgstr "Koperty: na co wydajesz pieniądze? Możesz ustawić limit."
+
+#. {0} = tz.d.text
+#: rastona/qml/WKasse.qml
+msgid "Grenze für {0}"
+msgstr "Limit na: {0}"
+
+#: rastona/qml/WKasse.qml
+msgid "Kleidung"
+msgstr "Ubrania"
+
+#: rastona/qml/WKasse.qml
+msgid "Freizeit"
+msgstr "Czas wolny"
+
+#: rastona/qml/WKasse.qml
+msgid "Geschenke"
+msgstr "Prezenty"
+
+#: rastona/qml/WKasse.qml
+msgid "Eigener Topf"
+msgstr "Własna koperta"
+
+#: rastona/qml/WKasse.qml
+msgid "Geht jeden Monat von allein weg, zum Beispiel: 30 Handy"
+msgstr "Schodzi samo co miesiąc, na przykład: 30 telefon"
+
+#: rastona/qml/WKasse.qml
+msgid "Betrag und Name"
+msgstr "Kwota i nazwa"
+
+#: rastona/qml/WKasse.qml
+msgid "Feste Ausgabe"
+msgstr "Stały wydatek"
+
+#: rastona/qml/WKasse.qml
+msgid "Alle Ausgaben als Tabelle"
+msgstr "Wszystkie wydatki jako tabela"
+
 #: rastona/qml/WKonzentration.qml
 msgid "Konzentrieren"
 msgstr "Skupienie"
@@ -31313,10 +32088,6 @@ msgstr "Zatrzymaj"
 msgctxt "rastona/qml/WKonzentration.qml"
 msgid "Weiter"
 msgstr "Dalej"
-
-#: rastona/qml/WKonzentration.qml rastona/qml/anfang/ULabyrinth.qml
-msgid "Los"
-msgstr "Start"
 
 #: rastona/qml/WKonzentration.qml
 msgid "Gleich Pause machen"
@@ -31400,17 +32171,22 @@ msgstr "co tydzień"
 msgid "alle {0} Wochen"
 msgstr "co {0} tyg."
 
+#. {0} = modelData.text
+#: rastona/qml/WMuell.qml rastona/qml/webseiten/Webseiten.qml
+msgid "{0} ändern"
+msgstr "Zmień: {0}"
+
 #: rastona/qml/WMuell.qml
 msgid "Neue Tonne"
 msgstr "Nowy kosz"
 
 #: rastona/qml/WMuell.qml
-msgid "Nächste Abholung, zum Beispiel 14.1."
-msgstr "Następny odbiór, na przykład 14.1"
+msgid "Tonne ändern"
+msgstr "Zmień kosz"
 
 #: rastona/qml/WMuell.qml
-msgid "Alle 2 Wochen"
-msgstr "Co 2 tygodnie"
+msgid "Nächste Abholung, zum Beispiel 14.1."
+msgstr "Następny odbiór, na przykład 14.1"
 
 #: rastona/qml/WMuell.qml
 msgid "Alle 3 Wochen"
@@ -31485,7 +32261,7 @@ msgstr "Wiele stron podaje swoje nagłówki jako RSS. Wklej tu adres RSS."
 msgid "RSS-Adresse"
 msgstr "Adres RSS"
 
-#: rastona/qml/WNetz.qml rastona/qml/WServer.qml
+#: rastona/qml/WNetz.qml rastona/qml/WOrdner.qml rastona/qml/WOrdnung.qml rastona/qml/WServer.qml
 msgid "Sehe nach …"
 msgstr "Sprawdzam …"
 
@@ -31525,6 +32301,35 @@ msgstr "Wybierz sieć"
 #: rastona/qml/WNotiz.qml
 msgid "Hier kannst du etwas aufschreiben."
 msgstr "Możesz tu coś zapisać."
+
+#: rastona/qml/WOrdner.qml
+msgid "Welchen Ordner möchtest du im Blick behalten?"
+msgstr "Który folder chcesz mieć pod ręką?"
+
+#: rastona/qml/WOrdner.qml
+msgid "Anderer …"
+msgstr "Inny …"
+
+#: rastona/qml/WOrdner.qml
+msgid "Hier liegt nichts."
+msgstr "Nic tu nie ma."
+
+#. {0} = feld.rest
+#: rastona/qml/WOrdner.qml
+msgid "Öffnen, noch {0} mehr"
+msgstr "Otwórz, jeszcze {0}"
+
+#: rastona/qml/WOrdnung.qml
+msgid "Alles in Ordnung"
+msgstr "Wszystko w porządku"
+
+#: rastona/qml/WOrdnung.qml
+msgid "Fast alles in Ordnung"
+msgstr "Prawie wszystko w porządku"
+
+#: rastona/qml/WOrdnung.qml
+msgid "Bitte darum kümmern"
+msgstr "Zajmij się tym, proszę"
 
 #: rastona/qml/WPasswort.qml
 msgid "KeePassXC ist ein Tresor für deine Passwörter. Du merkst dir nur noch ein einziges. Das Programm ist kostenlos und fehlt hier noch."
@@ -31650,9 +32455,40 @@ msgstr " Pospiesz się: kod zaraz się zmieni."
 msgid "KeePassXC öffnen"
 msgstr "Otwórz KeePassXC"
 
-#: rastona/qml/WRechnen.qml
-msgid "Aufgabe"
-msgstr "Działanie"
+#: rastona/qml/WPunkte.qml
+msgid "Wer spielt mit?"
+msgstr "Kto gra?"
+
+#: rastona/qml/WPunkte.qml
+msgid "1 Runde gewonnen"
+msgstr "1 wygrana runda"
+
+#. {0} = z.d.siege
+#: rastona/qml/WPunkte.qml
+msgid "{0} Runden gewonnen"
+msgstr "Wygrane rundy: {0}"
+
+#. {0} = z.d.text
+#: rastona/qml/WPunkte.qml
+msgid "Weniger für {0}"
+msgstr "Mniej dla: {0}"
+
+#. {0} = z.d.text
+#: rastona/qml/WPunkte.qml
+msgid "Mehr für {0}"
+msgstr "Więcej dla: {0}"
+
+#: rastona/qml/WPunkte.qml
+msgid "Wer spielt noch mit?"
+msgstr "Kto jeszcze gra?"
+
+#: rastona/qml/WPunkte.qml
+msgid "Neue Runde"
+msgstr "Nowa runda"
+
+#: rastona/qml/WPunkte.qml
+msgid "Alles auf null"
+msgstr "Wyzeruj wszystko"
 
 #: rastona/qml/WRechnen.qml rastona/qml/anfang/ULabyrinth.qml
 msgid "Alles löschen"
@@ -31753,6 +32589,14 @@ msgstr "Inny dysk …"
 msgid "Dafür hat dieser Rechner keinen Fühler: {0}."
 msgstr "Ten komputer nie ma do tego czujnika: {0}."
 
+#: rastona/qml/WSchalter.qml rastona/shell.py
+msgid "Ausschalten …"
+msgstr "Wyłącz …"
+
+#: rastona/qml/WSchalter.qml
+msgid "Welche Knöpfe möchtest du?"
+msgstr "Jakie przyciski chcesz?"
+
 #: rastona/qml/WServer.qml
 msgid "Eins antwortet nicht"
 msgstr "Jedno nie odpowiada"
@@ -31814,6 +32658,19 @@ msgstr "Folder …"
 msgid "Datei …"
 msgstr "Plik …"
 
+#: rastona/qml/WStoppuhr.qml
+msgid "Runde"
+msgstr "Okrążenie"
+
+#: rastona/qml/WStoppuhr.qml
+msgid "Auf null"
+msgstr "Wyzeruj"
+
+#. {0} = (r.nr + 1)
+#: rastona/qml/WStoppuhr.qml
+msgid "Runde {0}"
+msgstr "Okrążenie {0}"
+
 #: rastona/qml/WStundenplan.qml
 msgid "Trage deine Fächer ein. Dann siehst du immer, welche Stunde gerade ist und was danach kommt."
 msgstr "Wpisz swoje przedmioty. Zawsze zobaczysz, która lekcja trwa i co będzie potem."
@@ -31848,6 +32705,43 @@ msgstr "Kiedy są lekcje"
 msgid "Bitte so schreiben: 8:00-8:45, 8:50-9:35"
 msgstr "Napisz tak: 8:00-8:45, 8:50-9:35"
 
+#: rastona/qml/WTagesplan.qml
+msgid "Was machst du jeden Tag? Jeden Morgen sind alle Häkchen wieder leer."
+msgstr "Co robisz codziennie? Każdego ranka wszystkie pola są znów puste."
+
+#: rastona/qml/WTagesplan.qml
+msgid "Alles geschafft für heute!"
+msgstr "Na dziś wszystko zrobione!"
+
+#. {0} = e.d.text
+#: rastona/qml/WTagesplan.qml
+msgid "Uhrzeit für {0}"
+msgstr "Godzina dla: {0}"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Dazu kommt"
+msgstr "Dodaj jeszcze"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Tabletten nehmen"
+msgstr "Zażyć tabletki"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Zähne putzen"
+msgstr "Umyć zęby"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Schulranzen packen"
+msgstr "Spakować tornister"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Lüften"
+msgstr "Przewietrzyć"
+
+#: rastona/qml/WTagesplan.qml
+msgid "Erinnert wird nur, solange der Rechner an ist. Verlass dich bei wichtigen Medikamenten nicht allein darauf."
+msgstr "Przypomnienie działa tylko przy włączonym komputerze. Przy ważnych lekach nie polegaj wyłącznie na nim."
+
 #: rastona/qml/WTermine.qml
 msgid "Nichts geplant."
 msgstr "Nic w planie."
@@ -31878,6 +32772,10 @@ msgstr "Start"
 #: rastona/qml/WTimer.qml rastona/qml/WidgetMehr.qml rastona/qml/einstellungen/Sichern.qml
 msgid "Zurücksetzen"
 msgstr "Wyzeruj"
+
+#: rastona/qml/WTimer.qml
+msgid "+1 Min."
+msgstr "+1 min"
 
 #. {0} = Worte.woche(feld.jetzt)
 #. {1} = feld.jetzt.getFullYear()
@@ -31971,6 +32869,11 @@ msgstr "Wiatr z"
 msgid "UV-Index heute"
 msgstr "Indeks UV dziś"
 
+#. {0} = Worte.vor(feld.d.stand, feld.karte.zeit.jetzt)
+#: rastona/qml/WWetter.qml
+msgid "Stand: {0}  ·  Daten: Open-Meteo.com"
+msgstr "Stan: {0}  ·  Dane: Open-Meteo.com"
+
 #. {0} = feld.d.auf
 #. {1} = feld.d.unter
 #: rastona/qml/WWetter.qml
@@ -32049,43 +32952,55 @@ msgstr "Zostało: {0}"
 msgid "Alle waren dran."
 msgstr "Wszyscy już byli."
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml
+#: rastona/qml/WidgetKarte.qml
 msgid "Einstellen"
 msgstr "Ustaw"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+msgid "Verdoppeln"
+msgstr "Zduplikuj"
+
+#: rastona/qml/WidgetKarte.qml
+msgid "Widgets verschieben"
+msgstr "Przesuń widżety"
+
+#: rastona/qml/WidgetKarte.qml
+msgid "Nur hinter der Uhr zeigen"
+msgstr "Pokaż tylko za zegarem"
+
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Hinter den Fenstern"
 msgstr "Za oknami"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetListe.qml rastona/qml/WidgetMehr.qml
 msgid "Immer im Vordergrund"
 msgstr "Zawsze na wierzchu"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Am linken Rand, Fenster daneben"
 msgstr "Przy lewej krawędzi, okna obok"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Am rechten Rand, Fenster daneben"
 msgstr "Przy prawej krawędzi, okna obok"
 
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Am oberen Rand, Fenster darunter"
 msgstr "Przy górnej krawędzi, okna poniżej"
 
-#: rastona/qml/WidgetGriff.qml
+#: rastona/qml/WidgetKarte.qml
+msgid "Zusammenstellung"
+msgstr "Zestaw"
+
+#: rastona/qml/WidgetKarte.qml
 msgid "Größe wieder von allein"
 msgstr "Rozmiar znowu sam się dobiera"
 
-#: rastona/qml/WidgetGriff.qml
+#: rastona/qml/WidgetKarte.qml
 msgid "Alle Widgets festhalten"
 msgstr "Przytrzymaj wszystkie widżety"
 
-#: rastona/qml/WidgetGriff.qml
-msgid "Nur noch hinter der Uhr zeigen"
-msgstr "Pokazuj tylko za zegarem"
-
-#: rastona/qml/WidgetGriff.qml rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
+#: rastona/qml/WidgetKarte.qml rastona/qml/WidgetMehr.qml
 msgid "Widget löschen"
 msgstr "Usuń widżet"
 
@@ -32113,6 +33028,108 @@ msgstr "Ustaw: {0}"
 #: rastona/qml/WidgetKarte.qml
 msgid "Wieder hinter die Fenster"
 msgstr "Znowu za okna"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Nur hinter der Uhr"
+msgstr "Tylko za zegarem"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Auf dem Schreibtisch"
+msgstr "Na pulpicie"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Am linken Rand"
+msgstr "Przy lewej krawędzi"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Am oberen Rand"
+msgstr "Przy górnej krawędzi"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Wie jetzt"
+msgstr "Tak jak teraz"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Familie"
+msgstr "Rodzina"
+
+#: rastona/qml/WidgetListe.qml rastona/qml/WidgetWahl.qml rastona/setupwerk.py
+msgid "Schule"
+msgstr "Szkoła"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Büro"
+msgstr "Biuro"
+
+#: rastona/qml/WidgetListe.qml rastona/qml/WidgetWahl.qml rastona/setupwerk.py
+msgid "Spielen"
+msgstr "Zabawa"
+
+#: rastona/qml/WidgetListe.qml rastona/qml/WidgetWahl.qml rastona/qml/einstellungen/Bildschirme.qml
+msgid "Technik"
+msgstr "Technika"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Zusammenstellungen"
+msgstr "Zestawy"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Zum Beispiel eine für die Schule und eine für daheim. Oben über den Widgets wechselst du mit einem Klick. Was in den Widgets steht, bleibt überall gleich."
+msgstr "Na przykład jeden do szkoły i jeden do domu. Przełączasz jednym kliknięciem nad widżetami. Ich zawartość jest wszędzie taka sama."
+
+#: rastona/qml/WidgetListe.qml
+msgid "Name der Zusammenstellung"
+msgstr "Nazwa zestawu"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Wird gezeigt"
+msgstr "Wyświetlany"
+
+#. {0} = s.d.name
+#: rastona/qml/WidgetListe.qml
+msgid "{0} löschen"
+msgstr "Usuń: {0}"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Neu anlegen:"
+msgstr "Utwórz nowy:"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Widgets in dieser Zusammenstellung"
+msgstr "Widżety w tym zestawie"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Alle Widgets"
+msgstr "Wszystkie widżety"
+
+#. {0} = feld.name(r.w)
+#: rastona/qml/WidgetListe.qml
+msgid "{0}: wo es liegt"
+msgstr "{0}: gdzie leży"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Nur in anderen Zusammenstellungen"
+msgstr "Tylko w innych zestawach"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Hier auch zeigen"
+msgstr "Pokaż też tutaj"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Wirklich alles löschen?"
+msgstr "Na pewno usunąć wszystko?"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Jetzt leeren"
+msgstr "Opróżnij teraz"
+
+#: rastona/qml/WidgetListe.qml
+msgid "Gelöschte Widgets bleiben hier 30 Tage, samt allem, was darin stand."
+msgstr "Usunięte widżety zostają tu przez 30 dni, razem z całą zawartością."
+
+#: rastona/qml/WidgetListe.qml
+msgid "d. MMM"
+msgstr "d MMM"
 
 #: rastona/qml/WidgetMehr.qml
 msgid "Auf dem Schreibtisch zeigen"
@@ -32151,10 +33168,6 @@ msgstr "Powiększ"
 msgid "Gilt auf dem Schreibtisch."
 msgstr "Działa na pulpicie."
 
-#: rastona/qml/WidgetMehr.qml
-msgid "Verdoppeln"
-msgstr "Zduplikuj"
-
 #: rastona/qml/WidgetTipp.qml
 msgid "Nicht mehr zeigen"
 msgstr "Nie pokazuj więcej"
@@ -32164,24 +33177,49 @@ msgid "Alle"
 msgstr "Wszystkie"
 
 #: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
-msgid "Schule"
-msgstr "Szkoła"
-
-#: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
 msgid "Arbeit"
 msgstr "Praca"
 
-#: rastona/qml/WidgetWahl.qml rastona/setupwerk.py
-msgid "Spielen"
-msgstr "Zabawa"
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt hinter die Uhr"
+msgstr "Trafi za zegar"
 
-#: rastona/qml/WidgetWahl.qml rastona/qml/einstellungen/Bildschirme.qml
-msgid "Technik"
-msgstr "Technika"
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt auf den Schreibtisch"
+msgstr "Trafi na pulpit"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt in den Vordergrund"
+msgstr "Trafi na wierzch"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt an den linken Rand"
+msgstr "Trafi do lewej krawędzi"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt an den rechten Rand"
+msgstr "Trafi do prawej krawędzi"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Kommt an den oberen Rand"
+msgstr "Trafi do górnej krawędzi"
+
+#: rastona/qml/WidgetWahl.qml
+msgid "Wohin das neue Widget kommt"
+msgstr "Gdzie trafi nowy widżet"
 
 #: rastona/qml/WidgetWahl.qml
 msgid "Widget suchen"
 msgstr "Szukaj widżetu"
+
+#. {0} = kachel.da
+#: rastona/qml/WidgetWahl.qml
+msgid "{0}-mal da"
+msgstr "już dodany: {0}×"
+
+#: rastona/qml/WidgetWahl.qml rastona/schriften.py
+msgid "ist da"
+msgstr "gotowe"
 
 #: rastona/qml/WidgetWahl.qml
 msgid "So ein Widget kenne ich nicht."
@@ -32299,6 +33337,15 @@ msgstr "Burza z gradem"
 msgid "Starkes Gewitter"
 msgstr "Silna burza"
 
+#: rastona/qml/Worte.js
+msgid "seit gestern"
+msgstr "od wczoraj"
+
+#. {0} = -n
+#: rastona/qml/Worte.js
+msgid "seit {0} Tagen"
+msgstr "od {0} dni"
+
 #: rastona/qml/Zeichenwahl.qml
 msgid "Suchen, zum Beispiel: herz, hund, danke"
 msgstr "Szukaj, na przykład: serce, pies, dziękuję"
@@ -32316,8 +33363,12 @@ msgid "Widget hinzufügen"
 msgstr "Dodaj widżet"
 
 #: rastona/qml/Zeit.qml
-msgid "Zieh die Widgets, wohin du magst, auch auf den Schreibtisch"
-msgstr "Przeciągaj widżety, gdzie chcesz, także na pulpit"
+msgid "Widgets verwalten"
+msgstr "Zarządzaj widżetami"
+
+#: rastona/qml/Zeit.qml
+msgid "Zieh die Widgets, wohin du magst"
+msgstr "Przeciągnij widżety, gdzie chcesz"
 
 #: rastona/qml/Zeit.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Inhalt.qml
 msgid "Neu laden"
@@ -32331,6 +33382,10 @@ msgstr "Zmień widżety"
 #: rastona/qml/Zeit.qml
 msgid "{0} zurückholen"
 msgstr "Przywróć: {0}"
+
+#: rastona/qml/Zeit.qml
+msgid "Verwalten"
+msgstr "Zarządzaj"
 
 #: rastona/qml/Zeit.qml
 msgid "Jedes Widget kann auch auf dem Schreibtisch liegen. Dort lässt es sich verschieben und größer ziehen."
@@ -34665,7 +35720,7 @@ msgstr "Cel: „{0}”"
 msgid "Probe bestanden"
 msgstr "Próba udana"
 
-#: rastona/qml/backup/Uebersicht.qml
+#: rastona/qml/backup/Uebersicht.qml rastona/widgetquellen.py
 msgid "Jetzt sichern"
 msgstr "Zrób kopię teraz"
 
@@ -35156,10 +36211,6 @@ msgstr "Page Up"
 msgctxt "rastona/qml/dateien/Befehle.qml"
 msgid "Ende"
 msgstr "End"
-
-#: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Erweitert.qml
-msgid "Ansicht"
-msgstr "Widok"
 
 #: rastona/qml/dateien/Befehle.qml
 msgid "Dateiendungen zeigen"
@@ -39614,11 +40665,6 @@ msgstr "Działa z Firefox, Chromium, Chrome, Brave, Vivaldi albo Edge. Pobierz j
 msgid "Deine Webseiten"
 msgstr "Twoje strony"
 
-#. {0} = modelData.name
-#: rastona/qml/webseiten/Webseiten.qml
-msgid "{0} ändern"
-msgstr "Zmień: {0}"
-
 #: rastona/qml/webseiten/Webseiten.qml
 msgid "Rastona holt Name und Bild der Seite …"
 msgstr "Rastona pobiera nazwę i obrazek strony …"
@@ -40317,10 +41363,6 @@ msgstr "Nie udało się pobrać czcionek. Masz internet? ({0})"
 msgid "Aufruf: rastona schriften [holen | entfernen]"
 msgstr "Użycie: rastona schriften [holen | entfernen]"
 
-#: rastona/schriften.py
-msgid "ist da"
-msgstr "gotowe"
-
 #: rastona/schuetteln.py
 msgid "rastona: Zeiger beim Schütteln:"
 msgstr "rastona: wskaźnik przy potrząsaniu:"
@@ -40729,7 +41771,7 @@ msgid "--title=Wohin mit dem Skin?"
 msgstr "--title=Gdzie położyć skórkę?"
 
 #. {0} = ziel
-#: rastona/shell.py rastona/umzug.py rastona/widgets.py
+#: rastona/shell.py rastona/umzug.py rastona/widgetquellen.py rastona/widgets.py
 msgid "Gespeichert: {0}"
 msgstr "Zapisano: {0}"
 
@@ -40793,10 +41835,6 @@ msgstr "Zezwól w menedżerze plików prawym przyciskiem myszy na uruchamianie t
 #: rastona/shell.py
 msgid "Platz {0} ist noch leer"
 msgstr "Miejsce {0} jest jeszcze puste"
-
-#: rastona/shell.py
-msgid "Ausschalten …"
-msgstr "Wyłącz …"
 
 #. {0} = i + 1
 #. {1} = self.x.flaechen
@@ -43325,6 +44363,86 @@ msgstr "Przejęto"
 msgid "Alle Einstellungen sind geladen. Der Stand davor liegt in einstellungen.vorher.json."
 msgstr "Wszystkie ustawienia są wczytane. Poprzednie leżą w einstellungen.vorher.json."
 
+#: rastona/widgetquellen.py
+msgid "^Inst "
+msgstr "^Inst "
+
+#: rastona/widgetquellen.py
+msgid "Noch kein Backup eingerichtet"
+msgstr "Nie ma jeszcze kopii zapasowej"
+
+#: rastona/widgetquellen.py
+msgid "Das Backup ist noch nie gelungen"
+msgstr "Kopia zapasowa jeszcze nigdy się nie udała"
+
+#. {0} = alt
+#: rastona/widgetquellen.py
+msgid "Letztes Backup vor {0} Tagen"
+msgstr "Ostatnia kopia {0} dni temu"
+
+#: rastona/widgetquellen.py
+msgid "Backup von heute"
+msgstr "Kopia z dzisiaj"
+
+#: rastona/widgetquellen.py
+msgid "Backup von gestern"
+msgstr "Kopia z wczoraj"
+
+#. {0} = alt
+#: rastona/widgetquellen.py
+msgid "Backup vor {0} Tagen"
+msgstr "Kopia {0} dni temu"
+
+#. {0} = frei
+#: rastona/widgetquellen.py
+msgid "Nur noch {0} GB frei"
+msgstr "Zostało tylko {0} GB"
+
+#: rastona/widgetquellen.py
+msgid "Nach einem Update bitte neu starten"
+msgstr "Po aktualizacji uruchom ponownie"
+
+#: rastona/widgetquellen.py
+msgid "Neu starten …"
+msgstr "Uruchom ponownie …"
+
+#: rastona/widgetquellen.py
+msgid "1 Aktualisierung wartet"
+msgstr "Czeka 1 aktualizacja"
+
+#. {0} = zahl
+#: rastona/widgetquellen.py
+msgid "{0} Aktualisierungen warten"
+msgstr "Czekające aktualizacje: {0}"
+
+#: rastona/widgetquellen.py
+msgid "Alles ist aktuell"
+msgstr "Wszystko jest aktualne"
+
+#. {0} = akku
+#: rastona/widgetquellen.py
+msgid "Akku nur noch {0} %, bitte laden"
+msgstr "Bateria tylko {0} %, naładuj"
+
+#. {0} = akku
+#: rastona/widgetquellen.py
+msgid "Akku {0} %"
+msgstr "Bateria {0} %"
+
+#: rastona/widgetquellen.py
+msgid "Auf diesem Rechner gibt es kein systemd."
+msgstr "Na tym komputerze nie ma systemd."
+
+#: rastona/widgetquellen.py
+msgid "rastona: Nachsehen misslang:"
+msgstr "rastona: sprawdzenie nie powiodło się:"
+
+#. {0} = ziel
+#. {1} = fehler.strip().splitlines()[-1][:200] if fehler.strip() else ''
+#: rastona/widgetquellen.py
+msgid "{0} ließ sich nicht neu starten. {1}"
+msgstr "Nie udało się uruchomić ponownie {0}. {1}"
+
 #: rastona/widgets.py
 msgid "London"
 msgstr "Londyn"
@@ -43426,6 +44544,10 @@ msgid "kein Aufbau"
 msgstr "to nie układ"
 
 #: rastona/widgets.py
+msgid "Seeked"
+msgstr "Seeked"
+
+#: rastona/widgets.py
 msgid "Widget gelöscht"
 msgstr "Widżet usunięty"
 
@@ -43517,10 +44639,9 @@ msgstr "--title=Wybierz plik kalendarza"
 msgid "--file-filter=Kalender | *.ics *.ical"
 msgstr "--file-filter=Kalendarze | *.ics *.ical"
 
-#. {0} = date.today()
 #: rastona/widgets.py
-msgid "Stunden {0}"
-msgstr "Godziny {0}"
+msgid "Ausgaben"
+msgstr "Wydatki"
 
 #: rastona/widgets.py
 msgid "Datei wählen"
@@ -43600,6 +44721,21 @@ msgstr "rastona: nie udało się odczytać czujników:"
 msgid "--title=Laufwerk oder Ordner wählen"
 msgstr "--title=Wybierz dysk albo folder"
 
+#. {0} = p['uhr']
+#: rastona/widgetwerk.py
+msgid "Es ist Zeit, seit {0} Uhr."
+msgstr "Pora była o {0}."
+
+#. {0} = p['uhr']
+#: rastona/widgetwerk.py
+msgid "Es ist {0} Uhr."
+msgstr "Jest {0}."
+
+#. {0} = und(frueh)
+#: rastona/widgetwerk.py
+msgid "Heute wird abgeholt: {0}. Steht schon alles draußen?"
+msgstr "Dziś odbiór: {0}. Czy wszystko już stoi na zewnątrz?"
+
 #. {0} = und(morgen)
 #: rastona/widgetwerk.py
 msgid "Morgen wird abgeholt: {0}. Heute Abend rausstellen."
@@ -43636,9 +44772,34 @@ msgid ", es ist der {0}. Geburtstag."
 msgstr " To będą {0}. urodziny."
 
 #: rastona/widgetwerk.py
+msgid "Heute zu erledigen"
+msgstr "Do zrobienia dzisiaj"
+
+#: rastona/widgetwerk.py
+msgid "Heute ist dran"
+msgstr "Dzisiaj kolej na"
+
+#. {0} = len(namen) - 4
+#: rastona/widgetwerk.py
+msgid " und {0} mehr"
+msgstr " i jeszcze {0}"
+
+#: rastona/widgetwerk.py
 msgctxt "rastona/widgetwerk.py"
 msgid "Tag"
 msgstr "Dzień"
+
+#: rastona/widgetwerk.py
+msgid "Betrag"
+msgstr "Kwota"
+
+#: rastona/widgetwerk.py
+msgid "Topf"
+msgstr "Koperta"
+
+#: rastona/widgetwerk.py
+msgid "Wofür"
+msgstr "Na co"
 
 #: rastona/widgetwerk.py
 msgctxt "rastona/widgetwerk.py"
