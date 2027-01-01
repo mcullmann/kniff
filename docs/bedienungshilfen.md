@@ -98,6 +98,7 @@ Rastona holt sie auf Knopfdruck auf der Einstellungsseite; das System fragt zuvo
 - Die Lupe vergrößert den fertigen Bildinhalt; Schrift erscheint bei starker Vergrößerung daher weich. Schärfer sind „Alles doppelt so groß“ und die Größe der Anzeige.
 - Die Stimme von eSpeak NG ist verständlich, klingt jedoch künstlich.
 - Nach dem Wechsel des Kopfhörers ist „Beide Ohren hören alles“ einmal aus- und wieder einzuschalten.
+- Sprachsteuerung, leichte Sprache und Bildbeschreibung behandelt `docs/sprachsteuerung.md`.
 - Ruhige Hand wirkt auf Mäuse, Trackballs und Touchpads. Touchscreens, Stifte und Mäuse virtueller Maschinen, die einen Ort statt einer Bewegung melden, bleiben unverändert. Solange die Hilfe ein Touchpad übernimmt, ruhen dessen Gesten mit mehreren Fingern.
 - Spiele, die Mausbewegungen unmittelbar vom Gerät lesen, erhalten bei eingeschalteter Ruhiger Hand nur die geglättete Bewegung oder keine.
 - Programme, die sich nicht über AT-SPI beschreiben, zeigen dem Eine-Taste-Verfahren keine Knöpfe; dort bleibt „Irgendwo klicken“. Was in einer Liste weggeblättert ist, kann als Knopf erscheinen, obwohl es verdeckt ist. Beim ersten Einschalten startet die Oberfläche einmal neu, geöffnete Fenster bleiben erhalten.

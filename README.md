@@ -87,6 +87,8 @@ Einzelheiten, andere Wege, Entfernen und Fehlersuche: [Rastona einrichten](docs/
 | Win + F | Spielmodus an und aus |
 | Win + J, Win + Umschalt + J | KI-Helfer starten, Freigabe der KI wählen (ab Werk aus) |
 | Win + Umschalt + F | die KI zu markiertem Text fragen (nur bei eingeschalteter KI) |
+| Win + Umschalt + E, Win + Umschalt + B | Text in leichter Sprache, Bild oder Fenster beschreiben lassen (nur bei eingeschalteter KI) |
+| Win + Umschalt + Leertaste | mit dem Rechner sprechen: „Öffne Firefox“, „Klick auf Speichern“ |
 | Win + Esc | Not-Aus: alle KI-Helfer beenden und die KI abschalten |
 | Win + E, Win + L, Win + P | Dateien, Sperren, Bildschirme |
 | Win + Umschalt + S, Druck | Bildschirmfoto eines Bereichs / des ganzen Bildschirms |
@@ -252,6 +254,10 @@ Geprüft ist die Funktion auf einem virtuellen Bildschirm mit `power-profiles-da
 **Diktieren.** Win + H halten und sprechen. Zur Wahl stehen zwei Spracherkennungen: Parakeet (etwa 680 MB) erkannte Deutsch in der Messung genauer und schneller, Whisper (etwa 195 MB) kommt mit weniger Arbeitsspeicher aus und beherrscht mehr Sprachen. Rastona empfiehlt eine davon nach dem Arbeitsspeicher des Rechners und lädt sie erst nach Zustimmung, mit hinterlegten Prüfsummen, nach `~/.local/share/rastona/diktat`. Aufnahme und Erkennung laufen danach ausschließlich lokal. Wer nicht diktiert, wählt es beim Einrichten ab oder schaltet es in den Einstellungen aus; Taste und Nachfrage entfallen dann. Auswahlregeln, Messwerte und Grenzen: [Diktieren](docs/diktieren.md).
 
 ![Auswahl der Spracherkennung mit Empfehlung](docs/bilder/diktieren.png)
+
+**Sprachsteuerung.** Win + Umschalt + Leertaste halten und sagen, was geschehen soll: Programme, Ordner und Dateien öffnen, Knöpfe anklicken, Text eingeben, Fenster ordnen. Erkennung und Auswertung erfolgen lokal. Auf Wunsch hört Rastona dauernd auf ein Aufrufwort. Was die festen Befehle nicht abdecken, geht nach Rückfrage an den gewählten KI-Helfer in dessen Freigabestufe oder an die ChatGPT-App. Ab Werk ist die Funktion ausgeschaltet. Befehle, Verfahren, Datenschutz und Grenzen: [Sprachsteuerung](docs/sprachsteuerung.md).
+
+![Nummern an allem, was sich anklicken lässt](docs/bilder/sprachsteuerung.png)
 
 **Widgets.** Hinter der Uhr liegt eine Fläche mit mehreren Spalten, deren Inhalt sich über den Stift durch Ziehen zusammenstellen lässt. Ein Rechtsklick auf ein Widget öffnet dort dasselbe Menü wie auf dem Schreibtisch und am Bildschirmrand. Zur Wahl stehen Uhr mit Weltzeit, Wetter, Kalender mit Feiertagen, nächste Termine, letzte Änderungen, Meldungen, Timer, Countdown, Aufgaben, Notiz, Musik, Foto, Schlagzeilen (RSS), Auslastung des Rechners, Fresser, Taschenrechner und Zwischenablage sowie die weiteren Arten der folgenden Tabelle; jede Art ist mehrfach möglich. Die Auswahl lässt sich nach Zuhause, Schule, Arbeit, Spielen und Technik eingrenzen und durchsuchen; die Suche berücksichtigt auch verwandte Begriffe, etwa „Geld“ für die Haushaltskasse. Dabei ist wählbar, ob das neue Widget hinter der Uhr, auf dem Schreibtisch oder am Rand erscheint. „Letzte Änderungen“ zeigt auf Wunsch zwei Speicher nebeneinander, in der Mitte getrennt, jeweils mit eigener Liste und eigener Fehlermeldung. Selbst eingetragene Termine können sich wöchentlich, monatlich oder jährlich wiederholen. Abschnitt [Widgets und ihre Datenquellen](#widgets-und-ihre-datenquellen) beschreibt Herkunft und Schutz der Daten.
 
@@ -500,7 +506,7 @@ Von Text, den der Helfer in Programme tippt, wird nur die Länge vermerkt. Ein M
 
 | Aspekt | Verhalten |
 |---|---|
-| Unterstützte Dateien | Textdateien, PDF, Word, Excel, PowerPoint, OpenDocument, EPUB; bei Bildern und Scans der per Texterkennung (`tesseract`) gelesene Text, nicht das Bild |
+| Unterstützte Dateien | Textdateien, PDF, Word, Excel, PowerPoint, OpenDocument, EPUB; bei Bildern und Scans der per Texterkennung (`tesseract`) gelesene Text; ein einzelnes Bild zusätzlich als Bild, sofern der Helfer das unterstützt und die Einstellung „Darf Bilder ansehen, die ich ihr zeige“ es zulässt |
 | Umfang | höchstens zehn Dateien und zusammen 60 kB Text; Kürzungen werden angezeigt |
 | Ausgeschlossen | versteckte Dateien und Ordner (auch auf Wechseldatenträgern), Dateien von Passwortverwaltungen, Tabellen mit einer Passwortspalte; Dateien und markierter Text mit erkennbaren privaten Schlüsseln (PEM, PuTTY, WireGuard, age, einige Zugriffstoken). Andere Geheimnisse erkennt Rastona nicht; maßgeblich ist die Vorschau |
 | Abschottung | wie „Nur reden“, unabhängig von der gewählten Stufe; der Helfer erhält den Text, keinen Zugriff auf die Datei, und erreicht ausschließlich seinen Anbieter; zusätzlich erlaubte Adressen gelten hier nicht |
@@ -846,6 +852,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/bemalen.py`, `rastona/malen.py`, `rastona/qml/bemalen/` | „Bemalen“ (eigener Vorgang); Formen, Umrisse und Zeichnung ohne Fenster |
 | `rastona/schirmmalen.py` | Malen direkt auf dem Bildschirm (eigener Vorgang), nutzt die Werkzeuge von „Bemalen“ |
 | `rastona/schuetteln.py`, `rastona/qml/Zeiger.qml` | großer Mauszeiger beim Schütteln |
+| `rastona/sprachdienst.py`, `rastona/sprachbefehle.py`, `rastona/klickziele.py` | Sprachsteuerung: Ablauf, Auswertung der Sätze, anklickbare Stellen eines Fensters |
 | `rastona/ideen.py`, `rastona/diktat.py` | Überblick, Schublade, Paare, Stapel, Text aus Bild, Diktieren |
 | `rastona/spielmodus.py`, `rastona/daten/spiele.json` | Spielmodus: überlagert Einstellungen auf Zeit, startet Programme mit; vorgeschlagene Programme |
 | `rastona/altsymbole.py` | Symbole älterer Programme neben der Uhr (XEmbed) |

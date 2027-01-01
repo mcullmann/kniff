@@ -42,6 +42,7 @@ from .verbindung import Halter  # noqa: E402
 from .korb import Korb  # noqa: E402
 from .kinder import Kinder  # noqa: E402
 from .kistelle import KI  # noqa: E402
+from .sprachdienst import Sprachdienst  # noqa: E402
 from .leuchttasten import Leuchttasten  # noqa: E402
 from .modell import Zeilen  # noqa: E402
 from .regelung import Regelung  # noqa: E402
@@ -63,9 +64,10 @@ BUSXML = """<node><interface name="io.github.mcullmann.Rastona">
 <method name="Tue"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
 <method name="NeuLesen"/>
 <method name="Frage"><arg type="s" direction="in"/></method>
+<method name="Sage"><arg type="s" direction="in"/></method>
 </interface></node>"""
 
-KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups", "neues")
+KLAPPEN = ("skins", "ablage", "karte", "befehle", "tricks", "schnell", "zeit", "bildschirme", "ausschalten", "schublade", "diktat", "zeichen", "ki", "setups", "neues", "sprache")
 # Was „rastona tue“ außer Tasten und Klappen noch annimmt
 WEITERE = {"iphone-koppeln", "start", "neustart", "hintergrundbild", "naechstes", "netztaste", "einstellungen", "rundgang-zu", "sperren-selbst"}
 AUFGABEN = ("org.gnome.SystemMonitor", "gnome-system-monitor", "gnome-system-monitor-kde", "mate-system-monitor", "xfce4-taskmanager", "org.kde.plasma-systemmonitor",
@@ -247,6 +249,7 @@ class Kern(QObject):
         self.backupwache = Backupwache(self)
         self.korb = Korb(self)
         self.ki = KI(self)
+        self.sprache = Sprachdienst(self)
         self.ki.geaendert.connect(self.widgets.passwoerter_.ki_geaendert)
         self.bildtext = bildtext.Wache(self)
         self.iphone = IPhone(self, self.system_.dbus)
@@ -1653,6 +1656,10 @@ class Kern(QObject):
             a = werte.unpack()[0]
             QTimer.singleShot(0, lambda: self.ki.frage_von_aussen(a))
             antwort.return_value(None)
+        elif was == "Sage":
+            a = werte.unpack()[0]
+            QTimer.singleShot(0, lambda: self.sprache.von_helfer(a))
+            antwort.return_value(None)
         else:
             QTimer.singleShot(0, self.neu_lesen)
             antwort.return_value(None)
@@ -2130,6 +2137,8 @@ class Kern(QObject):
         datei = design.ordner() / "sperrbild.png"
         bild.save(str(datei))
         self.gesperrt = True
+        self.sprache.zu()
+        self.sprache.stelle()
         self.hilfen.sperrbild(True)
         self.spiel.wende_an()
         self.grund.sieh_nach()
@@ -2146,6 +2155,7 @@ class Kern(QObject):
 
     def entsperrt(self, gelungen=True):
         self.gesperrt = False
+        self.sprache.stelle()
         self.hilfen.sperrbild(False)
         self.spiel.wende_an()       # der Bildschirm bleibt nur ungesperrt an
         self.grund.sieh_nach()
@@ -2312,7 +2322,7 @@ def main():
     maschine.rootContext().setContextProperty("Ideen", k.ideen)
     maschine.rootContext().setContextProperty("Widgets", k.widgets)
     maschine.rootContext().setContextProperty("Tisch", k.tisch)
-    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Spiel", k.spiel),
+    for name, teil in (("R", k.regelung), ("Schirme", k.anzeige), ("Funk", k.funk), ("Auskunft", k.auskunft), ("Werk", k.werk), ("Film", k.film), ("Ki", k.ki), ("Sprache", k.sprache), ("Spiel", k.spiel),
                        ("Korb", k.korb), ("Zappel", k.zappel), ("Gang", k.rundgang), ("Anfang", k.anfang), ("Neues", k.neues), ("Schule", k.anfang.schule), ("Grund", k.grund), ("Kinder", k.kinder), ("Setups", k.setups), ("Hilfen", k.hilfen), ("Zubehoer", k.zubehoer), ("Haus", k.haus)):
         maschine.rootContext().setContextProperty(name, teil)
     k.durchsichtig = k.x.hat_schatten()
@@ -2330,7 +2340,7 @@ def main():
     k.richte_leisten()
     for leiste in list(k.leistenfenster.values()):
         leiste.show()
-    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger", "blitz"):
+    for n in ("hilfe", "einblendung", "kante", "filmzeichen", "filmrahmen", "zeiger", "blitz", "sprachnummern"):
         k.x.durchlaessig(int(k.fensterobjekte[n].winId()))
     k.lies_fenster()
     # Der Compositor meldet sich manchmal erst nach der Leiste.
@@ -2346,6 +2356,7 @@ def main():
     k.hilfen.start()
     k.leuchttasten.start()
     k.ki.start()
+    k.sprache.start()
     if not k.anfang.starte("RASTONA_AUTOSTART" in os.environ):
         k.rundgang.start()
     k.neues.start()

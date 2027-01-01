@@ -869,3 +869,12 @@
 "Default Source:"
 "Default Sink:"
 ["rastona/hilfsfenster.py", "Untertitel"]
+"Sage"
+"Read(/{0})"
+"rastona: Sprachsteuerung:"
+"rastona: Knöpfe:"
+"rastona: Schrift im Fenster:"
+"rastona: Klickziele:"
+"rastona: Nachricht des KI-Helfers:"
+"Rastona-Sprachfeld"
+"Rastona-Nummern"

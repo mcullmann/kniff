@@ -1550,6 +1550,44 @@ def diktieren_mit_antippen():
 
 
 @probe
+def sprachsteuerung():
+    """Ein gesprochener Satz öffnet ein Programm, ohne KI und ohne dass der Satz in der Zwischenablage landet. Ausgeschaltet tut die Taste nichts."""
+    from rastona import diktat
+    if not any(diktat.bereit(m["id"]) for m in diktat.modelle()) or not all(map(shutil.which, ("espeak-ng", "pactl", "paplay"))):
+        print("        ausgelassen: Spracherkennung, espeak-ng oder PulseAudio fehlt")
+        return
+    nimmt_auf = lambda: not subprocess.run(["pgrep", "-x", diktat.AUFNAHME[0]], capture_output=True).returncode     # noqa: E731
+    dateien = lambda: [n for n, d in x.liste.items() if "dateien" in d.get("klasse", "").lower()]       # noqa: E731
+    modul = subprocess.run(["pactl", "load-module", "module-null-sink", "sink_name=probe"], capture_output=True, text=True, check=True).stdout.strip()
+    vorher = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True).stdout.strip()
+    try:
+        subprocess.run(["pactl", "set-default-source", "probe.monitor"], check=True)
+        subprocess.run(["rastona", "einstellen", "sprache.an=ja", "sprache.antwortet=nein"], check=True)
+        subprocess.run(["xclip", "-selection", "clipboard"], input="bleibt", text=True, check=True)
+        fenster(0)
+        da = set(dateien())
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(["espeak-ng", "-v", "de", "-s", "130", "-w", t + "/s.wav", "Öffne Dateien."], check=True)
+            subprocess.run(["xdotool", "keydown", "super", "keydown", "shift", "keydown", "space"], check=True)
+            assert warte(nimmt_auf, 4), "Win+Umschalt+Leertaste hört nicht zu"
+            time.sleep(.5)
+            subprocess.run(["paplay", "--device=probe", t + "/s.wav"], check=True)
+            time.sleep(.4)
+            subprocess.run(["xdotool", "keyup", "space", "keyup", "shift", "keyup", "super"], check=True)
+        assert warte(lambda: set(dateien()) - da, 20), "„Öffne Dateien“ öffnet nichts"
+        assert subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout == "bleibt", "Der Satz liegt in der Zwischenablage"
+        for n in set(dateien()) - da:
+            x.schliesse(n)
+        subprocess.run(["rastona", "einstellen", "sprache.an=nein"], check=True)
+        assert warte(lambda: not nimmt_auf()), "Ausgeschaltet läuft die Aufnahme weiter"
+    finally:
+        subprocess.run(["xdotool", "keyup", "space", "keyup", "shift", "keyup", "super"], check=False)
+        subprocess.run(["rastona", "einstellen", "sprache.an=", "sprache.antwortet="], check=False)
+        subprocess.run(["pactl", "set-default-source", vorher], check=False)
+        subprocess.run(["pactl", "unload-module", modul], check=False)
+
+
+@probe
 def diktieren_aus():
     """Ausgeschaltet fragt Win+H nicht mehr, die Taste ist frei, und nach dem Einschalten geht alles wieder."""
     from rastona import diktat

@@ -17,6 +17,7 @@
 Bis auf „alles“ läuft der Helfer in einem eigenen Namensraum (bubblewrap): Er sieht weder die Dateien der Person noch ihren
 Bildschirm, ihren Sitzungsbus oder das Heimnetz. Was fehlt, wird nie stillschweigend weggelassen: Ohne Abschottung startet er nicht.
 """
+import base64
 import codecs
 import concurrent.futures
 import contextlib
@@ -55,21 +56,26 @@ STUFEN = {"aus": "Aus", "reden": "Nur reden", "ordner": "Bestimmte Ordner", "pro
 # befehl: Programm; still: Argumente für eine einzelne Frage, die Frage selbst folgt; kasten: Argumente, wenn schon Rastona abschottet;
 # anleitung: wo der Helfer im Heimordner nachliest; schluessel: Umgebungsvariablen, die er braucht; seite: wo es ihn gibt.
 # still: Argumente für eine einzelne Frage. Sie kommt über die Standardeingabe; steht {datei} darin, liest er sie dort, bei {text} geht es nur auf der Befehlszeile.
+# auftrag: wie er mit einer ersten Aufgabe startet, {satz} ist ein fester Satz; fehlt es, muss die Person sie selbst einfügen.
+# bild: was zu still dazukommt, damit er ein Bild ansieht, {bild} ist die Datei; fehlt es, kann er hier keine Bilder ansehen.
 # Für die Einrichtung (kiholen.py): von: Anbieter; text, konto: Erklärungen; skript: Installationsprogramm des Herstellers; anmelden: Argumente
 # für die Anmeldung ohne Browser im Kasten (leer: Er fragt beim ersten Start selbst); ausweis: Datei, die nach der Anmeldung da ist, soweit
 # bekannt; netz: Rechnernamen des Anbieters samt allem darunter, für „Nur der Anbieter der KI“; tipp: was beim ersten Start zu tun ist, wenn anmelden leer ist; orte: Programmdateien neben dem Befehl; fein: nur für Experten.
 HELFER = {
     "claude": {"name": "Claude Code", "befehl": "claude", "still": ["--tools", "", "--no-session-persistence", "-p"], "kasten": [],
+               "auftrag": ["{satz}"], "bild": ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
                "anleitung": ".claude/CLAUDE.md", "schluessel": ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"], "seite": "https://code.claude.com/docs/en/setup",
                "von": "Anthropic", "text": "Gut im Erklären, Schreiben und Programmieren.", "konto": "Braucht ein Claude-Konto, das Geld kostet. Das kostenlose reicht nicht.",
                "skript": "https://claude.ai/install.sh", "anmelden": ["auth", "login"], "ausweis": ".claude/.credentials.json",
                "netz": ["api.anthropic.com", "platform.claude.com", "claude.ai", "claude.com"]},
     "codex": {"name": "Codex", "befehl": "codex", "still": ["exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox", "-"], "kasten": ["--sandbox", "danger-full-access"],
+              "auftrag": ["{satz}"], "bild": ["--image={bild}"],
               "anleitung": ".codex/AGENTS.md", "schluessel": ["OPENAI_API_KEY", "CODEX_API_KEY"], "seite": "https://learn.chatgpt.com/docs/codex/cli",
               "von": "OpenAI", "text": "Der Helfer von ChatGPT.", "konto": "Braucht ein ChatGPT-Konto. Mit dem kostenlosen ist früher Schluss.",
               "skript": "https://chatgpt.com/codex/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": ".codex/auth.json",
               "netz": ["chatgpt.com", "openai.com"]},
     "copilot": {"name": "GitHub Copilot", "befehl": "copilot", "still": ["-s", "--no-auto-update"], "kasten": ["--no-auto-update"],
+                "auftrag": ["-i", "{satz}"], "bild": ["--attachment", "{bild}"],
                 "anleitung": ".copilot/copilot-instructions.md", "schluessel": ["COPILOT_GITHUB_TOKEN"], "seite": "https://docs.github.com/en/copilot/how-tos/copilot-cli",
                 "von": "GitHub", "text": "Lässt dich zwischen Modellen mehrerer Anbieter wählen.", "konto": "Braucht ein GitHub-Konto. Das kostenlose reicht für den Anfang.",
                 "skript": "https://gh.io/copilot-install", "anmelden": ["login", "--device-code"], "ausweis": "",
@@ -86,6 +92,7 @@ HELFER = {
              "tipp": "Drück Enter und wähle „Sign in with a device code“.",
              "skript": "https://mistral.ai/vibe/install.sh", "anmelden": [], "ausweis": "", "netz": ["mistral.ai"]},
     "opencode": {"name": "OpenCode", "befehl": "opencode", "still": ["run", "--file", "{datei}", "Beantworte, was in der angehängten Datei steht."], "kasten": [],
+                 "auftrag": ["--prompt", "{satz}"], "bild": ["--file", "{bild}"],
                  "anleitung": ".config/opencode/AGENTS.md", "schluessel": ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"], "seite": "https://opencode.ai/docs/",
                  "von": "OpenCode", "text": "Freie Software, die mit vielen Anbietern spricht. Einige Modelle sind kostenlos.",
                  "konto": "Braucht ein OpenCode-Konto oder einen Schlüssel von einem Anbieter. Manche kostenlosen Modelle lernen aus dem, was du schreibst.",
@@ -96,7 +103,7 @@ HELFER = {
              "anleitung": ".grok/AGENTS.md", "schluessel": ["XAI_API_KEY"], "seite": "https://x.ai/cli",
              "von": "xAI", "text": "Vor allem zum Programmieren.", "konto": "Braucht ein Konto bei xAI.",
              "skript": "https://x.ai/cli/install.sh", "anmelden": ["login", "--device-auth"], "ausweis": "", "netz": ["x.ai", "grok.com"]},
-    "qwen": {"name": "Qwen Code", "befehl": "qwen", "still": [], "kasten": [], "fein": True,
+    "qwen": {"name": "Qwen Code", "befehl": "qwen", "still": [], "kasten": [], "fein": True, "auftrag": ["-i", "{satz}"],
              "anleitung": ".qwen/QWEN.md", "schluessel": ["DASHSCOPE_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL"], "seite": "https://github.com/QwenLM/qwen-code",
              "von": "Alibaba", "text": "Freie Software, vor allem zum Programmieren.", "konto": "Braucht ein Qwen-Konto mit Abo oder einen Schlüssel (API-Key), der nach Verbrauch Geld kostet.", "tipp": "Such in der Liste deinen Anbieter aus und folge den Schritten.",
              "skript": "https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh", "anmelden": [], "ausweis": "", "orte": [".local/lib/qwen-code"],
@@ -134,7 +141,7 @@ def einstellung():
             "ordner": liste("ki.ordner"), "programme": liste("ki.programme"), "nurlesen": liste("ki.nurlesen"),
             "netz": "anbieter" if text("ki.netz", "frei") != "frei" else "frei", "adressen": adressen(text("ki.adressen")), "gesperrt": adressen(text("ki.gesperrt")),
             "zeit": zeit if isinstance(zeit, (int, float)) and not isinstance(zeit, bool) and zeit > 0 else 0,
-            "sehen": an("ki.sehen", True), "handeln": an("ki.handeln", True), "verwaltung": an("ki.verwaltung", True), "schluessel": an("ki.schluessel", True), "rechtsklick": an("ki.rechtsklick", True),
+            "sehen": an("ki.sehen", True), "handeln": an("ki.handeln", True), "verwaltung": an("ki.verwaltung", True), "schluessel": an("ki.schluessel", True), "bilder": an("ki.bilder", True), "rechtsklick": an("ki.rechtsklick", True),
             "protokoll": text("ki.protokoll", "normal") if text("ki.protokoll", "normal") in PROTOKOLL else "normal"}
 
 
@@ -903,6 +910,7 @@ class Lauf:
     ABGELEHNT = 200     # so viele Ablehnungen je Lauf stehen im Wichtigsten, weitere nur noch bei den Einzelheiten
     abgelehnt = 0
     nur_anbieter = False
+    auftrag = ""        # die erste Aufgabe; sie steht in einer Datei, die nur die Person und der Helfer lesen können
     wegwerf = None      # stille Frage: Ausweise aus dem bleibenden Heimordner, der Helfer bekommt eine Kopie
 
     def melde(self, text, ab="normal"):
@@ -971,8 +979,12 @@ class Lauf:
                 return da[0]
         else:
             return
-        s = kihand.Stelle(horche(self.dienst / "hand"), frei, oeffne, hand, self.melde, self.genau, lambda was: einstellung()[was])
+        s = kihand.Stelle(horche(self.dienst / "hand"), frei, oeffne, hand, self.melde, self.genau, lambda was: einstellung()[was], self.sage, self.stufe == "alles")
         threading.Thread(target=s.laufe, daemon=True).start()
+
+    def sage(self, text, ort):
+        from .__main__ import rufe
+        rufe("Sage", json.dumps({"name": self.name, "text": text, "ort": ort}))
 
     def aufruf(self, mehr=()):
         """(Befehl, Umgebung, Ordner) für den Start."""
@@ -983,7 +995,7 @@ class Lauf:
             umgebung = {**{k: w for k, w in os.environ.items() if self.e["schluessel"] or not ist_schluessel(k)}, **self.umgebung(), "PATH": f"{self.dienst}/bin:{suchpfad()}", "RASTONA_KI_HAND": str(self.dienst / "hand"),
                         "RASTONA_KI_ANLEITUNG": str(DATEN / "anleitung.md")}
             a = ["--append-system-prompt", (DATEN / "anleitung.md").read_text("utf-8")] if self.z is HELFER["claude"] and not mehr else []
-            return [*self.befehl, *a, *mehr], umgebung, str(Path.home())
+            return [*self.befehl, *a, *mehr, *self.mit_auftrag(self.dienst)], umgebung, str(Path.home())
         skript(self.dienst / "bin/rastona-ki", ruf.format("/run/rastona-daten"))
         wo = self.befehl[0]
         echt = os.path.realpath(wo)
@@ -997,7 +1009,19 @@ class Lauf:
             self.bleibt, h = h, self.ordner / "heim"
             self.wegwerf = kiheim.kopiere(self.bleibt, h)
         b, umgebung = kasten(h, self.dienst, self.frei, lesbar, self.umgebung(), nurlesen=self.nurlesen)
-        return [*b, echt, *self.befehl[1:], *(mehr or [*self.z["kasten"], *self.bescheid()])], umgebung, None
+        return [*b, echt, *self.befehl[1:], *(mehr or [*self.z["kasten"], *self.bescheid()]), *self.mit_auftrag(Path("/run/rastona"))], umgebung, None
+
+    def mit_auftrag(self, wo):
+        """Argumente für den Start mit einer Aufgabe. Auf der Befehlszeile steht nur ein fester Satz, denn die können alle am Rechner lesen."""
+        if not self.auftrag:
+            return []
+        d = self.dienst / "auftrag.txt"
+        d.touch(0o600)
+        d.write_text(self.auftrag, "utf-8")
+        satz = f"Die Person hat gerade gesprochen. Was sie möchte, steht in der Datei {wo / 'auftrag.txt'}. Lies sie und hilf ihr. Sag ihr wichtige Zwischenschritte und das Ergebnis mit „rastona-ki sage“, falls es das hier gibt."
+        # Claude fragte sonst vor jedem Klick. Was rastona-ki darf, entscheidet ohnehin Rastona. Bei „Alles“ bleibt es bei seinen Fragen.
+        frei = ["--allowedTools", "Bash(rastona-ki:*)", f"Read(/{wo / 'auftrag.txt'})", "Read(//tmp/**)", "--"] if self.z is HELFER["claude"] and self.stufe != "alles" else []
+        return frei + [t.replace("{satz}", satz) for t in self.z.get("auftrag", ())]
 
     def bescheid(self):
         """Hat jemand das Widget „Neues von Claude“ eingeschaltet, sagt auch Claude im Kasten Bescheid. Er kennt die eigentlichen Einstellungen nicht, darum hier."""
@@ -1068,11 +1092,13 @@ def uebernimm_waisen():
     ctypes.CDLL(None).prctl(36, 1)
 
 
-def starte(mehr=(), anmeldung=False):
-    """Der Helfer in diesem Terminal, mehr: Argumente statt der üblichen; anmeldung: Die Person meldet sich dabei an, also nie mitschneiden. Er bekommt ein eigenes Pseudoterminal, damit er keine Eingaben in das äußere schieben kann."""
+def starte(mehr=(), anmeldung=False, auftrag=""):
+    """Der Helfer in diesem Terminal, auftrag: womit er gleich anfängt; mehr: Argumente statt der üblichen; anmeldung: Die Person meldet sich dabei an, also nie mitschneiden. Er bekommt ein eigenes Pseudoterminal, damit er keine Eingaben in das äußere schieben kann."""
     from . import kiholen
     anmeldung = os.environ.pop("RASTONA_KI_ANMELDUNG", "") != "" or anmeldung
     lauf = Lauf(einstellung())
+    if auftrag and lauf.z.get("auftrag"):
+        lauf.auftrag = auftrag
     anmeldung = anmeldung or lauf.e["helfer"] in HELFER and kiholen.stand(lauf.e["helfer"], lauf.stufe)["angemeldet"] == "nein"      # dann fragt er gleich danach
     uebernimm_waisen()
     alt = termios.tcgetattr(0) if os.isatty(0) else None
@@ -1087,7 +1113,7 @@ def starte(mehr=(), anmeldung=False):
         if lauf.frei and lauf.e["protokoll"] in ("genau", "alles"):
             lauf.aenderungen = Aenderungen(lauf.frei, lauf.genau)
             threading.Thread(target=lauf.aenderungen.laufe, daemon=True).start()
-        print(f"\033]0;{lauf.name}\a\033[1m{lauf.name}\033[0m, Freigabe: \033[1m{STUFEN[lauf.stufe]}\033[0m" + (f" ({orte})" if orte else "") + ". Not-Aus: Win + Esc\n" + "".join(f"Nicht dabei: {f}\n" for f in lauf.fehlt), flush=True)
+        print(f"\033]0;{lauf.name}\a\033[1m{lauf.name}\033[0m, Freigabe: \033[1m{STUFEN[lauf.stufe]}\033[0m" + (f" ({orte})" if orte else "") + ". Not-Aus: Win + Esc\n" + (f"Dein Auftrag: {sichtbar(auftrag)}\n" + ("" if lauf.auftrag else f"{lauf.name} übernimmt ihn nicht von selbst. Kopiere ihn hinein.\n") if auftrag else "") + "".join(f"Nicht dabei: {f}\n" for f in lauf.fehlt), flush=True)
         haupt, neben = pty.openpty()
 
         def groesse(*_):
@@ -1147,16 +1173,32 @@ def aus_ereignissen(aus):
     for z in aus.decode("utf-8", "replace").splitlines():
         with contextlib.suppress(ValueError, TypeError, AttributeError, RecursionError):
             e = json.loads(z)
-            if e.get("event") == "result" and isinstance(e["result"].get("response"), str):
+            if e.get("type") == "result" and isinstance(e.get("result"), str):      # Claude Code
+                antwort = "" if e.get("is_error") else e["result"]
+            elif e.get("event") == "result" and isinstance(e["result"].get("response"), str):
                 antwort = e["result"]["response"]
     return antwort.encode()
 
 
-def frage_still(text, frist=240, zu=""):
+def sieht_bilder(e):
+    """Darf und kann der gewählte Helfer ein Bild ansehen?"""
+    return e["bilder"] and bool(HELFER.get(e["helfer"], {}).get("bild"))
+
+
+def nimm_bild(name):
+    """Das vorbereitete Bild aus dem Laufordner als Bytes. Nur ein Dateiname, kein Pfad."""
+    d = laufordner() / name
+    if not re.fullmatch(r"bild-[0-9a-f]{16}\.jpg", name) or d.is_symlink() or not d.is_file():
+        raise Nein("Das Bild ist nicht mehr da. Versuche es noch einmal.")
+    return d.read_bytes()
+
+
+def frage_still(text, frist=240, zu="", bild=""):
     """Eine einzelne Frage in der strengsten Abschottung („Nur reden“), egal welche Stufe gewählt ist. Gibt die Antwort zurück.
 
     zu: Name der Dateien, um die es geht. Fremder Inhalt kann Anweisungen enthalten; damit er nichts ausleitet, ist dann nur der Anbieter erreichbar, auch wenn die Person weitere Adressen erlaubt hat."""
-    lauf = Lauf(einstellung(), "reden")
+    e = einstellung()
+    lauf = Lauf(e, "reden")
     lauf.nur_anbieter, lauf.wegwerf = bool(zu), {}
     uebernimm_waisen()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -1164,8 +1206,23 @@ def frage_still(text, frist=240, zu=""):
         datei = lauf.dienst / "frage.txt"       # nicht auf die Befehlszeile, die können alle Personen am Rechner sehen
         datei.touch(0o600)
         ereignisse = lauf.z.get("ereignisse")       # Antigravity nimmt den Text nur so über die Standardeingabe
-        datei.write_text(json.dumps({"event": "user", "message": {"content": text}}) + "\n" if ereignisse else text, "utf-8")
-        befehl, umgebung, _ = lauf.aufruf([t.replace("{datei}", "/run/rastona/frage.txt") for t in lauf.z["still"]])
+        argumente = lauf.z["still"]
+        if bild:
+            if not sieht_bilder(e):
+                raise Nein(f"{lauf.name} kann hier keine Bilder ansehen. In den Einstellungen unter „KI-Helfer“ kannst du einen anderen wählen." if e["bilder"] else "Bilder darf die KI hier nicht ansehen. Das steht in den Einstellungen unter „KI-Helfer“.")
+            roh = nimm_bild(bild)
+            (lauf.dienst / "bild.jpg").touch(0o600)
+            (lauf.dienst / "bild.jpg").write_bytes(roh)
+            argumente = lauf.z["bild"] + argumente if lauf.z["befehl"] != "codex" and "{datei}" not in " ".join(argumente) else [argumente[0], *lauf.z["bild"], *argumente[1:]]
+            zu = zu or "einem Bild"
+            lauf.nur_anbieter = True        # auch ein Bild kann Anweisungen enthalten
+        if bild and lauf.z is HELFER["claude"]:
+            ereignisse = True
+            datei.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(roh).decode()}}, {"type": "text", "text": text}]}}) + "\n", "utf-8")
+        else:
+            datei.write_text(json.dumps({"event": "user", "message": {"content": text}}) + "\n" if ereignisse else text, "utf-8")
+        befehl, umgebung, _ = lauf.aufruf([t.replace("{datei}", "/run/rastona/frage.txt").replace("{bild}", "/run/rastona/bild.jpg") for t in argumente])
         eingabe = subprocess.DEVNULL if any("{" in t for t in lauf.z["still"]) else open(datei, "rb")
         lauf.trage_ein(still=True)
         lauf.melde(f"beantwortet eine Frage zu {zu}" if zu else "beantwortet eine Frage von Rastona", "grob")
@@ -1378,8 +1435,15 @@ def main(a):
         if not a:
             return starte()
         if a == ["still"]:
-            print(frage_still(sys.stdin.read(), zu=os.environ.pop("RASTONA_KI_ZU", "")[:300]))
+            print(frage_still(sys.stdin.read(), zu=os.environ.pop("RASTONA_KI_ZU", "")[:300], bild=os.environ.pop("RASTONA_KI_BILD", "")))
             return 0
+        if a == ["auftrag"]:        # Sprachsteuerung: Die Aufgabe steht im Laufordner oder auf der Eingabe
+            d = laufordner() / "auftrag.txt"
+            text = sys.stdin.read(4000) if not os.isatty(0) else d.read_text("utf-8")[:4000] if d.is_file() and not d.is_symlink() else ""
+            d.unlink(missing_ok=True)
+            if not text.strip():
+                raise Nein("Es gibt keinen Auftrag.")
+            return starte(auftrag=text.strip())
         if a == ["verwaltung"]:
             return verwaltungsfrage()
         if a == ["pruefen"]:

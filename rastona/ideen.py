@@ -42,6 +42,8 @@ class Ideen(QObject):
         self.d = {"lage": "fehlt", "prozent": 0, "fehler": "", "modell": "", "aus": False}
         self.lader = None           # lädt gerade eine Spracherkennung herunter
         self.helfer = None          # Spracherkennung, die schon geladen ist oder gerade lädt: (Prozess, Modell, Sprache)
+        self.fragen = []            # wer auf Text wartet, der Reihe nach: Der Helfer antwortet in derselben Folge
+        self.befehl = False         # die laufende Aufnahme ist ein Befehl an den Rechner (sprachdienst.py), kein Diktat
         self.feierabend = QTimer(self, singleShot=True)
         self.feierabend.timeout.connect(self.helfer_weg)
         QTimer.singleShot(0, self.diktat_neu)
@@ -103,6 +105,8 @@ class Ideen(QObject):
             self.k.fotografiere("text")
         elif aktion == "diktieren":
             self.diktiere()
+        elif aktion in ("sprachsteuerung", "zuhoeren"):
+            self.k.sprache.tue(aktion)
         elif self.x.band and aktion in ("links", "rechts", "tausche-links", "tausche-rechts"):
             wo = self.x.band_weiter(1 if aktion.endswith("rechts") else -1, aktion.startswith("tausche"))
             if wo:
@@ -500,9 +504,9 @@ class Ideen(QObject):
         return self.k.regelung("diktat.taste") == "tippen"
 
     def diktiertasten(self):
-        return {c for (c, _), a in self.x.belegt.items() if a == "diktieren"}
+        return {c for (c, _), a in self.x.belegt.items() if a in ("diktieren", "sprachsteuerung")}
 
-    def diktiere(self):
+    def diktiere(self, befehl=False):
         self.ausklang.stop()        # gehaltene Tasten melden sich ständig neu
         noch, self.taste_unten = self.taste_unten, self.x.ist_unten(self.diktiertasten())
         if noch and self.taste_unten:
@@ -519,14 +523,14 @@ class Ideen(QObject):
                 self.k.zeige("diktat")
             return
         p = QProcess(self)
-        self.ton = b""
+        self.ton, self.befehl = b"", befehl
         p.readyReadStandardOutput.connect(lambda: self.sammle(p))
         p.errorOccurred.connect(lambda f: f == QProcess.ProcessError.FailedToStart and self.kein_ton())
         p.finished.connect(lambda *_: self.schreibe(p))
         self.aufnahme = p
         p.start(diktat.AUFNAHME[0], diktat.AUFNAHME[1:])
         self.hoechstens.start(600_000 if self.antippen else 120_000)
-        self.merke_diktat(lage="hoert")
+        self.merke_diktat(lage="hoert", befehl=befehl)
         self.helfer_her()           # das Laden läuft schon, während die Person spricht
 
     def helfer_her(self):
@@ -545,7 +549,7 @@ class Ideen(QObject):
     def helfer_weg(self):
         self.feierabend.stop()
         if self.helfer:
-            h, self.helfer = self.helfer[0], None
+            h, self.helfer, self.fragen = self.helfer[0], None, []
             h.finished.connect(h.deleteLater)
             h.kill()
 
@@ -558,22 +562,33 @@ class Ideen(QObject):
         fehl = bytes(h.readAllStandardError()).decode("utf-8", "replace")
         h.deleteLater()
         print("rastona: Diktieren:", fehl[-400:])
-        if self.d["lage"] == "schreibt":
-            self.geschrieben({"fehler": fehl})
+        offen, self.fragen = self.fragen, []
+        for fertig in offen:
+            fertig({"fehler": fehl})
 
     def erkannt(self, h):
         while h.canReadLine():
             zeile = bytes(h.readLine()).decode("utf-8", "replace")
-            if self.helfer and self.helfer[0] is h and self.d["lage"] == "schreibt":
+            if self.helfer and self.helfer[0] is h and self.fragen:
                 h.readAllStandardError()        # whisper.cpp schreibt dort bei jedem Diktat mit
-                self.geschrieben(json.loads(zeile))
+                self.fragen.pop(0)(json.loads(zeile))
+
+    def erkenne(self, ton, fertig):
+        """Macht aus Ton (s16le, 16 kHz, mono) Text; fertig bekommt {"text": …} oder {"fehler": …}."""
+        self.helfer_her()           # falls er inzwischen beendet ist
+        self.fragen.append(fertig)
+        self.helfer[0].write(struct.pack("<I", len(ton)) + ton)
 
     def helfer_ruht(self):
         """Parakeet lädt lange und bleibt deshalb noch etwas im Arbeitsspeicher. Whisper ist sofort wieder da."""
+        if self.fragen or self.k.sprache.lauscht:
+            return
         warte = self.k.regelung("diktat.behalten") if self.d["modell"] == "parakeet" else 0
         self.feierabend.start(warte * 60_000)
 
     def geschrieben(self, antwort):
+        if self.d["lage"] != "schreibt":        # inzwischen ausgeschaltet
+            return
         self.merke_diktat(lage="bereit")
         self.helfer_ruht()
         if "fehler" in antwort:
@@ -581,6 +596,8 @@ class Ideen(QObject):
             self.k.selbstmeldung("Diktieren klappt nicht", "Die Spracherkennung meldet einen Fehler.")
         elif not antwort["text"]:
             self.k.selbstmeldung("Diktieren", "Ich habe nichts verstanden. " + ("Drücke erst, sprich dann, und drücke noch einmal." if self.antippen else "Halte die Tasten, solange du sprichst."))
+        elif self.befehl:
+            self.k.sprache.nimm(antwort["text"])
         else:
             self.k.zwischenablage.setText(antwort["text"])
             if self.taste_unten and self.x.ist_unten(self.diktiertasten()):
@@ -629,8 +646,7 @@ class Ideen(QObject):
             self.helfer_ruht()
             self.k.selbstmeldung("Diktieren", "Ich höre nichts. Ist ein Mikrofon angeschlossen?")
             return
-        self.helfer_her()           # falls er inzwischen beendet ist
-        self.helfer[0].write(struct.pack("<I", len(self.ton)) + self.ton)
+        self.erkenne(self.ton, self.geschrieben)
         self.ton = b""
 
     @pyqtSlot()

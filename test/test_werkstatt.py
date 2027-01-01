@@ -249,7 +249,7 @@ class Sichern(unittest.TestCase):
 
     def test_schutz_aendert_sich_nicht_still(self):
         werte = {"strom.deckel": "nichts", "ablage.sperre": True, "film.mikrofon": True, "film.kamera": True, "proxy.art": "auto", "proxy.url": "http://x.test/p", "proxy.rechner": "x.test:1", "proxy.ohne": "", "sperre.nach": 0, "hilfe.ohnesperre": True, "autostart.dazu": ["x"],
-                 "autostart.aus": ["y.desktop"], "ki.helfer": "codex", "film.geraet": "http://x.test"}
+                 "autostart.aus": ["y.desktop"], "ki.helfer": "codex", "sprache.an": True, "sprache.immer": True, "sprache.partner": "chatgpt", "film.geraet": "http://x.test"}
         self.assertLessEqual(set(einstellungen.SCHUTZ), set(werte))
         hier = einstellungen.gueltig({"system": {"sperre.nach": 5, "nacht.an": True}})
         for k, v in werte.items():

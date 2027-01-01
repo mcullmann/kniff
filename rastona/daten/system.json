@@ -122,6 +122,16 @@
       {"id": "diktat.modell", "name": "Damit schreibt Rastona mit", "hilfe": "Deine Stimme bleibt auf diesem Rechner.", "art": "wahl", "werte": [["", "Automatisch"], ["parakeet", "Parakeet"], ["whisper", "Whisper"]], "vor": "", "wenn": "diktat.an", "worte": "modell"},
       {"id": "diktat.behalten", "fein": true, "name": "Parakeet bereithalten", "hilfe": "So viele Minuten bleibt es nach dem Diktieren im Arbeitsspeicher. Das nächste Diktat geht dann schneller. Bei 0 ist der Speicher sofort wieder frei.", "art": "regler", "von": 0, "bis": 60, "schritt": 1, "einheit": "min", "vor": 2, "wenn": "diktat.an", "worte": "ram arbeitsspeicher"}]},
     {"titel": "Zur Auswahl", "liste": "diktat"}]},
+  {"id": "sprache", "gruppe": "Rechner", "name": "Sprachsteuerung", "bild": "blase", "text": "Programme öffnen und klicken, indem du es sagst",
+   "worte": "sprechen reden stimme mikrofon befehle assistent computer alexa siri skydive chatgpt voice control",
+   "teile": [
+    {"titel": "Mit dem Rechner sprechen", "optionen": [
+      {"id": "sprache.an", "name": "Sprachsteuerung", "hilfe": "Sag zum Beispiel: „Öffne Firefox“ oder „Klick auf Speichern“. Das versteht dein Rechner selbst, ohne Internet.", "art": "schalter", "vor": false, "wenn": "diktat.an", "worte": "einschalten"},
+      {"id": "sprache.immer", "name": "Immer zuhören", "hilfe": "Dann brauchst du keine Taste. Ein Zeichen am unteren Rand zeigt, dass das Mikrofon an ist. Was nicht mit dem Aufrufwort beginnt, vergisst Rastona sofort.", "art": "schalter", "vor": false, "wenn": "sprache.an", "worte": "freihändig dauernd aufrufwort"},
+      {"id": "sprache.wort", "name": "Aufrufwort", "hilfe": "Mindestens fünf Buchstaben. Leer heißt: „Computer“.", "art": "text", "vor": "", "wenn": "sprache.immer", "worte": "name rufen wake word"},
+      {"id": "sprache.antwortet", "name": "Antworten vorlesen", "hilfe": "Rastona spricht kurze Fragen und die Antworten der KI.", "art": "schalter", "vor": true, "wenn": "sprache.an", "worte": "stimme sprechen"}]},
+    {"titel": "Wenn Rastona etwas nicht selbst kann", "optionen": [
+      {"id": "sprache.partner", "name": "Dann hilft", "hilfe": "Rastona fragt jedes Mal, bevor dein Satz den Rechner verlässt. Der KI-Helfer darf nur, was du ihm unter „KI-Helfer“ erlaubst.", "art": "wahl", "werte": [["ki", "Mein KI-Helfer"], ["chatgpt", "Die ChatGPT-App"], ["niemand", "Niemand"]], "vor": "ki", "wenn": "sprache.an", "worte": "skydive openai codex claude assistent"}]}]},
   {"id": "bluetooth", "gruppe": "Geräte", "name": "Bluetooth", "bild": "bluetooth", "text": "Kopfhörer, Maus, Handy verbinden", "worte": "funk kopfhörer koppeln pairing headset controller", "teile": [{"block": "Bluetooth"}]},
   {"id": "maus", "gruppe": "Geräte", "name": "Maus und Touchpad", "bild": "maus", "text": "Tempo, Rollen, Tippen, Mauszeiger", "worte": "zeiger cursor scrollen klick doppelklick linkshänder trackpad beschleunigung",
    "teile": [
@@ -309,6 +319,7 @@
       {"id": "ki.netz", "name": "Internet", "hilfe": "Dein Heimnetz ist immer gesperrt. Der Anbieter bekommt immer alles, was der Helfer liest. Bei der Freigabe „Alles“ gelten diese Grenzen nicht.", "art": "wahl", "werte": [["frei", "Das ganze Internet"], ["anbieter", "Nur der Anbieter der KI"]], "vor": "frei", "worte": "netz webseiten sperren adressen firewall"},
       {"id": "ki.adressen", "fein": true, "name": "Zusätzlich erlaubte Adressen", "hilfe": "Mit Komma getrennt, zum Beispiel: wikipedia.org, python.org. Was darunter liegt, gehört dazu. Beim eigenen Helfer steht hier auch sein Anbieter.", "art": "text", "vor": "", "wenn": "ki.netz=anbieter", "worte": "domain whitelist allowlist"},
       {"id": "ki.gesperrt", "fein": true, "name": "Immer gesperrte Adressen", "hilfe": "Mit Komma getrennt. Geht allem anderen vor.", "art": "text", "vor": "", "worte": "domain blacklist blocklist"},
+      {"id": "ki.bilder", "name": "Darf Bilder ansehen, die ich ihr zeige", "hilfe": "Mit Win + Umschalt + B. Vorher siehst du immer, welches Bild verschickt wird.", "art": "schalter", "vor": true, "worte": "foto beschreiben bildschirm vorlesen blind"},
       {"id": "ki.zeit", "name": "Hört von selbst auf nach", "hilfe": "So lange darf ein Helfer am Stück laufen.", "art": "minuten", "vor": 0, "worte": "zeitgrenze dauer limit"},
       {"id": "ki.abmelden", "name": "Nach dem Anmelden erst einmal aus", "hilfe": "Dann schaltest du die KI jedes Mal selbst ein.", "art": "schalter", "vor": false, "worte": "sitzung neustart"},
       {"id": "ki.sehen", "fein": true, "name": "Darf auf ihren Bildschirm sehen", "hilfe": "Bildschirmfotos und Fenstertitel in der Freigabe „Bestimmte Programme“. Bei „Alles“ lässt sich das nicht sicher sperren.", "art": "schalter", "vor": true, "worte": "screenshot"},

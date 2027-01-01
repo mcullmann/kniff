@@ -9,7 +9,7 @@ Instantiator {
     readonly property int dick: 6
     property color farbe: "#ff8a4c"
     readonly property bool da: ort !== null && ort.width > 0
-    model: da ? 4 : 0
+    model: 4        // Die Fenster bleiben da: Entfernte ließen manchmal einen Rest in der Ecke stehen.
     property Item takt: Item {
         SequentialAnimation {
             running: rahmen.da && Thema.dauer > 0
@@ -20,7 +20,7 @@ Instantiator {
     }
     delegate: Window {
         required property int index
-        readonly property var r: rahmen.ort || Qt.rect(0, 0, 1, 1)
+        readonly property var r: rahmen.ort || Qt.rect(-20, -20, 1, 1)
         title: "Rastona-Fingerzeig"
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.BypassWindowManagerHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
         color: rahmen.farbe
@@ -28,6 +28,6 @@ Instantiator {
         y: index === 3 ? r.y + r.height - rahmen.dick : r.y
         width: index < 2 ? rahmen.dick : r.width
         height: index < 2 ? r.height : rahmen.dick
-        visible: true
+        visible: rahmen.da
     }
 }

@@ -99,7 +99,7 @@ class Werkstatt(QObject):
         self.lies()
 
     def lies(self):
-        self.fehlt = {"diktieren", "diktat"} if self.r.ohne_diktat else set()     # Aktionen, deren Funktion aus ist
+        self.fehlt = {"diktieren", "diktat", "sprachsteuerung", "zuhoeren", "sprache"} if self.r.ohne_diktat else set()     # Aktionen, deren Funktion aus ist
         self.ganzer_plan = tasten.plan(self.k.e["tasten"])        # auch ihre Tasten bleiben gemerkt
         self.plan = {k: a for k, a in self.ganzer_plan.items() if a not in self.fehlt}
         self.regeln_ = regeln.gueltige(self.k.e["regeln"], regeln.regel)
@@ -118,7 +118,7 @@ class Werkstatt(QObject):
 
     def wirksam(self):
         """Die Belegung ohne die Tasten der KI, wenn sie ganz ausgeblendet ist."""
-        return {k: a for k, a in self.plan.items() if a not in ("ki", "ki-start", "ki-frage", "ki-aus")} if self.k.ki.weg() else self.plan
+        return {k: a for k, a in self.plan.items() if a not in ("ki", "ki-start", "ki-frage", "ki-einfach", "ki-bild", "ki-aus")} if self.k.ki.weg() else self.plan
 
     def neu_lesen(self):
         self.lies()

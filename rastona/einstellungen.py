@@ -39,14 +39,14 @@ VORGABEN = {
 # Was außer den Einstellungen aus daten/system.json unter "system" steht und kein einfacher Wert ist
 SYSTEMLISTEN = ("meldung.stumm", "handy.stumm", "tastatur.mehr", "autostart.aus", "autostart.dazu", "ki.programme", "spiel.programme", "ki.ordner", "ki.nurlesen")
 # Grenzen für die KI: Eine geladene Datei oder ein Profil ändert sie nie, sonst ließe sich damit unbemerkt etwas lockern.
-KIGRENZEN = ("ki.ordner", "ki.programme", "ki.nurlesen", "ki.netz", "ki.adressen", "ki.gesperrt", "ki.zeit", "ki.abmelden", "ki.sehen", "ki.handeln", "ki.verwaltung", "ki.schluessel", "ki.protokoll")
+KIGRENZEN = ("ki.ordner", "ki.programme", "ki.nurlesen", "ki.netz", "ki.adressen", "ki.gesperrt", "ki.zeit", "ki.abmelden", "ki.sehen", "ki.handeln", "ki.verwaltung", "ki.schluessel", "ki.bilder", "ki.protokoll")
 # Beim Laden einer Datei gilt: Was hier nicht als unbedenklich steht, zeigt Rastona vorher. So fragt es auch bei allem, was später dazukommt.
 # Unbedenklich sind Einstellungen mit fester Auswahl (UNBEDENKLICHE_ARTEN) und die genannten freien Angaben, außer sie stehen in SCHUTZ.
 UNBEDENKLICHE_ARTEN = ("schalter", "regler", "minuten", "zeit", "farbe", "wahl", "aktion")      # welche Aktionen gehen, sagt unbedenklich()
-UNBEDENKLICH = ("spiel.auch", "flaeche.namen", "fenster.ordnen_flaechen", "fenster.ordnen_ohne", "sperre.text", "foto.name", "film.name", "meldung.stumm", "handy.stumm",
+UNBEDENKLICH = ("spiel.auch", "flaeche.namen", "sprache.wort", "fenster.ordnen_flaechen", "fenster.ordnen_ohne", "sperre.text", "foto.name", "film.name", "meldung.stumm", "handy.stumm",
                 "tastatur.belegung", "terminal", "sprache", "rastona.sprache", "formate")
 # Feste Auswahl, die trotzdem schützt: Verkehr mitlesen, Sperre schwächen, Kopiertes behalten, mithören oder den KI-Helfer austauschen
-SCHUTZ = ("proxy.art", "sperre.nach", "hilfe.ohnesperre", "strom.deckel", "ablage.sperre", "ki.helfer", "film.mikrofon", "film.kamera")
+SCHUTZ = ("proxy.art", "sperre.nach", "hilfe.ohnesperre", "strom.deckel", "ablage.sperre", "ki.helfer", "film.mikrofon", "film.kamera", "sprache.an", "sprache.immer", "sprache.partner")
 SCHUTZTASTEN = ("sperren", "ki-aus")        # Diese Tasten sollen nicht still etwas anderes tun
 SCHUTZNAMEN = {"autostart.dazu": "Startet beim Anmelden mit", "autostart.aus": "Startet beim Anmelden nicht mehr", "spiel.programme": "Startet mit dem Spielmodus",
                 "tastatur.mehr": "Tastatur, Weitere Umbauten"}

@@ -336,8 +336,9 @@ class Regelung(QObject):
         """Der Katalog ohne die Seiten, deren Funktion beim Einrichten abgewählt wurde."""
         if "diktat" not in self.abgewaehlt:
             return KATALOG
+        weg = ("sprache",)
         geladen = any(diktat.bereit(m["id"]) for m in diktat.modelle())      # dann bleibt die Liste, damit sich der Platz zurückholen lässt
-        return [{**s, "teile": [t for t in s["teile"] if "liste" in t]} if s["id"] == "diktat" else s for s in KATALOG if s["id"] != "diktat" or geladen]
+        return [{**s, "teile": [t for t in s["teile"] if "liste" in t]} if s["id"] == "diktat" else s for s in KATALOG if s["id"] not in weg and (s["id"] != "diktat" or geladen)]
 
     @pyqtProperty("QVariant", constant=True)
     def geraete(self):
@@ -378,6 +379,8 @@ class Regelung(QObject):
             self.gemerkt.pop(k, None)
         else:
             self.gemerkt[k] = v
+        if k == "sprache.an" and v:
+            self.gemerkt.pop("diktat.an", None)     # ohne Diktieren gibt es keine Spracherkennung
         self.kern.speichern.start()
         self.uebernimm()
 

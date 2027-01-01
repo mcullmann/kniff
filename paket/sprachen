@@ -424,6 +424,8 @@ JSON_MARKE = re.compile(r'\s*(?:("(?:[^"\\]|\\.)*")|([{}\[\],:])|([^\s{}\[\],:"]
 
 
 def json_stellen(t, datei):
+    if datei.endswith("/sprachbefehle.json"):        # enthält schon alle Sprachen
+        return []
     aus, stapel, i, schluessel = [], [], 0, None
     ordner = "/skins/" in datei
     nur = {"beschreibung", "bringt"} if ordner else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "wort", "vorher", "urkunde", "blatt", "ziel"} if datei.endswith("/anfang.json") else (FELDER - {"gruppe"}) | {"ist", "tut", "auch", "von", "weil", "sagt", "frage", "lage", "schild", "marke", "kopf", "urkunde", "woerter"} if datei.endswith("/internetkurs.json") else (FELDER - {"gruppe"}) | {"tipp"} if datei.endswith("/anleitungen.json") else FELDER

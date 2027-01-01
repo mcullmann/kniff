@@ -53,12 +53,16 @@ class Hand:
         g = self.w.get_geometry()
         return g.width, g.height
 
+    def ausschnitt(self, x, y, b, h):
+        """Die Bildpunkte eines Bereichs, je 4 Byte"""
+        teile = []
+        for o in range(0, h, 200):      # in Streifen, weil eine Antwort des X-Servers begrenzt ist
+            teile.append(self.w.get_image(x, y + o, b, min(200, h - o), X.ZPixmap, 0xffffffff).data)
+        return b"".join(t if isinstance(t, bytes) else t.encode("latin-1") for t in teile)
+
     def bild(self):
         b, h = self.groesse()
-        teile = []
-        for y in range(0, h, 200):      # in Streifen, weil eine Antwort des X-Servers begrenzt ist
-            teile.append(self.w.get_image(0, y, b, min(200, h - y), X.ZPixmap, 0xffffffff).data)
-        return png(b, h, b"".join(t if isinstance(t, bytes) else t.encode("latin-1") for t in teile))
+        return png(b, h, self.ausschnitt(0, 0, b, h))
 
     def hin(self, x, y):
         b, h = self.groesse()
@@ -176,11 +180,13 @@ class Stelle:
 
     programme(): {Kennung: Name}, jetzt erlaubt. oeffne(kennung, datei) startet eines davon.
     hand(): die Hand auf dem Bildschirm, der dem Helfer gehört. melde(text) schreibt ins Protokoll, genau(text) nur ins genaue.
+    sage(text, ort): zeigt der Person einen Satz, ort ist (x, y) auf ihrem Bildschirm oder None. ganz: Der Bildschirm ist ihr eigener.
     darf(was): „sehen“ (Bildschirmfotos, Fenstertitel) und „handeln“ (Maus und Tastatur) lassen sich einzeln verbieten.
     """
 
-    def __init__(self, horcher, programme, oeffne, hand, melde, genau=None, darf=lambda was: True):
+    def __init__(self, horcher, programme, oeffne, hand, melde, genau=None, darf=lambda was: True, sage=None, ganz=False):
         self.horcher, self.programme, self.oeffne, self.hand, self.melde, self.genau, self.darf = horcher, programme, oeffne, hand, melde, genau or melde, darf
+        self.sage, self.ganz, self.gesagt = sage, ganz, 0
         self.schloss = threading.Lock()
 
     def laufe(self):
@@ -217,6 +223,25 @@ class Stelle:
         finally:
             s.close()
 
+    def sprich(self, was, *a):
+        """Ein Satz an die Person, auf Wunsch mit einem Rahmen um die Stelle, um die es geht."""
+        ort = None
+        if was == "zeige":
+            if not self.ganz:
+                raise ValueError("Auf dem Bildschirm der Person etwas zeigen geht nur in der Freigabestufe „Alles“.")
+            if len(a) < 3 or not all(re.fullmatch(r"\d{1,5}", z) for z in a[:2]):
+                raise ValueError("So geht es: rastona-ki zeige X Y TEXT")
+            ort = [int(a[0]), int(a[1])]
+        text = " ".join(a[2 if ort else 0:]).strip()
+        if not text:
+            raise ValueError("Es fehlt der Text.")
+        if time.monotonic() - self.gesagt < 1:
+            raise ValueError("Bitte langsamer: höchstens ein Satz in der Sekunde.")
+        self.gesagt = time.monotonic()
+        self.sage(text[:600], ort)
+        self.genau(f"sagt: {text[:600]}")
+        return {"text": ""}
+
     def tue(self, was, *a):
         braucht = "sehen" if was in ("bild", "fenster") else "handeln" if was in ("klick", "ziehe", "rolle", "tippe", "taste") else ""
         if braucht and not self.darf(braucht):
@@ -238,6 +263,8 @@ class Stelle:
             return {"png": base64.b64encode(self.hand().bild()).decode()}
         if was == "fenster" and not a:
             return {"text": "\n".join(self.hand().fenster()) or "Kein Fenster offen."}
+        if self.sage and was in ("sage", "zeige"):
+            return self.sprich(was, *a)
         zahlen = [int(z) for z in a if re.fullmatch(r"-?\d{1,5}", z)]
         if was == "klick" and len(zahlen) == 2 and len(a) in (2, 3):
             self.hand().klick(*zahlen, *a[2:])
