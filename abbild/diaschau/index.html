@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!-- Läuft im Installationsprogramm, während die Dateien kopiert werden. Die Sprache steht hinter dem # der Adresse (locale=de). -->
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0 }
+body { width: 752px; height: 442px; overflow: hidden; background: linear-gradient(#07131ccc, #07131ccc), url(grund.png) center/cover; color: #fff; font: 17px/1.45 Ubuntu, sans-serif }
+section { position: absolute; inset: 0; display: flex; align-items: center; gap: 30px; padding: 30px 62px 56px; opacity: 0; transition: opacity .6s }
+section.an { opacity: 1 }
+section div { flex: 1 }
+h1 { font-size: 27px; line-height: 1.2; font-weight: 500; margin-bottom: 12px }
+p { color: #d5dcec }
+img { width: 350px; max-height: 320px; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px #0009 }
+img.hoch { width: 250px }
+button { position: absolute; top: 180px; width: 40px; height: 60px; border: 0; border-radius: 8px; background: #0006; color: #fff; font-size: 26px; cursor: pointer }
+#vor { right: 10px } #zurueck { left: 10px }
+#punkte { position: absolute; bottom: 20px; width: 100%; text-align: center; letter-spacing: 8px; font-size: 13px; color: #7fe3d2 }
+</style>
+<body>
+<button id="zurueck">‹</button><button id="vor">›</button><div id="punkte"></div>
+<script>
+// Je Sprache: [Überschrift, Text] in der Reihenfolge von BILDER
+var BILDER = ["", "anfang.png", "ablage.png", "dateien.png", "leichter.png", ""], HOCH = { "ablage.png": 1 };
+var TEXTE = {
+  de: [["Rastona wird eingerichtet", "Das dauert eine Weile. Du musst nichts tun. Lass den Computer so lange an."],
+    ["Neu am Computer?", "„Erste Schritte“ zeigt dir Maus, Tastatur und Fenster. Du übst gleich mit."],
+    ["Vieles auf einmal kopieren", "Rastona merkt sich, was du kopiert hast. Mit Win + V wählst du aus, was du einfügen willst."],
+    ["Deine Dateien", "Fotos, Musik und Texte findest du im Programm „Dateien“."],
+    ["Leichter bedienen", "Größere Schrift, mehr Kontrast, Lupe: Stell ein, was dir hilft."],
+    ["Gleich geht es los", "Nach dem Neustart meldest du dich mit deinem Passwort an. Unter Rastona arbeitet Linux Mint. Dessen Oberfläche Cinnamon kannst du beim Anmelden auch wählen."]],
+  en: [["Rastona is being set up", "This takes a while. There is nothing you need to do. Just leave the computer on."],
+    ["New to computers?", "“First steps” shows you the mouse, the keyboard and windows. You practise right away."],
+    ["Copy many things at once", "Rastona remembers what you copied. Press Win + V to choose what to paste."],
+    ["Your files", "Find photos, music and documents in the “Files” program."],
+    ["Easier to use", "Larger text, more contrast, a magnifier: turn on what helps you."],
+    ["Almost there", "After the restart, sign in with your password. Linux Mint works underneath Rastona. You can also choose its Cinnamon desktop when signing in."]],
+  es: [["Rastona se está instalando", "Tarda un rato. No tienes que hacer nada. Deja el ordenador encendido."],
+    ["¿Nuevo con el ordenador?", "Los primeros pasos te enseñan el ratón, el teclado y las ventanas. Practicas enseguida."],
+    ["Copia muchas cosas a la vez", "Rastona recuerda lo que has copiado. Con Win + V eliges qué quieres pegar."],
+    ["Tus archivos", "En el programa de archivos encuentras fotos, música y textos."],
+    ["Más fácil de usar", "Letra más grande, más contraste, lupa: activa lo que te ayude."],
+    ["Ya casi está", "Después de reiniciar, entras con tu contraseña. Debajo de Rastona funciona Linux Mint. Al entrar también puedes elegir su escritorio Cinnamon."]],
+  fr: [["Rastona s’installe", "Cela prend un moment. Tu n’as rien à faire. Laisse l’ordinateur allumé."],
+    ["Tu débutes ?", "Les premiers pas te montrent la souris, le clavier et les fenêtres. Tu t’exerces tout de suite."],
+    ["Copier plusieurs choses", "Rastona retient ce que tu as copié. Avec Win + V, tu choisis ce que tu veux coller."],
+    ["Tes fichiers", "Tu trouves photos, musique et textes dans le programme des fichiers."],
+    ["Plus facile à utiliser", "Texte plus grand, plus de contraste, loupe : active ce qui t’aide."],
+    ["C’est bientôt prêt", "Après le redémarrage, connecte-toi avec ton mot de passe. Sous Rastona, c’est Linux Mint qui travaille. Tu peux aussi choisir son bureau Cinnamon à la connexion."]],
+  it: [["Rastona si sta installando", "Ci vuole un po’. Non devi fare nulla. Lascia acceso il computer."],
+    ["Nuovo al computer?", "I primi passi ti mostrano mouse, tastiera e finestre. Ti eserciti subito."],
+    ["Copia più cose insieme", "Rastona ricorda ciò che hai copiato. Con Win + V scegli che cosa incollare."],
+    ["I tuoi file", "Foto, musica e testi si trovano nel programma dei file."],
+    ["Più facile da usare", "Testo più grande, più contrasto, lente: attiva ciò che ti aiuta."],
+    ["Ci siamo quasi", "Dopo il riavvio accedi con la tua password. Sotto Rastona lavora Linux Mint. All’accesso puoi scegliere anche il suo desktop Cinnamon."]],
+  pl: [["Rastona się instaluje", "To chwilę potrwa. Nie musisz nic robić. Zostaw komputer włączony."],
+    ["Pierwszy raz przy komputerze?", "Pierwsze kroki pokażą ci mysz, klawiaturę i okna. Od razu poćwiczysz."],
+    ["Kopiuj wiele rzeczy naraz", "Rastona pamięta, co zostało skopiowane. Win + V pozwala wybrać, co wkleić."],
+    ["Twoje pliki", "Zdjęcia, muzykę i teksty znajdziesz w programie do plików."],
+    ["Łatwiejsza obsługa", "Większy tekst, mocniejszy kontrast, lupa: włącz to, co ci pomaga."],
+    ["Już prawie gotowe", "Po ponownym uruchomieniu zaloguj się swoim hasłem. Pod Rastona działa Linux Mint. Przy logowaniu możesz też wybrać jego pulpit Cinnamon."]],
+  tr: [["Rastona kuruluyor", "Bu biraz sürer. Bir şey yapman gerekmez. Bilgisayarı açık bırak."],
+    ["Bilgisayarda yeni misin?", "İlk adımlar sana fareyi, klavyeyi ve pencereleri gösterir. Hemen alıştırma yaparsın."],
+    ["Aynı anda çok şey kopyala", "Rastona kopyaladıklarını hatırlar. Win + V ile neyi yapıştıracağını seçersin."],
+    ["Dosyaların", "Fotoğrafları, müzikleri ve metinleri dosya programında bulursun."],
+    ["Daha kolay kullanım", "Daha büyük yazı, daha güçlü kontrast, büyüteç: sana yardım edeni aç."],
+    ["Az kaldı", "Yeniden başlattıktan sonra parolanla oturum aç. Rastona'nın altında Linux Mint çalışır. Oturum açarken onun Cinnamon masaüstünü de seçebilirsin."]]
+};
+var m = /locale=([a-z]{2})/.exec(decodeURIComponent(location.hash)), t = TEXTE[m && m[1]] || TEXTE.en, nr = 0, teile = [], uhr;
+t.forEach(function (x, i) {
+  var s = document.createElement("section"), d = document.createElement("div"), h = document.createElement("h1"), p = document.createElement("p");
+  h.textContent = x[0]; p.textContent = x[1]; d.appendChild(h); d.appendChild(p); s.appendChild(d);
+  if (BILDER[i]) { var b = document.createElement("img"); b.src = BILDER[i]; if (HOCH[BILDER[i]]) b.className = "hoch"; s.appendChild(b); }
+  document.body.insertBefore(s, document.body.firstChild); teile.push(s);
+});
+function zeige(n) {
+  nr = (n + teile.length) % teile.length;
+  teile.forEach(function (s, i) { s.className = i == nr ? "an" : ""; });
+  document.getElementById("punkte").textContent = teile.map(function (_, i) { return i == nr ? "●" : "○"; }).join("");
+  clearTimeout(uhr); uhr = setTimeout(function () { zeige(nr + 1); }, 20000);
+}
+document.getElementById("vor").onclick = function () { zeige(nr + 1); };
+document.getElementById("zurueck").onclick = function () { zeige(nr - 1); };
+zeige(0);
+</script>
