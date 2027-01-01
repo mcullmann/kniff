@@ -4,6 +4,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -169,10 +170,33 @@ class Autostart(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             o = Path(t, "autostart")
             o.mkdir()
-            for name, mehr in (("eins", ""), ("mintwelcome", ""), ("picom", ""), ("nur", "OnlyShowIn=X-Cinnamon;\n"), ("nicht", "NotShowIn=Rastona;\n")):
+            for name, mehr in (("eins", ""), ("picom", ""), ("nur", "OnlyShowIn=X-Cinnamon;\n"), ("nicht", "NotShowIn=Rastona;\n")):
                 (o / f"{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n{mehr}")
             with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": t, "XDG_CONFIG_DIRS": t}):
                 self.assertEqual([n for n, _ in programme.autostartliste()], ["eins.desktop"])
+
+    def test_begruessung_von_mint_ruht(self):
+        from types import SimpleNamespace as N
+        from rastona import auskunft, fremdstarter, programme
+        self.assertIn("mintwelcome.desktop", fremdstarter.RUHT)
+        with tempfile.TemporaryDirectory() as t:
+            o = Path(t, "autostart")
+            o.mkdir()
+            for name in ("eins", "mintwelcome"):
+                (o / f"{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=touch {t}/{name}\n")
+            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": t, "XDG_CONFIG_DIRS": t}):
+                programme.autostart(fremdstarter.RUHT)
+                ich = N(r=N(gemerkt={}), start_dazu=[], kern=N(gesten=N(da=False), programme=N(alle={})))
+                zeilen = []
+                auskunft.Auskunft.l_autostart(ich, zeilen.extend)
+            for _ in range(50):
+                if Path(t, "eins").exists():
+                    break
+                time.sleep(0.1)
+            self.assertTrue(Path(t, "eins").exists())
+            self.assertFalse(Path(t, "mintwelcome").exists())
+            self.assertIn("eins.desktop", [z.get("id") for z in zeilen])
+            self.assertNotIn("mintwelcome.desktop", [z.get("id") for z in zeilen])
 
 
 if __name__ == "__main__":

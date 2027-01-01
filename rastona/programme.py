@@ -321,8 +321,6 @@ def autostartliste():
                 continue
             if p.name in ("picom.desktop", "compton.desktop"):   # den startet die Sitzung selbst
                 continue
-            if p.name == "mintwelcome.desktop":     # Die Begrüßung von Linux Mint läge über „Erste Schritte“ und erklärt Cinnamon; im Startmenü steht sie weiter.
-                continue
             aus.append((p.name, i))
     return aus
 

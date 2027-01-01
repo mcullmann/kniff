@@ -2376,7 +2376,7 @@ def main():
     QTimer.singleShot(4500, k.melde_mitgebrachtes)
     if os.environ.pop("RASTONA_AUTOSTART", ""):
         QTimer.singleShot(2500, lambda: k.werk.geschieht("anmelden"))
-        QTimer.singleShot(1500, lambda: programme.autostart(k.regelung.gemerkt.get("autostart.aus", []), k.auskunft.start_dazu, k.gesten.da))
+        QTimer.singleShot(1500, lambda: programme.autostart([*k.regelung.gemerkt.get("autostart.aus", []), *fremdstarter.RUHT], k.auskunft.start_dazu, k.gesten.da))
         QTimer.singleShot(2800, k.setups.angemeldet)
     else:
         k.setups.angefangen = True      # nur neu geladen: Die Fenster sind alle noch da
