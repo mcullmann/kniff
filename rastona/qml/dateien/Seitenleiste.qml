@@ -6,6 +6,7 @@ Flickable {
     property var blick
     property var fenster
     property var menue
+    property var inhalt
     contentHeight: spalte.height + 12
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -81,17 +82,20 @@ Flickable {
                                     const p = mapToItem(null, m.x, m.y);
                                     s.menue.zeige([{ name: "Öffnen", zeichen: "ordner", fett: true, tu: () => s.fenster.oeffneEintrag(d, false) }, { name: "In neuem Reiter öffnen", zeichen: "neureiter", tu: () => s.fenster.oeffneEintrag(d, true) },
                                                    { name: "In neuem Fenster öffnen", zeichen: "fenster", tu: () => D.fensterFuer(d.uri) },
-                                                   d.favorit ? { name: "Kein Lieblingsordner mehr", zeichen: "stern", tu: () => D.favorit(d.uri, false) } : null,
+                                                   d.favorit ? { name: "Link umbenennen", zeichen: "umbenennen", tu: () => s.inhalt.nenneLink(d) } : null,
+                                                   d.favorit ? { name: d.netz ? "Link entfernen" : "Kein Lieblingsordner mehr", zeichen: "stern", tu: () => D.favorit(d.uri, false) } : null,
+                                                   d.netzdazu ? { name: "Netzlaufwerk hinzufügen …", zeichen: "plus", tu: () => s.inhalt.netzlaufwerk() } : null,
                                                    d.voll !== undefined ? { name: "Was füllt das Laufwerk?", zeichen: "kacheln", tu: () => D.fresser(d.uri) } : null,
                                                    d.windows ? { name: "Von Windows umziehen", zeichen: "runterladen", tu: () => D.umzug(d.uri) } : null,
-                                                   d.raus ? { name: d.geheim ? "Schließen" : "Auswerfen", zeichen: d.geheim ? "schloss" : "auswerfen", tu: () => D.wirfAus(d.uri) } : null], p.x, p.y);
+                                                   d.raus ? { name: d.geheim ? "Schließen" : d.netz ? "Verbindung trennen" : "Auswerfen", zeichen: d.geheim ? "schloss" : "auswerfen", tu: () => D.wirfAus(d.uri) } : null], p.x, p.y);
                                 } else {
                                     s.fenster.oeffneEintrag(d, m.button === Qt.MiddleButton);
                                 }
                             }
                         }
+                        Erklaerung { visible: em.containsMouse && !!e.modelData.netz; text: e.modelData.adresse || "" }
                         Erklaerung { visible: em.containsMouse && e.balken; text: e.modelData.frei || "" }
-                        Taster { id: raus; visible: !!e.modelData.raus; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } hoehe: 26; zeichen: e.modelData.geheim ? "schloss" : "auswerfen"; hilfe: e.modelData.geheim ? "Geheimfach schließen" : "Auswerfen"; onClicked: D.wirfAus(e.modelData.uri) }
+                        Taster { id: raus; visible: !!e.modelData.raus; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } hoehe: 26; zeichen: e.modelData.geheim ? "schloss" : "auswerfen"; hilfe: e.modelData.geheim ? "Geheimfach schließen" : e.modelData.netz ? "Verbindung trennen" : "Auswerfen"; onClicked: D.wirfAus(e.modelData.uri) }
                         DropArea {
                             id: ziel
                             anchors.fill: parent

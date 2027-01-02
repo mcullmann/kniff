@@ -62,6 +62,12 @@ Item {
     function verbinde() {
         dialog.frage({ zeichen: "welt", titel: "Mit Server verbinden", text: "Adresse mit Art davor: smb://, sftp://, ftp:// oder davs://", feld: "sftp://rechner/ordner", ja: "Verbinden", pruefe: t => blick.geheZuText(t) || "" });
     }
+    function netzlaufwerk() {
+        dialog.frage({ zeichen: "welt", titel: "Netzlaufwerk hinzufügen", text: "Schreib erst den Computer, dann einen Schrägstrich, dann den Ordner. Rastona merkt sich nur die Adresse, nie dein Passwort.", feld: "Zum Beispiel: nas/Bilder", ja: "Hinzufügen", pruefe: t => D.neuerNetzlink(blick, t) });
+    }
+    function nenneLink(d) {
+        dialog.frage({ zeichen: "umbenennen", titel: "Wie soll der Link heißen?", text: "Der Ordner selbst behält seinen Namen.", feld: "Neuer Name", wert: d.name, ja: "Umbenennen", pruefe: t => D.nenneLink(d.uri, t) });
+    }
     function tippePfad() { pfad.tippe(); }
     function sucheAn() { suche.forceActiveFocus(); suche.selectAll(); }
     function oeffne(neu) {
@@ -115,7 +121,7 @@ Item {
     function mehrmenue() {
         const m = id => befehle.menue(id);
         return [{ name: "Alles auswählen", zeichen: "haken", taste: "Strg+A", aus: start, tu: () => blick.waehleAlle() },
-                Object.assign(m("fensterneu"), {}), Object.assign(m("versteckte"), { zeichen: "", haken: D.werte.versteckte }), m("fresser"), { trenner: true },
+                Object.assign(m("fensterneu"), {}), Object.assign(m("versteckte"), { zeichen: "", haken: D.werte.versteckte }), m("fresser"), m("netzlaufwerk"), { trenner: true },
                 fenster.blatt.felder.length !== 2 ? m("halbieren") : null, fenster.blatt.felder.length < 4 ? m("vierteln") : null, fenster.geteilt ? m("eins") : null, { trenner: true }]
             .concat(bastler ? [m("palette"), fenster.drueben ? m("vergleich") : null,
                                { name: "Werkzeuge", zeichen: "zahnrad", unter: ["filter", "muster", "umkehren", "doppelte", "zeile", "terminal", "spalten", "server", "verwalter"].map(m) }, { trenner: true }] : [])
@@ -135,6 +141,7 @@ Item {
                          { name: "Sortieren", zeichen: "sortieren", unter: sortiermenue() }, { trenner: true },
                          D.ruecknahme ? { name: "Rückgängig: " + D.ruecknahme, zeichen: "widerruf", taste: "Strg+Z", tu: () => D.nimmZurueck() } : null,
                          { name: "Neu laden", zeichen: "neustart", taste: "F5", tu: () => b.neuLaden() },
+                         pfad.merkbar ? { name: pfad.gemerkt ? "Kein Lieblingsordner mehr" : "Zu den Lieblingsordnern", zeichen: "stern", tu: () => D.favorit(b.uri, !pfad.gemerkt) } : null,
                          bastler ? { name: "Werkzeuge", zeichen: "zahnrad", unter: ["terminal", "einverknuepfen", "filter", "muster", "doppelte", "server", "verwalter"].map(k => befehle.menue(k)) } : null,
                          { name: "Eigenschaften", zeichen: "info", tu: eigenschaften }], x, y);
             return;
@@ -161,7 +168,7 @@ Item {
             { name: "Weitere", zeichen: "mehr", unter: [
                 ordner ? { name: "In neuem Reiter öffnen", zeichen: "neureiter", tu: () => oeffne(true) } : null,
                 ordner && eins ? { name: "In neuem Fenster öffnen", zeichen: "fenster", tu: () => D.fensterFuer(z.uri) } : null,
-                ordner && eins ? { name: D.werte.favoriten.includes(z.uri) ? "Kein Lieblingsordner mehr" : "Zu den Lieblingsordnern", zeichen: "stern", tu: () => D.favorit(z.uri, !D.werte.favoriten.includes(z.uri)) } : null,
+                ordner && eins ? { name: D.gemerkt(z.uri) ? "Kein Lieblingsordner mehr" : "Zu den Lieblingsordnern", zeichen: "stern", tu: () => D.favorit(z.uri, !D.gemerkt(z.uri)) } : null,
                 ordner ? { farben: f => D.faerbe(uris, f) } : null,
                 z.gruppe === "bild" && eins ? { name: "Als Hintergrundbild", zeichen: "bild", tu: () => D.alsHintergrund(z.uri) } : null,
                 !gewaehlt.some(e => e.ordner) ? { name: "Ans Handy schicken", zeichen: "handy", tu: () => D.ansHandy(uris) } : null,
@@ -286,6 +293,7 @@ Item {
         blick: i.blick
         fenster: i.fenster
         menue: karte
+        inhalt: i
         visible: !i.nackt && !(i.fenster && i.fenster.width < (flaechenkarte.zwei ? 760 : 620))
         width: visible ? Math.max(170, Math.min(D.werte.leiste, 340)) : i.nackt ? 0 : 8
         anchors { top: werkzeug.bottom; bottom: fuss.top }

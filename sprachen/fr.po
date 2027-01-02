@@ -743,7 +743,7 @@ msgstr "Ça n’a pas marché."
 msgid "kein System-Bus"
 msgstr "pas de bus système"
 
-#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WOrdner.qml rastona/qml/WPasswort.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
+#: rastona/auskunft.py rastona/backupwache.py rastona/daten/anleitungen.json rastona/downloads.py rastona/haus.py rastona/qml/Papierkorb.qml rastona/qml/Schreibtisch.qml rastona/qml/Startmenue.qml rastona/qml/Symbol.qml rastona/qml/WHaus.qml rastona/qml/WOrdner.qml rastona/qml/WPasswort.qml rastona/qml/anfang/Klassenzimmer.qml rastona/qml/backup/Backup.qml rastona/qml/dateien/Flaeche.qml rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Kasten.qml rastona/qml/dateien/Seitenblick.qml rastona/qml/dateien/Seitenleiste.qml rastona/qml/einstellungen/Setupliste.qml rastona/qml/einstellungen/Stellzeile.qml rastona/qml/einstellungen/Tasten.qml rastona/qml/verschluesseln/Verschluesseln.qml rastona/qml/webseiten/Webseiten.qml rastona/setupwerk.py rastona/tasten.py rastona/terminal.py
 msgid "Öffnen"
 msgstr "Ouvrir"
 
@@ -886,7 +886,7 @@ msgstr "Il démarre dès que tu actives le mode jeu."
 msgid "Auswählen …"
 msgstr "Choisir …"
 
-#: rastona/auskunft.py rastona/qml/NeuesMehr.qml rastona/qml/WDienste.qml rastona/qml/WServer.qml rastona/qml/einstellungen/Bildschirme.qml
+#: rastona/auskunft.py rastona/qml/NeuesMehr.qml rastona/qml/WDienste.qml rastona/qml/WServer.qml rastona/qml/dateien/Inhalt.qml rastona/qml/einstellungen/Bildschirme.qml
 msgid "Hinzufügen"
 msgstr "Ajouter"
 
@@ -1090,7 +1090,7 @@ msgstr "Quelque chose ne marche pas"
 msgid "Rastona sieht nach, woran es liegt."
 msgstr "Rastona cherche d’où ça vient."
 
-#: rastona/auskunft.py rastona/qml/KiFeld.qml rastona/qml/handy/Handy.qml
+#: rastona/auskunft.py rastona/qml/KiFeld.qml rastona/qml/dateien/Flaeche.qml rastona/qml/handy/Handy.qml
 msgid "Fehler suchen"
 msgstr "Chercher le problème"
 
@@ -3314,6 +3314,32 @@ msgstr "Dossier personnel"
 msgid "Netzwerk"
 msgstr "Réseau"
 
+#. {0} = rechner
+#: rastona/dateien.py
+msgid "Den Computer „{0}“ findet dein Rechner nicht. Ist der Name richtig geschrieben? Sonst nimm seine Adresse aus vier Zahlen, zum Beispiel smb://192.168.1.20/Bilder."
+msgstr "Ton ordinateur ne trouve pas l’ordinateur « {0} ». Le nom est-il bien écrit ? Sinon, prends son adresse à quatre nombres, par exemple smb://192.168.1.20/Images."
+
+#. {0} = rechner
+#: rastona/dateien.py
+msgid "Der Computer „{0}“ antwortet nicht. Ist er an und im selben Netz wie du?"
+msgstr "L’ordinateur « {0} » ne répond pas. Est-il allumé et dans le même réseau que toi ?"
+
+#. {0} = rechner
+#: rastona/dateien.py
+msgid "Der Computer „{0}“ verrät nicht, welche Ordner er hat. Kennst du den Namen von einem? Dann tipp ihn hier ein."
+msgstr "L’ordinateur « {0} » ne dit pas quels dossiers il a. Tu connais le nom d’un dossier ? Alors écris-le ici."
+
+#. {0} = ordner
+#. {1} = rechner
+#: rastona/dateien.py
+msgid "Einen Ordner „{0}“ gibt es auf „{1}“ nicht. Tipp den richtigen Namen ein."
+msgstr "Il n’y a pas de dossier « {0} » sur « {1} ». Écris le bon nom."
+
+#. {0} = rechner
+#: rastona/dateien.py
+msgid "„{0}“ hat die Anmeldung nicht angenommen. Versuch es noch einmal mit Name und Passwort, nicht als Gast."
+msgstr "« {0} » n’a pas accepté la connexion. Essaie encore avec un nom et un mot de passe, pas comme invité."
+
 #: rastona/dateien.py
 msgid "Treffer"
 msgstr "résultat(s)"
@@ -3362,6 +3388,10 @@ msgstr "rastona : réglages de Fichiers non enregistrés :"
 msgid "Lieblingsordner"
 msgstr "Dossiers préférés"
 
+#: rastona/dateien.py rastona/fehlersuche.py
+msgid "Netzlaufwerke"
+msgstr "Disques réseau"
+
 #: rastona/dateien.py rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Rechte.qml
 msgid "Etiketten"
 msgstr "Étiquettes"
@@ -3373,6 +3403,10 @@ msgstr "Coffres"
 #: rastona/dateien.py rastona/daten/system.json rastona/qml/dateien/Startseite.qml
 msgid "Laufwerke"
 msgstr "Disques"
+
+#: rastona/dateien.py
+msgid "Du bist nicht angemeldet."
+msgstr "Tu n’es pas connecté."
 
 #: rastona/dateien.py
 msgid "Verbindung abgebrochen."
@@ -3415,6 +3449,10 @@ msgstr "Bonsoir"
 #: rastona/dateien.py
 msgid "Hallo"
 msgstr "Bonjour"
+
+#: rastona/dateien.py
+msgid "Schreib erst den Computer, dann einen Schrägstrich, dann den Ordner."
+msgstr "Écris d’abord l’ordinateur, puis une barre oblique, puis le dossier."
 
 #: rastona/dateien.py
 msgid "Dieser Starter ist gesperrt. Unter „Eigenschaften“ kannst du ihn erlauben."
@@ -6948,6 +6986,38 @@ msgid "Was du endgültig löschst oder ersetzt, holt Strg + Z nicht zurück."
 msgstr "Ce que tu supprimes pour de bon ou remplaces, Ctrl + Z ne le ramène pas."
 
 #: rastona/daten/anleitungen.json
+msgid "Netzlaufwerk als Link merken"
+msgstr "Garder un disque réseau comme lien"
+
+#: rastona/daten/anleitungen.json
+msgid "Ein Ordner auf einem anderen Rechner steht links in „Dateien“ bereit."
+msgstr "Un dossier sur un autre ordinateur t’attend à gauche dans « Fichiers »."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne „Dateien“ und klick oben rechts auf die drei Punkte."
+msgstr "Ouvre « Fichiers » et clique en haut à droite sur les trois points."
+
+#: rastona/daten/anleitungen.json
+msgid "Wähle „Netzlaufwerk hinzufügen …“ und schreib Computer und Ordner, zum Beispiel nas/Bilder."
+msgstr "Choisis « Ajouter un disque réseau … » et écris l’ordinateur et le dossier, par exemple nas/Images."
+
+#: rastona/daten/anleitungen.json
+msgid "Gib Name und Passwort vom anderen Rechner ein."
+msgstr "Entre le nom et le mot de passe de l’autre ordinateur."
+
+#: rastona/daten/anleitungen.json
+msgid "Der Link steht jetzt links. Mit dem Zeichen daneben trennst du die Verbindung."
+msgstr "Le lien est maintenant à gauche. Le symbole à côté coupe la liaison."
+
+#: rastona/daten/anleitungen.json
+msgid "Rastona speichert nur die Adresse. Nach dem Trennen fragt es wieder nach dem Passwort."
+msgstr "Rastona n’enregistre que l’adresse. Après la coupure, il redemande le mot de passe."
+
+#: rastona/daten/anleitungen.json
+msgid "Dateien öffnen"
+msgstr "Ouvrir les fichiers"
+
+#: rastona/daten/anleitungen.json
 msgid "Ordner, Terminal und Browser in einem Fenster"
 msgstr "Dossiers, terminal et navigateur dans une fenêtre"
 
@@ -6966,10 +7036,6 @@ msgstr "Clique sur la petite flèche à côté du plus et choisis ce qui s’ajo
 #: rastona/daten/anleitungen.json
 msgid "Zieh einen Reiter heraus, wenn er ein eigenes Fenster werden soll."
 msgstr "Tire un onglet au dehors pour en faire une fenêtre à part."
-
-#: rastona/daten/anleitungen.json
-msgid "Dateien öffnen"
-msgstr "Ouvrir les fichiers"
 
 #: rastona/daten/anleitungen.json
 msgid "Webseiten als eigene Programme"
@@ -14366,6 +14432,26 @@ msgstr "J’appelle tout de suite ma banque."
 #: rastona/daten/kikurs.json
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Juste. Ensuite, change les mots de passe, garde les preuves et porte plainte."
+
+#: rastona/daten/neues.json
+msgid "Netzlaufwerke immer griffbereit"
+msgstr "Les disques réseau toujours à portée de main"
+
+#: rastona/daten/neues.json
+msgid "Ordner auf anderen Rechnern stehen in „Dateien“ jetzt links als Link."
+msgstr "Les dossiers d’autres ordinateurs sont maintenant des liens à gauche dans « Fichiers »."
+
+#: rastona/daten/neues.json
+msgid "Öffne so einen Ordner und klick auf den Stern neben dem Pfad."
+msgstr "Ouvre un tel dossier et clique sur l’étoile à côté du chemin."
+
+#: rastona/daten/neues.json
+msgid "Rastona merkt sich nur die Adresse. Nach Name und Passwort fragt es beim Verbinden."
+msgstr "Rastona ne retient que l’adresse. Il demande le nom et le mot de passe à la connexion."
+
+#: rastona/daten/neues.json
+msgid "Die Anmeldung an anderen Rechnern klappt wieder."
+msgstr "La connexion à d’autres ordinateurs marche de nouveau."
 
 #: rastona/daten/neues.json rastona/qml/Leiste.qml rastona/qml/Schreibtisch.qml rastona/qml/WidgetKarte.qml rastona/qml/Zeit.qml
 msgid "Widgets am Rand verstecken"
@@ -24132,10 +24218,6 @@ msgid "Ist er im selben WLAN wie der Rechner?"
 msgstr "Est-elle sur le même Wi-Fi que l’ordinateur ?"
 
 #: rastona/fehlersuche.py
-msgid "Netzlaufwerke"
-msgstr "Disques réseau"
-
-#: rastona/fehlersuche.py
 msgid "Der Ordner vom anderen Rechner oder NAS öffnet sich nicht"
 msgstr "Le dossier de l’autre ordinateur ou du NAS ne s’ouvre pas"
 
@@ -29683,7 +29765,7 @@ msgstr "Déjà téléchargé"
 msgid "{0} MB zum Laden"
 msgstr "{0} Mo à télécharger"
 
-#: rastona/qml/Diktat.qml rastona/qml/Sprachklappe.qml rastona/qml/WHaus.qml
+#: rastona/qml/Diktat.qml rastona/qml/Sprachklappe.qml rastona/qml/WHaus.qml rastona/qml/dateien/Flaeche.qml
 msgid "Noch einmal versuchen"
 msgstr "Réessayer"
 
@@ -33344,7 +33426,7 @@ msgstr "Cette connexion n’est pas chiffrée. Rastona ne l’utilise que chez t
 msgid "Favoriten ordnen"
 msgstr "Ranger les favoris"
 
-#: rastona/qml/WHaus.qml
+#: rastona/qml/WHaus.qml rastona/qml/dateien/Seitenleiste.qml
 msgid "Verbindung trennen"
 msgstr "Couper la liaison"
 
@@ -37616,6 +37698,10 @@ msgstr "Montrer les fichiers cachés"
 msgid "Was braucht hier Platz?"
 msgstr "Qu’est-ce qui prend de la place ici ?"
 
+#: rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Seitenleiste.qml
+msgid "Netzlaufwerk hinzufügen …"
+msgstr "Ajouter un disque réseau …"
+
 #: rastona/qml/dateien/Befehle.qml
 msgid "Ansicht: Kacheln"
 msgstr "Affichage : tuiles"
@@ -38051,6 +38137,10 @@ msgstr "Essaie un autre mot."
 msgid "Zieh Dateien hierher oder klick oben auf „Neu“."
 msgstr "Tire des fichiers ici ou clique en haut sur « Nouveau »."
 
+#: rastona/qml/dateien/Flaeche.qml
+msgid "Name des Ordners"
+msgstr "Nom du dossier"
+
 #: rastona/qml/dateien/Halbe.qml
 msgid "Etwas anderes hier zeigen"
 msgstr "Montrer autre chose ici"
@@ -38114,6 +38204,26 @@ msgstr "Faire confiance"
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Adresse mit Art davor: smb://, sftp://, ftp:// oder davs://"
 msgstr "Adresse avec son type devant : smb://, sftp://, ftp:// ou davs://"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Netzlaufwerk hinzufügen"
+msgstr "Ajouter un disque réseau"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Schreib erst den Computer, dann einen Schrägstrich, dann den Ordner. Rastona merkt sich nur die Adresse, nie dein Passwort."
+msgstr "Écris d’abord l’ordinateur, puis une barre oblique, puis le dossier. Rastona ne retient que l’adresse, jamais ton mot de passe."
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Zum Beispiel: nas/Bilder"
+msgstr "Par exemple : nas/Images"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Wie soll der Link heißen?"
+msgstr "Comment doit s’appeler le lien ?"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Der Ordner selbst behält seinen Namen."
+msgstr "Le dossier lui-même garde son nom."
 
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Dieser Ordner ist geschützt. Du darfst hier nichts löschen."
@@ -38209,6 +38319,14 @@ msgstr "Annuler : {0}"
 msgid "Strg+Z"
 msgstr "Ctrl+Z"
 
+#: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Seitenleiste.qml
+msgid "Kein Lieblingsordner mehr"
+msgstr "Ne plus être un dossier préféré"
+
+#: rastona/qml/dateien/Inhalt.qml
+msgid "Zu den Lieblingsordnern"
+msgstr "Ajouter aux dossiers préférés"
+
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Öffnen mit"
 msgstr "Ouvrir avec"
@@ -38244,14 +38362,6 @@ msgstr "Ouvrir dans un nouvel onglet"
 #: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Seitenleiste.qml
 msgid "In neuem Fenster öffnen"
 msgstr "Ouvrir dans une nouvelle fenêtre"
-
-#: rastona/qml/dateien/Inhalt.qml rastona/qml/dateien/Seitenleiste.qml
-msgid "Kein Lieblingsordner mehr"
-msgstr "Ne plus être un dossier préféré"
-
-#: rastona/qml/dateien/Inhalt.qml
-msgid "Zu den Lieblingsordnern"
-msgstr "Ajouter aux dossiers préférés"
 
 #: rastona/qml/dateien/Inhalt.qml
 msgid "Als Hintergrundbild"
@@ -38397,6 +38507,10 @@ msgid "Tasten in „Dateien“"
 msgstr "Touches dans « Fichiers »"
 
 #: rastona/qml/dateien/Kasten.qml
+msgid "Name oder Passwort stimmt nicht. Versuch es noch einmal."
+msgstr "Le nom ou le mot de passe est faux. Essaie encore une fois."
+
+#: rastona/qml/dateien/Kasten.qml
 msgid "Darf als Programm gestartet werden"
 msgstr "Peut être lancé comme programme"
 
@@ -38428,9 +38542,29 @@ msgstr "En invité, sans mot de passe"
 msgid "Arbeitsgruppe"
 msgstr "Groupe de travail"
 
+#: rastona/qml/dateien/Kasten.qml
+msgid "Passwort bis zum Abmelden merken"
+msgstr "Retenir le mot de passe jusqu’à la fin de la session"
+
 #: rastona/qml/dateien/Pfadzeile.qml
 msgid "Ort eintippen, zum Beispiel /home"
 msgstr "Taper un lieu, par exemple /home"
+
+#: rastona/qml/dateien/Pfadzeile.qml
+msgid "Nicht mehr links in der Leiste zeigen"
+msgstr "Ne plus montrer à gauche"
+
+#: rastona/qml/dateien/Pfadzeile.qml
+msgid "Links in der Leiste merken"
+msgstr "Garder à gauche"
+
+#: rastona/qml/dateien/Pfadzeile.qml
+msgid "Der Ordner steht jetzt links in der Leiste."
+msgstr "Le dossier est maintenant dans la liste à gauche."
+
+#: rastona/qml/dateien/Pfadzeile.qml
+msgid "Der Ordner steht nicht mehr links in der Leiste."
+msgstr "Le dossier n’est plus dans la liste à gauche."
 
 #: rastona/qml/dateien/Rechte.qml
 msgid "Mit Komma getrennt, zum Beispiel: Schule, wichtig"
@@ -38489,6 +38623,14 @@ msgstr "Clique sur quelque chose et tu le vois ici."
 #: rastona/qml/dateien/Seitenblick.qml
 msgid "{0} ausgewählt"
 msgstr "{0} sélectionnés"
+
+#: rastona/qml/dateien/Seitenleiste.qml
+msgid "Link umbenennen"
+msgstr "Renommer le lien"
+
+#: rastona/qml/dateien/Seitenleiste.qml
+msgid "Link entfernen"
+msgstr "Enlever le lien"
 
 #: rastona/qml/dateien/Seitenleiste.qml
 msgid "Was füllt das Laufwerk?"

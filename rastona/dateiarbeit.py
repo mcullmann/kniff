@@ -6,6 +6,7 @@ Jeder Auftrag merkt sich, wie er sich rückgängig machen lässt.
 import errno
 import os
 import re
+import socket
 import threading
 import time
 from urllib.parse import unquote_to_bytes
@@ -46,6 +47,19 @@ def kinder(f, halt=None):
         aus.append((f.get_child(i.get_name()), i))
     e.close(None)
     return aus
+
+
+def erreicht(ziel, port, frist=4):
+    """"" wenn dort jemand annimmt, sonst „name“, „zu“ (abgelehnt) oder „still“ (keine Antwort)"""
+    try:
+        socket.create_connection((ziel, port), frist).close()
+        return ""
+    except socket.gaierror:
+        return "name"
+    except ConnectionRefusedError:
+        return "zu"
+    except (OSError, UnicodeError):
+        return "still"
 
 
 def klartext(e):

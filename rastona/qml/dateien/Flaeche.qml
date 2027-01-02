@@ -551,7 +551,20 @@ Item {
             }
         }
         T { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 17; font.weight: Font.DemiBold; text: !fl.blick ? "" : fl.blick.laedt ? "Einen Moment …" : fl.blick.fehler ? "Das geht gerade nicht" : fl.blick.suche ? "Nichts gefunden" : fl.blick.papierkorb ? "Der Papierkorb ist leer" : fl.blick.uri.startsWith("network:") ? "Keine anderen Computer gefunden" : "Hier ist noch nichts" }
-        T { anchors.horizontalCenter: parent.horizontalCenter; color: F.neben; text: !fl.blick || fl.blick.laedt ? "" : fl.blick.fehler || (fl.blick.sonderliste ? "Hier liegt nichts doppelt." : fl.blick.filter ? "Der Filter lässt gerade nichts durch." : fl.blick.suche ? "Versuch ein anderes Wort." : fl.blick.schreibbar ? "Zieh Dateien hierher oder klick oben auf „Neu“." : "") }
+        T { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, fl.width - 40, 520); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: F.neben; text: !fl.blick || fl.blick.laedt ? "" : fl.blick.fehler || (fl.blick.sonderliste ? "Hier liegt nichts doppelt." : fl.blick.filter ? "Der Filter lässt gerade nichts durch." : fl.blick.suche ? "Versuch ein anderes Wort." : fl.blick.schreibbar ? "Zieh Dateien hierher oder klick oben auf „Neu“." : "") }
+        // Eine Verbindung ins Netz ist gescheitert: gleich hier weitermachen können
+        Row {
+            visible: !!fl.blick && fl.blick.netzhilfe === "ordner"
+            anchors.horizontalCenter: parent.horizontalCenter; topPadding: 8; spacing: 8
+            Feld { id: freigabe; width: Math.min(260, fl.width - 150); placeholderText: "Name des Ordners"; Accessible.name: "Name des Ordners"; onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); } onAccepted: fl.blick.oeffneFreigabe(text) }
+            Knopf { text: "Öffnen"; betont: true; enabled: freigabe.text.trim() !== ""; onClicked: fl.blick.oeffneFreigabe(freigabe.text) }
+        }
+        Row {
+            visible: !!fl.blick && fl.blick.netzhilfe !== ""
+            anchors.horizontalCenter: parent.horizontalCenter; topPadding: 8; spacing: 8
+            Knopf { text: "Noch einmal versuchen"; onClicked: fl.blick.neuLaden() }
+            Knopf { text: "Fehler suchen"; onClicked: D.fehlersuche() }
+        }
     }
     Timer {
         id: warte

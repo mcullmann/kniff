@@ -16,7 +16,11 @@ Popup {
     function eigenschaften(uri) { auf("eigenschaften", { titel: "Eigenschaften", uri: uri, ja: "Fertig" }); }
     function programme(uris, mime, name) { auf("programme", { titel: "Womit soll „" + name + "“ aufgehen?", uris: uris, mime: mime }); }
     function tasten() { auf("tasten", { titel: "Tasten in „Dateien“", ja: "Fertig" }); }
-    function anmeldung(a) { auf("anmeldung", { zeichen: "schloss", titel: "Anmelden", text: a.text, a: a, ja: a.wahl ? "" : "Verbinden" }); }
+    function anmeldung(a) {
+        art = "";           // Fragt der andere Rechner gleich noch einmal, beginnt das Formular neu, ohne das falsche Passwort.
+        auf("anmeldung", { zeichen: "schloss", titel: "Anmelden", text: a.text, a: a, ja: a.wahl ? "" : "Verbinden" });
+        if (a.nochmal) fehler = "Name oder Passwort stimmt nicht. Versuch es noch einmal.";
+    }
     function bestaetige() {
         if (art === "frage" && f.pruefe) { fehler = f.pruefe(feld.text.trim()); if (fehler) return; }
         else if (art === "frage" && f.tu) f.tu();
@@ -128,14 +132,16 @@ Popup {
         Column {
             id: am
             readonly property var a: p.f.a || ({})
-            readonly property var erstes: a.wahl ? null : a.mitName ? n1 : n3
+            readonly property var erstes: a.wahl ? null : a.mitName && !a.nochmal ? n1 : n3
             property bool gast: false
+            property bool merken: D.werte.wortmerken
             spacing: 10
-            function antwort() { return { name: n1.text, bereich: n2.text, wort: n3.text, gast: gast }; }
+            function antwort() { const w = { name: n1.text, bereich: n2.text, wort: n3.text, gast: gast }; if (a.merkbar && !gast) w.merken = merken; return w; }
             Haken { visible: !!am.a.gast; text: "Als Gast, ohne Passwort"; an: am.gast; onGeklickt: am.gast = !am.gast }
             Feld { id: n1; visible: !!am.a.mitName && !am.gast; width: parent.width; placeholderText: "Name"; text: am.a.name || "" ; onAccepted: n3.forceActiveFocus() }
             Feld { id: n2; visible: !!am.a.mitBereich && !am.gast; width: parent.width; placeholderText: "Arbeitsgruppe"; text: am.a.bereich || "" }
             Feld { id: n3; visible: !am.a.wahl && !am.gast; width: parent.width; placeholderText: "Passwort"; echoMode: TextInput.Password; onAccepted: p.bestaetige() }
+            Haken { visible: !!am.a.merkbar && !am.gast; text: "Passwort bis zum Abmelden merken"; an: am.merken; onGeklickt: am.merken = !am.merken }
             Repeater { model: am.a.wahl || []; Knopf { required property string modelData; required property int index; text: modelData; onClicked: { p.beantwortet = true; D.anmeldungFertig({ nummer: index }); p.close(); } } }
         }
     }

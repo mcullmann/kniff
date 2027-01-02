@@ -10,6 +10,9 @@ Rectangle {
     readonly property bool tippt: feld.activeFocus
     signal fertig()
     signal meldung(string t)
+    // Ein Klick auf den Stern merkt sich den geöffneten Ort als Link in der Seitenleiste, auch eine Freigabe im Netz.
+    readonly property bool merkbar: !!blick && !/^(rastona|trash|network):/.test(blick.uri)
+    readonly property bool gemerkt: merkbar && D.werte.favoriten !== undefined && D.gemerkt(blick.uri)
     function tippe() { kurz = !D.werte.pfadzeile; feld.forceActiveFocus(); feld.selectAll(); }
     function ende() { kurz = false; vorschlaege.close(); feld.text = blick ? blick.pfad : ""; fertig(); }
 
@@ -25,7 +28,7 @@ Rectangle {
     Flickable {
         id: rolle
         visible: !p.text
-        anchors { fill: parent; margins: 3 }
+        anchors { fill: parent; margins: 3; rightMargin: stern.visible ? 36 : 3 }
         clip: true
         interactive: false
         contentWidth: krumen.width
@@ -64,7 +67,7 @@ Rectangle {
         id: feld
         visible: p.text
         anchors.fill: parent
-        leftPadding: 13; rightPadding: 13; topPadding: 0; bottomPadding: 0
+        leftPadding: 13; rightPadding: stern.visible ? 38 : 13; topPadding: 0; bottomPadding: 0
         verticalAlignment: TextInput.AlignVCenter
         color: F.text; selectionColor: F.akzent; selectedTextColor: F.akzenttext
         placeholderText: "Ort eintippen, zum Beispiel /home"; placeholderTextColor: F.neben
@@ -85,6 +88,14 @@ Rectangle {
             const fehler = p.blick.geheZuText(vorschlaege.opened && vorschlaege.wahl >= 0 ? vorschlaege.liste[vorschlaege.wahl] : text);
             if (fehler) p.meldung(fehler); else p.ende();
         }
+    }
+    Taster {
+        id: stern
+        visible: p.merkbar && p.width > 150
+        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+        hoehe: 28; zeichen: p.gemerkt ? "sternvoll" : "stern"; schrift: p.gemerkt ? "#e9b320" : F.neben
+        hilfe: p.gemerkt ? "Nicht mehr links in der Leiste zeigen" : "Links in der Leiste merken"
+        onClicked: { const an = !p.gemerkt; D.favorit(p.blick.uri, an); p.meldung(an ? "Der Ordner steht jetzt links in der Leiste." : "Der Ordner steht nicht mehr links in der Leiste."); }
     }
     Popup {
         id: vorschlaege

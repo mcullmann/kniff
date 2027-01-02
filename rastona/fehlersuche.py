@@ -24,6 +24,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import auskunft, backup, diktat, einstellungen, handybild, handyhilfe, handyweb, ki, netzlage, server, system, windows  # noqa: E402
+from .dateiarbeit import erreicht  # noqa: E402
 from .handyhilfe import ACHTUNG, GUT, INFO, SCHLECHT, p  # noqa: E402
 
 PROBE = "example.org"       # Der Name ist genau für solche Zwecke da (RFC 2606). Dorthin gehen ein Aufruf ohne weitere Angaben und die Frage nach der Uhrzeit.
@@ -39,19 +40,6 @@ def lauf(*befehl, frist=8):
         return r.returncode, r.stdout, r.stderr
     except (OSError, subprocess.SubprocessError):
         return None, "", ""
-
-
-def erreicht(ziel, port, frist=4):
-    """"" wenn dort jemand annimmt, sonst „name“, „zu“ (abgelehnt) oder „still“ (keine Antwort)"""
-    try:
-        socket.create_connection((ziel, port), frist).close()
-        return ""
-    except socket.gaierror:
-        return "name"
-    except ConnectionRefusedError:
-        return "zu"
-    except (OSError, UnicodeError):
-        return "still"
 
 
 def baustein(funktion):

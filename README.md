@@ -170,7 +170,7 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 
 **Erste Schritte.** Auf einem neuen Konto öffnet sich nach jeder Anmeldung eine Startseite mit sieben Wegen: Lehrgang für Personen ohne Computererfahrung, Anleitungen für Personen, die Computer, aber nicht Rastona kennen, Kurs „Internet“, Kurs „KI und Betrug“, Einrichtung (Rundgang), Wörterbuch und Klassenzimmer für Schulen. Der Schalter „Dieses Fenster nach dem Anmelden zeigen“ beendet das selbsttätige Öffnen; unter Einstellungen → Tasten und Tipps lässt es sich jederzeit wieder einschalten. Bestehende Konten bleiben unverändert.
 
-**Anleitungen.** 67 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
+**Anleitungen.** 68 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
 
 ![Anleitungen: Startseite, Übersicht in zwei Skins, eine Anleitung](docs/bilder/anleitungen.png)
 
@@ -342,6 +342,8 @@ Jede Arbeitsfläche und jeder Bildschirm hat eine eigene Aufteilung. Verkleinert
 **Endlosband.** Für erfahrene Personen steht unter „Fenster ordnen“ eine fortlaufende Fensterreihe zur Wahl, von der zwei oder drei Fenster zugleich sichtbar sind. Win + ← / → blättert, mit Umschalt rückt das Fenster weiter. Die Vorgabe ist „Aus“.
 
 **Dateien.** Win + E öffnet den eigenen Dateimanager „Dateien“, der Farben und Rundungen des Skins auch bei geöffnetem Fenster sofort übernimmt. Er umfasst Reiter, eine Seitenleiste mit Laufwerken und deren Füllstand, eine Startseite, drei Ansichten (Kacheln, Liste, große Bilder), eine Vorschau an der Seite sowie eine Schnellansicht mit der Leertaste. Ordner lassen sich einfärben und als Lieblingsordner in die Seitenleiste aufnehmen. Der Schalter „Ordner | Pfad“ legt dauerhaft fest, ob der Ort als anklickbare Ordnerfolge oder als bearbeitbarer Text mit Vorschlägen erscheint; Strg + L öffnet das Textfeld einmalig. F1 zeigt alle Tasten.
+
+**Netzlaufwerke.** Ordner auf anderen Rechnern stehen in der Seitenleiste als Links bereit, auch ohne bestehende Verbindung. Gespeichert wird nur die Adresse; Name und Passwort fragt „Dateien“ beim Verbinden ab ([Einzelheiten](docs/netzlaufwerke.md)).
 
 Kopieren, Verschieben und Löschen laufen im Hintergrund mit Fortschrittsanzeige. Bei gleichen Namen fragt das Programm nach, statt zu überschreiben. Verschieben, Umbenennen, Kopieren und Löschen in den Papierkorb lassen sich mit Strg + Z zurücknehmen; ersetzte und endgültig gelöschte Dateien nicht.
 
@@ -934,7 +936,7 @@ Die Tests bilden jeden Skin mit den Randwerten jeder Option und prüfen Wirkung 
 
 ## Grenzen
 
-- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Ungeprüft sind USB-Datenträger, Netzwerkfreigaben, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
+- „Dateien“ ist auf einem virtuellen Bildschirm mit lokalen Ordnern bis 5000 Einträgen geprüft. Windows-Freigaben sind gegen Samba geprüft ([Einzelheiten](docs/netzlaufwerke.md)). Ungeprüft sind USB-Datenträger, Mobiltelefone und verschlüsselte Laufwerke. Ungeprüft sind außerdem das Öffnen mit Verwaltungsrechten und die Verbindung zu Servern. Die Suche vergleicht Dateinamen, Inhalte nur mit `inhalt:`, und endet nach 500 Treffern oder 25 Sekunden.
 - „Verschlüsseln“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft, Laufwerke mit nachgebildeten USB-Sticks in einer virtuellen Maschine. Ungeprüft sind echte Datenträger, BitLocker, eine verschlüsselte Systemplatte und der Ausdruck des Rettungszettels.
 - „Backup“ ist unter Ubuntu 24.04 mit restic 0.16.4 auf virtuellem Bildschirm und mit einem nachgebildeten USB-Stick in einer virtuellen Maschine geprüft, der Rückweg mit Timeshift 24.01 dort einschließlich Zurücksetzen und Neustart. Ungeprüft sind echte USB-Platten, Speicher im Netz und der Rückweg auf Fedora und Arch. Einzelheiten: [Backup und Rückweg](docs/backup.md#prüfstand)
 - „Fresser“ ist unter Ubuntu 24.04 auf virtuellem Bildschirm geprüft; die Summe für 191 526 Dateien stimmte mit `du` überein (3,7 Sekunden). Ungeprüft sind Festplatten mit mehreren Millionen Dateien, Btrfs mit Unterlaufwerken und Abbildern, komprimierende Dateisysteme sowie Programme aus Flatpak und Snap. Ordner ohne Leserecht sind nicht enthalten. Der Grafikspeicher wird nicht gemessen. Strg + Z holt auch ohne den Dienst `gvfs` aus dem Papierkorb zurück; die Anzeige des Papierkorbs in „Dateien“ setzt ihn voraus.

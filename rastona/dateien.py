@@ -3,6 +3,7 @@
 Alles, was dauern kann (Ordner lesen, kopieren, Vorschaubilder), läuft in Hintergrundfäden; das Fenster bleibt bedienbar.
 In QML heißt dieses Objekt „D“; jeder Reiter ist ein „Blick“ auf einen Ordner.
 """
+import errno
 import json
 import os
 import re
@@ -19,6 +20,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import gi
 from PyQt6.QtCore import QAbstractListModel, QByteArray, QKeyCombination, QMimeData, QModelIndex, QObject, QPoint, Qt, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
@@ -41,9 +43,10 @@ VORGABEN = {"pfadzeile": False, "ansicht": "kacheln", "groesse": 96, "spalte": "
             # ab hier: „Erweitert“
             "bastler": False, "einklick": False, "endungen": True, "ordnerzuerst": True, "dichte": "normal", "binaer": False, "zeitgenau": False, "ordnergroessen": False,
             "spalten": ["zeit", "typ", "umfang"], "elternspalten": False, "befehlszeile": False, "git": False, "gitvertraut": [], "jeordner": False, "ansichten": {}, "startort": START,
-            "wiederoeffnen": False, "reiter": [], "loeschfrage": False, "grundstaerke": 18, "vorschaubilder": True, "aktionen": [], "tasten": {}, "etiketten": {}, "terminal": ""}
+            "wiederoeffnen": False, "reiter": [], "loeschfrage": False, "grundstaerke": 18, "vorschaubilder": True, "aktionen": [], "tasten": {}, "etiketten": {}, "terminal": "", "linknamen": {}, "wortmerken": False}
 SPALTEN = ("zeit", "erstellt", "typ", "endung", "umfang", "rechte", "besitzer", "etikett")
 ETIKETT = "rastona:etikett/"
+NETZARTEN = {"smb": 445, "sftp": 22, "ssh": 22, "ftp": 21, "ftps": 990, "dav": 80, "davs": 443, "nfs": 2049, "afp": 548}       # Art der Adresse und üblicher Anschluss
 ORDNERFARBEN = {"rot": "#e5484d", "orange": "#f0872c", "gelb": "#e9b320", "gruen": "#2f9e62", "tuerkis": "#17a2a8", "blau": "#3b7ff0", "lila": "#8a5cf0", "rosa": "#e0559a", "grau": "#7b8794"}
 BESONDERE = (("DIRECTORY_DESKTOP", "Schreibtisch", "monitor", "#17a2a8"), ("DIRECTORY_DOCUMENTS", "Dokumente", "blatt", "#3b7ff0"),
              ("DIRECTORY_DOWNLOAD", "Downloads", "runterladen", "#2f9e62"), ("DIRECTORY_PICTURES", "Bilder", "bild", "#e0559a"),
@@ -92,6 +95,39 @@ def lokal(uri):
     return Gio.File.new_for_uri(uri).get_path() or ""
 
 
+def ist_netz(uri):
+    return uri.split(":", 1)[0] in NETZARTEN
+
+
+def teile_netz(uri):
+    """(Rechner, Anschluss, erster Ordner) einer Adresse im Netz; der Ordner ist bei Windows-Freigaben die Freigabe."""
+    try:
+        u = urlsplit(uri)
+        return u.hostname or "", u.port or NETZARTEN[u.scheme], unquote(u.path.strip("/").split("/")[0])
+    except (ValueError, KeyError):
+        return "", 0, ""
+
+
+def merkadresse(uri):
+    """Die Adresse, wie sie als Link gespeichert wird: nie mit Passwort, bei Windows-Freigaben auch ohne Namen."""
+    if not ist_netz(uri):
+        return uri
+    art, rest = Gio.File.new_for_uri(uri).get_uri().split("://", 1)
+    ort, strich, weg = rest.partition("/")
+    wer, _, rechner = ort.rpartition("@")
+    wer = "" if art == "smb" else wer.split(":")[0]
+    return f"{art}://{wer + '@' if wer else ''}{rechner}{strich}{weg}"
+
+
+def netzadresse(text):
+    """Macht aus „nas/Bilder“ oder „\\\\nas\\Bilder“ eine Adresse; leer, wenn kein Rechner darin steht."""
+    text = text.strip().replace("\\", "/")
+    if not re.match(r"[a-z][a-z0-9+.-]*://", text):
+        text = "smb://" + text.lstrip("/")
+    uri = GLib.uri_escape_string(text, "/:@?&=%[]", True)
+    return uri if ist_netz(uri) and teile_netz(uri)[0] else ""
+
+
 def anzeigename(uri):
     if uri == START:
         return "Start"
@@ -106,7 +142,27 @@ def anzeigename(uri):
         return "Papierkorb"
     if uri.startswith("network:") and not f.get_parent():
         return "Netzwerk"
+    if uri.startswith("smb:") and not f.get_parent() and (ordner := teile_netz(uri)[2]):     # gvfs schreibt Freigaben klein und nennt als Namen die ganze Adresse
+        return ordner[:1].upper() + ordner[1:]
     return f.get_basename() if f.get_basename() not in (None, "", "/") else f.get_parse_name()
+
+
+def netzgrund(uri, grund, fehler):
+    """(Satz, Hilfe), warum eine Verbindung scheiterte. grund: siehe dateiarbeit.erreicht"""
+    rechner, _, ordner = teile_netz(uri)
+    if grund == "name":
+        return f"Den Computer „{rechner}“ findet dein Rechner nicht. Ist der Name richtig geschrieben? Sonst nimm seine Adresse aus vier Zahlen, zum Beispiel smb://192.168.1.20/Bilder.", "nochmal"
+    if grund:
+        return f"Der Computer „{rechner}“ antwortet nicht. Ist er an und im selben Netz wie du?", "nochmal"
+    if not uri.startswith("smb:"):
+        return dateiarbeit.klartext(fehler), "nochmal"
+    if not ordner:
+        return f"Der Computer „{rechner}“ verrät nicht, welche Ordner er hat. Kennst du den Namen von einem? Dann tipp ihn hier ein.", "ordner"
+    if os.strerror(errno.ENOENT) in fehler.message:
+        return f"Einen Ordner „{ordner}“ gibt es auf „{rechner}“ nicht. Tipp den richtigen Namen ein.", "ordner"
+    if os.strerror(errno.EINVAL) in fehler.message:
+        return f"„{rechner}“ hat die Anmeldung nicht angenommen. Versuch es noch einmal mit Name und Passwort, nicht als Gast.", "nochmal"
+    return dateiarbeit.klartext(fehler), "nochmal"
 
 
 def gib(faeden, arbeit):
@@ -219,7 +275,7 @@ class Blick(QObject):
         self.halt, self.wacht, self.schreibbar_ = None, None, False
         self.merke_auswahl, self.merke_umbenennen = [], False
         self.angefragt = set()
-        self.filter_, self.sonder, self.zweig_, self.gitfremd_ = "", False, "", ""
+        self.filter_, self.sonder, self.zweig_, self.gitfremd_, self.netzhilfe_ = "", False, "", "", ""
         self.uhr = QTimer(self, singleShot=True, interval=220)
         self.uhr.timeout.connect(lambda: self.lies(True))
         self.suchuhr = QTimer(self, singleShot=True, interval=260)
@@ -237,6 +293,7 @@ class Blick(QObject):
     liste = pyqtProperty(QObject, lambda s: s.liste_, constant=True)
     laedt = pyqtProperty(bool, lambda s: s.laeuft, notify=standGeaendert)
     fehler = pyqtProperty(str, lambda s: s.fehler_, notify=standGeaendert)
+    netzhilfe = pyqtProperty(str, lambda s: s.netzhilfe_, notify=standGeaendert)     # Verbindung gescheitert: „ordner“ fragt nach dem Namen der Freigabe, „nochmal“ nicht
     schreibbar = pyqtProperty(bool, lambda s: s.schreibbar_, notify=standGeaendert)
     anzahl = pyqtProperty(int, lambda s: len(s.liste_.zeilen), notify=standGeaendert)
     suche = pyqtProperty(str, lambda s: s.suche_, notify=standGeaendert)
@@ -345,6 +402,8 @@ class Blick(QObject):
         if not text or text.casefold() == "start":
             self.gehe(START)
             return ""
+        if text.startswith("\\\\"):        # so schreibt Windows Freigaben: \\rechner\ordner
+            text = netzadresse(text) or text
         if re.match(r"[a-z][a-z0-9+.-]*:/", text) and not text.startswith("file:"):
             f = Gio.File.new_for_uri(GLib.uri_escape_string(text, "/:@?&=%[]", True))
         else:
@@ -359,6 +418,15 @@ class Blick(QObject):
                 return ""
         self.gehe(f.get_uri())
         return ""
+
+    @pyqtSlot(str, result=str)
+    def oeffneFreigabe(self, ordner):
+        """Öffnet auf demselben Rechner den Ordner, dessen Namen jemand eingetippt hat."""
+        ordner = ordner.strip().strip("/\\")
+        if not ordner:
+            return ""
+        u = urlsplit(self.uri_)
+        return self.geheZuText(f"{u.scheme}://{u.netloc}/{GLib.uri_escape_string(ordner, '/', True)}")
 
     # ---- Lesen
     def beobachte(self):
@@ -389,7 +457,7 @@ class Blick(QObject):
             self.standGeaendert.emit()
             return
         halt, lauf, uri = Gio.Cancellable(), self.lauf, self.uri_
-        self.halt = halt
+        self.halt, self.netzhilfe_ = halt, ""
         self.laeuft = not still
         self.standGeaendert.emit()
 
@@ -414,7 +482,9 @@ class Blick(QObject):
                 f = Gio.File.new_for_uri(uri)
                 aus = [self.d.zeile(f.get_child(i.get_name()), i) for i in self.infos(f, halt)]
                 try:
-                    schreibbar = f.query_info("access::can-write", 0, halt).get_attribute_boolean("access::can-write")
+                    i = f.query_info("access::can-write", 0, halt)
+                    # Zur obersten Ebene einer Freigabe sagt gvfs nichts. Dann gilt sie als beschreibbar; lehnt der andere Rechner ab, steht das in der Meldung.
+                    schreibbar = i.get_attribute_boolean("access::can-write") if i.has_attribute("access::can-write") else bool(teile_netz(uri)[2])
                 except GLib.Error:
                     schreibbar = False
                 self.d.rufe(lambda: self.gelesen(lauf, aus, schreibbar, None))
@@ -1062,21 +1132,33 @@ class Dateien(QObject):
         aus = [{"kopf": "", "eintraege": [{"name": "Start", "uri": START, "zeichen": "heim", "farbe": ""},
                                           {"name": "Persönlicher Ordner", "uri": heim, "zeichen": "person", "farbe": "#64748b"}]
                 + [{"name": n, "uri": u, "zeichen": z, "farbe": f} for u, (n, z, f) in self.orte.items()]}]
-        fav = [{"name": anzeigename(u), "uri": u, "zeichen": "stern", "farbe": "#e9b320", "favorit": True} for u in self.e["favoriten"]
-               if not lokal(u) or os.path.isdir(lokal(u))]
+        fav = [{"name": self.linkname(u), "uri": u, "zeichen": "stern", "farbe": "#e9b320", "favorit": True} for u in self.e["favoriten"]
+               if not ist_netz(u) and (not lokal(u) or os.path.isdir(lokal(u)))]
         if fav:
             aus.append({"kopf": "Lieblingsordner", "eintraege": fav})
+        # Links ins Netz stehen auch da, wenn sie nicht verbunden sind. Nachgesehen wird nur in der Liste der Laufwerke, nie im Netz.
+        offen = {merkadresse(m.get_root().get_uri()): m for m in self.laufwerke.get_mounts() if not m.is_shadowed()}
+        links = []
+        for u in (merkadresse(u) for u in self.e["favoriten"] if ist_netz(u)):
+            m = offen.get(u)
+            links.append({"name": self.linkname(u), "uri": m.get_root().get_uri() if m else u, "zeichen": "welt", "farbe": "#17a2a8" if m else "#94a3b8", "favorit": True, "netz": True,
+                          "raus": bool(m and m.can_unmount()), "adresse": GLib.uri_unescape_string(u, None) or u})
+        if links:
+            aus.append({"kopf": "Netzlaufwerke", "eintraege": links})
         namen = sorted({n for ns in self.e["etiketten"].values() for n in ns}, key=ordnung)
         if namen and self.e["bastler"]:
             aus.append({"kopf": "Etiketten", "eintraege": [{"name": n, "uri": ETIKETT + GLib.uri_escape_string(n, None, True), "zeichen": "fahne", "farbe": self.etikettfarbe(n)} for n in namen]})
         if faecher := [f for f in geheim.liste() if f["da"]]:
             aus.append({"kopf": "Geheimfächer", "eintraege": [{"name": f["name"], "uri": Gio.File.new_for_path(f["offen"]).get_uri() if f["offen"] else "geheim:" + f["ort"], "zeichen": "schloss",
                                                                "farbe": "#2f9e62" if f["offen"] else "#7b8794", "raus": bool(f["offen"]), "zu": not f["offen"], "geheim": True} for f in faecher]})
-        aus.append({"kopf": "Laufwerke", "eintraege": self.laufwerkliste()})
-        netz = [{"name": "Netzwerk", "uri": "network:///", "zeichen": "welt", "farbe": "#3b7ff0"}] if "network" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
+        aus.append({"kopf": "Laufwerke", "eintraege": [z for z in self.laufwerkliste() if z["uri"] not in {n["uri"] for n in links}]})
+        netz = [{"name": "Netzwerk", "uri": "network:///", "zeichen": "welt", "farbe": "#3b7ff0", "netzdazu": True}] if "network" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
         korb = [{"name": "Papierkorb", "uri": "trash:///", "zeichen": "muell", "farbe": "#64748b"}] if "trash" in (Gio.Vfs.get_default().get_supported_uri_schemes() or ()) else []
         aus.append({"kopf": "", "eintraege": netz + korb})
         return aus
+
+    def linkname(self, uri):
+        return self.e["linknamen"].get(uri) or anzeigename(uri)
 
     def platz(self, f):
         try:
@@ -1096,7 +1178,7 @@ class Dateien(QObject):
             raus = m.can_eject() or m.can_unmount()
             self.vorgaenge[uri] = m
             fern = not uri.startswith("file:")
-            aus.append({"name": m.get_name(), "uri": uri, "zeichen": "welt" if fern else "stick" if m.can_eject() else "platte", "farbe": "#17a2a8" if fern else "#f0872c",
+            aus.append({"name": anzeigename(uri) if uri.startswith("smb:") else m.get_name(), "uri": uri, "zeichen": "welt" if fern else "stick" if m.can_eject() else "platte", "farbe": "#17a2a8" if fern else "#f0872c",
                         "raus": raus, "windows": not fern and os.path.isdir(os.path.join(m.get_root().get_path() or "/", "Windows/System32")), **({} if fern else self.platz(m.get_root()))})
         for n, v in enumerate(self.laufwerke.get_volumes()):
             if v.get_mount() is None and v.can_mount():
@@ -1130,31 +1212,59 @@ class Dateien(QObject):
             self.meldung.emit(dateiarbeit.klartext(e), False)
 
     def binde_ein(self, uri, blick):
-        f = Gio.File.new_for_uri(uri)
+        f, lauf = Gio.File.new_for_uri(uri), blick.lauf
+        blick.laeuft = True         # sonst stünde bis zur Antwort „Hier ist noch nichts“ da
+        blick.standGeaendert.emit()
+
+        def fertig(text, hilfe):
+            if blick.lauf == lauf:          # inzwischen woanders
+                blick.laeuft, blick.fehler_, blick.netzhilfe_ = False, text, hilfe
+                blick.standGeaendert.emit()
+
+        def nachsehen(e):
+            rechner, anschluss, _ = teile_netz(uri)
+            satz = netzgrund(uri, dateiarbeit.erreicht(rechner, anschluss, 3), e)
+            self.rufe(lambda: fertig(*satz))
 
         def da(f, erg):
             try:
                 f.mount_enclosing_volume_finish(erg)
-                blick.lies()
             except GLib.Error as e:
                 if dateiarbeit.ist(e, Gio.IOErrorEnum.ALREADY_MOUNTED):
-                    blick.lies()
+                    pass
+                elif dateiarbeit.ist(e, Gio.IOErrorEnum.FAILED_HANDLED, Gio.IOErrorEnum.CANCELLED, Gio.IOErrorEnum.PERMISSION_DENIED) and ist_netz(uri):
+                    fertig("Du bist nicht angemeldet.", "nochmal")
                     return
-                blick.fehler_ = "Verbindung abgebrochen." if dateiarbeit.ist(e, Gio.IOErrorEnum.FAILED_HANDLED, Gio.IOErrorEnum.CANCELLED) else dateiarbeit.klartext(e)
-                blick.standGeaendert.emit()
+                elif dateiarbeit.ist(e, Gio.IOErrorEnum.FAILED_HANDLED, Gio.IOErrorEnum.CANCELLED):
+                    fertig("Verbindung abgebrochen.", "")
+                    return
+                elif not ist_netz(uri):
+                    fertig(dateiarbeit.klartext(e), "")
+                    return
+                else:       # Was das System meldet, hilft niemandem („Das Argument ist ungültig“). Also selbst nachsehen, woran es liegt.
+                    gib(self.leser, lambda e=e: nachsehen(e))
+                    return
+            if blick.lauf == lauf:
+                blick.beobachte()       # vorher gab es hier noch nichts zu beobachten
+                blick.lies()
         f.mount_enclosing_volume(Gio.MountMountFlags.NONE, self.anmelder(), None, da)
 
     def anmelder(self):
         """Fragt nach Name und Passwort, wenn ein Laufwerk oder Server es verlangt."""
-        o = Gio.MountOperation()
+        o, gefragt = Gio.MountOperation(), []
 
         def frage(o, text, name, bereich, arten):
+            o.stop_emission_by_name("ask-password")       # sonst antwortet Gio gleich selbst mit „nicht behandelt“, und die Verbindung bricht ab, während jemand tippt
             self.nachspiel = o
-            self.anmeldung.emit({"text": text, "name": name, "bereich": bereich, "mitName": bool(arten & Gio.AskPasswordFlags.NEED_USERNAME),
-                                 "mitBereich": bool(arten & Gio.AskPasswordFlags.NEED_DOMAIN), "gast": bool(arten & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED)})
+            nochmal = bool(gefragt) and not o.get_anonymous()
+            gefragt.append(text)
+            self.anmeldung.emit({"text": text, "nochmal": nochmal, "name": nochmal and o.get_username() or name, "bereich": bereich, "mitName": bool(arten & Gio.AskPasswordFlags.NEED_USERNAME),
+                                 "mitBereich": bool(arten & Gio.AskPasswordFlags.NEED_DOMAIN), "gast": bool(arten & Gio.AskPasswordFlags.ANONYMOUS_SUPPORTED),
+                                 "merkbar": bool(arten & Gio.AskPasswordFlags.SAVING_SUPPORTED)})
         o.connect("ask-password", frage)
 
         def auswahl(o, text, wahl):
+            o.stop_emission_by_name("ask-question")
             self.nachspiel = o
             self.anmeldung.emit({"text": text, "wahl": list(wahl)})
         o.connect("ask-question", auswahl)
@@ -1176,7 +1286,9 @@ class Dateien(QObject):
             o.set_username(a.get("name", ""))
             o.set_domain(a.get("bereich", ""))
             o.set_password(a.get("wort", ""))
-            o.set_password_save(Gio.PasswordSave.FOR_SESSION)
+            o.set_password_save(Gio.PasswordSave.FOR_SESSION if a.get("merken") else Gio.PasswordSave.NEVER)
+            if "merken" in a:
+                self.setze("wortmerken", bool(a["merken"]))
         o.reply(Gio.MountOperationResult.HANDLED)
 
     @staticmethod
@@ -1211,7 +1323,7 @@ class Dateien(QObject):
         m = self.vorgaenge.get(uri)
         if not m:
             return
-        name, eject = m.get_name(), m.can_eject()
+        name, eject = self.linkname(merkadresse(uri)) if ist_netz(uri) else m.get_name(), m.can_eject()
 
         def da(m, erg):
             try:
@@ -1277,11 +1389,39 @@ class Dateien(QObject):
 
     @pyqtSlot(str, bool)
     def favorit(self, uri, an):
-        if an != (uri in self.e["favoriten"]):
-            self.e["favoriten"].append(uri) if an else self.e["favoriten"].remove(uri)
+        uri = merkadresse(uri)
+        if an != self.gemerkt(uri):
+            self.e["favoriten"] = [u for u in self.e["favoriten"] if merkadresse(u) != uri] + [uri] * an
+            if not an:
+                self.e["linknamen"].pop(uri, None)
             self.speichern.start()
             self.werteGeaendert.emit()
             self.orteGeaendert.emit()
+
+    @pyqtSlot(str, result=bool)
+    def gemerkt(self, uri):
+        return merkadresse(uri) in map(merkadresse, self.e["favoriten"])
+
+    @pyqtSlot(str, str, result=str)
+    def nenneLink(self, uri, name):
+        """Ein eigener Name für einen Lieblingsordner. Der Ordner selbst heißt weiter wie bisher."""
+        self.e["linknamen"][merkadresse(uri)] = name
+        self.speichern.start()
+        self.orteGeaendert.emit()
+        return ""
+
+    @pyqtSlot(QObject, str, result=str)
+    def neuerNetzlink(self, blick, text):
+        uri = netzadresse(text)
+        if not uri:
+            return "Schreib erst den Computer, dann einen Schrägstrich, dann den Ordner."
+        self.favorit(uri, True)
+        blick.gehe(Gio.File.new_for_uri(uri).get_uri())
+        return ""
+
+    @pyqtSlot()
+    def fehlersuche(self):
+        subprocess.Popen([*zuruf.rastona(), "fehlersuche", "laufwerk"], cwd=Path.home(), stdin=subprocess.DEVNULL, start_new_session=True)
 
     @pyqtSlot("QVariantList", str)
     def faerbe(self, uris, farbe):
