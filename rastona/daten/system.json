@@ -396,6 +396,7 @@
   {"id": "hilfe", "gruppe": "Person und Zeit", "name": "Leichter bedienen", "bild": "auge", "text": "Hilfen zum Sehen, Hören, Tippen und Klicken", "worte": "barrierefreiheit bedienungshilfen behinderung blind sehschwach schwerhörig taub zittern vorlesen lupe kontrast sehen hören zugänglich accessibility",
    "teile": [
     {"block": "Hilfewahl"},
+    {"titel": "Schrift und Knöpfe", "skinoptionen": ["textgroesse"]},
     {"titel": "Größer und deutlicher", "optionen": [
       {"id": "hilfe.lupe", "name": "Lupe", "hilfe": "Zeigt groß, wo deine Maus gerade ist oder wo du schreibst.", "art": "schalter", "vor": false, "worte": "vergrößern zoom bildschirmlupe magnifier"},
       {"id": "hilfe.lupenform", "wenn": "hilfe.lupe", "name": "Form der Lupe", "art": "wahl", "werte": [["streifen", "Breiter Streifen am Rand"], ["maus", "Kleines Fenster neben der Maus"]], "vor": "streifen"},

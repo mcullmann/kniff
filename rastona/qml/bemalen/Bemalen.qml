@@ -104,7 +104,7 @@ Window {
                     onClicked: D.setze("farbe", modelData)
                     background: Item {
                         Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: "transparent"; border.width: 2; border.color: F.akzent; visible: fk.an }
-                        Rectangle { anchors.centerIn: parent; width: fk.hovered && !fk.an ? 23 : 20; height: width; radius: width / 2; color: fk.modelData; border.color: Qt.alpha(F.text, .3); Behavior on width { NumberAnimation { duration: F.dauer / 2 } } }
+                        Rectangle { anchors.centerIn: parent; width: fk.hovered && !fk.an ? 23 : 20; height: width; radius: width / 2; color: fk.modelData; border.color: Qt.alpha(F.text, .3); Behavior on width { NumberAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } } }
                     }
                 }
             }
@@ -213,12 +213,12 @@ Window {
                             radius: F.klein
                             color: Qt.alpha(F.akzent, wk.an ? 1 : 0)
                             border.width: wk.visualFocus ? 2 : 0; border.color: F.text
-                            Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
-                            Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, wk.an ? 0 : wk.down ? .15 : wk.hovered ? .08 : 0); Behavior on color { ColorAnimation { duration: F.dauer / 2 } } }
+                            Behavior on color { ColorAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } }
+                            Rectangle { anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, wk.an ? 0 : wk.down ? .15 : wk.hovered ? .08 : 0); Behavior on color { ColorAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } } }
                         }
                         contentItem: Item {
                             Z { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height / 2 - 20; width: 22; height: 22; zeichen: wk.modelData.zeichen; farbe: wk.an ? F.akzenttext : F.text }
-                            T { width: parent.width; y: parent.height / 2 + 5; horizontalAlignment: Text.AlignHCenter; text: wk.modelData.name; font.pixelSize: 11; color: wk.an ? F.akzenttext : F.text; font.weight: wk.an ? Font.DemiBold : Font.Normal }
+                            T { width: parent.width; y: parent.height / 2 + 5; horizontalAlignment: Text.AlignHCenter; text: wk.modelData.name; font.pixelSize: 12; color: wk.an ? F.akzenttext : F.text; font.weight: wk.an ? Font.DemiBold : Font.Normal }
                         }
                         Erklaerung { x: wk.width + 8; y: (wk.height - height) / 2; visible: wk.hovered && !wk.down; text: wk.modelData.hilfe + " (" + wk.modelData.taste + ")" }
                     }
@@ -308,7 +308,7 @@ Window {
             width: Math.min(360, parent.width - 40)
             spacing: 10
             Z { Layout.alignment: Qt.AlignHCenter; width: 52; height: 52; strich: 1.1; zeichen: "stift"; farbe: F.akzentwort }
-            T { Layout.fillWidth: true; Layout.bottomMargin: 6; horizontalAlignment: Text.AlignHCenter; text: "Was möchtest du bemalen?"; font.pixelSize: 18; font.weight: Font.DemiBold }
+            T { Layout.fillWidth: true; Layout.bottomMargin: 6; horizontalAlignment: Text.AlignHCenter; text: "Was möchtest du bemalen?"; font.pixelSize: 20; font.weight: Font.DemiBold }
             Knopf { Layout.fillWidth: true; betont: true; text: "Bildschirmfoto machen"; onClicked: D.fotografiere() }
             Knopf { Layout.fillWidth: true; text: "Bild öffnen …"; onClicked: D.oeffneWahl() }
             Knopf { Layout.fillWidth: true; text: "Kopiertes Bild einfügen"; onClicked: D.fuegeEin() }
@@ -318,7 +318,7 @@ Window {
     // ---- Unten: was das Werkzeug tut
     Item {
         id: fuss
-        anchors { left: links.right; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 12; bottomMargin: 8 }
+        anchors { left: links.right; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12; bottomMargin: 8 }
         height: 26
         T { visible: w.s.da; anchors { left: parent.left; right: rechts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } color: F.neben
             text: w.tippt ? "Eingabetaste: fertig · Umschalt + Eingabetaste: neue Zeile" : w.schneidet ? "Zieh an den Ecken oder markiere den Teil, der bleiben soll." : w.werkzeug.name + ": " + w.werkzeug.hilfe + "." }
@@ -335,14 +335,14 @@ Window {
     }
 
     Menuekarte { id: menue }
-    Hinweis { id: hinweis; anchors { horizontalCenter: tisch.horizontalCenter; bottom: fuss.top; bottomMargin: 22 } }
+    Hinweis { id: hinweis; anchors { horizontalCenter: tisch.horizontalCenter; bottom: fuss.top; bottomMargin: 24 } }
     Tafel {
         id: frage
         width: Math.min(440, w.width - 40)
         onZu: flaeche.forceActiveFocus()
         contentItem: ColumnLayout {
-            spacing: 18
-            T { text: "Noch nicht gespeichert"; font.pixelSize: 18; font.weight: Font.DemiBold }
+            spacing: 16
+            T { text: "Noch nicht gespeichert"; font.pixelSize: 20; font.weight: Font.DemiBold }
             T { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; text: "Soll Rastona dein bemaltes Bild speichern?" }
             RowLayout {
                 spacing: 8

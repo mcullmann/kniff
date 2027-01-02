@@ -21,11 +21,11 @@ ColumnLayout {
         ColumnLayout {
             spacing: 0
             Schrift { text: feld.text(feld.heute); font.pixelSize: 30; font.weight: Font.Light }
-            Schrift { Layout.fillWidth: true; font.pixelSize: 12; color: Thema.neben; elide: Text.ElideRight; text: feld.o.seit ? "Da seit " + Qt.formatTime(new Date(feld.o.seit * 1000), "HH:mm") : "heute" }
+            Schrift { Layout.fillWidth: true; font.pixelSize: 13; color: Thema.neben; elide: Text.ElideRight; text: feld.o.seit ? "Da seit " + Qt.formatTime(new Date(feld.o.seit * 1000), "HH:mm") : "heute" }
         }
         Knopf { betont: !feld.o.seit; bild: feld.o.seit ? "pause" : "spiel"; text: feld.o.seit ? "Gehen" : "Kommen"; onClicked: Widgets.stempel(feld.karte.kennung) }
     }
-    Eingabe { visible: feld.o.projekte; enabled: !feld.o.seit; opacity: enabled ? 1 : .7; Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "Woran arbeitest du?"; Component.onCompleted: text = feld.o.was; onEditingFinished: feld.karte.setze("was", text.trim()) }
+    Eingabe { visible: feld.o.projekte; enabled: !feld.o.seit; opacity: enabled ? 1 : .7; Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "Woran arbeitest du?"; Component.onCompleted: text = feld.o.was; onEditingFinished: feld.karte.setze("was", text.trim()) }
     RowLayout {
         Schrift { Layout.fillWidth: true; font.pixelSize: 13; text: "Diese Woche" }
         Schrift { font.pixelSize: 13; color: Thema.neben; text: feld.text(feld.woche) + (feld.o.soll ? " von " + feld.o.soll : "") }
@@ -42,10 +42,10 @@ ColumnLayout {
     }
     RowLayout {
         spacing: 2
-        Schrift { text: "Vergessen?"; font.pixelSize: 12; color: Thema.neben }
-        Knopf { padding: 3; leftPadding: 7; rightPadding: 7; text: "−15"; Accessible.name: "Heute 15 Minuten weniger"; enabled: feld.summe(t => t.tag === feld.karte.zeit.heute) > 0; onClicked: Widgets.bucheNach(feld.karte.kennung, -15) }
-        Knopf { padding: 3; leftPadding: 7; rightPadding: 7; text: "+15 Min."; Accessible.name: "Heute 15 Minuten mehr"; onClicked: Widgets.bucheNach(feld.karte.kennung, 15) }
+        Schrift { text: "Vergessen?"; font.pixelSize: 13; color: Thema.neben }
+        Knopf { padding: 4; leftPadding: 8; rightPadding: 8; text: "−15"; Accessible.name: "Heute 15 Minuten weniger"; enabled: feld.summe(t => t.tag === feld.karte.zeit.heute) > 0; onClicked: Widgets.bucheNach(feld.karte.kennung, -15) }
+        Knopf { padding: 4; leftPadding: 8; rightPadding: 8; text: "+15 Min."; Accessible.name: "Heute 15 Minuten mehr"; onClicked: Widgets.bucheNach(feld.karte.kennung, 15) }
         Item { Layout.fillWidth: true }
-        Bildknopf { visible: feld.o.tage.length > 0; bild: "runterladen"; groesse: 15; padding: 5; text: "Alle Stunden als Tabelle speichern"; onClicked: Widgets.zeitenAlsDatei(feld.karte.kennung) }
+        Bildknopf { visible: feld.o.tage.length > 0; bild: "runterladen"; groesse: 15; padding: 6; text: "Alle Stunden als Tabelle speichern"; onClicked: Widgets.zeitenAlsDatei(feld.karte.kennung) }
     }
 }

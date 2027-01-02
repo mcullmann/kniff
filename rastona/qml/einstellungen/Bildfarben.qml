@@ -11,7 +11,7 @@ Karte {
     readonly property int gilt: wahl > 0 && wahl <= toene.length ? wahl : 1
     Column {
         width: parent.width
-        padding: 14
+        padding: 12
         topPadding: 6
         spacing: 12
         Flow {

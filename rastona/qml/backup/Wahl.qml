@@ -30,7 +30,7 @@ Rectangle {
         anchors { left: parent.left; leftMargin: k.zeichen ? 56 : 16; right: haken.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 2
         T { Layout.fillWidth: true; text: k.name; font.pixelSize: 14; font.weight: Font.DemiBold }
-        Absatz { visible: k.hilfe; text: k.hilfe; color: F.neben; font.pixelSize: 12 }
+        Absatz { visible: k.hilfe; text: k.hilfe; color: F.neben; font.pixelSize: 13 }
     }
     Rectangle {
         id: haken

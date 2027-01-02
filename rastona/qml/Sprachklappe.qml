@@ -12,7 +12,7 @@ FocusScope {
     readonly property bool bereit: s.an && d.lage !== "fehlt" && d.lage !== "laedt"
     ColumnLayout {
         id: spalte
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
         spacing: 12
         Ueberschrift { text: feld.bereit ? "Dein Rechner hört auf dich" : "Mit dem Rechner sprechen" }
         Schrift {

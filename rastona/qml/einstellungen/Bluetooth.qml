@@ -20,7 +20,7 @@ Column {
     Rectangle {
         width: parent.width
         height: 148
-        radius: Math.max(12, Thema.ecke)
+        radius: Thema.karte
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, seite.stand.an ? .55 : .12)) }
@@ -61,7 +61,7 @@ Column {
                 anchors.centerIn: parent
                 width: 64; height: 64; radius: 32
                 color: seite.stand.an ? Thema.akzent : Qt.alpha(Thema.text, .15)
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
                 Bild { anchors.centerIn: parent; width: 32; height: 32; zeichen: "bluetooth"; farbe: seite.stand.an ? Thema.akzenttext : Thema.text }
             }
         }
@@ -97,15 +97,15 @@ Column {
         visible: !!f
         width: parent.width
         height: fragefeld.implicitHeight + 44
-        radius: Math.max(12, Thema.ecke)
+        radius: Thema.karte
         color: Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .22))
         border.width: 2
         border.color: Thema.akzent
         onVisibleChanged: if (visible) (f.art === "eingabe" ? codefeld : jaknopf).forceActiveFocus()
         Column {
             id: fragefeld
-            anchors { left: parent.left; right: parent.right; margins: 22; verticalCenter: parent.verticalCenter }
-            spacing: 14
+            anchors { left: parent.left; right: parent.right; margins: 24; verticalCenter: parent.verticalCenter }
+            spacing: 12
             Schrift {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -121,13 +121,13 @@ Column {
                     model: frage.f ? frage.f.code.split("") : []
                     Rectangle {
                         required property string modelData
-                        width: 42; height: 54; radius: 8
+                        width: 42; height: 54; radius: Thema.kaertchen
                         color: Qt.alpha(Thema.text, .12)
                         Schrift { anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 30; font.weight: Font.Bold }
                     }
                 }
             }
-            Eingabe { id: codefeld; visible: !!frage.f && frage.f.art === "eingabe"; anchors.horizontalCenter: parent.horizontalCenter; width: 180; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 22; onVisibleChanged: text = ""; onAccepted: if (text) Funk.antworte(true, text) }
+            Eingabe { id: codefeld; visible: !!frage.f && frage.f.art === "eingabe"; anchors.horizontalCenter: parent.horizontalCenter; width: 180; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 20; onVisibleChanged: text = ""; onAccepted: if (text) Funk.antworte(true, text) }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
@@ -157,7 +157,7 @@ Column {
                     readonly property bool auf: seite.offen === modelData.pfad
                     width: (kacheln.width - (kacheln.columns - 1) * 12) / kacheln.columns
                     height: 126
-                    radius: Math.max(12, Thema.ecke)
+                    radius: Thema.karte
                     color: modelData.verbunden ? Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .26)) : Qt.alpha(Thema.text, zeiger.containsMouse ? .1 : .055)
                     border.width: activeFocus || auf ? 2 : 1
                     border.color: activeFocus || auf ? Thema.akzent : Qt.alpha(Thema.text, .09)
@@ -175,13 +175,13 @@ Column {
                     }
                     Row {
                         visible: kachel.modelData.akku >= 0
-                        anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 16 }
-                        spacing: 5
+                        anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: 16 }
+                        spacing: 6
                         Bild { width: 18; height: 18; zeichen: "akku"; anchors.verticalCenter: parent.verticalCenter }
-                        Schrift { text: kachel.modelData.akku + " %"; font.pixelSize: 12 }
+                        Schrift { text: kachel.modelData.akku + " %"; font.pixelSize: 13 }
                     }
                     Schrift { x: 14; y: 68; width: parent.width - 28; text: kachel.modelData.name; elide: Text.ElideRight; font.weight: Font.DemiBold }
-                    Schrift { x: 14; y: 90; width: parent.width - 28; elide: Text.ElideRight; font.pixelSize: 12; color: Thema.neben; text: kachel.modelData.laeuft || kachel.modelData.meldung || (kachel.modelData.verbunden ? "Verbunden" : kachel.modelData.art) }
+                    Schrift { x: 14; y: 90; width: parent.width - 28; elide: Text.ElideRight; font.pixelSize: 13; color: Thema.neben; text: kachel.modelData.laeuft || kachel.modelData.meldung || (kachel.modelData.verbunden ? "Verbunden" : kachel.modelData.art) }
                 }
             }
         }
@@ -226,21 +226,21 @@ Column {
                 width: parent.width
                 height: 54
                 leftPadding: 16
-                rightPadding: 14
+                rightPadding: 12
                 text: modelData.name
                 enabled: !modelData.laeuft
                 onClicked: Funk.verbinde(modelData.pfad)
                 contentItem: RowLayout {
-                    spacing: 14
+                    spacing: 12
                     Bild { Layout.preferredWidth: 22; Layout.preferredHeight: 22; zeichen: fremd.modelData.zeichen }
                     ColumnLayout {
                         spacing: 1
                         Schrift { Layout.fillWidth: true; text: fremd.modelData.name; elide: Text.ElideRight }
-                        Schrift { Layout.fillWidth: true; text: fremd.modelData.laeuft || fremd.modelData.meldung || fremd.modelData.art; font.pixelSize: 12; color: Thema.neben; elide: Text.ElideRight }
+                        Schrift { Layout.fillWidth: true; text: fremd.modelData.laeuft || fremd.modelData.meldung || fremd.modelData.art; font.pixelSize: 13; color: Thema.neben; elide: Text.ElideRight }
                     }
                     // Je mehr Striche, desto näher
                     Row {
-                        spacing: 3
+                        spacing: 4
                         Repeater {
                             model: 4
                             Rectangle { required property int index; anchors.bottom: parent.bottom; width: 4; height: 5 + index * 4; radius: 2; color: Qt.alpha(Thema.text, fremd.modelData.nah > -90 + index * 13 ? .85 : .2) }

@@ -12,7 +12,7 @@ Item {
     readonly property var ki: kurse.ki || ({ fertig: 0, kapitel: 0 })
     property int anleitungen: 0
     signal wahl(string ansicht)
-    function waehle() { if (felder.count) felder.itemAt(0).forceActiveFocus(); }
+    function waehle() { if (gross.felder.count) gross.felder.itemAt(0).forceActiveFocus(); }
     readonly property var wege: [
         { ansicht: "neu", bild: "stern", name: "Ich bin neu am Computer",
           text: Schule.an || !pc.fertig ? "Maus, Tastatur, Fenster, Internet: Ich zeige dir alles von Anfang an." : stand(pc) },
@@ -30,13 +30,13 @@ Item {
         anchors { top: parent.top; left: parent.left; right: parent.right; bottom: fuss.top; bottomMargin: 12 }
         Column {
             width: rolle.width - 12
-            spacing: 14
+            spacing: 12
             Satz { width: parent.width; px: 28; font.weight: Font.Bold; text: (start.du ? "Hallo " + start.du + "!" : "Hallo!") + " Womit magst du anfangen?" }
             Flaeche {
                 visible: !Anfang.angefangen && Anfang.gelesen.length === 0
                 width: parent.width
                 height: Math.max(maus.height, wie.implicitHeight) + 24
-                Mausbild { id: maus; x: 24; anchors.verticalCenter: parent.verticalCenter; width: 52; height: 80; teil: "links" }
+                Mausbild { id: maus; x: 24; anchors.verticalCenter: parent.verticalCenter; width: 42; height: 64; teil: "links" }
                 Satz {
                     id: wie
                     x: 100; anchors.verticalCenter: parent.verticalCenter
@@ -44,26 +44,36 @@ Item {
                     text: "So wählst du aus: Schieb die Maus über den Tisch, bis der kleine Pfeil auf einem Feld steht. Drück dann einmal kurz die linke Maustaste."
                 }
             }
-            GridLayout {
-                width: parent.width
-                columns: width < 720 * (Anfang.gross ? 1.25 : 1) ? 1 : width < 940 || Anfang.gross ? 2 : 3
-                rowSpacing: 12
-                columnSpacing: 12
-                Repeater {
-                    id: felder
-                    model: start.wege.length
-                    Wahlfeld {
-                        required property int index
-                        readonly property var w: start.wege[index]
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: 1
-                        px: 20
-                        dran: index < 2
-                        bild: w.bild; name: w.name; text: w.text
-                        onNimm: start.wahl(w.ansicht)
-                    }
-                }
+            // Die zwei Fragen, die fast jeden betreffen, stehen groß oben; alles Übrige kleiner darunter.
+            Reihen { id: gross; ab: 0; bis: 2; spalten: Math.min(2, breit) }
+            Reihen { ab: 2; bis: start.wege.length; spalten: breit }
+        }
+    }
+    component Reihen: GridLayout {
+        id: gitter
+        property int ab: 0
+        property int bis: 0
+        property int spalten: 1
+        readonly property int breit: width < 720 * (Anfang.gross ? 1.25 : 1) ? 1 : width < 940 || Anfang.gross ? 2 : 3
+        readonly property alias felder: felder
+        width: parent.width
+        columns: spalten
+        rowSpacing: 12
+        columnSpacing: 12
+        Repeater {
+            id: felder
+            model: gitter.bis - gitter.ab
+            Wahlfeld {
+                required property int index
+                readonly property int nr: gitter.ab + index
+                readonly property var w: start.wege[nr]
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                px: nr < 2 ? 20 : 17
+                dran: nr === 0
+                bild: w.bild; name: w.name; text: w.text
+                onNimm: start.wahl(w.ansicht)
             }
         }
     }
@@ -79,6 +89,6 @@ Item {
             checked: Anfang.beimStart
             onToggled: Anfang.beimStart = checked
         }
-        Taster { bild: "auge"; px: 16; padding: 9; text: "Leichter bedienen"; onClicked: K.tue("einstellungen-hilfe") }
+        Taster { bild: "auge"; px: 16; padding: 8; text: "Leichter bedienen"; onClicked: K.tue("einstellungen-hilfe") }
     }
 }

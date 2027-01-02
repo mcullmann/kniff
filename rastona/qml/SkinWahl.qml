@@ -22,7 +22,7 @@ FocusScope {
 
     ColumnLayout {
         id: spalte
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+        anchors { fill: parent; margins: 12 }
         spacing: 10
         RowLayout {
             spacing: 8
@@ -68,12 +68,15 @@ FocusScope {
             visible: !wahl.offen
             readonly property int hoehe: Math.min(4, Math.max(3, Math.ceil(count / Math.max(1, Math.floor(width / cellWidth))))) * cellHeight
             Layout.fillWidth: true
+            Layout.fillHeight: true         // auf kleinen Bildschirmen ist die Klappe niedriger, als sie sein möchte
             Layout.preferredHeight: hoehe
+            snapMode: GridView.SnapToRow
             cellWidth: 200
             cellHeight: 158
             focus: true
             currentIndex: Math.max(0, wahl.skins.findIndex(s => s.id === (wahl.neu || wahl.aktuell)))
-            Component.onCompleted: if (wahl.neu !== "") positionViewAtIndex(currentIndex, GridView.Contain)
+            // Der gewählte Skin steht gleich im Blick.
+            Component.onCompleted: Qt.callLater(() => positionViewAtIndex(Math.max(0, currentIndex - Math.max(1, Math.floor(width / cellWidth))), GridView.Beginning))
             interactive: contentHeight > height
             clip: true
             keyNavigationEnabled: true
@@ -92,8 +95,9 @@ FocusScope {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 4
-                    radius: 8
-                    color: gitter.currentIndex === karte.index || zeiger.containsMouse ? Qt.alpha(Thema.akzent, .28) : "transparent"
+                    radius: Thema.kaertchen
+                    color: Qt.alpha(Thema.akzent, gitter.currentIndex === karte.index ? .28 : zeiger.containsMouse ? .1 : 0)
+                    Behavior on color { ColorAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
                     border.width: karte.modelData.id === wahl.aktuell ? 2 : 0
                     border.color: Thema.akzent
                 }
@@ -101,7 +105,7 @@ FocusScope {
                     visible: karte.modelData.id === wahl.neu
                     anchors.fill: parent
                     anchors.margins: 2
-                    radius: 9
+                    radius: Thema.kaertchen
                     color: "transparent"
                     border.width: 4
                     border.color: "#ff8a4c"

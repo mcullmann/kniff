@@ -9,8 +9,8 @@ Rectangle {
     Rectangle {
         width: parent.width * Math.max(0, Math.min(1, parent.value / parent.to))
         height: parent.height
-        radius: 3
+        radius: 4
         color: Thema.akzent
-        Behavior on width { NumberAnimation { duration: Thema.dauer } }
+        Behavior on width { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
     }
 }

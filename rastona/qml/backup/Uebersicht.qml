@@ -9,18 +9,18 @@ ColumnLayout {
     readonly property var w: D.w
     readonly property var farben: ({ gut: "#2f9e62", teil: "#d97706", alt: "#d97706", fehler: "#d13438", leer: "#8391a1", abgebrochen: "#d97706" })
     readonly property var titel: ({ gut: "Deine Dateien sind gesichert", teil: "Gesichert, aber nicht alles", alt: "Dein Backup ist alt", fehler: "Das Backup hat nicht geklappt", leer: "Von diesem Rechner ist noch nichts gesichert" })
-    spacing: 14
+    spacing: 12
 
     // ---- Noch nichts eingerichtet
     ColumnLayout {
         visible: u.w.ziele.length === 0
-        spacing: 14
+        spacing: 12
         RowLayout {
-            spacing: 18
+            spacing: 16
             Rectangle { implicitWidth: 72; implicitHeight: 72; radius: 36; color: Qt.alpha(F.akzent, .15); Z { anchors.centerIn: parent; width: 38; height: 38; zeichen: "schild"; strich: 1.3; farbe: F.akzentwort } }
             ColumnLayout {
                 spacing: 4
-                Absatz { text: "Heb deine Dateien doppelt auf"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
+                Absatz { text: "Heb deine Dateien doppelt auf"; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
                 Absatz { text: "Geht der Rechner kaputt oder löschst du etwas aus Versehen, holst du es aus dem Backup zurück." }
             }
         }
@@ -43,7 +43,7 @@ ColumnLayout {
             Knopf { text: u.w.beschaeftigt === "holen" ? "Wird geholt …" : "Backup einrichten"; betont: true; enabled: !u.w.beschaeftigt; onClicked: u.fenster.richteEin("einrichten") }
             Knopf { text: "Ich habe schon ein Backup"; enabled: !u.w.beschaeftigt; onClicked: u.fenster.richteEin("verbinden") }
         }
-        T { visible: u.w.beschaeftigt === "holen"; Layout.fillWidth: true; text: u.w.zeile; color: F.neben; font.pixelSize: 12 }
+        T { visible: u.w.beschaeftigt === "holen"; Layout.fillWidth: true; text: u.w.zeile; color: F.neben; font.pixelSize: 13 }
     }
 
     // ---- Eine Karte je Backup
@@ -66,8 +66,8 @@ ColumnLayout {
                 Column {        // kein ColumnLayout: Das merkt sich beim ersten Zeichnen zu große Höhen, und die Zeilen überlappen
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
-                    spacing: 5
-                    Absatz { width: parent.width; text: k.laeuft ? (u.w.lauf.was === "holen" ? "Zurückholen läuft" : u.w.lauf.was === "pruefen" ? "Prüfung läuft" : "Backup läuft") : k.b.schaden ? "Dieses Backup ist beschädigt" : u.titel[k.b.lage]; font.pixelSize: 19; font.weight: Font.DemiBold; lineHeight: 1 }
+                    spacing: 6
+                    Absatz { width: parent.width; text: k.laeuft ? (u.w.lauf.was === "holen" ? "Zurückholen läuft" : u.w.lauf.was === "pruefen" ? "Prüfung läuft" : "Backup läuft") : k.b.schaden ? "Dieses Backup ist beschädigt" : u.titel[k.b.lage]; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
                     Absatz { width: parent.width; visible: !k.b.nie; text: "Zuletzt " + k.b.zuletzt + " auf „" + k.b.name + "“, " + k.b.dateien; color: F.neben; font.pixelSize: 13 }
                     Absatz { width: parent.width; visible: k.b.nie && !k.laeuft; text: "Ziel: „" + k.b.name + "“"; color: F.neben; font.pixelSize: 13 }
                     RowLayout {
@@ -81,7 +81,7 @@ ColumnLayout {
             }
             ColumnLayout {
                 visible: k.laeuft
-                spacing: 7
+                spacing: 8
                 Balken { anteil: k.laeuft ? u.w.lauf.anteil : -1 }
                 Absatz { text: k.laeuft ? u.w.lauf.text + (u.w.lauf.mehr ? " " + u.w.lauf.mehr : "") : ""; color: F.neben; font.pixelSize: 13 }
             }
@@ -101,7 +101,7 @@ ColumnLayout {
                 Knopf { visible: !k.laeuft && k.b.art === "laufwerk"; text: "Platte auswerfen"; enabled: !u.w.lauf && !u.w.beschaeftigt; onClicked: D.wirfAus(k.b.id) }
                 Knopf { visible: !k.laeuft && k.b.geschrumpft; text: "Das ist Absicht"; enabled: !u.w.lauf; onClicked: D.schrumpfenGewollt(k.b.id) }
                 Knopf { visible: k.laeuft; text: "Anhalten"; onClicked: D.halteAn() }
-                Absatz { visible: k.laeuft; text: "Du kannst das Fenster schließen. Es geht trotzdem weiter."; color: F.neben; font.pixelSize: 12 }
+                Absatz { visible: k.laeuft; text: "Du kannst das Fenster schließen. Es geht trotzdem weiter."; color: F.neben; font.pixelSize: 13 }
                 Item { Layout.fillWidth: true; visible: !k.laeuft }
                 Taster {
                     zeichen: "mehr"; hilfe: "Mehr zu diesem Backup"

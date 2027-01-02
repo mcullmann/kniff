@@ -30,7 +30,7 @@ from .aufnehmen import Aufnehmer  # noqa: E402
 from .auskunft import Auskunft  # noqa: E402
 from .einstellungen import Einstellungen  # noqa: E402
 from .fenster import PLAETZE, Fenster  # noqa: E402
-from .fensterplatz import Fensterplatz  # noqa: E402
+from .fensterplatz import Fensterplatz, letzter  # noqa: E402
 from .funk import Bluetooth  # noqa: E402
 from .gesten import Gesten  # noqa: E402
 from .grund import Grund, ist_bewegt  # noqa: E402
@@ -130,6 +130,7 @@ class Kern(QObject):
         self.webwunsch = {}             # Webseiten, die in die Leiste sollen, sobald ihr Eintrag gelesen ist
         self.programme = programme.Programme()
         self.x = Fenster(eltern=self)
+        self.x.gleiter.dauer = self.gleitdauer
         self.startet = {}               # Programm -> (Fenster beim Start, Zeitpunkt); bis ein neues Fenster kommt, hüpft sein Symbol
         self.leiste_eng = False         # passen einzelne Fenster gerade nicht in die Leiste?
         self.leiste_ = Zeilen(["id", "prog", "name", "titel", "bild", "offen", "aktiv", "fenster", "titelliste", "fest", "ruft", "startet", "neben"], self)
@@ -350,16 +351,24 @@ class Kern(QObject):
         g = self.app.primaryScreen().size()
         self.bilder.setze_hintergrund(pfad, g.width() * self.faktor, g.height() * self.faktor)
 
+    def gleitdauer(self):
+        """Wie lange ein Fenster zu seinem neuen Platz unterwegs ist, in Millisekunden."""
+        return 0 if self.regelung("hilfe.ruhe") or self.spiel.gilt("effekte") else round(2.6 * self.skin_["werte"]["tempo"])
+
     def zeige_skin(self, merken=True):
+        alt = self.skin_ and self.skin_["id"]
         self.spiel.skin_gewechselt()
         self.rechne_skin()
+        anders = alt and alt != self.skin_["id"]
+        if anders:          # Das bisherige Bild bleibt stehen, bis der neue Skin ganz da ist, und vergeht dann weich.
+            self.ueberbruecke_schatten()
         self.grund.skin_gezeigt()
         self.regelung.skin_gewechselt()
         self.ideen.werte_geaendert()
         self.lade_hintergrund()
         self.richte_ein()
         self.lies_fenster()
-        self.auftragen.start()
+        self.auftragen.start(0 if anders else 350)
         if merken:
             self.speichern.start()
 
@@ -1099,7 +1108,7 @@ class Kern(QObject):
     def starte(self, k):
         self.klappe_zu()
         if k.startswith("einstellung:"):
-            self.oeffne_einstellungen(*k.split(":")[1:3])
+            self.oeffne_einstellungen(*k.split(":", 2)[1:])
             return
         if k.startswith("tue:"):        # aus der Suche; nie ein Befehl, denn „k“ kann auch aus einer Datei stammen
             if k[4:] in tasten.NAMEN or k.startswith(("tue:fresser-", "tue:kurs-")) and self.kennt(k[4:]):
@@ -1240,7 +1249,7 @@ class Kern(QObject):
         """Aktionen, Programme und Einstellungen. Findet sich nichts, gilt das ähnlichste bekannte Wort."""
         wege = [{"id": f"einstellung:{t['seite']}:{t['option']}", "name": t["name"], "text": "Einstellungen, " + t["text"] if t["option"] else "Einstellungen", "bild": "rastona-einstellungen"}
                 for t in self.regelung.suche(text)[:6]]
-        gefunden = suchen.aktionen(text) + self.programme.suche(text, self.e["leiste"])[:30] + wege
+        gefunden = suchen.beste(text, suchen.aktionen(text) + self.programme.suche(text, self.e["leiste"])[:30] + wege)
         if webseiten.ist_adresse(text):
             gefunden = gefunden + [{"id": "webseite:" + text.strip(), "name": "Als eigenes Programm anlegen", "text": "Webseite " + text.strip(), "bild": "rastona-webseiten"}]
         if gefunden or not nachsicht or len(text) > 60:
@@ -1644,6 +1653,8 @@ class Kern(QObject):
         self.regelung.gehezu.emit(seite, option)
         QTimer.singleShot(60, lambda: self.x.aktiviere(int(w.winId())))
 
+    rahmenrand = {}     # Klasse eines eigenen Fensters -> Breite seines Rahmens links, rechts, oben, unten
+
     def stelle_auf(self, w, klasse, bild, breite, hoehe):
         """Zeigt ein eigenes Fenster mit Rahmen in der Mitte des Hauptbildschirms, höchstens so groß, wie dort Platz ist."""
         self.x.nenne(int(w.winId()), klasse)
@@ -1652,6 +1663,11 @@ class Kern(QObject):
         titel = 38      # so hoch ist die Titelleiste etwa; Qt meint mit der Lage nur den Inhalt darunter
         b, h = min(breite, f["width"] - 40), min(hoehe, f["height"] - titel - 24)
         w.setGeometry(QRect(f["x"] + (f["width"] - b) // 2, f["y"] + (f["height"] - h + titel) // 2, b, h))
+        if (r := letzter(klasse)) and self.x.schirm_von(r) == self.x.schirm_von((f["x"], f["y"], f["width"], f["height"])):
+            li, re, o, u = self.rahmenrand.get(klasse, (1, 1, 36, 1))
+            n = self.faktor
+            w.setGeometry(QRect(round((r[0] + li) / n), round((r[1] + o) / n), round((r[2] - li - re) / n), round((r[3] - o - u) / n)))
+        QTimer.singleShot(700, lambda: self.rahmenrand.update({klasse: v}) if w.isVisible() and any(v := self.x.rand(int(w.winId()))) else None)
         w.show()
 
     def busruf(self, _b, _w, _p, _s, was, werte, antwort):
@@ -2229,6 +2245,9 @@ class Kern(QObject):
             self.knipse(zweck)
 
     def knipse(self, zweck):
+        if self.x.gleiter.laeuft():     # sonst wäre die Klappe, die eben zuging, halb mit auf dem Bild
+            QTimer.singleShot(30, lambda: self.knipse(zweck))
+            return
         self.foto = self.app.primaryScreen().grabWindow(0).toImage()
         if zweck:
             self.bilder.eigene["foto"] = self.foto

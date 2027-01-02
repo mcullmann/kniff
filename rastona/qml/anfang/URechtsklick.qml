@@ -46,7 +46,7 @@ Uebung {
                 Rectangle {
                     id: zeile
                     required property var modelData
-                    width: parent.width; height: 46; radius: 6
+                    width: parent.width; height: 46; radius: 8
                     color: Qt.alpha(Thema.text, maus.containsMouse ? .15 : 0)
                     Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 10; color: zeile.modelData.farbe }
                     Satz { x: 42; anchors.verticalCenter: parent.verticalCenter; text: zeile.modelData.name; px: 17 }

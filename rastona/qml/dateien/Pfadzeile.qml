@@ -28,7 +28,7 @@ Rectangle {
     Flickable {
         id: rolle
         visible: !p.text
-        anchors { fill: parent; margins: 3; rightMargin: stern.visible ? 36 : 3 }
+        anchors { fill: parent; margins: 4; rightMargin: stern.visible ? 36 : 3 }
         clip: true
         interactive: false
         contentWidth: krumen.width
@@ -52,7 +52,7 @@ Rectangle {
                         border.width: ziel.containsDrag ? 1 : 0; border.color: F.akzent
                         Row {
                             id: inn
-                            anchors.centerIn: parent; spacing: 7
+                            anchors.centerIn: parent; spacing: 8
                             Z { visible: k.modelData.zeichen !== ""; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: k.modelData.zeichen; farbe: F.akzent }
                             T { anchors.verticalCenter: parent.verticalCenter; text: k.modelData.name; color: k.letzte ? F.text : F.neben; font.weight: k.letzte ? Font.DemiBold : Font.Normal }
                         }
@@ -67,7 +67,7 @@ Rectangle {
         id: feld
         visible: p.text
         anchors.fill: parent
-        leftPadding: 13; rightPadding: stern.visible ? 38 : 13; topPadding: 0; bottomPadding: 0
+        leftPadding: 12; rightPadding: stern.visible ? 38 : 13; topPadding: 0; bottomPadding: 0
         verticalAlignment: TextInput.AlignVCenter
         color: F.text; selectionColor: F.akzent; selectedTextColor: F.akzenttext
         placeholderText: "Ort eintippen, zum Beispiel /home"; placeholderTextColor: F.neben

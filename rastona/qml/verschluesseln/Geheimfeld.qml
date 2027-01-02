@@ -6,7 +6,7 @@ Feld {
     id: f
     property bool sichtbar: false
     implicitHeight: 40
-    font.pixelSize: 15
+    font.pixelSize: 16
     rightPadding: 44
     echoMode: sichtbar ? TextInput.Normal : TextInput.Password
     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase

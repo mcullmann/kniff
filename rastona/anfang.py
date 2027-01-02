@@ -52,6 +52,7 @@ class Anfang(QObject):
         self.stand, self.start, self.da, self.offen, self.ziel, self.wechselt = 0, None, False, False, "", False
         self.gewartet = QTimer(self, singleShot=True, interval=700)     # bis das neue Fenster seinen Platz gefunden hat
         self.gewartet.timeout.connect(self.merke_start)
+        kern.skinGeaendert.connect(self.geaendert)
         kern.x.geaendert.connect(self.pruefe)
         kern.x.bewegt.connect(self.pruefe)
 
@@ -122,7 +123,7 @@ class Anfang(QObject):
 
     @pyqtProperty(bool, notify=geaendert)
     def gross(self):
-        return self.e["gross"]
+        return self.e["gross"] or self.k.skin_["werte"].get("textgroesse", 100) >= 125       # „Schrift und Knöpfe größer“ gilt auch hier
 
     @gross.setter
     def gross(self, an):

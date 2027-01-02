@@ -26,9 +26,9 @@ ColumnLayout {
         currentIndex: { feld.karte.o.schirm; return Widgets.schirme.findIndex(s => s.name === Widgets.schirmVon(feld.karte.kennung)); }
         onActivated: i => Widgets.aufSchirm(feld.karte.kennung, Widgets.schirme[i].name)
     }
-    Schrift { visible: feld.karte.o.immer; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Oder zieh das Widget mit der Maus nach links, rechts oder oben an den Bildschirmrand. Fenster machen ihm dann Platz." }
-    Knopf { text: "Widget löschen"; padding: 5; bild: "muell"; onClicked: Widgets.weg(feld.karte.kennung) }
-    Knopf { text: "Für Experten"; padding: 5; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
+    Schrift { visible: feld.karte.o.immer; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Oder zieh das Widget mit der Maus nach links, rechts oder oben an den Bildschirmrand. Fenster machen ihm dann Platz." }
+    Knopf { text: "Widget löschen"; padding: 6; bild: "muell"; onClicked: Widgets.weg(feld.karte.kennung) }
+    Knopf { text: "Für Experten"; padding: 6; bild: feld.offen ? "hoch" : "runter"; onClicked: Widgets.allgemeinSetzen("bastler", !feld.offen) }
     Loader {
         Layout.fillWidth: true
         active: feld.offen
@@ -44,7 +44,7 @@ ColumnLayout {
                     Rectangle {
                         required property string modelData
                         readonly property bool gewaehlt: feld.karte.o.farbe === modelData
-                        implicitWidth: 24; implicitHeight: 24; radius: 12
+                        implicitWidth: 24; implicitHeight: 24; radius: Thema.karte
                         color: modelData || Qt.alpha(Thema.text, .1)
                         border.width: gewaehlt || activeFocus ? 3 : 1
                         border.color: activeFocus ? Thema.akzent : Qt.alpha(Thema.text, gewaehlt ? 1 : .35)
@@ -66,8 +66,8 @@ ColumnLayout {
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
-                Knopf { text: "Verdoppeln"; padding: 5; onClicked: Widgets.verdopple(feld.karte.kennung) }
-                Knopf { text: "Zurücksetzen"; padding: 5; bild: "widerruf"; onClicked: { Widgets.zuruecksetzen(feld.karte.kennung); feld.karte.einstellen = false; } }
+                Knopf { text: "Verdoppeln"; padding: 6; onClicked: Widgets.verdopple(feld.karte.kennung) }
+                Knopf { text: "Zurücksetzen"; padding: 6; bild: "widerruf"; onClicked: { Widgets.zuruecksetzen(feld.karte.kennung); feld.karte.einstellen = false; } }
             }
         }
     }
@@ -91,7 +91,7 @@ ColumnLayout {
             active: zeile.m.art !== "schalter"
             sourceComponent: ({ wahl: wahl, regler: regler, text: textfeld })[zeile.m.art] || null
         }
-        Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: zeile.m.hilfe || "" }
+        Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: zeile.m.hilfe || "" }
         Component {
             id: wahl
             Auswahl {

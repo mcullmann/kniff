@@ -37,7 +37,7 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: z.modelData.text; font.weight: z.modelData.in_ < 2 ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
-                Schrift { visible: feld.verschoben(z.modelData.tag); Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Feiertag in dieser Woche, vielleicht später" }
+                Schrift { visible: feld.verschoben(z.modelData.tag); Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Feiertag in dieser Woche, vielleicht später" }
             }
             Schrift { text: z.modelData.in_ === 0 ? "heute" : z.modelData.in_ === 1 ? "morgen" : z.modelData.in_ < 7 ? "in " + z.modelData.in_ + " Tagen" : Worte.tagname(z.modelData.tag, feld.karte.zeit.jetzt).replace(/^(..)[a-z]*/, "$1"); font.weight: z.modelData.in_ < 2 ? Font.DemiBold : Font.Normal; color: z.modelData.in_ < 2 ? Thema.text : Thema.neben }
         }
@@ -59,8 +59,8 @@ ColumnLayout {
         Schrift { text: feld.aendert < 0 ? "Neue Tonne" : "Tonne ändern"; color: Thema.neben }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
-            Repeater { model: feld.arten; Knopf { required property var modelData; text: modelData[0]; padding: 5; betont: was.text === modelData[0]; onClicked: was.text = modelData[0] } }
+            spacing: 6
+            Repeater { model: feld.arten; Knopf { required property var modelData; text: modelData[0]; padding: 6; betont: was.text === modelData[0]; onClicked: was.text = modelData[0] } }
         }
         Eingabe { id: was; Layout.fillWidth: true; placeholderText: "Name" }
         Eingabe { id: wann; readonly property string tag: Worte.lies(text, feld.karte.zeit.jetzt); Layout.fillWidth: true; placeholderText: "Nächste Abholung, zum Beispiel 14.1." }

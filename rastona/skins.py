@@ -331,12 +331,17 @@ def stark(e):
     return e["system"].get("hilfe.kontrast") is True
 
 
+def tempo(s, e):
+    """Dauer der Bewegungen in Prozent; 0, wenn jemand unter „Leichter bedienen“ Bewegungen abgeschaltet hat."""
+    return 0 if e["system"].get("hilfe.ruhe") is True else s["werte"]["tempo"]
+
+
 def mit_starkem_kontrast(s):
     """Schwarz und Weiß mit einer Signalfarbe, ohne Durchsichtiges und ohne Verläufe. Form und Größe bleiben wie im Skin."""
     grund, schrift, akzent = ("#000000", "#ffffff", "#ffe100") if s["dunkel"] else ("#ffffff", "#000000", "#0000a8")
     darauf = lesbar_auf(akzent)
     s["farben"].update(fenster=grund, flaeche=grund, text=schrift, nebentext=schrift, linie=schrift, akzent=akzent, akzenttext=darauf,
-                       auswahl="#00487a" if s["dunkel"] else "#ffe680")
+                       auswahl="#5c5200" if s["dunkel"] else "#ffe680")
     s["leiste"].update(fuellung=[grund] * len(s["leiste"]["fuellung"]), rand=schrift, lichtkante=None, text=schrift, akzent=akzent, unschaerfe=False)
     if s["symbole"]["feld"]:
         s["symbole"]["feld"] = mit_deckung(schrift, 25)

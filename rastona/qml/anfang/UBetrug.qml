@@ -15,7 +15,7 @@ Uebung {
         anchors.fill: parent
         Column {
             width: rolle.width - 12
-            spacing: 14
+            spacing: 12
             Flaeche {
                 width: parent.width
                 height: brief.height + 36
@@ -31,7 +31,7 @@ Uebung {
             }
             Row {
                 visible: feld.antwort < 0
-                spacing: 14
+                spacing: 12
                 Taster { bild: "haken"; text: "Das ist echt"; onClicked: feld.sage(true) }
                 Taster { bild: "schild"; text: "Das ist Betrug"; onClicked: feld.sage(false) }
             }

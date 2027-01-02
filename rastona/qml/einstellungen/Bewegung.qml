@@ -8,7 +8,7 @@ Karte {
     readonly property string jetzt: R.werte["grund.bewegt"]
     Column {
         width: parent.width
-        padding: 14
+        padding: 12
         topPadding: 6
         spacing: 12
         Flow {

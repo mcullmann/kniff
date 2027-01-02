@@ -37,16 +37,16 @@ FocusScope {
         id: rolle
         Keys.onLeftPressed: mehr.blaettere(-1)       // Das Rollfeld behielte beide Tasten sonst für sich.
         Keys.onRightPressed: mehr.blaettere(1)
-        anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: fuss.top; leftMargin: 20; rightMargin: 6; topMargin: 18; bottomMargin: 12 }
+        anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: fuss.top; leftMargin: 20; rightMargin: 6; topMargin: 16; bottomMargin: 12 }
         contentWidth: width - 16
         contentHeight: spalte.height
         Column {
             id: spalte
             width: rolle.width - 16
-            spacing: 14
+            spacing: 12
             Row {
                 width: parent.width
-                spacing: 14
+                spacing: 12
                 Rectangle {
                     width: 52; height: 52; radius: 26
                     color: Qt.alpha(Thema.akzent, .2)
@@ -54,7 +54,7 @@ FocusScope {
                 }
                 Column {
                     width: parent.width - 66
-                    spacing: 3
+                    spacing: 4
                     Ueberschrift { width: parent.width; text: mehr.n.name; wrapMode: Text.WordWrap }
                     Schrift { width: parent.width; text: mehr.n.kurz; color: Thema.neben; wrapMode: Text.WordWrap }
                 }
@@ -68,7 +68,7 @@ FocusScope {
                     width: spalte.width
                     spacing: 10
                     Bild { y: 2; width: 16; height: 16; zeichen: "haken"; farbe: Thema.akzent }
-                    Schrift { width: parent.width - 26; text: zeile.modelData; font.pixelSize: 15; wrapMode: Text.WordWrap }
+                    Schrift { width: parent.width - 26; text: zeile.modelData; font.pixelSize: 16; wrapMode: Text.WordWrap }
                 }
             }
             Column {
@@ -94,7 +94,7 @@ FocusScope {
                             x: 52
                             width: knopf.x - x - 12
                             Schrift { width: parent.width; text: kachel.modelData.name; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
-                            Schrift { width: parent.width; text: kachel.modelData.hilfe; font.pixelSize: 12; color: Thema.neben; wrapMode: Text.WordWrap }
+                            Schrift { width: parent.width; text: kachel.modelData.hilfe; font.pixelSize: 13; color: Thema.neben; wrapMode: Text.WordWrap }
                         }
                         Knopf {
                             id: knopf

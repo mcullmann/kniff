@@ -69,7 +69,7 @@ Item {
     }
     Row {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-        spacing: 18
+        spacing: 16
         Bildknopf { bild: "minus"; groesse: 20; text: "Kälter"; onClicked: t.um(-1) }
         Bildknopf { bild: "plus"; groesse: 20; text: "Wärmer"; onClicked: t.um(1) }
     }

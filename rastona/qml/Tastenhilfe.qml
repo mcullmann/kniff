@@ -33,14 +33,14 @@ Window {
 
             // Ein kleiner Bildschirm: Q W A S liegen darauf wie auf der Tastatur.
             ColumnLayout {
-                Layout.margins: 14
+                Layout.margins: 12
                 spacing: 8
                 Text {
                     textFormat: Text.PlainText
                     text: "Fenster in die Ecke"
                     color: hilfe.schrift
                     font.family: Thema.schriftart
-                    font.pixelSize: 17
+                    font.pixelSize: 16
                     font.weight: Font.DemiBold
                 }
                 Rectangle {
@@ -59,7 +59,7 @@ Window {
                             Rectangle {
                                 required property string modelData
                                 width: 121; height: 73
-                                radius: 5
+                                radius: 4
                                 color: Qt.alpha(hilfe.akzent, .22)
                                 border.color: Qt.alpha(hilfe.akzent, .8)
                                 Taste {
@@ -76,10 +76,10 @@ Window {
             }
 
             GridLayout {
-                Layout.margins: 14
+                Layout.margins: 12
                 columns: 2
-                columnSpacing: 14
-                rowSpacing: 7
+                columnSpacing: 12
+                rowSpacing: 8
                 Repeater {
                     // Immer abwechselnd Taste und Wirkung. Die Liste bleibt fest und Unbelegtes nur unsichtbar: Tauscht ein Repeater
                     // Zeilen im verschachtelten Layout eines versteckten Fensters aus, greift Qt 6.4 später auf gelöschte zu und stürzt ab.
@@ -106,7 +106,7 @@ Window {
                                 text: zelle.modelData[1]
                                 color: hilfe.schrift
                                 font.family: Thema.schriftart
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                             }
                         }
                     }

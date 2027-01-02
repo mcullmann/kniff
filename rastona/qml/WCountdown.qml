@@ -37,12 +37,12 @@ ColumnLayout {
     spacing: 8
     RowLayout {
         visible: !feld.karte.einstellen
-        spacing: 14
+        spacing: 12
         Schrift { text: feld.n === 0 ? "🎉" : feld.zahl; font.pixelSize: 46; font.weight: Font.Light; color: Thema.akzent }
         ColumnLayout {
             spacing: 0
             Schrift { Layout.fillWidth: true; Layout.rightMargin: feld.karte.knopfplatz; text: feld.n === 0 ? feld.worauf : feld.mass + (feld.n > 0 ? "bis " : "seit ") + feld.worauf; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-            Schrift { Layout.fillWidth: true; text: feld.n === 0 ? "Heute ist es so weit!" : Worte.ausSchluessel(feld.tag).toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM yyyy"); color: Thema.neben; font.pixelSize: 12; elide: Text.ElideRight }
+            Schrift { Layout.fillWidth: true; text: feld.n === 0 ? "Heute ist es so weit!" : Worte.ausSchluessel(feld.tag).toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM yyyy"); color: Thema.neben; font.pixelSize: 13; elide: Text.ElideRight }
         }
     }
     ColumnLayout {
@@ -57,6 +57,6 @@ ColumnLayout {
             onTextEdited: { const t = Worte.lies(text, feld.jetzt); if (t || text === "") feld.karte.setze("tag", t); }
         }
         Umschalter { text: "Jedes Jahr"; checked: feld.karte.o.jaehrlich; onToggled: feld.karte.setze("jaehrlich", checked) }
-        Schrift { visible: wann.text !== "" && Worte.lies(wann.text, feld.jetzt) === ""; text: "Bitte so schreiben: 24.12.2027"; font.pixelSize: 12; color: Thema.neben }
+        Schrift { visible: wann.text !== "" && Worte.lies(wann.text, feld.jetzt) === ""; text: "Bitte so schreiben: 24.12.2027"; font.pixelSize: 13; color: Thema.neben }
     }
 }

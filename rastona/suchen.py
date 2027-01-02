@@ -2,7 +2,7 @@
 import difflib
 import re
 
-from .programme import einfach
+from .programme import einfach, passt
 
 # (Aktion, Name, Bild, weitere Suchwörter)
 AKTIONEN = (
@@ -24,12 +24,12 @@ AKTIONEN = (
     ("sprachsteuerung", "Mit dem Rechner sprechen", "audio-input-microphone", "sprachsteuerung sprechen reden befehl stimme mikrofon skydive siri alexa leichter bedienen"),
     ("ki-einfach", "Text in leichter Sprache", "accessories-text-editor", "einfach erklären leichte sprache brief amt ki verstehen"),
     ("ki-bild", "Was ist auf dem Bild?", "image-x-generic", "bild beschreiben foto ansehen ki blind"),
-    ("vorlesen", "Markierten Text vorlesen", "audio-volume-high", "vorlesen sprechen stimme hören leichter bedienen"),
-    ("vorleser", "Bildschirm vorlesen an und aus", "audio-volume-high", "blind screenreader orca sprachausgabe stimme leichter bedienen"),
+    ("vorlesen", "Markierten Text vorlesen", "preferences-desktop-accessibility", "vorlesen sprechen stimme hören leichter bedienen"),
+    ("vorleser", "Bildschirm vorlesen an und aus", "preferences-desktop-accessibility", "blind screenreader orca sprachausgabe stimme leichter bedienen"),
     ("bildtastatur", "Tastatur auf dem Bildschirm", "input-keyboard", "bildschirmtastatur tippen finger touch leichter bedienen"),
     ("lineal", "Leselineal", "accessories-text-editor", "lesen zeile streifen legasthenie leichter bedienen"),
     ("verweilen", "Klicken durch Stillhalten", "input-mouse", "verweilklick maus leichter bedienen"),
-    ("einstellungen-hilfe", "Leichter bedienen: Was fällt dir schwer?", "preferences-desktop-accessibility", "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"),
+    ("einstellungen-hilfe", "Leichter bedienen: Was fällt dir schwer?", "preferences-desktop-accessibility", "bedienungshilfen barrierefrei behinderung sehen hören ich sehe höre kann schlecht nichts eingabehilfe brille"),
     ("tricks", "Trick-Sammlung", "help-contents", "tipps hilfe lernen"),
     ("kurs-ki", "KI-Führerschein", "help-contents", "kurs ki betrug führerschein lernen üben fälschung stimme enkeltrick phishing mich legt keiner rein erste schritte"),
     ("kurs-netz", "Sicher im Internet", "help-contents", "kurs internet betrug lernen üben passwort phishing internetführerschein erste schritte"),
@@ -47,6 +47,20 @@ def aktionen(text):
         if worte and all(re.search(r"\b" + re.escape(w), alles) for w in worte):
             aus.append((0 if n.startswith(worte[0]) else 1, {"id": "tue:" + aktion, "name": name, "text": "Rastona", "bild": bild}))
     return [z for _, z in sorted(aus, key=lambda t: t[0])]
+
+
+def beste(text, funde):
+    """Was am besten zum Namen passt, steht oben, ob Programm oder Einstellung. Bei Gleichstand bleibt die Reihenfolge."""
+    worte = einfach(text).split()
+    return sorted(funde, key=lambda z: rang(z, worte[0])) if worte else funde
+
+
+def rang(z, wort):
+    if z["id"] == "tue:sperren":        # „bild“ meint ein Bild oder den Bildschirm, nie das Sperren
+        return passt("sperren", wort) or 0
+    if ":" in z["id"]:
+        return passt(einfach(z["name"]), wort)
+    return min(passt(einfach(z["name"]), wort), 1)      # Ein Programm, das nur über seine Stichworte passt, geht Einstellungen trotzdem vor.
 
 
 def wortschatz(*texte):

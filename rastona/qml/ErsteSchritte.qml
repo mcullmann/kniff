@@ -11,8 +11,9 @@ Window {
     title: "Erste Schritte"
     flags: Qt.Window
     color: Thema.grund
-    minimumWidth: 640
+    minimumWidth: 600
     minimumHeight: 480
+    onClosing: Widgets.verklinge(fenster, true)
     readonly property var daten: JSON.parse(Anfang.daten)
     readonly property var begriff: { const b = {}; for (const x of daten.begriffe) b[x.id] = x; return b; }
     readonly property var hefte: JSON.parse(Anfang.anleitungen)
@@ -117,21 +118,21 @@ Window {
         Taster {
             readonly property string wohin: ({ kapitel: "uebersicht", geschafft: "uebersicht", anleitung: "anleitungen", start: "", erfolge: "uebersicht", urkunde: fenster.urkundeWer ? "klasse" : "erfolge" })[fenster.ansicht] ?? "start"
             visible: wohin !== ""
-            bild: ["uebersicht", "anleitungen"].includes(wohin) ? "gitter" : "zurueck"; px: 16; padding: 9
+            bild: ["uebersicht", "anleitungen"].includes(wohin) ? "gitter" : "zurueck"; px: 16; padding: 8
             text: wohin === "start" ? "Startseite" : wohin === "uebersicht" ? "Übersicht" : wohin === "anleitungen" ? "Alle Anleitungen" : "Zurück"
             onClicked: fenster.gehezu(wohin)
         }
         Satz { Layout.fillWidth: true; px: 17; color: Thema.neben; elide: Text.ElideRight; wrapMode: Text.NoWrap
                text: fenster.ansicht === "kapitel" ? "Kapitel " + fenster.nummer + ": " + fenster.kapitel.name : "" }
         Tierbild { visible: fenster.lernt.id !== ""; Layout.preferredWidth: 38; Layout.preferredHeight: 38; tier: fenster.lernt.tier }
-        Taster { visible: fenster.lernt.id !== ""; bild: "abmelden"; px: 16; padding: 9; text: "Ich höre auf"; onClicked: { Schule.abmelden(); fenster.gehezu("wer"); } }
-        Taster { bild: "text"; px: 16; padding: 9; text: Anfang.gross ? "Kleinere Schrift" : "Größere Schrift"; onClicked: Anfang.gross = !Anfang.gross }
+        Taster { visible: fenster.lernt.id !== ""; bild: "abmelden"; px: 16; padding: 8; text: "Ich höre auf"; onClicked: { Schule.abmelden(); fenster.gehezu("wer"); } }
+        Taster { visible: Thema.mass < 1.25; bild: "text"; px: 16; padding: 8; text: Anfang.gross ? "Kleinere Schrift" : "Größere Schrift"; onClicked: Anfang.gross = !Anfang.gross }
     }
 
     Item {
         id: inhalt
-        anchors { top: kopf.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 28; rightMargin: 28; bottomMargin: 18 }
-        NumberAnimation { id: erscheine; target: inhalt; property: "opacity"; from: 0; to: 1; duration: Thema.dauer }
+        anchors { top: kopf.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 28; rightMargin: 28; bottomMargin: 16 }
+        NumberAnimation { id: erscheine; target: inhalt; property: "opacity"; from: 0; to: 1; duration: Thema.dauer; easing.type: Easing.InOutQuad }
 
         Startseite {
             id: startseite
@@ -202,7 +203,7 @@ Window {
             }
             Loader {
                 id: uebung
-                anchors { top: oben.bottom; topMargin: 14; left: parent.left; right: parent.right; bottom: rat.visible ? rat.top : unten.top; bottomMargin: 10 }
+                anchors { top: oben.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: rat.visible ? rat.top : unten.top; bottomMargin: 10 }
                 readonly property var b: fenster.blatt
                 onBChanged: lade()
                 Component.onCompleted: lade()

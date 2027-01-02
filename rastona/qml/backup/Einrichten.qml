@@ -29,15 +29,15 @@ ColumnLayout {
     function zurueck() { D.vergissFehler(); if (!schritt) return false; schritt -= jetzt === "wann" && offen ? 2 : 1; return true; }
     onWasChanged: if (!alles && was.length) D.schaetze(JSON.stringify(was))
     onAllesChanged: if (alles && jetzt === "was") D.schaetze("[]")
-    spacing: 14
+    spacing: 12
     Connections { target: D; function onGewaehlt(wofuer, pfad) { if (wofuer === "was" && !s.was.includes(pfad)) s.was = s.was.concat([pfad]); } }
 
     Row {
         spacing: 6
-        Repeater { model: s.namen.length; Rectangle { required property int index; width: index === s.schritt ? 26 : 8; height: 8; radius: 4; color: index <= s.schritt ? F.akzent : Qt.alpha(F.text, .18); Behavior on width { NumberAnimation { duration: F.dauer } } } }
+        Repeater { model: s.namen.length; Rectangle { required property int index; width: index === s.schritt ? 26 : 8; height: 8; radius: 4; color: index <= s.schritt ? F.akzent : Qt.alpha(F.text, .18); Behavior on width { NumberAnimation { duration: F.dauer; easing.type: Easing.InOutQuad } } } }
     }
     Absatz {
-        font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1
+        font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1
         text: ({ wohin: "Wohin mit dem Backup?", was: "Was soll mit?", passwort: "Ein Passwort für dein Backup", zettel: "Dein Rettungszettel", wann: "Wann soll Rastona sichern?" })[s.jetzt]
     }
 
@@ -46,13 +46,13 @@ ColumnLayout {
     // ---- Was?
     ColumnLayout {
         visible: s.jetzt === "was"
-        spacing: 9
+        spacing: 8
         Wahl { zeichen: "heim"; name: "Alles, was mir gehört (empfohlen)"; hilfe: "Dokumente, Bilder, Einstellungen, E-Mails: dein ganzer persönlicher Ordner"; an: s.alles; onGeklickt: s.alles = true }
         Wahl { zeichen: "ordner"; name: "Nur bestimmte Ordner"; an: !s.alles; onGeklickt: s.alles = false }
         Flow {
             visible: !s.alles
-            Layout.fillWidth: true; Layout.leftMargin: 14
-            spacing: 14
+            Layout.fillWidth: true; Layout.leftMargin: 12
+            spacing: 12
             Repeater {
                 model: D.ordner.concat(s.was.filter(p => !D.ordner.some(o => o.pfad === p)).map(p => ({ pfad: p, name: p })))
                 Haken { required property var modelData; text: modelData.name; an: s.was.includes(modelData.pfad); onGeklickt: s.was = an ? s.was.filter(p => p !== modelData.pfad) : s.was.concat([modelData.pfad]) }
@@ -60,7 +60,7 @@ ColumnLayout {
             Taster { hoehe: 26; zeichen: "plus"; wort: "Anderer Ordner"; onClicked: D.frageOrdner("was", "Welcher Ordner soll mit?") }
         }
         Absatz { color: F.neben; font.pixelSize: 13; text: D.w.schaetzung ? "Das sind etwa " + D.w.schaetzung + ". Ab dem zweiten Mal kommt nur noch dazu, was sich geändert hat." : "Rastona rechnet aus, wie viel das ist …" }
-        Absatz { color: F.neben; font.pixelSize: 12; text: "Nicht dabei: Zwischenspeicher, Papierkorb und heruntergeladene Spiele. Das lässt sich später ändern." }
+        Absatz { color: F.neben; font.pixelSize: 13; text: "Nicht dabei: Zwischenspeicher, Papierkorb und heruntergeladene Spiele. Das lässt sich später ändern." }
     }
 
     // ---- Passwort
@@ -78,7 +78,7 @@ ColumnLayout {
     // ---- Wann?
     ColumnLayout {
         visible: s.jetzt === "wann"
-        spacing: 9
+        spacing: 8
         Wahl { zeichen: "kalender"; name: "Jeden Tag von selbst (empfohlen)"; hilfe: "Sobald die Platte angesteckt ist. Du merkst davon fast nichts."; an: s.wann === "tag"; onGeklickt: s.wann = "tag" }
         Wahl { zeichen: "uhr"; name: "Jede Woche von selbst"; an: s.wann === "woche"; onGeklickt: s.wann = "woche" }
         Wahl { zeichen: "maus"; name: "Nur wenn ich auf „Jetzt sichern“ klicke"; hilfe: "Rastona erinnert dich nach zwei Wochen."; an: s.wann === "hand"; onGeklickt: s.wann = "hand" }

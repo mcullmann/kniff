@@ -22,8 +22,8 @@ Uebung {
             border.color: Thema.akzent
             opacity: da ? 1 : 0
             scale: da ? 1 : 1.6
-            Behavior on opacity { NumberAnimation { duration: Thema.dauer } }
-            Behavior on scale { NumberAnimation { duration: Thema.dauer } }
+            Behavior on opacity { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
+            Behavior on scale { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             Rectangle { x: 22; y: 18; width: 20; height: 14; radius: 7; rotation: -35; color: Qt.rgba(1, 1, 1, .7) }
             HoverHandler { enabled: blase.da; onHoveredChanged: if (hovered && blase.da) { blase.da = false; feld.weg++; } }
         }

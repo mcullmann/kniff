@@ -46,10 +46,10 @@ ColumnLayout {
         Keys.onLeftPressed: if (feld.offen) feld.antworte(false)
         ColumnLayout {
             id: inhalt
-            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 14 }
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
             spacing: 8
             Schrift { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; font.pixelSize: 20; font.weight: Font.DemiBold; text: feld.k ? (feld.karte.o.umgekehrt ? feld.k.hinten : feld.k.vorn) : "" }
-            Schrift { visible: feld.offen; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; font.pixelSize: 18; text: feld.k ? (feld.karte.o.umgekehrt ? feld.k.vorn : feld.k.hinten) : "" }
+            Schrift { visible: feld.offen; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; font.pixelSize: 20; text: feld.k ? (feld.karte.o.umgekehrt ? feld.k.vorn : feld.k.hinten) : "" }
         }
         MouseArea { id: zeiger; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: feld.offen = true }
     }
@@ -71,10 +71,10 @@ ColumnLayout {
         Flow {
             Layout.fillWidth: true
             spacing: 6
-            Knopf { id: dazu; betont: true; padding: 5; bild: "plus"; text: "Karte dazu"; enabled: vorn.text.trim() !== "" && hinten.text.trim() !== ""; onClicked: if (enabled) { feld.karte.setze("liste", feld.liste.concat([{ vorn: vorn.text.trim(), hinten: hinten.text.trim(), fach: 1, dran: "" }])); vorn.text = hinten.text = ""; vorn.forceActiveFocus(); } }
-            Knopf { padding: 5; bild: "ablage"; text: "Kopierte Liste einfügen"; onClicked: feld.ausText(Widgets.ausAblage()) }
+            Knopf { id: dazu; betont: true; padding: 6; bild: "plus"; text: "Karte dazu"; enabled: vorn.text.trim() !== "" && hinten.text.trim() !== ""; onClicked: if (enabled) { feld.karte.setze("liste", feld.liste.concat([{ vorn: vorn.text.trim(), hinten: hinten.text.trim(), fach: 1, dran: "" }])); vorn.text = hinten.text = ""; vorn.forceActiveFocus(); } }
+            Knopf { padding: 6; bild: "ablage"; text: "Kopierte Liste einfügen"; onClicked: feld.ausText(Widgets.ausAblage()) }
         }
-        Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: feld.gemeldet }
+        Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: feld.gemeldet }
         Eingabe { id: suche; visible: feld.liste.length > 8; Layout.fillWidth: true; placeholderText: feld.liste.length + " Karten durchsuchen" }
         Repeater {
             model: feld.karte.einstellen ? feld.liste.map((a, i) => ({ vorn: a.vorn, hinten: a.hinten, nr: i })).filter(a => (a.vorn + " " + a.hinten).toLowerCase().includes(suche.text.toLowerCase())).slice(-8).reverse() : []

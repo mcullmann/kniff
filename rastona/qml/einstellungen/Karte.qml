@@ -12,10 +12,10 @@ Column {
     Rectangle {
         width: karte.width
         height: innen.height + 2 * karte.rand
-        radius: Math.max(8, Thema.ecke)
+        radius: Thema.kaertchen
         color: Qt.alpha(Thema.text, .055)
         border.width: 1
-        border.color: Qt.alpha(Thema.text, .07)
+        border.color: Thema.kante
         Column { id: innen; x: karte.rand; y: karte.rand; width: parent.width - 2 * karte.rand }
     }
 }

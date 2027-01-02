@@ -28,7 +28,7 @@ Item {
         width: parent.width
         height: visible ? implicitHeight : 0
         spacing: 8
-        Repeater { model: buch.gruppen; Taster { required property var modelData; px: 16; padding: 9; leftPadding: 14; rightPadding: 14; text: modelData.name; betont: buch.gruppe === modelData.id; onClicked: buch.gruppe = modelData.id } }
+        Repeater { model: buch.gruppen; Taster { required property var modelData; px: 16; padding: 8; leftPadding: 12; rightPadding: 12; text: modelData.name; betont: buch.gruppe === modelData.id; onClicked: buch.gruppe = modelData.id } }
     }
     Dinge { anchors { top: wahl.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom } dinge: buch.liste }
     Satz { visible: buch.liste.length === 0; anchors { top: wahl.bottom; topMargin: 24 } width: parent.width; text: "Dieses Wort steht hier nicht. Versuch es mit einem kürzeren Wort."; color: Thema.neben }

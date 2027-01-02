@@ -44,7 +44,7 @@ Column {
                 z: faehrt ? 2 : 0
                 radius: Thema.ecke
                 color: Qt.tint(Thema.feld, Qt.alpha(faehrt ? Thema.akzent : Thema.text, faehrt ? .35 : maus.containsMouse ? .12 : .05))
-                Behavior on y { enabled: feld.zieht >= 0 && !eins.faehrt; NumberAnimation { duration: 120 } }
+                Behavior on y { enabled: feld.zieht >= 0 && !eins.faehrt; NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
                 Bild { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: "liste"; opacity: .6 }
                 Schrift {
                     anchors { left: parent.left; leftMargin: 34; right: griffe.left; verticalCenter: parent.verticalCenter }
@@ -74,7 +74,7 @@ Column {
             }
         }
     }
-    Schrift { topPadding: 6; text: "Hineinholen"; color: Thema.neben; font.pixelSize: 12 }
+    Schrift { topPadding: 6; text: "Hineinholen"; color: Thema.neben; font.pixelSize: 13 }
     Flow {
         width: reihe.width
         spacing: 6

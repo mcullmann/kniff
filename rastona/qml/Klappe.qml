@@ -10,6 +10,7 @@ Klappfenster {
     hoehe: item ? item.hoehe : 300
     platz: ["schnell", "zeit", "ki"].includes(K.modus) ? "ende" : "mitte"
     ort: K.modus === "ablage" ? K.ablageort : null
+    rollt: ["zeit", "skins", "ablage", "tricks"].includes(K.modus)
     weich: K.modus === "zeit" && Widgets.formbar
     // Ein Menü über der Klappe lässt sie offen. Danach ist sie wieder vorn, es sei denn, jemand hat daneben geklickt.
     property var menue: null
@@ -18,7 +19,7 @@ Klappfenster {
     Timer { id: danach; interval: 120; onTriggered: if (klappe.auf && !klappe.active && !klappe.haelt) { if (klappe.menue.erledigt) K.holeVor("klappe"); else klappe.weg(); } }
     onWeg: if (gemeint) K.klappe_zu()
 
-    flaeche.clip: weich
+    flaeche.beschnitten: weich
     Loader {
         id: lader
         width: klappe.innen.width / klappe.mass      // „innen“ ist schon vergrößert, die Bühne darunter vergrößert noch einmal
@@ -39,8 +40,8 @@ Klappfenster {
             aktuell: K.skin.id
             geaendert: K.skin.geaendert
             onGewaehlt: kennung => {
+                K.skinSetzen(kennung);      // zuerst: Die Auswahl steht noch im Standbild und vergeht mit dem bisherigen Skin
                 K.klappe_zu();
-                K.skinSetzen(kennung);
             }
             onAnpassen: (option, wert) => K.anpassen(option, wert)
             onZuruecksetzen: option => K.zuruecksetzen(option)

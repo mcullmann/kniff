@@ -910,6 +910,7 @@ Rastona ist eine X11-Sitzung. Fensterrahmen und Fensterverwaltung übernimmt Ope
 | `rastona/backup.py`, `rastona/backupfenster.py`, `rastona/backupwache.py`, `rastona/qml/backup/` | „Backup“: Kern ohne Oberfläche und Terminalbefehle, Fenster (eigener Vorgang), selbsttätiges Sichern und Erinnern in der Sitzung |
 | `paket/rueckweg`, `paket/backup-holen` | Hilfsprogramme mit Verwaltungsrechten: Sicherungspunkte mit Timeshift, Einrichten von restic |
 | `rastona/fresser.py`, `rastona/messen.py`, `rastona/qml/fresser/` | „Fresser“ (eigener Vorgang); Messung von Ordnern und Vorgängen, Anordnung der Kacheln, Schutzregeln |
+| `rastona/gleiten.py`, `rastona/vorholen.py` | gleitende und ausblendende Fenster; geöffnete Dateien nach vorn holen ([Gestaltungssprache und Bewegung](docs/gestaltung.md)) |
 | `rastona/gaeste.py`, `rastona/zuruf.py` | gemischte Reiter: Terminal- und Browserfenster in „Dateien“ einbetten; Verständigung beider Vorgänge über D-Bus |
 | `rastona/terminal.py`, `rastona/server.py` | Terminal (eigener Vorgang, GTK 3 und VTE); Serverliste, Aufruf von `ssh`, Einträge im Startmenü |
 | `rastona/ki.py`, `rastona/kinetz.py`, `rastona/kihand.py`, `rastona/kiholen.py`, `rastona/kistelle.py`, `rastona/daten/ki/` | KI-Helfer: Abschottung und Not-Aus; Vermittler für das Internet; Bedienung auf dem eigenen Bildschirm; Anbindung an die Oberfläche; Hilfen und Anleitung innerhalb der Abschottung |

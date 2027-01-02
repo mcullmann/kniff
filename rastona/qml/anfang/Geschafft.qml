@@ -80,7 +80,7 @@ Item {
             Taster { visible: feld.urkunde; betont: true; bild: "fahne"; text: "Urkunde ansehen"; onClicked: feld.zurUrkunde() }
             Taster { id: nach; visible: feld.danach !== ""; betont: true; bild: "vor"; text: "Weiter: " + feld.danach; onClicked: feld.weiter() }
         }
-        Taster { anchors.horizontalCenter: parent.horizontalCenter; px: 16; padding: 9; text: "Für heute aufhören"; onClicked: feld.pause() }
+        Taster { anchors.horizontalCenter: parent.horizontalCenter; px: 16; padding: 8; text: "Für heute aufhören"; onClicked: feld.pause() }
     }
     Konfetti { anchors.fill: parent; an: feld.spiel && (feld.sterne === 3 || feld.abzeichen.length > 0 || feld.alles) }
 }

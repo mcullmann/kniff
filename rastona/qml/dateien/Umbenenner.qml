@@ -23,10 +23,10 @@ Tafel {
     width: Math.min(820, parent ? parent.width - 40 : 820); height: Math.min(590, parent ? parent.height - 40 : 590)
     Column {
         id: oben
-        y: 44; width: parent.width; spacing: 9
+        y: 44; width: parent.width; spacing: 8
         Feld { id: form; width: parent.width; placeholderText: "Neuer Name"; font.family: "monospace"; onTextEdited: p.setze("form", text); onAccepted: p.los(); Accessible.name: "Neuer Name" }
         Flow {
-            width: parent.width; spacing: 5
+            width: parent.width; spacing: 6
             Repeater {
                 model: [["{name}", "Alter Name"], ["{nr}", "Nummer"], ["{datum}", "Datum"], ["{zeit}", "Uhrzeit"], ["{ordner}", "Ordner"]]
                 Marke { required property var modelData; text: "+ " + modelData[1]; onGeklickt: { form.insert(form.cursorPosition, modelData[0]); p.setze("form", form.text); form.forceActiveFocus(); } }
@@ -57,9 +57,9 @@ Tafel {
         delegate: Item {
             required property var modelData
             width: tafel.width - 10; height: 28
-            T { width: parent.width / 2 - 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.alt; color: F.neben; font.pixelSize: 12 }
+            T { width: parent.width / 2 - 24; anchors.verticalCenter: parent.verticalCenter; text: modelData.alt; color: F.neben; font.pixelSize: 13 }
             Z { x: parent.width / 2 - 16; width: 14; height: 14; anchors.verticalCenter: parent.verticalCenter; zeichen: "rechts"; farbe: F.neben }
-            T { x: parent.width / 2 + 8; width: parent.width / 2 - 8; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12; text: modelData.neu + (modelData.fehler ? "   " + modelData.fehler : ""); color: modelData.fehler ? (F.dunkel ? "#ff8a8a" : "#c42b1c") : modelData.neu === modelData.alt ? F.neben : F.text; font.weight: modelData.neu !== modelData.alt ? Font.DemiBold : Font.Normal }
+            T { x: parent.width / 2 + 8; width: parent.width / 2 - 8; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 13; text: modelData.neu + (modelData.fehler ? "   " + modelData.fehler : ""); color: modelData.fehler ? (F.dunkel ? "#ff8a8a" : "#c42b1c") : modelData.neu === modelData.alt ? F.neben : F.text; font.weight: modelData.neu !== modelData.alt ? Font.DemiBold : Font.Normal }
         }
     }
     Row {

@@ -21,7 +21,7 @@ Flickable {
                 required property var modelData
                 required property int index
                 width: spalte.width
-                T { visible: teil.modelData.kopf !== ""; height: 34; verticalAlignment: Text.AlignBottom; bottomPadding: 6; leftPadding: 9; text: teil.modelData.kopf; color: F.neben; font.pixelSize: 11; font.weight: Font.DemiBold }
+                T { visible: teil.modelData.kopf !== ""; height: 34; verticalAlignment: Text.AlignBottom; bottomPadding: 6; leftPadding: 8; text: teil.modelData.kopf; color: F.neben; font.pixelSize: 12; font.weight: Font.DemiBold }
                 Item { visible: teil.modelData.kopf === "" && teil.index > 0; width: 1; height: 10 }
                 Repeater {
                     model: teil.modelData.eintraege
@@ -50,11 +50,11 @@ Flickable {
                                 GradientStop { position: 1; color: Qt.darker(kachel.ton, 1.1) }
                             }
                             scale: em.containsMouse ? 1.08 : 1
-                            Behavior on scale { NumberAnimation { duration: F.dauer; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
                             Z { anchors.centerIn: parent; width: 15; height: 15; zeichen: e.modelData.zeichen; farbe: kachel.ton.hslLightness > .68 ? "#10262a" : "white"; strich: 2 }
                         }
                         T {
-                            anchors { left: kachel.right; leftMargin: 11; right: parent.right; rightMargin: raus.visible ? 34 : 8 }
+                            anchors { left: kachel.right; leftMargin: 12; right: parent.right; rightMargin: raus.visible ? 34 : 8 }
                             y: e.balken ? 7 : (parent.height - height) / 2
                             text: e.modelData.name; font.weight: e.an ? Font.DemiBold : Font.Normal
                         }
@@ -95,7 +95,7 @@ Flickable {
                         }
                         Erklaerung { visible: em.containsMouse && !!e.modelData.netz; text: e.modelData.adresse || "" }
                         Erklaerung { visible: em.containsMouse && e.balken; text: e.modelData.frei || "" }
-                        Taster { id: raus; visible: !!e.modelData.raus; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } hoehe: 26; zeichen: e.modelData.geheim ? "schloss" : "auswerfen"; hilfe: e.modelData.geheim ? "Geheimfach schließen" : e.modelData.netz ? "Verbindung trennen" : "Auswerfen"; onClicked: D.wirfAus(e.modelData.uri) }
+                        Taster { id: raus; visible: !!e.modelData.raus; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } hoehe: 26; zeichen: e.modelData.geheim ? "schloss" : "auswerfen"; hilfe: e.modelData.geheim ? "Geheimfach schließen" : e.modelData.netz ? "Verbindung trennen" : "Auswerfen"; onClicked: D.wirfAus(e.modelData.uri) }
                         DropArea {
                             id: ziel
                             anchors.fill: parent

@@ -39,8 +39,8 @@ Item {
             Accessible.checked: an
             Accessible.onPressAction: K.skinSetzen(modelData.id)
             Rectangle {
-                anchors { fill: parent; margins: 3 }
-                radius: 8
+                anchors { fill: parent; margins: 4 }
+                radius: Thema.kaertchen
                 color: karte.an || zeiger.containsMouse || gitter.activeFocus && gitter.currentIndex === karte.index ? Qt.alpha(Thema.akzent, .26) : "transparent"
                 border.width: karte.an ? 2 : 0
                 border.color: Thema.akzent
@@ -54,7 +54,7 @@ Item {
                 werte: karte.modelData.standard
             }
             Schrift {
-                anchors { top: bild.bottom; topMargin: 5; left: bild.left; right: bild.right }
+                anchors { top: bild.bottom; topMargin: 6; left: bild.left; right: bild.right }
                 text: karte.modelData.name
                 elide: Text.ElideRight
                 font.weight: karte.an ? Font.Bold : Font.Normal

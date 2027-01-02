@@ -8,7 +8,7 @@ Klappfenster {
     readonly property bool sucht: eingabe.text !== ""
     readonly property int ecken: Math.min(K.skin.symbole.radius, 12)
     property date jetzt: new Date()
-    readonly property string gruss: { const h = jetzt.getHours(); return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend"; }
+    readonly property string gruss: { const h = jetzt.getHours(); return h < 5 ? "Hallo" : h >= 18 ? "Guten Abend" : h < 11 ? "Guten Morgen" : "Guten Tag"; }
     auf: K.modus === "start"
     platz: "anfang"
     readonly property var w: K.skin.werte
@@ -17,13 +17,14 @@ Klappfenster {
     readonly property bool liste_da: w.startliste || sucht || art === "keine"
     readonly property int listenbreite: w.startgroesse === "klein" ? 230 : w.startgroesse === "normal" ? 290 : 340
     readonly property int spalten: voll ? 0 : w.startgroesse === "klein" ? 2 : w.startgroesse === "normal" ? 3 : 5
+    rollt: true
     breite: voll ? 9999 : 118 + (art === "keine" ? 314 : (w.startliste ? listenbreite + 18 : 0) + spalten * (k + 6))
     hoehe: voll ? 9999 : ({ klein: 470, normal: 600, gross: 760 })[w.startgroesse]
     onWeg: if (K.modus === "start") K.klappe_zu()
     onAufChanged: {
         eingabe.text = "";
         jetzt = new Date();
-        liste.currentIndex = 0;
+        liste.currentIndex = -1;       // ausgewählt ist erst etwas, wenn jemand sucht oder die Pfeiltasten nimmt
         liste.positionViewAtBeginning();
         eingabe.forceActiveFocus();
     }
@@ -58,7 +59,7 @@ Klappfenster {
                     id: weg
                     required property var modelData
                     width: schiene.width
-                    height: 58
+                    height: 60
                     wort: modelData.wort
                     eckig: true
                     groesse: 22
@@ -86,11 +87,11 @@ Klappfenster {
             Keys.onDownPressed: liste.incrementCurrentIndex()
             Keys.onUpPressed: liste.decrementCurrentIndex()
             Keys.onEscapePressed: text ? text = "" : K.klappe_zu()
-            onTextChanged: liste.currentIndex = 0
+            onTextChanged: { liste.currentIndex = text ? 0 : -1; liste.ort = null; }
             onAccepted: liste.starte(liste.currentIndex)
         }
         RowLayout {
-            spacing: 18
+            spacing: 16
             Layout.fillWidth: true
             Layout.fillHeight: true
             Rollfeld {
@@ -101,6 +102,11 @@ Klappfenster {
                 ListView {
                     id: liste
                     clip: true
+                    // Wer tippt, lässt die Maus liegen: Was zufällig unter ihr erscheint, leuchtet erst, wenn sie sich bewegt.
+                    property var ort: null
+                    property bool zeigt: false
+                    onOrtChanged: if (!ort) zeigt = false
+                    HoverHandler { onPointChanged: { const p = point.scenePosition; if (liste.ort && (p.x !== liste.ort.x || p.y !== liste.ort.y)) liste.zeigt = true; if (!liste.ort) liste.ort = Qt.point(p.x, p.y); } }
                     readonly property var gewaehlt: currentIndex >= 0 && model[currentIndex] || null
                     Ansage { an: menue.visible && menue.sucht; text: liste.count === 0 ? "Dazu finde ich nichts." : liste.gewaehlt ? liste.gewaehlt.name + ", " + liste.gewaehlt.text : "" }
                     model: menue.sucht ? K.suche(eingabe.text) : K.alleProgramme
@@ -125,7 +131,7 @@ Klappfenster {
                             visible: zeile.neu
                             Layout.leftMargin: 10
                             Layout.topMargin: 6
-                            Layout.bottomMargin: 3
+                            Layout.bottomMargin: 4
                             text: zeile.anfang
                             color: Thema.neben
                             font.weight: Font.Bold
@@ -134,6 +140,7 @@ Klappfenster {
                             id: knopf
                             Layout.fillWidth: true
                             highlighted: liste.currentIndex === zeile.index
+                            hoverEnabled: !menue.sucht || liste.zeigt
                             text: zeile.modelData.name
                             onClicked: liste.starte(zeile.index)
                             contentItem: RowLayout {
@@ -154,7 +161,7 @@ Klappfenster {
                             }
                         }
                     }
-                    Schrift { visible: liste.count === 0; x: 10; y: 10; text: "Dazu finde ich nichts."; color: Thema.neben }
+                    Schrift { visible: liste.count === 0; x: 10; y: 10; width: parent.width - 20; wrapMode: Text.WordWrap; text: "Dazu finde ich nichts. Briefe und Fotos suchst du in „Dateien“."; color: Thema.neben }
                 }
             }
             ColumnLayout {
@@ -189,8 +196,10 @@ Klappfenster {
                                 }
                                 // Auf hellem Grund leuchtende Farben mit dunkler Schrift, auf dunklem Grund satte mit weißer: So bleibt jede Farbe lesbar.
                                 readonly property bool hell: Thema.grund.hslLightness > .5
+                                property real heller: zeiger.containsMouse ? 1 : 0
+                                Behavior on heller { NumberAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
                                 function stufe(wert, satt) {
-                                    const mehr = zeiger.containsMouse ? .08 : 0;
+                                    const mehr = .08 * heller;
                                     return hell ? Qt.hsva(ton.hsvHue, satt - mehr, 1, 1) : Qt.hsva(ton.hsvHue, Math.max(.55, ton.hsvSaturation), wert + mehr, 1);
                                 }
                                 Rectangle {
@@ -198,8 +207,9 @@ Klappfenster {
                                     anchors.fill: parent
                                     radius: menue.ecken
                                     scale: zeiger.pressed ? .97 : 1
-                                    Behavior on scale { NumberAnimation { duration: 90 } }
+                                    Behavior on scale { NumberAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
                                     color: Qt.alpha(Thema.text, zeiger.containsMouse ? .17 : .08)
+                                    Behavior on color { ColorAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
                                     gradient: platz.bunt ? bunteFlaeche : null
                                     Gradient {
                                         id: bunteFlaeche
@@ -217,7 +227,7 @@ Klappfenster {
                                     Accessible.onPressAction: K.starte(platz.modelData.id)
                                     Bild { anchors.centerIn: parent; anchors.verticalCenterOffset: -10; width: Math.round(menue.k * .43); height: width; symbol: platz.modelData.bild }
                                     Schrift {
-                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 9; leftMargin: 11 }
+                                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; leftMargin: 12 }
                                         text: platz.modelData.name
                                         color: !platz.bunt ? Thema.text : platz.hell ? "#1d1410" : "#ffffff"
                                         font.pixelSize: 13

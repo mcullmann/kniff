@@ -75,7 +75,7 @@ GridLayout {
             visible: k.redet && k.lage === "an"
             implicitWidth: 70; implicitHeight: 8; radius: 4
             color: Qt.alpha(k.farbe, .25)
-            Rectangle { height: 8; radius: 4; width: Math.max(8, 70 * k.alles.pegel / 100); color: "#3ecf6a"; Behavior on width { NumberAnimation { duration: 150 } } }
+            Rectangle { height: 8; radius: 4; width: Math.max(8, 70 * k.alles.pegel / 100); color: "#3ecf6a"; Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } } }
         }
         Schrift {
             Layout.fillWidth: true

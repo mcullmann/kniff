@@ -37,5 +37,6 @@ Item {
             color: K.skin.klappe.licht || "transparent"
         }
     }
-    Item { id: innen; anchors.fill: parent }
+    property bool beschnitten: false        // nur der Inhalt, nicht der Schatten
+    Item { id: innen; anchors.fill: parent; clip: kasten.beschnitten }
 }

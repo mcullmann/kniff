@@ -56,6 +56,17 @@ def gleich(a, b, ort=8, groesse=8):
     return abs(a[0] - b[0]) <= ort and abs(a[1] - b[1]) <= ort and abs(a[2] - b[2]) <= groesse and abs(a[3] - b[3]) <= groesse
 
 
+def letzter(name):
+    """Wo ein eigenes Fenster zuletzt zuging (Rahmen), oder None. So öffnet es sich gleich dort, statt erst in der Mitte zu erscheinen."""
+    if design.WAHL.get("fenster.wo", "zuletzt") != "zuletzt":
+        return None
+    try:
+        p = pruefe(json.loads((design.ordner() / "fensterplaetze.json").read_text("utf-8"))).get(name)
+    except (OSError, ValueError, RecursionError):
+        return None
+    return p["r"] if p and not p["eigen"] else None
+
+
 class Offen:
     """Was Rastona über ein offenes Fenster weiß."""
     def __init__(self, k, fest=False):
@@ -63,6 +74,7 @@ class Offen:
         self.platz = None           # zuletzt gesehen
         self.anfang = []            # Lagen, die nicht der Mensch gewählt hat
         self.ziel, self.noch = None, 2
+        self.eingeholt = False
         self.bis = time.monotonic() + EINRICHTEN        # so lange kann sich ein Programm noch selbst zurechtschieben
 
 
@@ -154,13 +166,24 @@ class Fensterplatz(QObject):
             if not o or n not in self.x.liste or not (p := self.platz(n)):
                 continue
             o.platz = p
+            if jetzt <= o.bis and not p["platz"] and not o.eingeholt:
+                # Manche Programme brauchen mehr Platz, als ihnen zugedacht war. Ihre Knöpfe dürfen trotzdem nicht aus dem Bild ragen.
+                frei = self.frei(self.x.schirm_von(p["r"]), n)
+                ziel = einpassen(p["r"], frei)
+                if ziel[:2] != tuple(p["r"][:2]) and not self.x.wurzel.query_pointer().mask & 0x1F00:
+                    o.eingeholt = True
+                    o.anfang.append(ziel)
+                    with self.x.gleiter.einzug():
+                        self.x.setze(n, ziel)
+                    continue
             if jetzt > o.bis or any(gleich(p["r"], a) for a in o.anfang):
                 continue
             # Das Programm hat sein Fenster nach dem Öffnen selbst zurechtgeschoben. Rastona legt es wieder hin, höchstens zweimal.
             o.anfang.append(p["r"])
             if o.ziel and o.noch and not gleich(p["r"], o.ziel, groesse=40) and not self.x.wurzel.query_pointer().mask & 0x1F00:
                 o.noch -= 1
-                self.x.setze(n, o.ziel)
+                with self.x.gleiter.einzug():
+                    self.x.setze(n, o.ziel)
                 self.uhr.start()
 
     def geaendert(self):
@@ -173,7 +196,8 @@ class Fensterplatz(QObject):
             if n not in self.offen and e["klasse"]:     # manche Programme nennen sich erst nach dem Öffnen
                 o = self.offen[n] = self.lerne_kennen(n, e)
                 if o:
-                    self.lege(n, e, o)
+                    with x.gleiter.einzug():
+                        self.lege(n, e, o)
                     self.uhr.start()
 
     def merke(self, o):

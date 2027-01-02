@@ -83,9 +83,9 @@ Rollfeld {
                                 spacing: 4
                                 Schrift { Layout.fillWidth: true; text: kachel.modelData.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                 Bild { visible: kachel.da > 0; Layout.preferredWidth: 13; Layout.preferredHeight: 13; zeichen: "haken"; farbe: Thema.neben }
-                                Schrift { visible: kachel.da > 0; text: kachel.da > 1 ? kachel.da + "-mal da" : "ist da"; font.pixelSize: 12; color: Thema.neben }
+                                Schrift { visible: kachel.da > 0; text: kachel.da > 1 ? kachel.da + "-mal da" : "ist da"; font.pixelSize: 13; color: Thema.neben }
                             }
-                            Schrift { Layout.fillWidth: true; text: kachel.modelData.hilfe; font.pixelSize: 12; color: Thema.neben; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                            Schrift { Layout.fillWidth: true; text: kachel.modelData.hilfe; font.pixelSize: 13; color: Thema.neben; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                         }
                     }
                     MouseArea { id: zeiger; anchors.fill: parent; hoverEnabled: true; onClicked: wahl.gewaehlt(kachel.modelData.art) }

@@ -23,8 +23,8 @@ Rectangle {
     border.color: Thema.akzent
     opacity: d === null ? .35 : da ? 1 : .55
     scale: maus.pressed && gezogen < 0 ? .97 : 1
-    Behavior on scale { NumberAnimation { duration: Thema.dauer / 2 } }
-    Behavior on color { ColorAnimation { duration: Thema.dauer } }
+    Behavior on scale { NumberAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
+    Behavior on color { ColorAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: d === null ? kennung : zustand !== "" ? d.name + ", " + zustand : d.name
@@ -60,7 +60,7 @@ Rectangle {
         height: parent.height
         radius: parent.radius
         color: Qt.alpha(kachel.farbe, kachel.gezogen >= 0 ? .4 : .24)
-        Behavior on width { enabled: kachel.gezogen < 0; NumberAnimation { duration: Thema.dauer; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: kachel.gezogen < 0; NumberAnimation { duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
     }
     Rectangle {
         id: scheibe
@@ -69,7 +69,7 @@ Rectangle {
         width: 34; height: 34; radius: 17
         color: kachel.an ? kachel.farbe : Qt.alpha(feld.karte.text, .12)
         clip: true
-        Behavior on color { ColorAnimation { duration: Thema.dauer } }
+        Behavior on color { ColorAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
         HausZeichen { visible: gesicht.status !== Image.Ready; anchors.centerIn: parent; width: 22; height: 22; name: kachel.d ? kachel.d.zeichen : ""; farbe: kachel.an ? H.kontrast(kachel.farbe) : kachel.feld.karte.text }
         Image {
             id: gesicht
@@ -92,7 +92,7 @@ Rectangle {
     }
     Column {
         id: worte
-        anchors { left: scheibe.right; leftMargin: 7; right: pfeil.left; rightMargin: 0; verticalCenter: parent.verticalCenter }
+        anchors { left: scheibe.right; leftMargin: 8; right: pfeil.left; rightMargin: 0; verticalCenter: parent.verticalCenter }
         Schrift {
             width: parent.width
             text: kachel.d ? kachel.d.name : kachel.kennung
@@ -106,7 +106,7 @@ Rectangle {
             color: kachel.feld.karte.text
             TextMetrics { id: mass; font.family: zeile.font.family; font.pixelSize: 13; font.weight: Font.DemiBold; text: (kachel.d ? kachel.d.name : kachel.kennung).split(" ").reduce((a, b) => b.length > a.length ? b : a, "") + "." }
         }
-        Schrift { id: zeile; visible: text !== ""; width: parent.width; text: kachel.gezogen >= 0 ? kachel.gezogen + "\u202f%" : kachel.zustand; font.pixelSize: 12; elide: Text.ElideRight; color: kachel.feld.karte.neben }
+        Schrift { id: zeile; visible: text !== ""; width: parent.width; text: kachel.gezogen >= 0 ? kachel.gezogen + "\u202f%" : kachel.zustand; font.pixelSize: 13; elide: Text.ElideRight; color: kachel.feld.karte.neben }
     }
     MouseArea {
         id: maus
@@ -131,7 +131,7 @@ Rectangle {
         id: pfeil
         anchors { right: parent.right; rightMargin: 1; verticalCenter: parent.verticalCenter }
         farbe: feld.karte.text
-        bild: "vor"; groesse: 11; padding: 3
+        bild: "vor"; groesse: 11; padding: 4
         opacity: maus.containsMouse || hovered || activeFocus ? 1 : .45
         text: "Alles einstellen"
         Accessible.name: kachel.d ? "Alles einstellen: " + kachel.d.name : text

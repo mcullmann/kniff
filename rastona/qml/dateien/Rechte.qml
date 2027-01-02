@@ -27,7 +27,7 @@ Column {
     }
     Grid {
         id: rg
-        visible: !!r.d && r.d.pfad[0] === "/"; columns: 4; columnSpacing: 22; rowSpacing: 7
+        visible: !!r.d && r.d.pfad[0] === "/"; columns: 4; columnSpacing: 24; rowSpacing: 8
         opacity: r.d && r.d.darf ? 1 : .5; enabled: !!r.d && r.d.darf
         Repeater {
             model: [["Besitzer", 6], ["Gruppe", 3], ["Andere", 0]].reduce((a, z) => a.concat([{ t: z[0] }, { b: 4 << z[1], t: "Lesen" }, { b: 2 << z[1], t: "Ändern" }, { b: 1 << z[1], t: r.d && r.d.ordner ? "Betreten" : "Starten" }]), [])
@@ -43,17 +43,17 @@ Column {
     Kopf { visible: !!r.d && !r.d.ordner; text: "Prüfsummen" }
     Knopf { visible: !!r.d && !r.d.ordner && !r.summen; enabled: !r.rechnet; text: r.rechnet ? "Rechnet …" : "Ausrechnen"; onClicked: { r.rechnet = true; D.pruefsumme(r.uri); } }
     Column {
-        visible: !!r.summen; width: parent.width; spacing: 5
+        visible: !!r.summen; width: parent.width; spacing: 6
         Repeater {
             model: r.summen ? (r.summen.fehler ? [["Fehler", r.summen.fehler]] : [["MD5", r.summen.md5], ["SHA-1", r.summen.sha1], ["SHA-256", r.summen.sha256], ["SHA-512", r.summen.sha512]]) : []
             Row {
                 required property var modelData
                 readonly property bool gleich: vg.text.trim() !== "" && vg.text.trim().toLowerCase() === modelData[1]
-                T { width: 70; text: modelData[0]; color: gleich ? F.akzentwort : F.neben; font.pixelSize: 12; font.weight: gleich ? Font.Bold : Font.Normal }
-                TextInput { width: r.width - 70; readOnly: true; selectByMouse: true; clip: true; text: modelData[1]; color: F.text; selectionColor: F.akzent; selectedTextColor: F.akzenttext; font.family: "monospace"; font.pixelSize: 11 }
+                T { width: 70; text: modelData[0]; color: gleich ? F.akzentwort : F.neben; font.pixelSize: 13; font.weight: gleich ? Font.Bold : Font.Normal }
+                TextInput { width: r.width - 70; readOnly: true; selectByMouse: true; clip: true; text: modelData[1]; color: F.text; selectionColor: F.akzent; selectedTextColor: F.akzenttext; font.family: "monospace"; font.pixelSize: 12 }
             }
         }
-        Feld { id: vg; width: parent.width; placeholderText: "Zum Vergleichen eine Prüfsumme einfügen"; font.pixelSize: 12 }
+        Feld { id: vg; width: parent.width; placeholderText: "Zum Vergleichen eine Prüfsumme einfügen"; font.pixelSize: 13 }
         T {
             readonly property bool passt: !!r.summen && Object.values(r.summen).includes(vg.text.trim().toLowerCase())
             visible: vg.text.trim() !== ""; text: passt ? "Stimmt überein." : "Stimmt nicht überein."; color: passt ? F.akzentwort : F.dunkel ? "#ff8a8a" : "#c42b1c"; font.weight: Font.DemiBold

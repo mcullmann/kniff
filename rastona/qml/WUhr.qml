@@ -49,7 +49,7 @@ ColumnLayout {
         ColumnLayout {
             spacing: 0
             Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: feld.eigenes || Qt.formatTime(feld.jetzt, feld.format); font.pixelSize: feld.eigenes.length > 10 ? 22 : (feld.eigenes || feld.format).length > 7 ? 32 : 44; font.weight: Font.Light }
-            Schrift { Layout.fillWidth: true; elide: Text.ElideRight; text: "Woche " + Worte.woche(feld.jetzt) + ", " + feld.jetzt.getFullYear(); color: Thema.neben }
+            Schrift { Layout.fillWidth: true; elide: Text.ElideRight; text: "Woche " + Worte.woche(feld.jetzt); color: Thema.neben }
         }
     }
     Repeater {
@@ -63,7 +63,7 @@ ColumnLayout {
             Schrift { Layout.fillWidth: true; text: stadt.modelData.name; elide: Text.ElideRight }
             Schrift {
                 color: Thema.neben
-                font.pixelSize: 12
+                font.pixelSize: 13
                 text: (stadt.tage > 0 ? "morgen, " : stadt.tage < 0 ? "gestern, " : "")
                     + (stadt.um === 0 ? "gleiche Zeit" : (stadt.um > 0 ? "+" : "−") + String(Math.abs(stadt.um) / 60).replace(".", ",") + " Std.")
             }
@@ -85,7 +85,7 @@ ColumnLayout {
                     readonly property bool an: feld.staedte.some(s => s.zone === modelData.zone)
                     text: modelData.name
                     betont: an
-                    padding: 5
+                    padding: 6
                     onClicked: feld.karte.setze("staedte", an ? feld.staedte.filter(s => s.zone !== modelData.zone) : feld.staedte.concat([modelData]))
                 }
             }

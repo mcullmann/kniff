@@ -89,15 +89,15 @@ FocusScope {
                         SetupBild { id: klein; x: 10; y: 10; width: parent.width - 20; height: 98; setup: karte.modelData }
                         Rectangle {
                             visible: karte.index < 9
-                            anchors { left: klein.left; top: klein.top; margins: 5 }
+                            anchors { left: klein.left; top: klein.top; margins: 6 }
                             width: 22; height: 22; radius: 11
                             color: Thema.akzent
-                            Schrift { anchors.centerIn: parent; text: karte.index + 1; color: Thema.akzenttext; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Schrift { anchors.centerIn: parent; text: karte.index + 1; color: Thema.akzenttext; font.pixelSize: 13; font.weight: Font.DemiBold }
                         }
                         Schrift { id: name; x: 12; y: 114; width: parent.width - 58; text: karte.modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.weight: Font.DemiBold }
-                        Schrift { x: 12; y: 137; width: parent.width - 58; text: karte.modelData.jetzt ? "Gerade offen" : karte.modelData.text; elide: Text.ElideRight; color: Thema.neben; font.pixelSize: 12 }
+                        Schrift { x: 12; y: 137; width: parent.width - 58; text: karte.modelData.jetzt ? "Gerade offen" : karte.modelData.text; elide: Text.ElideRight; color: Thema.neben; font.pixelSize: 13 }
                         Bildknopf {
-                            anchors { right: parent.right; bottom: parent.bottom; margins: 7 }
+                            anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
                             bild: "stift"; groesse: 16
                             text: "„" + karte.modelData.name + "“ ändern"
                             onClicked: feld.mehr = feld.mehr === karte.modelData.id ? "" : karte.modelData.id

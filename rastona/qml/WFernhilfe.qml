@@ -26,7 +26,7 @@ ColumnLayout {
         Rectangle {
             implicitWidth: 42; implicitHeight: 42; radius: 21
             color: feld.farbe
-            Behavior on color { ColorAnimation { duration: Thema.dauer } }
+            Behavior on color { ColorAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             Bild { anchors.centerIn: parent; width: 24; height: 24; zeichen: feld.f.verbunden ? "auge" : feld.an ? "schlossauf" : "schloss"; farbe: "#ffffff" }
         }
         Schrift {
@@ -49,7 +49,7 @@ ColumnLayout {
         Knopf {
             id: schalter
             Layout.fillWidth: true
-            padding: 13
+            padding: 12
             mittig: true
             betont: true
             enabled: !feld.beschaeftigt && feld.f.geht
@@ -58,7 +58,7 @@ ColumnLayout {
             onClicked: Widgets.fernhilfeSchalte(!feld.an, feld.karte.o.stunden)
         }
         Satz { visible: feld.an && text !== ""; text: feld.f.um ? "Endet um " + feld.f.um + " Uhr von selbst." : feld.f.frist ? "Endet von selbst, sobald niemand mehr verbunden ist." : "" }
-        Satz { visible: !feld.an; font.pixelSize: 12; text: "Ruft dich jemand Fremdes an und will, dass du hier klickst? Leg auf." }
+        Satz { visible: !feld.an; font.pixelSize: 13; text: "Ruft dich jemand Fremdes an und will, dass du hier klickst? Leg auf." }
     }
 
     // ---- Noch nicht eingerichtet
@@ -103,7 +103,7 @@ ColumnLayout {
                 Accessible.name: "Passwort für den Helfer"
                 onAccepted: form.los()
             }
-            Knopf { padding: 7; text: "Vorschlag"; enabled: !feld.beschaeftigt; onClicked: { wort.text = Widgets.fernhilfeWort(); zeigen.checked = true; } }
+            Knopf { padding: 8; text: "Vorschlag"; enabled: !feld.beschaeftigt; onClicked: { wort.text = Widgets.fernhilfeWort(); zeigen.checked = true; } }
         }
         Umschalter { id: zeigen; text: "Passwort zeigen" }
         Satz { visible: wort.text !== "" || form.neu && !feld.f.vorhanden; text: "Damit meldet sich der Helfer an. Schreib es auf, denn hier steht es später nicht mehr." }
@@ -115,7 +115,7 @@ ColumnLayout {
             text: feld.richtet ? "Wird eingerichtet …" : form.neu ? "Einrichten" : "Passwort ändern"
             onClicked: form.los()
         }
-        Satz { visible: form.neu; font.pixelSize: 12; text: "Rastona lädt dafür RustDesk, ein freies Programm, etwa 25 MB. Das System fragt einmal nach dem Passwort des Rechners." }
+        Satz { visible: form.neu; font.pixelSize: 13; text: "Rastona lädt dafür RustDesk, ein freies Programm, etwa 25 MB. Das System fragt einmal nach dem Passwort des Rechners." }
     }
     Connections { target: Widgets; function onFernhilfeGeaendert() { if (!feld.beschaeftigt && feld.f.eingerichtet && feld.f.fehler === "" && feld.wartet) { feld.wartet = false; feld.formular = false; wort.text = ""; zeigen.checked = false; feld.karte.einstellen = true; } if (feld.f.tut === "einrichten") feld.wartet = true; } }
     property bool wartet: false

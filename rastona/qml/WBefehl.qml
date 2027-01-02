@@ -23,13 +23,13 @@ ColumnLayout {
     ColumnLayout {
         visible: !feld.karte.einstellen && !feld.leer && !feld.o.an
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Dieser Befehl kommt aus einer Datei. Soll er laufen? Er darf alles, was du darfst." }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText; font.family: "monospace"; font.pixelSize: 12; text: feld.o.befehl }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText; font.family: "monospace"; font.pixelSize: 13; text: feld.o.befehl }
         Knopf { text: "Erlauben"; onClicked: Widgets.befehlSetzen(feld.karte.kennung, feld.o.befehl) }
     }
     ColumnLayout {
         visible: feld.karte.einstellen || feld.leer
         spacing: 6
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Die Ausgabe erscheint im Widget. Der Befehl läuft nur, solange die Widgets offen sind, und höchstens 20 Sekunden. Schreibe keine Passwörter hinein." }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Die Ausgabe erscheint im Widget. Der Befehl läuft nur, solange die Widgets offen sind, und höchstens 20 Sekunden. Schreibe keine Passwörter hinein." }
         Eingabe { id: zeile; Layout.fillWidth: true; font.family: "monospace"; font.pixelSize: 13; placeholderText: "df -h /"; Component.onCompleted: text = feld.o.befehl; onAccepted: feld.nimm() }
         Knopf { text: "Übernehmen"; betont: true; onClicked: feld.nimm() }
     }

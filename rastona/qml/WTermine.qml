@@ -24,10 +24,10 @@ ColumnLayout {
             readonly property string tag: modelData.tag < feld.karte.zeit.heute ? feld.karte.zeit.heute : modelData.tag
             readonly property string davor: index ? (feld.kommend[index - 1].tag < feld.karte.zeit.heute ? feld.karte.zeit.heute : feld.kommend[index - 1].tag) : ""
             spacing: 4
-            Schrift { visible: eintrag.tag !== eintrag.davor; text: Worte.tagname(eintrag.tag, feld.karte.zeit.jetzt); font.pixelSize: 12; color: Thema.neben }
+            Schrift { visible: eintrag.tag !== eintrag.davor; text: Worte.tagname(eintrag.tag, feld.karte.zeit.jetzt); font.pixelSize: 13; color: Thema.neben }
             Terminzeile { t: eintrag.modelData; tag: eintrag.tag; Layout.fillWidth: true }
         }
     }
-    Knopf { visible: !feld.karte.einstellen && feld.kommend.length > feld.anzahl; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
+    Knopf { visible: !feld.karte.einstellen && feld.kommend.length > feld.anzahl; text: "Mehr zeigen"; padding: 6; onClicked: feld.mehr += 10 }
     Loader { Layout.fillWidth: true; visible: active; active: feld.karte.einstellen; sourceComponent: KalenderListe {} }
 }

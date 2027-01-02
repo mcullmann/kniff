@@ -24,15 +24,15 @@ Rectangle {
         TextEdit {
             id: aus
             width: rolle.width - 12; readOnly: true; selectByMouse: true; wrapMode: TextEdit.WrapAnywhere; textFormat: TextEdit.PlainText
-            color: F.text; selectionColor: F.akzent; selectedTextColor: F.akzenttext; font.family: "monospace"; font.pixelSize: 12
+            color: F.text; selectionColor: F.akzent; selectedTextColor: F.akzenttext; font.family: "monospace"; font.pixelSize: 13
         }
     }
-    T { visible: !aus.text; x: 14; y: 12; width: parent.width - 28; wrapMode: Text.Wrap; color: F.neben; font.pixelSize: 12; text: "Befehle laufen in dem Ordner, der oben zu sehen ist. „cd“ wechselt ihn, %F steht für die Auswahl. Für Programme mit Rückfragen nimm das Terminal." }
+    T { visible: !aus.text; x: 14; y: 12; width: parent.width - 28; wrapMode: Text.Wrap; color: F.neben; font.pixelSize: 13; text: "Befehle laufen in dem Ordner, der oben zu sehen ist. „cd“ wechselt ihn, %F steht für die Auswahl. Für Programme mit Rückfragen nimm das Terminal." }
     Row {
         id: zeile
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
         height: 32; spacing: 6
-        T { id: wo; anchors.verticalCenter: parent.verticalCenter; leftPadding: 6; width: Math.min(implicitWidth, 180); elide: Text.ElideLeft; text: (k.blick ? k.blick.titel : "") + " $"; color: F.akzentwort; font.weight: Font.DemiBold; font.pixelSize: 12 }
+        T { id: wo; anchors.verticalCenter: parent.verticalCenter; leftPadding: 6; width: Math.min(implicitWidth, 180); elide: Text.ElideLeft; text: (k.blick ? k.blick.titel : "") + " $"; color: F.akzentwort; font.weight: Font.DemiBold; font.pixelSize: 13 }
         TextField {
             id: feld
             width: parent.width - wo.width - stop.width - 12; height: 32; verticalAlignment: TextInput.AlignVCenter

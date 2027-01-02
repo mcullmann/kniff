@@ -38,7 +38,7 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             x: 58
             text: fenster.wort
-            font.pixelSize: 17
+            font.pixelSize: 16
         }
         Fortschritt {
             visible: fenster.wort === ""

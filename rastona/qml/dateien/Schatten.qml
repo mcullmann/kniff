@@ -9,6 +9,7 @@ Item {
     property int lagen: 5
     anchors.fill: parent
     z: -1
+    opacity: F.flach ? 0 : 1
     Repeater {
         model: schatten.lagen
         Rectangle {

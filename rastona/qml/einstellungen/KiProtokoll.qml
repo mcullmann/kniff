@@ -15,7 +15,7 @@ Karte {
     onAnzahlChanged: uhr.restart()      // nicht sofort lesen: Die Zeilen werden gerade erst neu gebunden
     Column {
         width: parent.width
-        spacing: 7
+        spacing: 8
         Schrift { visible: karte.p.zeilen.length === 0; width: parent.width; wrapMode: Text.WordWrap; color: Thema.neben; text: "Hier steht noch nichts. Sobald ein Helfer läuft, siehst du, was er tut." }
         Umschalter { id: wichtig; text: "Nur das Wichtigste"; onToggled: uhr.restart() }
         Repeater {
@@ -25,7 +25,7 @@ Karte {
                 required property var modelData
                 width: parent.width
                 height: Math.max(wann.implicitHeight, was.implicitHeight)
-                Schrift { id: wann; width: 118; font.pixelSize: 12; topPadding: 2; color: Thema.neben; text: zeile.modelData.zeit.slice(8, 10) + "." + zeile.modelData.zeit.slice(5, 7) + ". " + zeile.modelData.zeit.slice(11) }
+                Schrift { id: wann; width: 118; font.pixelSize: 13; topPadding: 2; color: Thema.neben; text: zeile.modelData.zeit.slice(8, 10) + "." + zeile.modelData.zeit.slice(5, 7) + ". " + zeile.modelData.zeit.slice(11) }
                 Bild { visible: zeile.modelData.art === "warnung"; x: 122; y: 2; width: 15; height: 15; zeichen: "schild"; farbe: Thema.akzent }
                 Schrift { id: was; x: 144; width: parent.width - x; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 4; elide: Text.ElideRight; font.weight: zeile.modelData.art === "warnung" ? Font.DemiBold : Font.Normal; text: zeile.modelData.text }
             }
@@ -47,7 +47,7 @@ Karte {
             spacing: 8
             Knopf { visible: !karte.fragt; text: "Alles ansehen"; onClicked: Ki.protokoll() }
             Knopf { visible: !karte.fragt; text: "Leeren"; bild: "muell"; onClicked: karte.fragt = true }
-            Schrift { visible: karte.fragt; topPadding: 7; text: "Protokoll und aufgenommene Gespräche löschen?" }
+            Schrift { visible: karte.fragt; topPadding: 8; text: "Protokoll und aufgenommene Gespräche löschen?" }
             Knopf { visible: karte.fragt; text: "Ja, löschen"; onClicked: { karte.fragt = false; Ki.leereProtokoll(); } }
             Knopf { visible: karte.fragt; text: "Nein"; betont: true; onClicked: karte.fragt = false }
         }

@@ -20,7 +20,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import arbeitsplatz, design, diktat, fenster, hausmeister, schirme, setups, skins, sperre, suchen, system, tasten  # noqa: E402
-from .programme import einfach  # noqa: E402
+from .programme import einfach, enthaelt  # noqa: E402
 
 KATALOG = json.loads((Path(__file__).resolve().parent / "daten/system.json").read_text("utf-8"))
 SKINOPTIONEN = {o["id"]: o for g in json.loads((Path(__file__).resolve().parent / "daten/optionen.json").read_text("utf-8")) for o in g["optionen"]}
@@ -435,14 +435,14 @@ class Regelung(QObject):
                     o = OPTIONEN[o.get("wie", o["id"])]
                     eintraege.append((o["name"], s["name"], o.get("worte", ""), o.get("hilfe", ""), o["id"], 1))
                 for k in t.get("skinoptionen", []):
-                    eintraege.append((SKINOPTIONEN[k]["name"], s["name"], "", SKINOPTIONEN[k].get("hilfe", ""), "skin:" + k, 1))
+                    eintraege.append((SKINOPTIONEN[k]["name"], s["name"], SKINOPTIONEN[k].get("worte", ""), SKINOPTIONEN[k].get("hilfe", ""), "skin:" + k, 0))      # steht hier, weil viele es suchen: vor Gleichrangigem
             if s["id"] == "aussehen":
                 eintraege += [(o["name"], s["name"], "", o.get("hilfe", ""), "", 1) for k, o in SKINOPTIONEN.items() if k not in AUSWAERTS]
             for name, zusatz, mehr, hilfe, k, tief in eintraege:
                 n, alles = einfach(name), einfach(f"{name} {zusatz} {mehr}")
-                if all(w in alles or w in einfach(hilfe) for w in worte):
+                if all(enthaelt(f"{alles} {einfach(hilfe)}", w) for w in worte):
                     # Was nur in der Erklärung steht, ist selten gemeint und kommt zuletzt.
-                    rang = 0 if n.startswith(worte[0]) else 1 if all(w in n for w in worte) else 4 if not all(w in alles for w in worte) else 2 if tief == 0 else 3
+                    rang = 0 if n.startswith(worte[0]) else 1 if all(w in n for w in worte) else 4 if not all(enthaelt(alles, w) for w in worte) else 2 if tief == 0 else 3
                     treffer.append((rang, tief, len(treffer), {"seite": s["id"], "option": k, "name": name, "text": zusatz, "bild": s["bild"]}))
         return treffer
 

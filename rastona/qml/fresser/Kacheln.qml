@@ -66,11 +66,11 @@ FocusScope {
             border.color: gewaehlt ? F.text : Qt.alpha(ton, model.still ? .3 : .62)
             opacity: 0
             Component.onCompleted: opacity = 1
-            Behavior on opacity { NumberAnimation { duration: F.dauer } }
-            Behavior on x { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: F.dauer; easing.type: Easing.InOutQuad } }
+            Behavior on x { NumberAnimation { duration: F.dauer * 1.6; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
+            Behavior on y { NumberAnimation { duration: F.dauer * 1.6; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
+            Behavior on width { NumberAnimation { duration: F.dauer * 1.6; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
+            Behavior on height { NumberAnimation { duration: F.dauer * 1.6; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
             Accessible.role: Accessible.Button
             Accessible.name: model.name + ", " + model.text
             Accessible.onPressAction: D.waehle(model.id)

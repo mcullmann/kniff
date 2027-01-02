@@ -63,7 +63,7 @@ ColumnLayout {
     Component {
         id: farbe
         RowLayout {
-            spacing: 14
+            spacing: 12
             HausFarbrad { wert: r.f.wert; onGewaehlt: hs => r.ruf(r.f.ruf, hs); Accessible.name: r.name }
             Flow {
                 Layout.fillWidth: true
@@ -145,7 +145,7 @@ ColumnLayout {
                         required property var modelData
                         required property int index
                         readonly property bool frage: block.fragt === index
-                        padding: 7
+                        padding: 8
                         bild: frage ? "" : modelData.bild
                         text: frage ? "Wirklich?" : r.teil && r.f.knoepfe.length === 1 ? r.name : modelData.text
                         betont: modelData.an || frage

@@ -54,7 +54,7 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: k.modelData.name; elide: Text.ElideRight }
-                Schrift { Layout.fillWidth: true; text: k.modelData.fehler || k.modelData.wo; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben }
+                Schrift { Layout.fillWidth: true; text: k.modelData.fehler || k.modelData.wo; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben }
             }
             Umschalter { checked: k.modelData.an; onToggled: Widgets.kalenderSetzen(k.modelData.id, "an", checked); Accessible.name: k.modelData.name }
             Sicher { text: "Kalender entfernen"; onJa: Widgets.kalenderWeg(k.modelData.id) }
@@ -82,18 +82,18 @@ ColumnLayout {
             Knopf {
                 required property var modelData
                 text: modelData.name
-                padding: 5
+                padding: 6
                 betont: feld.vorlage === modelData
                 onClicked: { feld.vorlage = modelData; feld.meldung = ""; adresse.text = modelData.adresse; adresse.forceActiveFocus(); }
             }
         }
-        Knopf { text: "Datei"; padding: 5; onClicked: Widgets.kalenderDatei() }
+        Knopf { text: "Datei"; padding: 6; onClicked: Widgets.kalenderDatei() }
         Repeater {
             model: Widgets.moeglich.kalenderkonten || []
             Knopf {
                 required property var modelData
                 text: modelData.name + ": " + modelData.wer
-                padding: 5
+                padding: 6
                 onClicked: { feld.vorlage = null; feld.wartet = true; feld.meldung = ""; Widgets.kalenderAusKonto(modelData.pfad); }
             }
         }
@@ -101,12 +101,12 @@ ColumnLayout {
     ColumnLayout {
         visible: feld.vorlage !== null
         spacing: 6
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: feld.vorlage ? feld.vorlage.hilfe : "" }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: feld.vorlage ? feld.vorlage.hilfe : "" }
         Eingabe { id: adresse; Layout.fillWidth: true; placeholderText: "Adresse"; onAccepted: if (weiter.enabled) feld.verbinde() }
         Eingabe { id: nutzer; visible: feld.vorlage !== null && feld.vorlage.konto; Layout.fillWidth: true; placeholderText: "Name" }
         Eingabe { id: passwort; visible: nutzer.visible; Layout.fillWidth: true; placeholderText: "Passwort"; echoMode: TextInput.Password; onAccepted: if (weiter.enabled) feld.verbinde() }
         Knopf { id: weiter; text: feld.wartet ? "Verbinde …" : "Verbinden"; betont: true; enabled: !feld.wartet && adresse.text.length > 8; onClicked: feld.verbinde() }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Adresse und Passwort bleiben auf diesem Rechner, im Schlüsselbund. Rastona liest den Kalender nur." }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Adresse und Passwort bleiben auf diesem Rechner, im Schlüsselbund. Rastona liest den Kalender nur." }
     }
     Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.meldung }
 }

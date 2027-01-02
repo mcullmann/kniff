@@ -32,21 +32,21 @@ Popup {
     parent: V.Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(art === "tasten" ? 640 : art === "eigenschaften" && D.werte.bastler ? 860 : art === "frage" ? 420 : 470, parent ? parent.width - 40 : 400)
-    padding: 22
+    padding: 24
     modal: true
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer } NumberAnimation { property: "scale"; from: .94; to: 1; duration: F.dauer; easing.type: Easing.OutCubic } }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: F.dauer / 2 } }
-    V.Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .38); Behavior on opacity { NumberAnimation { duration: F.dauer } } }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer; easing.type: Easing.InOutQuad } NumberAnimation { property: "scale"; from: .94; to: 1; duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: F.dauer / 2; easing.type: Easing.InOutQuad } }
+    V.Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, .38); Behavior on opacity { NumberAnimation { duration: F.dauer; easing.type: Easing.InOutQuad } } }
     background: Rectangle { radius: F.ecke + 3; color: F.karte; border.color: F.linie; Schatten { ecke: F.ecke + 3; lagen: 10; tief: 8; staerke: 2 } }
     contentItem: Column {
         id: inn
-        spacing: 14
+        spacing: 12
         Row {
-            width: parent.width; spacing: 14
+            width: parent.width; spacing: 12
             Rectangle { id: kr; visible: !!p.f.zeichen; width: 42; height: 42; radius: 21; color: Qt.alpha(p.f.rot ? "#e5484d" : F.akzent, .16); Z { anchors.centerIn: parent; width: 22; height: 22; zeichen: p.f.zeichen || ""; farbe: p.f.rot ? (F.dunkel ? "#ff8a8a" : "#c42b1c") : F.akzentwort } }
             Column {
-                width: parent.width - (kr.visible ? 56 : 0); spacing: 5
-                T { width: parent.width; text: p.f.titel || ""; font.pixelSize: 17; font.weight: Font.DemiBold; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3 }
+                width: parent.width - (kr.visible ? 56 : 0); spacing: 6
+                T { width: parent.width; text: p.f.titel || ""; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3 }
                 T { visible: !!p.f.text; width: parent.width; text: p.f.text || ""; color: F.neben; wrapMode: Text.Wrap }
             }
         }
@@ -66,7 +66,7 @@ Popup {
             spacing: 30
             Column {
             width: D.werte.bastler ? (beide.width - 30) * .46 : beide.width
-            spacing: 14
+            spacing: 12
             Auskunft { id: aus; uri: p.f.uri || ""; warten: 1 }
             Row {
                 spacing: 16; width: parent.width
@@ -113,7 +113,7 @@ Popup {
     Component {
         id: tast
         Grid {
-            columns: 2; columnSpacing: 26; rowSpacing: 7
+            columns: 2; columnSpacing: 26; rowSpacing: 8
             Repeater {
                 readonly property var b: p.befehle
                 model: [["Eingabe", "Öffnen"], ["Leertaste", "Schnell ansehen"], ["Rücktaste", "Zurück"], ["F2", "Umbenennen"], ["Entf", "In den Papierkorb"], ["Strg+C, X, V", "Kopieren, Ausschneiden, Einfügen"], ["Strg+Z", "Rückgängig"], ["Strg+A", "Alles auswählen"], ["Alt+Eingabe", "Eigenschaften"]]
@@ -121,8 +121,8 @@ Popup {
                 Row {
                     required property var modelData
                     width: (p.width - 44 - 26) / 2; spacing: 10
-                    Rectangle { id: tk; width: tt.implicitWidth + 16; height: 24; radius: 5; color: Qt.alpha(F.text, .08); border.color: F.linie; T { id: tt; anchors.centerIn: parent; text: modelData[0]; font.pixelSize: 11; font.weight: Font.DemiBold } }
-                    T { anchors.verticalCenter: parent.verticalCenter; width: parent.width - tk.width - 10; text: modelData[1]; font.pixelSize: 12 }
+                    Rectangle { id: tk; width: tt.implicitWidth + 16; height: 24; radius: 4; color: Qt.alpha(F.text, .08); border.color: F.linie; T { id: tt; anchors.centerIn: parent; text: modelData[0]; font.pixelSize: 12; font.weight: Font.DemiBold } }
+                    T { anchors.verticalCenter: parent.verticalCenter; width: parent.width - tk.width - 10; text: modelData[1]; font.pixelSize: 13 }
                 }
             }
         }

@@ -24,7 +24,7 @@ Tafel {
     onOpened: { feld.text = ""; wahl = 0; feld.forceActiveFocus(); }
     Feld {
         id: feld
-        width: parent.width; height: 40; font.pixelSize: 15; placeholderText: "Was möchtest du tun?"
+        width: parent.width; height: 40; font.pixelSize: 16; placeholderText: "Was möchtest du tun?"
         onTextChanged: p.wahl = 0
         onAccepted: p.nimm(p.treffer[p.wahl])
         Keys.onDownPressed: p.wahl = Math.min(p.treffer.length - 1, p.wahl + 1)
@@ -40,7 +40,7 @@ Tafel {
             width: ListView.view.width - 8; height: 38; radius: F.klein; color: p.wahl === index ? F.wahl : bm.containsMouse ? F.kartenhauch : "transparent"
             Z { x: 11; anchors.verticalCenter: parent.verticalCenter; zeichen: modelData.zeichen || ""; farbe: F.akzentwort }
             T { x: 41; width: parent.width - 180; anchors.verticalCenter: parent.verticalCenter; text: modelData.name }
-            T { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: modelData.neben || (modelData.id ? p.befehle.taste(modelData.id) : ""); color: F.neben; font.pixelSize: 12 }
+            T { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: modelData.neben || (modelData.id ? p.befehle.taste(modelData.id) : ""); color: F.neben; font.pixelSize: 13 }
             MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: p.nimm(modelData) }
         }
     }

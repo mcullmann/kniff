@@ -8,7 +8,7 @@ Rectangle {
     readonly property real unten: ziel ? Math.max(0, ziel.contentHeight - ziel.height) : 0
     visible: ziel !== null && ziel.contentItem.contentY < unten - 12
     // Rechts unten: Dort steht am seltensten etwas, das man gerade lesen oder anklicken will.
-    anchors { right: ziel ? ziel.right : undefined; rightMargin: 18; bottom: ziel ? ziel.bottom : undefined; bottomMargin: 6 }
+    anchors { right: ziel ? ziel.right : undefined; rightMargin: 16; bottom: ziel ? ziel.bottom : undefined; bottomMargin: 6 }
     width: wort.implicitWidth + 58; height: wort.implicitHeight + 14; radius: height / 2
     color: maus.containsMouse ? Qt.lighter(Thema.akzent, 1.12) : Thema.akzent
     border.width: activeFocus ? 3 : 0

@@ -45,7 +45,7 @@ ColumnLayout {
                 color: Qt.alpha(Thema.text, .4)
                 visible: s.v.lage === "cleaning"
                 opacity: Math.abs(x - mitte) < 40 ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: krume.opacity > 0 ? 150 : 1800 } }
+                Behavior on opacity { NumberAnimation { duration: krume.opacity > 0 ? 150 : 1800; easing.type: Easing.InOutQuad } }
             }
         }
         Item { id: buehne; anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: stand.left; rightMargin: 4 } }
@@ -107,10 +107,10 @@ ColumnLayout {
         }
         ColumnLayout {
             id: stand
-            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             width: 116
             spacing: 6
-            Schrift { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: s.d.text; font.pixelSize: 17; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+            Schrift { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: s.d.text; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
             RowLayout {
                 visible: s.v.akku >= 0
                 Layout.alignment: Qt.AlignRight
@@ -187,6 +187,6 @@ ColumnLayout {
         visible: s.v.zuordnen
         spacing: 4
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Dieser Sauger kann einzelne Räume saugen. Dafür muss Home Assistant einmal wissen, welcher Raum auf seiner Karte welcher ist." }
-        Knopf { text: "In Home Assistant festlegen"; padding: 5; onClicked: Haus.oeffne(s.d.geraet !== "" ? "/config/devices/device/" + s.d.geraet : "/config/entities") }
+        Knopf { text: "In Home Assistant festlegen"; padding: 6; onClicked: Haus.oeffne(s.d.geraet !== "" ? "/config/devices/device/" + s.d.geraet : "/config/entities") }
     }
 }

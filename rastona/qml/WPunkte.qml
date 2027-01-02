@@ -25,15 +25,15 @@ ColumnLayout {
             readonly property var d: feld.o.liste[index] || ({ text: "", punkte: 0, siege: 0 })
             spacing: 6
             HoverHandler { id: maus }
-            Bild { Layout.preferredWidth: 15; Layout.preferredHeight: 15; zeichen: "sternvoll"; farbe: Thema.akzent; opacity: feld.istVorn(z.d) ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Thema.dauer } } }
+            Bild { Layout.preferredWidth: 15; Layout.preferredHeight: 15; zeichen: "sternvoll"; farbe: Thema.akzent; opacity: feld.istVorn(z.d) ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } } }
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: z.d.text; elide: Text.ElideRight; font.weight: feld.istVorn(z.d) ? Font.DemiBold : Font.Normal }
-                Schrift { visible: z.d.siege > 0; text: z.d.siege === 1 ? "1 Runde gewonnen" : z.d.siege + " Runden gewonnen"; font.pixelSize: 11; color: Thema.neben }
+                Schrift { visible: z.d.siege > 0; text: z.d.siege === 1 ? "1 Runde gewonnen" : z.d.siege + " Runden gewonnen"; font.pixelSize: 12; color: Thema.neben }
             }
             Sicher { opacity: maus.hovered || fragt ? 1 : 0; text: z.d.text + " entfernen"; onJa: feld.karte.setze("liste", feld.o.liste.filter((p, i) => i !== z.index)) }
             Bildknopf { bild: "minus"; groesse: 15; padding: 6; text: "Weniger für " + z.d.text; onClicked: feld.gib(z.index, -feld.o.schritt) }
-            Schrift { Layout.minimumWidth: 44; horizontalAlignment: Text.AlignHCenter; text: z.d.punkte; font.pixelSize: 22; font.weight: Font.DemiBold }
+            Schrift { Layout.minimumWidth: 44; horizontalAlignment: Text.AlignHCenter; text: z.d.punkte; font.pixelSize: 20; font.weight: Font.DemiBold }
             Bildknopf { bild: "plus"; groesse: 15; padding: 6; text: "Mehr für " + z.d.text; onClicked: feld.gib(z.index, feld.o.schritt) }
         }
     }
@@ -42,7 +42,7 @@ ColumnLayout {
         visible: feld.gespielt
         Layout.fillWidth: true
         spacing: 6
-        Knopf { padding: 5; bild: "neustart"; text: "Neue Runde"; onClicked: feld.neueRunde(true) }
-        Knopf { visible: feld.o.liste.some(p => p.siege > 0); id: nullen; property bool fragt: false; padding: 5; betont: fragt; text: fragt ? "Wirklich?" : "Alles auf null"; onClicked: { if (fragt) feld.karte.setze("liste", feld.o.liste.map(p => ({ text: p.text, punkte: 0, siege: 0 }))); fragt = !fragt; } Timer { running: nullen.fragt; interval: 4000; onTriggered: nullen.fragt = false } }
+        Knopf { padding: 6; bild: "neustart"; text: "Neue Runde"; onClicked: feld.neueRunde(true) }
+        Knopf { visible: feld.o.liste.some(p => p.siege > 0); id: nullen; property bool fragt: false; padding: 6; betont: fragt; text: fragt ? "Wirklich?" : "Alles auf null"; onClicked: { if (fragt) feld.karte.setze("liste", feld.o.liste.map(p => ({ text: p.text, punkte: 0, siege: 0 }))); fragt = !fragt; } Timer { running: nullen.fragt; interval: 4000; onTriggered: nullen.fragt = false } }
     }
 }

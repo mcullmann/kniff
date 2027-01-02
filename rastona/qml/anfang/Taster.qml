@@ -25,7 +25,7 @@ Button {
         }
     }
     background: Rectangle {
-        radius: Math.max(8, Thema.ecke)
+        radius: Thema.kaertchen
         color: knopf.betont ? Qt.lighter(Thema.akzent, knopf.hovered ? 1.12 : 1) : Qt.alpha(Thema.text, knopf.down ? .24 : knopf.hovered ? .16 : .09)
         border.width: knopf.activeFocus ? 3 : 0
         border.color: knopf.betont ? Thema.text : Thema.akzent

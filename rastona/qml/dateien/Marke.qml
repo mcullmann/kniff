@@ -11,6 +11,6 @@ Rectangle {
     Accessible.role: Accessible.RadioButton
     Accessible.name: text
     Accessible.checked: an
-    T { id: wort; anchors.centerIn: parent; text: m.text; font.pixelSize: 12; color: m.an ? F.akzenttext : F.text; font.weight: m.an ? Font.DemiBold : Font.Normal }
+    T { id: wort; anchors.centerIn: parent; text: m.text; font.pixelSize: 13; color: m.an ? F.akzenttext : F.text; font.weight: m.an ? Font.DemiBold : Font.Normal }
     MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: m.geklickt() }
 }

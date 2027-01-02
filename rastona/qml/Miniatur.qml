@@ -18,7 +18,7 @@ Item {
     readonly property real hinten: zwei && werte.zweitleiste === (hoch ? "unten" : "rechts") ? duenn : 0
     clip: true
 
-    Rectangle { visible: bild.still; anchors.fill: parent; radius: 3; color: Qt.alpha(Thema.text, .10) }
+    Rectangle { visible: bild.still; anchors.fill: parent; radius: 4; color: Qt.alpha(Thema.text, .10) }
     Image {
         visible: !bild.still
         anchors.fill: parent
@@ -34,8 +34,8 @@ Item {
         height: bild.hoch ? lang : bild.dick
         x: !bild.hoch ? ab : bild.werte.seite === "links" ? bild.m : bild.width - width - bild.m
         y: bild.hoch ? ab : bild.werte.seite === "oben" ? bild.m : bild.height - height - bild.m
-        Behavior on x { NumberAnimation { duration: Thema.dauer; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Thema.dauer; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
+        Behavior on y { NumberAnimation { duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
         radius: bild.werte.schwebend ? Math.min(bild.dick / 3, bild.werte.leistenecken / 2) : 0
         color: Qt.alpha(bild.l.fuellung[bild.l.fuellung.length - 1], 1)
         border.width: bild.l.lichtkante || bild.l.rand ? 1 : 0

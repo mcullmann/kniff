@@ -30,10 +30,10 @@ Column {
                 required property var modelData
                 width: (gitter.width - (gitter.columns - 1) * gitter.spacing) / gitter.columns
                 height: 92
-                radius: Math.max(10, Thema.ecke)
+                radius: Thema.karte
                 color: Qt.alpha(Thema.text, zeiger.pressed ? .14 : zeiger.containsMouse ? .1 : .055)
                 border.width: activeFocus ? 2 : 1
-                border.color: activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .07)
+                border.color: activeFocus ? Thema.akzent : Thema.kante
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.name + ", " + modelData.text
@@ -50,9 +50,9 @@ Column {
                 Column {
                     x: 76; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - 12
-                    spacing: 3
+                    spacing: 4
                     Schrift { width: parent.width; text: karte.modelData.name; font.pixelSize: 16; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Schrift { width: parent.width; text: karte.modelData.text; textFormat: Text.PlainText; color: Thema.neben; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                    Schrift { width: parent.width; text: karte.modelData.text; textFormat: Text.PlainText; color: Thema.neben; font.pixelSize: 13; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                 }
                 MouseArea { id: zeiger; anchors.fill: parent; hoverEnabled: true; onClicked: karte.oeffne() }
             }
@@ -79,7 +79,7 @@ Column {
                         Layout.fillWidth: true
                         spacing: 1
                         Schrift { Layout.fillWidth: true; text: zeile.modelData.name; elide: Text.ElideRight }
-                        Schrift { Layout.fillWidth: true; text: zeile.modelData.bereich; color: Thema.neben; font.pixelSize: 12 }
+                        Schrift { Layout.fillWidth: true; text: zeile.modelData.bereich; color: Thema.neben; font.pixelSize: 13 }
                     }
                     Schrift { Layout.maximumWidth: parent.width * .35; text: zeile.modelData.wert; textFormat: Text.PlainText; color: Thema.neben; elide: Text.ElideRight }
                     Bildknopf { bild: "vor"; groesse: 15; text: "Zur Einstellung"; onClicked: R.gehezu(zeile.modelData.seite, zeile.modelData.id) }

@@ -80,7 +80,7 @@ Window {
 
     component Absatz: T { Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: 14; lineHeight: 1.15 }
     component Titel: Absatz { font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
-    component Zwischen: Absatz { Layout.topMargin: 6; font.pixelSize: 15; font.weight: Font.DemiBold; lineHeight: 1 }
+    component Zwischen: Absatz { Layout.topMargin: 6; font.pixelSize: 16; font.weight: Font.DemiBold; lineHeight: 1 }
     component Karte: Rectangle {
         default property alias kinder: innen.data
         Layout.fillWidth: true
@@ -99,7 +99,7 @@ Window {
         ColumnLayout {
             spacing: 1
             Absatz { text: wahl.text }
-            Absatz { visible: text !== ""; text: wahl.hilfe; color: F.neben; font.pixelSize: 12 }
+            Absatz { visible: text !== ""; text: wahl.hilfe; color: F.neben; font.pixelSize: 13 }
         }
     }
     component Auswahl: ColumnLayout {       // eine Frage mit wenigen Antworten
@@ -111,10 +111,10 @@ Window {
         signal gewaehlt(var v)
         spacing: 6
         Absatz { text: aw.text }
-        Absatz { visible: text !== ""; text: aw.hilfe; color: F.neben; font.pixelSize: 12 }
+        Absatz { visible: text !== ""; text: aw.hilfe; color: F.neben; font.pixelSize: 13 }
         Flow {
             Layout.fillWidth: true
-            spacing: 7
+            spacing: 8
             Repeater { model: aw.werte; Knopf { required property var modelData; text: modelData[1]; betont: aw.wert === modelData[0]; onClicked: aw.gewaehlt(modelData[0]) } }
         }
     }
@@ -126,15 +126,15 @@ Window {
         property string hilfe
         default property alias knoepfe: rechts.data
         Layout.fillWidth: true
-        spacing: 13
+        spacing: 12
         Rectangle { implicitWidth: 40; implicitHeight: 40; radius: F.klein + 2; color: Qt.alpha(sa.ton, .17); Z { anchors.centerIn: parent; width: 22; height: 22; zeichen: sa.zeichen; farbe: sa.ton } }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
             Absatz { text: sa.text; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-            Absatz { visible: text !== ""; text: sa.hilfe; color: F.neben; font.pixelSize: 12 }
+            Absatz { visible: text !== ""; text: sa.hilfe; color: F.neben; font.pixelSize: 13 }
         }
-        RowLayout { id: rechts; spacing: 7 }
+        RowLayout { id: rechts; spacing: 8 }
     }
     // Wiederholtes gehört in Column, Row oder Flow, nie unmittelbar in ein Layout: Qt 6.4 stürzt ab, wenn darin ein Eintrag verschwindet, während die Seite verborgen ist.
     // Das model soll erst gefüllt sein, wenn die Seite zu sehen ist; sonst bleibt die Höhe beim ersten Zeigen 0.
@@ -150,7 +150,7 @@ Window {
     component Punkt: RowLayout {
         property string text
         property string nr
-        spacing: 11
+        spacing: 12
         Rectangle { Layout.alignment: Qt.AlignTop; implicitWidth: 24; implicitHeight: 24; radius: 12; color: Qt.alpha(F.akzent, .18); T { anchors.centerIn: parent; text: nr; color: F.akzentwort; font.weight: Font.DemiBold } }
         Absatz { text: parent.text }
     }
@@ -176,7 +176,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
 
             Rectangle {     // was schiefging
                 visible: fenster.w.zeile !== ""
@@ -285,7 +285,7 @@ Window {
                     text: (fenster.w.laufwerk.name || "") + ", " + (fenster.w.laufwerk.umfang || "")
                     hilfe: (fenster.w.laufwerk.inhaltstext ? "Darauf liegt jetzt: " + fenster.w.laufwerk.inhaltstext : fenster.w.laufwerk.schloesser && fenster.w.laufwerk.schloesser.length ? "Es ist schon verschlüsselt." : "Rastona hat nichts darauf erkannt.") + (D.bastler ? "  (" + fenster.w.laufwerk.geraet + ")" : "")
                     Row {
-                        spacing: 7
+                        spacing: 8
                         Repeater {
                             model: (fenster.w.laufwerk.inhalt || []).filter(i => i.ort)
                             Knopf { required property var modelData; text: "Nachsehen"; onClicked: D.zeige(modelData.ort) }
@@ -304,8 +304,8 @@ Window {
             Karte {
                 visible: fenster.stand === "neu"
                 T { text: "Name"; color: F.neben }
-                Feld { id: name; Layout.fillWidth: true; implicitHeight: 40; font.pixelSize: 15; maximumLength: 60; placeholderText: fenster.neuesLaufwerk ? "Zum Beispiel: Fotos" : "Zum Beispiel: Tagebuch"; Accessible.name: "Name"; onAccepted: neues.erstes.forceActiveFocus() }
-                Absatz { color: F.neben; font.pixelSize: 12; text: "Den Namen kann jeder sehen. Schreib nichts Geheimes hinein." }
+                Feld { id: name; Layout.fillWidth: true; implicitHeight: 40; font.pixelSize: 16; maximumLength: 60; placeholderText: fenster.neuesLaufwerk ? "Zum Beispiel: Fotos" : "Zum Beispiel: Tagebuch"; Accessible.name: "Name"; onAccepted: neues.erstes.forceActiveFocus() }
+                Absatz { color: F.neben; font.pixelSize: 13; text: "Den Namen kann jeder sehen. Schreib nichts Geheimes hinein." }
             }
             Titel { visible: fenster.stand === "vergessen"; text: "Neues Passwort mit dem Rettungszettel" }
             Absatz { visible: fenster.stand === "vergessen"; text: "Hol den Zettel für „" + fenster.worum + "“ und tippe den Schlüssel ab. Striche und große Buchstaben macht Rastona von selbst richtig." }
@@ -326,11 +326,11 @@ Window {
                     Accessible.name: "Schlüssel vom Rettungszettel"
                     onAccepted: neues.erstes.forceActiveFocus()
                 }
-                Absatz { visible: rettung.visible && rettung.text !== ""; readonly property string mangel: D.pruefeSchluessel(rettung.text); color: mangel ? F.neben : (F.dunkel ? "#6fd39a" : "#1f7a48"); font.pixelSize: 12; text: mangel || "Stimmt, richtig abgetippt." }
+                Absatz { visible: rettung.visible && rettung.text !== ""; readonly property string mangel: D.pruefeSchluessel(rettung.text); color: mangel ? F.neben : (F.dunkel ? "#6fd39a" : "#1f7a48"); font.pixelSize: 13; text: mangel || "Stimmt, richtig abgetippt." }
                 T { visible: altes.visible; text: "Jetziges Passwort"; color: F.neben }
                 Geheimfeld { id: altes; visible: fenster.stand === "aendern" || fenster.stand === "laufwerk"; Layout.fillWidth: true; Accessible.name: "Jetziges Passwort"; text: jetzt.text; onTextEdited: jetzt.text = text; onAccepted: neues.erstes.forceActiveFocus() }
                 Neues { id: neues; Layout.fillWidth: true; titel: fenster.stand === "neu" || fenster.stand === "verschicken" ? "Passwort" : "Neues Passwort"; onFertig: fenster.los() }
-                Absatz { visible: fenster.stand === "neu"; color: F.neben; font.pixelSize: 12; text: "Fünf Wörter sind leicht zu merken und schwer zu erraten. Denk dir dazu eine kleine Geschichte aus." }
+                Absatz { visible: fenster.stand === "neu"; color: F.neben; font.pixelSize: 13; text: "Fünf Wörter sind leicht zu merken und schwer zu erraten. Denk dir dazu eine kleine Geschichte aus." }
                 Knopf { visible: fenster.stand === "laufwerk"; text: "Weiteres Passwort eintragen"; onClicked: D.schluesselDazu(jetzt.text, neues.p, neues.p2) }
             }
             Karte {
@@ -344,7 +344,7 @@ Window {
                     ColumnLayout {
                         spacing: 1
                         Absatz { text: "Speicherort" }
-                        Absatz { color: F.neben; font.pixelSize: 12; wrapMode: Text.WrapAnywhere; text: fenster.w.wo ? fenster.w.wo : "~/Geheimfächer. In einem Cloud-Ordner sieht der Anbieter nur Verschlüsseltes; öffne das Fach dann immer nur an einem Rechner zugleich." }
+                        Absatz { color: F.neben; font.pixelSize: 13; wrapMode: Text.WrapAnywhere; text: fenster.w.wo ? fenster.w.wo : "~/Geheimfächer. In einem Cloud-Ordner sieht der Anbieter nur Verschlüsseltes; öffne das Fach dann immer nur an einem Rechner zugleich." }
                     }
                     Knopf { text: "Anderer Ordner …"; onClicked: D.waehleOrdner("wo") }
                 }
@@ -385,12 +385,12 @@ Window {
                             required property int index
                             width: (gitter.width - 24) / 4
                             height: 66; radius: F.klein; color: Qt.alpha(F.text, .055)
-                            T { x: 9; y: 5; text: index + 1; color: F.neben; font.pixelSize: 11 }
+                            T { x: 9; y: 5; text: index + 1; color: F.neben; font.pixelSize: 12 }
                             T { anchors.centerIn: parent; anchors.verticalCenterOffset: 5; text: modelData; font { family: "DejaVu Sans Mono"; pixelSize: 24; weight: Font.Bold; letterSpacing: 1 } }
                         }
                     }
                 }
-                Absatz { color: F.neben; font.pixelSize: 12; text: "Die Ziffern 0 und 1 und die Buchstaben I, O, Y und Z kommen nie vor." }
+                Absatz { color: F.neben; font.pixelSize: 13; text: "Die Ziffern 0 und 1 und die Buchstaben I, O, Y und Z kommen nie vor." }
                 RowLayout {
                     spacing: 8
                     Knopf { text: "Drucken"; onClicked: D.drucke() }
@@ -499,13 +499,13 @@ Window {
                 Wahl { text: "Beim Sperren des Bildschirms schließen"; hilfe: "Geht nur, wenn darin keine Datei mehr offen ist. Beim Abmelden schließt Rastona immer."; an: !!fenster.w.fach.beim_sperren; onGeklickt: D.setzeFach("beim_sperren", !an) }
                 Wahl { visible: D.bastler; text: "Nur zum Lesen öffnen"; an: !!fenster.w.fach.nurlesen; onGeklickt: D.setzeFach("nurlesen", !an) }
                 Wahl { visible: D.bastler && !!fenster.w.fach.merken; text: "Passwort im Schlüsselbund"; an: !!fenster.w.fach.merken; onGeklickt: D.setzeFach("merken", false) }
-                Absatz { visible: !!fenster.w.fach.offen; color: F.neben; font.pixelSize: 12; text: "Gilt ab dem nächsten Öffnen." }
+                Absatz { visible: !!fenster.w.fach.offen; color: F.neben; font.pixelSize: 13; text: "Gilt ab dem nächsten Öffnen." }
             }
             Karte {
                 visible: fenster.stand === "fach"
                 Absatz { text: "Sichern und umziehen" ; font.weight: Font.DemiBold }
                 Absatz { text: "Kopiere den verschlüsselten Ordner im Ganzen, am besten bei geschlossenem Fach. Löschst du ihn, ist der Inhalt weg." }
-                Absatz { color: F.neben; font.pixelSize: 12; wrapMode: Text.WrapAnywhere; text: fenster.w.fach.ort || "" }
+                Absatz { color: F.neben; font.pixelSize: 13; wrapMode: Text.WrapAnywhere; text: fenster.w.fach.ort || "" }
                 RowLayout {
                     spacing: 8
                     Knopf { text: "In „Dateien“ zeigen"; onClicked: D.zeige(fenster.w.fach.ort) }
@@ -533,14 +533,14 @@ Window {
                     Knopf { text: "Weiterer Schlüssel …"; onClicked: fenster.offenLegen = !fenster.offenLegen }
                     Knopf { text: "Kopf sichern …"; enabled: !fenster.laeuft; onClicked: D.sichereKopf() }
                 }
-                Absatz { color: F.neben; font.pixelSize: 12; text: "Im Kopf stehen die Schlüssel. Wird er beschädigt, öffnet auch das richtige Passwort nichts mehr." }
+                Absatz { color: F.neben; font.pixelSize: 13; text: "Im Kopf stehen die Schlüssel. Wird er beschädigt, öffnet auch das richtige Passwort nichts mehr." }
             }
 
             // ================================================================ Der ganze Rechner
             Titel { visible: fenster.stand === "rechner"; text: "Ist dieser Rechner verschlüsselt?" }
             Karte {
                 visible: fenster.stand === "rechner"
-                Absatz { color: F.neben; font.pixelSize: 12; text: "So sieht es gerade aus" }       // Braucht die Karte auch als festen Inhalt: Mit einer Liste allein bleibt sie beim ersten Zeigen leer.
+                Absatz { color: F.neben; font.pixelSize: 13; text: "So sieht es gerade aus" }       // Braucht die Karte auch als festen Inhalt: Mit einer Liste allein bleibt sie beim ersten Zeigen leer.
                 Liste {
                     model: fenster.stand === "rechner" ? fenster.w.rechner.teile : []
                     delegate: Sache {
@@ -582,7 +582,7 @@ Window {
             // ================================================================ Erklärung
             Titel { visible: fenster.stand === "erklaerung"; text: "So funktioniert Verschlüsseln" }
             Liste {
-                spacing: 14
+                spacing: 12
                 model: fenster.stand !== "erklaerung" ? [] : [
                     ["schloss", "Was passiert da?", "Der Rechner verwandelt deine Dateien in Buchstabensalat. Nur mit deinem Passwort wird daraus wieder das Original. Das ist wie ein Tresor, bei dem ohne Schlüssel nicht einmal der Hersteller hineinkommt."],
                     ["info", "Und wenn ich mein Passwort vergesse?", "Dann nimmst du den Rettungszettel. Mit seinem Schlüssel öffnest du alles und wählst ein neues Passwort. Hast du Passwort und Zettel verloren, sind die Daten weg. Für immer. Es gibt keine Hintertür, auch nicht für Rastona."],
@@ -631,5 +631,5 @@ Window {
             }
         }
     }
-    Hinweis { id: hinweis; anchors { horizontalCenter: parent.horizontalCenter; bottom: fuss.top; bottomMargin: 14 } }
+    Hinweis { id: hinweis; anchors { horizontalCenter: parent.horizontalCenter; bottom: fuss.top; bottomMargin: 12 } }
 }

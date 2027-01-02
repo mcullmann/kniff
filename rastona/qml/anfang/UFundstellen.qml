@@ -30,7 +30,7 @@ Uebung {
             id: papier
             width: rolle.width - 12
             height: innen.height + 28
-            radius: 10
+            radius: 8
             color: "#ffffff"
             border.width: 1
             border.color: "#c9d1d8"
@@ -146,7 +146,7 @@ Uebung {
             id: zeilen
             x: 18; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 36
-            spacing: 3
+            spacing: 4
             Satz { id: zahl; px: 16; font.weight: Font.Bold; text: feld.gefunden.length + " von " + feld.aufgaben + " gefunden" }
             Satz { id: grund; width: parent.width; px: 17; text: urteil.t ? urteil.t.weil : "Klick auf eine Stelle. Dann steht hier, ob sie verdächtig ist und warum." }
         }

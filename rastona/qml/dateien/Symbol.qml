@@ -35,7 +35,7 @@ Item {
                     rotation: zwei ? (index ? 5 : -6) : -2
                     color: "white"
                     antialiasing: true
-                    Behavior on y { NumberAnimation { duration: F.dauer; easing.type: Easing.OutBack } }
+                    Behavior on y { NumberAnimation { duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
                     Image {
                         anchors.fill: parent; anchors.margins: Math.max(1, s.width * .018)
                         source: modelData; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 256; smooth: true; mipmap: true; antialiasing: true

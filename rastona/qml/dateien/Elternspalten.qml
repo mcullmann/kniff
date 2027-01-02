@@ -23,7 +23,7 @@ Rectangle {
                 required property int index
                 width: e.breite; height: e.height
                 ListView {
-                    anchors { fill: parent; margins: 5; topMargin: 8 }
+                    anchors { fill: parent; margins: 6; topMargin: 8 }
                     model: sp.modelData.zeilen; clip: true; boundsBehavior: Flickable.StopAtBounds
                     currentIndex: sp.modelData.zeilen.findIndex(x => x.an)
                     highlightMoveDuration: 0
@@ -35,7 +35,7 @@ Rectangle {
                         width: ListView.view.width - 4; height: 30; radius: F.klein
                         color: modelData.an ? F.wahl : zm.containsMouse || zd.containsDrag ? F.kartenhauch : "transparent"
                         Symbol { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; ordner: true; farbe: ze.modelData.farbe }
-                        T { x: 32; width: parent.width - 38; anchors.verticalCenter: parent.verticalCenter; text: ze.modelData.name; font.pixelSize: 12; font.weight: ze.modelData.an ? Font.DemiBold : Font.Normal }
+                        T { x: 32; width: parent.width - 38; anchors.verticalCenter: parent.verticalCenter; text: ze.modelData.name; font.pixelSize: 13; font.weight: ze.modelData.an ? Font.DemiBold : Font.Normal }
                         MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onClicked: e.blick.gehe(ze.modelData.uri) }
                         DropArea { id: zd; anchors.fill: parent; onDropped: d => { D.abgelegt(d.urls, ze.modelData.uri, 0); d.accept(Qt.CopyAction); } }
                     }

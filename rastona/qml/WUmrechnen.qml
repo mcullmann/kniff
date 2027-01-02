@@ -33,13 +33,13 @@ ColumnLayout {
         currentIndex: arten.indexOf(feld.art)
         onActivated: i => feld.karte.setze("was", arten[i])
     }
-    Eingabe { id: eingabe; Layout.fillWidth: true; text: "1"; font.pixelSize: 18; inputMethodHints: Qt.ImhFormattedNumbersOnly; Accessible.name: "Wert" }
+    Eingabe { id: eingabe; Layout.fillWidth: true; text: "1"; font.pixelSize: 20; inputMethodHints: Qt.ImhFormattedNumbersOnly; Accessible.name: "Wert" }
     RowLayout {
         spacing: 4
         Einheit { ist: feld.von; was: "von"; Accessible.name: "Von" }
-        Bildknopf { bild: "vor"; groesse: 16; padding: 5; text: "Tauschen"; onClicked: { const v = feld.von, n = feld.nach; feld.karte.setze("von", n); feld.karte.setze("nach", v); } }
+        Bildknopf { bild: "vor"; groesse: 16; padding: 6; text: "Tauschen"; onClicked: { const v = feld.von, n = feld.nach; feld.karte.setze("von", n); feld.karte.setze("nach", v); } }
         Einheit { ist: feld.nach; was: "nach"; Accessible.name: "Nach" }
     }
-    Schrift { Layout.fillWidth: true; font.pixelSize: 26; font.weight: Font.Light; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; text: feld.ergebnis || (feld.art === "geld" && !feld.kurse ? (feld.karte.daten.fehler ? "" : "Hole die Kurse …") : "Schreibe oben eine Zahl.") }
-    Schrift { visible: feld.art === "geld" && !!feld.karte.daten.tag; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 11; color: Thema.neben; text: "Kurse der Europäischen Zentralbank vom " + (feld.karte.daten.tag || "").split("-").reverse().join(".") + ". Banken rechnen etwas anders." }
+    Schrift { Layout.fillWidth: true; font.pixelSize: 24; font.weight: Font.Light; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; text: feld.ergebnis || (feld.art === "geld" && !feld.kurse ? (feld.karte.daten.fehler ? "" : "Hole die Kurse …") : "Schreibe oben eine Zahl.") }
+    Schrift { visible: feld.art === "geld" && !!feld.karte.daten.tag; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Kurse der Europäischen Zentralbank vom " + (feld.karte.daten.tag || "").split("-").reverse().join(".") + ". Banken rechnen etwas anders." }
 }

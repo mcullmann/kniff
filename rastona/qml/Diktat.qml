@@ -11,7 +11,7 @@ FocusScope {
     readonly property var jetzt: modelle.find(m => m.id === d.modell) || null
     ColumnLayout {
         id: spalte
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 18 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
         spacing: 12
         Ueberschrift { text: feld.d.lage === "bereit" ? "Diktieren ist bereit" : "Diktieren: sprechen statt tippen" }
         Schrift {
@@ -44,13 +44,13 @@ FocusScope {
                 contentItem: RowLayout {
                     spacing: 10
                     ColumnLayout {
-                        spacing: 3
+                        spacing: 4
                         Schrift { Layout.fillWidth: true; font.weight: Font.DemiBold; text: karte.modelData.name + (karte.modelData.empfohlen ? "  ·  empfohlen" : "") }
                         Schrift { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: karte.modelData.text }
                         Schrift {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: Thema.neben
                             text: (karte.modelData.da ? "Schon geladen" : karte.modelData.mb + " MB zum Laden") + ", beim Diktieren etwa " + (karte.modelData.ram / 1000).toLocaleString(Qt.locale("de_DE"), "f", 1) + " GB Arbeitsspeicher"
                         }

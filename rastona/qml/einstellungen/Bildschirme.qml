@@ -34,7 +34,7 @@ Column {
                 visible: tisch.ziel.breite > 0
                 x: tisch.dx + (tisch.ziel.x || 0) * tisch.mass; y: tisch.dy + (tisch.ziel.y || 0) * tisch.mass; z: 3
                 width: (tisch.ziel.breite || 0) * tisch.mass - 4; height: (tisch.ziel.hoehe || 0) * tisch.mass - 4
-                radius: 7
+                radius: Thema.kaertchen
                 color: "transparent"
                 border { width: 2; color: Thema.text }
             }
@@ -57,7 +57,7 @@ Column {
                     y: tisch.dy + modelData.y * tisch.mass
                     width: modelData.breite * tisch.mass - 4
                     height: modelData.hoehe * tisch.mass - 4
-                    radius: 7
+                    radius: Thema.kaertchen
                     z: ziehen.pressed ? 2 : gewaehlt ? 1 : 0
                     color: gewaehlt ? Thema.akzent : Qt.tint(Thema.grund, Qt.alpha(Thema.text, .2))
                     border.width: activeFocus ? 3 : 1
@@ -82,8 +82,8 @@ const n = modelData.platz;
                     }
                     Column {
                         anchors.centerIn: parent
-                        Schrift { anchors.horizontalCenter: parent.horizontalCenter; text: [schirm.modelData.nr].concat(schirm.modelData.haupt ? schirm.gleiche.map(x => x.nr) : []).join(" + "); font.pixelSize: 32; font.weight: Font.Bold; color: schirm.gewaehlt ? Thema.akzenttext : Thema.text }
-                        Schrift { anchors.horizontalCenter: parent.horizontalCenter; width: schirm.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 12; text: schirm.modelData.titel; color: schirm.gewaehlt ? Thema.akzenttext : Thema.neben }
+                        Schrift { anchors.horizontalCenter: parent.horizontalCenter; text: [schirm.modelData.nr].concat(schirm.modelData.haupt ? schirm.gleiche.map(x => x.nr) : []).join(" + "); font.pixelSize: 30; font.weight: Font.Bold; color: schirm.gewaehlt ? Thema.akzenttext : Thema.text }
+                        Schrift { anchors.horizontalCenter: parent.horizontalCenter; width: schirm.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 13; text: schirm.modelData.titel; color: schirm.gewaehlt ? Thema.akzenttext : Thema.neben }
                     }
                     Bild { visible: schirm.modelData.haupt && seite.mehrere; x: 7; y: 7; width: 14; height: 14; zeichen: "sternvoll"; farbe: schirm.gewaehlt ? Thema.akzenttext : Thema.text }
                     MouseArea {
@@ -105,7 +105,7 @@ const n = modelData.platz;
                 }
             }
         }
-        Schrift { visible: seite.mehrere; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Zieh die Bildschirme so hin, wie sie vor dir stehen, auch höher oder tiefer."; color: Thema.neben; font.pixelSize: 12; bottomPadding: 10 }
+        Schrift { visible: seite.mehrere; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Zieh die Bildschirme so hin, wie sie vor dir stehen, auch höher oder tiefer."; color: Thema.neben; font.pixelSize: 13; bottomPadding: 10 }
         Flow {
             width: parent.width
             spacing: 8

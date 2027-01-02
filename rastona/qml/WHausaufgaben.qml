@@ -38,7 +38,7 @@ ColumnLayout {
             required property int index
             readonly property var d: feld.liste[index] || ({ text: "", fach: "", bis: "", test: false, fertig: false, nr: -1 })
             readonly property bool eilt: !d.fertig && d.bis !== "" && d.bis <= Worte.plus(feld.heute, 1)
-            spacing: 9
+            spacing: 8
             HoverHandler { id: maus }
             Kaestchen { an: z.d.fertig; name: (z.d.fach ? z.d.fach + ": " : "") + z.d.text; onGetippt: feld.hake(z.d.nr) }
             ColumnLayout {
@@ -47,11 +47,11 @@ ColumnLayout {
                 RowLayout {
                     visible: z.d.bis !== "" || z.d.test
                     spacing: 6
-                    Rectangle { visible: z.d.test; implicitWidth: tt.implicitWidth + 12; implicitHeight: 18; radius: 9; color: Thema.akzent; Schrift { id: tt; anchors.centerIn: parent; text: "Test"; font.pixelSize: 11; color: Thema.akzenttext } }
-                    Schrift { visible: z.d.bis !== ""; text: z.d.bis === "" ? "" : z.d.bis < feld.heute ? Worte.bis(z.d.bis, feld.heute) + " fällig" : Worte.tagname(z.d.bis, feld.karte.zeit.jetzt); font.pixelSize: 12; font.weight: z.eilt ? Font.DemiBold : Font.Normal; color: z.eilt ? feld.rot : Thema.neben }
+                    Rectangle { visible: z.d.test; implicitWidth: tt.implicitWidth + 12; implicitHeight: 18; radius: 9; color: Thema.akzent; Schrift { id: tt; anchors.centerIn: parent; text: "Test"; font.pixelSize: 12; color: Thema.akzenttext } }
+                    Schrift { visible: z.d.bis !== ""; text: z.d.bis === "" ? "" : z.d.bis < feld.heute ? Worte.bis(z.d.bis, feld.heute) + " fällig" : Worte.tagname(z.d.bis, feld.karte.zeit.jetzt); font.pixelSize: 13; font.weight: z.eilt ? Font.DemiBold : Font.Normal; color: z.eilt ? feld.rot : Thema.neben }
                 }
             }
-            Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 5; text: "Entfernen"; onClicked: feld.karte.setze("liste", feld.o.liste.filter((a, i) => i !== z.d.nr)) }
+            Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 6; text: "Entfernen"; onClicked: feld.karte.setze("liste", feld.o.liste.filter((a, i) => i !== z.d.nr)) }
         }
     }
     Knopf { visible: !feld.neu; padding: 6; bild: "plus"; text: "Neue Hausaufgabe"; onClicked: { feld.neu = true; was.forceActiveFocus(); } }
@@ -60,19 +60,19 @@ ColumnLayout {
         spacing: 6
         Flow {
             Layout.fillWidth: true
-            spacing: 5
-            Repeater { model: feld.faecher; Knopf { required property string modelData; text: modelData; padding: 4; leftPadding: 9; rightPadding: 9; betont: feld.fach === modelData; onClicked: feld.fach = feld.fach === modelData ? "" : modelData } }
+            spacing: 6
+            Repeater { model: feld.faecher; Knopf { required property string modelData; text: modelData; padding: 4; leftPadding: 8; rightPadding: 8; betont: feld.fach === modelData; onClicked: feld.fach = feld.fach === modelData ? "" : modelData } }
         }
         Eingabe { id: was; Layout.fillWidth: true; placeholderText: "Was ist auf? Seite 12, Nummer 3"; onAccepted: feld.dazu() }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 6
             Repeater {
                 model: 5
-                Knopf { required property int index; readonly property string s: Worte.plus(feld.heute, index + 1); text: index === 0 ? "Morgen" : Worte.tage[Worte.ausSchluessel(s).getDay()].slice(0, 2); Accessible.name: "Bis " + Worte.tagname(s, feld.karte.zeit.jetzt); padding: 4; leftPadding: 9; rightPadding: 9; betont: feld.tag === s; onClicked: { feld.tag = feld.tag === s ? "" : s; wann.text = ""; } }
+                Knopf { required property int index; readonly property string s: Worte.plus(feld.heute, index + 1); text: index === 0 ? "Morgen" : Worte.tage[Worte.ausSchluessel(s).getDay()].slice(0, 2); Accessible.name: "Bis " + Worte.tagname(s, feld.karte.zeit.jetzt); padding: 4; leftPadding: 8; rightPadding: 8; betont: feld.tag === s; onClicked: { feld.tag = feld.tag === s ? "" : s; wann.text = ""; } }
             }
         }
-        Eingabe { id: wann; Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "oder ein Datum: 14.1."; onTextChanged: if (text) feld.tag = ""; onAccepted: feld.dazu() }
+        Eingabe { id: wann; Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "oder ein Datum: 14.1."; onTextChanged: if (text) feld.tag = ""; onAccepted: feld.dazu() }
         Umschalter { text: "Das ist ein Test"; checked: feld.test; onToggled: feld.test = checked }
         RowLayout {
             Knopf { betont: true; text: "Eintragen"; enabled: was.text.trim() !== "" || feld.fach !== ""; onClicked: feld.dazu() }

@@ -16,7 +16,7 @@ Rollfeld {
     function los() { if (name.text.trim()) Schule.neu(name.text, tier); }
     Column {
         width: feld.width - 12
-        spacing: 18
+        spacing: 16
         Satz { width: parent.width; px: 28; font.weight: Font.Bold; text: feld.neu ? "Schön, dass du da bist!" : "Wer lernt heute?" }
         Satz { width: parent.width; px: 18; color: Thema.neben; text: feld.neu ? "Such dir ein Tier aus und schreib deinen Vornamen." : feld.liste.length ? "Klick auf dein Bild. Bist du zum ersten Mal hier, klick auf „Ich bin neu“." : "Klick auf „Ich bin neu“ und such dir ein Tier aus." }
         Satz { visible: Schule.fehler !== ""; width: parent.width; px: 17; font.weight: Font.Bold; color: "#d8452b"; text: Schule.fehler }
@@ -50,7 +50,7 @@ Rollfeld {
         Column {
             visible: feld.neu
             width: parent.width
-            spacing: 18
+            spacing: 16
             Flow {
                 width: parent.width
                 spacing: 10
@@ -87,7 +87,7 @@ Rollfeld {
                 Eingabe {
                     id: name
                     width: 320; height: 54
-                    font.pixelSize: 22
+                    font.pixelSize: 20
                     maximumLength: 24
                     placeholderText: "Dein Vorname"
                     Accessible.name: "Dein Vorname"

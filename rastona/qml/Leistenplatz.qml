@@ -114,7 +114,7 @@ ColumnLayout {
                     skin: K.skin
                     werte: Object.assign({}, feld.werte, form.modelData.w)
                 }
-                Schrift { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 5 } text: form.modelData.name; font.pixelSize: 12 }
+                Schrift { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 } text: form.modelData.name; font.pixelSize: 13 }
                 MouseArea { id: formmaus; anchors.fill: parent; hoverEnabled: true; onClicked: K.anpassenAlle(form.modelData.w) }
             }
         }

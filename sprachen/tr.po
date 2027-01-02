@@ -1272,7 +1272,7 @@ msgstr "Unut"
 msgid "„{0}“ vergessen? Beim nächsten Mal brauchst du das Passwort wieder."
 msgstr "“{0}” unutulsun mu? Bir dahaki sefere parola yeniden gerekir."
 
-#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/windows.json rastona/gaeste.py rastona/qml/Leiste.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Startseite.qml rastona/setupwerk.py rastona/shell.py rastona/tasten.py rastona/terminal.py paket/rastona-terminal.desktop
+#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/windows.json rastona/gaeste.py rastona/programme.py rastona/qml/Leiste.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Startseite.qml rastona/setupwerk.py rastona/shell.py rastona/tasten.py rastona/terminal.py paket/rastona-terminal.desktop
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -3432,7 +3432,7 @@ msgstr "“{0}” bağlantısı kesildi."
 msgid "Leer"
 msgstr "Boş"
 
-#. {0} = 'Guten Morgen' if 4 < h < 11 else 'Guten Abend' if h >= 18 or h <= 4 else 'Hallo'
+#. {0} = 'Guten Morgen' if 4 < h < 11 else 'Hallo' if h <= 4 else 'Guten Abend' if h >= 18 else 'Guten Tag'
 #. {1} = name[:1].upper()
 #. {2} = name[1:]
 #: rastona/dateien.py
@@ -3444,12 +3444,16 @@ msgid "Guten Morgen"
 msgstr "Günaydın"
 
 #: rastona/dateien.py rastona/qml/Startmenue.qml
+msgid "Hallo"
+msgstr "Merhaba"
+
+#: rastona/dateien.py rastona/qml/Startmenue.qml
 msgid "Guten Abend"
 msgstr "İyi akşamlar"
 
-#: rastona/dateien.py
-msgid "Hallo"
-msgstr "Merhaba"
+#: rastona/dateien.py rastona/qml/Startmenue.qml
+msgid "Guten Tag"
+msgstr "İyi günler"
 
 #: rastona/dateien.py
 msgid "Schreib erst den Computer, dann einen Schrägstrich, dann den Ordner."
@@ -14463,6 +14467,26 @@ msgstr "Hemen bankamı ararım."
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Doğru. Sonra parolaları değiştir, kanıtları sakla ve şikâyette bulun."
 
+#: rastona/daten/neues.json
+msgid "Alles bewegt sich ruhiger"
+msgstr "Her şey daha sakin hareket ediyor"
+
+#: rastona/daten/neues.json
+msgid "Fenster gleiten an ihren Platz, statt zu springen."
+msgstr "Pencereler zıplamak yerine yerlerine kayarak gider."
+
+#: rastona/daten/neues.json
+msgid "Fenster und Menüs gehen weich auf und wieder zu."
+msgstr "Pencereler ve menüler yumuşakça açılır ve kapanır."
+
+#: rastona/daten/neues.json
+msgid "Ein Programm öffnet sich gleich dort, wo es zuletzt lag."
+msgstr "Bir program en son nerede durduysa hemen orada açılır."
+
+#: rastona/daten/neues.json
+msgid "Magst du keine Bewegung? Dann schalte sie hier ab."
+msgstr "Hareketi sevmiyor musun? Buradan kapat."
+
 #: rastona/daten/neues.json rastona/terminal.py
 msgid "Letzte Ausgabe kopieren"
 msgstr "Son çıktıyı kopyala"
@@ -15763,6 +15787,10 @@ msgstr "Başlat düğmesinin genişliği"
 #: rastona/daten/optionen.json
 msgid "Schrift und Knöpfe größer"
 msgstr "Daha büyük yazı ve düğmeler"
+
+#: rastona/daten/optionen.json
+msgid "schriftgröße textgröße große schrift lesen vergrößern"
+msgstr "yazı boyutu metin boyutu büyük yazı okumak büyütmek"
 
 #: rastona/daten/optionen.json
 msgid "Vergrößert Startmenü, Einstellungen, Menüs, Meldungen und die Schrift in der Leiste."
@@ -19373,6 +19401,10 @@ msgstr "Görmek, duymak, yazmak ve tıklamak için yardımlar"
 #: rastona/daten/system.json
 msgid "barrierefreiheit bedienungshilfen behinderung blind sehschwach schwerhörig taub zittern vorlesen lupe kontrast sehen hören zugänglich accessibility"
 msgstr "erişilebilirlik kolaylıklar engelli kör az gören işitme sağır titreme sesli okuma büyüteç karşıtlık görmek duymak accessibility"
+
+#: rastona/daten/system.json
+msgid "Schrift und Knöpfe"
+msgstr "Yazı ve düğmeler"
 
 #: rastona/daten/system.json
 msgid "Größer und deutlicher"
@@ -25000,6 +25032,14 @@ msgstr "rastona: dokunmatik yüzey:"
 msgid "{0} Finger"
 msgstr "{0} parmak"
 
+#: rastona/gleiten.py
+msgid "rastona: Fenster gleiten nicht:"
+msgstr "rastona: pencereler kaymıyor:"
+
+#: rastona/gleiten.py
+msgid "rastona: Gleiten abgebrochen:"
+msgstr "rastona: kayma yarıda kesildi:"
+
 #: rastona/grund.py
 msgid "Der Spielmodus ist an."
 msgstr "Oyun modu açık."
@@ -29549,6 +29589,38 @@ msgstr "rastona: Başlat menüsündeki bir öğe okunamıyor ve gösterilmiyor."
 msgid "rastona: Im Startmenü liegt eine Pipe statt einer Datei, sie bleibt draußen:"
 msgstr "rastona: Başlat menüsünde dosya yerine bir boru var, atlanıyor:"
 
+#: rastona/programme.py
+msgid "schreiben brief text tippen"
+msgstr "yazmak mektup metin"
+
+#: rastona/programme.py
+msgid "schreiben notiz text"
+msgstr "yazmak not metin"
+
+#: rastona/programme.py
+msgid "internet surfen webseite"
+msgstr "internet gezinmek web sitesi"
+
+#: rastona/programme.py
+msgid "post nachricht schreiben"
+msgstr "posta mesaj yazmak"
+
+#: rastona/programme.py
+msgid "rechnen taschenrechner"
+msgstr "hesaplamak hesap makinesi"
+
+#: rastona/programme.py
+msgid "rechnen tabelle liste"
+msgstr "hesaplamak tablo liste"
+
+#: rastona/programme.py
+msgid "musik film hören ansehen"
+msgstr "müzik film dinlemek izlemek"
+
+#: rastona/programme.py
+msgid "ordner fotos bilder dokumente brief"
+msgstr "klasör fotoğraflar resimler belgeler mektup"
+
 #. {0} = k
 #. {1} = e.message
 #: rastona/programme.py rastona/sitzung.py
@@ -31862,14 +31934,6 @@ msgstr "Ne olmasını istediğini söylersin, Rastona yapar. Bilgisayarın basit
 msgid "Dafür lädt Rastona einmal eine Spracherkennung aus dem Internet."
 msgstr "Bunun için Rastona internetten bir kez konuşma tanımayı indirir."
 
-#: rastona/qml/Startmenue.qml
-msgid "Gute Nacht"
-msgstr "İyi geceler"
-
-#: rastona/qml/Startmenue.qml
-msgid "Guten Tag"
-msgstr "İyi günler"
-
 #: rastona/qml/Startmenue.qml rastona/qml/dateien/Inhalt.qml
 msgid "Ordner dazu zeigen"
 msgstr "Klasörünü göster"
@@ -31901,6 +31965,10 @@ msgstr "Kapat, yeniden başlat ya da oturumu kapat"
 #: rastona/qml/Startmenue.qml
 msgid "Lostippen und finden"
 msgstr "Yazmaya başla ve bul"
+
+#: rastona/qml/Startmenue.qml
+msgid "Dazu finde ich nichts. Briefe und Fotos suchst du in „Dateien“."
+msgstr "Bununla ilgili bir şey bulamadım. Mektup ve fotoğrafları “Dosyalar” içinde ara."
 
 #. {0} = K.nutzer
 #. {1} = menue.jetzt.toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM")
@@ -33600,7 +33668,7 @@ msgid "Sa"
 msgstr "Ct"
 
 #. {0} = Worte.woche(tag)
-#: rastona/qml/WKalender.qml
+#: rastona/qml/WKalender.qml rastona/qml/WUhr.qml
 msgid "Woche {0}"
 msgstr "Hafta {0}"
 
@@ -34500,12 +34568,6 @@ msgstr "Sıfırla"
 msgid "+1 Min."
 msgstr "+1 dk"
 
-#. {0} = Worte.woche(feld.jetzt)
-#. {1} = feld.jetzt.getFullYear()
-#: rastona/qml/WUhr.qml
-msgid "Woche {0}, {1}"
-msgstr "Hafta {0}, {1}"
-
 #: rastona/qml/WUhr.qml
 msgid "morgen, "
 msgstr "yarın, "
@@ -34563,6 +34625,10 @@ msgstr "Avrupa Merkez Bankası kurları, {0}. Bankalar biraz farklı hesaplar."
 #: rastona/qml/WWetter.qml
 msgid "Diesen Ort kenne ich nicht."
 msgstr "Bu yeri tanımıyorum."
+
+#: rastona/qml/WWetter.qml
+msgid "Ich suche …"
+msgstr "Arıyorum …"
 
 #. {0} = feld.d.jetzt.gefuehlt
 #. {1} = feld.d.jetzt.wind
@@ -38231,8 +38297,8 @@ msgid "Der Filter lässt gerade nichts durch."
 msgstr "Süzgeç şu anda hiçbir şeyi geçirmiyor."
 
 #: rastona/qml/dateien/Flaeche.qml
-msgid "Versuch ein anderes Wort."
-msgstr "Başka bir sözcük dene."
+msgid "Such auch in einem anderen Ordner oder versuch ein anderes Wort."
+msgstr "Başka bir klasörde de ara ya da başka bir kelime dene."
 
 #: rastona/qml/dateien/Flaeche.qml
 msgid "Zieh Dateien hierher oder klick oben auf „Neu“."
@@ -39549,6 +39615,10 @@ msgstr "Dokuz rakamın hepsi dolu."
 #: rastona/qml/einstellungen/Hilfewahl.qml
 msgid "Was fällt dir schwer?"
 msgstr "Neyde zorlanıyorsun?"
+
+#: rastona/qml/einstellungen/Hilfewahl.qml
+msgid "Ist an. Noch einmal anklicken schaltet es aus."
+msgstr "Açık. Kapatmak için bir kez daha tıkla."
 
 #: rastona/qml/einstellungen/Hilfewahl.qml
 msgid "Du kannst mehreres wählen. Noch einmal anklicken schaltet es wieder aus. Darunter lässt sich alles einzeln einstellen."
@@ -44172,8 +44242,8 @@ msgid "Leichter bedienen: Was fällt dir schwer?"
 msgstr "Daha kolay kullanım: Neyde zorlanıyorsun?"
 
 #: rastona/suchen.py
-msgid "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"
-msgstr "erişilebilirlik kolaylıklar engelli görmek duymak yazma yardımı"
+msgid "bedienungshilfen barrierefrei behinderung sehen hören ich sehe höre kann schlecht nichts eingabehilfe brille"
+msgstr "erişilebilirlik engelli görmek duymak görüyorum duyuyorum kötü az hiçbir şey yardım gözlük"
 
 #: rastona/suchen.py
 msgid "tipps hilfe lernen"

@@ -17,7 +17,7 @@ ColumnLayout {
         ColumnLayout {
             spacing: 0
             Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; font.pixelSize: 16; text: !feld.n ? "Sehe nach …" : feld.gut ? (feld.n.ms > 400 ? "Internet da, aber sehr langsam" : feld.n.ms > 150 ? "Internet da, etwas langsam" : "Internet läuft") : "Kein Internet" }
-            Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben
+            Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben
                 text: !feld.n ? "" : feld.gut ? (K.system.netz ? K.system.netz : "") : feld.n.router ? "Dein Router antwortet. Die Störung liegt dahinter: Router kurz ausstecken oder beim Anbieter nachfragen." : K.system.netz ? "Verbunden mit " + K.system.netz + ", aber der Router antwortet nicht. Näher herangehen oder WLAN neu verbinden." : "Dieser Rechner ist mit keinem Netz verbunden." }
         }
         Schrift { visible: feld.gut; text: feld.gut ? feld.n.ms + " ms" : ""; font.pixelSize: 20; font.weight: Font.Light }
@@ -44,5 +44,5 @@ ColumnLayout {
         Schrift { Layout.fillWidth: true; font.pixelSize: 13; text: feld.r ? "↓ " + feld.menge(feld.r.rein) : "" }
         Schrift { font.pixelSize: 13; text: feld.r ? "↑ " + feld.menge(feld.r.raus) : "" }
     }
-    Knopf { visible: feld.n !== null && !feld.gut; padding: 5; bild: "wlan"; text: "Netz auswählen"; onClicked: K.tue("schnell") }
+    Knopf { visible: feld.n !== null && !feld.gut; padding: 6; bild: "wlan"; text: "Netz auswählen"; onClicked: K.tue("schnell") }
 }

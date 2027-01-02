@@ -28,7 +28,7 @@ ColumnLayout {
             required property int index
             readonly property var d: feld.gezeigt[index] || ({ text: "", wer: "", wann: feld.heute, nr: -1 })
             readonly property bool jetzt: d.wann <= feld.heute
-            spacing: 9
+            spacing: 8
             Kaestchen {
                 name: z.d.text
                 onGetippt: {
@@ -40,11 +40,11 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: z.d.text; wrapMode: Text.Wrap; font.weight: z.jetzt ? Font.DemiBold : Font.Normal; opacity: z.jetzt ? 1 : .7 }
-                Schrift { Layout.fillWidth: true; text: Worte.bis(z.d.wann, feld.heute); font.pixelSize: 12; color: Thema.neben; elide: Text.ElideRight }
+                Schrift { Layout.fillWidth: true; text: Worte.bis(z.d.wann, feld.heute); font.pixelSize: 13; color: Thema.neben; elide: Text.ElideRight }
             }
             Rectangle {
                 visible: z.d.wer !== ""
-                implicitWidth: wer.implicitWidth + 18; implicitHeight: 24; radius: 12
+                implicitWidth: wer.implicitWidth + 18; implicitHeight: 24; radius: Thema.karte
                 color: z.jetzt ? Thema.akzent : Qt.alpha(Thema.text, .1)
                 border.width: activeFocus ? 2 : 0; border.color: Thema.text
                 activeFocusOnTab: true
@@ -59,7 +59,7 @@ ColumnLayout {
         }
     }
     Timer { id: weg; interval: 8000; onTriggered: feld.zuletzt = null }
-    Knopf { visible: feld.zuletzt !== null && !feld.karte.einstellen; padding: 5; bild: "widerruf"; text: "Doch noch nicht gemacht"; onClicked: { feld.aendere(feld.zuletzt[0], feld.zuletzt[1]); feld.zuletzt = null; } }
+    Knopf { visible: feld.zuletzt !== null && !feld.karte.einstellen; padding: 6; bild: "widerruf"; text: "Doch noch nicht gemacht"; onClicked: { feld.aendere(feld.zuletzt[0], feld.zuletzt[1]); feld.zuletzt = null; } }
 
     ColumnLayout {
         visible: feld.karte.einstellen
@@ -67,10 +67,10 @@ ColumnLayout {
         Schrift { text: "Wer macht mit?"; color: Thema.neben }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 6
             Repeater { model: feld.personen; Knopf { required property string modelData; required property int index; text: modelData; bild: "zu"; padding: 4; Accessible.name: modelData + " entfernen"; onClicked: feld.karte.setze("personen", feld.o.personen.filter((p, i) => i !== index)) } }
         }
-        Eingabe { Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "Name"; Accessible.name: "Neue Person"; onAccepted: { const t = text.trim(); if (t && !feld.personen.includes(t)) { feld.karte.setze("personen", feld.o.personen.concat([{ text: t }])); feld.karte.setze("liste", feld.o.liste.map(a => a.wer ? a : Object.assign({}, a, { wer: t }))); } text = ""; } }
+        Eingabe { Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "Name"; Accessible.name: "Neue Person"; onAccepted: { const t = text.trim(); if (t && !feld.personen.includes(t)) { feld.karte.setze("personen", feld.o.personen.concat([{ text: t }])); feld.karte.setze("liste", feld.o.liste.map(a => a.wer ? a : Object.assign({}, a, { wer: t }))); } text = ""; } }
         Schrift { Layout.topMargin: 4; text: "Was ist zu tun?"; color: Thema.neben }
         Repeater {
             model: feld.o.liste.length
@@ -86,9 +86,9 @@ ColumnLayout {
         }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 6
             Repeater { model: [["Blumen gießen", 3], ["Bad putzen", 7], ["Staubsaugen", 7], ["Bett beziehen", 14], ["Tisch decken", 1]].filter(v => !feld.o.liste.some(a => a.text === v[0])); Knopf { required property var modelData; text: "+ " + modelData[0]; padding: 4; leftPadding: 8; rightPadding: 8; onClicked: feld.dazu(modelData[0], modelData[1]) } }
         }
-        Eingabe { Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "Etwas anderes"; onAccepted: { feld.dazu(text, 7); text = ""; } }
+        Eingabe { Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "Etwas anderes"; onAccepted: { feld.dazu(text, 7); text = ""; } }
     }
 }

@@ -22,6 +22,6 @@ Item {
         gradient: lasche.verlauf
         border.width: lasche.randbreite
         border.color: lasche.rand
-        Behavior on color { ColorAnimation { duration: 90 } }
+        Behavior on color { ColorAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
     }
 }

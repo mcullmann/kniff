@@ -17,7 +17,7 @@ Karte {
         width: parent.width
         Schrift {
             width: parent.width
-            padding: 14
+            padding: 12
             wrapMode: Text.WordWrap
             text: "Klick auf „Einrichten“. Rastona holt den Helfer, wenn du Ja sagst, und führt dich durch die Anmeldung. Danach startest du ihn mit Win + J. Mehr ist nicht zu tun."
         }
@@ -49,7 +49,7 @@ Karte {
                             Schrift {
                                 id: marke
                                 anchors.centerIn: parent
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 color: zeile.bereit ? Thema.akzenttext : Thema.text
                                 text: !zeile.h.installiert ? "Noch nicht da" : zeile.h.angemeldet === "ja" ? "✓ Bereit" : zeile.h.angemeldet === "nein" ? "Nur noch anmelden" : "✓ Installiert"
                             }

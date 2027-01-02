@@ -44,7 +44,7 @@ FocusScope {
                     Accessible.onPressAction: modelData.tun()
                     Column {
                         anchors.centerIn: parent
-                        spacing: 9
+                        spacing: 8
                         Bild { anchors.horizontalCenter: parent.horizontalCenter; width: 34; height: 34; zeichen: kachel.modelData.bild; strich: 1.4 }
                         Schrift { anchors.horizontalCenter: parent.horizontalCenter; text: (kachel.index + 1) + "  " + kachel.modelData.name }
                     }

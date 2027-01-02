@@ -30,5 +30,5 @@ Item {
     }
     onZielChanged: folge()
     Component.onCompleted: folge()
-    NumberAnimation { id: lauf; target: gleiter; property: "t"; to: 1; duration: Thema.dauer * 1.7; easing.type: Easing.OutCubic }
+    NumberAnimation { id: lauf; target: gleiter; property: "t"; to: 1; duration: Thema.dauer * 1.7; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } }
 }

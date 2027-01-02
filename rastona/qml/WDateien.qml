@@ -112,12 +112,12 @@ ColumnLayout {
         Flow {
             Layout.fillWidth: true
             spacing: 6
-            Knopf { text: "kDrive"; padding: 5; onClicked: { feld.neu = "kdrive"; feld.meldung = ""; } }
-            Knopf { text: "Dropbox"; padding: 5; onClicked: { if (Widgets.moeglich.rclone) { feld.meldung = "Dein Browser öffnet die Anmeldung von Dropbox."; Widgets.verbindeDropbox(feld.fuer); } else { feld.fehlt = "rclone"; feld.meldung = "Dafür braucht dein Rechner noch ein kleines Programm (rclone). Hast du das Programm von Dropbox, erscheint sein Ordner hier von allein."; } } }
-            Knopf { text: "Google Drive"; padding: 5; onClicked: feld.konten() }
-            Knopf { text: "OneDrive"; padding: 5; onClicked: feld.konten() }
-            Knopf { text: "Nextcloud"; padding: 5; onClicked: { feld.neu = "nextcloud"; feld.meldung = ""; } }
-            Knopf { text: "Ordner"; padding: 5; bild: "ordner"; onClicked: Widgets.ordnerWaehlen(feld.fuer, "quelle") }
+            Knopf { text: "kDrive"; padding: 6; onClicked: { feld.neu = "kdrive"; feld.meldung = ""; } }
+            Knopf { text: "Dropbox"; padding: 6; onClicked: { if (Widgets.moeglich.rclone) { feld.meldung = "Dein Browser öffnet die Anmeldung von Dropbox."; Widgets.verbindeDropbox(feld.fuer); } else { feld.fehlt = "rclone"; feld.meldung = "Dafür braucht dein Rechner noch ein kleines Programm (rclone). Hast du das Programm von Dropbox, erscheint sein Ordner hier von allein."; } } }
+            Knopf { text: "Google Drive"; padding: 6; onClicked: feld.konten() }
+            Knopf { text: "OneDrive"; padding: 6; onClicked: feld.konten() }
+            Knopf { text: "Nextcloud"; padding: 6; onClicked: { feld.neu = "nextcloud"; feld.meldung = ""; } }
+            Knopf { text: "Ordner"; padding: 6; bild: "ordner"; onClicked: Widgets.ordnerWaehlen(feld.fuer, "quelle") }
         }
     }
     function konten() {
@@ -130,8 +130,8 @@ ColumnLayout {
         visible: feld.karte.einstellen && dienst !== null
         spacing: 6
         Schrift { text: formular.dienst ? formular.dienst.name + " verbinden" : ""; font.weight: Font.DemiBold }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: formular.dienst ? formular.dienst.hilfe : "" }
-        Knopf { visible: formular.dienst !== null && formular.dienst.seite !== ""; text: "Seite für das Token öffnen"; padding: 5; onClicked: Widgets.oeffne("", formular.dienst.seite) }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: formular.dienst ? formular.dienst.hilfe : "" }
+        Knopf { visible: formular.dienst !== null && formular.dienst.seite !== ""; text: "Seite für das Token öffnen"; padding: 6; onClicked: Widgets.oeffne("", formular.dienst.seite) }
         Eingabe { id: adresse; Layout.fillWidth: true; placeholderText: formular.dienst ? formular.dienst.adresse : "" }
         Eingabe { id: nutzer; visible: feld.neu === "nextcloud"; Layout.fillWidth: true; placeholderText: "Name" }
         Eingabe { id: geheim; Layout.fillWidth: true; placeholderText: formular.dienst ? formular.dienst.geheim : ""; echoMode: TextInput.Password; onAccepted: if (weiter.enabled) feld.verbinde() }
@@ -139,7 +139,7 @@ ColumnLayout {
             Knopf { id: weiter; betont: true; text: feld.wartet ? "Verbinde …" : "Verbinden"; enabled: !feld.wartet && adresse.text !== "" && geheim.text !== "" && (!nutzer.visible || nutzer.text !== ""); onClicked: feld.verbinde() }
             Knopf { text: "Zurück"; onClicked: { feld.neu = ""; feld.meldung = ""; geheim.text = ""; } }
         }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Die Zugangsdaten bleiben auf diesem Rechner, im Schlüsselbund. Rastona liest nur, es ändert nichts." }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Die Zugangsdaten bleiben auf diesem Rechner, im Schlüsselbund. Rastona liest nur, es ändert nichts." }
     }
     Schrift { visible: text !== "" && feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.meldung }
     Knopf { visible: feld.fehlt !== "" && feld.karte.einstellen; text: Widgets.richtetEin ? "Wird eingerichtet …" : "Einrichten"; betont: true; enabled: !Widgets.richtetEin; onClicked: Widgets.richteEin(feld.fehlt) }

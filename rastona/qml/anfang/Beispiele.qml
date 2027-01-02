@@ -22,7 +22,7 @@ Blatt {
                     id: worte
                     x: 76; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - 14
-                    spacing: 3
+                    spacing: 4
                     Satz { width: parent.width; text: karte.modelData.text; px: 17 }
                     Satz { width: parent.width; text: karte.modelData.name; px: 19; font.weight: Font.Bold }
                 }

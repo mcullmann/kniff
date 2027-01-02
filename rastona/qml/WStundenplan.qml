@@ -40,7 +40,7 @@ ColumnLayout {
         spacing: 4
         Repeater {
             model: feld.tagnamen
-            Knopf { required property string modelData; required property int index; Layout.fillWidth: true; mittig: true; Layout.preferredWidth: 1; leftPadding: 4; rightPadding: 4; padding: 5; text: modelData; betont: feld.tag === index + 1; onClicked: feld.gewaehlt = index + 1 }
+            Knopf { required property string modelData; required property int index; Layout.fillWidth: true; mittig: true; Layout.preferredWidth: 1; leftPadding: 4; rightPadding: 4; padding: 6; text: modelData; betont: feld.tag === index + 1; onClicked: feld.gewaehlt = index + 1 }
         }
     }
     Schrift { visible: feld.karte.o.plan.length === 0 && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Trage deine Fächer ein. Dann siehst du immer, welche Stunde gerade ist und was danach kommt." }
@@ -62,9 +62,9 @@ ColumnLayout {
             RowLayout {
                 anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 spacing: 8
-                Schrift { Layout.preferredWidth: 44; text: z.zeit ? feld.text(z.zeit.von) : z.modelData.stunde + "."; font.pixelSize: 12; color: Thema.neben }
+                Schrift { Layout.preferredWidth: 44; text: z.zeit ? feld.text(z.zeit.von) : z.modelData.stunde + "."; font.pixelSize: 13; color: Thema.neben }
                 Schrift { Layout.fillWidth: true; text: z.modelData.p.text; font.weight: z.jetzt ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
-                Schrift { text: z.jetzt ? "noch " + (z.zeit.bis - feld.minute) + " Min." : z.modelData.p.raum; font.pixelSize: 12; color: z.jetzt ? Thema.text : Thema.neben }
+                Schrift { text: z.jetzt ? "noch " + (z.zeit.bis - feld.minute) + " Min." : z.modelData.p.raum; font.pixelSize: 13; color: z.jetzt ? Thema.text : Thema.neben }
             }
         }
     }
@@ -79,15 +79,15 @@ ColumnLayout {
             onFachnameChanged: fach.text = fachname
             onRaumnameChanged: if (!raum.activeFocus) raum.text = raumname
             spacing: 6
-            Schrift { Layout.preferredWidth: 44; text: feld.text((feld.zeiten[e.index] || { von: 0 }).von); font.pixelSize: 12; color: Thema.neben }
-            Eingabe { id: fach; Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "Fach"; Component.onCompleted: text = e.fachname; onEditingFinished: if (text !== e.fachname) feld.setze(e.index + 1, text, raum.text) }
-            Eingabe { id: raum; Layout.preferredWidth: 76; topPadding: 5; bottomPadding: 5; placeholderText: "Raum"; Component.onCompleted: text = e.raumname; onEditingFinished: if (fach.text.trim() && text !== e.raumname) feld.setze(e.index + 1, fach.text, text) }
+            Schrift { Layout.preferredWidth: 44; text: feld.text((feld.zeiten[e.index] || { von: 0 }).von); font.pixelSize: 13; color: Thema.neben }
+            Eingabe { id: fach; Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "Fach"; Component.onCompleted: text = e.fachname; onEditingFinished: if (text !== e.fachname) feld.setze(e.index + 1, text, raum.text) }
+            Eingabe { id: raum; Layout.preferredWidth: 76; topPadding: 6; bottomPadding: 6; placeholderText: "Raum"; Component.onCompleted: text = e.raumname; onEditingFinished: if (fach.text.trim() && text !== e.raumname) feld.setze(e.index + 1, fach.text, text) }
         }
     }
     ColumnLayout {
         visible: feld.karte.einstellen
         Schrift { text: "Wann die Stunden sind"; color: Thema.neben; Layout.topMargin: 4 }
         Eingabe { Layout.fillWidth: true; font.pixelSize: 13; Component.onCompleted: { text = feld.karte.o.zeiten; cursorPosition = 0; } onEditingFinished: feld.karte.setze("zeiten", text.trim()) }
-        Schrift { visible: feld.zeiten.length < feld.karte.o.zeiten.split(",").length; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Bitte so schreiben: 8:00-8:45, 8:50-9:35" }
+        Schrift { visible: feld.zeiten.length < feld.karte.o.zeiten.split(",").length; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Bitte so schreiben: 8:00-8:45, 8:50-9:35" }
     }
 }

@@ -38,7 +38,7 @@ Rollfeld {
         // ---- Funki sagt etwas, rechts die Stufe
         RowLayout {
             width: parent.width
-            spacing: 18
+            spacing: 16
             Funki { Layout.preferredWidth: 100; Layout.preferredHeight: 100 }
             Column {
                 Layout.fillWidth: true
@@ -50,7 +50,7 @@ Rollfeld {
                 id: stand
                 visible: karte.spiel
                 Layout.preferredWidth: Anfang.gross ? 290 : 240; Layout.preferredHeight: werte.height + 26
-                radius: Math.max(10, Thema.ecke)
+                radius: Thema.karte
                 color: Qt.alpha("#f2b134", maus.containsMouse ? .26 : .16)
                 border.width: activeFocus ? 3 : 1
                 border.color: activeFocus ? Thema.akzent : Qt.alpha("#f2b134", .6)
@@ -110,11 +110,11 @@ Rollfeld {
                     readonly property var s: karte.b.kurse[modelData.id] || ({ fertig: 0, kapitel: 0 })
                     readonly property bool hier: modelData.id === karte.kurs
                     bild: modelData.bild
-                    px: 17; padding: 14
+                    px: 17; padding: 12
                     text: "Kurs " + modelData.name + ": " + s.fertig + " von " + s.kapitel
                     Accessible.name: text + (hier ? ", ausgewählt" : "")
                     background: Rectangle {
-                        radius: Math.max(8, Thema.ecke)
+                        radius: Thema.kaertchen
                         color: Qt.alpha(parent.hier ? Thema.akzent : Thema.text, parent.hier ? .22 : parent.hovered ? .14 : .06)
                         border.width: parent.activeFocus ? 3 : parent.hier ? 2 : 1
                         border.color: parent.activeFocus ? Thema.text : parent.hier ? Thema.akzent : Qt.alpha(Thema.text, .2)
@@ -188,14 +188,14 @@ Rollfeld {
                         border.color: st.activeFocus ? Thema.text : st.dran ? Thema.akzent : st.sterne ? Qt.lighter(Thema.akzent, 1.25) : Qt.alpha(Thema.text, .3)
                         opacity: st.frei ? 1 : .6
                         scale: maus2.containsMouse && st.frei ? 1.07 : 1
-                        Behavior on scale { NumberAnimation { duration: Thema.dauer } }
+                        Behavior on scale { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
                         Rectangle {
                             visible: st.dran
                             anchors.centerIn: parent
                             width: 80; height: 80; radius: 40
                             color: "transparent"
                             border.width: 3; border.color: Thema.akzent
-                            SequentialAnimation on scale { running: st.dran && karte.visible && Thema.dauer > 0; loops: 6; NumberAnimation { from: 1; to: 1.3; duration: 1100; easing.type: Easing.OutCubic } PauseAnimation { duration: 500 } }
+                            SequentialAnimation on scale { running: st.dran && karte.visible && Thema.dauer > 0; loops: 6; NumberAnimation { from: 1; to: 1.3; duration: 1100; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } PauseAnimation { duration: 500 } }
                             SequentialAnimation on opacity { running: st.dran && karte.visible && Thema.dauer > 0; loops: 6; NumberAnimation { from: .8; to: 0; duration: 1100 } PauseAnimation { duration: 500 } }
                         }
                         Bild { anchors.centerIn: parent; width: 38; height: 38; zeichen: st.frei ? st.modelData.bild : "schloss"; farbe: st.sterne ? Thema.akzenttext : st.frei ? Thema.akzent : Thema.neben; strich: 1.5 }

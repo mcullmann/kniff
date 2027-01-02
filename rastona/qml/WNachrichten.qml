@@ -30,18 +30,18 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.leftMargin: -6
             Layout.rightMargin: -6
-            padding: 5
+            padding: 6
             leftPadding: 6
             text: modelData.titel
             onClicked: Widgets.oeffne("", modelData.link)
             contentItem: ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: zeile.modelData.titel; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: 13 }
-                Schrift { visible: text !== ""; text: [Worte.vor(zeile.modelData.zeit, feld.karte.zeit.jetzt), feld.karte.daten.name ? "" : zeile.modelData.quelle || ""].filter(x => x).join("  ·  "); font.pixelSize: 12; color: Thema.neben }
+                Schrift { visible: text !== ""; text: [Worte.vor(zeile.modelData.zeit, feld.karte.zeit.jetzt), feld.karte.daten.name ? "" : zeile.modelData.quelle || ""].filter(x => x).join("  ·  "); font.pixelSize: 13; color: Thema.neben }
             }
         }
     }
-    Knopf { visible: !feld.karte.einstellen && feld.liste.length > feld.anzahl; text: "Mehr zeigen"; padding: 5; onClicked: feld.mehr += 10 }
+    Knopf { visible: !feld.karte.einstellen && feld.liste.length > feld.anzahl; text: "Mehr zeigen"; padding: 6; onClicked: feld.mehr += 10 }
     ColumnLayout {
         visible: feld.karte.einstellen
         spacing: 6
@@ -50,7 +50,7 @@ ColumnLayout {
             Wahlzeile { required property var modelData; text: modelData[0]; dazu: modelData[1]; bild: "zeitung"; gewaehlt: feld.karte.o.adresse === modelData[2]; onClicked: { feld.karte.setze("adresse", modelData[2]); feld.karte.einstellen = false; } }
         }
         Schrift { text: "Eine andere Seite"; color: Thema.neben; Layout.topMargin: 4 }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; font.pixelSize: 12; text: "Viele Seiten bieten ihre Schlagzeilen als RSS an. Füge hier die RSS-Adresse ein." }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; font.pixelSize: 13; text: "Viele Seiten bieten ihre Schlagzeilen als RSS an. Füge hier die RSS-Adresse ein." }
         Eingabe { id: adresse; Layout.fillWidth: true; placeholderText: "RSS-Adresse"; Component.onCompleted: text = feld.karte.o.adresse; onAccepted: weiter.clicked() }
         Knopf { id: weiter; text: "Übernehmen"; betont: true; onClicked: { feld.karte.setze("adresse", adresse.text.trim()); feld.karte.einstellen = false; } }
     }

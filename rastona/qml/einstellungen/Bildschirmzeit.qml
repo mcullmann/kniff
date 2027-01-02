@@ -145,7 +145,7 @@ Column {
                 visible: karte.regel.an || karte.anders
                 width: parent.width; height: visible ? 58 : 0
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 14 }
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                     spacing: 8
                     Knopf { visible: karte.regel.an; text: karte.einzeln ? "Einfache Ansicht" : "Jeden Tag einzeln"; onClicked: karte.einzeln = !karte.einzeln }
                     Item { Layout.fillWidth: true }

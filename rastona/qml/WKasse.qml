@@ -37,9 +37,9 @@ ColumnLayout {
         property real teil: 0
         Layout.fillWidth: true
         implicitHeight: 8; radius: 4; color: Qt.alpha(Thema.text, .14)
-        Rectangle { height: 8; radius: 4; width: parent.width * Math.max(0, Math.min(1, parent.teil)); color: parent.teil > .9 ? feld.warnung : Thema.akzent; Behavior on width { NumberAnimation { duration: Thema.dauer; easing.type: Easing.OutCubic } } }
+        Rectangle { height: 8; radius: 4; width: parent.width * Math.max(0, Math.min(1, parent.teil)); color: parent.teil > .9 ? feld.warnung : Thema.akzent; Behavior on width { NumberAnimation { duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } } }
     }
-    component Betrag: Eingabe { property int cent: 0; signal fertig(int c); topPadding: 5; bottomPadding: 5; horizontalAlignment: Text.AlignRight; Component.onCompleted: text = cent ? Worte.betrag(cent) : ""; onEditingFinished: { const c = text.trim() === "" ? 0 : Worte.cent(text); if (c === null) text = cent ? Worte.betrag(cent) : ""; else if (c !== cent) fertig(c); } }
+    component Betrag: Eingabe { property int cent: 0; signal fertig(int c); topPadding: 6; bottomPadding: 6; horizontalAlignment: Text.AlignRight; Component.onCompleted: text = cent ? Worte.betrag(cent) : ""; onEditingFinished: { const c = text.trim() === "" ? 0 : Worte.cent(text); if (c === null) text = cent ? Worte.betrag(cent) : ""; else if (c !== cent) fertig(c); } }
 
     // ---- Anfang: eine einzige Frage
     Schrift { visible: feld.o.budget === 0 && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Wie viel Geld hast du im Monat zum Ausgeben?" }
@@ -53,7 +53,7 @@ ColumnLayout {
     ColumnLayout {
         visible: feld.o.budget > 0 && !feld.karte.einstellen
         spacing: 4
-        Schrift { text: feld.geld(feld.rest); font.pixelSize: 32; font.weight: Font.Light; color: feld.rest < 0 ? feld.warnung : Thema.text }
+        Schrift { text: feld.geld(feld.rest); font.pixelSize: 30; font.weight: Font.Light; color: feld.rest < 0 ? feld.warnung : Thema.text }
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: feld.rest < 0 ? "Mehr ausgegeben, als da war." : feld.tage <= 1 ? "sind heute noch da." : "sind noch da für " + feld.tage + " Tage, also " + feld.geld(Math.floor(feld.rest / feld.tage / 100) * 100) + " am Tag." }
         Balken { Layout.topMargin: 4; teil: feld.haben > 0 ? feld.weg / feld.haben : 1 }
     }
@@ -68,7 +68,7 @@ ColumnLayout {
             spacing: 2
             RowLayout {
                 Schrift { Layout.fillWidth: true; text: t.d.text; font.pixelSize: 13; elide: Text.ElideRight }
-                Schrift { text: t.d.grenze > 0 ? feld.geld(t.weg) + " von " + feld.geld(t.d.grenze) : feld.geld(t.weg); font.pixelSize: 12; color: t.d.grenze > 0 && t.weg > t.d.grenze ? feld.warnung : Thema.neben }
+                Schrift { text: t.d.grenze > 0 ? feld.geld(t.weg) + " von " + feld.geld(t.d.grenze) : feld.geld(t.weg); font.pixelSize: 13; color: t.d.grenze > 0 && t.weg > t.d.grenze ? feld.warnung : Thema.neben }
             }
             Balken { visible: t.d.grenze > 0; implicitHeight: 5; teil: t.d.grenze > 0 ? t.weg / t.d.grenze : 0 }
         }
@@ -81,10 +81,10 @@ ColumnLayout {
     Flow {
         visible: feld.o.budget > 0 && !feld.karte.einstellen && feld.o.toepfe.length > 0
         Layout.fillWidth: true
-        spacing: 5
-        Repeater { model: feld.o.toepfe.map(t => t.text); Knopf { required property string modelData; text: modelData; padding: 4; leftPadding: 9; rightPadding: 9; betont: feld.topf === modelData; onClicked: feld.topf = feld.topf === modelData ? "" : modelData } }
+        spacing: 6
+        Repeater { model: feld.o.toepfe.map(t => t.text); Knopf { required property string modelData; text: modelData; padding: 4; leftPadding: 8; rightPadding: 8; betont: feld.topf === modelData; onClicked: feld.topf = feld.topf === modelData ? "" : modelData } }
     }
-    Schrift { visible: text !== "" && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: feld.warnung; text: feld.hinweis }
+    Schrift { visible: text !== "" && !feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: feld.warnung; text: feld.hinweis }
     Repeater {
         model: feld.karte.einstellen ? [] : feld.diesen.slice(-(feld.karte.viel ? 40 : feld.o.letzte) || feld.diesen.length).reverse()
         RowLayout {
@@ -92,7 +92,7 @@ ColumnLayout {
             required property var modelData
             spacing: 8
             HoverHandler { id: maus }
-            Schrift { Layout.preferredWidth: 42; text: Worte.kurzdatum(Worte.ausSchluessel(p.modelData.tag), false); font.pixelSize: 12; color: Thema.neben }
+            Schrift { Layout.preferredWidth: 42; text: Worte.kurzdatum(Worte.ausSchluessel(p.modelData.tag), false); font.pixelSize: 13; color: Thema.neben }
             Schrift { Layout.fillWidth: true; text: p.modelData.text || p.modelData.topf || "Ausgabe"; font.pixelSize: 13; elide: Text.ElideRight }
             Schrift { text: feld.geld(p.modelData.cent); font.pixelSize: 13 }
             Sicher { opacity: maus.hovered || fragt ? 1 : 0; text: "Entfernen"; onJa: { const i = feld.o.posten.findIndex(x => JSON.stringify(x) === JSON.stringify(p.modelData)); feld.karte.setze("posten", feld.o.posten.filter((x, j) => j !== i)); } }
@@ -119,10 +119,10 @@ ColumnLayout {
         }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 6
             Repeater { model: ["Essen", "Kleidung", "Freizeit", "Auto", "Geschenke"].filter(n => !feld.o.toepfe.some(t => t.text === n)); Knopf { required property string modelData; text: "+ " + modelData; padding: 4; leftPadding: 8; rightPadding: 8; onClicked: feld.karte.setze("toepfe", feld.o.toepfe.concat([{ text: modelData, grenze: 0 }])) } }
         }
-        Eingabe { Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "Eigener Topf"; onAccepted: { const t = text.trim(); if (t && !feld.o.toepfe.some(x => x.text === t)) feld.karte.setze("toepfe", feld.o.toepfe.concat([{ text: t, grenze: 0 }])); text = ""; } }
+        Eingabe { Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "Eigener Topf"; onAccepted: { const t = text.trim(); if (t && !feld.o.toepfe.some(x => x.text === t)) feld.karte.setze("toepfe", feld.o.toepfe.concat([{ text: t, grenze: 0 }])); text = ""; } }
         Schrift { Layout.topMargin: 4; Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Geht jeden Monat von allein weg, zum Beispiel: 30 Handy"; font.pixelSize: 13; color: Thema.neben }
         Repeater {
             model: feld.o.fest.length
@@ -135,7 +135,7 @@ ColumnLayout {
                 Sicher { text: "Entfernen"; onJa: feld.karte.setze("fest", feld.o.fest.filter((t, i) => i !== fz.index)) }
             }
         }
-        Eingabe { Layout.fillWidth: true; topPadding: 5; bottomPadding: 5; placeholderText: "Betrag und Name"; Accessible.name: "Feste Ausgabe"; onAccepted: { const m = /^\s*([\d.,']+)\s*[€$£]?\s*(.+)$/.exec(text), c = m ? Worte.cent(m[1]) : null; if (c) { feld.karte.setze("fest", feld.o.fest.concat([{ text: m[2].trim(), cent: c }])); text = ""; } } }
-        Knopf { visible: feld.o.posten.length > 0; padding: 5; bild: "runterladen"; text: "Alle Ausgaben als Tabelle"; onClicked: Widgets.ausgabenAlsDatei(feld.karte.kennung) }
+        Eingabe { Layout.fillWidth: true; topPadding: 6; bottomPadding: 6; placeholderText: "Betrag und Name"; Accessible.name: "Feste Ausgabe"; onAccepted: { const m = /^\s*([\d.,']+)\s*[€$£]?\s*(.+)$/.exec(text), c = m ? Worte.cent(m[1]) : null; if (c) { feld.karte.setze("fest", feld.o.fest.concat([{ text: m[2].trim(), cent: c }])); text = ""; } } }
+        Knopf { visible: feld.o.posten.length > 0; padding: 6; bild: "runterladen"; text: "Alle Ausgaben als Tabelle"; onClicked: Widgets.ausgabenAlsDatei(feld.karte.kennung) }
     }
 }

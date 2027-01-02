@@ -74,7 +74,7 @@ FocusScope {
 
     RowLayout {
         id: kopf
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
         spacing: 12
         Ueberschrift { text: "Alles Kopierte" }
         Item { Layout.fillWidth: true }
@@ -83,7 +83,7 @@ FocusScope {
             visible: K.ablage.count > 0
             Layout.preferredWidth: 230
             font.pixelSize: 14
-            topPadding: 5; bottomPadding: 5
+            topPadding: 6; bottomPadding: 6
             placeholderText: "Suchen (Tab)"
             Accessible.name: "In der Zwischenablage suchen"
             onTextChanged: feld.wahl = 0
@@ -100,7 +100,7 @@ FocusScope {
 
     GridView {
         id: gitter
-        anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: vorschau.visible ? vorschau.top : fuss.top; leftMargin: 14; rightMargin: 14; topMargin: 8; bottomMargin: 8 }
+        anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: vorschau.visible ? vorschau.top : fuss.top; leftMargin: 12; rightMargin: 12; topMargin: 8; bottomMargin: 8 }
         focus: true
         clip: true
         interactive: contentHeight > height
@@ -121,7 +121,7 @@ FocusScope {
             Accessible.onPressAction: feld.nimm(modelData)
             Rectangle {
                 anchors { fill: parent; rightMargin: feld.kacheln ? 6 : 0; bottomMargin: feld.kacheln ? 6 : 4 }
-                radius: 7
+                radius: Thema.kaertchen
                 color: zeile.hell ? Qt.alpha(Thema.akzent, .28) : Qt.alpha(Thema.text, .05)
                 border.width: zeile.modelData.fest ? 1 : 0
                 border.color: Qt.alpha(Thema.akzent, .7)
@@ -184,7 +184,7 @@ FocusScope {
                     Bildknopf {
                         visible: !zeile.bild
                         opacity: zeile.hell || zeile.modelData.fest ? 1 : 0
-                        bild: "nadel"; groesse: 16; padding: 5
+                        bild: "nadel"; groesse: 16; padding: 6
                         farbe: zeile.modelData.fest ? Qt.tint(Thema.text, Qt.alpha(Thema.akzent, .5)) : Thema.text
                         text: zeile.modelData.fest ? "Nicht mehr festhalten (F)" : "Festhalten: bleibt immer auf seiner Ziffer (F)"
                         onClicked: K.hefteAblage(zeile.modelData.id)
@@ -192,7 +192,7 @@ FocusScope {
                     Bildknopf {
                         visible: !zeile.bild
                         opacity: zeile.hell ? 1 : 0
-                        bild: "handy"; groesse: 16; padding: 5
+                        bild: "handy"; groesse: 16; padding: 6
                         text: "Als QR-Code fürs Handy (Q)"
                         onClicked: K.zeigeCode(zeile.modelData.id)
                     }
@@ -211,9 +211,9 @@ FocusScope {
     Rectangle {
         id: vorschau
         visible: feld.art === "liste" && feld.gewaehlt !== null
-        anchors { left: parent.left; right: parent.right; bottom: fuss.top; leftMargin: 14; rightMargin: 14; bottomMargin: 8 }
+        anchors { left: parent.left; right: parent.right; bottom: fuss.top; leftMargin: 12; rightMargin: 12; bottomMargin: 8 }
         height: 96
-        radius: 7
+        radius: Thema.kaertchen
         color: "transparent"
         border.width: 1
         border.color: Qt.alpha(Thema.text, .15)
@@ -238,7 +238,7 @@ FocusScope {
 
     RowLayout {
         id: fuss
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 14 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12; bottomMargin: 12 }
         spacing: 6
         Schrift {
             Layout.fillWidth: true

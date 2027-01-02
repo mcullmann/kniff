@@ -7,7 +7,7 @@ TextField {
     selectionColor: Thema.akzent
     selectedTextColor: Thema.akzenttext
     font.family: Thema.schriftart
-    font.pixelSize: 15
+    font.pixelSize: 16
     leftPadding: 12
     rightPadding: 12
     topPadding: 8

@@ -18,7 +18,9 @@ Item {
     readonly property var w: skin.werte
     readonly property bool hochkant: lage.seite === "links" || lage.seite === "rechts"
     readonly property int dicke: hochkant ? kasten.width : kasten.height
-    readonly property int dauer: Spiel.stand.ruhig ? 0 : Math.round(1.6 * w.tempo)
+    readonly property int dauer: Thema.dauer
+    // Solange „Erste Schritte“ oder der Rundgang etwas erklärt, schweigt der Lerntipp: eine Stimme zur Zeit.
+    property bool still: false
     readonly property var tipps: K.tippsAn ? Tipps.passende(K.gelernt, K.fensterzahl, Werk.tasten, R.werte["fenster.ordnen"]) : []
     // Reicht der Platz nicht, werden zuerst die Texte der Ablage kürzer.
     readonly property bool eng: kasten.width < 1500
@@ -49,7 +51,7 @@ Item {
     onZuChanged: K.leisteZu(nr, zu)
     Timer { id: gleich; interval: leiste.w.versteckwarten; onTriggered: leiste.zu = true }
     property real raus: zu ? (hochkant ? width : height) : 0
-    Behavior on raus { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on raus { NumberAnimation { duration: leiste.dauer * 1.4; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
     transform: Translate {
         x: leiste.lage.seite === "links" ? -leiste.raus : leiste.lage.seite === "rechts" ? leiste.raus : 0
         y: leiste.lage.seite === "unten" ? leiste.raus : leiste.lage.seite === "oben" ? -leiste.raus : 0
@@ -82,6 +84,7 @@ Item {
     function hierErst(teile) { const k = teile.find(k => hat(k) || drueben.includes(k) || zweit && w.inhalt.split(",").includes(k)); return k && hat(k) ? k : ""; }
     function spalte(n) { return hochkant ? 0 : n; }
     function zeile(n) { return hochkant ? n : 0; }
+    readonly property real wuchs: hochkant ? 1 : Math.max(1, Math.min(Thema.mass, (dicke - 8) / 38))      // „Schrift und Knöpfe größer“, soweit zwei Zeilen Platz haben
     readonly property bool dehnbar: hat("tipp") || hat("luft")
     readonly property bool mittig: w.ausrichtung !== "links" && hat("programme")
     readonly property color akzenttext: Qt.colorEqual(l.akzent, "black") || (.299 * Qt.color(l.akzent).r + .587 * Qt.color(l.akzent).g + .114 * Qt.color(l.akzent).b) < .5 ? "#ffffff" : "#101418"
@@ -205,7 +208,7 @@ Item {
             anchors.margins: leiste.frei ? 2 : 0
             visible: opacity > 0
             opacity: maus.hovered && leiste.w.mausglanz > 0 ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: leiste.dauer } }
+            Behavior on opacity { NumberAnimation { duration: leiste.dauer; easing.type: Easing.InOutQuad } }
             ShapePath {
                 strokeWidth: -1
                 fillGradient: RadialGradient {
@@ -281,19 +284,19 @@ Item {
             readonly property var y_: leiste.skin.symbole
             readonly property bool glanz: y_.form === "glanz"
             property color ton: ziel ? ziel.ton : leiste.l.akzent
-            Behavior on ton { ColorAnimation { duration: leiste.dauer } }
+            Behavior on ton { ColorAnimation { duration: leiste.dauer; easing.type: Easing.InOutQuad } }
             visible: leiste.guss && opacity > 0
             opacity: ziel ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: leiste.dauer } }
+            Behavior on opacity { NumberAnimation { duration: leiste.dauer; easing.type: Easing.InOutQuad } }
             property bool da: false
             x: ziel ? raster.x + ziel.x : 0
             y: ziel ? raster.y + ziel.y : 0
             width: ziel ? ziel.width : 0
             height: ziel ? ziel.height : 0
             onZielChanged: Qt.callLater(() => da = ziel !== null)
-            Behavior on x { enabled: gleiter.da; NumberAnimation { duration: leiste.dauer * 1.4; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: gleiter.da; NumberAnimation { duration: leiste.dauer * 1.4; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: gleiter.da; NumberAnimation { duration: leiste.dauer } }
+            Behavior on x { enabled: gleiter.da; NumberAnimation { duration: leiste.dauer * 1.4; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
+            Behavior on y { enabled: gleiter.da; NumberAnimation { duration: leiste.dauer * 1.4; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
+            Behavior on width { enabled: gleiter.da; NumberAnimation { duration: leiste.dauer; easing.type: Easing.InOutQuad } }
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
@@ -388,7 +391,7 @@ Item {
                     width: Math.min(Math.round(leiste.dicke * .5), 34)
                     height: width
                     scale: startmaus.pressed ? .92 : start.wach ? 1.08 : 1
-                    Behavior on scale { NumberAnimation { duration: leiste.dauer; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: leiste.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
                     source: "image://rastona/start/" + hex(leiste.skin.startknopf[0]) + "/" + hex(leiste.skin.startknopf[1]) + "/" + leiste.w.startzeichen
                 }
                 MouseArea {
@@ -672,7 +675,9 @@ Item {
                     skin: leiste.skin
                     fest: leiste.fest
                     passend: leiste.tipps
-                    visible: passend.length > 0 && mitte.passt && !leiste.zweit
+                    visible: opacity > 0 && passend.length > 0 && mitte.passt && !leiste.zweit
+                    opacity: leiste.still ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: leiste.dauer; easing.type: Easing.InOutQuad } }
                     guss: leiste.guss
                     hoehe: leiste.guss ? leiste.dicke : Math.min(leiste.dicke - (leiste.fest ? 6 : 10), 54)
                 }
@@ -1090,7 +1095,7 @@ Item {
                     Schrift {
                         text: Qt.formatTime(uhr.jetzt, (leiste.w.uhrformat === "12" ? "h:mm" : "HH:mm") + (leiste.w.sekunden ? ":ss" : "") + (leiste.w.uhrformat === "12" ? " AP" : ""))
                         color: leiste.l.text
-                        font.pixelSize: Math.round((leiste.dicke < 44 ? 13 : leiste.guss ? 16 : 15) * leiste.w.uhrgroesse / 100)
+                        font.pixelSize: Math.round((leiste.dicke < 44 ? 13 : leiste.guss ? 16 : 15) * leiste.w.uhrgroesse / 100 * leiste.wuchs)
                     }
                     Schrift {
                         visible: (leiste.dicke >= 38 || uhr.eine) && leiste.w.uhrdatum !== "aus"
@@ -1098,7 +1103,7 @@ Item {
                             + (leiste.w.uhrdatum === "wochentag" ? uhr.jetzt.toLocaleDateString(Qt.locale("de_DE"), "ddd, d. MMM") : leiste.w.uhrdatum === "lang" ? uhr.jetzt.toLocaleDateString(Qt.locale("de_DE"), leiste.hochkant ? "ddd\nd. MMM" : "dddd, d. MMMM") : Qt.formatDate(uhr.jetzt, leiste.hochkant && leiste.dicke < 76 ? "dd.MM." : "dd.MM.yyyy"))
                         horizontalAlignment: Text.AlignHCenter
                         color: leiste.l.text
-                        font.pixelSize: Math.round((uhr.eine ? (leiste.dicke < 44 ? 13 : 15) : leiste.dicke < 44 ? 11 : 12) * leiste.w.uhrgroesse / 100)
+                        font.pixelSize: Math.round((uhr.eine ? (leiste.dicke < 44 ? 13 : 15) : leiste.dicke < 44 ? 11 : 12) * leiste.w.uhrgroesse / 100 * leiste.wuchs)
                     }
                 }
                 Rectangle {

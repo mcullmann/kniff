@@ -42,8 +42,8 @@ ColumnLayout {
         }
     }
     RowLayout {
-        spacing: 5
+        spacing: 6
         Repeater { model: feld.o.runden; Rectangle { required property int index; implicitWidth: 12; implicitHeight: 12; radius: 6; color: index < (feld.geschafft % feld.o.runden || (feld.geschafft && !feld.arbeit ? feld.o.runden : 0)) ? feld.ton : Qt.alpha(Thema.text, .18) } }
-        Schrift { Layout.fillWidth: true; Layout.leftMargin: 6; font.pixelSize: 12; color: Thema.neben; elide: Text.ElideRight; text: feld.geschafft ? "Heute " + feld.geschafft + (feld.geschafft === 1 ? " Runde" : " Runden") + " geschafft" : feld.o.arbeit + " Minuten arbeiten, " + feld.o.pause + " Minuten Pause" }
+        Schrift { Layout.fillWidth: true; Layout.leftMargin: 6; font.pixelSize: 13; color: Thema.neben; elide: Text.ElideRight; text: feld.geschafft ? "Heute " + feld.geschafft + (feld.geschafft === 1 ? " Runde" : " Runden") + " geschafft" : feld.o.arbeit + " Minuten arbeiten, " + feld.o.pause + " Minuten Pause" }
     }
 }

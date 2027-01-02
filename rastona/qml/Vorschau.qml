@@ -144,7 +144,7 @@ Window {
                     Accessible.name: modelData.titel
                     Rectangle { anchors.fill: parent; radius: Thema.ecke; color: Qt.alpha(Thema.text, maus.hovered ? .13 : 0) }
                     Schrift {
-                        anchors { left: parent.left; right: kreuz.left; top: parent.top; margins: 8; topMargin: 9 }
+                        anchors { left: parent.left; right: kreuz.left; top: parent.top; margins: 8; topMargin: 8 }
                         text: karte.modelData.titel
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
@@ -177,7 +177,7 @@ Window {
                     Rectangle {
                         id: kreuz
                         visible: maus.hovered
-                        anchors { right: parent.right; top: parent.top; margins: 3 }
+                        anchors { right: parent.right; top: parent.top; margins: 4 }
                         width: 28; height: 28
                         radius: Thema.ecke
                         color: zumaus.containsMouse ? "#c42b1c" : "transparent"

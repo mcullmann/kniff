@@ -23,7 +23,7 @@ Blatt {
                 Rectangle {
                     id: knopf
                     x: 20; anchors.verticalCenter: parent.verticalCenter
-                    width: 64; height: 64; radius: 10
+                    width: 64; height: 64; radius: 8
                     readonly property color strich: Thema.text
                     color: Qt.alpha(Thema.text, .10)
                     Rectangle { visible: karte.modelData.art === "klein"; anchors.centerIn: parent; width: 26; height: 3; color: knopf.strich }

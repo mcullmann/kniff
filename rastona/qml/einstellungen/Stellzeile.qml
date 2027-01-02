@@ -28,7 +28,7 @@ Item {
     Rectangle {
         id: licht
         anchors.fill: parent
-        radius: 8
+        radius: Thema.kaertchen
         color: Thema.akzent
         opacity: 0
         SequentialAnimation on opacity {
@@ -40,7 +40,7 @@ Item {
     }
     Rectangle {     // Der Rahmen bleibt länger stehen: Wer erst das neue Fenster überblickt, findet die Zeile danach immer noch.
         anchors { fill: parent; margins: 2 }
-        radius: 8
+        radius: Thema.kaertchen
         color: "transparent"
         border.width: 3
         border.color: "#ff8a4c"
@@ -72,7 +72,7 @@ Item {
         y: 11 + (zeile.kopf - height) / 2
         width: zeile.width - x - 16 - (zeile.untereinander ? 0 : rechts.width + 14)
         Schrift { width: parent.width; text: zeile.z_.name; wrapMode: Text.WordWrap }
-        Schrift { visible: text !== ""; topPadding: 2; width: parent.width; text: zeile.z_.hilfe || ""; color: Thema.neben; font.pixelSize: 12; wrapMode: Text.WordWrap }
+        Schrift { visible: text !== ""; topPadding: 2; width: parent.width; text: zeile.z_.hilfe || ""; color: Thema.neben; font.pixelSize: 13; wrapMode: Text.WordWrap }
     }
     RowLayout {
         id: rechts
@@ -80,7 +80,7 @@ Item {
         x: zeile.width - width - 14
         y: zeile.untereinander ? 11 + zeile.kopf + 6 : 11 + (zeile.kopf - height) / 2
         spacing: 6
-        Bildknopf { visible: zeile.ruecksetzbar; bild: "widerruf"; groesse: 15; padding: 7; text: "Zurück zur Vorgabe"; onClicked: zeile.zurueck() }
+        Bildknopf { visible: zeile.ruecksetzbar; bild: "widerruf"; groesse: 15; padding: 8; text: "Zurück zur Vorgabe"; onClicked: zeile.zurueck() }
         Loader {
             Layout.preferredWidth: zeile.breit ? Math.min(300, zeile.width * .46) : implicitWidth
             Layout.fillWidth: zeile.untereinander
@@ -119,8 +119,8 @@ Item {
                 from: zeile.z_.von; to: zeile.z_.bis; stepSize: zeile.z_.schritt
                 Accessible.name: zeile.z_.name
                 Accessible.description: zeile.z_.hilfe || ""
-                onMoved: { stand.text = stand.schreibe(value); if (!takt.running) takt.start(); }
-                onPressedChanged: if (!pressed && takt.running) { takt.stop(); zeile.nimm(Math.round(value)); }
+                onMoved: { stand.text = stand.schreibe(value); if (!takt.running && !(pressed && zeile.z_.loslassen)) takt.start(); }
+                onPressedChanged: if (!pressed && (takt.running || zeile.z_.loslassen)) { takt.stop(); zeile.nimm(Math.round(value)); }
                 Binding on value { when: !schieber.pressed && !takt.running; value: Number(zeile.gezeigt); restoreMode: Binding.RestoreNone }
                 Timer { id: takt; interval: 60; onTriggered: zeile.nimm(Math.round(schieber.value)) }
             }
@@ -180,7 +180,7 @@ Item {
     Component {
         id: balken
         ColumnLayout {
-            spacing: 5
+            spacing: 6
             width: Math.min(260, zeile.width * .42)
             Schrift { Layout.alignment: Qt.AlignRight; text: zeile.z_.text; font.pixelSize: 13; color: Thema.neben }
             Rectangle {

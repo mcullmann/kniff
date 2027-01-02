@@ -31,7 +31,7 @@ Uebung {
             id: gitter
             width: rolle.width - 12
             columns: width < 560 ? 1 : width < 860 ? 2 : 3
-            spacing: 14
+            spacing: 12
             Repeater {
                 id: karten
                 model: feld.reihe
@@ -42,7 +42,7 @@ Uebung {
                     readonly property bool da: modelData < feld.stand
                     width: (gitter.width - (gitter.columns - 1) * 14) / gitter.columns
                     height: Math.max(Anfang.gross ? 128 : 112, wort.implicitHeight + 24)
-                    radius: Math.max(12, Thema.ecke)
+                    radius: Thema.karte
                     color: da ? Qt.alpha("#4aa96c", .25) : feld.daneben === modelData ? Qt.alpha("#f2a134", .25) : Qt.alpha(Thema.text, maus.containsMouse ? .15 : .07)
                     border.width: activeFocus ? 3 : 1
                     border.color: activeFocus ? Thema.akzent : da ? "#4aa96c" : Qt.alpha(Thema.text, .14)

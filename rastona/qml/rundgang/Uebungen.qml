@@ -39,7 +39,7 @@ Rollfeld {
                 readonly property bool jetzt: feld.dran !== null && feld.dran.id === modelData.id
                 width: parent.width
                 height: Math.max(66, worte.implicitHeight + 24)
-                radius: Math.max(8, Thema.ecke)
+                radius: Thema.kaertchen
                 color: fertig ? Qt.alpha(Thema.akzent, .20) : Qt.alpha(Thema.text, jetzt ? .09 : .04)
                 border.width: jetzt ? 2 : 0
                 border.color: Thema.akzent

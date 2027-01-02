@@ -44,7 +44,7 @@ Window {
                         readonly property bool an: fenster.karte === karte.index && fenster.feld === index
                         x: modelData.x + 2; y: modelData.y + 2
                         width: modelData.width - 4; height: modelData.height - 4
-                        radius: 5
+                        radius: 4
                         color: an ? Thema.akzent : Qt.alpha(Thema.text, fenster.karte === karte.index ? .26 : .14)
                         border.color: an ? Thema.akzent : Qt.alpha(Thema.text, .4)
                     }

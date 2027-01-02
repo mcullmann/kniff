@@ -9,7 +9,7 @@ Item {
     onVisibleChanged: if (visible) Schule.zeigeUrkunde(kurs, kennung)
     Image {
         id: bild
-        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: reihe.top; bottomMargin: 14 }
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: reihe.top; bottomMargin: 12 }
         fillMode: Image.PreserveAspectFit
         source: Schule.urkundenbild
         smooth: true

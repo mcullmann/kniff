@@ -17,7 +17,7 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 14
+        anchors.margins: 12
         spacing: 8
         Eingabe {
             id: eingabe
@@ -46,7 +46,7 @@ FocusScope {
                     highlighted: feld.gruppe === index
                     text: modelData.gruppe
                     onClicked: { feld.gruppe = index; gitter.currentIndex = 0; eingabe.forceActiveFocus(); }
-                    contentItem: Text { textFormat: Text.PlainText; text: parent.modelData.zeichen[0].z; font.family: feld.schrift(text); font.pixelSize: 19; color: Thema.text; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    contentItem: Text { textFormat: Text.PlainText; text: parent.modelData.zeichen[0].z; font.family: feld.schrift(text); font.pixelSize: 20; color: Thema.text; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
             }
         }
@@ -68,7 +68,7 @@ FocusScope {
                 Accessible.name: modelData.worte
                 Accessible.onPressAction: feld.nimm(index)
                 Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Thema.ecke; color: Qt.alpha(Thema.akzent, gitter.currentIndex === karte.index ? .3 : maus.containsMouse ? .16 : 0) }
-                Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: karte.modelData.z; font.family: feld.schrift(text); font.pixelSize: 27; color: Thema.text }
+                Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: karte.modelData.z; font.family: feld.schrift(text); font.pixelSize: 24; color: Thema.text }
                 MouseArea { id: maus; anchors.fill: parent; hoverEnabled: true; onPositionChanged: gitter.currentIndex = karte.index; onClicked: feld.nimm(karte.index) }
             }
         }

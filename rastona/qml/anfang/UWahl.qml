@@ -100,7 +100,7 @@ Uebung {
                     readonly property bool frei: !feld.richtig && !daneben
                     width: parent.width
                     height: wort.height + 26
-                    radius: Math.max(10, Thema.ecke)
+                    radius: Thema.karte
                     color: treffer ? Qt.alpha("#4aa96c", .3) : daneben ? Qt.alpha("#f2a134", .16) : Qt.alpha(Thema.text, maus.containsMouse && frei ? .16 : .08)
                     border.width: activeFocus ? 3 : treffer ? 2 : 1
                     border.color: activeFocus ? Thema.akzent : treffer ? "#4aa96c" : Qt.alpha(Thema.text, .12)

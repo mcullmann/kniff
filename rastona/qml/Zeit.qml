@@ -21,7 +21,7 @@ FocusScope {
     readonly property var saetze: JSON.parse(Widgets.bestand)
     onUnterseiteChanged: if (!unterseite) fuerTisch = false
     // Was neu erscheint, blendet ein; die Fläche wächst dabei weich mit (Klappfenster.weich).
-    component Auftritt: NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Thema.dauer }
+    component Auftritt: NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Thema.dauer; easing.type: Easing.InOutQuad }
     Auftritt { id: wechsel; target: reihe; from: .1 }
     property string satz: saetze.satz
     onSatzChanged: wechsel.restart()
@@ -129,7 +129,7 @@ FocusScope {
                 Knopf {
                     required property int index
                     readonly property var d: feld.saetze.saetze[index] || ({ id: "", name: "", bild: "" })
-                    padding: 6; leftPadding: 11; rightPadding: 13
+                    padding: 6; leftPadding: 12; rightPadding: 12
                     bild: d.bild; text: d.name
                     betont: d.id === feld.saetze.satz
                     Accessible.role: Accessible.RadioButton
@@ -141,7 +141,7 @@ FocusScope {
         Row {
             id: reihe
             y: (nadeltipp.visible ? nadeltipp.height + 12 : 0) + (reiter.visible ? reiter.height + 12 : 0)
-            move: Transition { NumberAnimation { properties: "x"; duration: Thema.dauer; easing.type: Easing.OutCubic } }
+            move: Transition { NumberAnimation { properties: "x"; duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
             width: rolle.width - 12
             spacing: feld.abstand
             Repeater {
@@ -179,8 +179,8 @@ FocusScope {
                         width: parent.width
                         spacing: feld.abstand
                         // Werden Karten höher oder kommen welche dazu, rücken die anderen weich nach.
-                        move: Transition { enabled: !saeule.gezogen; NumberAnimation { properties: "y"; duration: Thema.dauer; easing.type: Easing.OutCubic } }
-                        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Thema.dauer } }
+                        move: Transition { enabled: !saeule.gezogen; NumberAnimation { properties: "y"; duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
+                        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Thema.dauer; easing.type: Easing.InOutQuad } }
                         Repeater {
                             model: Widgets.spalte(bahn.index)
                             WidgetKarte {
@@ -200,7 +200,7 @@ FocusScope {
         id: leer
         visible: !feld.unterseite && !feld.aendern && feld.benutzt === 0
         anchors.centerIn: parent
-        spacing: 14
+        spacing: 12
         Schrift { Layout.alignment: Qt.AlignHCenter; text: "Hier ist noch nichts."; color: Thema.neben }
         Knopf { Layout.alignment: Qt.AlignHCenter; betont: true; bild: "plus"; text: "Widget hinzufügen"; onClicked: { feld.aendern = true; feld.wahl = true; } }
     }
@@ -272,6 +272,6 @@ FocusScope {
             Knopf { text: "Aufbau speichern"; bild: "runterladen"; onClicked: Widgets.aufbauSichern() }
             Knopf { text: "Aufbau laden"; bild: "ordner"; onClicked: Widgets.aufbauLaden() }
         }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Die Datei enthält auch Notizen, Aufgaben und eigene Termine, aber keine Passwörter. Was jedes Widget sonst noch kann, steht hinter seinem Zahnrad." }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Die Datei enthält auch Notizen, Aufgaben und eigene Termine, aber keine Passwörter. Was jedes Widget sonst noch kann, steht hinter seinem Zahnrad." }
     }
 }

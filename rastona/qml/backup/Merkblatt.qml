@@ -3,11 +3,11 @@ import QtQuick.Layouts
 import "../dateien"
 
 ColumnLayout {
-    spacing: 14
-    component Frage: Karte { property string f; property string a; T { Layout.fillWidth: true; text: f; font.pixelSize: 15; font.weight: Font.DemiBold; wrapMode: Text.Wrap } Absatz { text: a } }
-    Absatz { text: "Backup kurz erklärt"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
+    spacing: 12
+    component Frage: Karte { property string f; property string a; T { Layout.fillWidth: true; text: f; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.Wrap } Absatz { text: a } }
+    Absatz { text: "Backup kurz erklärt"; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
     Karte {
-        Absatz { text: "Die Merkregel heißt 3-2-1"; font.weight: Font.DemiBold; font.pixelSize: 15 }
+        Absatz { text: "Die Merkregel heißt 3-2-1"; font.weight: Font.DemiBold; font.pixelSize: 16 }
         RowLayout {
             spacing: 12
             Repeater {

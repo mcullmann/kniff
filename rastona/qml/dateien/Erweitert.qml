@@ -16,7 +16,7 @@ Tafel {
     onOpened: { faengt = ""; fehler = ""; }
     Column {
         id: links
-        y: 44; width: 170; spacing: 3
+        y: 44; width: 170; spacing: 4
         Repeater {
             model: p.seiten
             Rectangle {
@@ -32,7 +32,7 @@ Tafel {
     }
     Flickable {
         id: rechts
-        anchors { left: links.right; leftMargin: 22; top: parent.top; topMargin: 44; right: parent.right; bottom: parent.bottom }
+        anchors { left: links.right; leftMargin: 24; top: parent.top; topMargin: 44; right: parent.right; bottom: parent.bottom }
         contentHeight: lader.height; clip: true; boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: Rollbalken {}
         Loader { id: lader; width: rechts.width - 14; sourceComponent: p.seite < p.befehle.optionen.length ? werte : p.seiten[p.seite] === "Tasten" ? tasten : aktionen }
@@ -51,9 +51,9 @@ Tafel {
                     width: parent.width; height: (unten ? tx.height + 14 + mehr.height : tx.height) + 24
                     Column {
                         id: tx
-                        y: 11; width: parent.width - (o.unten ? 0 : 210); spacing: 3
+                        y: 11; width: parent.width - (o.unten ? 0 : 210); spacing: 4
                         T { width: parent.width; text: o.modelData.name; wrapMode: Text.Wrap }
-                        T { visible: !!o.modelData.hilfe; width: parent.width; text: o.modelData.hilfe || ""; color: F.neben; font.pixelSize: 12; wrapMode: Text.Wrap }
+                        T { visible: !!o.modelData.hilfe; width: parent.width; text: o.modelData.hilfe || ""; color: F.neben; font.pixelSize: 13; wrapMode: Text.Wrap }
                     }
                     Schalter { visible: o.modelData.art === "schalter"; anchors { right: parent.right; verticalCenter: parent.verticalCenter } an: o.wert === true; onGeklickt: D.setze(o.modelData.k, !an); Accessible.name: o.modelData.name }
                     Row {
@@ -99,8 +99,8 @@ Tafel {
                     required property int index
                     width: parent.width; height: 54; radius: F.klein; color: Qt.alpha(F.text, .05)
                     T { x: 13; y: 8; width: parent.width - 60; text: ak.modelData.name; font.weight: Font.DemiBold }
-                    T { x: 13; y: 29; width: parent.width - 60; text: ak.modelData.befehl; font.family: "monospace"; font.pixelSize: 11; color: F.neben }
-                    Taster { anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } zeichen: "muell"; hilfe: "Aktion entfernen"; onClicked: D.setze("aktionen", D.werte.aktionen.filter((_, n) => n !== ak.index)) }
+                    T { x: 13; y: 29; width: parent.width - 60; text: ak.modelData.befehl; font.family: "monospace"; font.pixelSize: 12; color: F.neben }
+                    Taster { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } zeichen: "muell"; hilfe: "Aktion entfernen"; onClicked: D.setze("aktionen", D.werte.aktionen.filter((_, n) => n !== ak.index)) }
                 }
             }
             Rectangle {
@@ -108,10 +108,10 @@ Tafel {
                 Column {
                     id: neu
                     property string fuer: "alles"
-                    x: 13; y: 13; width: parent.width - 26; spacing: 9
+                    x: 13; y: 13; width: parent.width - 26; spacing: 8
                     Feld { id: an; width: parent.width; placeholderText: "Name, zum Beispiel „Bild verkleinern“" }
                     Feld { id: ab; width: parent.width; placeholderText: "Befehl"; font.family: "monospace" }
-                    Row { spacing: 5; Repeater { model: [["alles", "Immer"], ["dateien", "Dateien"], ["ordner", "Ordner"], ["bilder", "Bilder"]]; Marke { required property var modelData; text: modelData[1]; an: neu.fuer === modelData[0]; onGeklickt: neu.fuer = modelData[0] } } }
+                    Row { spacing: 6; Repeater { model: [["alles", "Immer"], ["dateien", "Dateien"], ["ordner", "Ordner"], ["bilder", "Bilder"]]; Marke { required property var modelData; text: modelData[1]; an: neu.fuer === modelData[0]; onGeklickt: neu.fuer = modelData[0] } } }
                     Knopf { text: "Aktion hinzufügen"; betont: true; enabled: an.text.trim() !== "" && ab.text.trim() !== ""; onClicked: { D.setze("aktionen", D.werte.aktionen.filter(x => x.name !== an.text.trim()).concat([{ name: an.text.trim(), befehl: ab.text.trim(), fuer: neu.fuer }])); an.text = ""; ab.text = ""; } }
                 }
             }
@@ -150,7 +150,7 @@ Tafel {
                     T { x: 38; width: parent.width - 220; anchors.verticalCenter: parent.verticalCenter; text: tz.modelData.name }
                     T { anchors { right: parent.right; rightMargin: 42; verticalCenter: parent.verticalCenter } text: p.faengt === tz.modelData.id ? "…" : p.befehle.taste(tz.modelData.id) || "keine"; font.weight: tz.eigen ? Font.DemiBold : Font.Normal; color: tz.eigen ? F.akzentwort : F.neben }
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { p.fehler = ""; p.faengt = tz.modelData.id; ts.forceActiveFocus(); } }
-                    Taster { visible: tz.eigen; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } hoehe: 28; zeichen: "widerruf"; hilfe: "Wie am Anfang"; onClicked: { const n = Object.assign({}, D.werte.tasten); delete n[tz.modelData.id]; D.setze("tasten", n); } }
+                    Taster { visible: tz.eigen; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } hoehe: 28; zeichen: "widerruf"; hilfe: "Wie am Anfang"; onClicked: { const n = Object.assign({}, D.werte.tasten); delete n[tz.modelData.id]; D.setze("tasten", n); } }
                 }
             }
         }

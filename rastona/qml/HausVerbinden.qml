@@ -24,9 +24,9 @@ ColumnLayout {
         model: v.lage.meldet ? [] : v.lage.funde
         Knopf { required property string modelData; Layout.fillWidth: true; mittig: true; betont: true; text: "Verbinden"; Accessible.name: "Verbinden mit " + modelData; onClicked: v.los(modelData, "") }
     }
-    Schrift { visible: !v.lage.meldet && v.lage.funde.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Gefunden: " + v.lage.funde.join(", ") }
+    Schrift { visible: !v.lage.meldet && v.lage.funde.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Gefunden: " + v.lage.funde.join(", ") }
     Schrift { visible: !v.lage.meldet && !v.lage.sucht && !v.lage.funde.length; Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Von allein habe ich es nicht gefunden. Wie heißt die Adresse, unter der du Home Assistant im Browser öffnest?" }
-    Knopf { visible: !v.lage.meldet && v.lage.funde.length > 0 && !v.selbst; padding: 5; text: "Andere Adresse"; onClicked: v.selbst = true }
+    Knopf { visible: !v.lage.meldet && v.lage.funde.length > 0 && !v.selbst; padding: 6; text: "Andere Adresse"; onClicked: v.selbst = true }
     ColumnLayout {
         visible: !v.lage.meldet && (v.selbst || !v.lage.sucht && !v.lage.funde.length)
         spacing: 6
@@ -48,5 +48,5 @@ ColumnLayout {
         Knopf { padding: 6; text: "Abbrechen"; onClicked: Haus.brichAb() }
     }
     Schrift { visible: text !== "" && !v.lage.meldet; Layout.fillWidth: true; wrapMode: Text.Wrap; text: v.fehler; color: "#e0533d" }
-    Schrift { visible: !v.lage.meldet; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Dein Passwort sieht nur Home Assistant selbst, nicht Rastona." }
+    Schrift { visible: !v.lage.meldet; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Dein Passwort sieht nur Home Assistant selbst, nicht Rastona." }
 }

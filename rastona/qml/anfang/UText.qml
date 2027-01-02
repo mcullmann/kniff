@@ -46,7 +46,7 @@ Uebung {
         id: papier
         anchors { top: feld.gestalten ? knoepfe.bottom : parent.top; topMargin: feld.gestalten ? 12 : 0; left: parent.left; right: parent.right }
         height: innen.height + 48
-        radius: 6
+        radius: 8
         color: "#fffefa"
         border.width: blatt.activeFocus ? 2 : 1; border.color: blatt.activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .3)
         // Die Überschrift ist ein eigenes Feld mit eigener Schrift. Ein Feld mit HTML, das sich beim Markieren selbst ändert, bringt Qt 6.4 zum Absturz.

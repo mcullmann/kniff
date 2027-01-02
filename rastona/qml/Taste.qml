@@ -6,11 +6,11 @@ Rectangle {
     property int groesse: 13
     implicitWidth: Math.max(wort.implicitWidth + 14, groesse + 12)
     implicitHeight: groesse + 12
-    radius: 5
+    radius: 4
     color: Qt.alpha(schrift, .10)
     border.color: Qt.alpha(schrift, .55)
     Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 3; rightMargin: 3; bottomMargin: 1 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 4; rightMargin: 4; bottomMargin: 1 }
         height: 2
         color: Qt.alpha(parent.schrift, .45)
     }

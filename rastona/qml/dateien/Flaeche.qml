@@ -67,8 +67,8 @@ Item {
     }
     ParallelAnimation {
         id: auftritt
-        NumberAnimation { target: lader; property: "opacity"; from: 0; to: 1; duration: F.dauer }
-        NumberAnimation { target: schub; property: "y"; from: 14; to: 0; duration: F.dauer * 1.4; easing.type: Easing.OutCubic }
+        NumberAnimation { target: lader; property: "opacity"; from: 0; to: 1; duration: F.dauer; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: schub; property: "y"; from: 14; to: 0; duration: F.dauer * 1.4; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } }
     }
 
 
@@ -154,7 +154,7 @@ Item {
                     readonly property bool an: D.werte.spalte === modelData[0]
                     width: modelData[2]; height: 32; y: 3; radius: F.klein; visible: width > 0
                     color: km.containsMouse ? F.kartenhauch : "transparent"
-                    T { id: kt; x: modelData[0] === "umfang" ? parent.width - width - 12 : 12; anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; font.pixelSize: 12; font.weight: Font.DemiBold; color: parent.an ? F.akzentwort : F.neben }
+                    T { id: kt; x: modelData[0] === "umfang" ? parent.width - width - 12 : 12; anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; font.pixelSize: 13; font.weight: Font.DemiBold; color: parent.an ? F.akzentwort : F.neben }
                     Z { visible: parent.an; width: 12; height: 12; anchors.verticalCenter: parent.verticalCenter; x: modelData[0] === "umfang" ? kt.x - 17 : kt.x + kt.width + 6; zeichen: "runter"; rotation: D.werte.absteigend ? 0 : 180; farbe: F.akzentwort; strich: 2.4 }
                     MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; onClicked: { if (parent.an) D.setze("absteigend", !D.werte.absteigend); else { D.setze("absteigend", false); D.setze("spalte", modelData[0]); } } }
                 }
@@ -180,7 +180,7 @@ Item {
             property point a
             property bool an: false
             visible: an
-            color: Qt.alpha(F.akzent, .16); border.color: F.akzent; radius: 3
+            color: Qt.alpha(F.akzent, .16); border.color: F.akzent; radius: 4
         }
     }
     component Raster: GridView {
@@ -190,8 +190,8 @@ Item {
         interactive: false
         cacheBuffer: 400
         boundsBehavior: Flickable.StopAtBounds
-        move: Transition { NumberAnimation { properties: "x,y"; duration: F.dauer; easing.type: Easing.OutCubic } }
-        displaced: Transition { NumberAnimation { properties: "x,y"; duration: F.dauer; easing.type: Easing.OutCubic } }
+        move: Transition { NumberAnimation { properties: "x,y"; duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
+        displaced: Transition { NumberAnimation { properties: "x,y"; duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
         ScrollBar.vertical: Rollbalken {}
     }
     Component {
@@ -231,7 +231,7 @@ Item {
                     color: fl.zielzeile === k.index ? F.wahl : k.gewaehlt ? F.wahl : Qt.alpha(F.kartenhauch, k.heiss ? 1 : 0)     // nie „transparent“: Das ist durchsichtiges Schwarz und blitzt beim Überblenden dunkel auf
                     border.width: fl.zielzeile === k.index ? 2 : k.gewaehlt || k.fokus && fl.activeFocus ? 1 : 0
                     border.color: fl.zielzeile === k.index || k.gewaehlt ? F.akzent : F.neben
-                    Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+                    Behavior on color { ColorAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } }
                 }
                 Symbol {
                     x: (parent.width - width) / 2; y: 12 - (k.heiss ? 2 : 0)
@@ -239,7 +239,7 @@ Item {
                     opacity: k.blass ? .5 : 1
                     ordner: k.ordner; farbe: k.farbe; zeichen: k.zeichen; gruppe: k.gruppe; endung: k.endung; vorschau: k.vorschau; inhalt: k.inhalt; verweis: k.verweis
                     gehoben: k.heiss
-                    Behavior on y { NumberAnimation { duration: F.dauer; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
                 }
                 T {
                     id: wort
@@ -250,7 +250,7 @@ Item {
                     wrapMode: Text.Wrap; maximumLineCount: k.fund ? 1 : 2; lineHeight: .95
                     opacity: k.blass ? .6 : 1
                 }
-                T { visible: k.fund !== "" && wort.visible; x: wort.x; y: wort.y + wort.height; width: wort.width; text: "„" + k.fund + "“"; horizontalAlignment: Text.AlignHCenter; color: F.akzentwort; font.pixelSize: 11 }
+                T { visible: k.fund !== "" && wort.visible; x: wort.x; y: wort.y + wort.height; width: wort.width; text: "„" + k.fund + "“"; horizontalAlignment: Text.AlignHCenter; color: F.akzentwort; font.pixelSize: 12 }
             }
         }
     }
@@ -285,7 +285,7 @@ Item {
                 Rectangle {
                     id: gk
                     x: 7; y: 8 - (g.heiss ? 2 : 0); width: parent.width - 14; height: parent.height - 14
-                    Behavior on y { NumberAnimation { duration: F.dauer; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
                     radius: F.klein + 2
                     color: g.gewaehlt ? F.wahl : Qt.tint(F.karte, Qt.alpha(F.text, F.dunkel ? .07 : .035))
                     border.width: g.gewaehlt || fl.zielzeile === g.index ? 2 : 1
@@ -298,7 +298,7 @@ Item {
                         source: g.ordner ? "" : g.vorschau
                         asynchronous: true; fillMode: Image.PreserveAspectCrop; mipmap: true
                         opacity: status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: F.dauer } }
+                        Behavior on opacity { NumberAnimation { duration: F.dauer; easing.type: Easing.InOutQuad } }
                     }
                     Symbol {
                         visible: foto.status !== Image.Ready
@@ -311,10 +311,10 @@ Item {
                         visible: g.fund !== ""
                         x: 5; y: foto.y + foto.height - height; width: foto.width; height: 24
                         color: Qt.alpha(F.karte, .92)
-                        T { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; text: "„" + g.fund + "“"; color: F.akzentwort; font.pixelSize: 11 }
+                        T { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; text: "„" + g.fund + "“"; color: F.akzentwort; font.pixelSize: 12 }
                     }
                     T { visible: fl.umbenannt !== g.index; x: 11; y: parent.height - 34; width: parent.width - 22 - gu.width - 8; height: 28; verticalAlignment: Text.AlignVCenter; text: g.name }
-                    T { id: gu; visible: fl.umbenannt !== g.index; anchors { right: parent.right; rightMargin: 11 } y: parent.height - 34; height: 28; verticalAlignment: Text.AlignVCenter; text: g.umfang; color: F.neben; font.pixelSize: 11 }
+                    T { id: gu; visible: fl.umbenannt !== g.index; anchors { right: parent.right; rightMargin: 12 } y: parent.height - 34; height: 28; verticalAlignment: Text.AlignVCenter; text: g.umfang; color: F.neben; font.pixelSize: 12 }
                 }
             }
         }
@@ -327,8 +327,8 @@ Item {
             interactive: false
             cacheBuffer: 300
             boundsBehavior: Flickable.StopAtBounds
-            move: Transition { NumberAnimation { properties: "y"; duration: F.dauer; easing.type: Easing.OutCubic } }
-            displaced: Transition { NumberAnimation { properties: "y"; duration: F.dauer; easing.type: Easing.OutCubic } }
+            move: Transition { NumberAnimation { properties: "y"; duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
+            displaced: Transition { NumberAnimation { properties: "y"; duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
             ScrollBar.vertical: Rollbalken {}
             delegate: Item {
                 id: r
@@ -370,7 +370,7 @@ Item {
                 }
                 Symbol { x: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.min(34, fl.zellhoehe - 10); height: width; opacity: r.blass ? .5 : 1; ordner: r.ordner; farbe: r.farbe; gruppe: r.gruppe; endung: r.endung; vorschau: r.vorschau; verweis: r.verweis }
                 T { id: rn; visible: fl.umbenannt !== r.index; x: 50; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, fl.sName - 62); text: r.name; opacity: r.blass ? .6 : 1 }
-                T { visible: r.ort !== "" || r.fund !== ""; x: rn.x + rn.width + 12; anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, fl.sName - x - 10); text: r.fund ? "„" + r.fund + "“" : "in " + r.ort; color: r.fund ? F.akzentwort : F.neben; font.pixelSize: 11 }
+                T { visible: r.ort !== "" || r.fund !== ""; x: rn.x + rn.width + 12; anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, fl.sName - x - 10); text: r.fund ? "„" + r.fund + "“" : "in " + r.ort; color: r.fund ? F.akzentwort : F.neben; font.pixelSize: 12 }
                 Repeater {
                     model: fl.gezeigt
                     T { required property var modelData; x: modelData.x + (modelData.rechts ? 0 : 12); width: modelData.breite - (modelData.rechts ? 12 : 16); anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: modelData.rechts ? Text.AlignRight : Text.AlignLeft; text: r[modelData.k]; color: F.neben; font.family: modelData.k === "rechte" ? "monospace" : F.d.schrift }
@@ -383,7 +383,7 @@ Item {
     // ---- Maus
     MouseArea {
         id: maus
-        anchors { fill: parent; topMargin: fl.kopfhoehe; rightMargin: 11 }
+        anchors { fill: parent; topMargin: fl.kopfhoehe; rightMargin: 12 }
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         property int zeile: -1
@@ -497,7 +497,7 @@ Item {
             x: Math.max(4, Math.min(ablage.width - width - 4, ablage.drag.x + 24)); y: Math.min(ablage.height - 34, ablage.drag.y + 70)
             width: zt.implicitWidth + 22; height: 28; radius: F.klein; color: F.akzent
             Schatten { ecke: F.klein }
-            T { id: zt; anchors.centerIn: parent; text: fl.zielwort; color: F.akzenttext; font.pixelSize: 12; font.weight: Font.DemiBold }
+            T { id: zt; anchors.centerIn: parent; text: fl.zielwort; color: F.akzenttext; font.pixelSize: 13; font.weight: Font.DemiBold }
         }
     }
     Rectangle { anchors.fill: parent; visible: ablage.containsDrag && fl.zielwort !== "" && fl.zielzeile < 0; color: "transparent"; radius: F.ecke; border.width: 2; border.color: F.akzent }
@@ -514,7 +514,7 @@ Item {
         x: fl.liste ? fl.rand + 42 : Math.max(4, Math.min(fl.width - width - 4, fl.rand + (i % fl.spalten + .5) * fl.zellbreite - width / 2))
         y: fl.kopfhoehe + Math.floor(i / fl.spalten) * fl.zellhoehe - (fl.sicht ? fl.sicht.contentY - fl.sicht.originY : 0) + (fl.liste ? 4 : fl.art === "galerie" ? fl.zellhoehe - 40 : fl.groesse + 14)
         horizontalAlignment: fl.liste ? TextInput.AlignLeft : TextInput.AlignHCenter
-        leftPadding: 7; rightPadding: 7
+        leftPadding: 8; rightPadding: 8
         Accessible.name: "Neuer Name"
         function fertig(behalte) {
             if (fl.umbenannt < 0) return;
@@ -531,7 +531,7 @@ Item {
         Rectangle {
             visible: namensfeld.fehler !== ""
             y: parent.height + 4; width: ft.implicitWidth + 20; height: 28; radius: F.klein; color: "#c42b1c"
-            T { id: ft; anchors.centerIn: parent; text: namensfeld.fehler; color: "white"; font.pixelSize: 12 }
+            T { id: ft; anchors.centerIn: parent; text: namensfeld.fehler; color: "white"; font.pixelSize: 13 }
         }
     }
 
@@ -550,8 +550,8 @@ Item {
                 RotationAnimation on rotation { running: leer.visible && !!fl.blick && fl.blick.laedt; loops: Animation.Infinite; from: 0; to: 360; duration: 1100; onRunningChanged: if (!running) parent.rotation = 0 }
             }
         }
-        T { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 17; font.weight: Font.DemiBold; text: !fl.blick ? "" : fl.blick.laedt ? "Einen Moment …" : fl.blick.fehler ? "Das geht gerade nicht" : fl.blick.suche ? "Nichts gefunden" : fl.blick.papierkorb ? "Der Papierkorb ist leer" : fl.blick.uri.startsWith("network:") ? "Keine anderen Computer gefunden" : "Hier ist noch nichts" }
-        T { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, fl.width - 40, 520); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: F.neben; text: !fl.blick || fl.blick.laedt ? "" : fl.blick.fehler || (fl.blick.sonderliste ? "Hier liegt nichts doppelt." : fl.blick.filter ? "Der Filter lässt gerade nichts durch." : fl.blick.suche ? "Versuch ein anderes Wort." : fl.blick.schreibbar ? "Zieh Dateien hierher oder klick oben auf „Neu“." : "") }
+        T { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 16; font.weight: Font.DemiBold; text: !fl.blick ? "" : fl.blick.laedt ? "Einen Moment …" : fl.blick.fehler ? "Das geht gerade nicht" : fl.blick.suche ? "Nichts gefunden" : fl.blick.papierkorb ? "Der Papierkorb ist leer" : fl.blick.uri.startsWith("network:") ? "Keine anderen Computer gefunden" : "Hier ist noch nichts" }
+        T { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, fl.width - 40, 520); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: F.neben; text: !fl.blick || fl.blick.laedt ? "" : fl.blick.fehler || (fl.blick.sonderliste ? "Hier liegt nichts doppelt." : fl.blick.filter ? "Der Filter lässt gerade nichts durch." : fl.blick.suche ? "Such auch in einem anderen Ordner oder versuch ein anderes Wort." : fl.blick.schreibbar ? "Zieh Dateien hierher oder klick oben auf „Neu“." : "") }
         // Eine Verbindung ins Netz ist gescheitert: gleich hier weitermachen können
         Row {
             visible: !!fl.blick && fl.blick.netzhilfe === "ordner"

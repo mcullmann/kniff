@@ -43,7 +43,7 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: 44
         gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: "#d9000000" } }
-        Schrift { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 9 } text: kamera.d ? kamera.d.name : ""; color: "white"; font.weight: Font.DemiBold; font.pixelSize: 13; elide: Text.ElideRight }
+        Schrift { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 } text: kamera.d ? kamera.d.name : ""; color: "white"; font.weight: Font.DemiBold; font.pixelSize: 13; elide: Text.ElideRight }
     }
     Rectangle {
         z: 2
@@ -52,7 +52,7 @@ Rectangle {
         width: wort.implicitWidth + 24; height: 20; radius: 10
         color: "#99000000"
         Rectangle { x: 7; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: "#ff5a4d" }
-        Schrift { id: wort; x: 18; anchors.verticalCenter: parent.verticalCenter; text: "Live"; font.pixelSize: 11; color: "white" }
+        Schrift { id: wort; x: 18; anchors.verticalCenter: parent.verticalCenter; text: "Live"; font.pixelSize: 12; color: "white" }
     }
     Rectangle { z: 3; anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: kamera.activeFocus ? 2 : 0; border.color: Thema.akzent }
     MouseArea { enabled: kamera.klein || kamera.vollbild; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: kamera.klein ? kamera.geklickt() : kamera.gross() }
@@ -60,7 +60,7 @@ Rectangle {
         z: 4
         visible: kamera.vollbild && kamera.bereit
         anchors { right: parent.right; top: parent.top; margins: 6 }
-        bild: "vollbild"; groesse: 18; padding: 7; farbe: "white"; text: "Ganzer Bildschirm"
+        bild: "vollbild"; groesse: 18; padding: 8; farbe: "white"; text: "Ganzer Bildschirm"
         Rectangle { z: -1; anchors.fill: parent; radius: Thema.ecke; color: "#80000000" }
         onClicked: kamera.gross()
     }

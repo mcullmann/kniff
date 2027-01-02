@@ -7,7 +7,7 @@ Rollfeld {
     property var karten: []
     Column {
         width: feld.width - 10
-        spacing: 14
+        spacing: 12
         Repeater {
             model: feld.karten
             Rectangle {
@@ -15,7 +15,7 @@ Rollfeld {
                 required property var modelData
                 width: parent.width
                 height: Math.max(118, worte.height + 36)
-                radius: Math.max(10, Thema.ecke)
+                radius: Thema.karte
                 color: Qt.alpha(Thema.text, .055)
                 border.width: 1
                 border.color: Qt.alpha(Thema.text, .07)
@@ -29,9 +29,9 @@ Rollfeld {
                     id: worte
                     x: 96; anchors.verticalCenter: parent.verticalCenter
                     width: knopf.x - x - 18
-                    spacing: 5
-                    Schrift { width: parent.width; text: karte.modelData.titel; font.pixelSize: 18; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
-                    Schrift { width: parent.width; text: karte.modelData.text; font.pixelSize: 15; color: Thema.neben; wrapMode: Text.WordWrap }
+                    spacing: 6
+                    Schrift { width: parent.width; text: karte.modelData.titel; font.pixelSize: 20; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
+                    Schrift { width: parent.width; text: karte.modelData.text; font.pixelSize: 16; color: Thema.neben; wrapMode: Text.WordWrap }
                 }
                 Knopf { id: knopf; x: parent.width - width - 18; anchors.verticalCenter: parent.verticalCenter; text: karte.modelData.knopf; onClicked: Gang.oeffne(karte.modelData.id) }
             }

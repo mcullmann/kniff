@@ -32,28 +32,34 @@ ColumnLayout {
             feld.hinweis = fehler || (orte.length ? "" : "Diesen Ort kenne ich nicht.");
         }
     }
+    function suche(ort) {
+        if (!ort.trim()) return;
+        treffer = [];
+        hinweis = "Ich suche …";
+        Widgets.ortSuchen(karte.kennung, ort);
+    }
     component Hell: Schrift { color: "#ffffff" }
 
     RowLayout {
         visible: feld.da
-        spacing: 14
+        spacing: 12
         WetterBild { implicitWidth: 62; implicitHeight: 62; code: feld.da ? feld.d.jetzt.code : 0; tags: feld.da && feld.d.jetzt.tags }
         Hell { text: feld.da ? feld.d.jetzt.grad + "°" : ""; font.pixelSize: 46; font.weight: Font.Light }
         ColumnLayout {
             spacing: 1
             Hell { Layout.fillWidth: true; text: feld.da ? Worte.wetterart(feld.d.jetzt.code)[0] : ""; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-            Hell { Layout.fillWidth: true; font.pixelSize: 12; wrapMode: Text.Wrap; text: feld.da ? "Fühlt sich an wie " + feld.d.jetzt.gefuehlt + "°\nWind " + feld.d.jetzt.wind + " " + feld.windmass : "" }
+            Hell { Layout.fillWidth: true; font.pixelSize: 13; wrapMode: Text.Wrap; text: feld.da ? "Fühlt sich an wie " + feld.d.jetzt.gefuehlt + "°\nWind " + feld.d.jetzt.wind + " " + feld.windmass : "" }
         }
     }
     Hell { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.da && feld.d.nass && !Worte.wetterart(feld.d.jetzt.code)[2] ? "Ab " + feld.d.nass + " Uhr wird es wahrscheinlich nass." : "" }
     GridLayout {
         visible: feld.mess !== null
         columns: 2
-        columnSpacing: 14
+        columnSpacing: 12
         rowSpacing: 2
         Repeater {
             model: feld.mess ? [["Luftfeuchte", feld.mess.feuchte, " %"], ["Luftdruck", feld.mess.druck, " hPa"], ["Böen", feld.mess.boeen, " " + feld.windmass], ["Wind aus", feld.mess.richtung, ""], ["UV-Index heute", feld.mess.uv, ""]].filter(x => x[1] !== null && x[1] !== undefined && x[1] !== "") : []
-            Hell { required property var modelData; Layout.fillWidth: true; font.pixelSize: 12; text: modelData[0] + ": " + modelData[1] + modelData[2] }
+            Hell { required property var modelData; Layout.fillWidth: true; font.pixelSize: 13; text: modelData[0] + ": " + modelData[1] + modelData[2] }
         }
     }
     RowLayout {
@@ -66,25 +72,25 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.maximumWidth: Number.POSITIVE_INFINITY
-                spacing: 3
-                Hell { Layout.alignment: Qt.AlignHCenter; text: modelData.uhr; font.pixelSize: 11 }
+                spacing: 4
+                Hell { Layout.alignment: Qt.AlignHCenter; text: modelData.uhr; font.pixelSize: 12 }
                 WetterBild { Layout.alignment: Qt.AlignHCenter; implicitWidth: 24; implicitHeight: 24; code: modelData.code; tags: modelData.tags }
                 Hell { Layout.alignment: Qt.AlignHCenter; text: modelData.grad + "°"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                Hell { Layout.alignment: Qt.AlignHCenter; text: modelData.regen === null ? "" : modelData.regen + " %"; font.pixelSize: 11; opacity: modelData.regen >= 20 ? 1 : .75 }
+                Hell { Layout.alignment: Qt.AlignHCenter; text: modelData.regen === null ? "" : modelData.regen + " %"; font.pixelSize: 12; opacity: modelData.regen >= 20 ? 1 : .75 }
             }
         }
     }
     Rectangle { visible: feld.da; Layout.fillWidth: true; height: 1; color: Qt.rgba(1, 1, 1, .25) }
     ColumnLayout {
         visible: feld.da
-        spacing: 3
+        spacing: 4
         Repeater {
             model: feld.da ? feld.d.tage.filter(t => t.tag >= feld.karte.zeit.heute).slice(0, feld.karte.o.tage) : []
             RowLayout {
                 required property var modelData
                 spacing: 8
                 Hell { Layout.fillWidth: true; text: Worte.tagname(modelData.tag, feld.karte.zeit.jetzt).split(",")[0]; font.pixelSize: 13 }
-                Hell { text: modelData.regen === null ? "" : modelData.regen + " %"; font.pixelSize: 12; opacity: modelData.regen >= 20 ? 1 : .75 }
+                Hell { text: modelData.regen === null ? "" : modelData.regen + " %"; font.pixelSize: 13; opacity: modelData.regen >= 20 ? 1 : .75 }
                 WetterBild { implicitWidth: 20; implicitHeight: 20; code: modelData.code }
                 Hell { text: modelData.tief + "°"; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight; font.pixelSize: 13; opacity: .85 }
                 Hell { text: modelData.hoch + "°"; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight; font.pixelSize: 13; font.weight: Font.DemiBold }
@@ -94,7 +100,7 @@ ColumnLayout {
     Hell {
         visible: feld.da
         Layout.fillWidth: true
-        font.pixelSize: 11
+        font.pixelSize: 12
         elide: Text.ElideRight
         text: feld.da && feld.d.stand > 0 && feld.karte.zeit.jetzt.getTime() / 1000 - feld.d.stand > 7200 ? "Stand: " + Worte.vor(feld.d.stand, feld.karte.zeit.jetzt) + "  ·  Daten: Open-Meteo.com" : feld.da ? "Sonne " + feld.d.auf + " bis " + feld.d.unter + "  ·  Daten: Open-Meteo.com" : ""
     }
@@ -105,8 +111,8 @@ ColumnLayout {
         spacing: 6
         Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Für welchen Ort möchtest du das Wetter sehen?"; color: Thema.neben }
         RowLayout {
-            Eingabe { id: name; Layout.fillWidth: true; placeholderText: "Ort"; onAccepted: Widgets.ortSuchen(feld.karte.kennung, text) }
-            Knopf { text: "Suchen"; betont: true; enabled: name.text.trim() !== ""; onClicked: Widgets.ortSuchen(feld.karte.kennung, name.text) }
+            Eingabe { id: name; Layout.fillWidth: true; placeholderText: "Ort"; onAccepted: feld.suche(text) }
+            Knopf { text: "Suchen"; betont: true; enabled: name.text.trim() !== ""; onClicked: feld.suche(name.text) }
         }
         Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: feld.hinweis }
         Repeater {

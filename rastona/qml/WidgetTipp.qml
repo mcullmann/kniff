@@ -22,12 +22,12 @@ Rectangle {
         id: zeile
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 4 }
         spacing: 8
-        Bild { Layout.alignment: Qt.AlignTop; Layout.topMargin: 5; Layout.preferredWidth: 18; Layout.preferredHeight: 18; zeichen: "tipp"; farbe: tipp.farbe }
+        Bild { Layout.alignment: Qt.AlignTop; Layout.topMargin: 6; Layout.preferredWidth: 18; Layout.preferredHeight: 18; zeichen: "tipp"; farbe: tipp.farbe }
         ColumnLayout {
             spacing: 6
             Schrift { Layout.fillWidth: true; Layout.topMargin: 4; text: tipp.text; wrapMode: Text.Wrap; font.pixelSize: 13; color: tipp.farbe }
-            Knopf { visible: tipp.knopf !== ""; text: tipp.knopf; padding: 5; onClicked: tipp.gedrueckt() }
+            Knopf { visible: tipp.knopf !== ""; text: tipp.knopf; padding: 6; onClicked: tipp.gedrueckt() }
         }
-        Bildknopf { Layout.alignment: Qt.AlignTop; bild: "zu"; groesse: 12; padding: 7; farbe: tipp.farbe; text: "Nicht mehr zeigen"; onClicked: K.gelernt = K.gelernt.concat([tipp.kennung]) }
+        Bildknopf { Layout.alignment: Qt.AlignTop; bild: "zu"; groesse: 12; padding: 8; farbe: tipp.farbe; text: "Nicht mehr zeigen"; onClicked: K.gelernt = K.gelernt.concat([tipp.kennung]) }
     }
 }

@@ -22,7 +22,7 @@ ColumnLayout {
         visible: feld.liste.length > 0 && !feld.karte.einstellen
         Layout.fillWidth: true
         implicitHeight: 6; radius: 3; color: Qt.alpha(Thema.text, .14)
-        Rectangle { height: 6; radius: 3; width: parent.width * feld.fertig / Math.max(1, feld.liste.length); color: Thema.akzent; Behavior on width { NumberAnimation { duration: Thema.dauer; easing.type: Easing.OutCubic } } }
+        Rectangle { height: 6; radius: 3; width: parent.width * feld.fertig / Math.max(1, feld.liste.length); color: Thema.akzent; Behavior on width { NumberAnimation { duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } } }
     }
     Repeater {
         model: feld.karte.einstellen ? 0 : feld.liste.length
@@ -60,7 +60,7 @@ ColumnLayout {
                 id: e
                 required property int index
                 readonly property var d: feld.o.liste[index] || ({ text: "", uhr: "", tage: "" })
-                spacing: 3
+                spacing: 4
                 RowLayout {
                     spacing: 4
                     Schrift { Layout.fillWidth: true; text: e.d.text; elide: Text.ElideRight }
@@ -68,7 +68,7 @@ ColumnLayout {
                     Sicher { text: "Entfernen"; onJa: feld.karte.setze("liste", feld.o.liste.filter((p, i) => i !== e.index)) }
                 }
                 Row {
-                    spacing: 3
+                    spacing: 4
                     Repeater {
                         model: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
                         Knopf {
@@ -76,7 +76,7 @@ ColumnLayout {
                             required property int index
                             readonly property string nr: String(index + 1)
                             readonly property bool an: e.d.tage === "" || e.d.tage.includes(nr)
-                            padding: 3; leftPadding: 7; rightPadding: 7
+                            padding: 4; leftPadding: 8; rightPadding: 8
                             text: modelData
                             betont: an
                             Accessible.role: Accessible.CheckBox
@@ -90,7 +90,7 @@ ColumnLayout {
         Schrift { Layout.topMargin: 4; text: "Dazu kommt"; color: Thema.neben }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 6
             Repeater { model: [["Tabletten nehmen", "08:00"], ["Zähne putzen", "07:30"], ["Schulranzen packen", "19:00"], ["Lüften", ""]].filter(v => !feld.o.liste.some(p => p.text === v[0])); Knopf { required property var modelData; text: "+ " + modelData[0]; padding: 4; leftPadding: 8; rightPadding: 8; onClicked: feld.dazu(modelData[0], modelData[1]) } }
         }
         RowLayout {
@@ -98,6 +98,6 @@ ColumnLayout {
             Eingabe { id: wann; Layout.preferredWidth: 80; placeholderText: "Uhrzeit"; onAccepted: rein.clicked() }
             Bildknopf { id: rein; bild: "plus"; groesse: 16; text: "Eintragen"; enabled: was.text.trim() !== "" && Worte.uhrzeit(wann.text) !== null; opacity: enabled ? 1 : .4; onClicked: if (enabled) { feld.dazu(was.text, Worte.uhrzeit(wann.text)); was.text = wann.text = ""; } }
         }
-        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Erinnert wird nur, solange der Rechner an ist. Verlass dich bei wichtigen Medikamenten nicht allein darauf." }
+        Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Erinnert wird nur, solange der Rechner an ist. Verlass dich bei wichtigen Medikamenten nicht allein darauf." }
     }
 }

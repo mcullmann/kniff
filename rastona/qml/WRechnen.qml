@@ -15,7 +15,7 @@ ColumnLayout {
         else if (t === "⌫") aufgabe.remove(aufgabe.cursorPosition - 1, aufgabe.cursorPosition);
         else aufgabe.insert(aufgabe.cursorPosition, t);
     }
-    Eingabe { id: aufgabe; Layout.fillWidth: true; font.pixelSize: 18; horizontalAlignment: Text.AlignRight; placeholderText: "12 + 30"; Accessible.name: "Aufgabe"; onAccepted: feld.fertig() }
+    Eingabe { id: aufgabe; Layout.fillWidth: true; font.pixelSize: 20; horizontalAlignment: Text.AlignRight; placeholderText: "12 + 30"; Accessible.name: "Aufgabe"; onAccepted: feld.fertig() }
     Schrift {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
@@ -25,12 +25,12 @@ ColumnLayout {
         color: feld.antwort.wert !== "" ? Thema.text : Thema.neben
         text: feld.antwort.wert !== "" ? "= " + feld.antwort.wert : /[\d)]\s*$/.test(aufgabe.text) ? feld.antwort.fehler : " "
     }
-    Schrift { visible: text !== ""; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; font.family: "monospace"; color: Thema.neben; text: feld.antwort.basis }
+    Schrift { visible: text !== ""; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; font.pixelSize: 13; font.family: "monospace"; color: Thema.neben; text: feld.antwort.basis }
     GridLayout {
         visible: feld.karte.o.tasten
         columns: 4
-        rowSpacing: 5
-        columnSpacing: 5
+        rowSpacing: 6
+        columnSpacing: 6
         Repeater {
             model: ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ",", "⌫", "="]
             Knopf {

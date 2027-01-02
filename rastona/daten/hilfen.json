@@ -1,6 +1,6 @@
 [
   {"id": "sehen", "name": "Ich sehe schlecht", "text": "Lupe, größere Schrift, großer Mauszeiger, starker Kontrast", "bild": "auge",
-   "werte": {"hilfe.lupe": true, "schrift.groesse": 150, "maus.groesse": 48, "hilfe.kontrast": true}},
+   "werte": {"hilfe.lupe": true, "schrift.groesse": 150, "maus.groesse": 48, "hilfe.kontrast": true}, "knoepfe": 125},
   {"id": "blind", "name": "Ich sehe nichts", "text": "Eine Stimme sagt dir, was auf dem Bildschirm ist", "bild": "lautsprecher",
    "werte": {"hilfe.vorleser": true, "hilfe.ruhe": true}},
   {"id": "hoeren", "name": "Ich höre schlecht", "text": "Der Bildschirm leuchtet bei Meldungen auf, beide Ohren hören alles", "bild": "glocke",
@@ -14,5 +14,5 @@
   {"id": "sprechen", "name": "Ich möchte lieber sprechen", "text": "Sag „Öffne Firefox“ oder „Klick auf Speichern“", "bild": "blase",
    "werte": {"sprache.an": true}},
   {"id": "lesen", "name": "Lesen strengt mich an", "text": "Leselineal, größere Schrift, nichts bewegt sich", "bild": "text",
-   "werte": {"hilfe.lineal": true, "schrift.groesse": 120, "hilfe.ruhe": true}}
+   "werte": {"hilfe.lineal": true, "schrift.groesse": 120, "hilfe.ruhe": true}, "knoepfe": 110}
 ]

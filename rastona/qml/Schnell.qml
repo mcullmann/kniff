@@ -96,7 +96,7 @@ FocusScope {
                         spacing: 10
                         Bild { Layout.preferredWidth: 18; Layout.preferredHeight: 18; zeichen: "wlan"; opacity: .35 + netz.modelData.staerke / 150 }
                         Schrift { Layout.fillWidth: true; text: netz.modelData.name; elide: Text.ElideRight }
-                        Schrift { visible: netz.modelData.an; text: "verbunden"; color: Thema.neben; font.pixelSize: 12 }
+                        Schrift { visible: netz.modelData.an; text: "verbunden"; color: Thema.neben; font.pixelSize: 13 }
                         Bild { visible: netz.modelData.sicher; Layout.preferredWidth: 14; Layout.preferredHeight: 14; zeichen: "schloss" }
                     }
                 }

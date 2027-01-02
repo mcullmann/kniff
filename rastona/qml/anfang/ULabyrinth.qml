@@ -72,7 +72,7 @@ Uebung {
         width: feld.mass * feld.spalten; height: feld.mass * feld.zeilen
         anchors.verticalCenter: parent.verticalCenter
         x: Math.max(0, (feld.width * .52 - width) / 2)
-        Rectangle { anchors.fill: parent; anchors.margins: -6; radius: 14; color: "#b7dba0" }
+        Rectangle { anchors.fill: parent; anchors.margins: -6; radius: 12; color: "#b7dba0" }
         Repeater {
             model: feld.spalten * feld.zeilen
             Item {
@@ -99,7 +99,7 @@ Uebung {
             scale: feld.fertig ? 1.12 : 1
             Behavior on x { NumberAnimation { duration: Math.min(300, Thema.dauer * 2); easing.type: Easing.InOutQuad } }
             Behavior on y { NumberAnimation { duration: Math.min(300, Thema.dauer * 2); easing.type: Easing.InOutQuad } }
-            Behavior on scale { NumberAnimation { duration: Thema.dauer } }
+            Behavior on scale { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             Accessible.role: Accessible.Graphic
             Accessible.name: "Funki steht in Reihe " + (feld.ort.y + 1) + ", Spalte " + (feld.ort.x + 1)
         }
@@ -110,7 +110,7 @@ Uebung {
         x: feld.width * .56
         width: feld.width - x
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 14
+        spacing: 12
         Satz { px: 17; font.weight: Font.Bold; text: "Deine Befehle" }
         Flow {
             width: parent.width

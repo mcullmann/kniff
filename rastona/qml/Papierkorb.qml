@@ -37,7 +37,7 @@ Item {
         transformOrigin: ({ unten: Item.Bottom, oben: Item.Top, links: Item.Left, rechts: Item.Right })[korb.leiste.lage.seite]
         transform: Translate { x: korb.leiste.hochkant ? 0 : korb.lupe.weiter; y: korb.leiste.hochkant ? korb.lupe.weiter : 0 }
         scale: korb.effekt === "lupe" ? korb.lupe.gross : ziel.containsDrag || maus.containsMouse && korb.effekt !== "keiner" ? 1.08 : 1
-        Behavior on scale { enabled: korb.effekt !== "lupe"; NumberAnimation { duration: korb.leiste.dauer; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: korb.effekt !== "lupe"; NumberAnimation { duration: korb.leiste.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
     }
     MouseArea {
         id: maus

@@ -66,7 +66,7 @@ ColumnLayout {
             font.pixelSize: 16
             MouseArea { anchors.fill: parent; onClicked: feld.aufHeute() }
         }
-        Knopf { visible: !feld.hier || feld.gewaehlt !== feld.tagHeute; padding: 3; leftPadding: 8; rightPadding: 8; text: "Heute"; onClicked: feld.aufHeute() }
+        Knopf { visible: !feld.hier || feld.gewaehlt !== feld.tagHeute; padding: 4; leftPadding: 8; rightPadding: 8; text: "Heute"; onClicked: feld.aufHeute() }
         Bildknopf { bild: "zurueck"; groesse: 16; padding: 6; text: "Voriger Monat"; onClicked: feld.blaettere(-1) }
         Bildknopf { bild: "vor"; groesse: 16; padding: 6; text: "Nächster Monat"; onClicked: feld.blaettere(1) }
     }
@@ -77,7 +77,7 @@ ColumnLayout {
         columnSpacing: 1
         Repeater {
             model: (feld.wochen ? [""] : []).concat(feld.sonntag ? ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] : ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"])
-            Schrift { required property string modelData; Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData; color: Thema.neben; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
+            Schrift { required property string modelData; Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData; color: Thema.neben; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter }
         }
         Repeater {
             model: feld.karte.o.zeilen * (feld.wochen ? 8 : 7)
@@ -108,9 +108,9 @@ ColumnLayout {
                 }
                 Schrift {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: zelle.nummer ? 10 : 6
+                    y: punkte.count ? 5 : Math.round((parent.height - height) / 2)
                     text: zelle.nummer ? Worte.woche(new Date(zelle.tag.getFullYear(), zelle.tag.getMonth(), zelle.tag.getDate() + (feld.sonntag ? 1 : 0))) : zelle.tag.getDate()
-                    font.pixelSize: zelle.nummer ? 11 : 14
+                    font.pixelSize: zelle.nummer ? 12 : 14
                     color: zelle.ist ? Thema.akzenttext : zelle.nummer ? Thema.neben : zelle.frei ? feld.rot : Thema.text
                     opacity: zelle.nummer || zelle.tag.getMonth() === feld.monat.getMonth() ? 1 : .4
                 }
@@ -119,6 +119,7 @@ ColumnLayout {
                     y: 25
                     spacing: 2
                     Repeater {
+                        id: punkte
                         model: zelle.termine.filter(t => t.kalender !== "Feiertage").slice(0, 4)
                         Rectangle { required property var modelData; width: 5; height: 5; radius: 3; color: zelle.ist ? Thema.akzenttext : modelData.farbe || Thema.akzent }
                     }

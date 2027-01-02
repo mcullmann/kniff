@@ -12,13 +12,13 @@ Rectangle {
     visible: opacity > 0
     scale: da ? 1 : .95
     z: 20
-    Behavior on opacity { NumberAnimation { duration: F.dauer } }
-    Behavior on scale { NumberAnimation { duration: F.dauer; easing.type: Easing.OutBack } }
+    Behavior on opacity { NumberAnimation { duration: F.dauer; easing.type: Easing.InOutQuad } }
+    Behavior on scale { NumberAnimation { duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
     Schatten { ecke: h.radius; lagen: 8; tief: 4; staerke: 1.6 }
     Timer { id: uhr; interval: h.zurueck ? 7000 : 4500; onTriggered: h.da = false }
     Row {
         id: reihe
-        x: 16; height: parent.height; spacing: 14
+        x: 16; height: parent.height; spacing: 12
         T { id: wort; anchors.verticalCenter: parent.verticalCenter; color: "white"; width: Math.min(implicitWidth, 460); wrapMode: Text.Wrap; elide: Text.ElideNone }
         Rectangle {
             visible: h.zurueck; anchors.verticalCenter: parent.verticalCenter

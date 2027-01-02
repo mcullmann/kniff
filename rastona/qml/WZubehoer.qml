@@ -50,7 +50,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         color: Thema.neben
-        font.pixelSize: 12
+        font.pixelSize: 13
         text: "Die Tastatur am Funkstecker „" + Zubehoer.stumm + "“ verrät ihren Akkustand nur über Bluetooth."
     }
 }

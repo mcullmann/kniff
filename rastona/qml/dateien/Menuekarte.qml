@@ -44,8 +44,8 @@ Popup {
     dim: false
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer / 2 }
-        NumberAnimation { property: "scale"; from: .96; to: 1; duration: F.dauer / 2; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer / 2; easing.type: Easing.InOutQuad }
+        NumberAnimation { property: "scale"; from: .96; to: 1; duration: F.dauer / 2; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } }
     }
     transformOrigin: Popup.TopLeft
     background: Rectangle {
@@ -78,7 +78,7 @@ Popup {
                     Row {
                         visible: !!zl.modelData.farben
                         anchors.centerIn: parent
-                        spacing: 5
+                        spacing: 6
                         Repeater {
                             model: zl.modelData.farben ? [""].concat(Object.keys(D.ordnerfarben)) : []
                             Rectangle {
@@ -111,8 +111,8 @@ Popup {
                             color: zl.modelData.rot ? (F.dunkel ? "#ff8a8a" : "#c42b1c") : F.text
                             font.weight: zl.modelData.zurueck || zl.modelData.fett ? Font.DemiBold : Font.Normal
                         }
-                        T { id: taste; anchors { right: parent.right; rightMargin: zl.modelData.unter ? 28 : 11; verticalCenter: parent.verticalCenter } text: zl.modelData.taste || ""; color: F.neben; font.pixelSize: 11 }
-                        Z { visible: !!zl.modelData.unter; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } width: 12; height: 12; zeichen: "vor"; strich: 2.2 }
+                        T { id: taste; anchors { right: parent.right; rightMargin: zl.modelData.unter ? 28 : 11; verticalCenter: parent.verticalCenter } text: zl.modelData.taste || ""; color: F.neben; font.pixelSize: 12 }
+                        Z { visible: !!zl.modelData.unter; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } width: 12; height: 12; zeichen: "vor"; strich: 2.2 }
                     }
                     MouseArea {
                         enabled: !zl.modelData.farben

@@ -19,8 +19,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.bottomMargin: 4
         spacing: 6
-        Repeater { model: Widgets.ueblicheOrdner; Knopf { required property var modelData; padding: 5; bild: "ordner"; text: modelData.name; betont: feld.o.ordner === modelData.pfad; onClicked: feld.karte.setze("ordner", modelData.pfad) } }
-        Knopf { padding: 5; text: "Anderer …"; onClicked: Widgets.ordnerWaehlen(feld.karte.kennung, "ordner") }
+        Repeater { model: Widgets.ueblicheOrdner; Knopf { required property var modelData; padding: 6; bild: "ordner"; text: modelData.name; betont: feld.o.ordner === modelData.pfad; onClicked: feld.karte.setze("ordner", modelData.pfad) } }
+        Knopf { padding: 6; text: "Anderer …"; onClicked: Widgets.ordnerWaehlen(feld.karte.kennung, "ordner") }
     }
     Schrift { visible: feld.o.ordner !== "" && feld.alle.length === 0 && !feld.karte.daten.fehler && !feld.karte.einstellen; text: "stand" in feld.karte.daten ? "Hier liegt nichts." : "Sehe nach …"; color: Thema.neben }
     Repeater {
@@ -34,10 +34,10 @@ ColumnLayout {
             text: d.name
             onClicked: Widgets.oeffne(d.pfad, "")
             contentItem: RowLayout {
-                spacing: 9
+                spacing: 8
                 Bild { Layout.preferredWidth: 22; Layout.preferredHeight: 22; symbol: z.d.bild }
                 Schrift { Layout.fillWidth: true; text: z.d.name; elide: Text.ElideMiddle; font.pixelSize: 14 }
-                Schrift { text: Worte.vor(z.d.zeit, feld.karte.zeit.jetzt); font.pixelSize: 12; color: Thema.neben }
+                Schrift { text: Worte.vor(z.d.zeit, feld.karte.zeit.jetzt); font.pixelSize: 13; color: Thema.neben }
             }
         }
     }
@@ -62,10 +62,10 @@ ColumnLayout {
                 Keys.onReturnPressed: Widgets.oeffne(d.pfad, "")
                 Bild { visible: vorschau.status !== Image.Ready; x: 26; y: 12; width: 40; height: 40; symbol: k.d.bild }
                 Image { id: vorschau; x: 8; y: 6; width: parent.width - 16; height: 58; source: feld.bild(k.d); sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectFit; asynchronous: true; autoTransform: true }
-                Schrift { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 } text: k.d.name; font.pixelSize: 11; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter }
+                Schrift { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 } text: k.d.name; font.pixelSize: 12; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter }
                 MouseArea { id: maus; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Widgets.oeffne(k.d.pfad, "") }
             }
         }
     }
-    Knopf { visible: feld.o.ordner !== "" && !feld.karte.einstellen; Layout.topMargin: 4; padding: 5; bild: "ordner"; text: feld.rest > 0 ? "Öffnen, noch " + feld.rest + " mehr" : "Öffnen"; onClicked: Widgets.oeffne(feld.o.ordner, "") }
+    Knopf { visible: feld.o.ordner !== "" && !feld.karte.einstellen; Layout.topMargin: 4; padding: 6; bild: "ordner"; text: feld.rest > 0 ? "Öffnen, noch " + feld.rest + " mehr" : "Öffnen"; onClicked: Widgets.oeffne(feld.o.ordner, "") }
 }

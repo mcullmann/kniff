@@ -183,6 +183,7 @@ class Hilfen(QObject):
         self.orca = self.sprecher = self.glocke = None
         self.ansager = Ansager(self, lambda: self.r("hilfe.sprechtempo"))
         self.geblitzt = 0.0
+        self.davor, self.darunter = {}, {}      # siehe raeume_platz
         self.frist = QTimer(self, singleShot=True, interval=SPERRFRIST * 1000)
         self.frist.timeout.connect(self.k.sperre)
         self.zettel = {}            # Nummern eigener Meldungen; eine neue ersetzt die alte
@@ -217,7 +218,25 @@ class Hilfen(QObject):
             self.stelle_vorleser(beim_anmelden)
         elif namen & {"hilfe.lupe", "hilfe.lupefolgt"}:
             self.melde_an()
+        if "hilfe.lupe" in namen and not beim_anmelden:
+            self.raeume_platz()
         self.geaendert.emit()
+
+    def raeume_platz(self):
+        """Der Streifen der Lupe drückt Fenster nach unten. Ist er weg, kehren sie zurück, außer jemand hat sie inzwischen bewegt."""
+        x = self.k.x
+        if self.r("hilfe.lupe"):
+            self.davor, self.darunter = x.lagen(), {}
+            QTimer.singleShot(1500, lambda: self.darunter.update(x.lagen()))
+            return
+
+        def heim():
+            jetzt = x.lagen()
+            for n, r in self.davor.items():
+                if n in jetzt and r != self.darunter.get(n) == jetzt[n]:
+                    x.setze(n, r)
+            self.davor = {}
+        QTimer.singleShot(700, heim)
 
     def melde_an(self):
         folgt = self.r("hilfe.lupe") and self.r("hilfe.lupefolgt")
@@ -398,7 +417,12 @@ class Hilfen(QObject):
             for k, v in karte["werte"].items():
                 if not genug(self.r(k), v):
                     self.r.setze(k, v)
+            if self.k.skin_["werte"]["textgroesse"] < karte.get("knoepfe", 0):      # Auch die Oberfläche selbst wird größer, nicht nur die Programme.
+                self.k.anpassen("textgroesse", karte["knoepfe"])
             return
+        groesse = max((z.get("knoepfe", 0) for z in KARTEN if z is not karte and an(z)), default=0)
+        if self.k.skin_["werte"]["textgroesse"] == karte.get("knoepfe") and groesse < karte["knoepfe"]:
+            self.k.anpassen("textgroesse", groesse) if groesse else self.k.zuruecksetzen("textgroesse")
         bleibt = {k for z in KARTEN if z is not karte and an(z) for k in z["werte"]}
         for k in karte["werte"]:
             if k not in bleibt and self.r(k) == karte["werte"][k]:

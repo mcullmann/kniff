@@ -39,13 +39,13 @@ Uebung {
         visible: feld.lage === "offen"
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: -parent.width * .14
-        width: 330; height: 170; radius: 10
+        width: 330; height: 170; radius: 8
         color: Thema.grund
         border.width: 1
         border.color: Qt.alpha(Thema.text, .4)
         Column {
             anchors.centerIn: parent
-            spacing: 14
+            spacing: 12
             Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 12; Bild { width: 40; height: 40; zeichen: "bild" } Satz { anchors.verticalCenter: parent.verticalCenter; text: "Strand"; px: 19 } }
             Taster { betont: true; bild: "widerruf"; text: "Zurückholen"; onClicked: feld.lage = "zurueck" }
         }

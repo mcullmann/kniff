@@ -121,7 +121,7 @@ ColumnLayout {
             readonly property var r: zuhause.hier || ({ grad: "", an: 0, offen: 0 })
             text: [r.grad, r.an === 1 ? "1 Licht an" : r.an > 1 ? r.an + " Lichter an" : "", r.offen === 1 ? "1 Fenster oder Tür offen" : r.offen > 1 ? r.offen + " Fenster oder Türen offen" : ""].filter(t => t !== "").join(" · ")
         }
-        Knopf { id: lichtaus; visible: zuhause.hier !== null && zuhause.hier.an > 0; padding: 5; bild: "aus"; text: "Licht aus"; onClicked: Haus.rufRaum(zuhause.raum, "light", "turn_off") }
+        Knopf { id: lichtaus; visible: zuhause.hier !== null && zuhause.hier.an > 0; padding: 6; bild: "aus"; text: "Licht aus"; onClicked: Haus.rufRaum(zuhause.raum, "light", "turn_off") }
     }
     WidgetTipp { kennung: "widget-haus"; passt: zuhause.da && zuhause.raum === "" && !zuhause.eigene && !zuhause.allein && zuhause.offen === "" && !zuhause.karte.einstellen; farbe: zuhause.karte.text; text: "Diese Geräte hat Rastona ausgesucht. Mit dem Pfeil an einer Kachel öffnest du alles dazu, dort wählst du auch deine Favoriten." }
 
@@ -176,7 +176,7 @@ ColumnLayout {
         }
     }
     Schrift { visible: gitter.visible && !zuhause.passend.length; Layout.fillWidth: true; wrapMode: Text.Wrap; color: zuhause.karte.neben; text: zuhause.raum === "" ? "Hier stehen deine Favoriten." : "Dazu gibt es nichts." }
-    Knopf { visible: (gitter.visible || wand.visible) && zuhause.passend.length > zuhause.hoechstens; padding: 5; text: "Mehr zeigen"; onClicked: zuhause.mehr += 12 }
+    Knopf { visible: (gitter.visible || wand.visible) && zuhause.passend.length > zuhause.hoechstens; padding: 6; text: "Mehr zeigen"; onClicked: zuhause.mehr += 12 }
 
     Loader { Layout.fillWidth: true; active: zuhause.da && zuhause.geraet !== "" && !zuhause.karte.einstellen; visible: active; opacity: zuhause.lage.lage === "an" ? 1 : .5; sourceComponent: HausGeraet { kennung: zuhause.geraet; feld: zuhause; allein: zuhause.allein } }
     Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: "#e0533d"; text: zuhause.fehler }
@@ -187,7 +187,7 @@ ColumnLayout {
         spacing: 8
         RowLayout {
             Schrift { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Verbunden mit " + (zuhause.lage.name || "Home Assistant") + " (" + zuhause.lage.adresse + ")" }
-            Knopf { padding: 5; text: "Öffnen"; onClicked: Haus.oeffne("/") }
+            Knopf { padding: 6; text: "Öffnen"; onClicked: Haus.oeffne("/") }
         }
         Schrift {
             visible: /^http:/.test(zuhause.lage.adresse) && !/^http:\/\/(localhost|127\.)/.test(zuhause.lage.adresse)
@@ -201,7 +201,7 @@ ColumnLayout {
             werte: zuhause.eigene ? zuhause.favoriten : []
             zeile: RowLayout {
                 Schrift { Layout.fillWidth: true; text: zuhause.nach[daten] ? zuhause.nach[daten].name : daten; font.pixelSize: 13; elide: Text.ElideRight }
-                Bildknopf { bild: "zu"; groesse: 12; padding: 5; text: "Entfernen"; onClicked: zuhause.favorit(daten) }
+                Bildknopf { bild: "zu"; groesse: 12; padding: 6; text: "Entfernen"; onClicked: zuhause.favorit(daten) }
             }
             onGeordnet: neu => zuhause.karte.setze("liste", neu.map(x => ({ id: x })))
         }

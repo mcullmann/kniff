@@ -40,7 +40,7 @@ ColumnLayout {
     RowLayout {
         visible: feld.da && feld.karte.o.balken && feld.m.laenge > 0
         spacing: 8
-        component Zeitpunkt: Schrift { property real s; text: Math.floor(Math.max(s, 0) / 60) + ":" + Worte.zwei(Math.floor(Math.max(s, 0) % 60)); font.pixelSize: 12; color: Thema.neben }
+        component Zeitpunkt: Schrift { property real s; text: Math.floor(Math.max(s, 0) / 60) + ":" + Worte.zwei(Math.floor(Math.max(s, 0) % 60)); font.pixelSize: 13; color: Thema.neben }
         Zeitpunkt { s: feld.stelle }
         Rectangle {
             Layout.fillWidth: true

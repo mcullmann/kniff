@@ -45,7 +45,7 @@ FocusScope {
             id: eingabe
             Layout.fillWidth: true
             focus: true
-            font.pixelSize: 18
+            font.pixelSize: 20
             placeholderText: "Was möchtest du tun? Zum Beispiel: links, 4 Fenster, Skin"
             Accessible.name: "Befehl"
             onTextChanged: liste.currentIndex = 0

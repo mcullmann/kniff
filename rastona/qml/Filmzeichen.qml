@@ -16,6 +16,6 @@ Window {
         anchors.fill: parent
         anchors.margins: 24
         Schrift { anchors.centerIn: parent; anchors.verticalCenterOffset: -10; text: Film.stand.zahl; font.pixelSize: 72; font.weight: Font.DemiBold }
-        Schrift { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } text: "Gleich geht es los"; font.pixelSize: 12; color: Thema.neben }
+        Schrift { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } text: "Gleich geht es los"; font.pixelSize: 13; color: Thema.neben }
     }
 }

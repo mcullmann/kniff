@@ -44,7 +44,7 @@ ColumnLayout {
         text: zeile.option.hilfe || ""
         opacity: .75
         wrapMode: Text.WordWrap
-        font.pixelSize: 12
+        font.pixelSize: 13
     }
 
     Loader {        // braucht die ganze Breite

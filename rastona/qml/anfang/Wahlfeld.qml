@@ -11,10 +11,10 @@ Rectangle {
     property bool dran: false
     property int px: 18
     signal nimm()
-    radius: Math.max(10, Thema.ecke)
+    radius: Thema.karte
     color: Qt.alpha(fertig || dran ? Thema.akzent : Thema.text, (fertig || dran ? .16 : .055) + (maus.containsMouse ? .08 : 0))
     border.width: dran || activeFocus ? 2 : 1
-    border.color: dran || activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .09)
+    border.color: dran || activeFocus ? Thema.akzent : Thema.kante
     implicitHeight: worte.height + px * 1.6
     activeFocusOnTab: true
     Accessible.role: Accessible.Button

@@ -27,14 +27,14 @@ Column {
             Item {
                 width: parent.width; height: 76
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 14; rightMargin: 10 }
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                     spacing: 12
                     SetupBild { Layout.preferredWidth: 90; Layout.preferredHeight: 52; setup: karte.s }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
                         Schrift { Layout.fillWidth: true; text: karte.s.name; textFormat: Text.PlainText; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Schrift { Layout.fillWidth: true; text: karte.s.text + (karte.s.zeit ? ", Stand vom " + karte.s.zeit : ""); color: Thema.neben; font.pixelSize: 12; elide: Text.ElideRight }
+                        Schrift { Layout.fillWidth: true; text: karte.s.text + (karte.s.zeit ? ", Stand vom " + karte.s.zeit : ""); color: Thema.neben; font.pixelSize: 13; elide: Text.ElideRight }
                     }
                     Knopf { text: "Öffnen"; Accessible.name: "Setup " + karte.s.name + " öffnen"; onClicked: Setups.stelleHer(karte.s.id) }
                     Bildknopf { bild: karte.auf ? "hoch" : "stift"; groesse: 16; text: karte.auf ? "Zuklappen" : "Bearbeiten"; onClicked: seite.offen = karte.auf ? "" : karte.s.id }
@@ -47,7 +47,7 @@ Column {
                 sourceComponent: Column {
                     width: karte.width
                     component Feld: Stellzeile { width: parent.width; strich: true }
-                    component Titel: Schrift { width: parent.width; leftPadding: 16; topPadding: 14; bottomPadding: 4; font.weight: Font.DemiBold; color: Thema.neben; font.pixelSize: 13 }
+                    component Titel: Schrift { width: parent.width; leftPadding: 16; topPadding: 12; bottomPadding: 4; font.weight: Font.DemiBold; color: Thema.neben; font.pixelSize: 13 }
                     Feld { z_: ({ name: "Name", art: "text", bild: "stift" }); wert: karte.s.name; onGeaendert: neu => Setups.benenne(karte.s.id, neu) }
                     Feld {
                         z_: ({ name: "Stand von jetzt übernehmen", hilfe: "Merkt sich die Fenster neu, so wie sie gerade liegen. Der alte Stand bleibt aufgehoben.", art: "", bild: "haken",
@@ -92,7 +92,7 @@ Column {
                         onGeaendert: neu => Setups.setze(karte.s.id, "netz", neu ? Setups.wlan : "")
                     }
                     Titel { text: "Das stellt es außerdem um" }
-                    Schrift { width: parent.width; leftPadding: 16; rightPadding: 16; bottomPadding: 6; wrapMode: Text.WordWrap; color: Thema.neben; font.pixelSize: 12; text: "Schalte ein, was zu diesem Setup gehört. Rastona merkt es sich so, wie es gerade ist." }
+                    Schrift { width: parent.width; leftPadding: 16; rightPadding: 16; bottomPadding: 6; wrapMode: Text.WordWrap; color: Thema.neben; font.pixelSize: 13; text: "Schalte ein, was zu diesem Setup gehört. Rastona merkt es sich so, wie es gerade ist." }
                     Repeater {
                         model: seite.moeglich.filter(d => seite.alles || !d.fein || karte.s.dazu[d.id] !== undefined)
                         Feld {

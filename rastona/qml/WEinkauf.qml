@@ -30,14 +30,14 @@ ColumnLayout {
         HoverHandler { id: maus }
         Kaestchen { an: p.modelData.fertig; name: p.modelData.text; onGetippt: feld.hake(p.modelData.nr, !p.modelData.fertig) }
         Schrift { Layout.fillWidth: true; text: p.modelData.text; wrapMode: Text.Wrap; font.strikeout: p.modelData.fertig; opacity: p.modelData.fertig ? .55 : 1; TapHandler { onTapped: feld.hake(p.modelData.nr, !p.modelData.fertig) } }
-        Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 5; text: "Entfernen"; onClicked: feld.karte.setze("liste", feld.karte.o.liste.filter((a, i) => i !== p.modelData.nr)) }
+        Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 6; text: "Entfernen"; onClicked: feld.karte.setze("liste", feld.karte.o.liste.filter((a, i) => i !== p.modelData.nr)) }
     }
     spacing: 4
     Eingabe { Layout.fillWidth: true; placeholderText: "Was fehlt? Milch, Brot, …"; onAccepted: { feld.rein(text); text = ""; } }
     Flow {
         visible: feld.vorschlaege.length > 0
         Layout.fillWidth: true
-        spacing: 5
+        spacing: 6
         Repeater { model: feld.vorschlaege; Knopf { required property var modelData; text: "+ " + modelData.text; padding: 4; leftPadding: 8; rightPadding: 8; onClicked: feld.rein(modelData.text) } }
     }
     Repeater {
@@ -46,17 +46,17 @@ ColumnLayout {
             id: g
             required property var modelData
             spacing: 2
-            Schrift { visible: g.modelData.regal !== "" && feld.offen.length > 3; Layout.topMargin: 4; text: g.modelData.regal; font.pixelSize: 12; color: Thema.neben }
+            Schrift { visible: g.modelData.regal !== "" && feld.offen.length > 3; Layout.topMargin: 4; text: g.modelData.regal; font.pixelSize: 13; color: Thema.neben }
             Repeater { model: g.modelData.liste; Posten {} }
         }
     }
-    Schrift { visible: feld.drin.length > 0; Layout.topMargin: 4; text: "Schon im Wagen"; font.pixelSize: 12; color: Thema.neben }
+    Schrift { visible: feld.drin.length > 0; Layout.topMargin: 4; text: "Schon im Wagen"; font.pixelSize: 13; color: Thema.neben }
     Repeater { model: feld.drin; Posten {} }
     Flow {
         visible: feld.liste.length > 0
         Layout.fillWidth: true
         spacing: 6
-        Knopf { visible: feld.drin.length > 0; padding: 5; bild: "haken"; text: "Eingekauft"; onClicked: feld.raeumeWeg() }
-        Knopf { visible: feld.offen.length > 0; padding: 5; bild: "handy"; text: "Aufs Handy"; onClicked: Widgets.alsCode(feld.gruppen.reduce((l, g) => l.concat(g.liste.map(a => "- " + a.text)), []).join("\n")) }
+        Knopf { visible: feld.drin.length > 0; padding: 6; bild: "haken"; text: "Eingekauft"; onClicked: feld.raeumeWeg() }
+        Knopf { visible: feld.offen.length > 0; padding: 6; bild: "handy"; text: "Aufs Handy"; onClicked: Widgets.alsCode(feld.gruppen.reduce((l, g) => l.concat(g.liste.map(a => "- " + a.text)), []).join("\n")) }
     }
 }

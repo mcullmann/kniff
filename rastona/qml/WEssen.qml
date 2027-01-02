@@ -65,5 +65,5 @@ ColumnLayout {
         Eingabe { id: zutaten; Layout.fillWidth: true; placeholderText: "Zutaten: Nudeln, Tomaten"; Accessible.name: "Zutaten für den Einkaufszettel"; onAccepted: { if (text.trim()) Widgets.aufDenZettel(text); text = feld.kocht = ""; } Keys.onEscapePressed: { text = feld.kocht = ""; } }
         Knopf { betont: true; padding: 6; text: "Auf den Zettel"; enabled: zutaten.text.trim() !== ""; onClicked: zutaten.accepted() }
     }
-    Schrift { visible: feld.karte.o.plan.length === 0; Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Klicke auf einen Tag und schreibe hinein. Rastona merkt sich eure Gerichte und schlägt sie später wieder vor." }
+    Schrift { visible: feld.karte.o.plan.length === 0; Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Klicke auf einen Tag und schreibe hinein. Rastona merkt sich eure Gerichte und schlägt sie später wieder vor." }
 }

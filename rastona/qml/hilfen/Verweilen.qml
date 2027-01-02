@@ -34,7 +34,7 @@ Window {
             }
         }
     }
-    Rectangle { anchors.fill: parent; radius: 10; color: w.f.grund; border { width: 1; color: w.f.neben } }
+    Rectangle { anchors.fill: parent; radius: 8; color: w.f.grund; border { width: 1; color: w.f.neben } }
     Column {
         id: spalte
         x: 6; y: 6
@@ -47,12 +47,12 @@ Window {
                 required property var modelData
                 readonly property bool an: w.s.art === modelData.id
                 width: spalte.width; height: 62
-                radius: 7
+                radius: 8
                 color: an ? w.f.akzent : maus.containsMouse ? w.f.feld : "transparent"
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.name
                 Accessible.checked: an
-                Klickbild { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 7 } art: feld.modelData.zeichen; farbe: schrift.color }
+                Klickbild { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 } art: feld.modelData.zeichen; farbe: schrift.color }
                 Text {
                     textFormat: Text.PlainText
                     id: schrift

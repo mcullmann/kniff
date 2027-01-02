@@ -42,9 +42,9 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: z.modelData.text + (z.modelData.alt ? (z.heute ? " ist " : " wird ") + z.modelData.alt : ""); font.weight: z.modelData.in_ < 8 ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
-                Schrift { Layout.fillWidth: true; font.pixelSize: 12; color: Thema.neben; text: z.heute ? "Heute!" : Worte.ausSchluessel(z.modelData.tag).toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM") }
+                Schrift { Layout.fillWidth: true; font.pixelSize: 13; color: Thema.neben; text: z.heute ? "Heute!" : Worte.ausSchluessel(z.modelData.tag).toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM") }
             }
-            Schrift { visible: !z.heute && !maus.hovered; text: z.modelData.in_ === 1 ? "morgen" : "in " + z.modelData.in_ + " Tagen"; font.pixelSize: 12; color: Thema.neben }
+            Schrift { visible: !z.heute && !maus.hovered; text: z.modelData.in_ === 1 ? "morgen" : "in " + z.modelData.in_ + " Tagen"; font.pixelSize: 13; color: Thema.neben }
             Sicher { visible: maus.hovered; text: "Entfernen"; onJa: feld.karte.setze("liste", feld.karte.o.liste.filter((a, i) => i !== z.modelData.nr)) }
         }
     }
@@ -53,9 +53,9 @@ ColumnLayout {
         Eingabe { id: wer; Layout.fillWidth: true; placeholderText: "Wer?"; onAccepted: wann.forceActiveFocus() }
         Eingabe { id: wann; Layout.preferredWidth: 118; placeholderText: "3.5.2015"; Accessible.name: "Geburtstag, das Jahr darf fehlen"; onAccepted: feld.trageEin() }
     }
-    Schrift { visible: feld.neu && wann.text.length > 4 && !feld.lies(wann.text); text: "Bitte so schreiben: 3.5.2015 oder 3.5."; font.pixelSize: 12; color: Thema.neben }
+    Schrift { visible: feld.neu && wann.text.length > 4 && !feld.lies(wann.text); text: "Bitte so schreiben: 3.5.2015 oder 3.5."; font.pixelSize: 13; color: Thema.neben }
     RowLayout {
-        Knopf { padding: 5; bild: feld.neu ? "haken" : "plus"; text: feld.neu ? "Eintragen" : "Geburtstag eintragen"; enabled: !feld.neu || wer.text.trim() !== "" && feld.lies(wann.text) !== null; onClicked: if (feld.neu) feld.trageEin(); else { feld.neu = true; wer.forceActiveFocus(); } }
-        Knopf { visible: feld.neu; padding: 5; text: "Fertig"; onClicked: feld.neu = false }
+        Knopf { padding: 6; bild: feld.neu ? "haken" : "plus"; text: feld.neu ? "Eintragen" : "Geburtstag eintragen"; enabled: !feld.neu || wer.text.trim() !== "" && feld.lies(wann.text) !== null; onClicked: if (feld.neu) feld.trageEin(); else { feld.neu = true; wer.forceActiveFocus(); } }
+        Knopf { visible: feld.neu; padding: 6; text: "Fertig"; onClicked: feld.neu = false }
     }
 }

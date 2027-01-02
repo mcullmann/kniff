@@ -24,7 +24,7 @@ Item {
         source: maus.teil in maus.stellen ? maus.bild(maus.stellen[maus.teil].replace("FARBE", "#ff8a4c")) : ""
         SequentialAnimation on opacity {
             running: maus.visible && maus.teil !== "" && Thema.dauer > 0
-            loops: 12
+            loops: 3
             NumberAnimation { to: .35; duration: 600; easing.type: Easing.InOutSine }
             NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
         }

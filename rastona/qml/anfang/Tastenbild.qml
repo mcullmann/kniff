@@ -34,13 +34,13 @@ Flaeche {
     implicitHeight: 5 * einheit + 24
     Column {
         anchors.centerIn: parent
-        spacing: 3
+        spacing: 4
         Repeater {
             model: brett.reihen
             Row {
                 id: reihe
                 required property var modelData
-                spacing: 3
+                spacing: 4
                 Repeater {
                     model: reihe.modelData
                     Rectangle {

@@ -43,7 +43,7 @@ Uebung {
             textFormat: TextEdit.PlainText
             inputMethodHints: Qt.ImhNoPredictiveText
             Keys.onTabPressed: e => e.accepted = false
-            background: Rectangle { radius: Math.max(8, Thema.ecke); color: Thema.feld; border.width: eingabe.activeFocus ? 3 : 1; border.color: feld.fertig ? "#4aa96c" : eingabe.activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .4) }
+            background: Rectangle { radius: Thema.kaertchen; color: Thema.feld; border.width: eingabe.activeFocus ? 3 : 1; border.color: feld.fertig ? "#4aa96c" : eingabe.activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .4) }
         }
     }
     Tastenbild {

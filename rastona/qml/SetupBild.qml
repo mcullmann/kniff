@@ -7,7 +7,7 @@ Rectangle {
     property int flaeche: setup.vorn
     readonly property var da: setup.fenster.filter(f => (f.wo === flaeche || f.wo < 0) && !f.klein)
     readonly property int schirme: Math.max(1, ...da.map(f => f.schirm + 1))
-    radius: 5
+    radius: 4
     color: Qt.tint(Thema.feld, Qt.alpha(Thema.akzent, .3))
     clip: true
     Repeater {
@@ -21,7 +21,7 @@ Rectangle {
             y: oben * bild.height + 2
             width: Math.max(12, (Math.min(1, modelData.ort[0] + modelData.ort[2]) - links) * b - 4)
             height: Math.max(12, (Math.min(1, modelData.ort[1] + modelData.ort[3]) - oben) * bild.height - 4)
-            radius: 3
+            radius: 4
             color: Thema.grund
             border.width: 1
             border.color: Qt.alpha(Thema.text, .35)

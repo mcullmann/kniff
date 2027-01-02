@@ -389,15 +389,21 @@ Window {
         else
             blick.gehe(e.uri);
     }
+    HoverHandler {
+        property var ort: null
+        enabled: !F.gezeigt
+        onPointChanged: { const p = point.scenePosition; if (ort && (Math.abs(p.x - ort.x) > 2 || Math.abs(p.y - ort.y) > 2)) F.gezeigt = true; ort = ort || Qt.point(p.x, p.y); }
+    }
     Component.onCompleted: {
         // Einmal setzen, nicht binden: Sonst zöge jede Größenänderung das Fenster wieder in die Mitte.
-        const p = mitgebracht ? mitgebracht.platz : [];
+        const alt = mitgebracht || setup || versatz ? null : JSON.parse(D.letzterPlatz());        // gleich dort, wo es zuletzt zuging
+        const p = mitgebracht ? mitgebracht.platz : alt || [];
         width = Math.min(p[2] || D.werte.fenster[0], Screen.width - 20);
         height = Math.min(p[3] || D.werte.fenster[1], Screen.height - 20);
         x = p.length ? p[0] : Screen.virtualX + Math.max(0, (Screen.width - width) / 2) + versatz * 28;
         y = p.length ? Math.max(Screen.virtualY, p[1]) : Screen.virtualY + Math.max(0, (Screen.height - height) / 2 - 20) + versatz * 28;
         nr = G.melde_an(w);
-        if (!p.length && !setup)
+        if ((!p.length || alt) && !setup)
             G.ohneOrt(nr);
         if (setup) {
             G.kennzeichne(nr, setup.marke);
@@ -427,6 +433,7 @@ Window {
             for (const g of gaeste) G.schliesse(g);
             return;
         }
+        D.verklinge(w);
         if (!gross && height < Screen.desktopAvailableHeight - 90)      // eine angedockte Hälfte ist keine Wunschgröße
             D.setze("fenster", [width, height]);
         if (reiter.length)
@@ -448,8 +455,9 @@ Window {
         fillMode: Image.PreserveAspectCrop
         smooth: true
     }
-    Rectangle { anchors.fill: parent; color: F.rahmen; opacity: F.d.grund ? 1 - D.werte.grundstaerke / 100 : 1 }
+    Rectangle { anchors.fill: parent; color: F.rahmen; opacity: F.d.grund && !F.flach ? 1 - D.werte.grundstaerke / 100 : 1 }
     Rectangle {
+        visible: !F.flach
         width: parent.width; height: 190
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.alpha(F.akzent, F.dunkel ? .16 : .12) }
@@ -492,7 +500,7 @@ Window {
                     radius: F.klein + 1
                     color: an ? F.karte : "transparent"      // sofort: Beim Einblenden schiene der Schatten dunkel durch
                     border.width: an ? 1 : 0; border.color: Qt.alpha(F.linie, .9)
-                    Rectangle { visible: !r.an; anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, rm.containsMouse || ziel.containsDrag ? .1 : .035); Behavior on color { ColorAnimation { duration: F.dauer / 2 } } }
+                    Rectangle { visible: !r.an; anchors.fill: parent; radius: parent.radius; color: Qt.alpha(F.text, rm.containsMouse || ziel.containsDrag ? .1 : .035); Behavior on color { ColorAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } } }
                     Schatten { visible: r.an; ecke: r.radius; staerke: .6; tief: 1 }
                     Rectangle { visible: r.an; width: 26; height: 3; radius: 1.5; color: F.akzent; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } }
                     Z { id: rz; x: 11; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; zeichen: w.zeichenVon(r.modelData ? r.modelData.aktiv : null); farbe: r.an ? F.akzent : F.neben }
@@ -529,7 +537,7 @@ Window {
                     Rectangle {
                         id: rx
                         visible: rm.containsMouse || xm.containsMouse || r.an
-                        anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }
+                        anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         width: 22; height: 22; radius: F.klein - 1
                         color: Qt.alpha(F.text, xm.containsMouse ? .14 : 0)
                         Z { anchors.centerIn: parent; width: 13; height: 13; zeichen: "zu"; strich: 2; farbe: F.neben }
@@ -639,7 +647,7 @@ Window {
         width: Math.min(230, fahnenwort.implicitWidth + 36); height: 34
         color: F.karte
         Rectangle { anchors.fill: parent; color: "transparent"; border.color: F.akzent }
-        T { id: fahnenwort; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: Text.AlignVCenter; font.weight: Font.DemiBold }
+        T { id: fahnenwort; anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: Text.AlignVCenter; font.weight: Font.DemiBold }
     }
 
     // ---- Rand: Lichtkante und Griffe zum Ziehen

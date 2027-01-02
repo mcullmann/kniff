@@ -114,11 +114,11 @@ ColumnLayout {
     }
     Schrift { visible: !feld.karte.einstellen && feld.o.zeilen.length === 0; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Hier ist nichts ausgewählt. Das Zahnrad oben zeigt dir alles, was es gibt." }
     // Nur solange noch die Vorgabe dasteht: Wer es einmal gemacht hat, kennt den Weg über das Zahnrad.
-    Knopf { visible: !feld.karte.einstellen && JSON.stringify(feld.o.zeilen) === JSON.stringify(feld.karte.info.vorgabe.zeilen); padding: 5; bild: "liste"; text: "Auswählen und ordnen"; onClicked: feld.karte.einstellen = true }
+    Knopf { visible: !feld.karte.einstellen && JSON.stringify(feld.o.zeilen) === JSON.stringify(feld.karte.info.vorgabe.zeilen); padding: 6; bild: "liste"; text: "Auswählen und ordnen"; onClicked: feld.karte.einstellen = true }
 
     // ---- Aussuchen und ordnen
     Connections { target: feld.karte; function onEinstellenChanged() { if (feld.karte.einstellen) Widgets.fuehleAlles(); } }
-    Schrift { visible: feld.karte.einstellen && feld.o.zeilen.length > 1; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Zieh eine Zeile an den Strichen links nach oben oder unten." }
+    Schrift { visible: feld.karte.einstellen && feld.o.zeilen.length > 1; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Zieh eine Zeile an den Strichen links nach oben oder unten." }
     Sortierliste {
         visible: feld.karte.einstellen
         werte: feld.karte.einstellen ? feld.o.zeilen : []
@@ -129,7 +129,7 @@ ColumnLayout {
             readonly property int nr: parent ? parent.nr : -1
             readonly property bool fehlt: !!ding && feld.lies(ding.art, ding.was).text === null
             Schrift { Layout.fillWidth: true; text: z.ding ? feld.nennt(z.ding) + (z.fehlt ? " (hier nicht messbar)" : "") : ""; font.pixelSize: 13; elide: Text.ElideRight; opacity: z.fehlt ? .6 : 1; textFormat: Text.PlainText }
-            Bildknopf { bild: "zu"; groesse: 12; padding: 5; text: "Herausnehmen"; onClicked: feld.karte.setze("zeilen", feld.o.zeilen.filter((a, i) => i !== z.nr)) }
+            Bildknopf { bild: "zu"; groesse: 12; padding: 6; text: "Herausnehmen"; onClicked: feld.karte.setze("zeilen", feld.o.zeilen.filter((a, i) => i !== z.nr)) }
         }
     }
     ColumnLayout {
@@ -144,7 +144,7 @@ ColumnLayout {
         Schrift { text: "Dazu nehmen"; font.weight: Font.DemiBold; font.pixelSize: 13 }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 6
             Repeater {
                 model: JSON.parse(mehr.geht)
                 Knopf { required property var modelData; padding: 4; leftPadding: 8; rightPadding: 8; text: "+ " + feld.nennt(modelData); onClicked: feld.dazu(modelData.art, modelData.was) }
@@ -152,6 +152,6 @@ ColumnLayout {
             Knopf { visible: !mehr.alles; padding: 4; leftPadding: 8; rightPadding: 8; bild: "runter"; text: "Noch mehr"; onClicked: mehr.alles = true }
             Knopf { visible: mehr.alles; padding: 4; leftPadding: 8; rightPadding: 8; bild: "ordner"; text: "Anderes Laufwerk …"; onClicked: Widgets.rechnerOrdner(feld.karte.kennung) }
         }
-        Schrift { visible: mehr.fehlt.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; color: Thema.neben; text: "Dafür hat dieser Rechner keinen Fühler: " + mehr.fehlt.join(", ") + "." }
+        Schrift { visible: mehr.fehlt.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Dafür hat dieser Rechner keinen Fühler: " + mehr.fehlt.join(", ") + "." }
     }
 }

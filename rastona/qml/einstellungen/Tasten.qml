@@ -96,7 +96,7 @@ Column {
                                     anchors.right: parent.right
                                     spacing: 4
                                     Rectangle {
-                                        width: tasten.width + 12; height: 32; radius: 7
+                                        width: tasten.width + 12; height: 32; radius: Thema.kaertchen
                                         color: Qt.alpha(Thema.text, druck.containsMouse ? .12 : 0)
                                         Row { id: tasten; anchors.centerIn: parent; spacing: 4; Repeater { model: kombi.modelData.zeigt; Taste { required property string modelData; text: modelData; schrift: Thema.text; groesse: 12 } } }
                                         MouseArea { id: druck; anchors.fill: parent; hoverEnabled: true; onClicked: Werk.fange(reihe.modelData.aktion, kombi.modelData.kombi); Accessible.role: Accessible.Button; Accessible.name: "Ändern: " + kombi.modelData.zeigt.join(" ") }
@@ -105,8 +105,8 @@ Column {
                                 }
                             }
                         }
-                        Bildknopf { visible: reihe.modelData.anders; bild: "widerruf"; groesse: 15; padding: 7; text: "Zurück zur Vorgabe"; onClicked: Werk.tastenZurueck(reihe.modelData.aktion) }
-                        Bildknopf { bild: "plus"; groesse: 15; padding: 7; text: "Taste dazu"; onClicked: Werk.fange(reihe.modelData.aktion, "") }
+                        Bildknopf { visible: reihe.modelData.anders; bild: "widerruf"; groesse: 15; padding: 8; text: "Zurück zur Vorgabe"; onClicked: Werk.tastenZurueck(reihe.modelData.aktion) }
+                        Bildknopf { bild: "plus"; groesse: 15; padding: 8; text: "Taste dazu"; onClicked: Werk.fange(reihe.modelData.aktion, "") }
                     }
                 }
             }

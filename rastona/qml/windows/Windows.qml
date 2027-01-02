@@ -60,7 +60,7 @@ Window {
         Rectangle {
             visible: lb.prozent >= 0
             width: parent.width * Math.max(lb.prozent, 2) / 100; height: 8; radius: 4; color: F.akzent
-            Behavior on width { NumberAnimation { duration: 250 } }
+            Behavior on width { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.InOutQuad } }
         }
         Rectangle {
             visible: lb.prozent < 0
@@ -84,7 +84,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
 
             // Kopf: Bild und Name des Programms
             RowLayout {
@@ -161,7 +161,7 @@ Window {
             Titel { visible: fenster.beschaeftigt && fenster.stand !== "mono"; font.pixelSize: 16; text: fenster.stand === "holen" ? "Schritt 1 von 3: Wine wird geholt …" : "Schritt 2 von 3: Der Platz für Windows-Programme entsteht …" }
             Laufbalken { visible: fenster.beschaeftigt && fenster.stand !== "mono"; prozent: fenster.stand === "holen" ? w.fortschritt : -1 }
             Absatz { visible: fenster.beschaeftigt && fenster.stand !== "mono"; color: F.neben; text: fenster.stand === "holen" ? (w.zeile === "" ? "Gleich fragt ein Fenster nach dem Passwort." : "Das dauert ein paar Minuten. Du kannst zusehen oder etwas anderes tun.") : "Das dauert ungefähr eine Minute und passiert nur einmal." }
-            Absatz { visible: fenster.stand === "holen" && D.erweitert && text !== ""; color: F.neben; font.pixelSize: 12; font.family: "monospace"; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: w.zeile }
+            Absatz { visible: fenster.stand === "holen" && D.erweitert && text !== ""; color: F.neben; font.pixelSize: 13; font.family: "monospace"; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: w.zeile }
             Absatz { id: warte; visible: false; font.weight: Font.DemiBold; text: "Bitte lass das Fenster noch offen, bis dieser Schritt fertig ist." }
 
             // ---- Läuft

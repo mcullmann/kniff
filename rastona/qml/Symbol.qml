@@ -22,6 +22,8 @@ Item {
     property bool guss: false           // Leiste aus einem Guss: Das Feld des aktiven Programms zeichnet die Leiste selbst.
     property real fuge: 0
     property var vorschau: null         // Fensterbilder unter der Maus; null, wenn sie abgeschaltet sind
+    property point geburt: Qt.point(-99, -99)
+    Component.onCompleted: geburt = K.mausort()
     property var vorschaufenster: vorschau      // dieselben für einen Klick
 
     readonly property var s: skin ? skin.symbole : null
@@ -110,7 +112,7 @@ Item {
         id: kegel
         visible: symbol.leuchten > 0 && symbol.offen && (symbol.fest === "u" || !symbol.glanz)
         opacity: Math.min(1, symbol.leuchten * (symbol.aktiv ? (symbol.guss ? 1 : .9) : symbol.guss ? .6 : .4))
-        Behavior on opacity { NumberAnimation { duration: symbol.dauer } }
+        Behavior on opacity { NumberAnimation { duration: symbol.dauer; easing.type: Easing.InOutQuad } }
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width * 1.5
@@ -139,7 +141,7 @@ Item {
         readonly property int raus: (symbol.hochkant ? symbol.dicke : symbol.height)
                                     - (symbol.fest === "" ? 12 : symbol.offen ? 5 : 13) + (zeiger.containsMouse && symbol.fest !== "" ? 3 : 0) - (zeiger.pressed ? 2 : 0)
         property real lang: raus
-        Behavior on lang { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+        Behavior on lang { NumberAnimation { duration: symbol.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
         width: symbol.hochkant ? lang : symbol.width
         height: symbol.hochkant ? symbol.height - 4 : lang
         x: symbol.fest === "r" ? symbol.width - width : symbol.fest === "l" || !symbol.hochkant ? 0 : (symbol.width - width) / 2
@@ -254,7 +256,7 @@ Item {
                 else if (symbol.effekt === "wackeln") wackler.restart();
             }
         }
-        Behavior on y { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: symbol.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
         width: g
         height: g
         x: symbol.mitTitel ? (symbol.knopfbreite - g) / 2 : taste.visible ? taste.x + (taste.width - g) / 2 : (symbol.width - g) / 2
@@ -262,7 +264,7 @@ Item {
                         : (symbol.height - g - (beschriftung.visible ? 18 : 0)) / 2 - (spiegel > 0 ? 6 : 0) + (zeiger.pressed ? 1 : 0) - (symbol.guss ? auf : 0)
         scale: symbol.effekt === "lupe" ? symbol.lupe.gross : symbol.effekt === "wachsen" ? (symbol.drauf ? symbol.w.lupenstaerke / 100 : 1)
                : symbol.effekt === "heben" && !taste.visible && symbol.drauf ? 1.08 : 1
-        Behavior on scale { enabled: symbol.effekt !== "lupe"; NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: symbol.effekt !== "lupe"; NumberAnimation { duration: symbol.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
         Rectangle {
             visible: symbol.kachel
             anchors.fill: parent
@@ -283,7 +285,7 @@ Item {
         Image {
             visible: koerper.spiegel > 0
             y: parent.height + 2 + koerper.auf * 2 * (symbol.guss ? 1 : 0)
-            Behavior on y { NumberAnimation { duration: symbol.dauer; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: symbol.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
             width: parent.width; height: parent.height
             opacity: koerper.spiegel
             sourceSize: Qt.size(width, height)
@@ -411,7 +413,7 @@ Item {
         height: symbol.hochkant ? kurz : 3
         radius: symbol.s && symbol.s.radius ? 2 : 0
         color: symbol.leuchten > 0 ? "#ffffff" : (symbol.skin ? symbol.skin.leiste.akzent : "gray")
-        Behavior on width { NumberAnimation { duration: symbol.dauer } }
+        Behavior on width { NumberAnimation { duration: symbol.dauer; easing.type: Easing.InOutQuad } }
     }
 
     MouseArea {
@@ -434,6 +436,8 @@ Item {
                 if (symbol.vorschaufenster && !containsMouse) symbol.vorschaufenster.verlasse(symbol);
                 return;
             }
+            // Erscheint ein Knopf unter der ruhenden Maus, hat niemand auf ihn gezeigt.
+            if (containsMouse && Math.hypot(K.mausort().x - symbol.geburt.x, K.mausort().y - symbol.geburt.y) < 3) return;
             if (containsMouse && K.modus === "") symbol.vorschau.zeige(symbol, symbol.nummern);
             else if (containsMouse) symbol.vorschau.zu();
             else symbol.vorschau.verlasse(symbol);

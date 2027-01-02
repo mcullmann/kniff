@@ -33,7 +33,7 @@ Uebung {
         readonly property bool weg: feld.da.includes(nr)
         signal nimm()
         height: feld.zeile
-        radius: Math.max(10, Thema.ecke)
+        radius: Thema.karte
         color: weg ? Qt.alpha("#4aa96c", .25) : falsch ? Qt.alpha("#f2a134", .3) : hell ? Qt.alpha(Thema.akzent, .35) : Qt.alpha(Thema.text, m.containsMouse ? .15 : .07)
         border.width: activeFocus || hell ? 3 : 1
         border.color: activeFocus || hell ? Thema.akzent : weg ? "#4aa96c" : Qt.alpha(Thema.text, .14)

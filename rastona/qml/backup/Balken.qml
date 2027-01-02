@@ -11,7 +11,7 @@ Rectangle {
     Rectangle {
         visible: b.anteil >= 0
         width: b.width * Math.max(b.anteil, .02); height: 8; radius: 4; color: F.akzent
-        Behavior on width { NumberAnimation { duration: 250 } }
+        Behavior on width { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.InOutQuad } }
     }
     Rectangle {
         id: l

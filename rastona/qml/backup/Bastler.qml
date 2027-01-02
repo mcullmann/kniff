@@ -25,7 +25,7 @@ Karte {
     Zeilenwahl { name: "Alte Stände von selbst entfernen"; hilfe: "Aus heißt: Jeder Stand bleibt. An gelten die Zahlen darunter. Ist ein Backup plötzlich viel kleiner, entfernt Rastona nichts."; Schalter { an: b.e.ausduennen; onGeklickt: D.stelle("ausduennen", !an) } }
     GridLayout {
         columns: 2; columnSpacing: 26; rowSpacing: 4
-        Layout.leftMargin: 14
+        Layout.leftMargin: 12
         Repeater {
             model: [["letzte", "Die letzten"], ["tage", "Je Tag einer, für Tage"], ["wochen", "Je Woche einer, für Wochen"], ["monate", "Je Monat einer, für Monate"], ["jahre", "Je Jahr einer, für Jahre"]]
             RowLayout {
@@ -44,12 +44,12 @@ Karte {
     Zeilenwahl { name: "Tempo beim Hochladen höchstens"; hilfe: "Gilt auch für Platten. 0 heißt unbegrenzt."; Zahl { wert: b.e.hoch; bis: 1000000; sprung: 500; einheit: " kB/s"; onNeu: w => D.stelle("hoch", w) } }
     Zeilenwahl { name: "Tempo beim Herunterladen höchstens"; Zahl { wert: b.e.runter; bis: 1000000; sprung: 500; einheit: " kB/s"; onNeu: w => D.stelle("runter", w) } }
     ColumnLayout {
-        spacing: 5
+        spacing: 6
         T { text: "Eigener Befehl vorher"; font.pixelSize: 14 }
-        Absatz { color: F.neben; font.pixelSize: 12; text: "Zum Beispiel eine Datenbank ausgeben. Schlägt er fehl, sichert Rastona nichts." }
+        Absatz { color: F.neben; font.pixelSize: 13; text: "Zum Beispiel eine Datenbank ausgeben. Schlägt er fehl, sichert Rastona nichts." }
         Text1 { schluessel: "vorher" }
         T { text: "Eigener Befehl danach"; font.pixelSize: 14 }
         Text1 { schluessel: "nachher" }
     }
-    Absatz { color: F.neben; font.pixelSize: 12; text: "Im Terminal: „rastona backup hilfe“. Mit „rastona backup restic -- BEFEHL“ erreichst du alles, was restic kann, etwa mount, diff oder copy. Adresse und Passwort setzt Rastona ein." }
+    Absatz { color: F.neben; font.pixelSize: 13; text: "Im Terminal: „rastona backup hilfe“. Mit „rastona backup restic -- BEFEHL“ erreichst du alles, was restic kann, etwa mount, diff oder copy. Adresse und Passwort setzt Rastona ein." }
 }

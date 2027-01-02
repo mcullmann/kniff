@@ -110,8 +110,8 @@ Window {
             Accessible.onPressAction: K.oeffneDatei(modelData.pfad)
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 3
-                radius: 7
+                anchors.margins: 4
+                radius: 8
                 color: Qt.alpha(K.hellerGrund ? "#14202a" : "white", gitter.currentIndex === datei.index ? .26 : zeiger.containsMouse ? .13 : 0)
             }
             Bild { anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 48; height: 48; symbol: datei.modelData.bild }
@@ -154,4 +154,13 @@ Window {
         }
     }
     SchreibtischWidgets { id: tischwidgets; anchors.fill: parent }
+    // Nach dem Anmelden hellt sich der Schreibtisch aus dem Schwarz auf, statt auf einmal dazustehen.
+    Rectangle {
+        id: nacht
+        anchors.fill: parent
+        color: "black"
+        visible: opacity > 0
+        NumberAnimation on opacity { id: morgen; running: false; from: 1; to: 0; duration: 4 * Thema.dauer; easing.type: Easing.InOutQuad }
+    }
+    Connections { target: grund; enabled: !morgen.running && nacht.opacity === 1; function onFrameSwapped() { morgen.start(); } }
 }

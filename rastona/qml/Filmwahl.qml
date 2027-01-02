@@ -23,7 +23,7 @@ FocusScope {
         spacing: 10
         Flow {
             Layout.fillWidth: true
-            spacing: 22
+            spacing: 24
             component Dazu: Umschalter {
                 required property string schluessel
                 required property bool da

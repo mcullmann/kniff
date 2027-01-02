@@ -11,7 +11,7 @@ Rollfeld {
     signal urkunde(string kurs)
     Column {
         width: feld.width - 12
-        spacing: 18
+        spacing: 16
         Satz { width: parent.width; px: 27; font.weight: Font.Bold; text: "Das hast du schon geschafft" }
 
         // Stufen als Leiter

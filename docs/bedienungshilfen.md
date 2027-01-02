@@ -10,13 +10,13 @@ Die Einstellungsseite „Leichter bedienen“ (Win + Strg + U, ferner Suche im S
 
 | Karte | Eingeschaltete Hilfen |
 |---|---|
-| Ich sehe schlecht | Lupe, Schrift in Programmen auf 150 %, großer Mauszeiger, starker Kontrast |
+| Ich sehe schlecht | Lupe, Schrift in Programmen auf 150 %, Schrift und Knöpfe der Oberfläche auf mindestens 125 %, großer Mauszeiger, starker Kontrast |
 | Ich sehe nichts | Vorlesen des Bildschirms, keine Bewegungen |
 | Ich höre schlecht | Aufleuchten statt Ton, Zusammenlegen beider Tonkanäle, längere Anzeige von Meldungen |
 | Klicken fällt mir schwer | Klicken durch Stillhalten, Bildschirmtastatur |
 | Meine Hände zittern | Ruhige Hand, Übergehen doppelter Anschläge, Einrasten der Zusatztasten, kein Schüttelzeiger |
 | Ich kann mich kaum bewegen | Eine Taste genügt |
-| Lesen strengt mich an | Leselineal, Schrift in Programmen auf 120 %, keine Bewegungen |
+| Lesen strengt mich an | Leselineal, Schrift in Programmen auf 120 %, Schrift und Knöpfe der Oberfläche auf mindestens 110 %, keine Bewegungen |
 
 | Tasten | Wirkung |
 |---|---|

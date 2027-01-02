@@ -34,13 +34,13 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; text: zeile.d.text; wrapMode: Text.Wrap; font.strikeout: zeile.d.fertig; opacity: zeile.d.fertig ? .6 : 1; TapHandler { onTapped: feld.aendere(zeile.d.nr, { fertig: !zeile.d.fertig }) } }
-                Schrift { visible: zeile.d.bis !== "" && !zeile.d.fertig; text: zeile.d.bis === "" ? "" : zeile.d.bis < feld.heute ? Worte.bis(zeile.d.bis, feld.heute) + " fällig" : Worte.tagname(zeile.d.bis, feld.karte.zeit.jetzt); font.pixelSize: 12; color: zeile.d.bis <= feld.heute ? feld.rot : Thema.neben }
+                Schrift { visible: zeile.d.bis !== "" && !zeile.d.fertig; text: zeile.d.bis === "" ? "" : zeile.d.bis < feld.heute ? Worte.bis(zeile.d.bis, feld.heute) + " fällig" : Worte.tagname(zeile.d.bis, feld.karte.zeit.jetzt); font.pixelSize: 13; color: zeile.d.bis <= feld.heute ? feld.rot : Thema.neben }
             }
-            Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 5; text: "Entfernen"; onClicked: feld.aendere(zeile.d.nr, null) }
+            Bildknopf { opacity: maus.hovered || activeFocus ? 1 : 0; bild: "zu"; groesse: 12; padding: 6; text: "Entfernen"; onClicked: feld.aendere(zeile.d.nr, null) }
         }
     }
     Eingabe { visible: !feld.karte.einstellen; Layout.fillWidth: true; placeholderText: "Neue Aufgabe"; onAccepted: { feld.dazu(text); text = ""; } }
-    Knopf { visible: !feld.karte.einstellen && feld.liste.length > feld.offen; text: "Erledigte wegräumen"; padding: 5; onClicked: feld.karte.setze("liste", feld.liste.filter(a => !a.fertig)) }
+    Knopf { visible: !feld.karte.einstellen && feld.liste.length > feld.offen; text: "Erledigte wegräumen"; padding: 6; onClicked: feld.karte.setze("liste", feld.liste.filter(a => !a.fertig)) }
 
     Schrift { visible: feld.karte.einstellen; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; color: Thema.neben; text: "Umbenennen, ordnen und ein Datum geben. An dem Tag erinnert dich Rastona." }
     Sortierliste {

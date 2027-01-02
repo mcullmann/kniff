@@ -37,8 +37,8 @@ ColumnLayout {
                 color: an ? Thema.akzent : Qt.alpha(Thema.text, maus.containsMouse ? .16 : .09)
                 scale: maus.pressed ? .96 : 1
                 border.width: activeFocus ? 2 : 0; border.color: an ? Thema.text : Thema.akzent
-                Behavior on color { ColorAnimation { duration: Thema.dauer } }
-                Behavior on scale { NumberAnimation { duration: Thema.dauer / 2 } }
+                Behavior on color { ColorAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
+                Behavior on scale { NumberAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
                 activeFocusOnTab: true
                 Accessible.role: zustand === null ? Accessible.Button : Accessible.CheckBox
                 Accessible.name: d[1]
@@ -49,9 +49,9 @@ ColumnLayout {
                 Column {
                     anchors.centerIn: parent
                     width: parent.width - 8
-                    spacing: 5
+                    spacing: 6
                     Bild { anchors.horizontalCenter: parent.horizontalCenter; width: 24; height: 24; zeichen: s.d[0] === "ton" && !s.an ? "stumm" : s.d[2]; farbe: s.an ? Thema.akzenttext : Thema.text }
-                    Schrift { visible: feld.karte.o.namen; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: s.d[1]; font.pixelSize: 12; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: s.an ? Thema.akzenttext : Thema.text }
+                    Schrift { visible: feld.karte.o.namen; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: s.d[1]; font.pixelSize: 13; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: s.an ? Thema.akzenttext : Thema.text }
                 }
                 MouseArea { id: maus; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Widgets.schalte(s.d[0]) }
                 Hinweis { wo: s; zeigen: maus.containsMouse && !feld.karte.o.namen; text: s.d[1] }

@@ -75,7 +75,7 @@ Window {
         ColumnLayout {
             spacing: 1
             Absatz { text: wahl.text }
-            Absatz { visible: text !== ""; text: wahl.hilfe; color: F.neben; font.pixelSize: 12 }
+            Absatz { visible: text !== ""; text: wahl.hilfe; color: F.neben; font.pixelSize: 13 }
         }
     }
 
@@ -88,7 +88,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
 
             // ---- Welche Seite?
             Titel { visible: fenster.stand === "start"; text: "Welche Webseite soll ein eigenes Programm werden?" }
@@ -133,7 +133,7 @@ Window {
                         ColumnLayout {
                             spacing: 0
                             Absatz { text: modelData.name; font.weight: Font.DemiBold; wrapMode: Text.NoWrap; elide: Text.ElideRight }
-                            Absatz { text: modelData.wo; color: F.neben; font.pixelSize: 12; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                            Absatz { text: modelData.wo; color: F.neben; font.pixelSize: 13; wrapMode: Text.NoWrap; elide: Text.ElideRight }
                         }
                         Knopf { text: "Ändern"; Accessible.name: modelData.name + " ändern"; onClicked: D.aendere(modelData.id) }
                         Knopf { text: "Entfernen"; Accessible.name: modelData.name + " entfernen"; onClicked: D.frageWeg(modelData.id) }
@@ -168,7 +168,7 @@ Window {
             }
             RowLayout {
                 visible: fenster.stand === "frage"
-                spacing: 18
+                spacing: 16
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     spacing: 8
@@ -189,7 +189,7 @@ Window {
                     Layout.alignment: Qt.AlignTop
                     spacing: 6
                     T { text: "Name"; color: F.neben }
-                    Feld { id: name; Layout.fillWidth: true; implicitHeight: 38; font.pixelSize: 15; maximumLength: 60; Accessible.name: "Name"; onAccepted: fenster.los() }
+                    Feld { id: name; Layout.fillWidth: true; implicitHeight: 38; font.pixelSize: 16; maximumLength: 60; Accessible.name: "Name"; onAccepted: fenster.los() }
                     T { text: "Adresse"; color: F.neben; Layout.topMargin: 4 }
                     Feld { id: ort; Layout.fillWidth: true; Accessible.name: "Adresse"; onAccepted: fenster.los() }
                 }

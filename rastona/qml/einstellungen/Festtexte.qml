@@ -37,7 +37,7 @@ Column {
             border.width: text.activeFocus ? 2 : 1
             border.color: text.activeFocus ? Thema.akzent : Qt.alpha(Thema.text, .3)
             ScrollView {
-                anchors { fill: parent; margins: 3 }
+                anchors { fill: parent; margins: 4 }
                 TextArea {
                     id: text
                     Accessible.name: "Text"
@@ -50,7 +50,7 @@ Column {
                     selectionColor: Thema.akzent
                     selectedTextColor: Thema.akzenttext
                     font.family: Thema.schriftart
-                    font.pixelSize: 15
+                    font.pixelSize: 16
                     KeyNavigation.priority: KeyNavigation.BeforeItem
                     KeyNavigation.tab: fertig
                 }

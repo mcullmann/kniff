@@ -109,6 +109,9 @@ class Karten(unittest.TestCase):
         r.setze.side_effect = werte.__setitem__
         r.zuruecksetzen.side_effect = lambda k: werte.__setitem__(k, OPTIONEN[k].get("vor"))
         h = mock.Mock(r=r)
+        skin = h.k.skin_ = {"werte": {"textgroesse": 100}}
+        h.k.anpassen.side_effect = skin["werte"].__setitem__
+        h.k.zuruecksetzen.side_effect = lambda k: skin["werte"].__setitem__(k, 100)
         waehle = lambda k: hilfen.Hilfen.waehle(h, k)       # noqa: E731
         vorher = dict(werte)
         for k in ("sehen", "lesen"):
@@ -117,9 +120,11 @@ class Karten(unittest.TestCase):
         waehle("sehen")
         self.assertGreaterEqual(werte["schrift.groesse"], 120, "die andere Karte braucht sie noch")
         self.assertFalse(werte["hilfe.lupe"])
+        self.assertEqual(skin["werte"]["textgroesse"], 110)
         werte["schrift.groesse"] = 120
         waehle("lesen")
         self.assertEqual(werte, vorher)
+        self.assertEqual(skin["werte"]["textgroesse"], 100)
 
     def test_jedes_fenster_hat_einstellung_und_datei(self):
         self.assertEqual(set(hilfen.FENSTER.values()), set(hilfsfenster.QML))

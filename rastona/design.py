@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import dateiverwalter, regeln
+from . import dateiverwalter, gleiten, regeln
 from .grundlage import lager as ordner
 from .skins import farbe, misch
 
@@ -321,7 +321,9 @@ def picom(s, faktor=1, glx=True, schlicht=False, sofort=False):
         w = {**w, "schatten": 0, "radius": 0}
         v = {**v, "blende": 0, "ruhedeckkraft": 100, "ruhedunkel": 0, "fensterunschaerfe": False}
         st = 0
-    schritt = min(12 / max(v["blende"], 1), 1)
+    if WAHL.get("hilfe.ruhe"):
+        v = {**v, "blende": 0}
+    schritt = min(6 / max(v["blende"], 1), 1)      # 100 %: in 130 ms, lang genug für einen weichen Übergang, kurz genug, um nicht zu warten
     ohne = ['class_g = "rastona"', "window_type = 'dock'", "window_type = 'desktop'", "_GTK_FRAME_EXTENTS@:c"]
     ecken = ohne + ["window_type = 'popup_menu'", "window_type = 'dropdown_menu'", "window_type = 'tooltip'", "window_type = 'menu'",
                     "_NET_WM_STATE@[*]:a = '_NET_WM_STATE_FULLSCREEN'",
@@ -350,7 +352,7 @@ fading = {"true" if v["blende"] else "false"};
 fade-in-step = {schritt:.3f};
 fade-out-step = {schritt:.3f};
 fade-delta = 8;
-fade-exclude = {liste(["class_g = 'rastona'", SPERRE])};
+fade-exclude = {liste(["class_g = 'rastona'", f"class_g = '{gleiten.KLASSE}'", f"{gleiten.MARKE}:c = 1", SPERRE])};
 unredir-if-possible = {"true" if schlicht or WAHL.get("bild.spiele") else "false"};
 inactive-opacity = {v["ruhedeckkraft"] / 100:.2f};
 inactive-dim = {v["ruhedunkel"] / 100:.2f};
@@ -462,4 +464,20 @@ def gsettings(s, schrift):
     werte = {"color-scheme": "prefer-dark" if s["dunkel"] else "default", "gtk-theme": gtk, "icon-theme": bild, "font-name": f"{schrift} 10",
              "monospace-font-name": f"{WAHL['schrift.fest']} 10" if WAHL.get("schrift.fest") else None,
              "cursor-size": str(WAHL.get("maus.groesse", 24)), "cursor-theme": WAHL.get("maus.bild") or None, "text-scaling-factor": str(WAHL.get("schrift.groesse", 100) / 100)}
-    return [["gsettings", "set", "org.gnome.desktop.interface", k, v] for k, v in werte.items() if v is not None]
+    return [["gsettings", "set", "org.gnome.desktop.interface", k, v] for k, v in werte.items() if v is not None] + schreibfarben(s["dunkel"])
+
+
+def schreibfarben(dunkel):
+    """Texteditoren behalten im dunklen Design ihr helles Farbschema; die Zeile, in der man schreibt, wäre dann weiß auf weiß.
+    Nur wer nichts anderes gewählt hat, bekommt ein dunkles, und nur in Rastona."""
+    from gi.repository import Gio
+    aus = []
+    for art in ("org.gnome.gedit.preferences.editor", "org.x.editor.preferences.editor"):
+        schema = Gio.SettingsSchemaSource.get_default().lookup(art, True)
+        if schema and schema.has_key("scheme"):
+            jetzt, vorgabe = Gio.Settings.new(art).get_string("scheme"), schema.get_key("scheme").get_default_value().get_string()
+            if dunkel and jetzt == vorgabe:
+                aus.append(["gsettings", "set", art, "scheme", "oblivion"])
+            elif not dunkel and jetzt == "oblivion":
+                aus.append(["gsettings", "reset", art, "scheme"])
+    return aus

@@ -66,13 +66,13 @@ ColumnLayout {
                 radius: Math.min(Thema.ecke, 7, height / 4)
                 color: dies.still ? Qt.alpha(Thema.text, .08) : Qt.alpha(Thema.akzent, Math.max(.16, .46 - index * .05))
                 border.width: 1; border.color: dies.still ? Qt.alpha(Thema.text, .14) : Qt.alpha(Thema.akzent, .55)
-                Behavior on x { NumberAnimation { duration: 200 } }
-                Behavior on y { NumberAnimation { duration: 200 } }
-                Behavior on width { NumberAnimation { duration: 200 } }
-                Behavior on height { NumberAnimation { duration: 200 } }
+                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+                Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+                Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
                 Bild { id: b; visible: q.gross && q.dies.bild !== ""; x: 7; y: 7; width: 24; height: 24; symbol: visible ? q.dies.bild : "" }
-                Schrift { id: n; visible: q.width > 40 && q.height > 18; x: 7; y: b.visible ? 34 : q.height > 38 ? 5 : (q.height - implicitHeight) / 2; width: q.width - 12; text: q.dies.name; font.pixelSize: 12; elide: Text.ElideRight; color: feld.karte.text }
-                Schrift { visible: n.visible && q.height > n.y + 34; x: 7; y: n.y + 16; width: q.width - 12; text: feld.text(q.dies.wert); font.pixelSize: 11; elide: Text.ElideRight; color: feld.karte.text; opacity: .85 }
+                Schrift { id: n; visible: q.width > 40 && q.height > 18; x: 7; y: b.visible ? 34 : q.height > 38 ? 5 : (q.height - implicitHeight) / 2; width: q.width - 12; text: q.dies.name; font.pixelSize: 13; elide: Text.ElideRight; color: feld.karte.text }
+                Schrift { visible: n.visible && q.height > n.y + 34; x: 7; y: n.y + 16; width: q.width - 12; text: feld.text(q.dies.wert); font.pixelSize: 12; elide: Text.ElideRight; color: feld.karte.text; opacity: .85 }
             }
         }
         Schrift {
@@ -87,7 +87,7 @@ ColumnLayout {
     }
     Schrift {
         Layout.fillWidth: true
-        font.pixelSize: 12; color: feld.karte.neben; elide: Text.ElideRight
+        font.pixelSize: 13; color: feld.karte.neben; elide: Text.ElideRight
         text: feld.was === "platte" ? (feld.platte.frei ? feld.groesse(feld.platte.frei) + " frei, gemessen " + new Date(feld.platte.gemessen * 1000).toLocaleString(Qt.locale("de_DE"), "d. MMM, HH:mm") + (feld.platte.ganz ? "" : " (nicht fertig geworden)") : "")
             : feld.f.zahlen ? (feld.was === "ram" ? feld.groesse(feld.f.zahlen.frei) + " von " + feld.groesse(feld.f.zahlen.ram) + " frei" : "Der Prozessor ist zu " + feld.text(feld.f.zahlen.last) + " beschäftigt") : ""
     }

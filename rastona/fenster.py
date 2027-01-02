@@ -13,7 +13,7 @@ from Xlib.ext import record, shape, xinerama, xtest
 from Xlib.protocol import event as xevent
 from Xlib.protocol import rq
 
-from . import flatpak, leisten, platzwahl
+from . import flatpak, gleiten, leisten, platzwahl
 
 SUPER = (0xFFEB, 0xFFEC)
 XF86 = {"XF86AudioRaiseVolume": 0x1008FF13, "XF86AudioLowerVolume": 0x1008FF11, "XF86AudioMute": 0x1008FF12,
@@ -161,6 +161,8 @@ class Fenster(QObject):
         self.d.set_error_handler(lambda *a: None)   # Fenster verschwinden jederzeit; Anfragen danach sind normal
         self.kennt_vorgang = flatpak.kennt_vorgang(self.d)
         self.wurzel = self.d.screen().root
+        self.gleiter = gleiten.Gleiter()
+        gleiten.raeume_reste(self.d)
         self.atome = {}
         self.namen = {}
         self.liste = {}         # Fensternummer -> Eigenschaften
@@ -289,6 +291,8 @@ class Fenster(QObject):
         if self.innenraender:
             self.halte_frei()
         self.geaendert.emit()
+        vorn = self.liste.get(aktiv)
+        self.gleiter.achte(aktiv if vorn and self.normal(vorn) else 0, (self.tischfenster, *(n for n in offen if n != aktiv and self.normal(self.liste[n]))))
         if ersetzt:
             self.lies()
 
@@ -310,6 +314,8 @@ class Fenster(QObject):
             ruft="_NET_WM_STATE_DEMANDS_ATTENTION" in zustand, gerollt="_NET_WM_STATE_SHADED" in zustand,
             schwebt=bool({"_NET_WM_STATE_ABOVE", "_NET_WM_STATE_MODAL"} & zustand),
             ohne_leiste="_NET_WM_STATE_SKIP_TASKBAR" in zustand)
+        if not e["gross"] and not e["voll"] and any(r := self.rand(e["nr"])):
+            e["raender"] = r
 
     def normal(self, e):
         return not e["ohne_leiste"] and e["klasse"] != "rastona" and e["art"] in SCHREIBBAR
@@ -615,6 +621,7 @@ class Fenster(QObject):
 
     def setze(self, nummer, rechteck):
         """Legt ein Fenster samt Titelleiste genau in ein Rechteck; ein Fensterstapel kommt ganz mit."""
+        self.gleiter.beginne(nummer, rechteck)
         g = self.gruppe(nummer)
         if not g:
             self.setze_eines(nummer, rechteck)
@@ -624,15 +631,32 @@ class Fenster(QObject):
             self.setze_eines(n, (x, y + self.reiterhoehe, b, h - self.reiterhoehe))
         self.folgeuhr.start()
 
+    def lagen(self):
+        """Die Rahmen aller gewöhnlich großen Fenster."""
+        return {e["nr"]: self.eigener_rahmen(e["nr"]) for e in self.programme() if not (e["gross"] or e["voll"] or e["minimiert"])}
+
     def setze_eines(self, nummer, rechteck):
         e = self.liste.get(nummer)
+        raender = self.rand(nummer)
         if e and (e.get("gross") or e.get("voll")):
             self.zustand(nummer, False, "MAXIMIZED_VERT", "MAXIMIZED_HORZ", "FULLSCREEN")
+            raender = e.get("raender", raender)     # Ganz groß hat es links und rechts keinen Rand; gleich hat es wieder einen.
         x, y, b, h = rechteck
-        l, r, o, u = self.rand(nummer)
-        # Schwerkraft 1 (Nordwest): x und y meinen den Rahmen, Breite und Höhe den Inhalt.
+        l, r, o, u = raender
+        # Breite und Höhe meinen den Inhalt, x und y bei Schwerkraft 1 (Nordwest) den Rahmen, bei 10 (ortsfest) den Inhalt. Es muss die
+        # des Fensters sein: Openbox merkt sich x und y unverändert und legte es sonst bei der nächsten Gelegenheit um die Titelleiste
+        # zu hoch, etwa beim Ziehen, nach „ganz groß“ oder wenn es seine Einrichtung neu liest.
+        fest = self.ortsfest(nummer)
         self.melde(self.fenster(nummer), "_NET_MOVERESIZE_WINDOW",
-                   [1 | 0xF << 8 | 2 << 12, x, y, max(b - l - r, 50), max(h - o - u, 30)])
+                   [(10 if fest else 1) | 0xF << 8 | 2 << 12, x + l * fest, y + o * fest, max(b - l - r, 50), max(h - o - u, 30)])
+
+    def ortsfest(self, nummer):
+        """Programme mit Qt und LibreOffice nennen bei Lagen ihren Inhalt statt des Rahmens."""
+        try:
+            h = self.fenster(nummer).get_wm_normal_hints()
+        except error.XError:
+            return False
+        return bool(h and h.flags & Xutil.PWinGravity and h.win_gravity == X.StaticGravity)
 
     def angelegte(self):
         """Alle Fenster, die auf einem Platz liegen: (Nummer, Bildschirm, Platz)."""
@@ -698,6 +722,7 @@ class Fenster(QObject):
         if self.gruppe(n):      # über einem ganz großen Fenster wäre kein Platz für die Reiter
             self.setze(n, self.frei(self.schirm_von(self.rahmen(n))))
         else:
+            self.gleiter.beginne(n, self.frei(self.schirm_von(self.rahmen(n))))
             self.zustand(n, True, "MAXIMIZED_VERT", "MAXIMIZED_HORZ")
 
     def zurueck(self, nummer):
@@ -952,10 +977,11 @@ class Fenster(QObject):
         Was links oder rechts davon liegt, wartet verdeckt unter dem äußersten Fenster."""
         da = [n for n in reversed(self.sichtbare(0)) if n != self.abgerissen and self.liste[n]["art"] == "_NET_WM_WINDOW_TYPE_NORMAL"]
         reihe = [n for n in self.bandreihe if n in da]
+        alt = self.bandreihe_aktiv if self.bandreihe_aktiv in reihe else None
         for n in da:
             if n not in reihe:
-                alt = self.bandreihe_aktiv if self.bandreihe_aktiv in reihe else None
                 reihe.insert(reihe.index(alt) + 1 if alt else len(reihe), n)
+                alt = alt and n     # Gehen zwei zugleich auf, liegen sie in der Reihenfolge, in der sie kamen.
         self.bandreihe = reihe
         if self.aktiv in reihe:
             self.bandreihe_aktiv = self.aktiv
@@ -1286,6 +1312,7 @@ class Fenster(QObject):
 
     # ---- Vorhang: ein Standbild des Bildschirms, das Klicks durchlässt. Es verdeckt, dass ohne Compositor alles Durchsichtige schwarz ist.
     vorhang = None
+    tischfenster = 0
 
     def vorhang_zu(self, auch_grund):
         """Der X-Server kopiert den Bildschirm selbst; so kostet es auch bei großen Bildschirmen kaum Zeit.
@@ -1320,12 +1347,15 @@ class Fenster(QObject):
                 self.wurzel.change_property(self.a("_XROOTPMAP_ID"), Xatom.PIXMAP, 32, alt)
             elif auch_grund:
                 self.wurzel.delete_property(self.a("_XROOTPMAP_ID"))
-            v.destroy()
-            bild.free()
+            self.d.sync()
             self.vorhang = None
-            self.d.flush()
+            if not self.gleiter.vergehe(v.id, bild.id):
+                v.destroy()
+                bild.free()
+                self.d.flush()
 
     def als_schreibtisch(self, nummer):
+        self.tischfenster = nummer
         w = self.fenster(nummer)
         w.change_property(self.a("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32, [self.a("_NET_WM_WINDOW_TYPE_DESKTOP")])
         self.d.flush()

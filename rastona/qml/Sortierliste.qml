@@ -36,7 +36,7 @@ Item {
             z: faehrt ? 2 : 0
             radius: Math.min(Thema.ecke, 8)
             color: faehrt ? Qt.tint(Thema.feld, Qt.alpha(Thema.akzent, .35)) : Qt.alpha(Thema.text, liste.ordnen && maus.hovered ? .08 : 0)
-            Behavior on y { enabled: liste.zieht >= 0 && !eins.faehrt; NumberAnimation { duration: 120 } }
+            Behavior on y { enabled: liste.zieht >= 0 && !eins.faehrt; NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             HoverHandler { id: maus }
             RowLayout {
                 anchors { fill: parent; leftMargin: liste.ordnen ? 2 : 0 }
@@ -65,8 +65,8 @@ Item {
                     property int nr: eins.index
                     sourceComponent: liste.zeile
                 }
-                Bildknopf { visible: liste.ordnen && liste.werte.length > 1; enabled: eins.index > 0; opacity: enabled ? 1 : .3; bild: "hoch"; groesse: 13; padding: 5; text: "Nach oben"; onClicked: liste.setze(eins.index, eins.index - 1) }
-                Bildknopf { visible: liste.ordnen && liste.werte.length > 1; enabled: eins.index < liste.werte.length - 1; opacity: enabled ? 1 : .3; bild: "runter"; groesse: 13; padding: 5; text: "Nach unten"; onClicked: liste.setze(eins.index, eins.index + 1) }
+                Bildknopf { visible: liste.ordnen && liste.werte.length > 1; enabled: eins.index > 0; opacity: enabled ? 1 : .3; bild: "hoch"; groesse: 13; padding: 6; text: "Nach oben"; onClicked: liste.setze(eins.index, eins.index - 1) }
+                Bildknopf { visible: liste.ordnen && liste.werte.length > 1; enabled: eins.index < liste.werte.length - 1; opacity: enabled ? 1 : .3; bild: "runter"; groesse: 13; padding: 6; text: "Nach unten"; onClicked: liste.setze(eins.index, eins.index + 1) }
             }
         }
     }

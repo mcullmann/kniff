@@ -9,10 +9,10 @@ Uebung {
     hinweis: fertig ? "So liegt ein Brief dann im Ordner „Dokumente“. Dieser hier war nur zum Üben." : leer ? "Der Name fehlt noch. Schreib zum Beispiel: Brief an Oma" : ""
     Row {
         anchors.fill: parent
-        spacing: 18
+        spacing: 16
         Rectangle {
             width: parent.width * .4; height: parent.height
-            radius: 6
+            radius: 8
             color: "#fbfaf6"
             Satz { x: 24; y: 22; width: parent.width - 48; color: "#2b2b2b"; px: 18; lineHeight: 1.3; text: "Liebe Oma,\n\nich lerne gerade, wie man am Computer schreibt.\n\nBis bald!" }
         }

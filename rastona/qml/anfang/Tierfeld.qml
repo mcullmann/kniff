@@ -9,7 +9,7 @@ Rectangle {
     property bool betont: false
     signal nimm()
     height: 142
-    radius: Math.max(12, Thema.ecke)
+    radius: Thema.karte
     color: Qt.alpha(betont ? Thema.akzent : Thema.text, maus.containsMouse ? .2 : betont ? .12 : .055)
     border.width: activeFocus ? 3 : 1
     border.color: activeFocus || betont ? Thema.akzent : Qt.alpha(Thema.text, .1)

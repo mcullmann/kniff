@@ -34,7 +34,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
             RowLayout {
                 spacing: 12
                 Z { zeichen: "schild"; farbe: F.akzentwort; width: 30; height: 30; Layout.alignment: Qt.AlignTop }

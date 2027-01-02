@@ -98,7 +98,7 @@ Window {
         Row {
             id: reihe
             x: 8; height: parent.height
-            spacing: 3
+            spacing: 4
             Item {
                 width: 20; height: parent.height
                 Z { anchors.centerIn: parent; zeichen: "mehr"; rotation: 90; farbe: F.neben }

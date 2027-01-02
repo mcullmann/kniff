@@ -37,10 +37,10 @@ Karte {
                 highlighted: netz.modelData.an
                 onClicked: if (!netz.modelData.an) feld.verbinde(netz.modelData.name, "")
                 contentItem: RowLayout {
-                    spacing: 14
+                    spacing: 12
                     Bild { Layout.preferredWidth: 20; Layout.preferredHeight: 20; zeichen: "wlan"; opacity: .35 + netz.modelData.staerke / 150 }
                     Schrift { Layout.fillWidth: true; text: netz.modelData.name; elide: Text.ElideRight }
-                    Schrift { text: netz.modelData.an ? "verbunden" : netz.hier && feld.verbindet ? "Verbinde …" : netz.hier ? feld.meldung : ""; color: Thema.neben; font.pixelSize: 12 }
+                    Schrift { text: netz.modelData.an ? "verbunden" : netz.hier && feld.verbindet ? "Verbinde …" : netz.hier ? feld.meldung : ""; color: Thema.neben; font.pixelSize: 13 }
                     Bild { visible: netz.modelData.sicher; Layout.preferredWidth: 15; Layout.preferredHeight: 15; zeichen: "schloss" }
                 }
             }

@@ -184,9 +184,20 @@ def geheim(konto, fragen=False):
 
 # ---------------------------------------------------------------- Wetter und Schlagzeilen
 def orte(a):
-    d = json_von(ORTE + "?" + urllib.parse.urlencode({"name": a["name"], "count": 6, "language": "de"}))
-    return {"orte": [{"name": o["name"], "wo": ", ".join(x for x in (o.get("admin1"), o.get("country")) if x),
-                      "breite": round(o["latitude"], 2), "laenge": round(o["longitude"], 2)} for o in d.get("results") or []]}
+    d = json_von(ORTE + "?" + urllib.parse.urlencode({"name": a["name"], "count": 20, "language": "de"}))
+    treffer = sorted(d.get("results") or [], key=lambda o: o.get("country_code") != heimat())      # „Kassel“ liegt auch in Südafrika
+    return {"orte": ohne_doppelte([{"name": o["name"], "wo": ", ".join(x for x in (o.get("admin1"), o.get("country")) if x),
+                      "breite": round(o["latitude"], 2), "laenge": round(o["longitude"], 2)} for o in treffer])[:6]}
+
+
+def heimat():
+    """Das Land aus der Spracheinstellung, etwa „DE“ aus de_DE.UTF-8"""
+    return (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").partition("_")[2][:2]
+
+
+def ohne_doppelte(orte):
+    """Manche Orte stehen mehrfach im Verzeichnis. Was gleich heißt, ließe sich in der Liste nicht unterscheiden."""
+    return list({(o["name"], o["wo"]): o for o in reversed(orte)}.values())[::-1]
 
 
 def wetter(a):

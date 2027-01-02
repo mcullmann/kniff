@@ -36,7 +36,7 @@ FocusScope {
         id: rolle
         visible: !liste.genau
         focus: !liste.genau
-        anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: parent.bottom; leftMargin: 20; rightMargin: 6; topMargin: 12; bottomMargin: 14 }
+        anchors { left: parent.left; right: parent.right; top: kopf.bottom; bottom: parent.bottom; leftMargin: 20; rightMargin: 6; topMargin: 12; bottomMargin: 12 }
         contentWidth: width - 16
         contentHeight: spalte.implicitHeight
         function rolle_(um) { contentItem.contentY = Math.max(0, Math.min(contentItem.contentY + um, contentHeight - height)); }

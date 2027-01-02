@@ -63,7 +63,7 @@ Window {
                     color: zl.modelData.titel ? F.neben : F.text
                     font.pixelSize: zl.modelData.titel ? 11 : 13
                 }
-                T { id: taste; anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } text: zl.modelData.taste || ""; color: F.neben; font.pixelSize: 11 }
+                T { id: taste; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: zl.modelData.taste || ""; color: F.neben; font.pixelSize: 12 }
                 MouseArea { visible: !!zl.modelData.tu; anchors.fill: parent; hoverEnabled: true; onEntered: m.wahl = zl.index; onClicked: m.nimm(zl.modelData) }
             }
         }

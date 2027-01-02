@@ -13,6 +13,6 @@ Rectangle {
         height: parent.height; radius: height / 2
         width: balken.teil <= 0 ? 0 : Math.max(height, parent.width * Math.min(1, balken.teil))
         color: balken.farbe
-        Behavior on width { NumberAnimation { duration: Thema.dauer * 3; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: Thema.dauer * 3; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } } }
     }
 }

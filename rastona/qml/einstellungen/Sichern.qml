@@ -29,7 +29,7 @@ Column {
                 Column {
                     required property var modelData
                     width: parent.width
-                    Schrift { width: parent.width; text: modelData[0]; color: Thema.neben; font.pixelSize: 12 }
+                    Schrift { width: parent.width; text: modelData[0]; color: Thema.neben; font.pixelSize: 13 }
                     Schrift { width: parent.width; text: modelData[1]; textFormat: Text.PlainText; font.family: "monospace"; font.pixelSize: 13; wrapMode: Text.WrapAnywhere }
                 }
             }
@@ -61,7 +61,7 @@ Column {
         Item {
             width: parent.width; height: 62
             RowLayout {
-                anchors { fill: parent; leftMargin: 16; rightMargin: 14 }
+                anchors { fill: parent; leftMargin: 16; rightMargin: 12 }
                 spacing: 10
                 Eingabe { id: name; Layout.fillWidth: true; font.pixelSize: 14; placeholderText: "Name, zum Beispiel: Schule"; Accessible.name: "Name des Profils"; onAccepted: merke.clicked() }
                 Knopf { id: merke; enabled: name.text.trim() !== ""; text: "Jetzigen Stand merken"; bild: "plus"; onClicked: { Werk.merkeProfil(name.text); name.text = ""; } }

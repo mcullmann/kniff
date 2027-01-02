@@ -42,7 +42,7 @@ Uebung {
                 Rectangle {
                     required property int index
                     readonly property bool jetzt: index === feld.gut
-                    width: Math.min(38, (oben.width - 40) / feld.wort.length); height: 52; radius: 6
+                    width: Math.min(38, (oben.width - 40) / feld.wort.length); height: 52; radius: 8
                     color: jetzt ? brett.farben[feld.finger] : "transparent"
                     Satz { anchors.centerIn: parent; px: 29; font.weight: Font.Bold; color: parent.jetzt ? "#1c1c22" : parent.index < feld.gut ? "#4aa96c" : Thema.text; text: feld.wort[parent.index] === " " ? "␣" : feld.wort[parent.index]; opacity: feld.wort[parent.index] === " " && !parent.jetzt ? .4 : 1 }
                 }
@@ -68,7 +68,7 @@ Uebung {
             Row {
                 id: hand
                 required property int index
-                spacing: 5
+                spacing: 6
                 Repeater {
                     model: 5
                     Rectangle {

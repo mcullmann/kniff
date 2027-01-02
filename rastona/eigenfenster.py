@@ -12,7 +12,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import GLib  # noqa: E402
 
-from . import design, einstellungen  # noqa: E402
+from . import design, einstellungen, gleiten  # noqa: E402
 
 
 def starte(*a):
@@ -68,7 +68,7 @@ def grundklasse():
                 s = skins.fertig(grund, {}, skins.stark(e))
             self.bastler = e["system"].get("rastona.erweitert") is True
             f = dateiverwalter.farben(s)
-            return {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
+            return {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": skins.tempo(s, e), "schrift": self.schrift, "ordner": f["akzent"]}
 
         farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
         w = pyqtProperty("QVariant", lambda s: s.werte_, notify=geaendert)
@@ -103,6 +103,7 @@ def zeige(kennung, qml, baue):
     puls = QTimer(interval=500)         # damit Python Signale bemerkt
     puls.timeout.connect(lambda: None)
     puls.start()
+    gleiten.klinge_aus(app)
     h = baue()
     schrift = app.font()
     schrift.setFamily(h.schrift)

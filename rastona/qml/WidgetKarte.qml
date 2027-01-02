@@ -25,7 +25,7 @@ Item {
     Component.onCompleted: { einstellen = Widgets.stelltEin(merkwort); eingewoehnt.start(); }
     Timer { id: eingewoehnt; interval: 250; onTriggered: karte.fertig = true }
     // Der Inhalt blendet ein, wenn er wechselt. Der alte weicht sofort, sonst lägen beide übereinander.
-    NumberAnimation { id: auftritt; target: blatt; property: "opacity"; from: .1; to: 1; duration: Thema.dauer }
+    NumberAnimation { id: auftritt; target: blatt; property: "opacity"; from: .1; to: 1; duration: Thema.dauer; easing.type: Easing.InOutQuad }
     // Kurz aufleuchten, damit man ein neues Widget gleich findet
     function leuchte() { licht.restart(); }
     // So viel lässt der Inhalt oben rechts frei für Nadel, Zahnrad und Löschen.
@@ -98,7 +98,7 @@ Item {
         radius: Math.min(Thema.radius, 14)
         color: karte.gezogen ? Qt.tint(Thema.grund, Qt.alpha(Thema.akzent, .3)) : o.farbe ? Qt.alpha(o.farbe, .38) : Qt.alpha(Thema.text, .06)
         gradient: karte.inhalt && karte.inhalt.verlauf && !karte.gezogen ? karte.inhalt.verlauf : null
-        border.width: karte.zeit.aendern ? 1 : 0
+        border.width: karte.zeit.aendern || Thema.kontrast ? 1 : 0
         border.color: Qt.alpha(karte.gezogen ? Thema.akzent : Thema.text, karte.gezogen ? 1 : .25)
         clip: gleiter.laeuft
         HoverHandler { id: maus }
@@ -282,7 +282,8 @@ Item {
         Bildknopf {
             id: zahnrad
             visible: !karte.zeit.aendern
-            opacity: maus.hovered || activeFocus || karte.einstellen ? 1 : karte.info.einstellbar && !karte.schreibtisch ? .65 : 0
+            opacity: maus.hovered || activeFocus || loeschen.activeFocus || karte.einstellen ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
             // Sein Platz bleibt immer gleich, damit beim Zeigen darauf nicht plötzlich „Löschen“ unter der Maus liegt.
             anchors { right: parent.right; top: parent.top; topMargin: 8; rightMargin: Widgets.allgemein.festgestellt ? 8 : 42 }
             farbe: karte.text

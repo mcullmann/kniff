@@ -17,7 +17,7 @@ Column {
             readonly property bool jetzt: index === liste.stand
             width: liste.width
             height: worte.implicitHeight + 24
-            radius: Math.max(8, Thema.ecke)
+            radius: Thema.kaertchen
             color: fertig ? Qt.alpha(Thema.akzent, .2) : Qt.alpha(Thema.text, jetzt ? .09 : .04)
             border.width: jetzt ? 2 : 0
             border.color: Thema.akzent

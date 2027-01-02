@@ -21,8 +21,8 @@ ColumnLayout {
                 required property int index
                 Layout.fillWidth: true
                 implicitHeight: 50; radius: F.klein; color: Qt.alpha(F.akzent, .12); border.color: F.linie
-                T { x: 7; y: 4; text: index + 1; font.pixelSize: 10; color: F.neben }
-                Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: modelData; color: F.text; font.family: "monospace"; font.pixelSize: 19; font.weight: Font.Bold }
+                T { x: 7; y: 4; text: index + 1; font.pixelSize: 12; color: F.neben }
+                Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: modelData; color: F.text; font.family: "monospace"; font.pixelSize: 20; font.weight: Font.Bold }
             }
         }
     }

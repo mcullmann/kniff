@@ -21,6 +21,7 @@ FocusScope {
     property string gesucht: ""         // Einstellung, die aus der Suche kommt und kurz aufleuchtet
     readonly property var jetzt: seiten.find(s => s.id === seite) || seiten[0]
     readonly property bool schmal: width < 760
+    readonly property bool nurbilder: schmal && !eingabe.visible     // die Spalte zeigt nur Symbole
     readonly property var treffer: eingabe.text.trim() ? R.suche(eingabe.text) : []
 
     function gehe(ziel, option) {
@@ -33,6 +34,7 @@ FocusScope {
         gesucht = "";       // damit dieselbe Zeile auch beim zweiten Mal aufleuchtet
         gesucht = option || "";
         eingabe.text = "";
+        if (!option) blatt.contentItem.contentY = 0;
         lies();
     }
     function schritt(n) {
@@ -78,7 +80,7 @@ FocusScope {
 
     Rectangle {
         id: spalte
-        width: rahmen.schmal ? 60 : 278
+        width: rahmen.nurbilder ? 68 : 278
         height: parent.height
         color: Qt.alpha(Thema.text, .045)
         ColumnLayout {
@@ -87,10 +89,12 @@ FocusScope {
             spacing: 10
             Eingabe {
                 id: eingabe
-                visible: !rahmen.schmal || activeFocus || text !== ""
+                property bool gerufen: false
+                visible: !rahmen.schmal || gerufen || text !== ""
+                onActiveFocusChanged: if (!activeFocus) gerufen = false
                 Layout.fillWidth: true
                 focus: true
-                placeholderText: rahmen.schmal ? "" : "Einstellung suchen"
+                placeholderText: "Einstellung suchen"
                 Accessible.name: "Einstellung suchen"
                 Keys.onDownPressed: rahmen.treffer.length ? fund.incrementCurrentIndex() : rahmen.schritt(1)
                 Keys.onUpPressed: rahmen.treffer.length ? fund.decrementCurrentIndex() : rahmen.schritt(-1)
@@ -101,7 +105,7 @@ FocusScope {
                     if (t) rahmen.gehe(t.seite, t.option);
                 }
             }
-            Bildknopf { visible: rahmen.schmal && !eingabe.visible; bild: "lupe"; text: "Suchen"; Layout.alignment: Qt.AlignHCenter; onClicked: { eingabe.visible = true; eingabe.forceActiveFocus(); } }
+            Bildknopf { visible: rahmen.schmal && !eingabe.visible; bild: "lupe"; text: "Suchen"; Layout.alignment: Qt.AlignHCenter; onClicked: { eingabe.gerufen = true; eingabe.forceActiveFocus(); } }
             Rollfeld {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -125,18 +129,18 @@ FocusScope {
                         required property var modelData
                         required property int index
                         readonly property bool neu: index === 0 || rahmen.seiten[index - 1].gruppe !== modelData.gruppe
-                        width: bereiche.width - (rahmen.schmal ? 0 : 8)
-                        height: 38 + (rahmen.schmal ? 1 : neu ? kopf.implicitHeight : 0)      // sofort richtig, sonst rollt die Liste zu kurz
+                        width: bereiche.width - 8
+                        height: 38 + (rahmen.nurbilder ? 1 : neu ? kopf.implicitHeight : 0)      // sofort richtig, sonst rollt die Liste zu kurz
                         Schrift {
                             id: kopf
-                            visible: eintrag.neu && !rahmen.schmal
+                            visible: eintrag.neu && !rahmen.nurbilder
                             text: eintrag.modelData.gruppe
-                            leftPadding: 10; topPadding: eintrag.index ? 14 : 2; bottomPadding: 5
+                            leftPadding: 10; topPadding: eintrag.index ? 14 : 2; bottomPadding: 6
                             color: Thema.neben
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.weight: Font.DemiBold
                         }
-                        Rectangle { visible: eintrag.neu && rahmen.schmal && eintrag.index > 0; width: parent.width; height: 1; color: Qt.alpha(Thema.text, .15) }
+                        Rectangle { visible: eintrag.neu && rahmen.nurbilder && eintrag.index > 0; width: parent.width; height: 1; color: Qt.alpha(Thema.text, .15) }
                         Zeile {
                             width: parent.width
                             height: 38
@@ -146,10 +150,10 @@ FocusScope {
                             contentItem: RowLayout {
                                 spacing: 12
                                 Bild { Layout.preferredWidth: 19; Layout.preferredHeight: 19; zeichen: eintrag.modelData.bild; farbe: rahmen.seite === eintrag.modelData.id ? Qt.tint(Thema.text, Qt.alpha(Thema.akzent, .35)) : Thema.text }
-                                Schrift { visible: !rahmen.schmal; Layout.fillWidth: true; text: eintrag.modelData.name; elide: Text.ElideRight; font.weight: rahmen.seite === eintrag.modelData.id ? Font.DemiBold : Font.Normal }
+                                Schrift { visible: !rahmen.nurbilder; Layout.fillWidth: true; text: eintrag.modelData.name; elide: Text.ElideRight; font.weight: rahmen.seite === eintrag.modelData.id ? Font.DemiBold : Font.Normal }
                             }
                             Rectangle { visible: parent.highlighted; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 18; radius: 2; color: Thema.akzent }
-                            Kurzhinweis { visible: rahmen.schmal && parent.hovered; text: eintrag.modelData.name; delay: 300 }
+                            Kurzhinweis { visible: rahmen.nurbilder && parent.hovered; text: eintrag.modelData.name; delay: 300 }
                         }
                     }
                 }
@@ -157,9 +161,10 @@ FocusScope {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.alpha(Thema.text, .1) }
             Umschalter {
                 id: bastelschalter
+                visible: !rahmen.nurbilder
                 Layout.fillWidth: true          // längere Übersetzungen brechen um, statt die Spalte zu verbreitern
-                Layout.leftMargin: rahmen.schmal ? 0 : 8
-                text: rahmen.schmal ? "" : "Für Experten: alles zeigen"
+                Layout.leftMargin: rahmen.nurbilder ? 0 : 8
+                text: rahmen.nurbilder ? "" : "Für Experten: alles zeigen"
                 Accessible.name: "Für Experten: alles zeigen"
                 checked: rahmen.bastler
                 onToggled: R.setze("rastona.erweitert", checked)
@@ -177,7 +182,7 @@ FocusScope {
             clip: true
             model: rahmen.treffer
             spacing: 2
-            header: Schrift { text: fund.count ? "Gefunden" : "Dazu finde ich nichts. Versuch ein anderes Wort."; font.pixelSize: 21; font.weight: Font.DemiBold; bottomPadding: 14 }
+            header: Schrift { text: fund.count ? "Gefunden" : "Dazu finde ich nichts. Versuch ein anderes Wort."; font.pixelSize: 20; font.weight: Font.DemiBold; bottomPadding: 12 }
             delegate: Zeile {
                 id: zeile
                 required property var modelData
@@ -187,12 +192,12 @@ FocusScope {
                 highlighted: fund.currentIndex === index
                 onClicked: rahmen.gehe(modelData.seite, modelData.option)
                 contentItem: RowLayout {
-                    spacing: 14
+                    spacing: 12
                     Bild { Layout.preferredWidth: 22; Layout.preferredHeight: 22; zeichen: zeile.modelData.bild }
                     ColumnLayout {
                         spacing: 1
                         Schrift { Layout.fillWidth: true; text: zeile.modelData.name; elide: Text.ElideRight }
-                        Schrift { Layout.fillWidth: true; text: zeile.modelData.text; color: Thema.neben; font.pixelSize: 12; elide: Text.ElideRight }
+                        Schrift { Layout.fillWidth: true; text: zeile.modelData.text; color: Thema.neben; font.pixelSize: 13; elide: Text.ElideRight }
                     }
                 }
             }
@@ -208,10 +213,10 @@ FocusScope {
             id: stapel
             width: Math.min(blatt.availableWidth - 48, rahmen.seite === "aussehen" ? 900 : 780)
             x: Math.max(24, (blatt.availableWidth - width) / 2)
-            topPadding: 22
+            topPadding: 24
             bottomPadding: 30
             spacing: 20
-            Schrift { text: rahmen.jetzt.name; font.pixelSize: 26; font.weight: Font.DemiBold }
+            Schrift { text: rahmen.jetzt.name; font.pixelSize: 24; font.weight: Font.DemiBold }
             Repeater {
                 model: rahmen.jetzt.teile
                 Loader {
@@ -264,7 +269,10 @@ FocusScope {
                                     strich: index > 0
                                     z_: Object.assign({}, modelData, { werte: Object.entries(modelData.werte || {}) })
                                     wert: modelData.id in K.skin.geaendert ? K.skin.geaendert[modelData.id] : K.skin.standard[modelData.id]
-                                    onGeaendert: neu => K.anpassen(modelData.id, neu)
+                                    onGeaendert: neu => { K.anpassen(modelData.id, neu); if (modelData.loslassen) zeigSkin.restart(); }       // Die Seite wächst mit; die Zeile bleibt im Bild.
+                                    gesucht: rahmen.gesucht === "skin:" + modelData.id
+                                    onGesuchtChanged: if (gesucht) zeigSkin.restart()
+                                    Timer { id: zeigSkin; interval: 120; running: parent.gesucht; onTriggered: blatt.contentItem.contentY = Math.max(0, Math.min(parent.mapToItem(stapel, 0, 0).y - 120, stapel.height - blatt.height)) }
                                 }
                             }
                         }

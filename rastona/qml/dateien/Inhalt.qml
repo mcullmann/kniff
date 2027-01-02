@@ -209,14 +209,17 @@ Item {
         Rectangle {
             id: schalter
             anchors { right: suche.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-            width: Math.max(132, 2 * Math.ceil(Math.max(mass0.implicitWidth, mass1.implicitWidth) + 22)); height: 36; radius: F.klein + 2       // in anderen Sprachen länger
+            readonly property int voll: Math.max(132, 2 * Math.ceil(Math.max(mass0.implicitWidth, mass1.implicitWidth) + 22))       // in anderen Sprachen länger
+            // Im schmalen Fenster geht der Ordnername vor; den Pfad gibt es dann mit Strg+L oder einem Klick in die Zeile.
+            visible: weg.width - pfeile.width - suche.width - mehr.width - voll > 230
+            width: visible ? voll : 0; height: 36; radius: F.klein + 2
             color: Qt.alpha(F.text, .08)
             T { id: mass0; visible: false; text: "Ordner"; font.weight: Font.DemiBold }
             T { id: mass1; visible: false; text: "Pfad"; font.weight: Font.DemiBold }
             Rectangle {
                 x: D.werte.pfadzeile ? parent.width / 2 : 3; y: 3; width: parent.width / 2 - 3; height: parent.height - 6; radius: F.klein
                 color: F.akzent
-                Behavior on x { NumberAnimation { duration: F.dauer; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: F.dauer; easing { type: Easing.BezierSpline; bezierCurve: F.kurve } } }
                 Schatten { ecke: F.klein; staerke: .7; tief: 1; lagen: 3 }
             }
             Repeater {
@@ -260,7 +263,7 @@ Item {
         visible: !i.nackt && (!i.start || flaechenkarte.zwei)       // auf der Startseite gibt es nichts zu bearbeiten
         width: parent.width; height: visible ? 46 : i.nackt ? 0 : 8
         Row {
-            x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+            x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 4
             Taster { id: neuk; zeichen: "plus"; wort: "Neu"; klappt: true; betont: true; enabled: i.darf && !i.start; onClicked: { const p = mapToItem(null, 0, height + 5); karte.zeige(i.neumenue(), p.x, p.y); } }
             Item { width: 8; height: 1 }
             // Nur was gerade geht, und mit Wort, solange Platz ist
@@ -275,8 +278,8 @@ Item {
             Taster { id: papierleer; visible: !!i.blick && i.blick.papierkorb; enabled: visible && i.blick.anzahl > 0; zeichen: "muell"; wort: "Papierkorb leeren"; onClicked: i.leere() }
         }
         Row {
-            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-            spacing: 3
+            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            spacing: 4
             Taster { zeichen: "sortieren"; wort: i.fenster && i.fenster.schmal ? "" : "Sortieren"; klappt: true; hilfe: "Reihenfolge der Dateien"; onClicked: { const p = mapToItem(null, 0, height + 5); karte.zeige(i.sortiermenue(), p.x, p.y); } }
             Item { width: 4; height: 1 }
             Repeater {
@@ -284,7 +287,7 @@ Item {
                 Taster { required property var modelData; zeichen: modelData[0]; hilfe: modelData[1]; an: !!i.blick && i.blick.ansicht === modelData[0]; onClicked: i.blick.setzeAnsicht(modelData[0]) }
             }
             Item { width: 4; height: 1 }
-            Taster { zeichen: "seitenblick"; hilfe: "Vorschau an der Seite (Alt+P)"; an: D.werte.blick; onClicked: D.setze("blick", !D.werte.blick) }
+            Taster { visible: !(i.fenster && i.fenster.width < (flaechenkarte.zwei || i.bastler && D.werte.elternspalten ? 1400 : 900)); zeichen: "seitenblick"; hilfe: "Vorschau an der Seite (Alt+P)"; an: D.werte.blick; onClicked: D.setze("blick", !D.werte.blick) }
         }
     }
 
@@ -400,13 +403,13 @@ Item {
         visible: !i.nackt
         T {
             visible: i.bastler && D.werte.git && !i.start && !!i.blick && i.blick.gitfremd !== ""
-            x: stand.x + stand.width + 18; anchors.verticalCenter: parent.verticalCenter; text: "Git: diesem Ordner vertrauen?"; color: F.akzentwort; font.pixelSize: 12
+            x: stand.x + stand.width + 18; anchors.verticalCenter: parent.verticalCenter; text: "Git: diesem Ordner vertrauen?"; color: F.akzentwort; font.pixelSize: 13
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: i.frageGit() }
         }
-        T { id: stand; x: 20; anchors.verticalCenter: parent.verticalCenter; text: i.start || !i.blick ? "" : (i.blick.sonderliste ? "Doppelte Dateien, Esc zeigt wieder den Ordner   ·   " : "") + i.blick.zeile + (i.blick.zweig ? "   ·   Zweig: " + i.blick.zweig : ""); color: F.neben; font.pixelSize: 12 }
+        T { id: stand; x: 20; anchors.verticalCenter: parent.verticalCenter; text: i.start || !i.blick ? "" : (i.blick.sonderliste ? "Doppelte Dateien, Esc zeigt wieder den Ordner   ·   " : "") + i.blick.zeile + (i.blick.zweig ? "   ·   Zweig: " + i.blick.zweig : ""); color: F.neben; font.pixelSize: 13 }
         Row {
             visible: !!i.blick && i.blick.ansicht !== "liste" && !i.start
-            anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
             spacing: 8
             Z { zeichen: "kacheln"; width: 13; height: 13; farbe: F.neben; anchors.verticalCenter: parent.verticalCenter }
             Regler {
@@ -422,7 +425,7 @@ Item {
         }
     }
 
-    Auftraege { id: auftraege; anchors { right: parent.right; rightMargin: 24; bottom: fuss.top; bottomMargin: 14 } }
+    Auftraege { id: auftraege; anchors { right: parent.right; rightMargin: 24; bottom: fuss.top; bottomMargin: 12 } }
     Hinweis { id: hinweis; anchors { horizontalCenter: flaechenkarte.horizontalCenter; bottom: fuss.top; bottomMargin: 16 } }
     Menuekarte { id: karte }
     Befehle { id: befehle; i: i_ }

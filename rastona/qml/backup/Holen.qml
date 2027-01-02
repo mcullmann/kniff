@@ -24,7 +24,7 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        spacing: 14
+        spacing: 12
         Rectangle {
             visible: !h.b.datei
             Layout.preferredWidth: 214; Layout.fillHeight: true
@@ -45,13 +45,13 @@ Item {
                     Accessible.role: Accessible.Button; Accessible.name: modelData.wann; Accessible.onPressAction: D.zeigeStand(modelData.id, "")
                     Keys.onReturnPressed: D.zeigeStand(modelData.id, "")
                     T { x: 10; y: 9; width: parent.width - 20; text: sd.modelData.wann + (sd.index === 0 ? " (neueste)" : "") }
-                    T { visible: text; x: 10; y: 27; width: parent.width - 20; text: sd.modelData.wer; color: F.neben; font.pixelSize: 11 }
+                    T { visible: text; x: 10; y: 27; width: parent.width - 20; text: sd.modelData.wer; color: F.neben; font.pixelSize: 12 }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: D.zeigeStand(sd.modelData.id, "") }
                 }
             }
         }
         ColumnLayout {
-            spacing: 9
+            spacing: 8
             RowLayout {
                 spacing: 8
                 Taster { visible: !h.einzeln; zeichen: "aufwaerts"; hilfe: "Eine Ebene höher"; enabled: h.b.pfad !== "" && h.b.pfad !== "/"; onClicked: D.zeigeStand(h.b.stand, h.b.pfad.replace(/\/[^/]*$/, "") || "/") }
@@ -81,11 +81,11 @@ Item {
                         Accessible.role: Accessible.CheckBox; Accessible.name: modelData.name; Accessible.checked: an; Accessible.onPressAction: h.nimm(modelData)
                         Keys.onSpacePressed: h.nimm(modelData)
                         Keys.onReturnPressed: if (modelData.ordner && !h.einzeln) D.zeigeStand(h.b.stand, modelData.pfad); else h.nimm(modelData)
-                        Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 5; color: dz.an ? F.akzent : "transparent"; border.color: dz.an ? F.akzent : F.neben; Z { visible: dz.an; anchors.centerIn: parent; width: 13; height: 13; zeichen: "haken"; farbe: F.akzenttext; strich: 2.6 } }
+                        Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 4; color: dz.an ? F.akzent : "transparent"; border.color: dz.an ? F.akzent : F.neben; Z { visible: dz.an; anchors.centerIn: parent; width: 13; height: 13; zeichen: "haken"; farbe: F.akzenttext; strich: 2.6 } }
                         Z { x: 39; anchors.verticalCenter: parent.verticalCenter; zeichen: dz.modelData.ordner ? "ordner" : "blatt"; farbe: dz.modelData.ordner ? F.akzentwort : F.neben }
                         T { x: 66; y: h.einzeln ? 7 : 10; width: rechts.x - x - 10; text: h.b.datei ? "Fassung vom " + dz.modelData.geaendert : dz.modelData.name; elide: Text.ElideMiddle }
-                        T { visible: h.einzeln; x: 66; y: 26; width: rechts.x - x - 10; elide: Text.ElideMiddle; color: F.neben; font.pixelSize: 11; text: "Gesichert " + dz.modelData.vom + (h.b.suche ? ", " + dz.modelData.pfad.replace(/\/[^/]*$/, "") : "") }
-                        T { id: rechts; anchors { right: parent.right; rightMargin: 36; verticalCenter: parent.verticalCenter } text: dz.modelData.groesse + (h.einzeln || dz.modelData.ordner ? "" : "   " + dz.modelData.geaendert); color: F.neben; font.pixelSize: 12 }
+                        T { visible: h.einzeln; x: 66; y: 26; width: rechts.x - x - 10; elide: Text.ElideMiddle; color: F.neben; font.pixelSize: 12; text: "Gesichert " + dz.modelData.vom + (h.b.suche ? ", " + dz.modelData.pfad.replace(/\/[^/]*$/, "") : "") }
+                        T { id: rechts; anchors { right: parent.right; rightMargin: 36; verticalCenter: parent.verticalCenter } text: dz.modelData.groesse + (h.einzeln || dz.modelData.ordner ? "" : "   " + dz.modelData.geaendert); color: F.neben; font.pixelSize: 13 }
                         Z { visible: dz.modelData.ordner && !h.einzeln; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } width: 13; height: 13; zeichen: "vor"; farbe: F.neben }
                         MouseArea {
                             id: dm
@@ -104,7 +104,7 @@ Item {
                 spacing: 10
                 Knopf { betont: true; enabled: h.zahl > 0 && !D.w.lauf; text: h.zahl > 1 ? h.zahl + " Dinge zurückholen" : "Zurückholen"; onClicked: { if (h.einzeln) D.nimmStand(h.gewaehlt[h.pfade()[0]]); h.holen(h.pfade()); } }
                 Knopf { visible: !h.einzeln; enabled: h.alles().length > 0 && !D.w.lauf; text: "Alles zurückholen"; onClicked: h.holen(h.alles()) }
-                Absatz { color: F.neben; font.pixelSize: 12; text: h.zahl ? "" : "Kreuze an, was du wiederhaben möchtest." }
+                Absatz { color: F.neben; font.pixelSize: 13; text: h.zahl ? "" : "Kreuze an, was du wiederhaben möchtest." }
             }
         }
     }

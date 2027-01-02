@@ -9,13 +9,13 @@ Button {
     property string bild: ""
     padding: 6
     leftPadding: zahl !== "" ? 6 : 11
-    rightPadding: 11
+    rightPadding: 12
     Accessible.name: zahl !== "" ? zahl + ": " + text : text
     Accessible.checkable: true
     Accessible.checked: gewaehlt
     contentItem: Row {
         spacing: 6
-        Rectangle { visible: m.zahl !== ""; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: Thema.akzenttext; Schrift { anchors.centerIn: parent; text: m.zahl; font.pixelSize: 11; font.weight: Font.Bold; color: Thema.akzent } }
+        Rectangle { visible: m.zahl !== ""; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: Thema.akzenttext; Schrift { anchors.centerIn: parent; text: m.zahl; font.pixelSize: 12; font.weight: Font.Bold; color: Thema.akzent } }
         Bild { visible: m.bild !== ""; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; zeichen: m.bild; farbe: m.gewaehlt ? Thema.akzenttext : Thema.text }
         Schrift { visible: text !== ""; anchors.verticalCenter: parent.verticalCenter; text: m.text; font.pixelSize: 13; color: m.gewaehlt ? Thema.akzenttext : Thema.text }
     }

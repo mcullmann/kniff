@@ -11,7 +11,7 @@ ColumnLayout {
     readonly property var w: D.w
     function leere() { ziel = null; andere = false; adresse.text = ""; schluessel.text = ""; }
     function merke() { if (adresse.text.trim()) o.ziel = { art: "fern", ort: adresse.text, umgebung: schluessel.text }; else if (o.ziel && o.ziel.art === "fern") o.ziel = null; }
-    spacing: 9
+    spacing: 8
     Timer { interval: 2500; running: o.visible; repeat: true; triggeredOnStart: true; onTriggered: D.sucheLaufwerke() }
     Connections { target: D; function onGewaehlt(wofuer, pfad) { if (wofuer === "ort" && o.visible) o.ziel = { art: "ordner", pfad: pfad, name: pfad.split("/").pop() }; } }
 
@@ -34,7 +34,7 @@ ColumnLayout {
             onGeklickt: o.ziel = { art: "laufwerk", uuid: modelData.uuid, name: modelData.name }
         }
     }
-    Absatz { visible: o.w.laufwerke.length > 0 && !o.suche; color: F.neben; font.pixelSize: 12; text: "Was schon auf der Platte ist, bleibt unberührt. Rastona legt nur einen neuen Ordner „Rastona-Backup“ an." }
+    Absatz { visible: o.w.laufwerke.length > 0 && !o.suche; color: F.neben; font.pixelSize: 13; text: "Was schon auf der Platte ist, bleibt unberührt. Rastona legt nur einen neuen Ordner „Rastona-Backup“ an." }
     Taster { visible: !o.andere; Layout.leftMargin: -8; zeichen: "mehr"; wort: "Anderer Ort"; onClicked: o.andere = true }
     Wahl {
         visible: o.andere
@@ -50,9 +50,9 @@ ColumnLayout {
         Feld { id: adresse; Layout.fillWidth: true; placeholderText: "sftp:name@server:/backup  ·  rest:https://…  ·  s3:…  ·  b2:…  ·  rclone:…"; onTextChanged: o.merke() }
         Rectangle {
             Layout.fillWidth: true; implicitHeight: 62; radius: F.klein; color: F.karte; border.width: schluessel.activeFocus ? 2 : 1; border.color: schluessel.activeFocus ? F.akzent : F.linie
-            TextEdit { id: schluessel; anchors { fill: parent; margins: 9 } clip: true; color: F.text; font.family: "monospace"; font.pixelSize: 12; selectByMouse: true; onTextChanged: o.merke() }
-            T { visible: schluessel.text === ""; x: 9; y: 9; color: F.neben; font.pixelSize: 12; text: "Zugangsdaten, je Zeile NAME=WERT, zum Beispiel AWS_ACCESS_KEY_ID=…" }
+            TextEdit { id: schluessel; anchors { fill: parent; margins: 8 } clip: true; color: F.text; font.family: "monospace"; font.pixelSize: 13; selectByMouse: true; onTextChanged: o.merke() }
+            T { visible: schluessel.text === ""; x: 9; y: 9; color: F.neben; font.pixelSize: 13; text: "Zugangsdaten, je Zeile NAME=WERT, zum Beispiel AWS_ACCESS_KEY_ID=…" }
         }
-        Absatz { color: F.neben; font.pixelSize: 12; text: "Adresse und Zugangsdaten kommen in den Schlüsselbund. Bei sftp meldet sich dein SSH-Schlüssel an; verbinde dich vorher einmal im Terminal." }
+        Absatz { color: F.neben; font.pixelSize: 13; text: "Adresse und Zugangsdaten kommen in den Schlüsselbund. Bei sftp meldet sich dein SSH-Schlüssel an; verbinde dich vorher einmal im Terminal." }
     }
 }

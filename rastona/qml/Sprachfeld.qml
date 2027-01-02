@@ -68,7 +68,7 @@ Window {
                 visible: fenster.s.text !== ""
                 Layout.fillWidth: true
                 implicitHeight: Math.min(inhalt.implicitHeight, 300)
-                Schrift { id: inhalt; width: rolle.availableWidth; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 17; text: fenster.s.text }
+                Schrift { id: inhalt; width: rolle.availableWidth; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 16; text: fenster.s.text }
             }
             Sprachbeispiele { visible: fenster.s.art === "hilfe"; Layout.fillWidth: true }
             Repeater {
@@ -83,7 +83,7 @@ Window {
                     contentItem: RowLayout {
                         spacing: 10
                         Rectangle {
-                            implicitWidth: 24; implicitHeight: 24; radius: 6; color: Thema.akzent
+                            implicitWidth: 24; implicitHeight: 24; radius: 8; color: Thema.akzent
                             Schrift { anchors.centerIn: parent; text: wahl.index + 1; color: Thema.akzenttext; font.weight: Font.Bold }
                         }
                         Schrift { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: wahl.modelData }

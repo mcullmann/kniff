@@ -74,13 +74,13 @@ Window {
         Keys.onSpacePressed: gewaehlt()
         RowLayout {
             anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
-            spacing: 14
+            spacing: 12
             Z { zeichen: wk.zeichen; farbe: F.akzentwort; width: 26; height: 26 }
             ColumnLayout {
                 id: spalte
                 spacing: 2
                 Absatz { text: wk.name; font.weight: Font.DemiBold }
-                Absatz { visible: text !== ""; text: wk.text; color: F.neben; font.pixelSize: 12 }
+                Absatz { visible: text !== ""; text: wk.text; color: F.neben; font.pixelSize: 13 }
             }
             T { visible: text !== ""; text: wk.rechts; color: F.neben }
         }
@@ -94,7 +94,7 @@ Window {
         Rectangle {
             visible: lb.prozent >= 0
             width: parent.width * Math.max(lb.prozent, 2) / 100; height: 8; radius: 4; color: F.akzent
-            Behavior on width { NumberAnimation { duration: 250 } }
+            Behavior on width { NumberAnimation { duration: F.dauer * 1.6; easing.type: Easing.InOutQuad } }
         }
         Rectangle {
             visible: lb.prozent < 0
@@ -126,7 +126,7 @@ Window {
         Rectangle {
             id: kasten
             anchors.verticalCenter: parent.verticalCenter
-            width: 20; height: 20; radius: 5
+            width: 20; height: 20; radius: 4
             color: wahl.an ? F.akzent : "transparent"; border.color: wahl.an ? F.akzent : F.neben
             Z { visible: wahl.an; anchors.centerIn: parent; width: 14; height: 14; zeichen: "haken"; farbe: F.akzenttext; strich: 2.6 }
         }
@@ -134,9 +134,9 @@ Window {
             id: worte
             anchors { left: kasten.right; leftMargin: 12; right: masse.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
             T { width: parent.width; text: wahl.text; font.pixelSize: 14 }
-            T { width: parent.width; visible: text !== ""; text: wahl.hilfe; color: F.neben; font.pixelSize: 12; wrapMode: Text.Wrap }
+            T { width: parent.width; visible: text !== ""; text: wahl.hilfe; color: F.neben; font.pixelSize: 13; wrapMode: Text.Wrap }
         }
-        T { id: masse; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: wahl.rechts; color: F.neben; font.pixelSize: 12 }
+        T { id: masse; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: wahl.rechts; color: F.neben; font.pixelSize: 13 }
         MouseArea { anchors.fill: parent; onClicked: wahl.geklickt() }
     }
 
@@ -151,7 +151,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
 
             // ---- Welche Platte?
             Titel { visible: fenster.stand === "platten"; text: "Dateien von Windows holen" }
@@ -188,7 +188,7 @@ Window {
                 Schritt { nr: 1; text: "Öffne am Handy oder hier die Seite aka.ms/myrecoverykey" }
                 Schritt { nr: 2; text: "Melde dich mit dem Microsoft-Konto an, das du unter Windows benutzt hast." }
                 Schritt { nr: 3; text: "Tippe die 48 Ziffern ab. Striche und Leerzeichen sind egal." }
-                Absatz { color: F.neben; font.pixelSize: 12; text: "Manche haben den Schlüssel ausgedruckt oder auf einem Stick gespeichert. Bei einem Rechner aus der Schule oder Firma hat ihn die Technik dort." }
+                Absatz { color: F.neben; font.pixelSize: 13; text: "Manche haben den Schlüssel ausgedruckt oder auf einem Stick gespeichert. Bei einem Rechner aus der Schule oder Firma hat ihn die Technik dort." }
             }
             Feld {
                 id: schluessel
@@ -201,7 +201,7 @@ Window {
                 Accessible.name: "Wiederherstellungsschlüssel"
                 onAccepted: D.schluessel(text)
             }
-            Absatz { visible: fenster.stand === "schluessel"; color: F.neben; font.pixelSize: 12; text: "Rastona merkt sich den Schlüssel nicht." }
+            Absatz { visible: fenster.stand === "schluessel"; color: F.neben; font.pixelSize: 13; text: "Rastona merkt sich den Schlüssel nicht." }
 
             // ---- Öffnen
             Titel { visible: fenster.stand === "oeffnen"; text: "Rastona sieht nach, was da ist …" }
@@ -260,7 +260,7 @@ Window {
                         Knopf { required property var modelData; text: modelData.name; betont: modelData.id === w.ziel; onClicked: D.stelle("ziel", modelData.id) }
                     }
                 }
-                Absatz { visible: w.markenDefekt !== ""; color: F.neben; font.pixelSize: 12; text: "Nicht lesbar: Lesezeichen aus " + w.markenDefekt }
+                Absatz { visible: w.markenDefekt !== ""; color: F.neben; font.pixelSize: 13; text: "Nicht lesbar: Lesezeichen aus " + w.markenDefekt }
             }
             Repeater {
                 model: fenster.stand === "auswahl" ? w.fremd : []
@@ -317,7 +317,7 @@ Window {
                         required property var modelData
                         spacing: 0
                         T { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideMiddle }
-                        T { Layout.fillWidth: true; text: modelData.grund; color: F.neben; font.pixelSize: 12 }
+                        T { Layout.fillWidth: true; text: modelData.grund; color: F.neben; font.pixelSize: 13 }
                     }
                 }
                 Absatz { visible: w.lueckenzahl > w.luecken.length; color: F.neben; text: "Die anderen stehen im Bericht." }

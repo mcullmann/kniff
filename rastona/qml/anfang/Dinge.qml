@@ -8,7 +8,7 @@ Blatt {
     readonly property bool allein: dinge.length === 1
     Column {
         width: feld.width - 12
-        spacing: 14
+        spacing: 12
         Repeater {
             model: feld.dinge
             Flaeche {

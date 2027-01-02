@@ -24,11 +24,11 @@ AbstractButton {
     background: Rectangle {
         radius: F.klein
         color: k.betont ? Qt.lighter(F.akzent, k.down ? .92 : k.hovered ? 1.1 : 1) : Qt.alpha(F.wahl, k.an ? 1 : 0)
-        Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+        Behavior on color { ColorAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } }
         Rectangle {     // Maus: eigene Lage, denn Schrift- und Flächenfarbe ineinander überzublenden blitzt dunkel auf
             anchors.fill: parent; radius: parent.radius
             color: Qt.alpha(F.text, k.betont || k.an ? 0 : k.down ? .15 : k.hovered ? .09 : 0)
-            Behavior on color { ColorAnimation { duration: F.dauer / 2 } }
+            Behavior on color { ColorAnimation { duration: F.dauer / 2; easing.type: Easing.InOutQuad } }
         }
         Rectangle {     // Licht auf der Oberkante
             visible: k.betont
@@ -41,7 +41,7 @@ AbstractButton {
         Row {
             id: reihe
             anchors.centerIn: parent
-            spacing: 7
+            spacing: 8
             Z { visible: k.zeichen; zeichen: k.zeichen; farbe: k.schrift; anchors.verticalCenter: parent.verticalCenter; scale: k.down ? .9 : 1 }
             T { visible: k.wort; text: k.wort; color: k.schrift; font.weight: k.betont ? Font.DemiBold : Font.Normal; anchors.verticalCenter: parent.verticalCenter }
             Z { visible: k.klappt; zeichen: "runter"; width: 11; height: 11; farbe: k.schrift; strich: 2.4; opacity: .7; anchors.verticalCenter: parent.verticalCenter }

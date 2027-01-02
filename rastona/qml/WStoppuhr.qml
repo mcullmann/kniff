@@ -40,7 +40,7 @@ ColumnLayout {
             required property int index
             readonly property int nr: feld.runden.length - 1 - index
             Schrift { Layout.fillWidth: true; text: "Runde " + (r.nr + 1); font.pixelSize: 13; color: Thema.neben }
-            Schrift { visible: r.nr === feld.beste; text: "schnellste"; font.pixelSize: 12; color: Thema.neben }
+            Schrift { visible: r.nr === feld.beste; text: "schnellste"; font.pixelSize: 13; color: Thema.neben }
             Schrift { text: feld.text(feld.runden[r.nr] || 0); font.pixelSize: 13; font.weight: r.nr === feld.beste ? Font.DemiBold : Font.Normal }
         }
     }

@@ -96,7 +96,7 @@ Window {
     }
     component Code: Rectangle {
         property alias source: muster.source
-        implicitWidth: 236; implicitHeight: width; radius: 10; color: "white"
+        implicitWidth: 236; implicitHeight: width; radius: 8; color: "white"
         border.color: F.linie
         Accessible.role: Accessible.Graphic
         Accessible.name: "QR-Code für die Kamera des Handys"
@@ -157,7 +157,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
 
             Karte {
                 visible: w.zeile !== ""
@@ -197,7 +197,7 @@ Window {
                     wichtig: true
                     Fett { text: "„" + anfrage.modelData.name + "“ möchte sich verbinden" }
                     Absatz { text: anfrage.modelData.code ? (anfrage.modelData.rechner ? "Steht auf dem anderen Rechner derselbe Code?" : "Steht auf dem Handy derselbe Code?") : anfrage.modelData.rechner ? "Gehört der Rechner dir?" : "Ist das dein Handy?" }
-                    T { visible: text !== ""; text: anfrage.modelData.code; font.pixelSize: 26; font.weight: Font.Bold; font.letterSpacing: 3 }
+                    T { visible: text !== ""; text: anfrage.modelData.code; font.pixelSize: 24; font.weight: Font.Bold; font.letterSpacing: 3 }
                     Row {
                         spacing: 10
                         Knopf { text: "Ja, verbinden"; betont: true; onClicked: D.antworte(anfrage.modelData.id, true) }
@@ -257,7 +257,7 @@ Window {
             Firewallkarte { visible: fenster.seite === "teilen" && w.firewall !== "" }
             RowLayout {
                 visible: fenster.seite === "teilen" && w.netz
-                spacing: 22
+                spacing: 24
                 Code { Layout.alignment: Qt.AlignTop; source: w.code }
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop
@@ -380,7 +380,7 @@ Window {
                 Neben { visible: fenster.rechner; text: "Mit Windows: Hole im Microsoft Store das Programm „KDE Connect“ und öffne es. Fragt Windows nach der Firewall, erlaube private Netzwerke." }
                 RowLayout {
                     visible: !fenster.rechner
-                    spacing: 14
+                    spacing: 12
                     Code { implicitWidth: 150; source: D.laeden[fenster.apfel ? "iphone" : "android"].bild }
                     Neben { text: fenster.apfel ? "App Store" : "Google Play. Ohne Google gibt es sie auch bei F-Droid." }
                 }
@@ -402,7 +402,7 @@ Window {
                             Knopf { visible: nachbar.modelData.wartet; text: "Abbrechen"; onClicked: D.antworte(nachbar.modelData.id, false) }
                         }
                         Absatz { visible: nachbar.modelData.wartet; text: (nachbar.modelData.rechner ? "Nimm die Anfrage jetzt am anderen Rechner an." : "Nimm die Anfrage jetzt auf dem Handy an.") + (nachbar.modelData.code ? " Dort muss derselbe Code stehen:" : "") }
-                        T { visible: nachbar.modelData.wartet && text !== ""; text: nachbar.modelData.code; font.pixelSize: 26; font.weight: Font.Bold; font.letterSpacing: 3 }
+                        T { visible: nachbar.modelData.wartet && text !== ""; text: nachbar.modelData.code; font.pixelSize: 24; font.weight: Font.Bold; font.letterSpacing: 3 }
                     }
                 }
             }
@@ -571,7 +571,7 @@ Window {
             }
             ColumnLayout {
                 visible: fenster.android && w.bild.programm && !fenster.bildlaeuft
-                spacing: 14
+                spacing: 12
                 Schritt {
                     nr: 1; getan: ["da", "frage", "warte", "rechte", "aus"].includes(w.bild.lage)
                     text: "Stecke dein Android-Handy mit dem Kabel an und entsperre es."

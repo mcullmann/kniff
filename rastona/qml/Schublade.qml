@@ -17,7 +17,7 @@ FocusScope {
     function nimm(i) { if (zeilen[i]) Ideen.schubladeFuellen(zeilen[i].was); }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 14
+        anchors.margins: 12
         spacing: 8
         Ueberschrift { text: "Was soll in die Schublade?" }
         Schrift {

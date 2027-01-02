@@ -24,12 +24,12 @@ ColumnLayout {
         property string ziel
         property string bereich
         property string zustand
-        spacing: 9
+        spacing: 8
         HoverHandler { id: maus }
         Rectangle { implicitWidth: 12; implicitHeight: 12; radius: 6; color: d.zustand === "active" ? "#2ba56b" : ["failed", "fehlt"].includes(d.zustand) ? "#e0533d" : Qt.alpha(Thema.text, .35) }
         Schrift { Layout.fillWidth: true; text: feld.kurz(d.ziel); elide: Text.ElideMiddle }
-        Schrift { visible: !feld.karte.einstellen; text: (feld.worte[d.zustand] || d.zustand) + (d.bereich === "user" ? ", eigener" : ""); font.pixelSize: 12; color: Thema.neben }
-        Bildknopf { visible: !feld.karte.einstellen && d.zustand !== "fehlt"; opacity: maus.hovered || activeFocus ? 1 : 0; bild: "neustart"; groesse: 14; padding: 5; text: feld.kurz(d.ziel) + " neu starten"; onClicked: Widgets.dienstNeu(d.ziel, d.bereich) }
+        Schrift { visible: !feld.karte.einstellen; text: (feld.worte[d.zustand] || d.zustand) + (d.bereich === "user" ? ", eigener" : ""); font.pixelSize: 13; color: Thema.neben }
+        Bildknopf { visible: !feld.karte.einstellen && d.zustand !== "fehlt"; opacity: maus.hovered || activeFocus ? 1 : 0; bild: "neustart"; groesse: 14; padding: 6; text: feld.kurz(d.ziel) + " neu starten"; onClicked: Widgets.dienstNeu(d.ziel, d.bereich) }
         Sicher { visible: feld.karte.einstellen; text: "Entfernen"; onJa: feld.karte.setze("liste", feld.liste.filter(z => z.ziel !== d.ziel || z.bereich !== d.bereich)) }
     }
     spacing: 4

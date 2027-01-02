@@ -24,8 +24,8 @@ Uebung {
             opacity: da ? 1 : 0
             scale: da ? 1 : 1.4
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Thema.dauer } }
-            Behavior on scale { NumberAnimation { duration: Thema.dauer } }
+            Behavior on opacity { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
+            Behavior on scale { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             Rectangle { x: 41; y: 96; width: 2; height: 34; color: Qt.alpha(Thema.text, .6) }
             Rectangle {
                 width: 84; height: 98; radius: 42

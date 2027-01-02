@@ -50,7 +50,7 @@ ColumnLayout {
         spacing: 6
         Repeater {
             model: feld.zeiten
-            Knopf { required property int modelData; text: modelData % 60 ? feld.text(modelData) : modelData / 60 + " Min."; padding: 5; leftPadding: 8; rightPadding: 8; onClicked: feld.tu("los", modelData) }
+            Knopf { required property int modelData; text: modelData % 60 ? feld.text(modelData) : modelData / 60 + " Min."; padding: 6; leftPadding: 8; rightPadding: 8; onClicked: feld.tu("los", modelData) }
         }
     }
 }

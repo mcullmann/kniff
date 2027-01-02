@@ -45,7 +45,7 @@ Item {
         width: 20; height: 20; radius: 10
         color: rad.hs ? Qt.hsva(rad.hs[0] / 360, rad.hs[1] / 100, 1, 1) : "white"
         border { width: 3; color: "white" }
-        Rectangle { anchors { fill: parent; margins: -1 } radius: 11; color: "transparent"; border.color: "#66000000" }
+        Rectangle { anchors { fill: parent; margins: -1 } radius: 12; color: "transparent"; border.color: "#66000000" }
     }
     MouseArea {
         anchors.fill: parent

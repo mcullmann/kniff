@@ -40,7 +40,7 @@ ColumnLayout {
         Row {
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; margins: 6 }
             opacity: maus.hovered || Array.from(children).some(g => g.k && g.k.activeFocus) ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Thema.dauer } }
+            Behavior on opacity { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             component Griff: Rectangle { property alias k: k; width: 34; height: 30; radius: 8; color: "#a0101418"; Bildknopf { id: k; anchors.fill: parent; groesse: 16; padding: 6; farbe: "#ffffff" } }
             spacing: 4
             Griff { k.bild: "zurueck"; k.text: "Voriges Bild"; k.onClicked: feld.blaettere(-1) }
@@ -56,5 +56,5 @@ ColumnLayout {
         onGedrueckt: Widgets.ordnerWaehlen(feld.karte.kennung, "ordner")
     }
     Knopf { visible: feld.karte.einstellen || !!feld.karte.daten.fehler; text: "Ordner mit Bildern wählen"; bild: "ordner"; onClicked: Widgets.ordnerWaehlen(feld.karte.kennung, "ordner") }
-    Schrift { visible: feld.karte.einstellen && text !== ""; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pixelSize: 12; color: Thema.neben; text: feld.karte.o.ordner }
+    Schrift { visible: feld.karte.einstellen && text !== ""; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pixelSize: 13; color: Thema.neben; text: feld.karte.o.ordner }
 }

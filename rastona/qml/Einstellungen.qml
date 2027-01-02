@@ -33,5 +33,6 @@ Window {
         sourceComponent: Rahmen {}
         onLoaded: { item.gehe(fenster.seite, fenster.option); item.forceActiveFocus(); }
     }
+    onClosing: Widgets.verklinge(fenster, true)
     onVisibleChanged: if (!visible) Auskunft.zeige([])
 }

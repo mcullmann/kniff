@@ -19,7 +19,7 @@ ColumnLayout {
             ColumnLayout {
                 spacing: 0
                 Schrift { Layout.fillWidth: true; elide: Text.ElideMiddle; textFormat: Text.PlainText; text: zeile.modelData.name }
-                Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; font.pixelSize: 12; color: Thema.neben; text: zeile.modelData.fehler }
+                Schrift { visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; font.pixelSize: 13; color: Thema.neben; text: zeile.modelData.fehler }
             }
             Umschalter {
                 text: "darf ändern"
@@ -27,7 +27,7 @@ ColumnLayout {
                 Accessible.name: "Die KI darf in " + zeile.modelData.name + " etwas ändern"
                 onToggled: Ki.nurLesen(zeile.modelData.id, !checked)
             }
-            Bildknopf { bild: "zu"; groesse: 15; padding: 7; text: zeile.modelData.name + " nicht mehr erlauben"; onClicked: Ki.ordner(zeile.modelData.id, false) }
+            Bildknopf { bild: "zu"; groesse: 15; padding: 8; text: zeile.modelData.name + " nicht mehr erlauben"; onClicked: Ki.ordner(zeile.modelData.id, false) }
         }
     }
     Schrift { visible: feld.s.ordner.length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Thema.neben; text: "Noch kein Ordner dabei." }

@@ -179,7 +179,7 @@ class Bemalen(QObject):
         except (ValueError, TypeError, KeyError):
             s = skins.fertig(grund, {}, skins.stark(e))
         f = dateiverwalter.farben(s)
-        self.farben_ = {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
+        self.farben_ = {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": skins.tempo(s, e), "schrift": self.schrift, "ordner": f["akzent"]}
         self.bastler = e["system"].get("rastona.erweitert") is True
         g, o = e["system"].get("foto.guete", 90), e["system"].get("foto.ordner", "")
         self.guete, self.fotoordner = g if type(g) is int and 30 <= g <= 100 else 90, o if isinstance(o, str) else ""
@@ -890,6 +890,8 @@ def main(a):
     app.setFont(schrift)
     Blatt.herr = d
     qmlRegisterType(Blatt, "Rastona.Bemalen", 1, 0, "Blatt")
+    from . import gleiten
+    gleiten.klinge_aus(app)
     maschine = QQmlApplicationEngine()
     maschine.addImageProvider("datei", dateibilder.Dateibilder())
     maschine.rootContext().setContextProperty("D", d)

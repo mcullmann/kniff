@@ -11,6 +11,10 @@ Window {
     property var anker: null            // Rechteck des Knopfs, zu dem die Klappe gehört, falls es einen gibt
     property bool auf: false
     property bool warAktiv: false
+    // Die Bewegung beginnt erst, wenn das Fenster wirklich zu sehen ist. Sonst wäre sie vorbei, bevor das erste Bild steht, und es spränge auf.
+    property real da: 0                 // 0 bis 1
+    onFrameSwapped: if (auf && da === 0 && !auftritt.running) auftritt.start()
+    NumberAnimation { id: auftritt; target: fenster; property: "da"; from: 0; to: 1; duration: Thema.dauer; easing { type: Easing.BezierSpline; bezierCurve: Thema.kurve } }
     signal weg()
     default property alias inhalt: buehne.data
     readonly property alias flaeche: kasten
@@ -21,9 +25,10 @@ Window {
     readonly property int abstand: lage.schwebend || ort ? 8 : 0
     property var ort: null              // statt an der Leiste: { frei, maus, x, y }; neben der Maus oder in der Mitte dieses Bildschirms
     // Vergrößert wird nur so weit, dass auf kleinen Bildschirmen nichts abgeschnitten wird. Was ohnehin alles ausfüllt (9999), ordnet sich selbst.
+    property bool rollt: false          // ihr Inhalt lässt sich rollen: Große Schrift bleibt groß, auch wenn dann weniger zugleich zu sehen ist
     readonly property real mass: {
         const f = ort ? ort.frei : lage.frei, rand = ort ? 16 : 2 * abstand;
-        return Thema.mass <= 1 ? 1 : Math.max(1, Math.min(Thema.mass, breite > 9000 ? 9 : (f.width - rand) / breite, hoehe > 9000 ? 9 : (f.height - rand) / hoehe));
+        return Thema.mass <= 1 ? 1 : Math.max(1, Math.min(Thema.mass, breite > 9000 ? 9 : (f.width - rand) / breite, hoehe > 9000 || rollt ? 9 : (f.height - rand) / hoehe));
     }
     readonly property int weit: Math.ceil(breite * mass)
     readonly property int hoch: Math.ceil(hoehe * mass)
@@ -65,7 +70,8 @@ Window {
         if (!weich || ort || !quer) return i;
         return Qt.rect(Math.max(f.x, Math.min(i.x + i.width - b, f.x + f.width - b)), lage.seite === "oben" ? i.y : f.y, b, lage.seite === "oben" ? f.y + f.height - i.y : i.y + i.height - f.y);
     }
-    readonly property rect tastbar: weich ? Qt.rect(innen.x - soll.x, innen.y - soll.y, innen.width, innen.height) : Qt.rect(0, 0, soll.width, soll.height)
+    readonly property rect tastbar: weich ? Qt.rect(innen.x - soll.x - luft("l"), innen.y - soll.y - luft("o"), innen.width + luft("l") + luft("r"), innen.height + luft("o") + luft("u"))      // mit Schatten: Hier wird auch das Bild beschnitten
+        : Qt.rect(0, 0, soll.width, soll.height)
     onTastbarChanged: melde()
     onVisibleChanged: if (visible) melde()
     property bool geformt: false
@@ -82,17 +88,22 @@ Window {
     function richte() {
         if (x !== soll.x || y !== soll.y || width !== soll.width || height !== soll.height) Widgets.setzeOrt(fenster, soll.x, soll.y, soll.width, soll.height);
     }
-    onSollChanged: { richte(); nachher.restart(); }
+    // Geht die Klappe zu, ändert sich ihr Maß, kurz bevor sie weg ist. Darum erst rechnen lassen, dann nur eine offene umlegen.
+    onSollChanged: Qt.callLater(folge)
+    function folge() { if (auf) { richte(); nachher.restart(); } }
     onWidthChanged: nachher.restart()
     onHeightChanged: nachher.restart()
     onAufChanged: {
         warAktiv = false;
+        auftritt.stop();
+        da = 0;
         eingewoehnt.fertig = false;
-        richte();
+        if (auf) richte();
+        else if (visible) Widgets.verklinge(fenster);
         visible = auf;
-        nachher.restart();
+        if (auf) nachher.restart();
     }
-    Timer { id: nachher; interval: 40; onTriggered: fenster.richte() }
+    Timer { id: nachher; interval: 40; onTriggered: if (fenster.auf) fenster.richte() }
     onActiveChanged: {
         if (active) {
             warAktiv = true;
@@ -108,12 +119,13 @@ Window {
         fest: fenster.fest
         ecke: fenster.fest && Thema.guss ? 0 : Thema.radius
         ort: Qt.point(fenster.innen.x - fenster.lage.schirm.x, fenster.innen.y - fenster.lage.schirm.y)
-        opacity: fenster.auf ? 1 : 0
+        opacity: Math.max(.004, fenster.da)        // ganz durchsichtig würde es nicht vorbereitet
+        // Sie kommt ein kleines Stück aus der Richtung, in der die Leiste liegt.
         transform: Translate {
-            y: fenster.auf ? 0 : (fenster.lage.seite === "oben" ? -14 : fenster.quer ? 14 : 0)
-            Behavior on y { NumberAnimation { duration: Thema.dauer; easing.type: Easing.OutCubic } }
+            readonly property real weg: 12 * (1 - fenster.da)
+            x: fenster.ort || fenster.quer ? 0 : fenster.lage.seite === "links" ? -weg : weg
+            y: fenster.ort ? weg / 2 : !fenster.quer ? 0 : fenster.lage.seite === "oben" ? -weg : weg
         }
-        Behavior on opacity { enabled: fenster.auf; NumberAnimation { duration: Thema.dauer / 2 } }
         Item {
             id: buehne
             width: Math.min(fenster.breite, parent.width / fenster.mass)

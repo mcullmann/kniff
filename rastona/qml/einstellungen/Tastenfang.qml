@@ -21,7 +21,7 @@ Popup {
     C.Overlay.modal: Rectangle { color: "#80000000" }
     contentItem: ColumnLayout {
         spacing: 16
-        Schrift { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 18; font.weight: Font.DemiBold; textFormat: Text.PlainText; text: fang.f.aktion ? Werk.aktionsname(fang.f.aktion) : "" }
+        Schrift { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 20; font.weight: Font.DemiBold; textFormat: Text.PlainText; text: fang.f.aktion ? Werk.aktionsname(fang.f.aktion) : "" }
         Row {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 34

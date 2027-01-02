@@ -21,7 +21,7 @@ FocusScope {
     Rollfeld {
         id: rolle
         anchors.fill: parent
-        anchors.margins: 18
+        anchors.margins: 16
         ColumnLayout {
             id: spalte
             width: rolle.availableWidth
@@ -78,7 +78,7 @@ FocusScope {
                     Rollfeld {
                         id: vorschaurolle
                         anchors { fill: parent; margins: 8 }
-                        Schrift { id: vorschau; width: vorschaurolle.availableWidth; wrapMode: Text.Wrap; font.pixelSize: 12; textFormat: Text.PlainText; text: fragen.ganz ? feld.f.text : feld.f.text.slice(0, 600) + (feld.f.text.length > 600 ? " …" : "") }
+                        Schrift { id: vorschau; width: vorschaurolle.availableWidth; wrapMode: Text.Wrap; font.pixelSize: 13; textFormat: Text.PlainText; text: fragen.ganz ? feld.f.text : feld.f.text.slice(0, 600) + (feld.f.text.length > 600 ? " …" : "") }
                     }
                 }
                 Rectangle {
@@ -141,7 +141,7 @@ FocusScope {
                             width: runde.width
                             readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText
                             color: Thema.text; selectionColor: Thema.akzent; selectedTextColor: Thema.akzenttext
-                            font.family: Thema.schriftart; font.pixelSize: 15
+                            font.family: Thema.schriftart; font.pixelSize: 16
                             text: runde.modelData.antwort
                         }
                         Flow {
@@ -201,7 +201,7 @@ FocusScope {
                     implicitHeight: auszug.implicitHeight + 16
                     radius: Thema.ecke
                     color: Thema.feld
-                    Schrift { id: auszug; anchors { fill: parent; margins: 8 } wrapMode: Text.WrapAnywhere; font.pixelSize: 12; textFormat: Text.PlainText; text: feld.s.absturz.text || "" }
+                    Schrift { id: auszug; anchors { fill: parent; margins: 8 } wrapMode: Text.WrapAnywhere; font.pixelSize: 13; textFormat: Text.PlainText; text: feld.s.absturz.text || "" }
                 }
                 Schrift { visible: feld.s.antwort !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: feld.s.antwort }
                 RowLayout {

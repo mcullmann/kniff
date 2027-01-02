@@ -60,7 +60,7 @@ Uebung {
                 color: war ? "#4aa96c" : "#ff8a4c"
                 border.width: maus.containsMouse || feld.wahl === modelData.id ? 4 : 2
                 border.color: "#ffffff"
-                Schrift { anchors.centerIn: parent; text: punkt.index + 1; color: "#ffffff"; font.pixelSize: 17; font.weight: Font.Bold }
+                Schrift { anchors.centerIn: parent; text: punkt.index + 1; color: "#ffffff"; font.pixelSize: 16; font.weight: Font.Bold }
                 MouseArea { id: maus; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; Accessible.role: Accessible.Button; Accessible.name: punkt.modelData.name
                             onClicked: { feld.wahl = punkt.modelData.id; if (!punkt.war) feld.gesehen = feld.gesehen.concat([punkt.modelData.id]); } }
             }
@@ -73,7 +73,7 @@ Uebung {
         anchors.verticalCenter: parent.verticalCenter
         Rollfeld {
             id: rolle
-            anchors { fill: parent; margins: 18 }
+            anchors { fill: parent; margins: 16 }
             Column {
                 width: rolle.width - 10
                 spacing: 10

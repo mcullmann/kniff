@@ -16,8 +16,8 @@ Item {
     z: getragen ? 5 : 1
     scale: getragen ? 1.08 : 1
     function heim() { x = Qt.binding(() => zuhause.x); y = Qt.binding(() => zuhause.y); }
-    Behavior on x { enabled: !griff.pressed; NumberAnimation { duration: Thema.dauer } }
-    Behavior on y { enabled: !griff.pressed; NumberAnimation { duration: Thema.dauer } }
+    Behavior on x { enabled: !griff.pressed; NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
+    Behavior on y { enabled: !griff.pressed; NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
     Rectangle { anchors.fill: parent; radius: 8; color: Qt.alpha(Thema.akzent, ding.getragen ? .35 : griff.containsMouse ? .2 : 0) }
     Bild { anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 50; height: 50; zeichen: ding.bild; farbe: ding.farbe }
     Satz { y: 64; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: ding.name; px: 15; wrapMode: Text.NoWrap; elide: Text.ElideRight }

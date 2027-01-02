@@ -61,7 +61,7 @@ Window {
         x: 32; y: 26
         width: parent.width - 64
         spacing: 6
-        Ueberschrift { width: parent.width; text: fenster.kopf[0]; font.pixelSize: 27; wrapMode: Text.WordWrap }
+        Ueberschrift { width: parent.width; text: fenster.kopf[0]; font.pixelSize: 24; wrapMode: Text.WordWrap }
         Schrift { width: parent.width; visible: text !== ""; text: fenster.kopf[1]; font.pixelSize: 16; color: Thema.neben; wrapMode: Text.WordWrap }
     }
     Loader {
@@ -70,7 +70,7 @@ Window {
         sourceComponent: ({ skin: skin, netz: netz, tasten: tasten, dateien: dateien, fertig: ende })[fenster.seite] || null
         opacity: 0
         onLoaded: { opacity = 0; erscheine.restart(); }
-        NumberAnimation { id: erscheine; target: inhalt; property: "opacity"; to: 1; duration: Thema.dauer }
+        NumberAnimation { id: erscheine; target: inhalt; property: "opacity"; to: 1; duration: Thema.dauer; easing.type: Easing.InOutQuad }
     }
     Component { id: skin; Skinwahl { onWeiter: fenster.gehe(fenster.nr + 1) } }
     Component { id: netz; Rollfeld { id: rolle; Wlan { width: rolle.width - 10; titel: "" } } }
@@ -80,7 +80,7 @@ Window {
 
     RowLayout {
         id: unten
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 32; rightMargin: 32; bottomMargin: 22 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 32; rightMargin: 32; bottomMargin: 24 }
         height: 40
         spacing: 10
         Knopf { visible: !fenster.letzte; text: "Überspringen"; onClicked: fenster.close() }
@@ -96,12 +96,12 @@ Window {
                     required property int index
                     width: index === fenster.nr ? 22 : 8; height: 8; radius: 4
                     color: index <= fenster.nr ? Thema.akzent : Qt.alpha(Thema.text, .25)
-                    Behavior on width { NumberAnimation { duration: Thema.dauer } }
+                    Behavior on width { NumberAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
                 }
             }
         }
         Item { Layout.fillWidth: true }
         Knopf { visible: fenster.nr > 0; text: "Zurück"; onClicked: fenster.gehe(fenster.nr - 1) }
-        Knopf { id: vor; text: fenster.letzte ? "Los geht’s" : "Weiter"; betont: true; leftPadding: 22; rightPadding: 22; onClicked: fenster.gehe(fenster.nr + 1) }
+        Knopf { id: vor; text: fenster.letzte ? "Los geht’s" : "Weiter"; betont: true; leftPadding: 24; rightPadding: 24; onClicked: fenster.gehe(fenster.nr + 1) }
     }
 }

@@ -45,7 +45,7 @@ Window {
         implicitWidth: 28; implicitHeight: 28; radius: 14
         color: stand === "gut" ? "#1d8a55" : stand === "schlecht" ? "#c42b1c" : stand === "achtung" ? "#b35c00" : F.neben
         Z { visible: parent.stand === "gut" || parent.stand === "schlecht"; anchors.centerIn: parent; zeichen: parent.stand === "gut" ? "haken" : "zu"; farbe: "white"; strich: 2.4 }
-        T { visible: parent.stand === "achtung" || parent.stand === "info"; anchors.centerIn: parent; text: parent.stand === "info" ? "i" : "!"; color: parent.stand === "info" ? F.karte : "white"; font.pixelSize: 17; font.weight: Font.Bold }
+        T { visible: parent.stand === "achtung" || parent.stand === "info"; anchors.centerIn: parent; text: parent.stand === "info" ? "i" : "!"; color: parent.stand === "info" ? F.karte : "white"; font.pixelSize: 16; font.weight: Font.Bold }
     }
     // Ein Ergebnis: was los ist, was hilft, Knopf
     component Ergebnis: Karte {
@@ -54,11 +54,11 @@ Window {
         signal hilf()
         rand: !e || !e.stand ? F.linie : e.stand === "schlecht" ? "#c42b1c" : e.stand === "achtung" ? "#b35c00" : e.stand === "gut" ? "#1d8a55" : F.linie
         RowLayout {
-            spacing: 14
+            spacing: 12
             Marke { Layout.alignment: Qt.AlignTop; stand: ergebnis.e?.stand ?? "" }
             ColumnLayout {
                 spacing: 8
-                Fett { Layout.topMargin: 5; text: ergebnis.e?.name ?? "" }
+                Fett { Layout.topMargin: 6; text: ergebnis.e?.name ?? "" }
                 Absatz { visible: text !== ""; text: ergebnis.e?.text ?? "" }
                 Repeater {
                     model: ergebnis.e?.schritte ?? []
@@ -96,7 +96,7 @@ Window {
             id: inhalt
             x: 24; y: 22
             width: parent.width - 48
-            spacing: 14
+            spacing: 12
 
             // ==================================================== Übersicht
             Titel { visible: fenster.start; text: "Was klappt nicht?" }
@@ -132,7 +132,7 @@ Window {
                             id: zeilen
                             anchors { left: parent.left; leftMargin: 58; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                             spacing: 2
-                            T { width: parent.width; text: feld.modelData.name; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            T { width: parent.width; text: feld.modelData.name; font.pixelSize: 16; font.weight: Font.DemiBold }
                             T { width: parent.width; text: feld.modelData.frage; color: F.neben; wrapMode: Text.Wrap; elide: Text.ElideNone }
                         }
                     }
@@ -196,10 +196,10 @@ Window {
                 Knopf { visible: w.code === ""; text: "Test starten"; betont: true; onClicked: D.teste() }
                 RowLayout {
                     visible: w.code !== ""
-                    spacing: 18
+                    spacing: 16
                     Rectangle {
                         Layout.alignment: Qt.AlignTop
-                        implicitWidth: 200; implicitHeight: 200; radius: 10; color: "white"; border.color: F.linie
+                        implicitWidth: 200; implicitHeight: 200; radius: 8; color: "white"; border.color: F.linie
                         Accessible.role: Accessible.Graphic
                         Accessible.name: "QR-Code für die Kamera des Handys"
                         Image { anchors.fill: parent; anchors.margins: 4; source: w.code; sourceSize: Qt.size(400, 400); smooth: false; fillMode: Image.PreserveAspectFit }

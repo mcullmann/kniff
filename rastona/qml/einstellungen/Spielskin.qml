@@ -21,7 +21,7 @@ Karte {
         leftPadding: 16; rightPadding: 16; topPadding: 10
         wrapMode: Text.WordWrap
         color: Thema.neben
-        font.pixelSize: 12
+        font.pixelSize: 13
         text: "Gilt nur, solange der Spielmodus an ist. Danach kommt dein gewohnter Skin zurück."
     }
     Item {
@@ -44,7 +44,7 @@ Karte {
                     function nimm() { R.setze("spiel.skin", kennung); }
                     width: (gitter.width - (gitter.columns - 1) * 8) / gitter.columns
                     height: bild.height + 38
-                    radius: 8
+                    radius: Thema.kaertchen
                     color: maus.containsMouse || activeFocus ? Qt.alpha(Thema.akzent, .22) : "transparent"
                     border.width: an ? 2 : activeFocus ? 1 : 0
                     border.color: Thema.akzent
@@ -64,7 +64,7 @@ Karte {
                         Component {
                             id: bleibt
                             Rectangle {
-                                radius: 6
+                                radius: Thema.kaertchen
                                 color: Qt.alpha(Thema.text, .07)
                                 Bild { anchors.centerIn: parent; width: 26; height: 26; zeichen: "haken" }
                             }

@@ -26,7 +26,7 @@ Rollfeld {
         Column {
             visible: !Schule.an
             width: parent.width
-            spacing: 14
+            spacing: 12
             Satz { width: parent.width; px: 18; text: "Schalte das Klassenzimmer ein, wenn mehrere Schüler denselben Rechner benutzen oder du sehen willst, wie weit alle sind." }
             Taster { id: los; betont: true; bild: "haken"; text: "Klassenzimmer einschalten"; onClicked: { feld.teil = "einrichten"; Schule.einschalten(); } }
             Regeln {
@@ -46,7 +46,7 @@ Rollfeld {
             Satz { width: parent.width; px: 18; text: Schule.beschaeftigt ? "Einen Moment …" : "Gib die Geheimzahl für Lehrkräfte ein." }
             Row {
                 spacing: 12
-                Eingabe { id: zahl; width: 220; height: 50; font.pixelSize: 22; echoMode: TextInput.Password; Accessible.name: "Geheimzahl für Lehrkräfte"; onAccepted: { Schule.oeffne(text); text = ""; } }
+                Eingabe { id: zahl; width: 220; height: 50; font.pixelSize: 20; echoMode: TextInput.Password; Accessible.name: "Geheimzahl für Lehrkräfte"; onAccepted: { Schule.oeffne(text); text = ""; } }
                 Taster { betont: true; text: "Öffnen"; onClicked: { Schule.oeffne(zahl.text); zahl.text = ""; } }
             }
         }
@@ -82,7 +82,7 @@ Rollfeld {
                         spacing: 10
                         RowLayout {
                             width: parent.width
-                            spacing: 14
+                            spacing: 12
                             Tierbild { Layout.preferredWidth: 46; Layout.preferredHeight: 46; tier: zeile.modelData.tier }
                             Column {
                                 Layout.preferredWidth: 190
@@ -97,21 +97,21 @@ Rollfeld {
                                     readonly property var s: zeile.modelData.bilanz.kurse[modelData.id]
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1        // alle Kurse gleich breit
-                                    spacing: 5
+                                    spacing: 6
                                     Satz { width: parent.width; px: 14; color: Thema.neben; elide: Text.ElideRight; wrapMode: Text.NoWrap; text: kt.modelData.name + ": " + kt.s.fertig + " von " + kt.s.kapitel }
                                     Balken { width: parent.width; teil: kt.s.fertig / Math.max(1, kt.s.kapitel) }
                                 }
                             }
                             Bild { Layout.preferredWidth: 20; Layout.preferredHeight: 20; zeichen: "sternvoll"; farbe: "#f2b134" }
                             Satz { Layout.preferredWidth: 34; px: 18; font.weight: Font.Bold; text: zeile.modelData.bilanz.sterne }
-                            Taster { bild: zeile.offen ? "hoch" : "runter"; padding: 9; leftPadding: 11; rightPadding: 11; text: ""; Accessible.name: "Einzelheiten zu " + zeile.modelData.name; onClicked: { feld.weg = ""; feld.auf = zeile.offen ? "" : zeile.modelData.id; } }
+                            Taster { bild: zeile.offen ? "hoch" : "runter"; padding: 8; leftPadding: 12; rightPadding: 12; text: ""; Accessible.name: "Einzelheiten zu " + zeile.modelData.name; onClicked: { feld.weg = ""; feld.auf = zeile.offen ? "" : zeile.modelData.id; } }
                         }
                         Grid {
                             id: einzeln
                             visible: zeile.offen
                             width: parent.width
                             columns: Math.max(1, Math.floor(width / 290))
-                            columnSpacing: 18; rowSpacing: 4
+                            columnSpacing: 16; rowSpacing: 4
                             Repeater {
                                 model: zeile.offen ? feld.daten.kapitel : []
                                 RowLayout {
@@ -149,7 +149,7 @@ Rollfeld {
         Column {
             visible: Schule.an && Schule.frei && feld.teil === "kapitel"
             width: parent.width
-            spacing: 14
+            spacing: 12
             Satz { width: parent.width; px: 17; color: Thema.neben; text: "Was aus ist, sehen die Schüler mit einem Schloss. Angefangenes bleibt gespeichert." }
             Row {
                 spacing: 10
@@ -199,7 +199,7 @@ Rollfeld {
                     Satz { width: parent.width; px: 16; text: Schule.gesichert ? "Dieser Bereich ist mit einer Geheimzahl geschützt." : "Noch kann jeder diesen Bereich öffnen. Leg eine Geheimzahl fest." }
                     Row {
                         spacing: 10
-                        Eingabe { id: neueZahl; width: 220; height: 46; font.pixelSize: 19; echoMode: TextInput.Password; placeholderText: "Neue Geheimzahl"; Accessible.name: placeholderText; onAccepted: merken.clicked() }
+                        Eingabe { id: neueZahl; width: 220; height: 46; font.pixelSize: 20; echoMode: TextInput.Password; placeholderText: "Neue Geheimzahl"; Accessible.name: placeholderText; onAccepted: merken.clicked() }
                         Taster { id: merken; px: 16; padding: 10; enabled: neueZahl.text.length >= 4; opacity: enabled ? 1 : .5; text: "Festlegen"; onClicked: if (enabled) { Schule.setzeZahl(neueZahl.text); neueZahl.text = ""; } }
                         Taster { visible: Schule.gesichert; px: 16; padding: 10; text: "Ausschalten"; onClicked: Schule.setzeZahl("") }
                     }

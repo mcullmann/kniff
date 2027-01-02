@@ -36,15 +36,15 @@ Rectangle {
             readonly property bool text: !!b.d && !!b.d.text && !b.d.vorschau
             Rectangle {
                 visible: bild.text; anchors.fill: parent; radius: F.klein; color: F.dunkel ? Qt.darker(F.karte, 1.25) : "#fbfbfd"; border.color: F.linie; clip: true
-                T { x: 11; y: 9; width: parent.width - 20; height: parent.height - 16; text: bild.text ? b.d.text : ""; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: 10; clip: true; font.family: b.d && b.d.gruppe === "code" ? "monospace" : F.d.schrift }
+                T { x: 11; y: 9; width: parent.width - 20; height: parent.height - 16; text: bild.text ? b.d.text : ""; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: 12; clip: true; font.family: b.d && b.d.gruppe === "code" ? "monospace" : F.d.schrift }
             }
-            Rectangle { visible: foto.status === Image.Ready; anchors.centerIn: foto; width: foto.paintedWidth + 6; height: foto.paintedHeight + 6; radius: 3; color: "white"; Schatten { ecke: 3; lagen: 5; tief: 3; staerke: 1.1 } }
+            Rectangle { visible: foto.status === Image.Ready; anchors.centerIn: foto; width: foto.paintedWidth + 6; height: foto.paintedHeight + 6; radius: 4; color: "white"; Schatten { ecke: 3; lagen: 5; tief: 3; staerke: 1.1 } }
             Image { id: foto; anchors { fill: parent; margins: 6 } source: b.d ? b.d.vorschau : ""; asynchronous: true; fillMode: Image.PreserveAspectFit; mipmap: true }
             Symbol { visible: !!b.d && !b.d.vorschau && !bild.text; anchors.centerIn: parent; width: Math.min(144, parent.height); height: width; ordner: !!b.d && b.d.ordner; farbe: b.d ? b.d.farbe : ""; zeichen: b.d ? b.d.zeichen : ""; gruppe: b.d ? b.d.gruppe : "sonst"; endung: b.d ? b.d.endung : ""; inhalt: b.d ? b.d.inhalt : [] }
         }
-        T { id: nm; anchors { top: bild.bottom; topMargin: 14 } width: parent.width; text: b.d ? b.d.name : ""; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3; horizontalAlignment: Text.AlignHCenter }
-        Rectangle { id: st; anchors { top: nm.bottom; topMargin: 14 } width: parent.width; height: 1; color: F.linie }
-        Angaben { id: an; anchors { top: st.bottom; topMargin: 14 } width: parent.width; d: b.d }
+        T { id: nm; anchors { top: bild.bottom; topMargin: 12 } width: parent.width; text: b.d ? b.d.name : ""; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3; horizontalAlignment: Text.AlignHCenter }
+        Rectangle { id: st; anchors { top: nm.bottom; topMargin: 12 } width: parent.width; height: 1; color: F.linie }
+        Angaben { id: an; anchors { top: st.bottom; topMargin: 12 } width: parent.width; d: b.d }
         Row {
             visible: b.gew.length === 1 && !b.blick.papierkorb
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }

@@ -384,6 +384,13 @@ class Widgets(widgetlager.Lager, widgetquellen.Quellen, fernhilfe.Fernhilfe, QOb
             f = getattr(self.k, "faktor", 1)
             self.k.x.nur_hier(int(fenster.winId()), *(round(w * f) for w in (x, y, breite, hoehe)))
 
+    @pyqtSlot(QObject)
+    @pyqtSlot(QObject, bool)
+    def verklinge(self, fenster, programm=False):
+        """Ein Fenster, das gleich zugeht, vergeht weich, wo es war (gleiten.py). Wo es das nicht gibt, ist es sofort weg."""
+        if (g := getattr(self.k.x, "gleiter", None)) and not self.k.x.vorhang:
+            g.verklinge(int(fenster.winId()), programm)
+
     @pyqtProperty(QObject, constant=True)
     def aufSchreibtisch(self):
         return self.grund

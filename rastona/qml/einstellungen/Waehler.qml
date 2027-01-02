@@ -46,7 +46,7 @@ Button {
         x: wahl.width - width
         width: Math.max(wahl.width, Math.min(360, wahl.Window.width / mal - 40))
         height: Math.min(auswahl.contentHeight + (wahl.lang ? 46 : 0) + 10, 360, Math.max(140, hoch ? oben - 12 : platz))
-        padding: 5
+        padding: 6
         onOpened: {
             suche.text = "";
             auswahl.currentIndex = auswahl.model.findIndex(w => w[0] === wahl.wert);
@@ -59,7 +59,7 @@ Button {
             liste.close();
             if (w && w[0] !== wahl.wert) wahl.gewaehlt(w[0]);
         }
-        background: Rectangle { radius: Math.max(6, Thema.ecke); color: Qt.tint(Thema.grund, Qt.alpha(Thema.text, .09)); border.color: Qt.alpha(Thema.text, .3) }
+        background: Rectangle { radius: Thema.kaertchen; color: Qt.tint(Thema.grund, Qt.alpha(Thema.text, .09)); border.color: Qt.alpha(Thema.text, .3) }
         contentItem: ColumnLayout {
             spacing: 6
             Eingabe {

@@ -46,6 +46,6 @@ Item {
             c.fill();
         }
     }
-    Schrift { anchors { left: parent.left; bottom: parent.bottom } text: "vor 24 Stunden"; font.pixelSize: 11; color: Thema.neben }
-    Schrift { anchors { right: parent.right; bottom: parent.bottom } text: "jetzt"; font.pixelSize: 11; color: Thema.neben }
+    Schrift { anchors { left: parent.left; bottom: parent.bottom } text: "vor 24 Stunden"; font.pixelSize: 12; color: Thema.neben }
+    Schrift { anchors { right: parent.right; bottom: parent.bottom } text: "jetzt"; font.pixelSize: 12; color: Thema.neben }
 }

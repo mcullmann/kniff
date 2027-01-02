@@ -31,7 +31,7 @@ from PyQt6.QtQuick import QQuickWindow
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from . import bilder, bildkasten, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, fremdstarter, gaeste, geheim, hilfen, kifrage, programme, setups, skins, zuruf  # noqa: E402
+from . import bilder, bildkasten, bildtext, dateiarbeit, dateibilder, dateiverwalter, dateiwerkzeuge, design, einstellungen, fremdstarter, gaeste, geheim, gleiten, hilfen, kifrage, programme, setups, skins, vorholen, zuruf  # noqa: E402
 
 BUSNAME, BUSPFAD = zuruf.DATEIEN, zuruf.DATEIENPFAD
 BUSXML = f"""<node><interface name="{BUSNAME}"><method name="Oeffne"><arg type="as" direction="in"/><arg type="as" direction="in"/></method>{zuruf.TUEXML}{zuruf.STANDXML}</interface></node>"""
@@ -983,6 +983,8 @@ class Dateien(QObject):
         self.auftraguhr = QTimer(self, singleShot=True, interval=350)     # kurze Vorgänge zeigen gar nichts erst an
         self.auftraguhr.timeout.connect(self.auftraegeGeaendert)
         self.lauf_befehl = None
+        self.vorholer = vorholen.Vorholer(self, "rastona-dateien")
+        self.gleiter = gleiten.Gleiter(lambda: round(2.6 * self.farben_["tempo"]))
         self.ansage = hilfen.Ansager(self, lambda: self.sprechtempo)        # Pfeiltasten in der Liste bemerkt ein Vorleseprogramm nicht
         self.nachspiel, self.zieht, self.fenster, self.schluss_gesperrt = None, False, 0, False
 
@@ -1006,10 +1008,10 @@ class Dateien(QObject):
             s = skins.fertig(grund, {}, skins.stark(e))
         f = dateiverwalter.farben(s)
         w = s["fenster"]
-        self.farben_ = {**f, "dunkel": s["dunkel"], "titel": w["titelTextAktiv"], "ecke": dateiverwalter.ecken(s),
+        self.farben_ = {**f, "dunkel": s["dunkel"], "titel": w["titelTextAktiv"], "ecke": dateiverwalter.ecken(s), "flach": s["fenster"]["radius"] == 0,
                         "fensterecke": w["radius"] if os.environ.get("RASTONA_PICOM", "glx") == "glx" else 0,
                         "licht": skins.farbe(w["lichtkante"])[0] if w.get("lichtkante") else "", "lichtdeckung": skins.farbe(w["lichtkante"])[1] if w.get("lichtkante") else 0,
-                        "kante": skins.misch(f["rahmen"], f["text"], .22), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift,
+                        "kante": skins.misch(f["rahmen"], f["text"], .22), "schatten": .5 if s["dunkel"] else .16, "tempo": skins.tempo(s, e), "schrift": self.schrift,
                         "ordner": self.ordnerton(f["akzent"]),
                         "links": skins.bedienung(e, alle).get("fenster.knoepfe") == "links", "ampel": list(design.AMPEL.values()) if s["werte"]["knopfstil"] == "ampel" else []}
         wahl = s["werte"]["hintergrund"]
@@ -1355,7 +1357,7 @@ class Dateien(QObject):
         p = pwd.getpwuid(os.getuid())
         name = p.pw_gecos.split(",")[0].split(" ")[0] or p.pw_name
         h = datetime.now().hour
-        return f"{'Guten Morgen' if 4 < h < 11 else 'Guten Abend' if h >= 18 or h <= 4 else 'Hallo'}, {name[:1].upper()}{name[1:]}!"
+        return f"{'Guten Morgen' if 4 < h < 11 else 'Hallo' if h <= 4 else 'Guten Abend' if h >= 18 else 'Guten Tag'}, {name[:1].upper()}{name[1:]}!"
 
     @pyqtSlot(result="QVariant")
     def zuletzt(self):
@@ -1478,6 +1480,7 @@ class Dateien(QObject):
         os.chdir(Path.home())
         try:
             a.launch_uris([f.get_uri() for f in fs], None) if a.supports_uris() else a.launch(fs, None)
+            self.vorholer.warte([f.get_basename() for f in fs])
         except GLib.Error as e:
             self.meldung.emit(f"{a.get_display_name()} startet nicht: {e.message}", False)
 
@@ -2255,6 +2258,18 @@ class Dateien(QObject):
         """Symbol eines Programms als Bilddatei."""
         return dateibilder.programmbild(name)
 
+    @pyqtSlot(result=str)
+    def letzterPlatz(self):
+        from . import fensterplatz
+        r = None if self.fenster else fensterplatz.letzter("rastona-dateien")
+        n = self.app.devicePixelRatio()
+        return json.dumps(r and [round(v / n) for v in r])
+
+    @pyqtSlot(QObject)
+    def verklinge(self, fenster):
+        """Beim Schließen vergeht das Fenster weich. Von hier aus ohne Lücke: Rastona selbst erführe davon erst, wenn es schon weg ist."""
+        self.gleiter.verklinge(int(fenster.winId()), True)
+
     @pyqtSlot(int)
     def fensterzahl(self, n):
         """Das Programm endet mit dem letzten Fenster, aber nie mitten in einem Vorgang."""
@@ -2265,7 +2280,7 @@ class Dateien(QObject):
         if self.fenster or self.schluss_gesperrt:
             return
         if not self.auftraege_:
-            self.app.quit()
+            QTimer.singleShot(gleiten.AUSKLANG, lambda: self.fenster or self.auftraege_ or self.schluss_gesperrt or self.app.quit())
         elif any(z["frage"] for z in self.auftraege_):
             self.neuesFenster.emit(START, [])
 

@@ -12,8 +12,8 @@ Popup {
     parent: V.Overlay.overlay
     x: 0; y: 0; width: parent ? parent.width : 0; height: parent ? parent.height : 0
     padding: 0; modal: true; dim: false
-    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer } }
-    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: F.dauer / 2 } }
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: F.dauer; easing.type: Easing.InOutQuad } }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: F.dauer / 2; easing.type: Easing.InOutQuad } }
     onClosed: inhalt.fokus()
     background: Rectangle { color: Qt.rgba(.03, .04, .07, .84) }
     Auskunft { id: aus; uri: s.visible && s.e ? s.e.uri : ""; warten: 20 }
@@ -56,9 +56,9 @@ Popup {
             Symbol { visible: !!aus.d && !aus.d.vorschau && !buehne.text && gross.status !== Image.Ready; anchors.centerIn: parent; width: 230; height: 230; ordner: !!aus.d && aus.d.ordner; farbe: aus.d ? aus.d.farbe : ""; zeichen: aus.d ? aus.d.zeichen : ""; gruppe: aus.d ? aus.d.gruppe : "sonst"; endung: aus.d ? aus.d.endung : ""; inhalt: aus.d ? aus.d.inhalt : [] }
         }
         Column {
-            anchors { bottom: parent.bottom; bottomMargin: 22; horizontalCenter: parent.horizontalCenter } spacing: 4
-            T { anchors.horizontalCenter: parent.horizontalCenter; text: s.e ? s.e.name : ""; color: "white"; font.pixelSize: 17; font.weight: Font.DemiBold }
-            T { anchors.horizontalCenter: parent.horizontalCenter; color: "#c5cad6"; font.pixelSize: 12; text: (aus.d ? [aus.d.typ, aus.d.umfang, aus.d.masse, aus.d.zeit].filter(x => x).join("  ·  ") : "") }
+            anchors { bottom: parent.bottom; bottomMargin: 24; horizontalCenter: parent.horizontalCenter } spacing: 4
+            T { anchors.horizontalCenter: parent.horizontalCenter; text: s.e ? s.e.name : ""; color: "white"; font.pixelSize: 16; font.weight: Font.DemiBold }
+            T { anchors.horizontalCenter: parent.horizontalCenter; color: "#c5cad6"; font.pixelSize: 13; text: (aus.d ? [aus.d.typ, aus.d.umfang, aus.d.masse, aus.d.zeit].filter(x => x).join("  ·  ") : "") }
         }
         Repeater {
             model: [["links", -1], ["rechts", 1]]

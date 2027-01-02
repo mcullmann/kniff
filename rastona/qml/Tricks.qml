@@ -19,10 +19,10 @@ FocusScope {
 
     ColumnLayout {
         id: spalte
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
         spacing: 12
         RowLayout {
-            spacing: 14
+            spacing: 12
             Image {
                 visible: sammlung.figur
                 source: "../daten/funki.svg"
@@ -60,7 +60,7 @@ FocusScope {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     implicitHeight: 46
-                    radius: 9
+                    radius: Thema.kaertchen
                     color: kann ? Qt.alpha(Thema.akzent, .32) : Qt.alpha(Thema.text, zeiger.containsMouse ? .12 : .05)
                     border.width: activeFocus ? 2 : 0
                     border.color: Thema.akzent
@@ -73,7 +73,7 @@ FocusScope {
                     Accessible.onPressAction: sammlung.wechsle(modelData.id)
                     RowLayout {
                         anchors.fill: parent
-                        anchors.margins: 9
+                        anchors.margins: 8
                         spacing: 6
                         Bild {
                             Layout.preferredWidth: 22

@@ -12,7 +12,7 @@ from functools import partial
 from gi.repository import Gio
 from PyQt6.QtCore import QProcess, QTimer, pyqtProperty, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
-from Xlib import X, error
+from Xlib import X, Xutil, error
 from Xlib.protocol import event
 
 import rastona
@@ -310,12 +310,14 @@ class Eintaste(Helfer):
             if z and self.hand.a("_NET_WM_STATE_FULLSCREEN") in z.value:
                 return False
             r = w.get_full_property(self.hand.a("_NET_FRAME_EXTENTS"), X.AnyPropertyType)
+            hinweis = w.get_wm_normal_hints()
         except error.XError:
             return False
         links, _, kopf, fuss = r.value[:4] if r and len(r.value) >= 4 else (0, 0, 0, 0)
         oben = max(s[1], min(y - kopf, grenze - h - kopf - fuss))
-        # 1: Die Ecke oben links zählt; Bit 8 bis 11: Ort und Größe; Bit 13: im Auftrag des Nutzers
-        daten = [1 | 0xf << 8 | 2 << 12, x - links, oben, b, min(h, grenze - oben - kopf - fuss)]
+        # Programme mit Qt nennen die Lage ihres Inhalts (10), andere die ihres Rahmens (1), siehe Fenster.setze_eines; Bit 8 bis 11: Ort und Größe; Bit 13: im Auftrag des Nutzers
+        fest = bool(hinweis and hinweis.flags & Xutil.PWinGravity and hinweis.win_gravity == X.StaticGravity)
+        daten = [(10 if fest else 1) | 0xf << 8 | 2 << 12, x if fest else x - links, oben + kopf * fest, b, min(h, grenze - oben - kopf - fuss)]
         self.hand.wurzel.send_event(event.ClientMessage(window=w, client_type=self.hand.a("_NET_MOVERESIZE_WINDOW"), data=(32, daten)),
                                     event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
         d.flush()

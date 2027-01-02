@@ -1272,7 +1272,7 @@ msgstr "Dimentica"
 msgid "„{0}“ vergessen? Beim nächsten Mal brauchst du das Passwort wieder."
 msgstr "Dimenticare «{0}»? La prossima volta ti servirà di nuovo la password."
 
-#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/windows.json rastona/gaeste.py rastona/qml/Leiste.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Startseite.qml rastona/setupwerk.py rastona/shell.py rastona/tasten.py rastona/terminal.py paket/rastona-terminal.desktop
+#: rastona/auskunft.py rastona/daten/bausteine.txt rastona/daten/funktionen.txt rastona/daten/system.json rastona/daten/windows.json rastona/gaeste.py rastona/programme.py rastona/qml/Leiste.qml rastona/qml/dateien/Befehle.qml rastona/qml/dateien/Fenster.qml rastona/qml/dateien/Startseite.qml rastona/setupwerk.py rastona/shell.py rastona/tasten.py rastona/terminal.py paket/rastona-terminal.desktop
 msgid "Terminal"
 msgstr "Terminale"
 
@@ -3432,7 +3432,7 @@ msgstr "«{0}» è scollegato."
 msgid "Leer"
 msgstr "Vuoto"
 
-#. {0} = 'Guten Morgen' if 4 < h < 11 else 'Guten Abend' if h >= 18 or h <= 4 else 'Hallo'
+#. {0} = 'Guten Morgen' if 4 < h < 11 else 'Hallo' if h <= 4 else 'Guten Abend' if h >= 18 else 'Guten Tag'
 #. {1} = name[:1].upper()
 #. {2} = name[1:]
 #: rastona/dateien.py
@@ -3444,12 +3444,16 @@ msgid "Guten Morgen"
 msgstr "Buongiorno"
 
 #: rastona/dateien.py rastona/qml/Startmenue.qml
+msgid "Hallo"
+msgstr "Ciao"
+
+#: rastona/dateien.py rastona/qml/Startmenue.qml
 msgid "Guten Abend"
 msgstr "Buonasera"
 
-#: rastona/dateien.py
-msgid "Hallo"
-msgstr "Ciao"
+#: rastona/dateien.py rastona/qml/Startmenue.qml
+msgid "Guten Tag"
+msgstr "Buongiorno"
 
 #: rastona/dateien.py
 msgid "Schreib erst den Computer, dann einen Schrägstrich, dann den Ordner."
@@ -14463,6 +14467,26 @@ msgstr "Chiamo subito la mia banca."
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Giusto. Poi cambia le password, conserva le prove e fai denuncia."
 
+#: rastona/daten/neues.json
+msgid "Alles bewegt sich ruhiger"
+msgstr "Tutto si muove con più calma"
+
+#: rastona/daten/neues.json
+msgid "Fenster gleiten an ihren Platz, statt zu springen."
+msgstr "Le finestre scivolano al loro posto invece di saltare."
+
+#: rastona/daten/neues.json
+msgid "Fenster und Menüs gehen weich auf und wieder zu."
+msgstr "Finestre e menu si aprono e si chiudono dolcemente."
+
+#: rastona/daten/neues.json
+msgid "Ein Programm öffnet sich gleich dort, wo es zuletzt lag."
+msgstr "Un programma si apre subito dove si trovava l’ultima volta."
+
+#: rastona/daten/neues.json
+msgid "Magst du keine Bewegung? Dann schalte sie hier ab."
+msgstr "Non ti piace il movimento? Disattivalo qui."
+
 #: rastona/daten/neues.json rastona/terminal.py
 msgid "Letzte Ausgabe kopieren"
 msgstr "Copia l’ultimo output"
@@ -15763,6 +15787,10 @@ msgstr "Larghezza del pulsante Start"
 #: rastona/daten/optionen.json
 msgid "Schrift und Knöpfe größer"
 msgstr "Testo e pulsanti più grandi"
+
+#: rastona/daten/optionen.json
+msgid "schriftgröße textgröße große schrift lesen vergrößern"
+msgstr "dimensione carattere dimensione testo caratteri grandi leggere ingrandire"
 
 #: rastona/daten/optionen.json
 msgid "Vergrößert Startmenü, Einstellungen, Menüs, Meldungen und die Schrift in der Leiste."
@@ -19373,6 +19401,10 @@ msgstr "Aiuti per vedere, sentire, scrivere e fare clic"
 #: rastona/daten/system.json
 msgid "barrierefreiheit bedienungshilfen behinderung blind sehschwach schwerhörig taub zittern vorlesen lupe kontrast sehen hören zugänglich accessibility"
 msgstr "accessibilità aiuti disabilità cieco ipovedente sordo tremore leggere ad alta voce lente contrasto vedere sentire accessibility"
+
+#: rastona/daten/system.json
+msgid "Schrift und Knöpfe"
+msgstr "Testo e pulsanti"
 
 #: rastona/daten/system.json
 msgid "Größer und deutlicher"
@@ -25000,6 +25032,14 @@ msgstr "rastona: touchpad:"
 msgid "{0} Finger"
 msgstr "{0} dita"
 
+#: rastona/gleiten.py
+msgid "rastona: Fenster gleiten nicht:"
+msgstr "rastona: le finestre non scivolano:"
+
+#: rastona/gleiten.py
+msgid "rastona: Gleiten abgebrochen:"
+msgstr "rastona: scivolamento interrotto:"
+
 #: rastona/grund.py
 msgid "Der Spielmodus ist an."
 msgstr "La modalità gioco è attiva."
@@ -29549,6 +29589,38 @@ msgstr "rastona: una voce del menu Start non è leggibile e viene esclusa."
 msgid "rastona: Im Startmenü liegt eine Pipe statt einer Datei, sie bleibt draußen:"
 msgstr "rastona: Nel menu Start c’è una pipe invece di un file, viene ignorata:"
 
+#: rastona/programme.py
+msgid "schreiben brief text tippen"
+msgstr "scrivere lettera testo digitare"
+
+#: rastona/programme.py
+msgid "schreiben notiz text"
+msgstr "scrivere nota testo"
+
+#: rastona/programme.py
+msgid "internet surfen webseite"
+msgstr "internet navigare sito web"
+
+#: rastona/programme.py
+msgid "post nachricht schreiben"
+msgstr "posta messaggio scrivere"
+
+#: rastona/programme.py
+msgid "rechnen taschenrechner"
+msgstr "calcolare calcolatrice"
+
+#: rastona/programme.py
+msgid "rechnen tabelle liste"
+msgstr "calcolare tabella lista"
+
+#: rastona/programme.py
+msgid "musik film hören ansehen"
+msgstr "musica film ascoltare guardare"
+
+#: rastona/programme.py
+msgid "ordner fotos bilder dokumente brief"
+msgstr "cartella foto immagini documenti lettera"
+
 #. {0} = k
 #. {1} = e.message
 #: rastona/programme.py rastona/sitzung.py
@@ -31862,14 +31934,6 @@ msgstr "Dici che cosa deve succedere e Rastona lo fa. Il computer capisce da sol
 msgid "Dafür lädt Rastona einmal eine Spracherkennung aus dem Internet."
 msgstr "Per questo Rastona scarica una volta il riconoscimento vocale da internet."
 
-#: rastona/qml/Startmenue.qml
-msgid "Gute Nacht"
-msgstr "Buona notte"
-
-#: rastona/qml/Startmenue.qml
-msgid "Guten Tag"
-msgstr "Buongiorno"
-
 #: rastona/qml/Startmenue.qml rastona/qml/dateien/Inhalt.qml
 msgid "Ordner dazu zeigen"
 msgstr "Mostra la sua cartella"
@@ -31901,6 +31965,10 @@ msgstr "Spegni, riavvia o disconnetti"
 #: rastona/qml/Startmenue.qml
 msgid "Lostippen und finden"
 msgstr "Scrivi e trova"
+
+#: rastona/qml/Startmenue.qml
+msgid "Dazu finde ich nichts. Briefe und Fotos suchst du in „Dateien“."
+msgstr "Non trovo nulla. Lettere e foto si cercano in «File»."
 
 #. {0} = K.nutzer
 #. {1} = menue.jetzt.toLocaleDateString(Qt.locale("de_DE"), "dddd, d. MMMM")
@@ -33600,7 +33668,7 @@ msgid "Sa"
 msgstr "Sa"
 
 #. {0} = Worte.woche(tag)
-#: rastona/qml/WKalender.qml
+#: rastona/qml/WKalender.qml rastona/qml/WUhr.qml
 msgid "Woche {0}"
 msgstr "Settimana {0}"
 
@@ -34500,12 +34568,6 @@ msgstr "Azzera"
 msgid "+1 Min."
 msgstr "+1 min"
 
-#. {0} = Worte.woche(feld.jetzt)
-#. {1} = feld.jetzt.getFullYear()
-#: rastona/qml/WUhr.qml
-msgid "Woche {0}, {1}"
-msgstr "Settimana {0}, {1}"
-
 #: rastona/qml/WUhr.qml
 msgid "morgen, "
 msgstr "domani, "
@@ -34563,6 +34625,10 @@ msgstr "Cambi della Banca centrale europea del {0}. Le banche calcolano un po’
 #: rastona/qml/WWetter.qml
 msgid "Diesen Ort kenne ich nicht."
 msgstr "Non conosco questo luogo."
+
+#: rastona/qml/WWetter.qml
+msgid "Ich suche …"
+msgstr "Sto cercando …"
 
 #. {0} = feld.d.jetzt.gefuehlt
 #. {1} = feld.d.jetzt.wind
@@ -38231,8 +38297,8 @@ msgid "Der Filter lässt gerade nichts durch."
 msgstr "Adesso il filtro non lascia passare niente."
 
 #: rastona/qml/dateien/Flaeche.qml
-msgid "Versuch ein anderes Wort."
-msgstr "Prova un’altra parola."
+msgid "Such auch in einem anderen Ordner oder versuch ein anderes Wort."
+msgstr "Cerca anche in un’altra cartella o prova un’altra parola."
 
 #: rastona/qml/dateien/Flaeche.qml
 msgid "Zieh Dateien hierher oder klick oben auf „Neu“."
@@ -39549,6 +39615,10 @@ msgstr "Tutte e nove le cifre sono occupate."
 #: rastona/qml/einstellungen/Hilfewahl.qml
 msgid "Was fällt dir schwer?"
 msgstr "Che cosa ti è difficile?"
+
+#: rastona/qml/einstellungen/Hilfewahl.qml
+msgid "Ist an. Noch einmal anklicken schaltet es aus."
+msgstr "È attivo. Fai clic di nuovo per disattivarlo."
 
 #: rastona/qml/einstellungen/Hilfewahl.qml
 msgid "Du kannst mehreres wählen. Noch einmal anklicken schaltet es wieder aus. Darunter lässt sich alles einzeln einstellen."
@@ -44172,8 +44242,8 @@ msgid "Leichter bedienen: Was fällt dir schwer?"
 msgstr "Più facile da usare: che cosa ti è difficile?"
 
 #: rastona/suchen.py
-msgid "bedienungshilfen barrierefrei behinderung sehen hören eingabehilfe"
-msgstr "accessibilità aiuti disabilità vedere sentire aiuto scrittura"
+msgid "bedienungshilfen barrierefrei behinderung sehen hören ich sehe höre kann schlecht nichts eingabehilfe brille"
+msgstr "accessibilità disabilità vedere sentire vedo sento posso male niente aiuto occhiali"
 
 #: rastona/suchen.py
 msgid "tipps hilfe lernen"

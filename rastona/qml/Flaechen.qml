@@ -27,7 +27,7 @@ Item {
                 width: flaechen.feld; height: width
                 radius: flaechen.leiste.skin.symbole.radius > 0 ? 6 : 0
                 color: hier ? flaechen.leiste.l.akzent : Qt.alpha(flaechen.leiste.l.text, maus.containsMouse ? .3 : .13)
-                Behavior on color { ColorAnimation { duration: flaechen.leiste.dauer } }
+                Behavior on color { ColorAnimation { duration: flaechen.leiste.dauer; easing.type: Easing.InOutQuad } }
                 Accessible.role: Accessible.Button
                 Accessible.name: "Arbeitsfläche " + (index + 1)
                 Accessible.onPressAction: K.geheFlaeche(index)

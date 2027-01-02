@@ -30,7 +30,7 @@ Window {
         }
         Column {
             x: 66; anchors.verticalCenter: parent.verticalCenter
-            Schrift { text: Ideen.diktat.befehl ? hoert ? "Was soll ich tun?" : "Einen Moment …" : hoert ? "Ich höre dir zu …" : "Ich schreibe es auf …"; font.pixelSize: 17 }
+            Schrift { text: Ideen.diktat.befehl ? hoert ? "Was soll ich tun?" : "Einen Moment …" : hoert ? "Ich höre dir zu …" : "Ich schreibe es auf …"; font.pixelSize: 16 }
             Schrift {
                 readonly property var tasten: (Ideen.diktat.befehl ? R.werte["diktat.taste"] === "tippen" && Werk.tasten.sprachsteuerung : Werk.tasten["diktat:tippen"]) || []
                 visible: hoert && tasten.length > 0

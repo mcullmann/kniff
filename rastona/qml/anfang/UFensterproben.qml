@@ -11,7 +11,7 @@ Uebung {
     Component.onDestruction: { Anfang.zeige(""); Anfang.uebungsfensterZu(); }
     Column {
         width: parent.width
-        spacing: 14
+        spacing: 12
         Taster { visible: !Anfang.uebungsfensterDa && !feld.fertig; betont: true; bild: "fenster"; text: Anfang.fensterstand > 0 ? "Fenster noch einmal öffnen" : "Fenster öffnen"; onClicked: Anfang.oeffneUebungsfenster() }
         Schrittliste { width: parent.width; spacing: 6; stand: Anfang.fensterstand; schritte: Anfang.fensterschritte }
     }

@@ -13,11 +13,11 @@ RowLayout {
         zeichen: symbol === "" ? "glocke" : ""
     }
     ColumnLayout {
-        spacing: 3
+        spacing: 4
         RowLayout {
             Schrift { Layout.fillWidth: true; text: meldung.m.titel; font.weight: Font.DemiBold; elide: Text.ElideRight }
-            Schrift { text: meldung.m.zeit; font.pixelSize: 12; color: Thema.neben }
-            Bildknopf { bild: "zu"; groesse: 12; padding: 5; text: "Schließen"; onClicked: K.meldungSchliessen(meldung.m.id) }
+            Schrift { text: meldung.m.zeit; font.pixelSize: 13; color: Thema.neben }
+            Bildknopf { bild: "zu"; groesse: 12; padding: 6; text: "Schließen"; onClicked: K.meldungSchliessen(meldung.m.id) }
         }
         Schrift {
             visible: text !== ""

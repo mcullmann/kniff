@@ -24,12 +24,12 @@ Uebung {
     Rectangle {
         id: browser
         anchors { top: oben.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: urteil.top; bottomMargin: 10 }
-        radius: 10
+        radius: 8
         color: "#ffffff"
         clip: true
         Rectangle {
             id: kopf
-            width: parent.width; height: 44; radius: 10
+            width: parent.width; height: 44; radius: 8
             color: "#dfe5ea"
             Rectangle {
                 x: 12; y: 6; width: parent.width - schild.width - 34; height: 32; radius: 16
@@ -50,7 +50,7 @@ Uebung {
 
         Rollfeld {
             id: rolle
-            anchors { top: kopf.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
+            anchors { top: kopf.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
             enabled: feld.stand > 0
             Column {
                 width: rolle.width - 12
@@ -68,7 +68,7 @@ Uebung {
                 // Werbung, die wie der Knopf zum Laden aussieht
                 Flow {
                     width: parent.width
-                    spacing: 14
+                    spacing: 12
                     Werbeknopf { kennung: "gruen"; farbe: "#2e9e4f"; text: "DOWNLOAD STARTEN"; unten: "schnell-lader.beispiel"
                                  warum: "Das war Werbung. Darüber steht klein „Anzeige“, und die Adresse gehört nicht zu Pinselfix." }
                     Werbeknopf { kennung: "blau"; farbe: "#2a6fd6"; text: "Jetzt gratis spielen ▶"; unten: "spiele-gratis.beispiel"
@@ -120,7 +120,7 @@ Uebung {
         Satz { px: 11; color: "#7a8792"; text: "Anzeige:" }
         Rectangle {
             id: wk
-            width: wwort.implicitWidth + 56; height: wwort.implicitHeight + 22; radius: 10
+            width: wwort.implicitWidth + 56; height: wwort.implicitHeight + 22; radius: 8
             color: w.aus ? "#c5ccd2" : wmaus.containsMouse ? Qt.lighter(w.farbe, 1.15) : w.farbe
             border.width: activeFocus ? 3 : 0
             border.color: "#1c252c"
@@ -157,7 +157,7 @@ Uebung {
     // Das aufspringende Fenster
     Rectangle {
         anchors { left: browser.left; right: browser.right; top: browser.top; topMargin: kopf.height; bottom: parent.bottom }
-        radius: 10
+        radius: 8
         visible: feld.stand === 0
         color: Qt.rgba(0, 0, 0, .45)
         MouseArea { anchors.fill: parent; hoverEnabled: true }      // nichts dahinter anklickbar
@@ -173,7 +173,7 @@ Uebung {
                 id: kreuz
                 z: 2
                 anchors { right: parent.right; top: parent.top; margins: 8 }
-                width: 30; height: 30; radius: 6
+                width: 30; height: 30; radius: 8
                 color: kreuzmaus.containsMouse ? "#ecd9a0" : "transparent"
                 border.width: activeFocus ? 3 : 0
                 border.color: "#2a5fb0"
@@ -200,7 +200,7 @@ Uebung {
                 Rectangle {
                     id: preis
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: preiswort.implicitWidth + 44; height: preiswort.implicitHeight + 22; radius: 10
+                    width: preiswort.implicitWidth + 44; height: preiswort.implicitHeight + 22; radius: 8
                     color: preismaus.containsMouse ? "#e8563f" : "#d8452f"
                     border.width: activeFocus ? 3 : 0
                     border.color: "#1c252c"

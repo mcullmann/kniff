@@ -23,10 +23,10 @@ Item {
         anchors { top: parent.top; left: parent.left; right: parent.right; bottom: unten.top; bottomMargin: 12 }
         Column {
             width: rolle.width - 12
-            spacing: 14
+            spacing: 12
             RowLayout {
                 width: parent.width
-                spacing: 18
+                spacing: 16
                 Rectangle {
                     Layout.preferredWidth: 72; Layout.preferredHeight: 72; radius: 36
                     color: Qt.alpha(Thema.akzent, .2)

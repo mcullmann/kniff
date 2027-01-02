@@ -27,12 +27,12 @@ Rectangle {
         T {
             anchors { left: oz.right; leftMargin: 8; right: ok.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
             text: h.blick ? h.blick.pfad || h.blick.titel : h.gast ? h.gast.titel : ""; elide: h.blick ? Text.ElideLeft : Text.ElideRight
-            font.weight: h.vorn ? Font.DemiBold : Font.Normal; color: ort.schrift; font.pixelSize: 12
+            font.weight: h.vorn ? Font.DemiBold : Font.Normal; color: ort.schrift; font.pixelSize: 13
         }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: m => { if (m.button === Qt.RightButton) { const p = mapToGlobal(m.x, m.y); h.fenster.feldmenue(h.feld, p.x, p.y); } } }
         Row {
             id: ok
-            anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
             Taster { hoehe: 24; zeichen: "runter"; schrift: ort.schrift; Accessible.name: "Etwas anderes hier zeigen"; onClicked: { const p = mapToGlobal(0, height + 3); h.fenster.feldmenue(h.feld, p.x, p.y); } }
             Taster { hoehe: 24; zeichen: "zu"; schrift: ort.schrift; Accessible.name: "Schließen"; onClicked: h.fenster.schliesseFeld(h.feld) }
         }
@@ -54,7 +54,7 @@ Rectangle {
     Column {
         visible: !!h.gast && !h.gast.da
         anchors.centerIn: parent
-        spacing: 14
+        spacing: 12
         Z { anchors.horizontalCenter: parent.horizontalCenter; width: 52; height: 52; strich: 1.2; farbe: F.akzent; zeichen: h.gast && h.gast.art === "browser" ? "welt" : "terminal" }
         T { anchors.horizontalCenter: parent.horizontalCenter; text: h.gast ? h.gast.name + " kommt gleich …" : ""; color: F.neben }
     }

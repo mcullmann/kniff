@@ -11,6 +11,7 @@ Item {
     property var passend: []
     property int hoehe: 34
     property int runde: 0
+    readonly property int px: Math.round(14 * Math.max(1, Math.min(Thema.mass, hoehe / 30)))
     // In der Leiste aus einem Guss trägt der Tipp ihre Farben und bleibt dadurch dezent.
     readonly property var t: !skin ? null : guss ? { flaeche: Qt.alpha(skin.leiste.text, .05), text: skin.leiste.text, knopf: Qt.alpha(skin.leiste.text, .10), knopftext: skin.leiste.text, rand: null } : skin.tipp
     readonly property var jetzt: passend.length > 0 ? passend[runde % passend.length] : null
@@ -39,7 +40,7 @@ Item {
         id: inhalt
         x: 16
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 9
+        spacing: 8
         Bild { visible: tipp.guss; width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter; zeichen: "tipp"; farbe: tipp.skin ? tipp.skin.leiste.akzent : "white" }
         Repeater {
             model: tipp.jetzt ? tipp.jetzt.tasten : []
@@ -55,7 +56,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: tipp.jetzt ? tipp.jetzt.text : ""
             color: tipp.t ? tipp.t.text : "black"
-            font.family: Thema.schriftart; font.pixelSize: 14
+            font.family: Thema.schriftart; font.pixelSize: tipp.px
         }
     }
     Fuge { visible: tipp.guss; farbe: tipp.t ? tipp.t.text : "white"; staerke: .25 }
@@ -80,7 +81,7 @@ Item {
             text: "Kann ich"
             color: tipp.t ? tipp.t.knopftext : "white"
             font.family: Thema.schriftart
-            font.pixelSize: 14
+            font.pixelSize: tipp.px
             font.weight: Font.DemiBold
         }
         MouseArea {

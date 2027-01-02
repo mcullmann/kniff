@@ -21,7 +21,7 @@ RowLayout {
     }
     signal geaendertVonHand(string option, var wert)
     signal zuruecksetzen(string option)
-    spacing: 14
+    spacing: 12
 
 
     ColumnLayout {
@@ -66,7 +66,7 @@ RowLayout {
 
         ColumnLayout {
             width: parent.width
-            spacing: 14
+            spacing: 12
             Repeater {
                 model: (seite.gruppen[Math.max(0, liste.currentIndex)] || { optionen: [] }).optionen
                 Option {
@@ -110,7 +110,7 @@ RowLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Thema.neben
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     text: "In diesem Ordner ergänzt du Rastona um eigene Tasten, Fensterregeln, Effekte und Farben für Programme. Eine Anleitung liegt darin."
                 }
             }

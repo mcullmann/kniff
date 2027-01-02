@@ -38,9 +38,13 @@ QtObject {
             flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
             color: "transparent"
             Item {
+                id: bereich
                 anchors.fill: parent
+                opacity: 0
+                NumberAnimation on opacity { id: ankunft; running: false; to: 1; duration: 3 * Thema.dauer; easing.type: Easing.InOutQuad }
+                Connections { target: rahmen; enabled: !ankunft.running && bereich.opacity === 0; function onFrameSwapped() { ankunft.start(); } }
                 HoverHandler { id: drauf }      // außerhalb der Leiste, weil sie sich verstecken und dabei wegfahren kann
-                Leiste { id: leiste; anchors.fill: parent; lage: rahmen.lage; vorschau: alles.vorschau; drauf: drauf.hovered }
+                Leiste { id: leiste; anchors.fill: parent; lage: rahmen.lage; vorschau: alles.vorschau; still: alles.anfang.visible || alles.rundgang.visible; drauf: drauf.hovered }
             }
         }
     }

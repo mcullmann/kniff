@@ -43,7 +43,7 @@ Item {
 
         Row {
             anchors.centerIn: parent
-            spacing: 7
+            spacing: 8
             Text {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
@@ -63,7 +63,7 @@ Item {
                 maximumLineCount: 1
                 color: feld.a ? feld.a.text : "black"
                 font.family: Thema.schriftart
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
             Image {
                 visible: feld.breit && feld.bild

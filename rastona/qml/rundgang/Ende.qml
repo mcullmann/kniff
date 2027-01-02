@@ -21,7 +21,7 @@ Rollfeld {
                     width: parent.width
                     height: 50
                     RowLayout {
-                        anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                         spacing: 16
                         Row {
                             Layout.preferredWidth: 90

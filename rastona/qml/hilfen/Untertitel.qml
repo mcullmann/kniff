@@ -16,7 +16,7 @@ Window {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: D.werte.untertitelort === "oben" ? undefined : parent.bottom; top: D.werte.untertitelort === "oben" ? parent.top : undefined }
         width: Math.min(parent.width, schrift.implicitWidth + 40)
         height: Math.min(3, Math.max(1, schrift.lineCount)) * (schrift.contentHeight / Math.max(1, schrift.lineCount)) + 20
-        radius: 10
+        radius: 8
         color: Qt.rgba(0, 0, 0, .86)
         Item {          // schneidet ganze Zeilen ab, nicht halbe
             anchors { fill: parent; leftMargin: 20; rightMargin: 20; topMargin: 10; bottomMargin: 10 }

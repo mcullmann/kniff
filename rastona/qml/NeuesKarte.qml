@@ -30,10 +30,10 @@ Window {
             width: 368
             scale: fenster.mass
             transformOrigin: Item.TopLeft
-            spacing: 14
+            spacing: 12
             RowLayout {
                 spacing: 8
-                Ueberschrift { Layout.fillWidth: true; text: "Neu in Rastona"; font.pixelSize: 18 }
+                Ueberschrift { Layout.fillWidth: true; text: "Neu in Rastona"; font.pixelSize: 20 }
                 Bildknopf { bild: "zu"; groesse: 14; padding: 6; text: "Schließen"; onClicked: Neues.gesehen() }
             }
             Repeater {

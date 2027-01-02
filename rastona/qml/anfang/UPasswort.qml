@@ -35,7 +35,7 @@ Uebung {
             Rectangle {
                 width: parent.width
                 height: Math.max(64, anzeige.height + 28)
-                radius: 10
+                radius: 8
                 color: Qt.alpha(Thema.text, .06)
                 border.width: 2
                 border.color: feld.farben[feld.wort === "" ? 0 : Math.max(1, feld.staerke)]
@@ -75,7 +75,7 @@ Uebung {
             Grid {
                 width: parent.width
                 columns: width > 620 ? 2 : 1
-                columnSpacing: 18
+                columnSpacing: 16
                 rowSpacing: 4
                 Repeater {
                     model: feld.ziele
@@ -101,19 +101,19 @@ Uebung {
             Flow {
                 width: parent.width
                 spacing: 8
-                Repeater { id: wortsteine; model: feld.mit.woerter || []; Taster { required property string modelData; text: modelData; px: 18; padding: 9; onClicked: feld.dazu(modelData, "wort") } }
+                Repeater { id: wortsteine; model: feld.mit.woerter || []; Taster { required property string modelData; text: modelData; px: 18; padding: 8; onClicked: feld.dazu(modelData, "wort") } }
             }
             Satz { px: 16; font.weight: Font.Bold; color: Thema.neben; text: "Zahlen und Zeichen" }
             Flow {
                 width: parent.width
                 spacing: 8
-                Repeater { model: feld.mit.zahlen || []; Taster { required property string modelData; text: modelData; px: 18; padding: 9; Accessible.name: "Zahl " + modelData; onClicked: feld.dazu(modelData, "zahl") } }
-                Repeater { model: feld.mit.zeichen || []; Taster { required property string modelData; text: modelData; px: 18; padding: 9; Accessible.name: "Zeichen " + modelData; onClicked: feld.dazu(modelData, "zeichen") } }
+                Repeater { model: feld.mit.zahlen || []; Taster { required property string modelData; text: modelData; px: 18; padding: 8; Accessible.name: "Zahl " + modelData; onClicked: feld.dazu(modelData, "zahl") } }
+                Repeater { model: feld.mit.zeichen || []; Taster { required property string modelData; text: modelData; px: 18; padding: 8; Accessible.name: "Zeichen " + modelData; onClicked: feld.dazu(modelData, "zeichen") } }
             }
             Row {
                 spacing: 10
-                Taster { bild: "widerruf"; text: "Letzten Baustein weg"; px: 16; padding: 9; enabled: feld.teile.length > 0; opacity: enabled ? 1 : .5; onClicked: feld.teile = feld.teile.slice(0, -1) }
-                Taster { bild: "neustart"; text: "Neu anfangen"; px: 16; padding: 9; enabled: feld.teile.length > 0; opacity: enabled ? 1 : .5; onClicked: feld.teile = [] }
+                Taster { bild: "widerruf"; text: "Letzten Baustein weg"; px: 16; padding: 8; enabled: feld.teile.length > 0; opacity: enabled ? 1 : .5; onClicked: feld.teile = feld.teile.slice(0, -1) }
+                Taster { bild: "neustart"; text: "Neu anfangen"; px: 16; padding: 8; enabled: feld.teile.length > 0; opacity: enabled ? 1 : .5; onClicked: feld.teile = [] }
             }
             Item { width: 1; height: 4 }
         }

@@ -65,7 +65,7 @@ Uebung {
             Row {
                 id: reihe
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 14
+                spacing: 12
                 Repeater {
                     id: faecher
                     model: feld.kaesten

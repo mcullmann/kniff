@@ -14,7 +14,7 @@ Uebung {
         readonly property real unten: contentItem.contentHeight - height
         Column {
             width: seite.width - 20
-            spacing: 14
+            spacing: 12
             Repeater {
                 model: ["Hier oben fängt die Seite an.", "Sie ist länger als dieses Feld.", "Dreh weiter am Rad.", "Gleich hast du es.", "Nur noch ein kleines Stück."]
                 Flaeche { required property string modelData; width: parent.width; height: 120; Satz { anchors.centerIn: parent; text: modelData; px: 20 } }
@@ -23,7 +23,7 @@ Uebung {
                 width: parent.width; height: 150
                 Row {
                     anchors.centerIn: parent
-                    spacing: 18
+                    spacing: 16
                     Bild { width: 64; height: 64; zeichen: "sternvoll"; farbe: "#f2b134" }
                     Satz { anchors.verticalCenter: parent.verticalCenter; text: "Der Schatz! Du bist ganz unten."; px: 21; font.weight: Font.Bold }
                 }

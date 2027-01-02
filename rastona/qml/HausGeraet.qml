@@ -22,8 +22,8 @@ ColumnLayout {
     RowLayout {
         visible: !g.allein
         spacing: 2
-        Bildknopf { Layout.leftMargin: -8; bild: "zurueck"; groesse: 18; padding: 7; text: "Zurück"; onClicked: g.feld.offen = "" }
-        Schrift { Layout.fillWidth: true; text: g.d ? g.d.name : ""; font.weight: Font.DemiBold; font.pixelSize: 15; elide: Text.ElideRight }
+        Bildknopf { Layout.leftMargin: -8; bild: "zurueck"; groesse: 18; padding: 8; text: "Zurück"; onClicked: g.feld.offen = "" }
+        Schrift { Layout.fillWidth: true; text: g.d ? g.d.name : ""; font.weight: Font.DemiBold; font.pixelSize: 16; elide: Text.ElideRight }
         Item { implicitWidth: g.feld.karte.knopfplatz - 8; implicitHeight: 1 }
     }
     Schrift { visible: g.d === null; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Thema.neben; text: "Lädt …" }
@@ -37,13 +37,13 @@ ColumnLayout {
         Rectangle {
             implicitWidth: 52; implicitHeight: 52; radius: 26
             color: g.d && g.d.an && g.d.farbe !== "" ? g.d.farbe : Qt.alpha(Thema.text, .12)
-            Behavior on color { ColorAnimation { duration: Thema.dauer } }
+            Behavior on color { ColorAnimation { duration: Thema.dauer; easing.type: Easing.InOutQuad } }
             HausZeichen { anchors.centerIn: parent; width: 30; height: 30; name: g.d ? g.d.zeichen : ""; farbe: g.d && g.d.an && g.d.farbe !== "" ? H.kontrast(parent.color) : Thema.text }
         }
         ColumnLayout {
             spacing: 0
             Schrift { Layout.fillWidth: true; text: g.d ? g.d.kopf || H.zustand(g.d, g.feld.karte.zeit.jetzt) : ""; font.pixelSize: g.mitVerlauf && text.length < 12 ? 24 : 19; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
-            Schrift { visible: text !== ""; Layout.fillWidth: true; text: g.d ? [g.d.raumname, g.d.seit ? Worte.vor(g.d.seit, g.feld.karte.zeit.jetzt) : ""].filter(t => t !== "").join(" · ") : ""; font.pixelSize: 12; color: Thema.neben; elide: Text.ElideRight }
+            Schrift { visible: text !== ""; Layout.fillWidth: true; text: g.d ? [g.d.raumname, g.d.seit ? Worte.vor(g.d.seit, g.feld.karte.zeit.jetzt) : ""].filter(t => t !== "").join(" · ") : ""; font.pixelSize: 13; color: Thema.neben; elide: Text.ElideRight }
         }
     }
     // ---- Kamera, Bild, Musik
@@ -90,9 +90,9 @@ ColumnLayout {
             readonly property real stelle: Math.min(m.laenge, m.pos + (m.spielt && m.stand ? g.feld.karte.zeit.jetzt.getTime() / 1000 - m.stand : 0))
             visible: m.laenge > 0
             spacing: 8
-            Schrift { text: H.dauer(lauf.stelle); font.pixelSize: 12; color: Thema.neben }
+            Schrift { text: H.dauer(lauf.stelle); font.pixelSize: 13; color: Thema.neben }
             Rectangle { Layout.fillWidth: true; implicitHeight: 4; radius: 2; color: Qt.alpha(Thema.text, .18); Rectangle { height: 4; radius: 2; color: Thema.akzent; width: lauf.m.laenge > 0 ? parent.width * Math.max(0, lauf.stelle) / lauf.m.laenge : 0 } }
-            Schrift { text: H.dauer(lauf.m.laenge); font.pixelSize: 12; color: Thema.neben }
+            Schrift { text: H.dauer(lauf.m.laenge); font.pixelSize: 13; color: Thema.neben }
         }
     }
     HausVerlauf { visible: g.verlauf !== null && g.verlauf.punkte.length > 0 && g.verlauf.bis - g.verlauf.punkte[0][0] > 7200; Layout.fillWidth: true; punkte: g.verlauf ? g.verlauf.punkte : []; ab: g.verlauf ? g.verlauf.ab : 0; bis: g.verlauf ? g.verlauf.bis : 0; schalter: g.d !== null && g.d.art === "binary_sensor"; farbe: g.d && g.d.farbe !== "" ? g.d.farbe : Thema.akzent }
@@ -111,7 +111,7 @@ ColumnLayout {
         model: g.d ? g.d.teile.filter(t => !(g.d.sauger && t === g.d.sauger.karte)) : []
         HausTeil { required property string modelData; Layout.fillWidth: true; kennung: modelData; feld: g.feld }
     }
-    Knopf { visible: g.d !== null && g.d.fein.length > 0; padding: 5; bild: g.fein ? "hoch" : "runter"; text: "Einstellungen und Messwerte"; onClicked: g.fein = !g.fein }
+    Knopf { visible: g.d !== null && g.d.fein.length > 0; padding: 6; bild: g.fein ? "hoch" : "runter"; text: "Einstellungen und Messwerte"; onClicked: g.fein = !g.fein }
     Repeater {
         model: g.d && g.fein ? g.d.fein : []
         HausTeil { required property string modelData; Layout.fillWidth: true; kennung: modelData; feld: g.feld }
@@ -122,8 +122,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 4
         spacing: 6
-        Knopf { padding: 5; bild: g.feld.istFavorit(g.kennung) ? "sternvoll" : "stern"; text: g.feld.istFavorit(g.kennung) ? "Aus den Favoriten nehmen" : "Zu den Favoriten"; onClicked: g.feld.favorit(g.kennung) }
-        Knopf { padding: 5; bild: "nadel"; text: "Als eigenes Widget"; onClicked: { Widgets.neuMit("haus", JSON.stringify({ geraet: g.kennung })); g.feld.offen = ""; } }
-        Knopf { visible: Widgets.allgemein.bastler; padding: 5; text: "In Home Assistant zeigen"; onClicked: Haus.oeffne(g.d.geraet !== "" ? "/config/devices/device/" + g.d.geraet : "/history?entity_id=" + g.kennung) }
+        Knopf { padding: 6; bild: g.feld.istFavorit(g.kennung) ? "sternvoll" : "stern"; text: g.feld.istFavorit(g.kennung) ? "Aus den Favoriten nehmen" : "Zu den Favoriten"; onClicked: g.feld.favorit(g.kennung) }
+        Knopf { padding: 6; bild: "nadel"; text: "Als eigenes Widget"; onClicked: { Widgets.neuMit("haus", JSON.stringify({ geraet: g.kennung })); g.feld.offen = ""; } }
+        Knopf { visible: Widgets.allgemein.bastler; padding: 6; text: "In Home Assistant zeigen"; onClicked: Haus.oeffne(g.d.geraet !== "" ? "/config/devices/device/" + g.d.geraet : "/history?entity_id=" + g.kennung) }
     }
 }

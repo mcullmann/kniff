@@ -12,12 +12,12 @@ Zeile {
     Layout.fillWidth: true
     highlighted: gewaehlt
     contentItem: RowLayout {
-        spacing: 9
+        spacing: 8
         Bild { visible: zeile.bild !== ""; Layout.preferredWidth: 18; Layout.preferredHeight: 18; zeichen: zeile.bild }
         ColumnLayout {
             spacing: 0
             Schrift { Layout.fillWidth: true; text: zeile.text; elide: Text.ElideRight }
-            Schrift { visible: text !== ""; Layout.fillWidth: true; text: zeile.dazu; elide: Text.ElideMiddle; font.pixelSize: 12; color: Thema.neben }
+            Schrift { visible: text !== ""; Layout.fillWidth: true; text: zeile.dazu; elide: Text.ElideMiddle; font.pixelSize: 13; color: Thema.neben }
         }
         Bild { visible: zeile.gewaehlt; Layout.preferredWidth: 16; Layout.preferredHeight: 16; zeichen: "haken" }
         Sicher { visible: zeile.entfernbar; text: "Entfernen"; onJa: zeile.entfernen() }

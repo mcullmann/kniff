@@ -38,7 +38,7 @@ Item {
         y: (feld.height - height) / 2
         visible: ebenen.length > 0 && opacity > 0
         opacity: fertig > ebenen.length ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 700 } }
+        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
         onEbenenChanged: fertig = 0
         function quelle(nr) { return "image://rastona/bewegt/ebene/" + feld.szene.skin + "/" + nr + "/" + Math.round(width * Screen.devicePixelRatio); }
         Image {

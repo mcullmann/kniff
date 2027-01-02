@@ -44,7 +44,7 @@ Window {
         MouseArea { anchors.fill: parent; onClicked: Ideen.wahl_zu() }
     }
     Ansage { an: wahl.visible; text: wahl.d.fenster[wahl.jetzt] ? wahl.d.fenster[wahl.jetzt].titel : "" }
-    Ueberschrift { id: titel; x: 28; y: 20; text: wahl.d.titel; font.pixelSize: 22 }
+    Ueberschrift { id: titel; x: 28; y: 20; text: wahl.d.titel; font.pixelSize: 20 }
     Schrift {
         anchors { right: parent.right; rightMargin: 28; baseline: titel.baseline }
         visible: parent.width > 760
@@ -121,11 +121,11 @@ Window {
                         x: rahmen.x - 8; y: rahmen.y - 8
                         width: 30; height: 30; radius: Math.min(15, Thema.ecke + 4)
                         color: Thema.akzent
-                        Schrift { anchors.centerIn: parent; text: karte.index + 1; color: Thema.akzenttext; font.weight: Font.Bold; font.pixelSize: 17 }
+                        Schrift { anchors.centerIn: parent; text: karte.index + 1; color: Thema.akzenttext; font.weight: Font.Bold; font.pixelSize: 16 }
                     }
                     Row {
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 }
-                        spacing: 7
+                        spacing: 8
                         Bild { width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; symbol: karte.modelData.symbol }
                         Schrift {
                             text: karte.modelData.titel + (karte.modelData.wo ? "  (" + karte.modelData.wo + ")" : "")

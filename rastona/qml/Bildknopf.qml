@@ -16,11 +16,12 @@ Button {
         implicitWidth: knopf.groesse
         implicitHeight: knopf.groesse
         Bild { anchors.centerIn: parent; anchors.verticalCenterOffset: knopf.wort ? -9 : 0; width: knopf.groesse; height: knopf.groesse; symbol: knopf.symbol; zeichen: symbol === "" ? knopf.bild : ""; farbe: knopf.farbe }
-        Schrift { visible: knopf.wort !== ""; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -1 } text: knopf.wort; font.pixelSize: 11; color: knopf.farbe }
+        Schrift { visible: knopf.wort !== ""; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -1 } text: knopf.wort; font.pixelSize: 12; color: knopf.farbe }
     }
     background: Rectangle {
         radius: knopf.eckig ? 0 : Thema.ecke
         color: Qt.alpha(knopf.farbe, knopf.down ? .24 : knopf.hovered ? .14 : 0)
+        Behavior on color { ColorAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
         border.width: knopf.activeFocus ? 2 : 0
         border.color: Thema.akzent
     }

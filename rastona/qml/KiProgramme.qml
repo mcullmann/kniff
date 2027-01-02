@@ -19,7 +19,7 @@ ColumnLayout {
             spacing: 8
             Bild { Layout.preferredWidth: 20; Layout.preferredHeight: 20; symbol: zeile.modelData.bild }
             Schrift { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: zeile.modelData.name }
-            Bildknopf { bild: "zu"; groesse: 15; padding: 7; text: zeile.modelData.name + " nicht mehr erlauben"; onClicked: Ki.programm(zeile.modelData.id, false) }
+            Bildknopf { bild: "zu"; groesse: 15; padding: 8; text: zeile.modelData.name + " nicht mehr erlauben"; onClicked: Ki.programm(zeile.modelData.id, false) }
         }
     }
     Schrift { visible: feld.s.programme.length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Thema.neben; text: "Noch kein Programm dabei." }

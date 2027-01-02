@@ -305,7 +305,7 @@ def helfer_klasse():
                 s = skins.fertig(grund, {}, skins.stark(e))
             self.bastler = e["system"].get("rastona.erweitert") is True
             f = dateiverwalter.farben(s)
-            return {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": s["werte"]["tempo"], "schrift": self.schrift, "ordner": f["akzent"]}
+            return {**f, "dunkel": s["dunkel"], "ecke": dateiverwalter.ecken(s), "schatten": .5 if s["dunkel"] else .16, "tempo": skins.tempo(s, e), "schrift": self.schrift, "ordner": f["akzent"]}
 
         farben = pyqtProperty("QVariant", lambda s: s.farben_, constant=True)
         w = pyqtProperty("QVariant", lambda s: s.werte_, notify=geaendert)

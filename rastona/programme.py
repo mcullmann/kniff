@@ -180,6 +180,10 @@ class Programme:
             namen.setdefault((z["name"], z["bild"]), z)
         return sorted(namen.values(), key=lambda z: einfach(z["name"]))
 
+    # Wonach jemand sucht, der den Namen des Programms nicht kennt
+    WOZU = {"WordProcessor": "schreiben brief text tippen", "TextEditor": "schreiben notiz text", "WebBrowser": "internet surfen webseite", "Email": "post nachricht schreiben",
+            "Calculator": "rechnen taschenrechner", "Spreadsheet": "rechnen tabelle liste", "AudioVideo": "musik film hören ansehen", "FileManager": "ordner fotos bilder dokumente brief"}
+
     def suche(self, text, zuerst=()):
         """zuerst: Kennungen, die bei gleich gutem Treffer vorn stehen, etwa die angehefteten."""
         worte = einfach(text).split()
@@ -189,12 +193,14 @@ class Programme:
         for z in self.liste():
             i = self.alle[z["id"]]
             name = einfach(z["name"])
-            mehr = einfach(" ".join([z["text"], i.get_generic_name() or "", " ".join(i.get_keywords() or []), z["id"]]))
-            if not all(w in name or w in mehr for w in worte):
+            mehr = einfach(" ".join([z["text"], i.get_generic_name() or "", " ".join(i.get_keywords() or []), z["id"], *(self.WOZU.get(a, "") for a in (i.get_categories() or "").split(";"))]))
+            if not all(enthaelt(name + " " + mehr, w) for w in worte):
                 continue
-            rang = 0 if name.startswith(worte[0]) else 1 if re.search(r"\b" + re.escape(worte[0]), name) else 2 if worte[0] in name else 3
-            nur_einstellung = "Settings" in (i.get_categories() or "").split(";")       # sonst stünde „Guake Preferences“ vor „Guake Terminal“
-            treffer.append((rang, nur_einstellung, z["id"] not in zuerst, name, z))
+            rang = passt(name, worte[0]) + (name.find(worte[0]) < 0 and not re.search(r"\b" + re.escape(worte[0]), mehr))      # „schrift“ meint selten „beschriften“
+            arten = (i.get_categories() or "").split(";")
+            # Sonst stünde „Guake Preferences“ vor „Guake Terminal“ und bei „schreiben“ ein Programm für Programmtexte vor dem Schreibprogramm.
+            nachrangig = ("Settings" in arten) + ("TextEditor" in arten) + i.get_boolean("Terminal")
+            treffer.append((rang, nachrangig, z["id"] not in zuerst, name, z))
         return [z for *_, z in sorted(treffer, key=lambda t: t[:4])]
 
     def vorschlag(self):
@@ -223,6 +229,16 @@ class Programme:
         except GLib.Error as e:
             print(f"rastona: {k} startet nicht: {e.message}")
             return False
+
+
+def passt(name, wort):
+    """Wie gut ein Name zu einem Suchwort passt: 0 beginnt damit, 1 eines seiner Wörter beginnt damit, 2 enthält es, 3 gar nicht."""
+    return 0 if name.startswith(wort) else 1 if re.search(r"\b" + re.escape(wort), name) else 2 if wort in name else 3
+
+
+def enthaelt(text, wort):
+    """Steht das Suchwort im Text? Ein kurzes zählt nur am Wortanfang, sonst fände „oma“ alles mit „Automatik“."""
+    return wort in text if len(wort) > 3 else bool(re.search(r"(?<![^\W_])" + re.escape(wort), text))
 
 
 def starter(pfad):

@@ -16,6 +16,10 @@ Window {
     property int wahl: -1
     property point ort
     property bool warAktiv: false
+    property real da: 0                 // 0 bis 1; blendet erst auf, wenn das erste Bild steht (wie in Klappfenster)
+    onVisibleChanged: { auftritt.stop(); da = 0; }
+    onFrameSwapped: if (visible && da === 0 && !auftritt.running) auftritt.start()
+    NumberAnimation { id: auftritt; target: fenster; property: "da"; from: 0; to: 1; duration: Thema.dauer * .7; easing.type: Easing.InOutQuad }
     property bool bleibt: false         // gehört zur offenen Klappe und lässt sie stehen (m.bleibt)
     property bool erledigt: false       // ausgewählt oder mit Esc geschlossen, nicht durch einen Klick daneben
     readonly property var zeilen: {
@@ -61,7 +65,7 @@ Window {
         if (active) {
             warAktiv = true;
         } else if (warAktiv) {
-            visible = false;
+            zu();
         }
     }
     Connections {
@@ -81,7 +85,12 @@ Window {
             nachher.restart();
             K.holeVor("menue");
         }
-        function onOffenGeaendert() { if (K.modus !== "") fenster.visible = false; }
+        function onOffenGeaendert() { if (K.modus !== "") fenster.zu(); }
+    }
+    function zu() {
+        if (!visible) return;
+        Widgets.verklinge(fenster);
+        visible = false;
     }
     function nimm(i) {
         const z = zeilen[i];
@@ -94,7 +103,7 @@ Window {
             pfad = pfad.concat([pfad.length && !frage ? i - 1 : i]);
         } else {
             erledigt = true;
-            visible = false;
+            zu();
             if (menue.art === "info") {
                 K.infoMenue(menue.id, menue.pfad, z.nr);
             } else if (typeof z.tun === "function") {
@@ -109,7 +118,8 @@ Window {
         anchors.margins: 24
         ecke: Math.min(Thema.radius, 9)
         focus: true
-        Keys.onEscapePressed: { fenster.erledigt = true; fenster.visible = false; }
+        opacity: Math.max(.004, fenster.da)
+        Keys.onEscapePressed: { fenster.erledigt = true; fenster.zu(); }
         Keys.onDownPressed: weiter(1)
         Keys.onUpPressed: weiter(-1)
         Keys.onReturnPressed: fenster.nimm(fenster.wahl)
@@ -147,6 +157,7 @@ Window {
                         anchors.fill: parent
                         radius: Thema.ecke
                         color: Qt.alpha(Thema.akzent, fenster.wahl === zeile.index && zeile.modelData.aktiv !== false ? .3 : 0)
+                        Behavior on color { ColorAnimation { duration: Thema.dauer / 2; easing.type: Easing.InOutQuad } }
                         opacity: zeile.modelData.aktiv === false ? .45 : 1
                         Accessible.role: Accessible.MenuItem
                         Accessible.name: zeile.modelData.name || ""

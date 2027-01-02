@@ -51,7 +51,7 @@ Column {
                         Layout.fillWidth: true
                         spacing: 2
                         Schrift { Layout.fillWidth: true; text: (karte.r.klasse || "Jedes Programm") + (karte.r.titel ? " · " + karte.r.titel : ""); textFormat: Text.PlainText; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Schrift { Layout.fillWidth: true; text: karte.kurz; color: Thema.neben; font.pixelSize: 12; elide: Text.ElideRight }
+                        Schrift { Layout.fillWidth: true; text: karte.kurz; color: Thema.neben; font.pixelSize: 13; elide: Text.ElideRight }
                     }
                     Bildknopf {
                         bild: karte.auf ? "hoch" : "stift"
@@ -80,5 +80,5 @@ Column {
             }
         }
     }
-    Schrift { width: parent.width; visible: Werk.regeln.length > 0; color: Thema.neben; font.pixelSize: 12; wrapMode: Text.WordWrap; text: "Regeln gelten für Fenster, die sich ab jetzt öffnen." }
+    Schrift { width: parent.width; visible: Werk.regeln.length > 0; color: Thema.neben; font.pixelSize: 13; wrapMode: Text.WordWrap; text: "Regeln gelten für Fenster, die sich ab jetzt öffnen." }
 }

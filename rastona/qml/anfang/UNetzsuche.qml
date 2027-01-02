@@ -12,12 +12,12 @@ Uebung {
     Satz { id: auftrag; width: parent.width; text: feld.satz_[feld.stand]; px: 18; font.weight: Font.Bold; color: Thema.akzent }
     Rectangle {
         anchors { top: auftrag.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom }
-        radius: 10
+        radius: 8
         color: "#ffffff"
         clip: true
         Rectangle {
             id: kopf
-            width: parent.width; height: 48; radius: 10
+            width: parent.width; height: 48; radius: 8
             color: "#dfe5ea"
             Rectangle {
                 id: zurueck
@@ -36,12 +36,12 @@ Uebung {
         }
         Item {
             id: innen
-            anchors { top: kopf.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: 18 }
+            anchors { top: kopf.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
             Column {
                 visible: feld.seite === "start"
                 anchors.centerIn: parent
                 width: Math.min(parent.width, 560)
-                spacing: 14
+                spacing: 12
                 Satz { anchors.horizontalCenter: parent.horizontalCenter; text: "Suche"; px: 32; font.weight: Font.Bold; color: "#2a5fb0" }
                 Row {
                     width: parent.width
@@ -53,7 +53,7 @@ Uebung {
                         border.color: wort.activeFocus ? "#2a5fb0" : "#8b98a3"
                         TextInput {
                             id: wort
-                            anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                             verticalAlignment: TextInput.AlignVCenter
                             clip: true
                             maximumLength: 40

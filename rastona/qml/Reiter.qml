@@ -46,7 +46,7 @@ Window {
                 }
                 Bild {
                     visible: maus.containsMouse || zu.containsMouse || einer.modelData.vorn
-                    anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     width: 14; height: 14
                     zeichen: "zu"
                     MouseArea { id: zu; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: Ideen.schliesse(einer.modelData.nr) }

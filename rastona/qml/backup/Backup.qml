@@ -60,7 +60,7 @@ Window {
     Rectangle { width: parent.width; height: 180; gradient: Gradient { GradientStop { position: 0; color: Qt.alpha(F.akzent, F.dunkel ? .16 : .12) } GradientStop { position: 1; color: Qt.alpha(F.akzent, 0) } } }
 
     ColumnLayout {
-        anchors { fill: parent; margins: 14 }
+        anchors { fill: parent; margins: 12 }
         spacing: 12
         RowLayout {
             spacing: 6
@@ -99,14 +99,14 @@ Window {
                 // ---- Ein vorhandenes Backup
                 ColumnLayout {
                     visible: w.seite === "verbinden"
-                    spacing: 14
-                    Absatz { text: "Wo liegt dein Backup?"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
+                    spacing: 12
+                    Absatz { text: "Wo liegt dein Backup?"; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
                     Ortswahl { id: alt; suche: true; visible: !w.d.gefunden.length; Layout.fillWidth: true }
                     ColumnLayout {
                         id: gef
                         property int nr: 0
                         visible: w.d.gefunden.length > 0
-                        spacing: 9
+                        spacing: 8
                         Repeater { model: w.d.gefunden; Wahl { required property var modelData; required property int index; zeichen: "schild"; name: modelData.titel; hilfe: modelData.pfad; an: gef.nr === index; onGeklickt: gef.nr = index } }
                     }
                     ColumnLayout {
@@ -122,8 +122,8 @@ Window {
                     id: pwseite
                     property string kennung: ""
                     visible: w.seite === "passwort"
-                    spacing: 14
-                    Absatz { text: "Neues Passwort für dein Backup"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
+                    spacing: 12
+                    Absatz { text: "Neues Passwort für dein Backup"; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
                     Absatz { readonly property var ziel: w.d.ziele.find(z => z.id === pwseite.kennung); text: ziel && ziel.mitzettel ? "Dein Rettungszettel bleibt gültig. Hebe ihn weiter gut auf." : "Das alte gilt danach nicht mehr. Dein Rettungszettel bleibt gültig." }
                     Passwort { id: pwneu; Layout.fillWidth: true }
                 }
@@ -132,8 +132,8 @@ Window {
                     id: zettelseite
                     property string kennung: ""
                     visible: w.seite === "zettel"
-                    spacing: 14
-                    Absatz { text: "Neuer Rettungszettel"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
+                    spacing: 12
+                    Absatz { text: "Neuer Rettungszettel"; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
                     Absatz { text: "Ist der alte verloren oder hat ihn jemand gesehen, mach dir hier einen neuen. Der alte gilt danach nicht mehr." }
                     Schluessel { id: zettelneu; name: { const z = w.d.ziele.find(z => z.id === zettelseite.kennung); return z ? z.name : "Backup"; } Layout.fillWidth: true }
                 }
@@ -146,13 +146,13 @@ Window {
                     visible: w.seite === "auswahl"
                     spacing: 10
                     Connections { target: D; function onGewaehlt(wofuer, pfad) { if (wofuer === "auswahl" && !aus.was.includes(pfad)) aus.was = aus.was.concat([pfad]); if (wofuer === "ohne" && !of.text.split("\n").includes(pfad)) of.text = (of.text.trim() ? of.text.trim() + "\n" : "") + pfad; } }
-                    Absatz { text: "Was soll ins Backup?"; font.pixelSize: 21; font.weight: Font.DemiBold; lineHeight: 1 }
+                    Absatz { text: "Was soll ins Backup?"; font.pixelSize: 20; font.weight: Font.DemiBold; lineHeight: 1 }
                     Wahl { zeichen: "heim"; name: "Alles, was mir gehört (empfohlen)"; an: aus.alles; onGeklickt: aus.alles = true }
                     Wahl { zeichen: "ordner"; name: "Nur bestimmte Ordner"; an: !aus.alles; onGeklickt: aus.alles = false }
                     Flow {
                         visible: !aus.alles
-                        Layout.fillWidth: true; Layout.leftMargin: 14
-                        spacing: 14
+                        Layout.fillWidth: true; Layout.leftMargin: 12
+                        spacing: 12
                         Repeater {
                             model: D.ordner.concat(aus.was.filter(p => !D.ordner.some(o => o.pfad === p)).map(p => ({ pfad: p, name: p })))
                             Haken { required property var modelData; text: modelData.name; an: aus.was.includes(modelData.pfad); onGeklickt: aus.was = an ? aus.was.filter(p => p !== modelData.pfad) : aus.was.concat([modelData.pfad]) }
@@ -160,15 +160,15 @@ Window {
                         Taster { hoehe: 26; zeichen: "plus"; wort: "Anderer Ordner"; onClicked: D.frageOrdner("auswahl", "Welcher Ordner soll mit?") }
                     }
                     Karte {
-                        T { text: "Das kommt nicht mit"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        T { text: "Das kommt nicht mit"; font.pixelSize: 16; font.weight: Font.DemiBold }
                         Repeater {
                             model: w.d.e.muell ? w.d.muell : []
-                            ColumnLayout { required property var modelData; spacing: 0; Absatz { text: "• " + modelData[0]; font.pixelSize: 13 } Absatz { visible: w.d.bastler; text: modelData[1]; color: F.neben; font.pixelSize: 11 } }
+                            ColumnLayout { required property var modelData; spacing: 0; Absatz { text: "• " + modelData[0]; font.pixelSize: 13 } Absatz { visible: w.d.bastler; text: modelData[1]; color: F.neben; font.pixelSize: 12 } }
                         }
                         Absatz { Layout.topMargin: 4; text: w.d.bastler ? "Außerdem nicht, je Zeile ein Ordner oder ein Muster wie *.iso:" : "Außerdem nicht:"; font.pixelSize: 13 }
                         Rectangle {
                             Layout.fillWidth: true; implicitHeight: Math.max(60, of.implicitHeight + 18); radius: F.klein; color: "transparent"; border.width: of.activeFocus ? 2 : 1; border.color: of.activeFocus ? F.akzent : F.linie
-                            TextEdit { id: of; anchors { fill: parent; margins: 9 } text: aus.ohne; color: F.text; font.family: F.d.schrift; font.pixelSize: 13; selectByMouse: true }
+                            TextEdit { id: of; anchors { fill: parent; margins: 8 } text: aus.ohne; color: F.text; font.family: F.d.schrift; font.pixelSize: 13; selectByMouse: true }
                         }
                         Knopf { text: "Ordner aussuchen"; onClicked: D.frageOrdner("ohne", "Welcher Ordner soll nicht mit?") }
                     }
@@ -215,7 +215,7 @@ Window {
         default property alias teile: spalte.data
         property alias abstand: spalte.spacing
         width: Math.min(500, w.width - 40); height: spalte.implicitHeight + 84
-        ColumnLayout { id: spalte; y: 40; width: rahmen.availableWidth; spacing: 14 }
+        ColumnLayout { id: spalte; y: 40; width: rahmen.availableWidth; spacing: 12 }
     }
     Rahmen {
         id: fr
@@ -227,7 +227,7 @@ Window {
     Rahmen {
         id: tx
         property string text
-        Flickable { Layout.fillWidth: true; implicitHeight: Math.min(360, tt.implicitHeight); contentHeight: tt.implicitHeight; clip: true; ScrollBar.vertical: Rollbalken {} Absatz { id: tt; width: parent.width - 12; wrapMode: Text.WrapAnywhere; text: tx.text; font.pixelSize: 12 } }
+        Flickable { Layout.fillWidth: true; implicitHeight: Math.min(360, tt.implicitHeight); contentHeight: tt.implicitHeight; clip: true; ScrollBar.vertical: Rollbalken {} Absatz { id: tt; width: parent.width - 12; wrapMode: Text.WrapAnywhere; text: tx.text; font.pixelSize: 13 } }
     }
     Rahmen {        // das Passwort fehlt im Schlüsselbund
         id: pf
@@ -252,8 +252,8 @@ Window {
         Wahl { zeichen: "widerruf"; name: "An den alten Platz"; hilfe: "Was fehlt, kommt wieder dorthin, wo es war."; an: wohin.ort === "alt"; onGeklickt: wohin.ort = "alt" }
         ColumnLayout {
             visible: wohin.ort === "alt"
-            Layout.leftMargin: 22
-            spacing: 7
+            Layout.leftMargin: 24
+            spacing: 8
             T { text: "Und wenn dort schon eine andere Fassung liegt?"; color: F.neben }
             Haken { text: "Beide behalten"; an: wohin.bei === "beide"; onGeklickt: wohin.bei = "beide" }
             Haken { text: "Die jetzige behalten, nur Fehlendes holen"; an: wohin.bei === "fehlende"; onGeklickt: wohin.bei = "fehlende" }
