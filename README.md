@@ -170,7 +170,7 @@ Liegt eine Leiste an der Grenze zwischen zwei Bildschirmen, hält Rastona den Pl
 
 **Erste Schritte.** Auf einem neuen Konto öffnet sich nach jeder Anmeldung eine Startseite mit sieben Wegen: Lehrgang für Personen ohne Computererfahrung, Anleitungen für Personen, die Computer, aber nicht Rastona kennen, Kurs „Internet“, Kurs „KI und Betrug“, Einrichtung (Rundgang), Wörterbuch und Klassenzimmer für Schulen. Der Schalter „Dieses Fenster nach dem Anmelden zeigen“ beendet das selbsttätige Öffnen; unter Einstellungen → Tasten und Tipps lässt es sich jederzeit wieder einschalten. Bestehende Konten bleiben unverändert.
 
-**Anleitungen.** 68 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
+**Anleitungen.** 77 kurze Anleitungen in zehn Gruppen beschreiben die besonderen Funktionen in höchstens vier Schritten, nennen die tatsächlich belegten Tasten und öffnen die Funktion auf Wunsch unmittelbar. Eine Suche erschließt sie nach Stichwörtern, gelesene Anleitungen sind gekennzeichnet. Anleitungen zu Funktionen, die bei der Installation abgewählt wurden oder deren Bauteil fehlt (Touchpad), entfallen. Die Texte stehen in `rastona/daten/anleitungen.json`.
 
 ![Anleitungen: Startseite, Übersicht in zwei Skins, eine Anleitung](docs/bilder/anleitungen.png)
 
@@ -416,8 +416,11 @@ rastona fresser ram                      # Arbeitsspeicher; ebenso: cpu
 | Strg + Umschalt + O | als eigenes Fenster herausnehmen; im Einzelfenster: zurück als Reiter |
 | Strg + Umschalt + S | Liste der Server, Auswahl mit der Ziffer |
 | Strg + Umschalt + C / V / F / W | kopieren / einfügen / suchen / schließen |
+| Strg + Umschalt + A | vollständige Ausgabe des letzten Befehls kopieren |
 
 ![Terminal: geteiltes Fenster mit Serverleiste; ein Reiter wird zum Teilen abgelegt](docs/bilder/terminal.png)
+
+**Letzte Ausgabe.** Strg + Umschalt + A legt die vollständige Ausgabe des zuletzt ausgeführten Befehls in die Zwischenablage, einschließlich des nach oben gerollten Teils; eine Markierung ist nicht erforderlich. Befehle ohne Ausgabe werden übersprungen, bei einem laufenden Befehl wird der bisherige Teil kopiert. Eine Einbindung in die Shell entfällt: Das Terminal merkt sich die Zeile jeder Eingabetaste und erkennt die folgende Eingabezeile, daher gilt die Taste auch für SSH-Verbindungen und Programme wie Python. Grenzen: Auf entfernten Rechnern muss die Eingabezeile mit einem üblichen Zeichen enden (`$`, `#`, `%`, `>`, `❯`, `➜`, `λ`, `»`). In Sitzungen von `tmux` („Läuft weiter“) ist nur der sichtbare Teil erreichbar; fehlt der Anfang, weist das Terminal darauf hin.
 
 **Server.** Unter den Reitern stehen die eigenen Server als Knöpfe; ein Klick öffnet die SSH-Verbindung in einem neuen Reiter, ein mittlerer Klick neben dem aktiven Terminal. Namen aus `~/.ssh/config` (einschließlich `Include`) erscheinen ohne weiteres Zutun, Git-Dienste wie GitHub ausgenommen; die Datei selbst wird nicht verändert. Weitere Server lassen sich über „+“ eintragen, auch durch Einfügen eines vollständigen Aufrufs wie `ssh -p 2222 name@rechner`. In Rastona-Sitzungen ist jeder Server zugleich ein Programm: Er erscheint in Startmenü, Suche und Befehlsfeld, lässt sich an die Leiste heften und mit Win + Strg + Ziffer öffnen.
 

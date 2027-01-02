@@ -34,7 +34,7 @@ from gi.repository import Gdk, GdkX11, Gio, GLib, GObject, Gtk, Pango, Vte  # no
 from Xlib import X, display  # noqa: E402
 from Xlib.protocol import event as xevent  # noqa: E402
 
-from . import arbeitsplatz, dateiverwalter, design, einstellungen, kifrage, regelung, server, setups, skins  # noqa: E402
+from . import arbeitsplatz, ausgabe, dateiverwalter, design, einstellungen, kifrage, regelung, server, setups, skins  # noqa: E402
 from .zuruf import DATEIEN, DATEIENPFAD, GASTPFAD, STANDXML, TERMINAL, TUEXML, rastona, rufe  # noqa: E402
 
 KENNUNG, KLASSE = TERMINAL, "rastona-terminal"
@@ -46,7 +46,7 @@ LINK = r"https?://[^\s<>\"'`]*[^\s<>\"'`.,;:!?)\]}]"
 HILFE = (("Reiter", (("Strg+Umschalt+T", "neuer Reiter"), ("Strg+Tab", "nächster Reiter"), ("Alt+1 … 9", "zu diesem Reiter"), ("Strg+Umschalt+O", "herausnehmen und zurücklegen"), ("Strg+Umschalt+N", "neues Fenster"), ("Strg+Umschalt+E", "Ordner als Reiter dazu"), ("Strg+Umschalt+B", "Browser als Reiter dazu"))),
          ("Teilen", (("Strg+Umschalt+2", "halbieren"), ("Strg+Umschalt+4", "vierteln"), ("Strg+Umschalt+1", "wieder eins, der Rest wird zu Reitern"), ("Alt+Pfeil", "zum Nachbarn"), ("Strg+Umschalt+→ ↓", "nur dieses Feld teilen"))),
          ("Server", (("Win+Strg+1 … 9", "Server öffnen, von überall"), ("1 … 9", "Server für ein neues, leeres Feld wählen"), ("Strg+Umschalt+S", "Liste der Server"))),
-         ("Text", (("Strg+Umschalt+C, V", "kopieren, einfügen"), ("Strg+Umschalt+F", "suchen"), ("Strg und +, −, 0", "größer, kleiner, normal"), ("Strg+Umschalt+W", "schließen"))))
+         ("Text", (("Strg+Umschalt+C, V", "kopieren, einfügen"), ("Strg+Umschalt+A", "letzte Ausgabe kopieren"), ("Strg+Umschalt+F", "suchen"), ("Strg und +, −, 0", "größer, kleiner, normal"), ("Strg+Umschalt+W", "schließen"))))
 
 
 def nummer(f):
@@ -193,6 +193,9 @@ class Feld(Gtk.Box):
             k.show_all()
         self.vte.connect("window-title-changed", lambda *_: self.neuer_titel())
         self.vte.connect("child-exited", self.zu_ende)
+        self.merker = ausgabe.Merker(self.zeilentext, lambda: (int(self.vte.get_vadjustment().get_lower()), self.vte.get_cursor_position()[1]))
+        self.zettel = None
+        self.vte.connect("commit", self.schreibt)
         self.vte.connect("button-press-event", self.maus)
         self.vte.connect("focus-in-event", lambda *_: self.blatt and self.blatt.aktiviere(self))
         self.vte.connect("key-press-event", self.taste)
@@ -475,7 +478,7 @@ class Feld(Gtk.Box):
             self.vte.grab_focus()
             l, f = self.link(e), self.blatt.fenster
             self.app.menue([("Link öffnen", lambda: self.oeffne(l)) if l else None, ("Link kopieren", lambda: self.app.kopiere(l)) if l else None, "-" if l else None,
-                            ("Kopieren", self.kopiere) if self.vte.get_has_selection() else None, ("KI dazu fragen …", self.frage_ki) if self.vte.get_has_selection() and kifrage.moeglich() else None, ("Einfügen", self.vte.paste_clipboard), ("Suchen …", self.blatt.suche), "-",
+                            ("Kopieren", self.kopiere) if self.vte.get_has_selection() else None, ("KI dazu fragen …", self.frage_ki) if self.vte.get_has_selection() and kifrage.moeglich() else None, ("Letzte Ausgabe kopieren", self.kopiere_ausgabe), ("Einfügen", self.vte.paste_clipboard), ("Suchen …", self.blatt.suche), "-",
                             ("Daneben noch eins", lambda: self.blatt.teile(self, "rechts")), ("Darunter noch eins", lambda: self.blatt.teile(self, "unten")), "-",
                             ("Als eigener Reiter", lambda: f.als_reiter(self)) if len(self.blatt.felder()) > 1 or f.klein else None,
                             ("Als eigenes Fenster", lambda: f.als_fenster(self)) if f.mehrere() else None,
@@ -494,6 +497,52 @@ class Feld(Gtk.Box):
 
     def kopiere(self):
         self.vte.copy_clipboard_format(Vte.Format.TEXT)
+
+    # ---- Letzte Ausgabe
+    def zeilentext(self, von, bis):
+        n = self.vte.get_column_count()
+        if hasattr(self.vte, "get_text_range_format"):
+            return self.vte.get_text_range_format(Vte.Format.TEXT, von, 0, bis, n)[0] or ""
+        return self.vte.get_text_range(von, 0, bis, n, None, None)[0] or ""       # VTE vor 0.72
+
+    def schreibt(self, _vte, text, _n):
+        """Jede Eingabetaste kann ein Befehl sein. Eingefügtes mit Zeilenwechseln führt die Shell dagegen erst nach der Eingabetaste aus."""
+        if ("\r" in text or "\n" in text) and not text.startswith("\x1b[200~"):
+            m = self.merker.eingabe(not self.server and not self.arbeitet())
+            GLib.timeout_add(250, lambda: bool(self.get_parent() and self.merker.nachtrag(m)))
+
+    def kopiere_ausgabe(self):
+        zeile, aus, ganz, laeuft = self.merker.letzte(bool(self.server), self.arbeitet())
+        if not aus:
+            self.zeige_zettel("Hier gibt es noch keine Ausgabe.")
+            return
+        self.app.kopiere("\n".join(aus))
+        befehl = server.klar(ausgabe.befehl_in(zeile))
+        if len(befehl) > 40:
+            befehl = befehl[:39] + "…"
+        zettel = [f"Ausgabe von „{befehl}“ kopiert" if befehl else "Letzte Ausgabe kopiert", "1 Zeile" if len(aus) == 1 else f"{len(aus)} Zeilen"]
+        if laeuft:
+            zettel.append("Der Befehl läuft noch. Kopiert ist alles bis jetzt.")
+        elif not ganz:
+            zettel.append("Der Anfang fehlt vielleicht.")
+        self.zeige_zettel("\n".join(zettel))
+
+    def zeige_zettel(self, text):
+        """Kurze Rückmeldung unten im Feld, verschwindet von selbst."""
+        if self.zettel:
+            self.zettel.destroy()
+        z = self.zettel = Gtk.Label(label=text, halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin=14, wrap=True, justify=Gtk.Justification.CENTER)
+        z.get_style_context().add_class("zettel")
+        self.flaeche.add_overlay(z)
+        self.flaeche.set_overlay_pass_through(z, True)
+        z.show()
+
+        def weg():
+            if self.zettel is z:
+                self.zettel = None
+                z.destroy()
+            return False
+        GLib.timeout_add(2600, weg)
 
     def nimm_dateien(self, uris):
         wege = [Gio.File.new_for_uri(u).get_path() for u in uris]
@@ -1319,7 +1368,7 @@ class Fenster(Gtk.ApplicationWindow):
                         ("Neues Fenster", self.app.neues), ("Ordner als Reiter dazu", lambda: self.mische("ordner")), ("Browser als Reiter dazu", lambda: self.mische("browser")), "-",
                         ("Als eigenes Fenster", lambda: self.als_fenster(self.blatt.aktiv)) if self.mehrere() else None,
                         ("Zurück als Reiter in das andere Fenster", self.zurueck) if self.app.anderes(self) else None, "-",
-                        ("Suchen …", lambda: self.blatt.suche()), ("Schrift größer", lambda: self.app.zoome(1)), ("Schrift kleiner", lambda: self.app.zoome(-1)), "-",
+                        ("Letzte Ausgabe kopieren", lambda: self.blatt.aktiv.kopiere_ausgabe()), ("Suchen …", lambda: self.blatt.suche()), ("Schrift größer", lambda: self.app.zoome(1)), ("Schrift kleiner", lambda: self.app.zoome(-1)), "-",
                         ("Server eintragen …", lambda: self.app.server_dialog(self)),
                         ("Serverleiste ausblenden" if schmal else "Serverleiste zeigen", lambda: self.app.setze_wert("terminal.server", not schmal)),
                         ("Ausgeblendete Server zeigen", lambda: self.app.aendere_server(server.zeige_alle)) if server.lies()["weg"] and not server.ordner() else None, *self.app.ordnermenue(self), "-",
@@ -1345,7 +1394,7 @@ class Fenster(Gtk.ApplicationWindow):
         b, feld = self.blatt, self.blatt.aktiv
         pfeil = {"Left": "links", "Right": "rechts", "Up": "oben", "Down": "unten"}.get(n)
         if m == strg | um:
-            tun = {"t": self.neuer_reiter, "n": self.app.neues, "w": feld.schliesse, "c": feld.kopiere, "v": feld.vte.paste_clipboard, "f": b.suche,
+            tun = {"t": self.neuer_reiter, "n": self.app.neues, "w": feld.schliesse, "c": feld.kopiere, "a": feld.kopiere_ausgabe, "v": feld.vte.paste_clipboard, "f": b.suche,
                    "o": lambda: self.als_fenster(feld) if self.mehrere() else self.zurueck(), "s": self.serverliste, "plus": lambda: self.app.zoome(1),
                    "e": lambda: self.mische("ordner"), "b": lambda: self.mische("browser"), "1": lambda: b.ordne(1), "2": lambda: b.ordne(2), "4": lambda: b.ordne(4), "Tab": lambda: self.blaettere(-1), "ISO_Left_Tab": lambda: self.blaettere(-1),
                    "Prior": lambda: self.schiebe(-1), "Next": lambda: self.schiebe(1)}.get(n)
@@ -1742,7 +1791,9 @@ class Terminal(Gtk.Application):
         r = dateiverwalter.ecken(s)
         k = max(r - 4, 3)
         ampel = self.ampelstil(self.farben) if s["werte"]["knopfstil"] == "ampel" else ""
-        self.css.load_from_data((self.stil(self.farben, r, k) + ampel).encode())
+        zettel = {"background": c["akzent"], "color": c["akzenttext"], "padding": "8px 16px", "border-radius": f"{k}px", "font-weight": "bold"}
+        zettel = ".rastona-terminal .zettel {" + "".join(f"{w}:{x};" for w, x in zettel.items()) + "}"
+        self.css.load_from_data((self.stil(self.farben, r, k) + ampel + zettel).encode())
         for f in self.reihenfolge:
             f.setze_rahmenknoepfe()
 

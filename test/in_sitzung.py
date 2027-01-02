@@ -2537,6 +2537,35 @@ def vierteln_fragt_nach_offenen():
 
 
 @probe
+def letzte_ausgabe_kopieren():
+    """Strg+Umschalt+A kopiert, was der letzte Befehl geschrieben hat: auch Gerolltes, Umbrochenes und in einem Programm mit eigener Eingabezeile."""
+    def kopiert(was, *tun):
+        subprocess.run(["xclip", "-selection", "clipboard"], input="leer", text=True, check=True)
+        for t in tun:
+            subprocess.run(["xdotool", "type", "--delay", "8", t + "\n"], check=True)
+            time.sleep(.7)
+        taste("ctrl+shift+a")
+
+        def da():
+            return subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, text=True).stdout
+        assert warte(lambda: da() == was), f"{tun}: {da()[:200]!r} statt {was[:200]!r}"
+    with Tippe() as t:
+        taste("super+t")
+        assert warte(lambda: len(terminals()) == 1, 8)
+        t.frage("echo $$")
+        kopiert("\n".join(map(str, range(1, 301))), "seq 300")
+        kopiert("hallo", "echo davor", "echo hallo", "cd .", "")
+        kopiert("ohne Ende", "printf 'ohne Ende'")
+        kopiert("x" * 400, "printf 'x%.0s' $(seq 400); echo")
+        taste("super+Left")         # andere Breite: Die Zeilen liegen nun woanders
+        time.sleep(.8)
+        kopiert("x" * 400)
+        kopiert("eins\nja\nzwei", "echo eins; read a; echo zwei", "ja")
+        kopiert("42", "python3 -q", "6*7")
+        kopiert("rest", "exit()", "clear; echo rest")
+
+
+@probe
 def terminal_mit_der_maus():
     """Ein Reiter lässt sich ins Freie ziehen und wieder in die Reihe des ersten Fensters legen."""
     with Tippe() as t:

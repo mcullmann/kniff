@@ -8124,6 +8124,34 @@ msgid "Die Aufteilung speicherst du unter „⋯“ als Arbeitsplatz."
 msgstr "W „⋯” zapiszesz układ jako miejsce pracy."
 
 #: rastona/daten/anleitungen.json
+msgid "Letzte Ausgabe aus dem Terminal kopieren"
+msgstr "Kopiowanie ostatniego wyniku z terminala"
+
+#: rastona/daten/anleitungen.json
+msgid "Eine Taste holt alles, was der letzte Befehl geschrieben hat. Markieren musst du nichts."
+msgstr "Jeden skrót zbiera wszystko, co wypisało ostatnie polecenie. Nie musisz niczego zaznaczać."
+
+#: rastona/daten/anleitungen.json
+msgid "Öffne das Terminal und gib einen Befehl ein."
+msgstr "Otwórz terminal i wpisz polecenie."
+
+#: rastona/daten/anleitungen.json
+msgid "Drück Strg + Umschalt + A. Unten steht kurz, was kopiert wurde."
+msgstr "Naciśnij Ctrl + Shift + A. Na dole na chwilę pojawi się, co skopiowano."
+
+#: rastona/daten/anleitungen.json
+msgid "Füg den Text mit Strg + V ein, wo du ihn brauchst."
+msgstr "Wklej tekst przez Ctrl + V tam, gdzie go potrzebujesz."
+
+#: rastona/daten/anleitungen.json
+msgid "Das klappt auch auf deinen Servern. Mit der Maus: Rechtsklick, „Letzte Ausgabe kopieren“."
+msgstr "Działa to też na twoich serwerach. Myszą: prawy przycisk, „Kopiuj ostatni wynik”."
+
+#: rastona/daten/anleitungen.json rastona/fehlersuche.py rastona/qml/Tipps.js
+msgid "Terminal öffnen"
+msgstr "Otwórz Terminal"
+
+#: rastona/daten/anleitungen.json
 msgid "Server mit einer Taste"
 msgstr "Serwery pod klawiszem"
 
@@ -8146,10 +8174,6 @@ msgstr "{t:server-1} otwiera pierwszy serwer, 2 otwiera drugi."
 #: rastona/daten/anleitungen.json
 msgid "Mit Rechtsklick auf einen Server richtest du die Anmeldung ohne Passwort ein."
 msgstr "Prawym przyciskiem na serwerze ustawisz logowanie bez hasła."
-
-#: rastona/daten/anleitungen.json rastona/fehlersuche.py rastona/qml/Tipps.js
-msgid "Terminal öffnen"
-msgstr "Otwórz Terminal"
 
 #: rastona/daten/anleitungen.json
 msgid "Automatik, Regeln und Ecken"
@@ -14438,6 +14462,26 @@ msgstr "Od razu dzwonię do swojego banku."
 #: rastona/daten/kikurs.json
 msgid "Richtig. Danach Passwörter ändern, Beweise sichern und Anzeige erstatten."
 msgstr "Dobrze. Potem zmień hasła, zachowaj dowody i zgłoś sprawę."
+
+#: rastona/daten/neues.json rastona/terminal.py
+msgid "Letzte Ausgabe kopieren"
+msgstr "Kopiuj ostatni wynik"
+
+#: rastona/daten/neues.json
+msgid "Im Terminal kopiert eine Taste alles, was der letzte Befehl geschrieben hat."
+msgstr "W terminalu jeden skrót kopiuje wszystko, co wypisało ostatnie polecenie."
+
+#: rastona/daten/neues.json
+msgid "Drück im Terminal Strg + Umschalt + A. Markieren musst du nichts."
+msgstr "Naciśnij w terminalu Ctrl + Shift + A. Nie musisz niczego zaznaczać."
+
+#: rastona/daten/neues.json
+msgid "Das klappt auch auf deinen Servern."
+msgstr "Działa to też na twoich serwerach."
+
+#: rastona/daten/neues.json
+msgid "Mit der Maus: Rechtsklick, „Letzte Ausgabe kopieren“."
+msgstr "Myszą: prawy przycisk, „Kopiuj ostatni wynik”."
 
 #: rastona/daten/neues.json
 msgid "Netzlaufwerke immer griffbereit"
@@ -44814,6 +44858,14 @@ msgid "kopieren, einfügen"
 msgstr "kopiuj, wklej"
 
 #: rastona/terminal.py
+msgid "Strg+Umschalt+A"
+msgstr "Ctrl+Shift+A"
+
+#: rastona/terminal.py
+msgid "letzte Ausgabe kopieren"
+msgstr "kopiuj ostatni wynik"
+
+#: rastona/terminal.py
 msgid "Strg+Umschalt+F"
 msgstr "Ctrl+Shift+F"
 
@@ -44916,6 +44968,36 @@ msgstr "Szukaj …"
 #: rastona/terminal.py
 msgid "Zurück als Reiter in das andere Fenster"
 msgstr "Z powrotem jako karta do drugiego okna"
+
+#: rastona/terminal.py
+msgid "Hier gibt es noch keine Ausgabe."
+msgstr "Nie ma tu jeszcze żadnego wyniku."
+
+#. {0} = befehl
+#: rastona/terminal.py
+msgid "Ausgabe von „{0}“ kopiert"
+msgstr "Skopiowano wynik „{0}”"
+
+#: rastona/terminal.py
+msgid "Letzte Ausgabe kopiert"
+msgstr "Skopiowano ostatni wynik"
+
+#: rastona/terminal.py
+msgid "1 Zeile"
+msgstr "1 wiersz"
+
+#. {0} = len(aus)
+#: rastona/terminal.py
+msgid "{0} Zeilen"
+msgstr "Wiersze: {0}"
+
+#: rastona/terminal.py
+msgid "Der Befehl läuft noch. Kopiert ist alles bis jetzt."
+msgstr "Polecenie jeszcze działa. Skopiowano wszystko do tej chwili."
+
+#: rastona/terminal.py
+msgid "Der Anfang fehlt vielleicht."
+msgstr "Może brakować początku."
 
 #: rastona/terminal.py
 msgid "Suchen, Eingabe springt weiter"
